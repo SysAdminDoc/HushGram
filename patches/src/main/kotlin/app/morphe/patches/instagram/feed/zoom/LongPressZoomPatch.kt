@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.feed.zoom
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.carouselBridge
@@ -43,7 +44,7 @@ internal const val ZOOM_TOUCH = "$LONG_PRESS_ZOOM->touch(Landroid/view/MotionEve
 internal const val ZOOM_PRESS = "$LONG_PRESS_ZOOM->press(Landroid/view/View;Ljava/lang/Object;)I"
 
 internal const val MEDIA_FRAME = "Lcom/instagram/ui/widget/framelayout/MediaFrameLayout;"
-private val BytecodePatchContext.MEDIA: String get() = modelMedia
+private val MEDIA: String get() = modelMedia
 private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 internal const val GESTURE_DETECTOR = "Landroid/view/GestureDetector;"
 private const val SIMPLE_LISTENER = "Landroid/view/GestureDetector\$SimpleOnGestureListener;"
@@ -77,7 +78,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * couldn't find.
  */
 @Suppress("unused")
-val longPressZoomPatch = bytecodePatch(
+val longPressZoomPatch = patch(
     name = "Long press to zoom",
     description = "Press and hold a photo in a feed to see it twice as big around your finger, and let go to " +
         "close it. Pinch to zoom still works. Keep the zoom open leaves it up after you let go, to drag and pinch " +
@@ -104,7 +105,7 @@ val longPressZoomPatch = bytecodePatch(
  * writes it into the InstagramMedia stubs. The download patches write the same stubs, and whichever comes second
  * leaves them as they are, so this patch doesn't need any of them.
  */
-internal fun BytecodePatchContext.fullScreenBridges(): () -> Unit {
+internal fun fullScreenBridges(): () -> Unit {
     val writeMedia = mediaBridges(PATCH)
     val writeCarousel = carouselBridge(PATCH)
     return {
@@ -139,7 +140,7 @@ internal class LongPressZoomSite(
  * the press time, and the hook goes right after it. The method reads the holder's frame and Media
  * fields itself, once each, which is also what proves the hook may read them.
  */
-internal fun BytecodePatchContext.findLongPressZoomSite(): LongPressZoomSite {
+internal fun findLongPressZoomSite(): LongPressZoomSite {
     val holders = classesCalling(GESTURE_DETECTOR, "<init>").filter { listenerOf(it) != null }
     val holder = holders.singleOrNull()
         ?: refuse("expected one class making a GestureDetector that keeps a media frame, a Media and a gesture listener, found ${holders.size}")
@@ -204,7 +205,7 @@ internal fun BytecodePatchContext.findLongPressZoomSite(): LongPressZoomSite {
  * The gesture listener [holder] keeps when it also keeps a media frame and a Media, else null. Seek bar on feed
  * videos finds the same listener for its double tap (#562).
  */
-internal fun BytecodePatchContext.listenerOf(holder: ClassDef): ClassDef? {
+internal fun listenerOf(holder: ClassDef): ClassDef? {
     val types = holder.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.type }
     if (MEDIA_FRAME !in types || MEDIA !in types) return null
     val listeners = types.distinct().mapNotNull { type -> classDefByOrNull(type)?.takeIf { it.superclass == SIMPLE_LISTENER } }
@@ -216,7 +217,7 @@ internal fun BytecodePatchContext.listenerOf(holder: ClassDef): ClassDef? {
  * press time: read the holder, its frame and its Media, and ask [ZOOM_PRESS]. A yes returns, a no
  * goes on with Instagram's own long press. Then the extension's media_type stub gets its body.
  */
-internal fun BytecodePatchContext.applyLongPressZoom(site: LongPressZoomSite) {
+internal fun applyLongPressZoom(site: LongPressZoomSite) {
     mutable(site.touch).addInstructions(0, "invoke-static/range { p1 .. p1 }, $ZOOM_TOUCH")
 
     val (holder, frame) = site.scratch
@@ -257,7 +258,7 @@ internal fun BytecodePatchContext.applyLongPressZoom(site: LongPressZoomSite) {
     )
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

@@ -62,7 +62,7 @@ class StoriesPictureInPictureTest {
         for (bundle in bundles() + Fixtures.otherBuilds()) {
             val classes = viewerClasses(bundle)
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes) + ExtensionDex.classDef(STORIES_PIP))
-            val sites = context.findStoriesPip("test")
+            val sites = findStoriesPip("test")
             val playback = sites.playback
             val stockPause = playback.pause.code()
             val stockResume = playback.resume.code()
@@ -70,7 +70,7 @@ class StoriesPictureInPictureTest {
             val stockCheck = stockStart[sites.resumedCheck]
             val viewer = (stockCheck as? RegisterRangeInstruction)?.startRegister ?: (stockCheck as FiveRegisterInstruction).registerC
 
-            context.keepStoriesInPip("test", sites)
+            keepStoriesInPip("test", sites)
 
             val label = bundle.name
             val start = context.raw(sites.videoStart)
@@ -117,14 +117,14 @@ class StoriesPictureInPictureTest {
             val context = PatchContexts.of(
                 FixtureDex.withStringPools(bundle, classes) + ExtensionDex.classDef(STORIES_PIP) + ExtensionDex.classDef(STORY_MENTIONS),
             )
-            val sites = context.findStoriesPip("test")
+            val sites = findStoriesPip("test")
             val playback = sites.playback
-            val zoom = context.findStoryZoomPause()
-            val hold = context.findStoryHold()
-            if (oursFirst) context.keepStoriesInPip("test", sites)
-            context.keepPlayingOnZoom(zoom)
-            context.hookStoryHold(hold, context.storyHoldStubs())
-            if (!oursFirst) context.keepStoriesInPip("test", sites)
+            val zoom = findStoryZoomPause()
+            val hold = findStoryHold()
+            if (oursFirst) keepStoriesInPip("test", sites)
+            keepPlayingOnZoom(zoom)
+            hookStoryHold(hold, storyHoldStubs())
+            if (!oursFirst) keepStoriesInPip("test", sites)
 
             val pause = context.raw(playback.pause)
             assertEquals("$label: one zoom report", 1, pause.count { reference(it) == ZOOM_PAUSED })
@@ -159,7 +159,7 @@ class StoriesPictureInPictureTest {
 
     /** The first parameter register: the viewer, `this` in an instance method. */
     private fun parameterStart(context: BytecodePatchContext, method: Method): Int {
-        val now = context.mutable(method)
+        val now = mutable(method)
         val words = method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 } +
             if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
         return now.implementation!!.registerCount - words

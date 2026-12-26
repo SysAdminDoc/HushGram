@@ -67,7 +67,7 @@ class SwipeSavedReelsHookTest {
     @Test
     fun aBuildWithoutTheFactoryFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(listOf(ImmutableClassDef.of(ExtensionDex.classDef(SAVED_REELS))))
-        val failure = assertThrows(PatchException::class.java) { context.findSavedReelsOpen() }
+        val failure = assertThrows(PatchException::class.java) { findSavedReelsOpen() }
         assertTrue(failure.message, failure.message!!.contains("0 methods take a fragment first and a viewer source"))
     }
 
@@ -104,7 +104,7 @@ class SwipeSavedReelsHookTest {
         val slice = (loading + named.values + FixtureDex.classes(bundle, kinds - named.keys).values).distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, slice) + ImmutableClassDef.of(ExtensionDex.classDef(SAVED_REELS)))
 
-        val found = context.findSavedReelsOpen()
+        val found = findSavedReelsOpen()
         val factory = found.factory
         assertEquals("$label: handed a fragment first", fragment, factory.parameterTypes.first().toString())
         assertEquals("$label: answers the builder", found.builder, factory.returnType)
@@ -117,7 +117,7 @@ class SwipeSavedReelsHookTest {
         val ontoReturns = landings(stock).count { (_, target) -> target in stockReturns }
         assertCrossChecks(label, context, found, stock)
 
-        context.hookSavedReelsOpen(found)
+        hookSavedReelsOpen(found)
         val takes = factory.parameterTypes.map(Any::toString)
         val hooked = context.mutableClassDefBy(factory.definingClass).methods
             .single { it.name == factory.name && it.parameterTypes.map(Any::toString) == takes }

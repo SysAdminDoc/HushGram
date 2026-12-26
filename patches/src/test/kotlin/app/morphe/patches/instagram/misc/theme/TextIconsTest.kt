@@ -51,7 +51,7 @@ class TextIconsTest {
     @Test
     fun theTabIconViewHandsItselfOnAsItLaysItsTint() {
         val context = PatchContexts.of(listOf(tabIconView(), ExtensionDex.classDef(ACCENT_THEME)))
-        context.tintColorFilterIcons()
+        tintColorFilterIcons()
         val methods = context.mutableClassDefBy(TAB_ICON_VIEW).methods.associateBy { it.name }
 
         val code = methods.getValue("A01").code()
@@ -68,11 +68,11 @@ class TextIconsTest {
 
         for ((case, view) in listOf("no setter" to tabIconView(setters = 0), "two setters" to tabIconView(setters = 2))) {
             val untouched = PatchContexts.of(listOf(view, ExtensionDex.classDef(ACCENT_THEME)))
-            assertNull("$case: not found", untouched.findColorFilterTint())
-            untouched.tintColorFilterIcons()
+            assertNull("$case: not found", findColorFilterTint())
+            tintColorFilterIcons()
             assertTrue("$case: no hook", untouched.mutableClassDefBy(TAB_ICON_VIEW).methods.none { method -> method.code().any { it.calls(TEXT_ICONS) } })
         }
-        refuses { PatchContexts.of(listOf(tabIconView(), noHooks())).tintColorFilterIcons() }
+        refuses { PatchContexts.of(listOf(tabIconView(), noHooks())).let { _ -> tintColorFilterIcons() } }
     }
 
     /**
@@ -84,7 +84,7 @@ class TextIconsTest {
     @Test
     fun theTopBarsBadgedIconsHandTheirColorOn() {
         val context = PatchContexts.of(listOf(actionBar(), badged(), ExtensionDex.classDef(ACCENT_THEME)))
-        context.tintBadgedIcons()
+        tintBadgedIcons()
         val code = context.mutableClassDefBy(BADGED).methods.single { it.name == "<init>" }.code()
         val hook = code.indices.single { code[it].calls(TEXT_ICON) }
         assertEquals("right after the read", Opcode.MOVE_RESULT, code[hook - 1].opcode)
@@ -104,9 +104,9 @@ class TextIconsTest {
             "a jump past the read" to listOf(actionBar(), badged(jumps = true)),
         )) {
             val untouched = PatchContexts.of(classes + ExtensionDex.classDef(ACCENT_THEME))
-            assertNull("$case: not found", untouched.findBadgedIconColor())
+            assertNull("$case: not found", findBadgedIconColor())
         }
-        refuses { PatchContexts.of(listOf(actionBar(), badged(), noHooks())).tintBadgedIcons() }
+        refuses { PatchContexts.of(listOf(actionBar(), badged(), noHooks())).let { _ -> tintBadgedIcons() } }
     }
 
     /**
@@ -118,7 +118,7 @@ class TextIconsTest {
     @Test
     fun theSelectedTabsLineHandsItsColorOn() {
         val context = PatchContexts.of(listOf(tabLayout(), strip(), reader(), ExtensionDex.classDef(ACCENT_THEME)))
-        context.tintTabIndicator()
+        tintTabIndicator()
         val code = context.mutableClassDefBy(STRIP).methods.single { it.name == "draw" }.code()
         val hook = code.indices.single { code[it].calls(TAB_INDICATOR) }
         val read = code[hook - 1]
@@ -134,10 +134,10 @@ class TextIconsTest {
             code.filterIndexed { at, _ -> at != hook && at != hook + 1 }.map { it.opcode })
         assertTrue("a draw without the tint kept", context.mutableClassDefBy(READER).methods.none { method -> method.code().any { it.calls(TAB_INDICATOR) } })
 
-        assertNull("another int stored", PatchContexts.of(listOf(tabLayout(field = "A0D"), strip(), ExtensionDex.classDef(ACCENT_THEME))).findTabIndicatorRead())
-        assertNull("no tinted read", PatchContexts.of(listOf(tabLayout(), reader(), ExtensionDex.classDef(ACCENT_THEME))).findTabIndicatorRead())
-        assertNull("a jump past the read", PatchContexts.of(listOf(tabLayout(), strip(jumps = true), ExtensionDex.classDef(ACCENT_THEME))).findTabIndicatorRead())
-        refuses { PatchContexts.of(listOf(tabLayout(), strip(), noHooks())).tintTabIndicator() }
+        assertNull("another int stored", PatchContexts.of(listOf(tabLayout(field = "A0D"), strip(), ExtensionDex.classDef(ACCENT_THEME))).let { _ -> findTabIndicatorRead() })
+        assertNull("no tinted read", PatchContexts.of(listOf(tabLayout(), reader(), ExtensionDex.classDef(ACCENT_THEME))).let { _ -> findTabIndicatorRead() })
+        assertNull("a jump past the read", PatchContexts.of(listOf(tabLayout(), strip(jumps = true), ExtensionDex.classDef(ACCENT_THEME))).let { _ -> findTabIndicatorRead() })
+        refuses { PatchContexts.of(listOf(tabLayout(), strip(), noHooks())).let { _ -> tintTabIndicator() } }
     }
 
     /**
@@ -163,7 +163,7 @@ class TextIconsTest {
             val stock = (named.values + drawables + strips.values).associateBy { it.type }
             val context = PatchContexts.of(stock.values + ExtensionDex.classDef(ACCENT_THEME))
 
-            context.tintTextIcons()
+            tintTextIcons()
 
             val setters = context.mutableClassDefBy(TAB_ICON_VIEW).methods.filter { method -> method.code().any { it.calls(TEXT_ICONS) } }
             assertEquals("$build: one tint setter, ${setters.map { it.name }}", 1, setters.size)

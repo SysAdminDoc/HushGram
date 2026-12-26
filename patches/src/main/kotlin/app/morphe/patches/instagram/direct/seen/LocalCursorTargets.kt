@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.direct.seen
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
@@ -111,7 +112,7 @@ internal object CursorReadFingerprint : Fingerprint(
     custom = { method, _ -> looksLikeCursorRead(method) },
 )
 
-private fun BytecodePatchContext.shapeOf(method: Method): CursorShape {
+private fun shapeOf(method: Method): CursorShape {
     val code = method.visualCode()
     val self = method.localRegisterCount()
     fun reads(at: Int) = (code[at] as? TwoRegisterInstruction)?.registerB == self
@@ -185,7 +186,7 @@ private fun BytecodePatchContext.shapeOf(method: Method): CursorShape {
  * other builds' own code does: called with its switch on, it reads the id off the session it's handed,
  * asks the thread source for that id's cursor and answers it.
  */
-private fun BytecodePatchContext.requireFetchByUserId(code: List<Instruction>, at: Int) {
+private fun requireFetchByUserId(code: List<Instruction>, at: Int) {
     val call = code[at].call()!!
     val switch = (code[at] as FiveRegisterInstruction).registerE
     val on = code.subList(0, at).lastOrNull { it is OneRegisterInstruction && it.registerA == switch }
@@ -210,7 +211,7 @@ private fun BytecodePatchContext.requireFetchByUserId(code: List<Instruction>, a
  * of the chat. Only one class may implement the interface and no other interface may extend it, so
  * the bridge's cast of the reader's store to that class always holds.
  */
-private fun BytecodePatchContext.storeAsked(ask: MethodReference): Pair<String, Method> {
+private fun storeAsked(ask: MethodReference): Pair<String, Method> {
     val kind = ask.definingClass
     val stores = mutableListOf<ClassDef>()
     var extended = false
@@ -233,7 +234,7 @@ private fun BytecodePatchContext.storeAsked(ask: MethodReference): Pair<String, 
  * The bridges give the extension the cursor, the account, the chat's items, an item's id, and a way
  * to move the cursor.
  */
-internal fun BytecodePatchContext.findLocalCursor(messageClass: String): LocalCursorTargets? {
+internal fun findLocalCursor(messageClass: String): LocalCursorTargets? {
     // A build without the reader has no divider to correct, so the hook is left out.
     if (CursorReadFingerprint.matchAllOrNull().orEmpty().isEmpty()) return null
     val read = uniqueMethod(THREAD_SEEN_PATCH, "read of the account's own cursor in a chat", CursorReadFingerprint)

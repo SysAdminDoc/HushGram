@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.captions
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -37,7 +37,7 @@ internal const val EXPAND_CAPTIONS_STATUS = "expandCaptions"
  * default selection with its switch off.
  */
 @Suppress("unused")
-val expandCaptionsPatch = bytecodePatch(
+val expandCaptionsPatch = patch(
     name = "Expand captions",
     description = "Shows the whole caption on posts in your feed and on reels, or as many lines as you pick, " +
         "before \"more\", and can take the hashtags out of captions. Stories stay as they are. Starts off. " +
@@ -55,11 +55,11 @@ val expandCaptionsPatch = bytecodePatch(
         val trim = findCaptionTrim()
         val text = findCaptionText(trim)
         val inPlace = findCaptionInPlaceOrWarn()
-        trim.write(this)
-        text.write(this)
-        reels.forEach { it.write(this) }
+        trim.write()
+        text.write()
+        reels.forEach { it.write() }
         // After the line counts: their hook is found by the flag's read right before its branch.
-        opens.forEach { it.write(this) }
+        opens.forEach { it.write() }
         inPlace?.let {
             writeCaptionInPlace(it)
             enableStatus(CAPTION_IN_PLACE_STATUS)

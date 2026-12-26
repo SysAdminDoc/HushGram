@@ -7,9 +7,9 @@ package app.morphe.patches.instagram.explore.recent
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -71,7 +71,7 @@ internal object RegisterRecentSearchFingerprint : Fingerprint(
 )
 
 @Suppress("unused")
-val dontSaveRecentSearchesPatch = bytecodePatch(
+val dontSaveRecentSearchesPatch = patch(
     name = "Don't save recent searches",
     description = "Keeps the accounts and tags you open from search out of your Recent list. Searches already in " +
         "Recent stay until you clear them. Its second switch, Search only when I tap search, keeps what you type " +
@@ -101,7 +101,7 @@ val dontSaveRecentSearchesPatch = bytecodePatch(
  * endpoint is the String field read right before [IG_TYPEAHEAD] is loaded, off the one parameter
  * of that field's class, which the hook reads at entry.
  */
-internal fun BytecodePatchContext.findTypeaheadFetch(): TypeaheadFetch {
+internal fun findTypeaheadFetch(): TypeaheadFetch {
     val fetchers = classesLoadingString(OVERFETCHED).flatMap { classDef ->
         classDef.methods.filter { loadsString(it, OVERFETCHED) && loadsString(it, IG_TYPEAHEAD) && it.returnType == "V" }
     }
@@ -151,7 +151,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * [RECENT_CACHE_FAILED], the one instance method taking an object and returning nothing that
  * calls [LIST_ADD_AT].
  */
-internal fun BytecodePatchContext.findRecentAdd(): MutableMethod {
+internal fun findRecentAdd(): MutableMethod {
     val caches = classesHolding(RECENT_CACHE, RECENT_CACHE_FAILED)
     val cache = caches.singleOrNull() ?: refuse("expected one class holding \"$RECENT_CACHE\", found ${caches.size}")
     val adds = cache.methods.filter { method ->

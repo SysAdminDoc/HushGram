@@ -5,11 +5,11 @@
 package app.morphe.patches.instagram.reels.links
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.direct.reels.viewerChatPatch
@@ -152,7 +152,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * couldn't find.
  */
 @Suppress("unused")
-val openReelLinksPatch = bytecodePatch(
+val openReelLinksPatch = patch(
     name = "Open reel links on that reel",
     description = "A reel link opens on the reel it points to, instead of another reel Instagram kept on your " +
         "phone playing first. Starts on. Turn it off in HushGram settings > Reels. The Hide who shared a link " +
@@ -195,7 +195,7 @@ internal class ReelLinksSite(
     val scratch: Int,
 )
 
-internal fun BytecodePatchContext.findReelLinksSite(): ReelLinksSite {
+internal fun findReelLinksSite(): ReelLinksSite {
     val methods = classesLoading(FLASH_SYNC_FLAG).flatMap { it.methods }.filter { it.syncFlagLoads().isNotEmpty() }
     // The config's boolean flag, checked by an if-nez right after the sync flow flag's own if-nez.
     val sites = methods.flatMap { method ->
@@ -236,7 +236,7 @@ internal fun BytecodePatchContext.findReelLinksSite(): ReelLinksSite {
  * and the config into the flag, so a yes takes the branch Instagram takes when the config turns the
  * controller off.
  */
-internal fun BytecodePatchContext.applyReelLinks(site: ReelLinksSite) {
+internal fun applyReelLinks(site: ReelLinksSite) {
     val s = site.scratch
     mutable(site.method).addInstructions(
         site.index,
@@ -262,7 +262,7 @@ internal class ReelChunkSite(
     val scratch: Int,
 )
 
-internal fun BytecodePatchContext.findReelChunkSite(): ReelChunkSite {
+internal fun findReelChunkSite(): ReelChunkSite {
     val methods = classesLoadingString(CHUNK_ADDED).flatMap { it.methods }.filter { loadsString(it, CHUNK_ADDED) }
     val sites = methods.flatMap { method ->
         val code = method.code()
@@ -287,7 +287,7 @@ internal fun BytecodePatchContext.findReelChunkSite(): ReelChunkSite {
  * In front of the call adding the chunk: ask [REEL_LINKS_HOLD] with the call's own registers, and
  * return when it holds the chunk. A no goes on to Instagram's call.
  */
-internal fun BytecodePatchContext.applyReelChunk(site: ReelChunkSite) {
+internal fun applyReelChunk(site: ReelChunkSite) {
     val method = mutable(site.method)
     val s = site.scratch
     method.addInstructions(
@@ -303,7 +303,7 @@ internal fun BytecodePatchContext.applyReelChunk(site: ReelChunkSite) {
 }
 
 /** The adapter's method inserting reels at a position, which it marks by loading [ITEMS_INSERTED]. */
-internal fun BytecodePatchContext.findLinkInsertSite(adapter: String): Method {
+internal fun findLinkInsertSite(adapter: String): Method {
     val type = classDefByOrNull(adapter) ?: refuse("Instagram has no $adapter")
     val inserts = type.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
@@ -316,7 +316,7 @@ internal fun BytecodePatchContext.findLinkInsertSite(adapter: String): Method {
 }
 
 /** At the top of the adapter's insert, while its first parameter register still holds the adapter: tell [REEL_LINKS_IN]. */
-internal fun BytecodePatchContext.applyLinkInsert(method: Method) {
+internal fun applyLinkInsert(method: Method) {
     val self = method.selfRegister()
     mutable(method).addInstructions(0, "invoke-static/range { v$self .. v$self }, $REEL_LINKS_IN")
 }
@@ -336,7 +336,7 @@ private const val OTHER_COMMENT_TYPES = 2
 
 private const val STRING_EQUALS = "Ljava/lang/String;->equals(Ljava/lang/Object;)Z"
 
-internal fun BytecodePatchContext.findSharedCommentSite(): SharedCommentSite {
+internal fun findSharedCommentSite(): SharedCommentSite {
     val methods = classesLoadingString(COMMENT_ID).flatMap { it.methods }
         .filter { loadsString(it, COMMENT_ID) && loadsString(it, COMMENT_MEDIA_TYPE) }
     // const-string "media_type", getQueryParameter, move-result-object, then the comparisons with "clips".
@@ -383,7 +383,7 @@ private fun comparesWithReel(code: List<Instruction>, from: Int, type: Int): Boo
 }
 
 /** Right after the tap reads what the shared comment was on: tell [REEL_LINKS_COMMENT] with it. */
-internal fun BytecodePatchContext.applySharedComment(site: SharedCommentSite) {
+internal fun applySharedComment(site: SharedCommentSite) {
     mutable(site.method).addInstructions(site.index, "invoke-static/range { v${site.type} .. v${site.type} }, $REEL_LINKS_COMMENT")
 }
 
@@ -400,7 +400,7 @@ internal class LoadedReelsPlaceSite(val method: Method, val index: Int, val conf
  * loaded after the ones shown: it reads the config first, through the controller, casts it to
  * [VIEWER_CONFIG], and asks a static test of the config and a test of the session ([placesAfter]).
  */
-internal fun BytecodePatchContext.findLoadedReelsPlaceSite(): LoadedReelsPlaceSite {
+internal fun findLoadedReelsPlaceSite(): LoadedReelsPlaceSite {
     val handlers = classesLoadingString(LOADED_REELS).flatMap { it.methods }.filter { loadsString(it, LOADED_REELS) }
     val asked = handlers.flatMap { method ->
         method.code().filter { it.opcode == Opcode.INVOKE_STATIC }.mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
@@ -449,7 +449,7 @@ internal fun placesAfter(method: Method): Boolean {
  * Right after the check reads the config: ask [REEL_LINKS_PLACE] with it, and on a yes answer no, so
  * the reels it loaded are placed by scrolling to the first, which opens the comment it names.
  */
-internal fun BytecodePatchContext.applyLoadedReelsPlace(site: LoadedReelsPlaceSite) {
+internal fun applyLoadedReelsPlace(site: LoadedReelsPlaceSite) {
     val method = mutable(site.method)
     val s = site.scratch
     method.addInstructions(
@@ -478,7 +478,7 @@ internal class SharerLookupSite(val method: Method, val marker: Int, val registe
  * 386314340 builds it in one case of a merged lambda's invoke, so the hook skips the send and never
  * returns from the method.
  */
-internal fun BytecodePatchContext.findSharerLookupSite(): SharerLookupSite {
+internal fun findSharerLookupSite(): SharerLookupSite {
     val methods = classesLoadingString(SHARER_LOOKUP).flatMap { it.methods }.filter { loadsString(it, SHARER_LOOKUP) }
     val sites = methods.flatMap { method ->
         val code = method.code()
@@ -530,7 +530,7 @@ private fun sendAfter(code: List<Instruction>, from: Int): Int? {
  * request, so it's built but never sent and no card comes back. The marker's register is free there,
  * since the marker is loaded into it next.
  */
-internal fun BytecodePatchContext.applySharerLookup(site: SharerLookupSite) {
+internal fun applySharerLookup(site: SharerLookupSite) {
     val method = mutable(site.method)
     val register = site.register
     method.addInstructions(
@@ -555,7 +555,7 @@ private fun MethodReference.addsAChunk(): Boolean {
     return returnType == "V" && parameters.size == 7 && parameters[0].startsWith("L") && parameters.drop(1) == CHUNK_PARAMETERS
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

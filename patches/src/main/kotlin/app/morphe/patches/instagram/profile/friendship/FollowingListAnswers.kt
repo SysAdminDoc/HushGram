@@ -5,7 +5,9 @@
 package app.morphe.patches.instagram.profile.friendship
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.HeldField
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.heldField
@@ -36,7 +38,7 @@ internal const val ANSWERED = "$FOLLOWING_LIST->answered($OBJECT$OBJECT$OBJECT)V
 internal const val NON_RECIP_FOLLOWERS = "non_recip_followers"
 
 /** The cache of accounts Instagram has drawn, which keeps its name. */
-private val BytecodePatchContext.USER_CACHE: String get() = modelUserCache
+private val USER_CACHE: String get() = modelUserCache
 
 /** The key of the batch answer's statuses, which its parser loads. */
 internal const val FRIENDSHIP_STATUSES = "friendship_statuses"
@@ -91,7 +93,7 @@ private fun Site(classDef: ClassDef, method: Method) =
  * Fails when any of them isn't there, or there's more than one, since that's an update this patch
  * hasn't seen, and when a register the hook reads might hold something else where it goes.
  */
-internal fun BytecodePatchContext.findFollowAnswers(): FollowAnswers {
+internal fun findFollowAnswers(): FollowAnswers {
     val fetches = mutableListOf<Pair<ClassDef, Method>>()
     val parsers = mutableListOf<Pair<ClassDef, Method>>()
     // Either key may be held or asked of a string pool by number: 451's 385713073 pools friendship_statuses.
@@ -142,7 +144,7 @@ internal fun BytecodePatchContext.findFollowAnswers(): FollowAnswers {
  * keeps it in the [held] field, which the fetch reads off the account's holder straight, and the
  * `if-eqz` comes right after that read.
  */
-private fun BytecodePatchContext.unknownRow(method: Method, held: HeldField?): Int? {
+private fun unknownRow(method: Method, held: HeldField?): Int? {
     val code = method.implementation?.instructions?.toList() ?: return null
     val asked = code.indices.filter { at ->
         val asked = code[at].methodReference()
@@ -183,7 +185,7 @@ private class ListHolder(val register: Int, val type: String, val data: FieldRef
  * Instagram's fetch reads other objects of that shape too (the row binder, say), into registers it
  * has reused by the time it asks about a row.
  */
-private fun BytecodePatchContext.listHolder(classDef: ClassDef, method: Method, at: Int): ListHolder {
+private fun listHolder(classDef: ClassDef, method: Method, at: Int): ListHolder {
     val where = "${classDef.type}->${method.name}"
     val code = method.implementation!!.instructions.toList()
     val holders = code.indices.mapNotNull { index ->
@@ -214,7 +216,7 @@ private class StatusParse(val at: Int, val status: Int, val followedBy: FieldRef
  * The static calls in [method] handing a status to a field parser `(parser, status, String)V` that
  * loads [FOLLOWED_BY] and right after writes a Boolean field of the status, each with its field.
  */
-private fun BytecodePatchContext.statusParses(method: Method): List<StatusParse> {
+private fun statusParses(method: Method): List<StatusParse> {
     val code = method.implementation?.instructions?.toList() ?: return emptyList()
     return code.indices.mapNotNull { at ->
         val called = code[at].methodReference() ?: return@mapNotNull null
@@ -232,7 +234,7 @@ private fun BytecodePatchContext.statusParses(method: Method): List<StatusParse>
 }
 
 /** The Boolean field of [status] that [parser] writes first after loading [FOLLOWED_BY], held or pooled, when it's the same each time. */
-private fun BytecodePatchContext.followedByField(parser: Method, status: String): FieldReference? {
+private fun followedByField(parser: Method, status: String): FieldReference? {
     val code = parser.implementation?.instructions?.toList() ?: return null
     val fields = code.indices.filter { stringLoadedAt(code, it) == FOLLOWED_BY }.map { loaded ->
         (loaded + 1 until code.size).map { code[it] }.firstOrNull { it.opcode == Opcode.IPUT_OBJECT || it.opcode == Opcode.RETURN_VOID }
@@ -249,7 +251,7 @@ private class AnswerSite(val at: Int, val user: Int, val session: Int)
  * past the parse that takes the status between the two (455). The account, the
  * status and the session the lookup was handed must each hold the same value there.
  */
-private fun BytecodePatchContext.answerSite(classDef: ClassDef, method: Method, parse: StatusParse): AnswerSite {
+private fun answerSite(classDef: ClassDef, method: Method, parse: StatusParse): AnswerSite {
     val where = "${classDef.type}->${method.name}"
     val code = method.implementation!!.instructions.toList()
     val lookups = code.indices.filter { at ->
@@ -292,7 +294,7 @@ private fun BytecodePatchContext.answerSite(classDef: ClassDef, method: Method, 
  * Where 454's parser asks [USER_CACHE] of a session once past [parse], and then the first call
  * answering a [USER] whose result it keeps, or null when it doesn't.
  */
-private fun BytecodePatchContext.cacheAsk(code: List<Instruction>, parse: StatusParse): Pair<Int, Int>? {
+private fun cacheAsk(code: List<Instruction>, parse: StatusParse): Pair<Int, Int>? {
     val asks = (parse.at + 1 until code.size).filter { asksCache(code[it]) }
     val asked = asks.singleOrNull() ?: return null
     val made = (asked + 1 until code.size).firstOrNull { at ->
@@ -302,7 +304,7 @@ private fun BytecodePatchContext.cacheAsk(code: List<Instruction>, parse: Status
 }
 
 /** Whether [instruction] asks [USER_CACHE] of a session. */
-private fun BytecodePatchContext.asksCache(instruction: Instruction): Boolean {
+private fun asksCache(instruction: Instruction): Boolean {
     val called = instruction.methodReference()
     return instruction.opcode == Opcode.INVOKE_STATIC && called?.definingClass == USER_CACHE && called.returnType == USER_CACHE &&
         called.parameterTypes.map(CharSequence::toString) == listOf(USER_SESSION)
@@ -312,7 +314,7 @@ private fun BytecodePatchContext.asksCache(instruction: Instruction): Boolean {
  * Where 455's parser hands the status at [parse] once past it, with the session and the account's
  * ID, to an instance lookup answering a [USER] it keeps, or null when it doesn't.
  */
-private fun BytecodePatchContext.statusLookup(code: List<Instruction>, parse: StatusParse): Int? = (parse.at + 1 until code.size).filter { at ->
+private fun statusLookup(code: List<Instruction>, parse: StatusParse): Int? = (parse.at + 1 until code.size).filter { at ->
     val called = code[at].methodReference()
     (code[at].opcode == Opcode.INVOKE_VIRTUAL || code[at].opcode == Opcode.INVOKE_DIRECT) && called != null && called.returnType == USER &&
         called.parameterTypes.map(CharSequence::toString) == listOf(USER_SESSION, parse.followedBy.definingClass, STRING) &&
@@ -372,7 +374,7 @@ internal fun Method.holdsAt(register: Int, write: Int?, at: Int): Boolean {
  * - right after the parser's check that the account is cached, [ANSWERED] on the account, its
  *   status and the session.
  */
-internal fun BytecodePatchContext.askFollowAnswers(found: FollowAnswers) {
+internal fun askFollowAnswers(found: FollowAnswers) {
     fun method(site: Site) = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }

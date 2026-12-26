@@ -51,7 +51,7 @@ class CallBlockerHookTest {
         val kept = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, INCOMING_CALL_ACTION))
             .map { ImmutableClassDef.of(it) }
         val context = PatchContexts.of(kept.distinctBy { it.type })
-        val ring = context.findCallRing()
+        val ring = findCallRing()
         val entityAt = ring.parameterTypes.map(Any::toString).indexOf(CALL_ENTITY)
         val stock = ring.implementation!!.instructions.count()
         stopRing(ring)

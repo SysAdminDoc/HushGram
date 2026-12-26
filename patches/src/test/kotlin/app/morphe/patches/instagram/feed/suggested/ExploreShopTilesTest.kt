@@ -70,7 +70,7 @@ class ExploreShopTilesTest {
 
     @Test
     fun theSectionsAreFound() {
-        val found = PatchContexts.of(classes()).findExploreShopSections()
+        val found = PatchContexts.of(classes()).let { _ -> findExploreShopSections() }
 
         assertEquals(PAGE_PARSER, found.page.type)
         assertEquals(3, found.page.register)
@@ -89,9 +89,9 @@ class ExploreShopTilesTest {
     @Test
     fun eachPageGoesPastTheExtension() {
         val context = PatchContexts.of(classes())
-        val found = context.findExploreShopSections()
+        val found = findExploreShopSections()
 
-        found.write(context)
+        found.write()
 
         assertHooked("stand-in", context, found)
     }
@@ -100,10 +100,10 @@ class ExploreShopTilesTest {
     @Test
     fun theSectionsAreFoundAfterHideTheExploreGrid() {
         val context = PatchContexts.of(classes())
-        context.emptyExplorePages(context.findExploreParser())
+        emptyExplorePages(findExploreParser())
 
-        val found = context.findExploreShopSections()
-        found.write(context)
+        val found = findExploreShopSections()
+        found.write()
 
         assertEquals(SECTION_PARSER, found.parser)
         assertHooked("after the grid", context, found)
@@ -117,8 +117,8 @@ class ExploreShopTilesTest {
     @Test
     fun hideTheExploreGridWrittenAfterStillReachesTheReturn() {
         val context = PatchContexts.of(classes())
-        context.findExploreShopSections().write(context)
-        context.emptyExplorePages(context.findExploreParser())
+        findExploreShopSections().write()
+        emptyExplorePages(findExploreParser())
 
         val code = pageCode(context)
         val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
@@ -132,8 +132,8 @@ class ExploreShopTilesTest {
     @Test
     fun aSectionPastV15IsStillFound() {
         val context = PatchContexts.of(classes(sectionRegister = 16))
-        val found = context.findExploreShopSections()
-        found.write(context)
+        val found = findExploreShopSections()
+        found.write()
         assertEquals(SECTION, found.section)
         assertHooked("past v15", context, found)
     }
@@ -166,8 +166,8 @@ class ExploreShopTilesTest {
     @Test
     fun theStubsMissingFromTheExtensionFailWriting() {
         val context = PatchContexts.of(classes(extension = false) + emptyExtension())
-        val found = context.findExploreShopSections()
-        assertThrows(PatchException::class.java) { found.write(context) }
+        val found = findExploreShopSections()
+        assertThrows(PatchException::class.java) { found.write() }
     }
 
     /**
@@ -241,8 +241,8 @@ class ExploreShopTilesTest {
         val sliced = FixtureDex.classes(bundle, wanted - holders.map { it.type }.toSet()).values + holders
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, sliced) + ExtensionDex.classDef(EXPLORE_SHOPPING))
 
-        val found = context.findExploreShopSections()
-        found.write(context)
+        val found = findExploreShopSections()
+        found.write()
 
         assertEquals("$label: the section parser", parser.single().type, found.parser)
         assertHooked("$label ${found.page.type}", context, found)
@@ -314,7 +314,7 @@ class ExploreShopTilesTest {
     private fun Instruction.calls(method: String) = (this as? ReferenceInstruction)?.reference?.toString() == method
 
     private fun refused(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findExploreShopSections() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findExploreShopSections() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 

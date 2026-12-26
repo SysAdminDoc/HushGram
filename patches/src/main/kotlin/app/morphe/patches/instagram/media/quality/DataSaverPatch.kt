@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.media.quality
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.feed.photos.fullResolutionPhotosPatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -22,7 +22,7 @@ internal const val DATA_SAVER = "$EXTENSION_PACKAGE/media/DataSaver;"
  * them fails the build on its own when its anchor is gone, so nothing here can be half done.
  */
 @Suppress("unused")
-val dataSaverPatch = bytecodePatch(
+val dataSaverPatch = patch(
     name = "Data saver",
     description = "Saves mobile data by loading smaller photos and starting videos at the lowest quality. It uses " +
         "Full resolution photos and Default playback quality, so it turns both on. It starts with mobile data " +

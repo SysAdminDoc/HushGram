@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCallingInto
@@ -98,7 +99,7 @@ internal class HomeNextPageTargets(
      * merges two types, and each stub uses its own parameters only. listOf stays as built, answering
      * null, without a [list].
      */
-    fun write(context: BytecodePatchContext) {
+    fun write() {
         list?.let { path ->
             // Answers an Object: the list's view, or the null list itself.
             stubs.getValue("listOf").addInstructions(
@@ -156,7 +157,7 @@ internal class HomeNextPageTargets(
                 return-void
             """,
         )
-        context.mutableClassDefBy(adapter).methods
+        mutableClassDefBy(adapter).methods
             .single { it.name == builder && it.parameterTypes.map(CharSequence::toString) == builderParameters }
             .addInstructions(0, "invoke-static/range { $adapterRegister .. $adapterRegister }, $HOME_BUILD_STARTS")
     }
@@ -184,7 +185,7 @@ internal class HomeNextPageTargets(
  * static and takes the adapter as one of its parameters, the one of the adapter's type, which is what
  * gets handed over then. Everything the extension reaches has to be public.
  */
-internal fun BytecodePatchContext.findHomeNextPage(): HomeNextPageTargets {
+internal fun findHomeNextPage(): HomeNextPageTargets {
     val builders = feedBuilders()
     val (adapterClass, builder, loadingRow) = builders.singleOrNull()
         ?: refuse("expected one method holding $BUILD_MODELS and $SHIMMER_KEY, found ${builders.size}")
@@ -262,7 +263,7 @@ internal fun BytecodePatchContext.findHomeNextPage(): HomeNextPageTargets {
  * taking nothing and answering a ViewGroup, the view the list draws into. One such path between
  * them, every class and member on it public, or there's none.
  */
-internal fun BytecodePatchContext.findHomeList(adapterClass: ClassDef): HomeListPath? {
+internal fun findHomeList(adapterClass: ClassDef): HomeListPath? {
     fun without(detail: String): HomeListPath? {
         patchLog.info("Home next page: $detail. Home stops asking for short pages at its cap, even at the end of its list.")
         return null
@@ -318,7 +319,7 @@ private fun hostListRead(code: List<Instruction>, at: Int, adapter: String): Tri
  * [findHomeNextPage], or a note and Instagram's own paging where a build doesn't have what it
  * needs. Found before anything else in the patch changes.
  */
-internal fun BytecodePatchContext.homeNextPageOrWarn(): HomeNextPageTargets? = try {
+internal fun homeNextPageOrWarn(): HomeNextPageTargets? = try {
     findHomeNextPage()
 } catch (refused: PatchException) {
     patchLog.info("${refused.message}. Home waits for the scroll after a page the switches left short.")
@@ -338,7 +339,7 @@ private fun builderFeed(builder: Method): String {
  * The (Map)V method of [policy] called by the methods loading [VISIBLE_SPINNER], held or asked of a
  * string pool. One such method between them, or the build is refused.
  */
-private fun BytecodePatchContext.visibleSpinnerAsk(policy: String): MethodReference {
+private fun visibleSpinnerAsk(policy: String): MethodReference {
     val calls = classesLoadingString(VISIBLE_SPINNER).flatMap { classDef ->
         classDef.methods.filter { loadsString(it, VISIBLE_SPINNER) }.flatMap { method ->
             method.implementation?.instructions?.toList().orEmpty().mapNotNull { instruction ->
@@ -359,7 +360,7 @@ private fun BytecodePatchContext.visibleSpinnerAsk(policy: String): MethodRefere
  * the classes calling into the policy or its interfaces, where Instagram asks Home's policy for its
  * next page. One field between them, or the build is refused.
  */
-private fun BytecodePatchContext.adapterPolicyField(adapter: String, policyTypes: Set<String>): Pair<FieldReference, MethodReference> {
+private fun adapterPolicyField(adapter: String, policyTypes: Set<String>): Pair<FieldReference, MethodReference> {
     val found = policyTypes.flatMap { classesCallingInto(it) }.distinctBy { it.type }.flatMap { classDef ->
         classDef.methods.flatMap { method ->
             val code = method.readOnly().implementation?.instructions?.toList().orEmpty()
@@ -398,7 +399,7 @@ private fun lazyPolicyRead(code: List<Instruction>, at: Int, adapter: String, po
  * The paging source field of [feed]: the String field [shows] reads into the register it compares
  * with [FOLLOWING_FEED], read last before the comparison loads that name.
  */
-private fun BytecodePatchContext.feedSource(shows: Method, feed: String): FieldReference {
+private fun feedSource(shows: Method, feed: String): FieldReference {
     val code = shows.implementation!!.instructions.toList()
     val where = "${shows.definingClass}->${shows.name}"
     val named = code.indices.firstOrNull { stringLoadedAt(code, it) == FOLLOWING_FEED }
@@ -435,7 +436,7 @@ private fun ClassDef.declaresPublic(called: MethodReference): Boolean {
 }
 
 /** The extension's static stub [name] on [HOME_NEXT_PAGE], taking [parameters] and answering [returns]. */
-private fun BytecodePatchContext.stub(name: String, parameters: List<String>, returns: String): MutableMethod =
+private fun stub(name: String, parameters: List<String>, returns: String): MutableMethod =
     mutableClassDefBy(HOME_NEXT_PAGE).methods.singleOrNull {
         it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == returns &&
             it.parameterTypes.map(CharSequence::toString) == parameters

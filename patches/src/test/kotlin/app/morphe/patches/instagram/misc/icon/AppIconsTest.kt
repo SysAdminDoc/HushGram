@@ -286,7 +286,7 @@ class AppIconsTest {
         val patched = File(work, "patched.apk")
         val before = decoded(apk, File(work, "patch")) { context ->
             val ids = ids(context.get("res"))
-            context.addAppIcons()
+            addAppIcons()
             encoded(context).copyTo(patched)
             ids
         }

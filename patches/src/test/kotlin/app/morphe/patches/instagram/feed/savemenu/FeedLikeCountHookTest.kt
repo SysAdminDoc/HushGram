@@ -62,7 +62,7 @@ class FeedLikeCountHookTest {
     fun theCountIsHookedWhereTheConstructorStoresIt() {
         val context = PatchContexts.of(listOf(state()))
 
-        val found = context.findFeedLikeCount()
+        val found = findFeedLikeCount()
         assertEquals(STATE, found.type)
         assertEquals(listOf(2 to 0), found.writes.map { it.at to it.value })
         assertTrue("before the write, nothing is changed", context.constructor().none { it.calls(LIKE_COUNT_STATE) })
@@ -80,11 +80,11 @@ class FeedLikeCountHookTest {
         for (likeFirst in listOf(true, false)) {
             val context = PatchContexts.of(listOf(state()))
             if (likeFirst) {
-                context.findFeedLikeCount().write()
-                context.prepareFeedComments(context.findFeedCommentState())()
+                findFeedLikeCount().write()
+                prepareFeedComments(findFeedCommentState())()
             } else {
-                context.prepareFeedComments(context.findFeedCommentState())()
-                context.findFeedLikeCount().write()
+                prepareFeedComments(findFeedCommentState())()
+                findFeedLikeCount().write()
             }
             val code = context.constructor()
             val case = if (likeFirst) "like count first" else "comments first"
@@ -105,7 +105,7 @@ class FeedLikeCountHookTest {
             "a count never set" to state(constructor = STORES.replace("iput-boolean v0, p0, $STATE->likeCount:Z", "nop")),
         )) {
             val context = PatchContexts.of(listOf(classDef))
-            assertThrows(case, PatchException::class.java) { context.findFeedLikeCount() }
+            assertThrows(case, PatchException::class.java) { findFeedLikeCount() }
             for (method in context.classDefBy(STATE).methods) {
                 assertTrue("$case: ${method.name} changed", method.implementation!!.instructions.none { it.calls(LIKE_COUNT_STATE) })
             }
@@ -132,15 +132,15 @@ class FeedLikeCountHookTest {
     private fun builds(bundle: File, label: String) {
         val states = FixtureDex.classesHolding(bundle, LIKE_COUNT_LABEL)
         val context = PatchContexts.of(states + FixtureDex.classesCreating(bundle, states.mapTo(HashSet()) { it.type }))
-        val found = context.findFeedLikeCount()
+        val found = findFeedLikeCount()
         assertTrue("$label: the count is set", found.writes.isNotEmpty())
         found.write()
-        val comments = context.findFeedCommentState()
+        val comments = findFeedCommentState()
         assertEquals("$label: the same state as Hide comments", found.type, comments.type)
-        context.prepareFeedComments(comments)()
-        val repost = context.findFeedRepostState()
+        prepareFeedComments(comments)()
+        val repost = findFeedRepostState()
         assertEquals("$label: the same state as Hide the Repost button", found.type, repost.type)
-        context.hideFeedState(repost)
+        hideFeedState(repost)
 
         for ((method, writes) in found.writes.groupBy { Triple(it.owner, it.name, it.parameters) }) {
             val code = context.mutableClassDefBy(method.first).methods.single {

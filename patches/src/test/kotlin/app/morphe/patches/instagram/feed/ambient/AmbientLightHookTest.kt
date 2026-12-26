@@ -96,7 +96,7 @@ class AmbientLightHookTest {
         )
         for ((shape, message) in cases) {
             val context = PatchContexts.of(listOfNotNull(layout(shape)))
-            val failure = assertThrows(shape.name, PatchException::class.java) { context.hookCornerRadius() }
+            val failure = assertThrows(shape.name, PatchException::class.java) { hookCornerRadius() }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains(message))
             assertEquals("$shape: something was written", 0, context.radiusCalls())
         }
@@ -106,8 +106,8 @@ class AmbientLightHookTest {
     @Test
     fun aSecondRunRefuses() {
         val context = PatchContexts.of(listOf(layout()!!))
-        context.hookCornerRadius()
-        val failure = assertThrows(PatchException::class.java) { context.hookCornerRadius() }
+        hookCornerRadius()
+        val failure = assertThrows(PatchException::class.java) { hookCornerRadius() }
         assertTrue(failure.message, failure.message!!.contains("already calls the extension"))
         assertEquals(1, context.radiusCalls())
     }

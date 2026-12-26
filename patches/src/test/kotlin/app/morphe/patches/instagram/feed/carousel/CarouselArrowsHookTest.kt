@@ -53,7 +53,7 @@ class CarouselArrowsHookTest {
     fun theBridgeCallsThePagersAnimatedPageChange() {
         val context = PatchContexts.of(classes())
         val before = context.pagerCode()
-        val turn = context.findCarouselTurn()
+        val turn = findCarouselTurn()
         assertEquals("slide", turn.name)
         context.apply { applyCarouselArrows(turn) }
 
@@ -77,7 +77,7 @@ class CarouselArrowsHookTest {
         )
         for ((shape, message) in cases) {
             val context = PatchContexts.of(classes(shape))
-            val failure = assertThrows(shape.name, PatchException::class.java) { context.findCarouselTurn() }
+            val failure = assertThrows(shape.name, PatchException::class.java) { findCarouselTurn() }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains(message))
             assertEquals("$shape: the bridge was written", listOf(Opcode.RETURN_VOID), context.bridge().map { it.opcode })
         }
@@ -88,8 +88,8 @@ class CarouselArrowsHookTest {
     fun aMissingBridgeStopsThePatch() {
         val empty = ImmutableClassDef(CAROUSEL_TARGETS, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, null)
         val context = PatchContexts.of(classes().filter { it.type != CAROUSEL_TARGETS } + empty)
-        val turn = context.findCarouselTurn()
-        val failure = assertThrows(PatchException::class.java) { context.applyCarouselArrows(turn) }
+        val turn = findCarouselTurn()
+        val failure = assertThrows(PatchException::class.java) { applyCarouselArrows(turn) }
         assertTrue(failure.message, failure.message!!.contains("has no static void turn(Object, int, float)"))
     }
 
@@ -112,7 +112,7 @@ class CarouselArrowsHookTest {
                 assertEquals("$what: the pager", setOf(REBOUND_VIEW_PAGER), found.keys)
                 val context = PatchContexts.of(found.values + ExtensionDex.classDef(CAROUSEL_TARGETS))
                 val before = context.pagerCode()
-                val turn = context.findCarouselTurn()
+                val turn = findCarouselTurn()
                 assertEquals("$what: a page and a speed", listOf("I", "F"), turn.parameterTypes.map(Any::toString))
                 val code = turn.code()
                 assertEquals("$what: animated", 1, (code[2] as NarrowLiteralInstruction).narrowLiteral)
@@ -148,8 +148,8 @@ class CarouselArrowsHookTest {
             val found = FixtureDex.classesAsRead(apk, setOf(REBOUND_VIEW_PAGER))
             val context = PatchContexts.of(found.values + ExtensionDex.classDef(CAROUSEL_TARGETS))
             val stock = CAROUSEL_TOUCHES.associate { (method, _) -> method to context.touch(method).code().filter { it.opcode != Opcode.NOP } }
-            context.findCarouselTouches()
-            context.applyCarouselTouches()
+            findCarouselTouches()
+            applyCarouselTouches()
             for ((method, hook) in CAROUSEL_TOUCHES) {
                 val touch = context.touch(method)
                 val code = touch.code().filter { it.opcode != Opcode.NOP }
@@ -161,7 +161,7 @@ class CarouselArrowsHookTest {
                 assertEquals("$name: and the event", 2, call.registerCount)
                 assertEquals("$name: the rest of $method is Instagram's", stock.getValue(method).map { it.kind() }, code.drop(1).map { it.kind() })
             }
-            val failure = assertThrows(PatchException::class.java) { context.findCarouselTouches() }
+            val failure = assertThrows(PatchException::class.java) { findCarouselTouches() }
             assertTrue("$name: ${failure.message}", failure.message!!.contains("already calls $CAROUSEL_ENDLESS"))
         }
     }
@@ -171,13 +171,13 @@ class CarouselArrowsHookTest {
     fun aPagerWithoutItsTouchMethodsFailsBeforeAnythingChanges() {
         for ((shape, method) in listOf(Shape.NO_INTERCEPT to "onInterceptTouchEvent", Shape.NO_TOUCH to "onTouchEvent")) {
             val context = PatchContexts.of(classes(shape))
-            val failure = assertThrows(shape.name, PatchException::class.java) { context.findCarouselTouches() }
+            val failure = assertThrows(shape.name, PatchException::class.java) { findCarouselTouches() }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains("has no $method($MOTION_EVENT)Z of its own"))
             assertEquals("$shape: the bridge was written", listOf(Opcode.RETURN_VOID), context.bridge().map { it.opcode })
         }
         val context = PatchContexts.of(classes())
         val before = context.pagerCode()
-        context.findCarouselTouches()
+        findCarouselTouches()
         assertEquals("finding changes nothing", before, context.pagerCode())
     }
 

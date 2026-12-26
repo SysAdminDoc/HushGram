@@ -7,8 +7,9 @@ package app.morphe.patches.instagram.metaai
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesHolding
@@ -56,7 +57,7 @@ internal class InboxRowSite(val type: String, val name: String, val parameters: 
  * static one (see [inlinedMemberInboxRead]). Discover and validate all of this before changing any
  * method, registration or model state.
  */
-internal fun BytecodePatchContext.findOptionalInboxRow(): InboxRowSite {
+internal fun findOptionalInboxRow(): InboxRowSite {
     val renderers = classesLoadingString(INBOX_ROW_NAME).sortedBy { it.type }.flatMap { it.methods }.filter { method ->
         val parameters = method.parameterTypes.map(CharSequence::toString)
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && parameters.size == 6 &&
@@ -96,7 +97,7 @@ internal fun BytecodePatchContext.findOptionalInboxRow(): InboxRowSite {
 }
 
 /** Only the local optional row is filtered. The native list builder and its maps stay in charge. */
-internal fun BytecodePatchContext.holdOptionalInboxRow(site: InboxRowSite) {
+internal fun holdOptionalInboxRow(site: InboxRowSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
@@ -199,7 +200,7 @@ private fun optionalInboxRead(method: Method, model: String): Int? {
  * of that local before the sorted insertion skips past it, so a model the hook drops goes the native
  * null path.
  */
-private fun BytecodePatchContext.memberInboxRead(method: Method, model: String): Int? {
+private fun memberInboxRead(method: Method, model: String): Int? {
     if (AccessFlags.STATIC.isSet(method.accessFlags)) return null
     val code = method.rowCode()
     val read = code.indices.singleOrNull { code[it].opcode == Opcode.IGET_OBJECT && code[it].rowField()?.type == model } ?: return null
@@ -213,7 +214,7 @@ private fun BytecodePatchContext.memberInboxRead(method: Method, model: String):
  * the threads section before reading the model from that section's field, and outline the sorted
  * insertions into statics of the section handed the model (`LX/028d;->A03` and `A05` on 386513438).
  */
-private fun BytecodePatchContext.inlinedMemberInboxRead(method: Method, model: String): Int? {
+private fun inlinedMemberInboxRead(method: Method, model: String): Int? {
     if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "Z" ||
         method.parameterTypes.size != 4 || method.parameterTypes.any { !it.startsWith("L") }) return null
     val code = method.rowCode()
@@ -229,7 +230,7 @@ private fun BytecodePatchContext.inlinedMemberInboxRead(method: Method, model: S
  * one to the single copy that clears the local with a null constant. Every insertion of the local
  * (an add in place, or a call handing it to a helper that adds it) is skipped by a null check of it.
  */
-private fun BytecodePatchContext.clearedInboxRead(method: Method, model: String, code: List<Instruction>, read: Int): Int? {
+private fun clearedInboxRead(method: Method, model: String, code: List<Instruction>, read: Int): Int? {
     if (code.indices.any { index -> code.rowTarget(index)?.let { it in read + 1..read + 3 } == true }) return null
     val register = (code[read] as OneRegisterInstruction).registerA
     val skip = code.rowTarget(read + 1) ?: return null
@@ -265,7 +266,7 @@ private fun BytecodePatchContext.clearedInboxRead(method: Method, model: String,
  * Whether [call]'s own code adds the argument handed over in place [at] of [count] argument registers
  * to a collection. The registers a call hands over map in order onto the callee's last ones.
  */
-private fun BytecodePatchContext.addsArgument(call: MethodReference, at: Int, count: Int): Boolean {
+private fun addsArgument(call: MethodReference, at: Int, count: Int): Boolean {
     val callee = classDefByOrNull(call.definingClass)?.methods?.firstOrNull { method ->
         method.name == call.name && method.returnType == call.returnType &&
             method.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)

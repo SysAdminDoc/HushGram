@@ -6,7 +6,8 @@ package app.morphe.patches.instagram.misc.setupscreens
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -57,7 +58,7 @@ private fun Method.opensScreen() = !AccessFlags.STATIC.isSet(accessFlags) && ret
  * checked app id is the screen data constructor's second String. Null screen data keeps the native
  * path. Both routes are found before either is changed. Answers null on success, or why not.
  */
-internal fun BytecodePatchContext.skipSetupScreens(hook: String): String? {
+internal fun skipSetupScreens(hook: String): String? {
     // Every search goes through the patcher's string index (#60), and a string Redex pools in one
     // build and loads itself in another is found either way (#77).
     val openers = classesLoadingString(SCREEN_FETCH).filter { classDef ->
@@ -120,7 +121,7 @@ private class SetupDiscoveryFailure(message: String) : RuntimeException(message)
 private fun refuseSetup(detail: String): Nothing = throw SetupDiscoveryFailure("direct setup route: $detail")
 
 /** Join the action's actual app-id argument to its public immutable field and a void presenter. */
-private fun BytecodePatchContext.findDirectSetupPresenter(): DirectSetupPresenter {
+private fun findDirectSetupPresenter(): DirectSetupPresenter {
     // A static up to 458; 459 made it an instance method of its own class (LX/0hzw;->AnR on 386513489).
     val actions = classesLoadingString(DIRECT_SCREEN_ACTION.first()).asSequence().flatMap { it.methods.asSequence() }.filter { method ->
         method.parameterTypes.size == 2 && method.returnType == "Ljava/lang/Object;" &&

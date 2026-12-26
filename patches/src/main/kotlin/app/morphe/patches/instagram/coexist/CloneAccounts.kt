@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.coexist
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.ResourcePatchContext
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import com.android.tools.smali.dexlib2.Opcode
@@ -178,8 +178,8 @@ private fun sortAccountLoad(
 }
 
 /** Sorts every load of Instagram's account type in the app's code, without changing anything. */
-internal fun BytecodePatchContext.planCloneAccounts(clone: String): AccountPlan {
-    val pools = Pools(this)
+internal fun planCloneAccounts(clone: String): AccountPlan {
+    val pools = Pools()
     val sites = mutableListOf<AccountSite>()
     for (classDef in classesLoadingString(INSTAGRAM_ACCOUNT_TYPE)) {
         if (classDef.type.startsWith(EXTENSION_ROOT)) continue
@@ -201,7 +201,7 @@ internal fun BytecodePatchContext.planCloneAccounts(clone: String): AccountPlan 
  * Writes the copy's account type into every load of [plan] that moves. Each is checked against the
  * code first, so a refusal changes nothing.
  */
-internal fun BytecodePatchContext.applyCloneAccounts(plan: AccountPlan) {
+internal fun applyCloneAccounts(plan: AccountPlan) {
     val targets = plan.moves.groupBy { it.type }.flatMap { (type, inClass) ->
         val classDef = mutableClassDefBy(type)
         inClass.map { site ->
@@ -236,7 +236,7 @@ internal fun manifestAuthenticators(manifest: Document): List<String> {
 }
 
 /** Decodes every version of each of [authenticators], which patcher 2.0 would otherwise leave encoded. */
-internal fun ResourcePatchContext.decodeAuthenticators(authenticators: List<String>) {
+internal fun decodeAuthenticators(authenticators: List<String>) {
     decode(*authenticators.map { it.split('/', limit = 2).let { (type, name) -> "res/$type*/$name.xml" } }.toTypedArray())
 }
 

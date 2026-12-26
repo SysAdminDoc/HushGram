@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.direct.lock
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.direct.seen.visualCode
 import app.morphe.patches.instagram.direct.seen.visualReference
@@ -103,7 +104,7 @@ internal class ShortcutChatOpenerTargets(
  * [findShortcutChatOpener], or null with a note in the patch log when this build's link screen has
  * moved: the shortcut chat's tab then says it couldn't open the chat, and the rest goes on.
  */
-internal fun BytecodePatchContext.findShortcutChatOpenerOrSkip(): ShortcutChatOpenerTargets? = try {
+internal fun findShortcutChatOpenerOrSkip(): ShortcutChatOpenerTargets? = try {
     findShortcutChatOpener()
 } catch (e: PatchException) {
     patchLog.info("${e.message}. The shortcut chat's tab says it couldn't open the chat, and the rest of the lock goes on.")
@@ -111,7 +112,7 @@ internal fun BytecodePatchContext.findShortcutChatOpenerOrSkip(): ShortcutChatOp
 }
 
 /** Instagram's call that opens a chat, read off the link screen and proved reachable before any edit. */
-internal fun BytecodePatchContext.findShortcutChatOpener(): ShortcutChatOpenerTargets {
+internal fun findShortcutChatOpener(): ShortcutChatOpenerTargets {
     val screen = classDefByOrNull(DIRECT_URL_HANDLER) ?: refuseOpener("$DIRECT_URL_HANDLER is missing")
     val found = screen.methods.flatMap { method ->
         val code = method.visualCode()
@@ -277,7 +278,7 @@ private fun Instruction.registerList(): List<Int> = when (this) {
  * activity with the link screen's module, the session and the link screen's entry point, handed the
  * chat's id and started, then true. The stub has one local, and the body takes two.
  */
-internal fun BytecodePatchContext.writeShortcutChatOpener(found: ShortcutChatOpenerTargets) {
+internal fun writeShortcutChatOpener(found: ShortcutChatOpenerTargets) {
     val owner = mutableClassDefBy(SHORTCUT_CHAT)
     val stub = owner.methods.single {
         it.name == SHORTCUT_OPEN_NAME && it.parameters() == SHORTCUT_OPEN_PARAMETERS && it.returnType == "Z"

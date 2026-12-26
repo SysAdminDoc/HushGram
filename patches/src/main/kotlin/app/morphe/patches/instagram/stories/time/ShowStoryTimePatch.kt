@@ -7,9 +7,10 @@ package app.morphe.patches.instagram.stories.time
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -64,7 +65,7 @@ private const val STRING = "Ljava/lang/String;"
  * date is the user's pick. The choice lives wholly in the extension, which gets the posted time either way.
  */
 @Suppress("unused")
-val showStoryTimePatch = bytecodePatch(
+val showStoryTimePatch = patch(
     name = "Show a story's exact time",
     description = "Shows the date and time a story was posted, like Oct 2, 3:45 PM, instead of how long ago. A " +
         "choice under the switch can show the time left instead. Starts off. Turn it on in HushGram settings > " +
@@ -116,7 +117,7 @@ internal class StoryTimeSites(
  * method that also asks the story item for its label, the header's builder. Fails before anything
  * changes when any of it isn't there exactly once, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findStoryTime(): StoryTimeSites {
+internal fun findStoryTime(): StoryTimeSites {
     val label = uniqueMethod(PATCH, "story item's time label taking a Context", StoryTimeLabelFingerprint)
     val where = "$STORY_ITEM->${label.name}"
     val code = label.instructions()
@@ -167,7 +168,7 @@ internal fun BytecodePatchContext.findStoryTime(): StoryTimeSites {
  * formatting. Then the header's flag read is answered through [RELATIVE_HEADER], and with [above]
  * the Compose row's through [COMPOSE_ROW], in one pass, and the time binder asks [PLACE_TIME].
  */
-internal fun BytecodePatchContext.showStoryTime(sites: StoryTimeSites, above: AboveNameSites? = null) {
+internal fun showStoryTime(sites: StoryTimeSites, above: AboveNameSites? = null) {
     val label = mutableClassDefBy(STORY_ITEM).methods.single {
         it.name == sites.name && it.returnType == STRING && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;")
     }

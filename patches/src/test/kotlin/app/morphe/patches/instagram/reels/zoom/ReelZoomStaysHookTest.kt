@@ -55,7 +55,7 @@ class ReelZoomStaysHookTest {
         for (bundle in bundles() + Fixtures.otherBuilds()) {
             val label = bundle.name
             val context = PatchContexts.of(zoomClasses(bundle) + ExtensionDex.classDef(REEL_ZOOM_STAYS))
-            val lift = context.findReelZoomLift()
+            val lift = findReelZoomLift()
             val stock = lift.handler.implementation!!.instructions.toList()
             val read = stock[lift.spring]
             val springing = (read as ReferenceInstruction).reference as FieldReference
@@ -65,9 +65,9 @@ class ReelZoomStaysHookTest {
             val overlay = (stock[lift.spring + 1] as TwoRegisterInstruction).registerB
             val touch = lift.handler.parameterRegisterNumber(0)
 
-            context.keepZoomOnLift(lift)
+            keepZoomOnLift(lift)
 
-            val code = context.mutable(lift.handler).implementation!!.instructions.toList()
+            val code = mutable(lift.handler).implementation!!.instructions.toList()
             // The top: the overlay, the ask, and on a yes the fingers' middle from the touch.
             val self = touch - 1
             val take = code[0] as TwoRegisterInstruction
@@ -114,19 +114,19 @@ class ReelZoomStaysHookTest {
     fun aHandlerSomethingJumpsIntoRefuses() {
         val classes = zoomClasses(bundles().first()) + ExtensionDex.classDef(REEL_ZOOM_STAYS)
         val toSpring = PatchContexts.of(classes)
-        val lift = toSpring.findReelZoomLift()
-        val handler = toSpring.mutable(lift.handler)
+        val lift = findReelZoomLift()
+        val handler = mutable(lift.handler)
         handler.addInstructions(0, "goto :spring", ExternalLabel("spring", handler.getInstruction(lift.spring)))
-        refuses("jumps onto its spring back") { toSpring.findReelZoomLift() }
+        refuses("jumps onto its spring back") { findReelZoomLift() }
 
         val toTop = PatchContexts.of(classes)
-        val top = toTop.mutable(toTop.findReelZoomLift().handler)
+        val top = mutable(findReelZoomLift().handler)
         top.addInstructions(1, "goto :top", ExternalLabel("top", top.getInstruction(0)))
-        refuses("jumps onto its first instruction") { toTop.findReelZoomLift() }
+        refuses("jumps onto its first instruction") { findReelZoomLift() }
 
         val none = PatchContexts.of(listOf(ExtensionDex.classDef(REEL_ZOOM_STAYS)))
-        refuses("expected one enum naming ${ZOOM_STATES.joinToString()}") { none.findReelZoomLift() }
-        assertFalse("the patch goes in without it", PatchContexts.of(listOf(ExtensionDex.classDef(REEL_ZOOM_STAYS))).addReelZoomStays())
+        refuses("expected one enum naming ${ZOOM_STATES.joinToString()}") { findReelZoomLift() }
+        assertFalse("the patch goes in without it", PatchContexts.of(listOf(ExtensionDex.classDef(REEL_ZOOM_STAYS))).let { _ -> addReelZoomStays() })
     }
 
     private fun refuses(why: String, run: () -> Unit) {

@@ -53,7 +53,7 @@ class MuseButtonHookTest {
     @Test
     fun theMuseItemsBranchGoesBackToTheWalkWhileTheSwitchIsOn() {
         val patch = PatchContexts.of(classes())
-        val found = patch.findMuseButtonTest()
+        val found = findMuseButtonTest()
         assertEquals(FILLER, found.type)
         assertEquals("fill", found.name)
         assertEquals(MUSE_ITEM, found.item)
@@ -61,7 +61,7 @@ class MuseButtonHookTest {
         assertEquals("the branch on the Muse test", Opcode.IF_EQZ, before[found.branch].opcode)
         assertEquals("the walk's head", HAS_NEXT, before[found.loop].referenceText())
 
-        patch.holdMuseButton(found)
+        holdMuseButton(found)
 
         val answer = assertAsked("synthetic", found, before, patch.filler(found))
         assertEquals("v0 is free there: the head writes it before reading it", 0, answer)
@@ -74,10 +74,10 @@ class MuseButtonHookTest {
     @Test
     fun aMuseBranchOutlinedIntoAStaticMakingTheViewIsFoundAsInstagram459Has() {
         val patch = PatchContexts.of(classes(outlined = true))
-        val found = patch.findMuseButtonTest()
+        val found = findMuseButtonTest()
         assertEquals(MUSE_ITEM, found.item)
         val before = classes(outlined = true).single { it.type == FILLER }.methods.single { it.name == "fill" }.code()
-        patch.holdMuseButton(found)
+        holdMuseButton(found)
         assertAsked("outlined", found, before, patch.filler(found))
     }
 
@@ -85,11 +85,11 @@ class MuseButtonHookTest {
     @Test
     fun aFillerWithoutTheCallbackIsFoundAsInstagram460Has() {
         val patch = PatchContexts.of(classes(callback = false))
-        val found = patch.findMuseButtonTest()
+        val found = findMuseButtonTest()
         assertEquals(MUSE_ITEM, found.item)
         assertEquals(BAR.dropLast(1), found.parameters)
         val before = classes(callback = false).single { it.type == FILLER }.methods.single { it.name == "fill" }.code()
-        patch.holdMuseButton(found)
+        holdMuseButton(found)
         assertAsked("no callback", found, before, patch.filler(found))
     }
 
@@ -101,7 +101,7 @@ class MuseButtonHookTest {
     @Test
     fun aBuildWithoutTheProfileBarFailsThePatch() {
         val refusal = assertThrows(PatchException::class.java) {
-            PatchContexts.of(classes().filter { it.type != PROFILE_ACTION_BAR }).findMuseButtonTest()
+            PatchContexts.of(classes().filter { it.type != PROFILE_ACTION_BAR }).let { _ -> findMuseButtonTest() }
         }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("is missing"))
     }
@@ -139,9 +139,9 @@ class MuseButtonHookTest {
     @Test
     fun aMuseTestThatMovedFailsTheHold() {
         val patch = PatchContexts.of(classes())
-        val found = patch.findMuseButtonTest()
+        val found = findMuseButtonTest()
         patch.filler(found).addInstructions(0, "nop")
-        val refusal = assertThrows(PatchException::class.java) { patch.holdMuseButton(found) }
+        val refusal = assertThrows(PatchException::class.java) { holdMuseButton(found) }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("before it was hooked"))
     }
 
@@ -175,14 +175,14 @@ class MuseButtonHookTest {
         val views = FixtureDex.classesLoading(bundle, MUSE_BUTTON_VIEW)
         val seed = (listOf(bar) + filler + FixtureDex.withStringPools(bundle, views)).distinctBy { it.type }
         val patch = PatchContexts.of(seed)
-        val found = patch.findMuseButtonTest()
+        val found = findMuseButtonTest()
         assertEquals("$label: the filler is static and takes the bar's seven", 7, found.parameters.size)
         val before = filler.single { it.type == found.type }.methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }.code()
         assertTrue("$label: the head is ahead of the test", found.loop < found.branch)
 
-        patch.holdMuseButton(found)
+        holdMuseButton(found)
 
         val after = patch.filler(found)
         assertAsked(label, found, before, after)
@@ -227,7 +227,7 @@ class MuseButtonHookTest {
     }
 
     private fun assertRefused(classes: List<ClassDef>, message: String) {
-        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findMuseButtonTest() }
+        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findMuseButtonTest() } }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains(message))
     }
 

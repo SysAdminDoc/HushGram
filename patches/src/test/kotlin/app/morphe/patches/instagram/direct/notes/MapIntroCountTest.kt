@@ -49,7 +49,7 @@ class MapIntroCountTest {
             val name = bundle.absolutePath
             val classes = slice(bundle).first
             val context = PatchContexts.of(classes + ExtensionDex.classDef(NOTES_ROW))
-            val reads = context.findMapIntroCount()
+            val reads = findMapIntroCount()
             assertTrue("$name: something reads the count", reads.isNotEmpty())
             val methods = reads.groupBy { Triple(it.type, it.name, it.parameters) }
             val stock = methods.keys.associateWith { key -> context.method(key).let { NeutralNativePath(it) to it.code() } }
@@ -70,7 +70,7 @@ class MapIntroCountTest {
             }
             assertEquals("$name: once each", shapes.size, reads.size)
 
-            context.skipMapIntro(reads)
+            skipMapIntro(reads)
 
             for ((key, here) in methods) {
                 val hooked = context.method(key)
@@ -96,7 +96,7 @@ class MapIntroCountTest {
 
     /** A build without the count refuses under the patch's name before anything changes. */
     @Test fun aBuildWithoutTheCountRefuses() {
-        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(ExtensionDex.classDef(NOTES_ROW))).findMapIntroCount() }
+        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(ExtensionDex.classDef(NOTES_ROW))).let { _ -> findMapIntroCount() } }
         assertTrue(refused.message, refused.message!!.startsWith("Hide the notes row: "))
     }
 
@@ -105,7 +105,7 @@ class MapIntroCountTest {
         val (classes, holders) = slice(bundles().first())
         val refused = assertThrows(PatchException::class.java) {
             PatchContexts.of(FixtureDex.withStringPools(bundles().first(), classes.filter { it.type in holders }).map { it.withoutReads() } +
-                ExtensionDex.classDef(NOTES_ROW)).findMapIntroCount()
+                ExtensionDex.classDef(NOTES_ROW)).let { _ -> findMapIntroCount() }
         }
         assertTrue(refused.message, refused.message!!.startsWith("Hide the notes row: nothing reads the count"))
     }

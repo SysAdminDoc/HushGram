@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.profile.tabs
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -42,7 +42,7 @@ internal const val PROFILE_MADE = "$PROFILE_TABS->made(Ljava/lang/Object;Ljava/l
 private const val LIST = "Ljava/util/List;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val STRING = "Ljava/lang/String;"
-private val BytecodePatchContext.USER: String get() = modelUser
+private val USER: String get() = modelUser
 
 /** The signed-in account, whose `getUserId()` keeps its name, so your own profile is told apart. */
 private const val SIGNED_IN = "Lcom/instagram/common/session/UserSession;"
@@ -68,7 +68,7 @@ internal val PROFILE_TAB_KEYS = listOf(
  * each one came from.
  */
 @Suppress("unused")
-val hideProfileTabsPatch = bytecodePatch(
+val hideProfileTabsPatch = patch(
     name = "Hide profile tabs",
     description = "Lets you take the Subscriptions, Reels, Reposts and Tagged tabs off profiles, yours and other people's, and keep " +
         "the grid. Starts with every tab showing. Pick which to hide in HushGram settings > Profiles.",
@@ -131,7 +131,7 @@ internal class ProfileMakerSite(
  * ([findProfileMaker]). Fails before anything changes when any of that isn't so, since that's an
  * update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findTabList(): TabListSite {
+internal fun findTabList(): TabListSite {
     val found = classesLoadingString(PROFILE_TAB_KEYS.last()).flatMap { holder ->
         holder.methods.filter { method ->
             method.returnType == LIST && method.parameterTypes.size == 1 && method.parameterTypes[0].toString().startsWith("L") &&
@@ -199,7 +199,7 @@ internal fun BytecodePatchContext.findTabList(): TabListSite {
  * [profile] that the classes calling the builder call. Each of its returns has to answer a register
  * a call can name, with the user still in its own register there, and nothing jumping onto it.
  */
-private fun BytecodePatchContext.findProfileMaker(builder: Method, profile: String): ProfileMakerSite {
+private fun findProfileMaker(builder: Method, profile: String): ProfileMakerSite {
     val where = "${builder.definingClass}->${builder.name}"
     val makers = classesCalling(builder.definingClass, builder.name).flatMap { caller ->
         caller.methods.flatMap { method -> method.implementation?.instructions?.toList() ?: emptyList() }
@@ -232,7 +232,7 @@ private fun BytecodePatchContext.findProfileMaker(builder: Method, profile: Stri
  * list, copying any of them kept past v15 to a free local first, and returns what comes back. Writes the two readers the hook tells your own profile with:
  * the profile's ID and the signed-in account's.
  */
-internal fun BytecodePatchContext.hideProfileTabs(site: TabListSite) {
+internal fun hideProfileTabs(site: TabListSite) {
     val extension = mutableClassDefBy(PROFILE_TABS)
     fun stub(name: String): MutableMethod = extension.methods.singleOrNull {
         it.name == name && it.returnType == STRING && AccessFlags.STATIC.isSet(it.accessFlags) &&

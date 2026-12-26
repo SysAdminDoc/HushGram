@@ -5,10 +5,11 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.USER
@@ -76,7 +77,7 @@ internal val STORY_UNITS = listOf("STORIES_NETEGO")
 internal val SHOPPING_UNITS = listOf("SHOPPING_RECOMMENDATION_UNIT", "PRODUCT_PIVOTS", "LIVE_SHOPPING_NETEGO")
 
 @Suppress("unused")
-val hideSuggestedPostsPatch = bytecodePatch(
+val hideSuggestedPostsPatch = patch(
     name = "Hide suggested posts",
     description = "Removes posts from accounts you don't follow, suggested accounts, surveys and shopping rows " +
         "from Home. It also takes shop tiles out of Explore, the shopping bag, product labels and View shop bar off posts, " +
@@ -126,21 +127,21 @@ val hideSuggestedPostsPatch = bytecodePatch(
         endFollowingAtItsCard()
         // The Older Posts page's loading row, a separate builder; a build without it keeps Instagram's row.
         endOlderPostsSpinnerOrWarn()
-        nextPage?.write(this)
-        val itemsFilled = sectionHeader?.write(this) == true
-        caughtUpTitle?.write(this, itemsFilled)
+        nextPage?.write()
+        val itemsFilled = sectionHeader?.write() == true
+        caughtUpTitle?.write(itemsFilled)
         // After the title's hook, which checks the binder's code by index.
-        caughtUpCard?.write(this)
-        channelJoinBar?.write(this)
-        exploreShops.write(this)
-        productTags.forEach { it.write(this) }
+        caughtUpCard?.write()
+        channelJoinBar?.write()
+        exploreShops.write()
+        productTags.forEach { it.write() }
         // Each reads its method again as it is now, so the writes above don't move it.
-        productTagLists?.write(this)
-        shopBar?.write(this)
-        profileShop?.write(this)
-        interest.write(this)
-        groupedInterest.write(this)
-        reelsInterest?.write(this)
+        productTagLists?.write()
+        shopBar?.write()
+        profileShop?.write()
+        interest.write()
+        groupedInterest.write()
+        reelsInterest?.write()
         // The post type switches are found whole before their part changes anything, so a build
         // where Home's reads or a post's type moved gets the rest of the patch alone.
         homeFeedTypesOrWarn()?.let {
@@ -196,7 +197,7 @@ internal class HomePostAge(private val stub: MutableMethod, private val getter: 
 }
 
 /** Finds what Hide older posts needs, or answers null after the patch log says why, and Hide suggested posts goes in without it. */
-internal fun BytecodePatchContext.homePostAgeOrWarn(): HomePostAge? = try {
+internal fun homePostAgeOrWarn(): HomePostAge? = try {
     HomePostAge(staticStub(FEED_SUGGESTIONS, "takenAt", "Ljava/lang/Long;"), publicGetter(MEDIA, "taken_at", "Ljava/lang/Long;"))
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. Hide suggested posts goes in without Hide older posts.")
@@ -372,7 +373,7 @@ internal class HomeProfessional(
  * Finds what Hide posts from business and creator accounts needs, or answers null after the patch
  * log says why, and Hide suggested posts goes in without that switch.
  */
-internal fun BytecodePatchContext.homeProfessionalOrWarn(): HomeProfessional? = try {
+internal fun homeProfessionalOrWarn(): HomeProfessional? = try {
     HomeProfessional(
         staticStub(FEED_SUGGESTIONS, "postUser", OBJECT),
         staticStub(FEED_SUGGESTIONS, "coauthors", LIST_TYPE),
@@ -440,7 +441,7 @@ internal class HomeFollowing(
  * why, and Hide suggested posts goes in without it: Home then keeps a post from an account you
  * don't follow, as Instagram sends it.
  */
-internal fun BytecodePatchContext.homeFollowingOrWarn(): HomeFollowing? = try {
+internal fun homeFollowingOrWarn(): HomeFollowing? = try {
     val stub = staticStub(FEED_SUGGESTIONS, "following", "I")
     val user = classDefByOrNull(USER) ?: throw PatchException("$PATCH: $USER isn't in this build")
     val friendships = user.methods.filter {
@@ -512,7 +513,7 @@ internal class HomeSuggestionMarks(
  * Following keeps a marked post from an account you don't follow unless Only accounts you follow is
  * on. A build without is_ayf_media's getter reads the inventory source alone.
  */
-internal fun BytecodePatchContext.homeSuggestionMarksOrWarn(): HomeSuggestionMarks? = try {
+internal fun homeSuggestionMarksOrWarn(): HomeSuggestionMarks? = try {
     val sourceStub = staticStub(FEED_SUGGESTIONS, "inventorySource", STRING)
     val flagStub = staticStub(FEED_SUGGESTIONS, "suggestedFlag", "I")
     classDefByOrNull(MEDIA) ?: throw PatchException("$PATCH: $MEDIA isn't in this build")
@@ -546,7 +547,7 @@ private const val EXPLORE_STORY_TYPE = "XDTExploreStory"
  * own map of itself puts it under "media_or_ad", and the one under "media". All of them public, since
  * the extension reads them. A failure names [patch].
  */
-internal fun BytecodePatchContext.exploreStoryPosts(itemType: String, patch: String = PATCH): ExploreStoryPosts {
+internal fun exploreStoryPosts(itemType: String, patch: String = PATCH): ExploreStoryPosts {
     val fields = classDefBy(itemType).fields.filter { field ->
         !AccessFlags.STATIC.isSet(field.accessFlags) && classDefByOrNull(field.type)?.methods?.any { method ->
             method.name == "<init>" && method.implementation?.instructions?.any {
@@ -592,7 +593,7 @@ internal fun BytecodePatchContext.exploreStoryPosts(itemType: String, patch: Str
  * patch goes in without them. They sit on Home's own reads, as Hide the home feed's filter does,
  * not on the feed item helper, so Explore's chain of posts and the shop and ad feeds keep theirs.
  */
-internal fun BytecodePatchContext.homeFeedTypesOrWarn(): HomeFeedTypes? = try {
+internal fun homeFeedTypesOrWarn(): HomeFeedTypes? = try {
     val reads = findHomeFeedReads(PATCH)
     if (reads.pageReturns() == 0) throw PatchException("$PATCH: Home's feed response parser never returns")
     val stubs = listOf("itemPost", "exploreStory", "storyPost", "storyMedia").associateWith { staticStub(FEED_SUGGESTIONS, it, OBJECT) } +
@@ -624,14 +625,14 @@ private const val OBJECT = "Ljava/lang/Object;"
 private const val LIST_TYPE = "Ljava/util/List;"
 
 /** The extension's static (Object) stub [name] on [owner], answering [returns], which the patch fills. */
-internal fun BytecodePatchContext.staticStub(owner: String, name: String, returns: String): MutableMethod =
+internal fun staticStub(owner: String, name: String, returns: String): MutableMethod =
     mutableClassDefBy(owner).methods.singleOrNull {
         it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == returns &&
             it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;")
     } ?: throw PatchException("$PATCH: $owner has no static $name(Object)$returns")
 
 /** [type]'s getter for [field], which the extension calls, so it and [type] have to be public. */
-private fun BytecodePatchContext.publicGetter(type: String, field: String, returns: String): Method {
+private fun publicGetter(type: String, field: String, returns: String): Method {
     val getter = pandoGetter(PATCH, type, field, returns)
     if (!AccessFlags.PUBLIC.isSet(classDefBy(type).accessFlags) || !AccessFlags.PUBLIC.isSet(getter.accessFlags)) {
         throw PatchException("$PATCH: $type->${getter.name} isn't public, so the extension can't reach it")
@@ -646,7 +647,7 @@ private fun BytecodePatchContext.publicGetter(type: String, field: String, retur
  * post and an ad all come. The item's other post fields hold other units' posts. It has to be a
  * public instance field of a public class, since the extension reads it. A failure names [patch].
  */
-internal fun BytecodePatchContext.itemPost(itemType: String, patch: String = PATCH): FieldReference {
+internal fun itemPost(itemType: String, patch: String = PATCH): FieldReference {
     val item = classDefBy(itemType)
     if (!AccessFlags.PUBLIC.isSet(item.accessFlags)) throw PatchException("$patch: $itemType isn't public, so the extension can't reach it")
     val factories = item.methods.filter {
@@ -674,5 +675,5 @@ internal fun BytecodePatchContext.itemPost(itemType: String, patch: String = PAT
  * that helper reads the home feed's page loads and its cache of recommended posts, and not
  * Explore's grid.
  */
-internal fun BytecodePatchContext.filterSuggestedFeedItems() =
+internal fun filterSuggestedFeedItems() =
     filterParsedFeedItems(PATCH, SUGGESTIONS_FILTER, ACCOUNT_UNITS + SUGGESTED_POST + THREADS_UNITS + SURVEY_UNITS + STORY_UNITS + SHOPPING_UNITS)

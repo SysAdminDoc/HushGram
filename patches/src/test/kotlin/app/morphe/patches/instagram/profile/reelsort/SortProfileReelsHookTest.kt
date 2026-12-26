@@ -44,13 +44,13 @@ class SortProfileReelsHookTest {
 
     @Test
     fun aBuildWithoutTheTabFailsBeforeAnythingChanges() {
-        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(ExtensionDex.classDef(REEL_SORT))).findReelSort() }
+        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(ExtensionDex.classDef(REEL_SORT))).let { _ -> findReelSort() } }
         assertTrue(refused.message, refused.message!!.contains(TAB_SELECTED))
     }
 
     @Test
     fun anExtensionWithoutTheHookFailsBeforeAnythingChanges() {
-        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findReelSort() }
+        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findReelSort() } }
         assertTrue(refused.message, refused.message!!.contains(REEL_SORT))
     }
 
@@ -74,7 +74,7 @@ class SortProfileReelsHookTest {
 
     private fun hooks(bundle: File, label: String) {
         val context = PatchContexts.of(load(bundle) + ExtensionDex.classDef(REEL_SORT))
-        val site = runCatching { context.findReelSort() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+        val site = runCatching { findReelSort() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
 
         val gate = site.gate
         assertEquals("$label: the gate is the provider's own field", site.provider, gate.definingClass)
@@ -116,7 +116,7 @@ class SortProfileReelsHookTest {
             method.name to stockResults.getValue(method.name).map { (code[it] as OneRegisterInstruction).registerA }
         }
 
-        context.applyReelSort(site)
+        applyReelSort(site)
 
         for (method in methods) {
             val code = of(method).code()

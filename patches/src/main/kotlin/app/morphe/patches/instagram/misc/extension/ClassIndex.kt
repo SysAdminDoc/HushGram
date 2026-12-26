@@ -10,7 +10,10 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.newInstance
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.getAllClassesWithStrings
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -36,7 +39,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * The classes outside the extension whose code loads every one of [strings] as a string
  * constant, in the app's order. A method that holds all of them is in one of these classes.
  */
-internal fun BytecodePatchContext.classesHolding(vararg strings: String): List<ClassDef> {
+internal fun classesHolding(vararg strings: String): List<ClassDef> {
     require(strings.isNotEmpty()) { "no string to look for" }
     val sets = strings.map { string -> classDefByStrings(string) }
     val smallest = sets.minBy { it.size }
@@ -50,7 +53,7 @@ internal fun BytecodePatchContext.classesHolding(vararg strings: String): List<C
  * strings Redex pools differs from build to build of one version (#77), so a class holding a
  * string in one build can ask a pool for it in another, while the pool holds it in both.
  */
-internal fun BytecodePatchContext.classesLoadingString(value: String): List<ClassDef> {
+internal fun classesLoadingString(value: String): List<ClassDef> {
     val holders = classesHolding(value)
     val askers = holders.flatMap { holder ->
         holder.methods.mapNotNull { pool -> pool.numbersFor(value).takeIf { it.isNotEmpty() }?.let { pool to it } }
@@ -68,7 +71,7 @@ internal fun BytecodePatchContext.classesLoadingString(value: String): List<Clas
  * right before the call, or from 457 right before a goto back to a call its switch's cases share,
  * so it passes both filters in one order or the other, and [asksPool] still decides.
  */
-private fun BytecodePatchContext.classesMightAsk(pool: Method, numbers: Set<Int>): List<ClassDef> {
+private fun classesMightAsk(pool: Method, numbers: Set<Int>): List<ClassDef> {
     val number = numbers.singleOrNull() ?: return classesCalling(pool.definingClass, pool.name)
     fun call() = methodCall(definingClass = pool.definingClass, name = pool.name)
     val before = classesMatching(Fingerprint(filters = listOf(literal(number.toLong()), call())))
@@ -119,7 +122,7 @@ private const val STRING = "Ljava/lang/String;"
  * in the app's order. The patcher's literal index picks the classes to read; a class a patch has
  * changed since it indexed the app is always read.
  */
-internal fun BytecodePatchContext.classesLoading(literal: Long): List<ClassDef> =
+internal fun classesLoading(literal: Long): List<ClassDef> =
     classesMatching(Fingerprint(filters = listOf(literal(literal))))
 
 /**
@@ -128,7 +131,7 @@ internal fun BytecodePatchContext.classesLoading(literal: Long): List<ClassDef> 
  * a patch has changed since it indexed the app is always read. The index also keeps each call's
  * [parameters] and [returnType], so giving them narrows a search whose owner most classes name.
  */
-internal fun BytecodePatchContext.classesCalling(
+internal fun classesCalling(
     definingClass: String,
     name: String,
     parameters: List<String>? = null,
@@ -141,7 +144,7 @@ internal fun BytecodePatchContext.classesCalling(
  * Every method calling [name] on [definingClass], the extension's included, in the app's order. The
  * same index picks the classes to read, and a walk over every class would decode each one's type.
  */
-internal fun BytecodePatchContext.methodsCalling(definingClass: String, name: String): List<Method> =
+internal fun methodsCalling(definingClass: String, name: String): List<Method> =
     Fingerprint(filters = listOf(methodCall(definingClass = definingClass, name = name))).matchAllOrNull().orEmpty()
         .map { it.originalMethod }
 
@@ -149,14 +152,14 @@ internal fun BytecodePatchContext.methodsCalling(definingClass: String, name: St
  * The classes outside the extension whose code calls any method of [definingClass], in the app's
  * order, by the same index of the types each class refers to.
  */
-internal fun BytecodePatchContext.classesCallingInto(definingClass: String): List<ClassDef> =
+internal fun classesCallingInto(definingClass: String): List<ClassDef> =
     classesMatching(Fingerprint(filters = listOf(methodCall(definingClass = definingClass))))
 
 /**
  * The classes outside the extension whose code makes a new instance of [type] (new-instance), in
  * the app's order. The index of the types each class refers to picks the classes to read.
  */
-internal fun BytecodePatchContext.classesCreating(type: String): List<ClassDef> =
+internal fun classesCreating(type: String): List<ClassDef> =
     classesMatching(Fingerprint(filters = listOf(newInstance(type))))
 
 /**
@@ -164,42 +167,42 @@ internal fun BytecodePatchContext.classesCreating(type: String): List<ClassDef> 
  * [opcode] (an iget or iput kind), in the app's order. The same index of the types each class
  * refers to picks the classes to read.
  */
-internal fun BytecodePatchContext.classesAccessing(definingClass: String, name: String, opcode: Opcode): List<ClassDef> =
+internal fun classesAccessing(definingClass: String, name: String, opcode: Opcode): List<ClassDef> =
     classesMatching(Fingerprint(filters = listOf(fieldAccess(definingClass = definingClass, name = name, opcode = opcode))))
 
 /**
  * The classes outside the extension whose code reads or writes the field [name] of [definingClass],
  * with any opcode, in the app's order, by the same index.
  */
-internal fun BytecodePatchContext.classesTouching(definingClass: String, name: String): List<ClassDef> =
+internal fun classesTouching(definingClass: String, name: String): List<ClassDef> =
     classesMatching(Fingerprint(filters = listOf(fieldAccess(definingClass = definingClass, name = name, opcodes = null))))
 
 /**
  * The classes outside the extension whose code reads a long field of [definingClass], in the app's
  * order, by the same index.
  */
-internal fun BytecodePatchContext.classesReadingWide(definingClass: String): List<ClassDef> =
+internal fun classesReadingWide(definingClass: String): List<ClassDef> =
     classesMatching(Fingerprint(filters = listOf(fieldAccess(definingClass = definingClass, opcode = Opcode.IGET_WIDE))))
 
 /**
  * The classes outside the extension whose code reads a boolean field of [definingClass], in the app's
  * order, by the same index.
  */
-internal fun BytecodePatchContext.classesReadingBooleans(definingClass: String): List<ClassDef> =
+internal fun classesReadingBooleans(definingClass: String): List<ClassDef> =
     classesMatching(Fingerprint(filters = listOf(fieldAccess(definingClass = definingClass, opcode = Opcode.IGET_BOOLEAN))))
 
 /**
  * The classes outside the extension whose code reads a field of [definingClass] holding a [type]
  * (iget-object), in the app's order, by the same index.
  */
-internal fun BytecodePatchContext.classesReadingObjects(definingClass: String, type: String): List<ClassDef> =
+internal fun classesReadingObjects(definingClass: String, type: String): List<ClassDef> =
     classesMatching(Fingerprint(filters = listOf(fieldAccess(definingClass = definingClass, type = type, opcode = Opcode.IGET_OBJECT))))
 
 /**
  * The classes outside the extension whose code reads a field of any class holding a [type]
  * (iget-object), in the app's order, by the same index.
  */
-internal fun BytecodePatchContext.classesReadingType(type: String): List<ClassDef> =
+internal fun classesReadingType(type: String): List<ClassDef> =
     classesMatching(Fingerprint(filters = listOf(fieldAccess(type = type, opcode = Opcode.IGET_OBJECT))))
 
 /**
@@ -207,7 +210,7 @@ internal fun BytecodePatchContext.classesReadingType(type: String): List<ClassDe
  * of [names]. A marker named X is an android_purge_ string ending in `_X`, so a class this leaves
  * out holds none. Filter a class walk by it to keep the app's order.
  */
-internal fun BytecodePatchContext.typesMarked(vararg names: String): Set<String> {
+internal fun typesMarked(vararg names: String): Set<String> {
     require(names.isNotEmpty()) { "no marker to look for" }
     val index = purgeIndex()
     return names.flatMapTo(HashSet()) { name -> index.typesEnding("_$name") }
@@ -271,7 +274,7 @@ private class PurgeIndex(classes: List<ClassDef>) {
         byLastPart[ending.substringAfterLast('_')].orEmpty().filter { it.first.endsWith(ending) }.map { it.second }
 }
 
-private val purgeIndexes = java.util.WeakHashMap<BytecodePatchContext, PurgeIndex>()
+private val purgeIndexes = java.util.WeakHashMap<Any, PurgeIndex>()
 
 /**
  * This context's [PurgeIndex]. The first ask reads the classes the patcher's string index names
@@ -279,18 +282,18 @@ private val purgeIndexes = java.util.WeakHashMap<BytecodePatchContext, PurgeInde
  * positions, and classes can enter or leave its string-bearing list. Compare the current class
  * identities on every ask, retire old marker entries, and read only new or replaced class bodies.
  */
-private fun BytecodePatchContext.purgeIndex(): PurgeIndex = synchronized(purgeIndexes) {
+private fun purgeIndex(): PurgeIndex = synchronized(purgeIndexes) {
     val withStrings = getAllClassesWithStrings()
-    val index = purgeIndexes[this] ?: PurgeIndex(withStrings).also { index ->
+    val index = purgeIndexes[packageMetadata] ?: PurgeIndex(withStrings).also { index ->
         classDefByStrings("android_purge_", StringComparisonType.STARTS_WITH).forEach(index::add)
-        purgeIndexes[this] = index
+        purgeIndexes[packageMetadata] = index
     }
     index.refresh(withStrings)
     index
 }
 
 /** The classes outside the extension holding a method [fingerprint] matches, in the app's order. */
-private fun BytecodePatchContext.classesMatching(fingerprint: Fingerprint): List<ClassDef> =
+private fun classesMatching(fingerprint: Fingerprint): List<ClassDef> =
     fingerprint.matchAllOrNull().orEmpty().map { it.originalMethod.definingClass }.distinct()
         .filterNot { it.startsWith(EXTENSION_ROOT) }
         .map { classDefBy(it) }

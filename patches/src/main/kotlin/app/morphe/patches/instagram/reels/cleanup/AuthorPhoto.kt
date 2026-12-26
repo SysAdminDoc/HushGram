@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.reels.cleanup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -47,7 +48,7 @@ internal class AuthorPhotoAdd(val render: Method, val add: Int, val list: Int, v
  * row's list and the photo have to be in registers a plain call can name, and nothing may jump to
  * just after the add, where the hook goes.
  */
-internal fun BytecodePatchContext.findAuthorPhoto(): AuthorPhotoAdd {
+internal fun findAuthorPhoto(): AuthorPhotoAdd {
     fun loading(value: String): List<Method> =
         classesLoadingString(value).flatMap { classDef -> classDef.methods.filter { loadsString(it, value) } }
     fun Method.isRenderShaped() = !AccessFlags.STATIC.isSet(accessFlags) && implementation != null &&
@@ -82,7 +83,7 @@ internal fun BytecodePatchContext.findAuthorPhoto(): AuthorPhotoAdd {
  * add is looked for again in the method as it is now, so a part's guard put first in the render
  * since [findAuthorPhoto] moves nothing out of place, and it has to be the same add.
  */
-internal fun BytecodePatchContext.leaveOutAuthorPhoto(found: AuthorPhotoAdd) {
+internal fun leaveOutAuthorPhoto(found: AuthorPhotoAdd) {
     val method = mutableClassDefBy(found.render.definingClass).methods.single {
         it.name == found.render.name && it.parameterTypes.map(Any::toString) == found.render.parameterTypes.map(Any::toString) &&
             it.returnType == found.render.returnType

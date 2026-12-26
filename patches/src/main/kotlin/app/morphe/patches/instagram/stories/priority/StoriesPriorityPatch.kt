@@ -4,9 +4,9 @@
  */
 package app.morphe.patches.instagram.stories.priority
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.download.USER
 import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -38,7 +38,7 @@ private const val STRING = "Ljava/lang/String;"
  * so nothing changes until the user types accounts in. Asked for in #451.
  */
 @Suppress("unused")
-val storiesPriorityPatch = bytecodePatch(
+val storiesPriorityPatch = patch(
     name = "Stories priority",
     description = "Puts the accounts on your list first in the stories row at the top of Home while they have a " +
         "story you haven't watched. Starts off. Turn it on and type the accounts in HushGram settings > Stories.",
@@ -60,7 +60,7 @@ val storiesPriorityPatch = bytecodePatch(
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /** The body of the extension's username stub, written once the getters it calls are found. */
-internal fun BytecodePatchContext.findPriorityUsername(tray: StoryTrayTargets): String {
+internal fun findPriorityUsername(tray: StoryTrayTargets): String {
     val extension = classDefByOrNull(STORY_PRIORITY) ?: refuse("the extension has no $STORY_PRIORITY")
     if (extension.methods.none { it.isStaticStub("username", listOf(OBJECT), STRING) }) {
         refuse("the extension has no static username(Object)String to fill")
@@ -87,7 +87,7 @@ internal fun BytecodePatchContext.findPriorityUsername(tray: StoryTrayTargets): 
 }
 
 /** Fills the username stub, then hands each tray list to [PRIORITY_ORDER] just before it returns. */
-internal fun BytecodePatchContext.prioritizeStories(tray: StoryTrayTargets, username: String) {
+internal fun prioritizeStories(tray: StoryTrayTargets, username: String) {
     fillStub(STORY_PRIORITY, "username", STRING, 2, username)
     orderStoryTray(tray)
 }

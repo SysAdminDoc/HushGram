@@ -63,7 +63,7 @@ class SuggestedSectionHeaderTest {
     /** The title is the setText whose section comes out of the walk over the sections, not the link's lookup. */
     @Test
     fun theTitleIsFound() {
-        val found = PatchContexts.of(classes()).findSuggestedSectionHeader()
+        val found = PatchContexts.of(classes()).let { _ -> findSuggestedSectionHeader() }
 
         assertEquals(18, found.titleAt)
         assertEquals(0, found.text)
@@ -75,9 +75,9 @@ class SuggestedSectionHeaderTest {
     @Test
     fun theTitleGoesPastTheExtension() {
         val context = PatchContexts.of(classes())
-        val found = context.findSuggestedSectionHeader()
+        val found = findSuggestedSectionHeader()
 
-        found.write(context)
+        found.write()
 
         assertHooked("stand-in", context, found)
     }
@@ -89,7 +89,7 @@ class SuggestedSectionHeaderTest {
         val context = PatchContexts.of(listOf(extension))
         val before = extension.methods.associate { it.name to it.code().size }
 
-        assertNull(context.suggestedSectionHeaderOrWarn())
+        assertNull(suggestedSectionHeaderOrWarn())
 
         val after = context.classDefBy(FEED_SUGGESTIONS).methods.associate { it.name to it.code().size }
         assertEquals(before, after)
@@ -138,8 +138,8 @@ class SuggestedSectionHeaderTest {
             .map { ((it as ReferenceInstruction).reference as TypeReference).type }.toSet()
         val context = PatchContexts.of(listOf(binder, ExtensionDex.classDef(FEED_SUGGESTIONS)) + FixtureDex.classes(bundle, casts).values)
 
-        val found = context.findSuggestedSectionHeader()
-        found.write(context)
+        val found = findSuggestedSectionHeader()
+        found.write()
 
         assertHooked("$label ${found.sectionType}", context, found)
     }
@@ -179,7 +179,7 @@ class SuggestedSectionHeaderTest {
     }
 
     private fun refused(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findSuggestedSectionHeader() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findSuggestedSectionHeader() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 

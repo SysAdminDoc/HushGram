@@ -56,7 +56,7 @@ class HideExploreLoadMoreRowTest {
     /** The row's state is what LoadMoreButton binds, and its check is the picker class's one boolean static taking it. */
     @Test
     fun theRowIsFoundBesideThePicker() {
-        val row = PatchContexts.of(listOf(button(), picker())).findLoadMoreRow()
+        val row = PatchContexts.of(listOf(button(), picker())).let { _ -> findLoadMoreRow() }
 
         assertEquals(state, row.state)
         assertEquals(check, row.check.toString())
@@ -65,7 +65,7 @@ class HideExploreLoadMoreRowTest {
     @Test
     fun aPickerClassWithoutTheCheckFailsThePatch() {
         val context = PatchContexts.of(listOf(button(), picker(withCheck = false)))
-        assertThrows(PatchException::class.java) { context.findLoadMoreRow() }
+        assertThrows(PatchException::class.java) { findLoadMoreRow() }
     }
 
     /**
@@ -76,8 +76,8 @@ class HideExploreLoadMoreRowTest {
     fun exploresStateIsNotedAndTheButtonAsks() {
         val context = PatchContexts.of(listOf(button(), picker(), fragment(), gridAdapter(adapter), other()))
 
-        val row = context.findLoadMoreRow()
-        context.hideLoadMoreRow(row, context.findExploreAdapter(context.findExploreFragment(), row))
+        val row = findLoadMoreRow()
+        hideLoadMoreRow(row, findExploreAdapter(findExploreFragment(), row))
 
         val create = context.code(fragment, "onCreate")
         val at = create.indexOfFirst { it.calls(built) }
@@ -103,7 +103,7 @@ class HideExploreLoadMoreRowTest {
         val context = PatchContexts.of(listOf(button(), picker(), fragment(also = "Lfixture/SecondAdapter;"), gridAdapter(adapter),
             gridAdapter("Lfixture/SecondAdapter;"), other()))
         assertThrows(PatchException::class.java) {
-            context.findExploreAdapter(context.findExploreFragment(), context.findLoadMoreRow())
+            findExploreAdapter(findExploreFragment(), findLoadMoreRow())
         }
     }
 
@@ -152,9 +152,9 @@ class HideExploreLoadMoreRowTest {
         }
         val context = PatchContexts.of(classes.distinctBy { it.type })
 
-        val row = context.findLoadMoreRow()
-        val found = context.findExploreAdapter(context.findExploreFragment(), row)
-        context.hideLoadMoreRow(row, found)
+        val row = findLoadMoreRow()
+        val found = findExploreAdapter(findExploreFragment(), row)
+        hideLoadMoreRow(row, found)
 
         val noted = context.classDefBy(found.fragment).methods.flatMap { method ->
             val code = method.implementation?.instructions?.toList().orEmpty()

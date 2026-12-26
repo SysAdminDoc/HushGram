@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.explore
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
@@ -74,7 +75,7 @@ private val INT_CONSTS = setOf(Opcode.CONST, Opcode.CONST_HIGH16)
  * and outside the EU none of it shows. Everything is found before anything is written.
  */
 @Suppress("unused")
-val exploreMenuPatch = bytecodePatch(
+val exploreMenuPatch = patch(
     name = "Explore without personalization",
     description = "Opens Explore on the grid that isn't personalized every time, without the toast that says so, and " +
         "keeps it from switching back after ten minutes. Instagram only promises that grid in the EU. A second switch " +
@@ -119,7 +120,7 @@ internal class ExploreTimer(
  * [EXPLORE_FRAGMENT_TAG], and the timer has to keep one field of the state's type and one of the
  * fragment's.
  */
-internal fun BytecodePatchContext.findExploreTimer(): ExploreTimer {
+internal fun findExploreTimer(): ExploreTimer {
     val found = classesLoadingString(DSA_EXPIRED).flatMap { classDef ->
         classDef.methods.filter {
             !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" && it.parameterTypes.isEmpty() &&
@@ -192,7 +193,7 @@ internal class ExploreResume(
     val pair: Int,
 )
 
-internal fun BytecodePatchContext.findExploreResume(timer: ExploreTimer): ExploreResume {
+internal fun findExploreResume(timer: ExploreTimer): ExploreResume {
     val fragmentClass = classDefBy(timer.fragment)
     val onResume = fragmentClass.methods.singleOrNull {
         it.name == "onResume" && it.parameterTypes.isEmpty() && it.returnType == "V" && it.implementation != null
@@ -286,7 +287,7 @@ private fun timerCalls(code: List<Instruction>, timer: ExploreTimer): List<Int> 
  * instance method onResume calls virtually that does (386014704's LX/0D2f;->A05). With none, it's
  * [onResume], which then refuses as asking the timer no times. Two such methods are refused.
  */
-private fun BytecodePatchContext.timerAsker(timer: ExploreTimer, onResume: Method): Method {
+private fun timerAsker(timer: ExploreTimer, onResume: Method): Method {
     val code = onResume.implementation!!.instructions.toList()
     if (timerCalls(code, timer).isNotEmpty()) return onResume
     val askers = code.filter { it.opcode in INVOKES_VIRTUAL }
@@ -311,7 +312,7 @@ private fun BytecodePatchContext.timerAsker(timer: ExploreTimer, onResume: Metho
  * The grid field the reload checks before anything else: the first object field of the fragment it
  * reads from its fragment argument, followed through copies, before its first branch.
  */
-private fun BytecodePatchContext.gridField(timer: ExploreTimer): FieldReference {
+private fun gridField(timer: ExploreTimer): FieldReference {
     val parameters = timer.reload.parameterTypes.map(CharSequence::toString)
     val reload = classDefBy(timer.fragment).methods.singleOrNull {
         it.name == timer.reload.name && it.parameterTypes.map(CharSequence::toString) == parameters &&
@@ -356,7 +357,7 @@ internal class ExploreMenuButtons(
     val icon: Int,
 )
 
-internal fun BytecodePatchContext.findExploreMenuButtons(resume: ExploreResume): ExploreMenuButtons {
+internal fun findExploreMenuButtons(resume: ExploreResume): ExploreMenuButtons {
     val controller = resume.personalized.definingClass
     class Site(val method: Method, val at: Int, val branch: Int)
     val sites = classDefBy(resume.fragment).methods.flatMap { method ->
@@ -421,7 +422,7 @@ internal fun BytecodePatchContext.findExploreMenuButtons(resume: ExploreResume):
 }
 
 /** At the top of the timer, a yes from [KEEP_UNPERSONALIZED] answers false: nothing switched back. */
-internal fun BytecodePatchContext.keepExploreUnpersonalized(timer: ExploreTimer) {
+internal fun keepExploreUnpersonalized(timer: ExploreTimer) {
     val method = mutableClassDefBy(timer.type).methods.single {
         it.name == timer.method && it.parameterTypes.isEmpty() && it.returnType == "Z"
     }
@@ -450,7 +451,7 @@ internal fun BytecodePatchContext.keepExploreUnpersonalized(timer: ExploreTimer)
  * account, and neither the reload nor the request it sends checks the region, so only the menu is
  * EU-only.
  */
-internal fun BytecodePatchContext.unpersonalizeExploreResume(timer: ExploreTimer, resume: ExploreResume) {
+internal fun unpersonalizeExploreResume(timer: ExploreTimer, resume: ExploreResume) {
     val method = mutableClassDefBy(resume.holder).methods.single {
         it.name == resume.method && it.parameterTypes.map(CharSequence::toString) == resume.parameters &&
             !AccessFlags.STATIC.isSet(it.accessFlags)
@@ -489,7 +490,7 @@ internal fun BytecodePatchContext.unpersonalizeExploreResume(timer: ExploreTimer
  * Hands the newer bar's menu button to [MENU_BUTTON] before the controller keeps it, and starts the
  * older bar's button maker with [OLD_MENU_BUTTON], which says to skip making the menu's button.
  */
-internal fun BytecodePatchContext.hideExploreMenuButtons(buttons: ExploreMenuButtons) {
+internal fun hideExploreMenuButtons(buttons: ExploreMenuButtons) {
     val holder = mutableClassDefBy(buttons.fragment).methods.single {
         it.name == buttons.method && it.parameterTypes.map(CharSequence::toString) == buttons.parameters
     }
@@ -541,7 +542,7 @@ internal class ExploreToastCount(
  * 457 has two such places, the Explore grid's two ways of taking a response. Every place found
  * gets the hook, and none is refused.
  */
-internal fun BytecodePatchContext.findExploreToastCounts(): List<ExploreToastCount> {
+internal fun findExploreToastCounts(): List<ExploreToastCount> {
     val keys = classesLoadingString(TOAST_COUNT).flatMap { classDef ->
         classDef.methods.filter { it.name == "<clinit>" && it.implementation != null && loadsString(it, TOAST_COUNT) }
             .mapNotNull { preferenceKey(it) }
@@ -610,7 +611,7 @@ private fun invokeRegisters(instruction: Instruction): List<Int> = when (instruc
  * its register, so Instagram's own check sees what the extension answers. The range form reaches
  * any register. Later places in a method go in first, so the earlier indexes still hold.
  */
-internal fun BytecodePatchContext.skipExploreToasts(sites: List<ExploreToastCount>) {
+internal fun skipExploreToasts(sites: List<ExploreToastCount>) {
     for (site in sites.sortedByDescending { it.readAt }) {
         val method = mutableClassDefBy(site.holder).methods.single {
             it.name == site.method && it.parameterTypes.map(CharSequence::toString) == site.parameters &&

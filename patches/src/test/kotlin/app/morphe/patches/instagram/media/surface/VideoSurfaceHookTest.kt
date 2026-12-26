@@ -51,8 +51,8 @@ class VideoSurfaceHookTest {
     @Test
     fun aChoiceWithoutTheMarkerIsTheOneReadingThePhoneModel() {
         val context = PatchContexts.of(listOf(choice("Lfixture/Choice;"), choice("Lfixture/ModelOnly;", sdk = false)))
-        assertEquals("Lfixture/Choice;", context.findSurfaceChoice()?.definingClass)
-        val hooked = context.keepVideoOnTexture()
+        assertEquals("Lfixture/Choice;", findSurfaceChoice()?.definingClass)
+        val hooked = keepVideoOnTexture()
         assertEquals(TEXTURE_ONLY, (hooked!!.code()[0] as ReferenceInstruction).reference.toString())
         asksWithTheModule(hooked, "stand-in", 0)
         asksWithTheModule(hooked, "stand-in", 5)
@@ -65,9 +65,9 @@ class VideoSurfaceHookTest {
     @Test
     fun aChoiceTakingTheTextureDemandLeavesASetDemandToInstagram() {
         val context = PatchContexts.of(listOf(choice("Lfixture/Choice;", demand = true), choice("Lfixture/Plain;", sdk = false)))
-        assertEquals("Lfixture/Choice;", context.findSurfaceChoice()?.definingClass)
-        val before = context.findSurfaceChoice()!!.code()
-        val hooked = context.keepVideoOnTexture()!!
+        assertEquals("Lfixture/Choice;", findSurfaceChoice()?.definingClass)
+        val before = findSurfaceChoice()!!.code()
+        val hooked = keepVideoOnTexture()!!
         val code = hooked.code()
         asksWithTheModule(hooked, "stand-in", 0)
         asksWithTheModule(hooked, "stand-in", 5)
@@ -95,19 +95,19 @@ class VideoSurfaceHookTest {
     @Test
     fun theMarkerStillPicksTheChoiceFirst() {
         val context = PatchContexts.of(listOf(choice("Lfixture/Marked;", marker = true, model = false), choice("Lfixture/Choice;")))
-        assertEquals("Lfixture/Marked;", context.findSurfaceChoice()?.definingClass)
+        assertEquals("Lfixture/Marked;", findSurfaceChoice()?.definingClass)
     }
 
     @Test
     fun twoChoicesReadingThePhoneModelAreNone() {
         val context = PatchContexts.of(listOf(choice("Lfixture/Choice;"), choice("Lfixture/Other;")))
-        assertNull(context.findSurfaceChoice())
-        assertNull(context.keepVideoOnTexture())
+        assertNull(findSurfaceChoice())
+        assertNull(keepVideoOnTexture())
     }
 
     @Test
     fun anInstanceMethodReadingThePhoneModelIsNoChoice() {
-        assertNull(PatchContexts.of(listOf(choice("Lfixture/Choice;", static = false))).findSurfaceChoice())
+        assertNull(PatchContexts.of(listOf(choice("Lfixture/Choice;", static = false))).let { _ -> findSurfaceChoice() })
     }
 
     @Test
@@ -132,10 +132,10 @@ class VideoSurfaceHookTest {
         val classes = (FixtureDex.classesLoading(bundle, SURFACE_CHOICE_MARKER) + modelReaders(bundle)).distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes))
 
-        val choice = context.findSurfaceChoice()
+        val choice = findSurfaceChoice()
         assertNotNull("$label: no one choice, by the marker or by the phone model", choice)
         val before = choice!!.code()
-        val hooked = context.keepVideoOnTexture()
+        val hooked = keepVideoOnTexture()
         assertNotNull("$label: the choice can't take the hook", hooked)
 
         val code = hooked!!.code()

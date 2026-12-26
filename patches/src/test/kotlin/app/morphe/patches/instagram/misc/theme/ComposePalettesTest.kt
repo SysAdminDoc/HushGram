@@ -40,11 +40,11 @@ class ComposePalettesTest {
     @Test
     fun eachBlueAPaletteStoresIsHookedBeforeTheStore() {
         val context = PatchContexts.of(listOf(palette(), extension()))
-        val stores = context.findPaletteStores()
+        val stores = findPaletteStores()
         assertEquals(listOf("LINK", "FILL_30", "FILL"), stores.map { it.field() })
         assertEquals(listOf(0xff85a1ff.toInt(), 0x4d4a5df9, 0xff4a5df9.toInt()), stores.map { it.argb })
 
-        context.swapComposePalettes(stores)
+        swapComposePalettes(stores)
         val code = context.mutableClassDefBy(PALETTE).methods.single { it.name == "<clinit>" }.code()
         val hooks = code.withIndex().filter { (it.value as? ReferenceInstruction)?.reference?.toString() == SWAP_COMPOSE }
         assertEquals("a hook per blue", 3, hooks.size)
@@ -70,7 +70,7 @@ class ComposePalettesTest {
             "a shift that isn't 32" to listOf(palette(shift = 16), extension()),
             "no hook in the extension" to listOf(palette()),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findPaletteStores() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findPaletteStores() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Accent color"))
         }
     }
@@ -95,13 +95,13 @@ class ComposePalettesTest {
             }
             val classes = FixtureDex.classes(bundle, setUps.map { it.definingClass }.toSet()).values.toList()
             val context = PatchContexts.of(classes + extension())
-            val stores = context.findPaletteStores()
+            val stores = findPaletteStores()
             val palettes = stores.map { it.method.definingClass }.toSet()
             assertTrue("$code: $palettes", palettes.containsAll(listOf(BASE_PRISM_COLORS, BASE_PRISM_COLORS_V2)))
             for (needed in NEEDED_PALETTE_BLUES) {
                 assertTrue("$code: #%06x".format(needed), stores.any { it.argb and 0xffffff == needed })
             }
-            context.swapComposePalettes(stores)
+            swapComposePalettes(stores)
             val hooked = palettes.sumOf { type ->
                 context.mutableClassDefBy(type).methods.single { it.name == "<clinit>" }.code().count {
                     (it as? ReferenceInstruction)?.reference?.toString() == SWAP_COMPOSE

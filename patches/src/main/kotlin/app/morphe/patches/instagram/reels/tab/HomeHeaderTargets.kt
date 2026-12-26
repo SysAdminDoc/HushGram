@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.reels.tab
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.comment.replace
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -106,7 +107,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  *    LinearLayout fields the same minimum width: the end row and the start row;
  *  - the header has one field of [TITLE_VIEW], the view between the two rows.
  */
-internal fun BytecodePatchContext.findHomeHeader(): HomeHeaderHook {
+internal fun findHomeHeader(): HomeHeaderHook {
     val bar = classDefByOrNull(MAIN_FEED_ACTION_BAR) ?: refuse("this Instagram build has no $MAIN_FEED_ACTION_BAR")
     // 459 added a trailing boolean (whether the floating header may take over), so flags may follow the state.
     val draws = bar.methods.filter { method ->
@@ -285,7 +286,7 @@ internal fun endRows(code: List<Instruction>): List<FieldReference> = code.indic
  * [GHOST_BUTTON] as the method that draws it starts. Only called once [findHomeHeader] found
  * everything.
  */
-internal fun BytecodePatchContext.hideHomeHeaderButtons(hook: HomeHeaderHook) {
+internal fun hideHomeHeaderButtons(hook: HomeHeaderHook) {
     // Two registers, so v0 is a local and p0 is v1: the icon stub casts p0 after instance-of wrote
     // v0, and with one register that write would land on p0 and Android's verifier rejects the class.
     replace(mutableClassDefBy(HOME_HEADER).methods.single { it.isStub(HEADER_ICON_STUB) }, 2, """
@@ -326,7 +327,7 @@ internal fun BytecodePatchContext.hideHomeHeaderButtons(hook: HomeHeaderHook) {
  * null for anything that isn't the header. Two registers for the same reason as the icon stub: v0
  * is a local and p0, the header, is v1.
  */
-private fun BytecodePatchContext.readFromHeader(stub: String, field: String) {
+private fun readFromHeader(stub: String, field: String) {
     replace(mutableClassDefBy(HOME_HEADER).methods.single { it.isReadStub(stub) }, 2, """
         instance-of v0, p0, $MAIN_FEED_ACTION_BAR
         if-eqz v0, :other
@@ -353,7 +354,7 @@ internal class ChevronRoomHook(val method: Method, val index: Int, val room: Int
  * gets. With the logo at the start that padding pushes the logo off it once the feed scrolls and the
  * chevron shows (#602).
  */
-internal fun BytecodePatchContext.findChevronRoom(): ChevronRoomHook {
+internal fun findChevronRoom(): ChevronRoomHook {
     val title = classDefByOrNull(TITLE_VIEW) ?: refuse("this Instagram build has no $TITLE_VIEW")
     val measures = title.methods.filter { method ->
         method.name == "onMeasure" && method.parameterTypes.map(CharSequence::toString) == listOf("I", "I") && method.returnType == "V"
@@ -415,7 +416,7 @@ internal fun roomAdded(code: List<Instruction>, index: Int): Int? {
  * register, so the start padding the title view sets is the end padding plus what the extension
  * answers. Only called once [findChevronRoom] found everything.
  */
-internal fun BytecodePatchContext.keepChevronRoom(hook: ChevronRoomHook) {
+internal fun keepChevronRoom(hook: ChevronRoomHook) {
     mutableClassDefBy(TITLE_VIEW).methods.single { it.sameShape(hook.method) }.addInstructions(
         hook.index,
         """

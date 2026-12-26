@@ -5,11 +5,11 @@
 package app.morphe.patches.instagram.reels.linktabbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.feed.isToString
 import app.morphe.patches.instagram.feed.printedFlag
@@ -62,18 +62,18 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * screen has no tab bar, so the extension clears it on the config the reel takes to the tab. The
  * field is final and renamed, so the extension clears it by reflection, by this field's name.
  */
-internal fun BytecodePatchContext.findTabBarFlag(): FieldReference {
+internal fun findTabBarFlag(): FieldReference {
     val config = classDefByOrNull(VIEWER_CONFIG) ?: refuse("no $VIEWER_CONFIG")
     val toString = config.methods.singleOrNull { it.isToString() } ?: refuse("$VIEWER_CONFIG has no toString")
     return toString.printedFlag(PATCH, VIEWER_CONFIG, TAB_BAR_HIDDEN)
 }
 
 /** Writes [flag]'s name into the stub the extension asks for it. */
-internal fun BytecodePatchContext.writeTabBarFlag(flag: FieldReference) {
+internal fun writeTabBarFlag(flag: FieldReference) {
     mutableClassDefBy(REEL_LINK_TARGETS).methods.single { it.name == "tabBarHiddenFlag" }.returnEarly(flag.name)
 }
 
-internal fun BytecodePatchContext.findLinkViewerRoute(): Method {
+internal fun findLinkViewerRoute(): Method {
     val found = classesLoadingString(LINK_HANDLER).flatMap { it.methods }.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
             method.parameterTypes.map(CharSequence::toString) == LINK_VIEWER_PARAMETERS &&
@@ -88,7 +88,7 @@ internal fun BytecodePatchContext.findLinkViewerRoute(): Method {
 }
 
 /** At the route's start, asks the extension first and returns when the reel went onto the tab. */
-internal fun BytecodePatchContext.askBeforeTheLinkViewer(route: Method) {
+internal fun askBeforeTheLinkViewer(route: Method) {
     val method = mutableClassDefBy(route.definingClass).methods.first {
         it.name == route.name && it.returnType == route.returnType &&
             it.parameterTypes.map(CharSequence::toString) == LINK_VIEWER_PARAMETERS
@@ -106,7 +106,7 @@ internal fun BytecodePatchContext.askBeforeTheLinkViewer(route: Method) {
 }
 
 /** Writes the stub the extension opens the reel through, on the tab screen, with Instagram's own route. */
-internal fun BytecodePatchContext.writeLinkViewerCall(route: Method) {
+internal fun writeLinkViewerCall(route: Method) {
     val stub = mutableClassDefBy(REEL_LINK_TARGETS).methods.single { it.name == "show" }
     stub.addInstructions(
         0,
@@ -128,7 +128,7 @@ internal fun BytecodePatchContext.writeLinkViewerCall(route: Method) {
  * ReelLinkTabBar in the extension. In the default selection with its switch off.
  */
 @Suppress("unused")
-val reelLinkTabBarPatch = bytecodePatch(
+val reelLinkTabBarPatch = patch(
     name = "Keep the tab bar on reel links",
     description = "A reel link you open from another app plays on the tab you were on, with the tab bar under it. " +
         "Back goes back to that tab. Starts off. Turn it on in HushGram settings > Reels.",

@@ -77,13 +77,13 @@ class ReelProfileTabBarPatchTest {
         var checked = 0
         for (bundle in bundles()) {
             val context = context(bundle)
-            val check = context.findTabRootCheck()
-            val hosts = context.findTabHosts(check.method)
+            val check = findTabRootCheck()
+            val hosts = findTabHosts(check.method)
             assertEquals("${bundle.name}: two hosts decide on the bar", 2, hosts.size)
             assertEquals("${bundle.name}: two different hosts", 2, hosts.map { it.method.definingClass }.distinct().size)
             for (host in hosts) {
                 assertEquals("${bundle.name}: the answer is what the check returned", Opcode.MOVE_RESULT, host.method.code()[host.hookAt - 1].opcode)
-                context.keepProfileAsTabRoot(host)
+                keepProfileAsTabRoot(host)
 
                 val method = context.mutableClassDefBy(host.method.definingClass).methods.first {
                     it.name == host.method.name && it.parameterTypes.map(CharSequence::toString) == host.method.parameterTypes.map(CharSequence::toString)
@@ -109,13 +109,13 @@ class ReelProfileTabBarPatchTest {
         var checked = 0
         for (bundle in bundles()) {
             val first = context(bundle)
-            val check = first.findTabRootCheck()
-            val manager = first.findTabHosts(check.method).map { it.manager }.distinctBy { it.toString() }.single()
+            val check = findTabRootCheck()
+            val manager = findTabHosts(check.method).map { it.manager }.distinctBy { it.toString() }.single()
             val owners = FixtureDex.classes(bundle, setOfNotNull(manager.definingClass, check.fragments.definingClass, check.store?.definingClass)).values.toList()
             val full = context(bundle, owners + ExtensionDex.classDef(REEL_PROFILE_TARGETS))
-            full.requirePublic(listOf(manager, check.fragments))
-            check.store?.let { full.requirePublic(it) }
-            full.writeFragmentList(manager, check)
+            requirePublic(listOf(manager, check.fragments))
+            check.store?.let { requirePublic(it) }
+            writeFragmentList(manager, check)
 
             val code = full.mutableClassDefBy(REEL_PROFILE_TARGETS).methods.single { it.name == "fragments" }.code()
             assertEquals(
@@ -137,8 +137,8 @@ class ReelProfileTabBarPatchTest {
         for (bundle in bundles()) {
             val context = context(bundle)
             for (name in routes) {
-                val route = context.findProfileRoute(name)
-                context.keepProfileOnTab(route)
+                val route = findProfileRoute(name)
+                keepProfileOnTab(route)
 
                 val owner = context.mutableClassDefBy(route.method.definingClass)
                 val parameters = route.method.parameterTypes.map(CharSequence::toString)
@@ -173,18 +173,18 @@ class ReelProfileTabBarPatchTest {
         var checked = 0
         for (bundle in bundles()) {
             val bare = context(bundle)
-            val factory = bare.findProfileRoute(AUTHOR_PROFILE).factoryType
-            assertEquals(factory, bare.findProfileRoute(VIEWER_PROFILE).factoryType)
+            val factory = findProfileRoute(AUTHOR_PROFILE).factoryType
+            assertEquals(factory, findProfileRoute(VIEWER_PROFILE).factoryType)
             val chain = profileFragmentChain(bundle, factory)
             val first = context(bundle, chain)
-            val push = first.findProfilePush(factory)
+            val push = findProfilePush(factory)
             assertEquals("${bundle.name}: the profile is built", chain.firstOrNull()?.type ?: FRAGMENT, push.build.returnType)
             assertEquals("${bundle.name}: and it's a Fragment", FRAGMENT, chain.lastOrNull()?.superclass ?: push.build.returnType)
 
             val owners = FixtureDex.classes(bundle, (listOf(push.build, push.navigator) + push.steps).map { it.definingClass }.toSet()).values.toList()
             val full = context(bundle, owners + ExtensionDex.classDef(REEL_PROFILE_TARGETS))
-            full.requirePushIsPublic(push)
-            full.writeProfilePush(push)
+            requirePushIsPublic(push)
+            writeProfilePush(push)
 
             val stub = full.mutableClassDefBy(REEL_PROFILE_TARGETS).methods.single { it.name == "push" }
             val code = stub.code()
@@ -204,10 +204,10 @@ class ReelProfileTabBarPatchTest {
      */
     @Test
     fun aFactoryAnsweringAFragmentSubclassStillBuildsTheProfile() {
-        val push = PatchContexts.of(followPrompt(extendsFragment = true)).findProfilePush(PROMPT_FACTORY)
+        val push = PatchContexts.of(followPrompt(extendsFragment = true)).let { _ -> findProfilePush(PROMPT_FACTORY) }
         assertEquals("the build", "$PROMPT_FACTORY->build($SESSION$LAUNCH_CONFIG)$PROMPT_PROFILE", push.build.toString())
         assertEquals("the steps", listOf("show", "go"), push.steps.map { it.name })
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(followPrompt(extendsFragment = false)).findProfilePush(PROMPT_FACTORY) }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(followPrompt(extendsFragment = false)).let { _ -> findProfilePush(PROMPT_FACTORY) } }
         assertTrue(failure.message, failure.message!!.endsWith("no one method loading $FOLLOW_PROMPT builds a profile with $PROMPT_FACTORY"))
     }
 

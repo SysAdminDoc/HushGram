@@ -4,9 +4,10 @@
  */
 package app.morphe.patches.instagram.profile.notes
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -72,7 +73,7 @@ internal const val EXTERNAL_PROFILE = "external_profile"
  * Notes composer read other flags and stay as they are.
  */
 @Suppress("unused")
-val hideProfileNotesPatch = bytecodePatch(
+val hideProfileNotesPatch = patch(
     name = "Hide Notes on profile pictures",
     description = "Takes the Notes bubble off profile pictures, yours included. Notes in Messages stay. Starts off. " +
         "Turn it on in HushGram settings > Profiles.",
@@ -96,7 +97,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * extension answer the Notes reads through [NOTES_OFF] and the prompt's through [PROMPT_OFF]. All of
  * them go in one pass, since two of them are in the same method.
  */
-internal fun BytecodePatchContext.hideProfileNotes() {
+internal fun hideProfileNotes() {
     val notes = findProfileNotes()
     val prompt = findNotesPrompt(notes)
     answerFlagLoads(notes.map { it to NOTES_OFF } + (prompt to PROMPT_OFF))
@@ -114,7 +115,7 @@ internal fun BytecodePatchContext.hideProfileNotes() {
  * keeps the header builder LX/0GbX in a field, and answers the flag's no. That read, at most one, is
  * answered the same way and comes last in the list.
  */
-internal fun BytecodePatchContext.findProfileNotes(): List<FlagLoad> {
+internal fun findProfileNotes(): List<FlagLoad> {
     val flag = CONSUMPTION_DISABLED_FLAG.toString(16)
     val all = findFlagLoads(PATCH, CONSUMPTION_DISABLED_FLAG, "Z")
     val headers = all.filter { it.type != PROFILE_FRAGMENT && readingMethod(it).loads(CREATION_DISABLED_FLAG) }.mapTo(HashSet()) { it.type }
@@ -142,7 +143,7 @@ internal fun BytecodePatchContext.findProfileNotes(): List<FlagLoad> {
  * and the read has to be the flag's own. A read of the flag anywhere else stays as it is. Fails
  * before anything changes when any of it isn't so.
  */
-internal fun BytecodePatchContext.findNotesPrompt(notes: List<FlagLoad>): FlagLoad {
+internal fun findNotesPrompt(notes: List<FlagLoad>): FlagLoad {
     val flag = CREATION_DISABLED_FLAG.toString(16)
     val header = notes.filter { it.type != PROFILE_FRAGMENT }.let { others ->
         others.singleOrNull { readingMethod(it).loads(CREATION_DISABLED_FLAG) } ?: others.first()
@@ -156,7 +157,7 @@ internal fun BytecodePatchContext.findNotesPrompt(notes: List<FlagLoad>): FlagLo
     return reads.single()
 }
 
-private fun BytecodePatchContext.readingMethod(read: FlagLoad): Method = classDefBy(read.type).methods.single {
+private fun readingMethod(read: FlagLoad): Method = classDefBy(read.type).methods.single {
     it.name == read.name && it.returnType == read.returnType && it.parameterTypes.map(CharSequence::toString) == read.parameters
 }
 
@@ -164,7 +165,7 @@ private fun BytecodePatchContext.readingMethod(read: FlagLoad): Method = classDe
  * Whether some way to [read]'s load passes a check-cast to a class keeping one of [headers] in an
  * instance field, the header's controller. A merged lambda's other cases don't lead to the load.
  */
-private fun BytecodePatchContext.castsToAHolderOf(read: FlagLoad, headers: Set<String>): Boolean {
+private fun castsToAHolderOf(read: FlagLoad, headers: Set<String>): Boolean {
     if (headers.isEmpty()) return false
     val flow = ControlFlow.of(readingMethod(read))
     val code = flow.instructions

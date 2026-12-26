@@ -6,7 +6,6 @@ package app.morphe.patches.instagram.misc.settings
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.uniqueMethod
@@ -32,7 +31,7 @@ internal object SettingsStateFingerprint : Fingerprint(
 )
 
 /** Preserve a marked settings dialog on both the traced and untraced creation paths. */
-internal fun BytecodePatchContext.preserveSettingsState() {
+internal fun preserveSettingsState() {
     val method = uniqueMethod("HushGram settings", "host state removal", SettingsStateFingerprint)
     if (method.definingClass !in superclassChain(MAIN_ACTIVITY).toList()) {
         throw PatchException("HushGram settings: state removal is outside the main activity hierarchy")

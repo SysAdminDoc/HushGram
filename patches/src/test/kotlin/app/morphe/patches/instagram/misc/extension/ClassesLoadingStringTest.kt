@@ -27,19 +27,19 @@ class ClassesLoadingStringTest {
         val context = PatchContexts.of(classes())
         assertEquals(
             listOf(POOL, HOLDER, ASKER, ADD_LITERAL, WIDER_CONST),
-            context.classesLoadingString("wanted").map { it.type },
+            classesLoadingString("wanted").map { it.type },
         )
     }
 
     @Test
     fun aStringThePoolAnswersForTwoNumbersFindsTheAskersOfEach() {
         val context = PatchContexts.of(classes())
-        assertEquals(listOf(POOL, OTHER_NUMBER, THIRD_NUMBER), context.classesLoadingString("twice").map { it.type })
+        assertEquals(listOf(POOL, OTHER_NUMBER, THIRD_NUMBER), classesLoadingString("twice").map { it.type })
     }
 
     @Test
     fun aStringNoClassLoadsFindsNothing() {
-        assertEquals(emptyList<String>(), PatchContexts.of(classes()).classesLoadingString("missing").map { it.type })
+        assertEquals(emptyList<String>(), PatchContexts.of(classes()).let { _ -> classesLoadingString("missing") }.map { it.type })
     }
 
     private companion object {

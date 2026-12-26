@@ -71,7 +71,7 @@ class FollowingListHookTest {
     fun theHookGoesRightAfterTheRowIsFilledIn() {
         val context = PatchContexts.of(standIns())
 
-        val found = context.findFollowRow()
+        val found = findFollowRow()
         assertEquals(HOLDER, found.holder)
         assertEquals("$HOLDER->name:$TEXT_VIEW", found.subtitle.toString())
         assertEquals("$BINDER->config:$CONFIG", found.config.toString())
@@ -79,7 +79,7 @@ class FollowingListHookTest {
         assertEquals("$FOLLOW_LIST_DATA->kind:$KIND", found.kind.toString())
         assertEquals("$FOLLOW_LIST_DATA->owner:$STRING", found.owner.toString())
         assertEquals("$BINDER->session:$USER_SESSION", found.session.toString())
-        context.markFollowRow(found)
+        markFollowRow(found)
 
         assertHooked("stand-in", context.mutableClassDefBy(BINDER).methods.single { it.name == "bindView" })
     }
@@ -92,9 +92,9 @@ class FollowingListHookTest {
     fun aFillerHandingTheRowOnIsFollowed() {
         for (takes in listOf(listOf(USER, ROW_STATE, HOLDER), listOf(USER, HOLDER))) {
             val context = PatchContexts.of(standIns(handsOn = takes))
-            val found = context.findFollowRow()
+            val found = findFollowRow()
             assertEquals("$takes", "$HOLDER->name:$TEXT_VIEW", found.subtitle.toString())
-            context.markFollowRow(found)
+            markFollowRow(found)
             assertHooked("$takes", context.mutableClassDefBy(BINDER).methods.single { it.name == "bindView" })
         }
     }
@@ -106,9 +106,9 @@ class FollowingListHookTest {
     @Test
     fun aFillerHandingOnTheUsersTreeIsFollowed() {
         val context = PatchContexts.of(standIns(treeFrom = USER))
-        val found = context.findFollowRow()
+        val found = findFollowRow()
         assertEquals("$HOLDER->name:$TEXT_VIEW", found.subtitle.toString())
-        context.markFollowRow(found)
+        markFollowRow(found)
         assertHooked("tree", context.mutableClassDefBy(BINDER).methods.single { it.name == "bindView" })
     }
 
@@ -120,10 +120,10 @@ class FollowingListHookTest {
     @Test
     fun aCheckboxRowFilledThroughTheHandedOnStaticIsHookedToo() {
         val context = PatchContexts.of(standIns(treeFrom = USER, checkbox = CHECKBOX_APART))
-        val found = context.findFollowRow()
+        val found = findFollowRow()
         assertEquals("a hook for each way through", 2, found.at.size)
         assertEquals("$HOLDER->name:$TEXT_VIEW", found.subtitle.toString())
-        context.markFollowRow(found)
+        markFollowRow(found)
         assertHooked("checkbox", context.mutableClassDefBy(BINDER).methods.single { it.name == "bindView" }, 2, context = context)
     }
 
@@ -131,9 +131,9 @@ class FollowingListHookTest {
     @Test
     fun aStaticNoFillerHandsTheUserToIsNotHooked() {
         val context = PatchContexts.of(standIns(treeFrom = USER, checkbox = CHECKBOX_ELSEWHERE))
-        val found = context.findFollowRow()
+        val found = findFollowRow()
         assertEquals("only the plain row's filler", 1, found.at.size)
-        context.markFollowRow(found)
+        markFollowRow(found)
         assertHooked("elsewhere", context.mutableClassDefBy(BINDER).methods.single { it.name == "bindView" }, context = context)
     }
 
@@ -154,14 +154,14 @@ class FollowingListHookTest {
     fun theAnswerHooksGoWhereInstagramAsksAndHears() {
         val context = PatchContexts.of(standIns())
 
-        val found = context.findFollowAnswers()
+        val found = findFollowAnswers()
         assertEquals("$FETCH->invoke", found.fetch.toString())
         assertEquals("$PARSER->parse", found.parser.toString())
         assertEquals(LIST_STATE, found.listType)
         assertEquals("$LIST_STATE->data:$FOLLOW_LIST_DATA", found.listData.toString())
         assertEquals("$LIST_STATE->session:$USER_SESSION", found.listSession.toString())
         assertEquals("$STATUS->followedBy:Ljava/lang/Boolean;", found.followedBy.toString())
-        context.askFollowAnswers(found)
+        askFollowAnswers(found)
 
         assertAsked("stand-in", context, found)
     }
@@ -173,10 +173,10 @@ class FollowingListHookTest {
     @Test
     fun theAnswerHookTakesAListCastFromAnObject() {
         val context = PatchContexts.of(standIns(listAsObject = true))
-        val found = context.findFollowAnswers()
+        val found = findFollowAnswers()
         assertEquals(LIST_STATE, found.listType)
         assertEquals("$LIST_STATE->data:$FOLLOW_LIST_DATA", found.listData.toString())
-        context.askFollowAnswers(found)
+        askFollowAnswers(found)
 
         assertAsked("cast stand-in", context, found)
     }
@@ -188,10 +188,10 @@ class FollowingListHookTest {
     @Test
     fun theAnswerHookFollowsAnInlinedLookup() {
         val context = PatchContexts.of(standIns(inlinedLookup = true))
-        val found = context.findFollowAnswers()
+        val found = findFollowAnswers()
         assertEquals("$PARSER->parse", found.parser.toString())
         assertEquals("$STATUS->followedBy:Ljava/lang/Boolean;", found.followedBy.toString())
-        context.askFollowAnswers(found)
+        askFollowAnswers(found)
 
         assertAsked("inlined stand-in", context, found)
     }
@@ -217,10 +217,10 @@ class FollowingListHookTest {
     @Test
     fun theAnswerHookFollowsALookupTakingTheStatus() {
         val context = PatchContexts.of(standIns(statusLookup = true))
-        val found = context.findFollowAnswers()
+        val found = findFollowAnswers()
         assertEquals("$PARSER->parse", found.parser.toString())
         assertEquals("$STATUS->followedBy:Ljava/lang/Boolean;", found.followedBy.toString())
-        context.askFollowAnswers(found)
+        askFollowAnswers(found)
 
         assertAsked("status lookup stand-in", context, found)
         val parser = context.mutableClassDefBy(PARSER).methods.single { it.name == "parse" }.implementation!!.instructions.toList()
@@ -251,10 +251,10 @@ class FollowingListHookTest {
     @Test
     fun theOrderHookGoesWhereTheRowsAreBuilt() {
         val context = PatchContexts.of(standIns())
-        val found = context.findFollowOrder(context.findFollowRow())
+        val found = findFollowOrder(findFollowRow())
         assertEquals("$ORDER_STATE->build", "${found.type}->${found.name}")
         assertEquals("$ORDER_STATE->binder:$BINDER", found.binder.toString())
-        context.orderFollowRows(found)
+        orderFollowRows(found)
 
         assertOrdered("stand-in", context, found)
     }
@@ -262,8 +262,8 @@ class FollowingListHookTest {
     @Test
     fun theOrderStubsReachTheBinderAndTheBuilder() {
         val context = PatchContexts.of(standIns())
-        val stubs = context.followingStubs()
-        stubs.fillOrder(context.findFollowOrder(context.findFollowRow()))
+        val stubs = followingStubs()
+        stubs.fillOrder(findFollowOrder(findFollowRow()))
 
         val extension = context.mutableClassDefBy(FOLLOWING_LIST).methods
         fun reads(stub: String) = extension.single { it.name == stub }.implementation!!.instructions
@@ -298,10 +298,10 @@ class FollowingListHookTest {
     @Test
     fun theOrderHookCopiesThisPastV15IntoTwoFreeLocals() {
         val context = PatchContexts.of(standIns(orderLocals = 20))
-        val found = context.findFollowOrder(context.findFollowRow())
+        val found = findFollowOrder(findFollowRow())
         assertEquals("this", 20, found.self)
         assertEquals("the free pair", 1, found.scratch)
-        context.orderFollowRows(found)
+        orderFollowRows(found)
 
         assertOrdered("this past v15", context, found)
     }
@@ -319,9 +319,9 @@ class FollowingListHookTest {
     @Test
     fun theStubsReachTheListTheAccountAndTheNameLine() {
         val context = PatchContexts.of(standIns())
-        val found = context.findFollowRow()
-        val answers = context.findFollowAnswers()
-        context.followingStubs().fill(found, answers)
+        val found = findFollowRow()
+        val answers = findFollowAnswers()
+        followingStubs().fill(found, answers)
 
         val extension = context.mutableClassDefBy(FOLLOWING_LIST).methods
         fun reads(stub: String) = extension.single { it.name == stub }.implementation!!.instructions
@@ -361,7 +361,7 @@ class FollowingListHookTest {
     @Test
     fun noNarrowStubJoinsTwoWaysAtOneReturn() {
         val context = PatchContexts.of(standIns())
-        context.followingStubs().fill(context.findFollowRow(), context.findFollowAnswers())
+        followingStubs().fill(findFollowRow(), findFollowAnswers())
 
         val narrowStubs = setOf("listOwnerId", "viewerId", "subtitle", "statusFollowedBy", "sessionUserId")
         val narrow = context.mutableClassDefBy(FOLLOWING_LIST).methods.filter { it.name in narrowStubs }
@@ -465,8 +465,8 @@ class FollowingListHookTest {
         val classes = fixtureClasses(bundle)
         val context = PatchContexts.of(classes)
 
-        val found = context.findFollowRow()
-        val answers = context.findFollowAnswers()
+        val found = findFollowRow()
+        val answers = findFollowAnswers()
         assertEquals("$label: the name line", TEXT_VIEW, found.subtitle.type)
         assertEquals("$label: the owner", FOLLOW_LIST_DATA, found.owner.definingClass)
         assertEquals("$label: the account signed in", USER_SESSION, found.session.type)
@@ -475,9 +475,9 @@ class FollowingListHookTest {
         assertEquals("$label: the list's data", FOLLOW_LIST_DATA, answers.listData.type)
         assertEquals("$label: the list's account", USER_SESSION, answers.listSession.type)
         assertEquals("$label: followed_by", "Ljava/lang/Boolean;", answers.followedBy.type)
-        context.markFollowRow(found)
-        context.askFollowAnswers(answers)
-        context.followingStubs().fill(found, answers)
+        markFollowRow(found)
+        askFollowAnswers(answers)
+        followingStubs().fill(found, answers)
         val method = context.mutableClassDefBy(found.type).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }
@@ -485,10 +485,10 @@ class FollowingListHookTest {
         assertHooked("$label ${found.type}->${found.name}", method, found.at.size, FixtureDex.models(bundle).user, context)
         assertAsked(label, context, answers)
 
-        val order = context.findFollowOrder(found)
+        val order = findFollowOrder(found)
         assertEquals("$label: the builder keeps the binder", found.type, order.binder.type)
-        context.orderFollowRows(order)
-        context.followingStubs().fillOrder(order)
+        orderFollowRows(order)
+        followingStubs().fillOrder(order)
         assertOrdered(label, context, order)
 
         blocks(label, bundle, classes, context, found)
@@ -504,21 +504,21 @@ class FollowingListHookTest {
      * follow list still goes in, without the button.
      */
     private fun blocks(label: String, bundle: File, classes: List<ClassDef>, context: BytecodePatchContext, found: FollowRow) {
-        val sheet = context.findBlockSheet(found)
+        val sheet = findBlockSheet(found)
         val opener = sheet.open.parameterTypes.map(CharSequence::toString)
         assertEquals("$label: the block sheet's account", USER_SESSION, opener[2])
         assertEquals("$label: the block sheet's user", FixtureDex.models(bundle).user, opener[3])
         assertEquals("$label: the block sheet's own instance", sheet.open.definingClass, sheet.instance.type)
         assertEquals("$label: the binder's activity", "Landroid/app/Activity;", sheet.activity.type)
         assertEquals("$label: the binder's module", found.type, sheet.module.definingClass)
-        context.fillFollowListBlock(found, sheet)
+        fillFollowListBlock(found, sheet)
         val openBlock = context.mutableClassDefBy(FOLLOW_LIST_BLOCK).methods.single { it.name == "openBlock" }
         val calls = openBlock.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         assertEquals("$label: openBlock opens the sheet once", 1, calls.count { it.definingClass == sheet.open.definingClass && it.name == sheet.open.name })
         assertTrue("$label: openBlock reads the module's name", calls.any { it.definingClass == sheet.moduleType && it.name == "getModuleName" })
 
         val without = PatchContexts.of(classes.filter { it.type != sheet.open.definingClass })
-        assertTrue("$label: no block sheet, no button", without.blockSheetOrWarn(found) == null)
+        assertTrue("$label: no block sheet, no button", blockSheetOrWarn(found) == null)
     }
 
     /**
@@ -572,7 +572,7 @@ class FollowingListHookTest {
     /** The patch refuses [classes] saying [why], and nothing in them calls the hook or has a filled stub. */
     private fun assertRefused(classes: List<ClassDef>, why: String) {
         val context = PatchContexts.of(classes)
-        val refusal = assertThrows(PatchException::class.java) { context.findFollowRow() }
+        val refusal = assertThrows(PatchException::class.java) { findFollowRow() }
         assertTrue(refusal.message, refusal.message!!.startsWith("$PATCH: ") && why in refusal.message!!)
         assertUntouched(context)
     }
@@ -580,8 +580,8 @@ class FollowingListHookTest {
     /** [assertRefused] for the place the list's rows are built from its accounts. */
     private fun assertOrderRefused(classes: List<ClassDef>, why: String) {
         val context = PatchContexts.of(classes)
-        val row = context.findFollowRow()
-        val refusal = assertThrows(PatchException::class.java) { context.findFollowOrder(row) }
+        val row = findFollowRow()
+        val refusal = assertThrows(PatchException::class.java) { findFollowOrder(row) }
         assertTrue(refusal.message, refusal.message!!.startsWith("$PATCH: ") && why in refusal.message!!)
         assertUntouched(context)
     }
@@ -589,8 +589,8 @@ class FollowingListHookTest {
     /** [assertRefused] for the places the list's answers come from. */
     private fun assertAnswersRefused(classes: List<ClassDef>, why: String) {
         val context = PatchContexts.of(classes)
-        context.findFollowRow()
-        val refusal = assertThrows(PatchException::class.java) { context.findFollowAnswers() }
+        findFollowRow()
+        val refusal = assertThrows(PatchException::class.java) { findFollowAnswers() }
         assertTrue(refusal.message, refusal.message!!.startsWith("$PATCH: ") && why in refusal.message!!)
         assertUntouched(context)
     }

@@ -59,7 +59,7 @@ class ShareTargetHookTest {
         val classes = classes()
         val context = PatchContexts.of(classes)
 
-        context.holdShareTarget(context.findShareTargetCheck())
+        holdShareTarget(findShareTargetCheck())
 
         val code = context.mutableClassDefBy(builder).methods.single().code()
         assertAsked("the stand-in", code)
@@ -79,7 +79,7 @@ class ShareTargetHookTest {
         val classes = classes(metaAi = 1)
         val context = PatchContexts.of(classes)
 
-        context.holdShareTarget(context.findShareTargetCheck())
+        holdShareTarget(findShareTargetCheck())
 
         val code = context.mutableClassDefBy(builder).methods.single().code()
         assertAsked("the stand-in", code)
@@ -100,7 +100,7 @@ class ShareTargetHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(PatchException::class.java) { context.findShareTargetCheck() }
+            val failure = assertThrows(PatchException::class.java) { findShareTargetCheck() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.flatMap { owner -> context.mutableClassDefBy(owner.type).methods }
                 .filter { method -> method.code().any { it.referenceText() == SHARE_TARGET } }
@@ -113,7 +113,7 @@ class ShareTargetHookTest {
     fun aBuilderAskingAPoolForANameAsks() {
         val context = PatchContexts.of(classes(pooled = "add_to_audio_note") + pool("add_to_audio_note"))
 
-        context.holdShareTarget(context.findShareTargetCheck())
+        holdShareTarget(findShareTargetCheck())
 
         assertAsked("the pooled stand-in", context.mutableClassDefBy(builder).methods.single().code())
     }
@@ -122,7 +122,7 @@ class ShareTargetHookTest {
     @Test
     fun aPooledNameThatIsntTheRowsLeavesNoBuilder() {
         for (classes in listOf(classes(pooled = "add_to_audio_note") + pool("something_else"), classes(pooled = "add_to_audio_note"))) {
-            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findShareTargetCheck() }
+            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findShareTargetCheck() } }
             assertTrue(failure.message, failure.message!!.contains("0 methods hold"))
         }
     }
@@ -151,7 +151,7 @@ class ShareTargetHookTest {
     private fun asksInItsHatchCase(bundle: java.io.File, label: String) {
         val holders = FixtureDex.withStringPools(bundle, FixtureDex.classesHolding(bundle, HATCH_TARGET))
         val context = PatchContexts.of(holders)
-        val site = context.findShareTargetCheck()
+        val site = findShareTargetCheck()
         val original = holders.single { it.type == site.type }.methods.single {
             it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
         }.code()
@@ -175,7 +175,7 @@ class ShareTargetHookTest {
         assertEquals("$label: the meta_ai arm's name", META_AI_TARGET, original[metaAiCase].string())
         assertEquals("$label: its no skips the name too", target(original, switch + 1), target(original, metaAiCase + 3))
 
-        context.holdShareTarget(site)
+        holdShareTarget(site)
 
         val code = context.mutableClassDefBy(site.type).methods.single {
             it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters

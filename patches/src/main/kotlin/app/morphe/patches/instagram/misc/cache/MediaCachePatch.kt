@@ -6,9 +6,8 @@ package app.morphe.patches.instagram.misc.cache
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -49,7 +48,7 @@ internal object VideoCacheFolderFingerprint : Fingerprint(
  * for moves the video cache aside.
  */
 @Suppress("unused")
-val clearMediaCachePatch = bytecodePatch(
+val clearMediaCachePatch = patch(
     name = "Clear the media cache",
     description = "Frees storage by deleting Instagram's saved copies of photos and videos once they pass a size " +
         "you pick, 500 MB to start. Your sign-in, drafts and settings stay. A row shows how much they take up " +
@@ -68,7 +67,7 @@ val clearMediaCachePatch = bytecodePatch(
 }
 
 /** Puts the extension's call first in the method that names the video cache's folders, with the folder it's handed. */
-internal fun BytecodePatchContext.clearVideosAtStart() {
+internal fun clearVideosAtStart() {
     val folders = uniqueMethod(MEDIA_CACHE_PATCH, "method naming the video cache's folders", VideoCacheFolderFingerprint)
     if (folders.implementation == null) throw PatchException("$MEDIA_CACHE_PATCH: the method naming the video cache's folders has no code")
     if (0 in folders.jumpTargets()) {

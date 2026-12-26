@@ -4,9 +4,9 @@
  */
 package app.morphe.patches.instagram.direct.inboxtabs
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -53,7 +53,7 @@ internal const val INBOX_TABS_FLAG = 0x81062600001de2L
  * call, so a personal account may get every chat in Primary until one is moved.
  */
 @Suppress("unused")
-val inboxTabsPatch = bytecodePatch(
+val inboxTabsPatch = patch(
     name = "Primary and General tabs",
     description = "Adds the Primary and General tabs professional accounts get to your messages, for any " +
         "account. Experimental. It takes a restart. Starts off. Turn it on in HushGram settings > Messages. " +
@@ -72,7 +72,7 @@ val inboxTabsPatch = bytecodePatch(
 }
 
 /** Answers every read of [INBOX_TABS_FLAG] through [INBOX_TABS]. */
-internal fun BytecodePatchContext.inboxTabs() {
+internal fun inboxTabs() {
     answerFlagReads(findInboxTabs(), INBOX_TABS)
 }
 
@@ -84,7 +84,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * (LX/00OJ;->A02 and A03 on arm64, the one checking its session for null first). Fails before anything
  * changes when that isn't so, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findInboxTabs(): List<FlagRead> {
+internal fun findInboxTabs(): List<FlagRead> {
     val reads = findFlagReads(PATCH, listOf(INBOX_TABS_FLAG))
     val gates = reads.filter { isGate(it) }
     if (gates.map { it.type }.distinct().size != 1) {
@@ -97,7 +97,7 @@ internal fun BytecodePatchContext.findInboxTabs(): List<FlagRead> {
 }
 
 /** Whether [read] is in a static `(UserSession)Z` that returns its answer straight away. */
-private fun BytecodePatchContext.isGate(read: FlagRead): Boolean {
+private fun isGate(read: FlagRead): Boolean {
     if (read.parameters != listOf(USER_SESSION) || read.returnType != "Z") return false
     val method = classDefBy(read.type).methods.single {
         it.name == read.name && it.returnType == read.returnType &&

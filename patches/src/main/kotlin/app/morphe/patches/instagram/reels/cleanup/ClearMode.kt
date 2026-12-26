@@ -5,10 +5,12 @@
 package app.morphe.patches.instagram.reels.cleanup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -161,7 +163,7 @@ private const val STRING = "Ljava/lang/String;"
  * before anything changes, so a build that differs stops the patch saying what it couldn't find,
  * and nothing is half done.
  */
-internal fun BytecodePatchContext.keepClearMode() {
+internal fun keepClearMode() {
     val found = findClearMode()
     val stubs = clearModeStubs()
     applyClearMode(found)
@@ -174,7 +176,7 @@ internal fun BytecodePatchContext.keepClearMode() {
  * undeclared one, inlines the handler's turn-on into its three callers but keeps the markers, so
  * the marker path finds no turn-on there.
  */
-internal fun BytecodePatchContext.findClearModeWhereItFits(): ClearModeHooks? = try {
+internal fun findClearModeWhereItFits(): ClearModeHooks? = try {
     findClearMode()
 } catch (unknown: PatchException) {
     patchLog.info("${unknown.message}. Clean up Reels goes in without Keep clear mode on.")
@@ -310,12 +312,12 @@ internal class ClearModeScrubberAdd(
  * it drops them all: the reason's swipe away, the pager listener's traces and the reel state's
  * clear mode flag.
  */
-internal fun BytecodePatchContext.findClearMode(): ClearModeHooks {
+internal fun findClearMode(): ClearModeHooks {
     val holders = typesMarked(*CLEAR_MODE_MARKERS.toTypedArray())
     return if (holders.isEmpty()) findClearModeByAnchors() else findClearModeByMarkers(holders)
 }
 
-private fun BytecodePatchContext.findClearModeByMarkers(holders: Set<String>): ClearModeHooks {
+private fun findClearModeByMarkers(holders: Set<String>): ClearModeHooks {
     val wanted = CLEAR_MODE_MARKERS.toSet()
     val marked = mutableMapOf<String, MutableList<Method>>()
     classDefForEach { classDef ->
@@ -456,7 +458,7 @@ private fun BytecodePatchContext.findClearModeByMarkers(holders: Set<String>): C
  * turn-off into its callers, which read the turn-off action off the handler and run it with one of
  * the reason's constants and the reel, so each of those runs gets the turn-off's hook.
  */
-private fun BytecodePatchContext.findClearModeByAnchors(): ClearModeHooks {
+private fun findClearModeByAnchors(): ClearModeHooks {
     val anchors = clearModeAnchors()
     val reason = anchors.reason.type
     val action = anchors.action
@@ -524,7 +526,7 @@ private fun BytecodePatchContext.findClearModeByAnchors(): ClearModeHooks {
  * its builder differs. Keep clear mode on still goes in, and a long reel in clear mode keeps its
  * seek bar.
  */
-private fun BytecodePatchContext.scrubberAddWhereItFits(item: String): ClearModeScrubberAdd? {
+private fun scrubberAddWhereItFits(item: String): ClearModeScrubberAdd? {
     val found = try {
         findScrubberAdd(item)
     } catch (unfit: PatchException) {
@@ -546,7 +548,7 @@ private fun BytecodePatchContext.scrubberAddWhereItFits(item: String): ClearMode
  * where a no jumps past it and leaves the row empty, as the rows Instagram keeps the scrubber's
  * place with under the same key are. Null where no method has that shape.
  */
-internal fun BytecodePatchContext.findScrubberAdd(item: String): ClearModeScrubberAdd? {
+internal fun findScrubberAdd(item: String): ClearModeScrubberAdd? {
     val flagged = reelStateNames()
     fun rowStates(method: Method) = method.parameterTypes.map(Any::toString).withIndex().filter { (_, type) ->
         classDefByOrNull(type)?.instanceFields?.any { it.type in flagged } == true
@@ -660,7 +662,7 @@ private class TurnOffSite(
     val reelType: String?,
 )
 
-private fun BytecodePatchContext.clearModeAnchors(): ClearModeAnchors {
+private fun clearModeAnchors(): ClearModeAnchors {
     val reasons = classesLoadingString(CLEAR_MODE_SWIPED_AWAY).filter {
         it.superclass == "Ljava/lang/Enum;" && CLEAR_MODE_SWIPED_AWAY in it.namedConstants()
     }
@@ -793,7 +795,7 @@ private fun Method.parameterTypeIn(register: Int): String? {
  * right after each call with the handler, the reel and the reason in hand. Where the action's read
  * writes over the handler, a free local keeps it from right before that read.
  */
-private fun BytecodePatchContext.inlinedTurnOff(handler: String, runs: List<TurnOffSite>): InlinedTurnOff {
+private fun inlinedTurnOff(handler: String, runs: List<TurnOffSite>): InlinedTurnOff {
     if (runs.isEmpty()) stop("$handler has no turn-off, and nothing runs a turn-off action read off it")
     val fields = runs.map { it.action.describe() }.distinct()
     val action = runs.first().action.takeIf { fields.size == 1 } ?: stop("the turn-off's runs read ${fields.size} fields of $handler: $fields")
@@ -830,7 +832,7 @@ private fun TurnOffSite.hooked(): TurnOffRun {
 }
 
 /** The one method loading [trace] (one of the pager listener's), however the build keeps the string. */
-private fun BytecodePatchContext.traced(trace: String): Method {
+private fun traced(trace: String): Method {
     val found = classesLoadingString(trace).flatMap { holder -> holder.methods.filter { loadsString(it, trace) } }
     return found.singleOrNull() ?: stop("expected one method loading \"$trace\", found ${found.size}")
 }
@@ -839,7 +841,7 @@ private fun BytecodePatchContext.traced(trace: String): Method {
  * The exit button's render found by [anchors]: the one instance render taking one scope, in a class
  * holding the reel, its state and the handler, that reads the reel state's clear mode flag.
  */
-private fun BytecodePatchContext.anchoredButton(anchors: ClearModeAnchors): Method {
+private fun anchoredButton(anchors: ClearModeAnchors): Method {
     val flag = reelClearModeFlag()
     val state = flag.definingClass
     val wanted = setOf(anchors.item, state, anchors.action.definingClass)
@@ -859,7 +861,7 @@ private fun BytecodePatchContext.anchoredButton(anchors: ClearModeAnchors): Meth
  * The exit button's render on a build without its marker (456), for the speaker in clear mode, found
  * the way Keep clear mode on finds it.
  */
-internal fun BytecodePatchContext.findClearModeButtonByAnchors(): Method = anchoredButton(clearModeAnchors())
+internal fun findClearModeButtonByAnchors(): Method = anchoredButton(clearModeAnchors())
 
 /** Throws unless [reasonClass] is a public enum naming the swipe away, which is how the extension tells a swipe. */
 private fun requireReason(reasonClass: ClassDef) {
@@ -871,7 +873,7 @@ private fun requireReason(reasonClass: ClassDef) {
 }
 
 /** Throws unless the reel [item] is public with one public getId answering a string, which the reelId stub calls. */
-private fun BytecodePatchContext.requireReel(item: String) {
+private fun requireReel(item: String) {
     val itemClass = classDefByOrNull(item) ?: stop("the reel $item isn't in the app")
     if (!AccessFlags.PUBLIC.isSet(itemClass.accessFlags)) stop("the reel $item isn't public, so the extension can't reach it")
     val ids = itemClass.methods.filter {
@@ -926,7 +928,7 @@ private fun Method.requirePageReport(how: String) {
 private class ExitButton(val reel: Field, val buzz: Int?, val quiet: Int)
 
 /** The exit button's render, found [how]: an instance method taking the scope, in a class holding the reel once. */
-private fun BytecodePatchContext.exitButton(button: Method, item: String, how: String): ExitButton {
+private fun exitButton(button: Method, item: String, how: String): ExitButton {
     if (button.isStatic() || button.parameterTypes.size != 1 || !button.returnType.startsWith("L") || button.implementation == null) {
         stop("${button.describe()}, $how, isn't a render taking one scope and answering a component")
     }
@@ -939,14 +941,14 @@ private fun BytecodePatchContext.exitButton(button: Method, item: String, how: S
 }
 
 /** The reel state's clear mode flag, from the one reel state whose toString names it. */
-internal fun BytecodePatchContext.reelClearModeFlag(): Field {
+internal fun reelClearModeFlag(): Field {
     val states = reelStateNames().values.toList()
     val toString = states.singleOrNull() ?: stop("expected one reel state naming its clear mode flag, found ${states.size}")
     return clearModeFlag(toString)
 }
 
 /** Every reel state's toString naming its clear mode flag, by the state's type. */
-private fun BytecodePatchContext.reelStateNames(): Map<String, Method> =
+private fun reelStateNames(): Map<String, Method> =
     classesLoadingString(CLEAR_MODE_FLAG_NAME).mapNotNull { state ->
         state.methods.singleOrNull {
             it.name == "toString" && it.parameterTypes.isEmpty() && it.returnType == STRING && loadsString(it, CLEAR_MODE_FLAG_NAME)
@@ -960,7 +962,7 @@ private fun BytecodePatchContext.reelStateNames(): Map<String, Method> =
  * store in the asked one's register. The extension calls the setter itself to give a holder its
  * buttons back (#740), so it has to reach it. Answers that index and the register the held alpha is in.
  */
-private fun BytecodePatchContext.chromeSetter(chrome: Method, how: String): Pair<Int, Int> {
+private fun chromeSetter(chrome: Method, how: String): Pair<Int, Int> {
     if (chrome.isStatic() || chrome.returnType != "V" || chrome.parameterTypes.map(Any::toString) != listOf("F") ||
         chrome.implementation == null
     ) {
@@ -1002,7 +1004,7 @@ private fun BytecodePatchContext.chromeSetter(chrome: Method, how: String): Pair
  * rest only. The hook goes right after it, where the pager and the state are both in hand. Answers
  * that index and the registers of the pager and the state.
  */
-private fun BytecodePatchContext.scrollStateChange(scrolled: Method, how: String): Triple<Int, Int, Int> {
+private fun scrollStateChange(scrolled: Method, how: String): Triple<Int, Int, Int> {
     if (scrolled.isStatic() || scrolled.returnType != "V" || scrolled.parameterTypes.size != 1 || scrolled.implementation == null) {
         stop("${scrolled.describe()}, $how, isn't an instance method taking the scroll state")
     }
@@ -1055,7 +1057,7 @@ private fun afterSetting(setup: Method, action: FieldReference): Pair<Int, Int> 
  * ask the extension into there. A build where that isn't one call, or the hook can't go in front of
  * it, logs a note and leaves only Don't vibrate in clear mode out, so Keep clear mode on goes in all the same.
  */
-private fun BytecodePatchContext.clearModeBuzz(render: Method): Pair<Int, Int>? {
+private fun clearModeBuzz(render: Method): Pair<Int, Int>? {
     fun leftOut(why: String): Nothing? {
         patchLog.info("$KEEP: ${render.describe()} $why. Don't vibrate in clear mode does nothing in this build.")
         return null
@@ -1080,7 +1082,7 @@ private fun BytecodePatchContext.clearModeBuzz(render: Method): Pair<Int, Int>? 
  * Whether [call] is Android's vibrate, or a method of the app whose code makes such a call, or
  * makes a call to a method of its own class that does, up to [depth] calls further down.
  */
-private fun BytecodePatchContext.vibrates(call: MethodReference, depth: Int): Boolean {
+private fun vibrates(call: MethodReference, depth: Int): Boolean {
     if (call.definingClass == VIBRATOR) return call.name == "vibrate"
     val method = classDefByOrNull(call.definingClass)?.methods?.firstOrNull {
         it.name == call.name && it.returnType == call.returnType &&
@@ -1103,7 +1105,7 @@ private fun ClassDef.namedConstants(): List<String> = methods.filter { it.name =
  * flag: the register handed to the first boolean append after the name, traced back through moves
  * to the field read that filled it, with nothing jumping in between.
  */
-private fun BytecodePatchContext.clearModeFlag(toString: Method): Field {
+private fun clearModeFlag(toString: Method): Field {
     val code = toString.body()
     val names = code.indices.filter { stringLoadedAt(code, it) == CLEAR_MODE_FLAG_NAME }
     val name = names.singleOrNull() ?: stop("${toString.describe()} names the clear mode flag ${names.size} times, expected once")
@@ -1136,7 +1138,7 @@ private fun BytecodePatchContext.clearModeFlag(toString: Method): Field {
 }
 
 /** Whether code in [reader] may read [field]: it's [reader]'s own, or the field and its class are public, or same package and not private. */
-private fun BytecodePatchContext.readableFrom(field: Field, reader: String): Boolean {
+private fun readableFrom(field: Field, reader: String): Boolean {
     if (field.definingClass == reader) return true
     val owner = classDefByOrNull(field.definingClass) ?: return false
     val near = field.definingClass.substringBeforeLast('/') == reader.substringBeforeLast('/')
@@ -1225,7 +1227,7 @@ private val THROWS = setOf(Opcode.THROW)
  * missing action's branch lands past it, and a copy of the handler right before the action's read
  * where that read writes over it.
  */
-internal fun BytecodePatchContext.applyClearMode(found: ClearModeHooks) {
+internal fun applyClearMode(found: ClearModeHooks) {
     val enable = found.enable?.let { changing(it) }
     val dismiss = found.dismiss?.let { changing(it) }
     val enabled = changing(found.enabled)
@@ -1448,7 +1450,7 @@ internal class ClearModeStubs(
     }
 }
 
-internal fun BytecodePatchContext.clearModeStubs(): ClearModeStubs {
+internal fun clearModeStubs(): ClearModeStubs {
     val extension = mutableClassDefBy(CLEAR_MODE)
     fun stub(name: String, parameters: List<String>, returns: String): MutableMethod = extension.methods.singleOrNull {
         it.name == name && it.returnType == returns && AccessFlags.STATIC.isSet(it.accessFlags) &&
@@ -1467,7 +1469,7 @@ internal fun BytecodePatchContext.clearModeStubs(): ClearModeStubs {
 
 private fun stop(detail: String): Nothing = throw PatchException("$KEEP: $detail")
 
-private fun BytecodePatchContext.changing(method: Method): MutableMethod =
+private fun changing(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

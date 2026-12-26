@@ -56,9 +56,9 @@ class SearchSuggestionsHookTest {
     @Test
     fun aBuildWithoutTheSearchKeepsTheInbox() {
         val context = PatchContexts.of(emptyList())
-        val refusal = assertThrows(PatchException::class.java) { context.findSearchSuggestions() }
+        val refusal = assertThrows(PatchException::class.java) { findSearchSuggestions() }
         assertTrue(refusal.message, refusal.message.orEmpty().contains("found 0"))
-        assertNull(context.findSearchSuggestionsOrWarn())
+        assertNull(findSearchSuggestionsOrWarn())
     }
 
     @Test
@@ -85,15 +85,15 @@ class SearchSuggestionsHookTest {
     fun aBuildWithoutTheSectionsKeepsTheEmptyList() {
         val context = PatchContexts.of(emptyList())
         val sort = UnitsSite("LX/0NJo;", "A00", listOf("Lcom/instagram/common/session/UserSession;", "Ljava/util/List;"))
-        val refusal = assertThrows(PatchException::class.java) { context.findSearchSections(sort) }
+        val refusal = assertThrows(PatchException::class.java) { findSearchSections(sort) }
         assertTrue(refusal.message, refusal.message.orEmpty().contains("found 0"))
-        assertNull(context.findSearchSectionsOrWarn(sort))
+        assertNull(findSearchSectionsOrWarn(sort))
     }
 
     private fun sections(bundle: File, label: String): String {
         val loading = (FixtureDex.classesLoading(bundle, REMOVED_SUGGESTIONS) + FixtureDex.classesLoading(bundle, RECENT_QUERIES)).distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, loading))
-        val site = runCatching { context.findSearchSections(context.findSearchSuggestions()) }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+        val site = runCatching { findSearchSections(findSearchSuggestions()) }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
         val where = "$label: ${site.type}->${site.name}"
         val stock = context.sectionsMethod(site)
         val stockCode = stock.code()
@@ -105,7 +105,7 @@ class SearchSuggestionsHookTest {
         val reached = site.at in stock.jumpTargets()
         val original = NeutralNativePath(stock)
 
-        context.hookSearchSections(site)
+        hookSearchSections(site)
 
         val built = context.sectionsMethod(site)
         val code = built.code()
@@ -136,13 +136,13 @@ class SearchSuggestionsHookTest {
     private fun asks(bundle: File, label: String): String {
         val loading = FixtureDex.classesLoading(bundle, REMOVED_SUGGESTIONS)
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, loading))
-        val site = runCatching { context.findSearchSuggestions() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+        val site = runCatching { findSearchSuggestions() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
         val stock = context.method(site)
         assertTrue("$label: static", AccessFlags.STATIC.isSet(stock.accessFlags))
         assertEquals("$label: sorts accounts into a list", "Ljava/util/List;", stock.returnType)
         val original = NeutralNativePath(stock)
 
-        context.hookSearchSuggestions(site)
+        hookSearchSuggestions(site)
 
         val sorted = context.method(site)
         val code = sorted.code()

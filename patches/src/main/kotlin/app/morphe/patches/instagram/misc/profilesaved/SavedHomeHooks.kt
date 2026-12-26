@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.misc.profilesaved
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -97,7 +98,7 @@ private fun Instruction.called() = (this as? ReferenceInstruction)?.reference as
 private fun Instruction.isStaticCall() = opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE
 private fun String.words() = if (this == "J" || this == "D") 2 else 1
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single { it.name == method.name && it.parameters() == method.parameters() }
 
 /**
@@ -176,7 +177,7 @@ internal class SavedHomeHooks(
  * note in the patch log. The Search tab's Saved doesn't need the Saved screens, so it goes in
  * without them.
  */
-internal fun BytecodePatchContext.hookSavedHome(): SavedHomeHooks {
+internal fun hookSavedHome(): SavedHomeHooks {
     val explore = try {
         findExploreSaved()
     } catch (refusal: PatchException) {
@@ -226,7 +227,7 @@ internal fun BytecodePatchContext.hookSavedHome(): SavedHomeHooks {
  * in [SAVED_TAB_NAMES]. Each of its returns gets the hook, so none may sit in a try block, where the
  * hook's call would reach a handler.
  */
-internal fun BytecodePatchContext.findSavedTabs(screens: SavedScreens): SavedTabs {
+internal fun findSavedTabs(screens: SavedScreens): SavedTabs {
     val owner = classDefByOrNull(screens.tabbed) ?: refuse("this build has no ${screens.tabbed}")
     val lists = owner.methods.filter { method ->
         !method.isStatic() && method.parameters().isEmpty() && method.implementation != null &&
@@ -251,7 +252,7 @@ internal fun BytecodePatchContext.findSavedTabs(screens: SavedScreens): SavedTab
  * keeps it in the field, then goes on where it goes when the field isn't null. The hook skips that
  * block, so the field stays null, and every other read of it has to check for null first.
  */
-internal fun BytecodePatchContext.findExploreSaved(): ExploreSaved {
+internal fun findExploreSaved(): ExploreSaved {
     val bar = classDefByOrNull(EXPLORE_ACTION_BAR) ?: refuse("this build has no $EXPLORE_ACTION_BAR")
     val makers = bar.methods.filter { method -> method.code().any { it.loads(EXPLORE_SAVED_STUB) } }
     val method = makers.singleOrNull() ?: refuse("expected one method of $EXPLORE_ACTION_BAR loading the Saved stub, found ${makers.size}")
@@ -331,7 +332,7 @@ internal fun hookExploreSaved(found: ExploreSaved) {
  * its own class's one-parameter static factory (457's armeabi-v7a moves the construction into
  * 0L1R.A00), is the tabbed one. The static `(X, String, Z, Z, Z)` it calls otherwise makes the grid.
  */
-internal fun BytecodePatchContext.findSavedScreens(): SavedScreens {
+internal fun findSavedScreens(): SavedScreens {
     val makers = classesLoadingString(INITIAL_TAB).flatMap { owner ->
         owner.methods.filter { method ->
             method.isStatic() && method.parameters().size == 2 && method.parameters()[0] == USER_SESSION &&
@@ -361,7 +362,7 @@ internal fun BytecodePatchContext.findSavedScreens(): SavedScreens {
  * hook goes right after the grid is in its register, and every later read of that register has to
  * take any Fragment, since it holds the tabbed screen from there when the bookmark started it.
  */
-internal fun BytecodePatchContext.findLinkScreen(screens: SavedScreens): LinkScreen {
+internal fun findLinkScreen(screens: SavedScreens): LinkScreen {
     val screen = classDefByOrNull(SAVED_LINK_SCREEN) ?: refuse("this build has no $SAVED_LINK_SCREEN")
     val makers = screen.methods.filter { method -> method.code().any { it.called()?.descriptor() == screens.gridMaker } }
     val method = makers.singleOrNull() ?: refuse("expected one method of $SAVED_LINK_SCREEN making the grid, found ${makers.size}")
@@ -409,7 +410,7 @@ internal fun BytecodePatchContext.findLinkScreen(screens: SavedScreens): LinkScr
  * A screen whose bar can't be read keeps its +, with a note. When both screens are read, their
  * first buttons have to load the same label, or neither is changed.
  */
-internal fun BytecodePatchContext.findNewCollectionButtons(screens: SavedScreens): List<NewCollectionButton> {
+internal fun findNewCollectionButtons(screens: SavedScreens): List<NewCollectionButton> {
     val found = listOf(screens.tabbed, screens.grid).distinct().mapNotNull { screen ->
         try {
             findNewCollectionButton(screen)
@@ -427,7 +428,7 @@ internal fun BytecodePatchContext.findNewCollectionButtons(screens: SavedScreens
 }
 
 /** The one instance `(bar)V` of [screen] that adds a button to the bar it's handed. */
-private fun BytecodePatchContext.topBar(screen: String): Method {
+private fun topBar(screen: String): Method {
     val owner = classDefByOrNull(screen) ?: refuse("this build has no $screen")
     val bars = owner.methods.filter { method ->
         !method.isStatic() && method.returnType == "V" && method.parameters().size == 1 && method.implementation != null &&
@@ -436,7 +437,7 @@ private fun BytecodePatchContext.topBar(screen: String): Method {
     return bars.singleOrNull() ?: refuse("expected one top bar setup in $screen, found ${bars.size}")
 }
 
-internal fun BytecodePatchContext.findNewCollectionButton(screen: String): NewCollectionButton {
+internal fun findNewCollectionButton(screen: String): NewCollectionButton {
     val bar = topBar(screen)
     val where = "$screen->${bar.name}"
     val code = bar.code()
@@ -481,7 +482,7 @@ internal fun BytecodePatchContext.findNewCollectionButton(screen: String): NewCo
  * the answer to the bar's `(Z)V`. The hook goes right in front of that call. 456.1's armeabi-v7a
  * build reads the count in a static `(Fragment)I` of its own, which counts as the read.
  */
-internal fun BytecodePatchContext.findBackArrow(screen: String): BackArrow {
+internal fun findBackArrow(screen: String): BackArrow {
     val bar = topBar(screen)
     val where = "$screen->${bar.name}"
     val code = bar.code()

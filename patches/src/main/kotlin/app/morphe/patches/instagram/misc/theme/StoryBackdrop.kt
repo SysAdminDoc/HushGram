@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
@@ -69,7 +69,7 @@ private fun blackFields(animator: ClassDef): Set<String> = animator.methods.flat
  * field. Fails when the animator isn't exactly one class, when its black field isn't exactly one,
  * or when no getColor reaches the field, since each is an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findStoryBackdrops(): List<StoryBackdrop> {
+internal fun findStoryBackdrops(): List<StoryBackdrop> {
     // The patcher's string index names the classes loading the tag, so only those are read (#173).
     val animators = classesHolding(STORY_ANIMATOR_TAG).filter { classDef -> classDef.methods.any { it.holds(STORY_ANIMATOR_TAG) } }
     val animator = animators.singleOrNull()
@@ -97,7 +97,7 @@ internal fun BytecodePatchContext.findStoryBackdrops(): List<StoryBackdrop> {
  * Loads [PURE_BLACK] where each of [backdrops]' getColor results was moved into its register. The
  * call stays and its result goes unread, so nothing else in the method moves.
  */
-internal fun BytecodePatchContext.blackenStoryBackdrops(backdrops: List<StoryBackdrop>) {
+internal fun blackenStoryBackdrops(backdrops: List<StoryBackdrop>) {
     for (backdrop in backdrops) {
         val method = mutableClassDefBy(backdrop.type).methods.single {
             it.name == backdrop.method.name && it.parameters() == backdrop.method.parameters() &&

@@ -66,7 +66,7 @@ class StoryRetryQueueTest {
 
     @Test fun cancellationInAnOutlinedStepSkipsClaimAndReturnsToTheLoop() {
         val classes = fixtures.standIns(splitQueue = true)
-        val queue = PatchContexts.of(classes).findStorySeen().queue!!
+        val queue = PatchContexts.of(classes).let { _ -> findStorySeen() }.queue!!
         assertEquals("A0Q", queue.run)
         assertEquals(listOf("Ljava/lang/String;", "Ljava/lang/Object;"), queue.parameters)
         assertEquals("A0I", queue.sweep)
@@ -75,7 +75,7 @@ class StoryRetryQueueTest {
 
     @Test fun anOutlinedStepWithASecondCallerRefusesUntouched() {
         val classes = fixtures.standIns(splitQueue = true)
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val owner = classes.single { it.type == found.queue!!.owner }
         val loop = owner.sweep(found.queue!!)
         val second = ImmutableMethod(loop.definingClass, "anotherLoop", loop.parameters, loop.returnType, loop.accessFlags, null, null, loop.implementation)
@@ -87,7 +87,7 @@ class StoryRetryQueueTest {
 
     @Test fun theStoryStoreHandingTheStepAnItemBySuperRefusesUntouched() {
         val classes = fixtures.standIns(splitQueue = true)
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val store = classes.single { it.type == found.store }
         val step = owner(classes, found).hooked(found.queue!!)
         val handBack = storyQueueMethod(store.type, "handBack", step.parameterTypes.map(Any::toString), "V", 3, """
@@ -99,7 +99,7 @@ class StoryRetryQueueTest {
 
     @Test fun anOutlinedStepTheStoreOverridesRefusesUntouched() {
         val classes = fixtures.standIns(splitQueue = true)
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val store = classes.single { it.type == found.store }
         val step = owner(classes, found).hooked(found.queue!!)
         val shadow = storyQueueMethod(store.type, step.name, step.parameterTypes.map(Any::toString), "V", 3, "return-void")
@@ -108,7 +108,7 @@ class StoryRetryQueueTest {
 
     @Test fun anOutlinedStepOutsideASynchronizedLoopRefusesUntouched() {
         val classes = fixtures.standIns(splitQueue = true)
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val owner = owner(classes, found)
         val loop = owner.sweep(found.queue!!)
         val open = ImmutableMethod(loop.definingClass, loop.name, loop.parameters, loop.returnType,
@@ -131,7 +131,7 @@ class StoryRetryQueueTest {
 
     private fun withOwnersBuilder(body: String): List<ClassDef> {
         val classes = fixtures.standIns()
-        val owner = owner(classes, PatchContexts.of(classes).findStorySeen())
+        val owner = owner(classes, PatchContexts.of(classes).let { _ -> findStorySeen() })
         val abstract = owner.methods.single { AccessFlags.ABSTRACT.isSet(it.accessFlags) }
         val written = storyQueueMethod(owner.type, abstract.name, abstract.parameterTypes.map(Any::toString), abstract.returnType, 4, body)
         return replace(classes, owner, methods = owner.methods.map { if (it === abstract) written else it })
@@ -139,10 +139,10 @@ class StoryRetryQueueTest {
 
     @Test fun aStockNullRequestStaysOnTheOriginalNativePath() {
         val classes = fixtures.standIns()
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         verify(classes)
         val context = PatchContexts.of(classes)
-        context.holdBackStoryViews()
+        holdBackStoryViews()
         // Fault injection after discovery models a native request becoming null at run time.
         val bridge = context.mutableClassDefBy(found.store).methods.single { it.name == found.retry!!.name }
         val last = bridge.code().lastIndex
@@ -162,7 +162,7 @@ class StoryRetryQueueTest {
 
     @Test fun anotherPendingStoreCanReturnNullWithoutStorySelection() {
         val classes = fixtures.standIns()
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val bridge = classes.single { it.type == found.store }.methods.single { it.name == found.retry!!.name }
         val other = "Lfixture/OtherPendingStore;"
         val nullBuilder = storyQueueMethod(other, bridge.name, listOf("Ljava/lang/Object;"), bridge.returnType, 3, """
@@ -173,7 +173,7 @@ class StoryRetryQueueTest {
             found.queue!!.owner, null, null, null, null, listOf(nullBuilder))
         verify(classes + unrelated)
         val context = PatchContexts.of(classes + unrelated)
-        context.holdBackStoryViews()
+        holdBackStoryViews()
         val queue = found.queue
         val loop = context.mutableClassDefBy(queue.owner).hooked(queue).code()
         assertEquals("only the story store is tested", found.store, loop[queue.beforeClaim].reference())
@@ -200,7 +200,7 @@ class StoryRetryQueueTest {
 
     @Test fun sharedOrMutableInFlightMapRefusesUntouched() {
         val classes = fixtures.standIns()
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val owner = classes.single { it.type == found.queue!!.owner }
         val fields = owner.fields.map { field -> if (field.type == "Ljava/util/Map;")
             ImmutableField(field.definingClass, field.name, field.type, field.accessFlags and AccessFlags.FINAL.value.inv(), null, null, null)
@@ -212,21 +212,21 @@ class StoryRetryQueueTest {
 
     @Test fun liveMapIterationRefusesUntouched() {
         val classes = fixtures.standIns()
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val method = classes.single { it.type == found.queue!!.owner }.methods.single { it.name == "A05" }
         refused(changed(classes, method, 5, "new-instance v0, Ljava/util/HashMap;"), "iteration isn't over an owned key snapshot")
     }
 
     @Test fun wrongClaimValueRefusesUntouched() {
         val classes = fixtures.standIns()
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val method = classes.single { it.type == found.queue!!.owner }.methods.single { it.name == "A0G" }
         refused(changed(classes, method, 15, "invoke-interface { v2, p1, v0 }, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"), "ownership registers")
     }
 
     @Test fun foreignLookupRefusesUntouched() {
         val classes = fixtures.standIns()
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val owner = found.queue!!.owner
         val method = classes.single { it.type == owner }.methods.single { it.name == "A04" }
         refused(changed(classes, method, 6, "iget-object v1, p0, $owner->pending:Ljava/util/LinkedHashMap;"), "lookup uses another store's maps")
@@ -307,14 +307,14 @@ class StoryRetryQueueTest {
         concreteBridgeAndAbstractBuilderCallersRefuseUntouchedOnNativeCheck(classes, ::dexBacked)
         methodHandlesAndCallSiteArgumentsCannotBypassAnyBridgeOnNativeCheck(classes, ::dexBacked)
         val route = assertThrows(PatchException::class.java) {
-            PatchContexts.of(dexBacked(fixtures.standIns(otherRoute = true))).holdBackStoryViews()
+            PatchContexts.of(dexBacked(fixtures.standIns(otherRoute = true))).let { _ -> holdBackStoryViews() }
         }
         assertTrue(route.message, "builds the seen request at instruction 4 from a batch that doesn't go through" in route.message!!)
     }
 
     @Test fun missingMonitorHandlerRefusesUntouched() {
         val classes = fixtures.standIns()
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val owner = classes.single { it.type == found.queue!!.owner }
         val method = owner.sweep(found.queue!!)
         val bad = ImmutableMethod(method.definingClass, method.name, method.parameters, method.returnType, method.accessFlags, null, null,
@@ -324,7 +324,7 @@ class StoryRetryQueueTest {
 
     @Test fun anotherRequestBuilderCallerRefusesUntouched() {
         val classes = fixtures.standIns()
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val owner = classes.single { it.type == found.queue!!.owner }
         val run = owner.hooked(found.queue!!)
         val second = ImmutableMethod(run.definingClass, "anotherLoop", run.parameters, run.returnType, run.accessFlags, null, null, run.implementation)
@@ -333,7 +333,7 @@ class StoryRetryQueueTest {
 
     @Test fun missingDiskCleanupRefusesUntouched() {
         val classes = fixtures.standIns()
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val reader = classes.single { it.type == found.store }.methods.single { it.name == "A0L" }
         refused(changed(classes, reader, 10, "nop"), "disk reader no longer reaches its native cleanup")
     }
@@ -348,7 +348,7 @@ class StoryRetryQueueTest {
 
     @Test fun bridgeWithWorkAfterItsBuildRefusesUntouched() {
         val classes = fixtures.standIns()
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val retry = found.retry!!
         val method = classes.single { it.type == found.store }.methods.single { it.name == retry.name }
         refused(changed(classes, method, retry.build + 2, "invoke-static { }, Lfixture/Checks;->cleanup()V"), "bridge has cleanup or other work")
@@ -363,11 +363,11 @@ class StoryRetryQueueTest {
     }
 
     private fun verify(classes: List<ClassDef>) {
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val queue = found.queue!!
         val original = classes.single { it.type == queue.owner }.hooked(queue)
         val context = PatchContexts.of(classes)
-        context.holdBackStoryViews()
+        holdBackStoryViews()
         val patched = context.mutableClassDefBy(queue.owner).hooked(queue)
         val code = patched.code()
         val at = queue.beforeClaim
@@ -392,7 +392,7 @@ class StoryRetryQueueTest {
             .none { it.opcode in setOf(Opcode.NEW_INSTANCE, Opcode.NEW_ARRAY, Opcode.FILLED_NEW_ARRAY, Opcode.FILLED_NEW_ARRAY_RANGE) })
         assertEquals("after a null selection there is only the native snapshot-loop backedge", listOf(Opcode.GOTO), code.subList(at + 5, at + 6).map { it.opcode })
         // Mark a story seen when you like or reply (#876) hooks these three; StoryAnswerSeenHookTest checks them.
-        val answers = PatchContexts.of(classes).let { it.findStoryAnswers(it.findStorySeen()) }
+        val answers = PatchContexts.of(classes).let { findStoryAnswers(findStorySeen()) }
             .let { setOf(it.like, it.reply, it.viewer) }.map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})" }.toSet()
         for (type in classes) for (method in type.methods) {
             if (type.type == queue.owner && method.name == queue.run && method.parameterTypes.map(Any::toString) == queue.parameters || type.type == found.store && method.name == found.send ||
@@ -431,7 +431,7 @@ class StoryRetryQueueTest {
 
     private fun refused(classes: List<ClassDef>, reason: String) {
         val context = PatchContexts.of(classes)
-        val error = assertThrows(PatchException::class.java) { context.holdBackStoryViews() }
+        val error = assertThrows(PatchException::class.java) { holdBackStoryViews() }
         assertTrue(error.message, error.message!!.startsWith("$PATCH: story retry queue") && reason in error.message!!)
         for (type in classes) for (method in type.methods) {
             val after = context.classDefByOrNull(type.type)!!.methods.single { it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType }
@@ -478,7 +478,7 @@ class StoryRetryQueueTest {
     }
 
     private fun claimBranchOperandsAndSuccessOrFailureLiteralsRefuseUntouchedOnNativeCheck(classes: List<ClassDef>) {
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val owner = classes.single { it.type == found.queue!!.owner }
         val queue = found.queue!!
         val claimKey = owner.hooked(queue).code()[queue.beforeClaim].reference()
@@ -500,7 +500,7 @@ class StoryRetryQueueTest {
         classes: List<ClassDef>,
         written: (List<ClassDef>) -> List<ClassDef> = { it },
     ) {
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val bridge = classes.single { it.type == found.store }.methods.single { it.name == found.retry!!.name }
         for (owner in listOf(found.store, found.queue!!.owner, "Ljava/lang/Object;"))
             for (type in listOf("Lfixture/OutsideQueue;", "Lapp/hushgram/extension/instagram/stories/OutsideQueue;")) {
@@ -515,7 +515,7 @@ class StoryRetryQueueTest {
     }
 
     private fun overwrittenMonitorAndAliasedClaimMapsRefuseUntouchedOnNativeCheck(classes: List<ClassDef>) {
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val owner = classes.single { it.type == found.queue!!.owner }
         val queue = found.queue!!
         val sweep = owner.sweep(queue)
@@ -557,7 +557,7 @@ class StoryRetryQueueTest {
         classes: List<ClassDef>,
         written: (List<ClassDef>) -> List<ClassDef> = { it },
     ) {
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val bridge = classes.single { it.type == found.store }.methods.single { it.name == found.retry!!.name }
         for (owner in listOf(found.store, found.queue!!.owner, "Ljava/lang/Object;")) {
             val handle = ImmutableMethodHandleReference(MethodHandleType.INVOKE_INSTANCE,
@@ -578,7 +578,7 @@ class StoryRetryQueueTest {
     }
 
     private fun loopResultsCannotOverwriteTheLiveBatchOrIteratorOnNativeCheck(classes: List<ClassDef>) {
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val queue = found.queue!!
         val owner = owner(classes, found)
         val sweep = owner.sweep(queue)
@@ -597,7 +597,7 @@ class StoryRetryQueueTest {
     }
 
     private fun anInterfaceCannotAddDispatchToTheFinalStoryBridgeOnNativeCheck(classes: List<ClassDef>) {
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val store = classes.single { it.type == found.store }
         val bridge = store.methods.single { it.name == found.retry!!.name }
         val contract = "Lfixture/StoryBuilder;"
@@ -619,7 +619,7 @@ class StoryRetryQueueTest {
     }
 
     private fun encodedStaticHandlesCannotBypassAnyBridgeOnNativeCheck(classes: List<ClassDef>) {
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val bridge = classes.single { it.type == found.store }.methods.single { it.name == found.retry!!.name }
         for (owner in listOf(found.store, found.queue!!.owner, "Ljava/lang/Object;")) {
             val type = "Lfixture/EncodedQueueCaller;"
@@ -647,7 +647,7 @@ class StoryRetryQueueTest {
      * parameters, so a pairing off by one finds nothing.
      */
     private fun encodedParameterAnnotationsInTheAppsDexCannotBypassAnyBridgeOnNativeCheck(classes: List<ClassDef>) {
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val bridge = classes.single { it.type == found.store }.methods.single { it.name == found.retry!!.name }
         for (owner in listOf(found.store, found.queue!!.owner, "Ljava/lang/Object;")) {
             val type = "Lfixture/AnnotatedQueueCaller;"
@@ -665,7 +665,7 @@ class StoryRetryQueueTest {
     }
 
     private fun diskCleanupCalleeReceiverAndKeyMustMatchTheNativeReadCheck(classes: List<ClassDef>) {
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val reader = classes.single { it.type == found.store }.methods.single { method ->
             method.code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "PendingReelSeenStateStore.deserializeFromDisk" }
         }
@@ -689,7 +689,7 @@ class StoryRetryQueueTest {
     }
 
     private fun nativeDiskHelpersRefuseChangedKeyCaptureTaskIdentityAndCleanupUntouchedCheck(classes: List<ClassDef>) {
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val reader = classes.single { it.type == found.store }.methods.single { method ->
             method.code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "PendingReelSeenStateStore.deserializeFromDisk" }
         }

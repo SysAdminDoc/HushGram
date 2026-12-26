@@ -81,10 +81,10 @@ class BlurReelBarsHookTest {
     @Test
     fun codePutAheadOfTheStoreSinceDoesntMoveTheHook() {
         val context = PatchContexts.of(classes())
-        val found = context.findReelPagerStore()
+        val found = findReelPagerStore()
         context.viewer(viewerType).addInstructions(0, "const/4 v3, 0x0\nconst/4 v3, 0x1")
 
-        context.applyBlurReelBars(found)
+        applyBlurReelBars(found)
 
         assertHandedOver("the stand-in", context.viewer(viewerType), pager = 2)
     }

@@ -67,7 +67,7 @@ class FriendsTabRowFixtureTest {
     private fun asksAtTheNo(bundle: File, label: String) {
         val classes = rowClasses(bundle)
         val context = PatchContexts.of(classes)
-        val site = context.findFriendsRow()
+        val site = findFriendsRow()
         val before = site.method.code()
 
         // Stock: the no, then a jump to the read of the source that the yes falls into.
@@ -87,7 +87,7 @@ class FriendsTabRowFixtureTest {
         assertEquals("$label: off the config", site.config, read.registerB)
         assertEquals("$label: the field", site.sourceField, (read as ReferenceInstruction).reference.toString())
 
-        context.keepFriendsRow(site)
+        keepFriendsRow(site)
         val after = context.mutableClassDefBy(site.method.definingClass).methods.single {
             it.name == site.method.name && it.parameterTypes.map(Any::toString) == site.method.parameterTypes.map(Any::toString)
         }.code()
@@ -114,7 +114,7 @@ class FriendsTabRowFixtureTest {
 
         // The same classes without the one building the top bar state: nowhere to ask, so the patch fails.
         val without = PatchContexts.of(classes.filter { it.type != site.method.definingClass })
-        val failure = assertThrows(PatchException::class.java) { without.findFriendsRow() }
+        val failure = assertThrows(PatchException::class.java) { findFriendsRow() }
         assertTrue("$label: ${failure.message}", failure.message!!.contains("found 0"))
     }
 

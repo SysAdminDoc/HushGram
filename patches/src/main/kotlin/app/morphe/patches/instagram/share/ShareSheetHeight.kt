@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.instagram.share
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.download.reel.rewriteStub
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -69,7 +70,7 @@ internal class SheetSettle(val activity: String, val container: String, val reas
  * then calls that container with one constant; and exactly one method of that container the sheet
  * calls with the constant's type and a boolean. Fails otherwise.
  */
-internal fun BytecodePatchContext.findSheetHeights(): SheetHeights {
+internal fun findSheetHeights(): SheetHeights {
     val sheet = classDefByOrNull(SHARE_SHEET) ?: refuseHeight("$SHARE_SHEET isn't in this Instagram")
     val faces = sheet.interfaces.mapNotNull { name -> classDefByOrNull(name) }.mapNotNull { face ->
         val asked = face.methods.filter { AccessFlags.ABSTRACT.isSet(it.accessFlags) }
@@ -99,7 +100,7 @@ internal fun BytecodePatchContext.findSheetHeights(): SheetHeights {
 }
 
 /** Where the sheet's height is asked, or null with a note, so the people still go and the rest still goes in. */
-internal fun BytecodePatchContext.findSheetHeightsOrWarn(): SheetHeights? = try {
+internal fun findSheetHeightsOrWarn(): SheetHeights? = try {
     findSheetHeights()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $HEIGHT_PATCH goes in without the share sheet fitting the buttons while the people are hidden.")
@@ -113,7 +114,7 @@ internal fun BytecodePatchContext.findSheetHeightsOrWarn(): SheetHeights? = try 
  * height it stretches to or the one it opens at, each doing nothing when the sheet has no activity
  * or container.
  */
-internal fun BytecodePatchContext.hookSheetHeights(heights: SheetHeights) {
+internal fun hookSheetHeights(heights: SheetHeights) {
     val sheet = mutableClassDefBy(SHARE_SHEET)
     for (share in heights.shares) {
         val method = sheet.methods.single { it.name == share.name && it.heightParameters() == share.parameters && it.returnType == "F" }

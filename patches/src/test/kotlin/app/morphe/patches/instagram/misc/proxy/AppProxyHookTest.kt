@@ -50,7 +50,7 @@ class AppProxyHookTest {
         val layer = layer()
         val context = PatchContexts.of(listOf(layer))
 
-        context.routeProxyRead()
+        routeProxyRead()
 
         assertRouted("fixture", layer, context)
     }
@@ -89,7 +89,7 @@ class AppProxyHookTest {
             ?: throw AssertionError("$label: no $TIGON_SERVICE_LAYER")
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, listOf(layer)))
 
-        context.routeProxyRead()
+        routeProxyRead()
 
         assertRouted(label, layer, context)
     }
@@ -114,7 +114,7 @@ class AppProxyHookTest {
     private fun refuses(reason: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to it.methods.map { method -> method.code().map(::text) } }
-        val refusal = assertThrows(PatchException::class.java) { context.routeProxyRead() }
+        val refusal = assertThrows(PatchException::class.java) { routeProxyRead() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         for (classDef in classes) {
             val after = context.mutableClassDefBy(classDef.type).methods.map { method -> method.code().map(::text) }

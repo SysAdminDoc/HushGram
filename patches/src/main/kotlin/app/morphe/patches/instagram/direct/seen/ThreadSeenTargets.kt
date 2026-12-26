@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.direct.seen
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -84,7 +84,7 @@ private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, 
  * the account it keeps, the one mutation class it handles, the queue's completion callback, the
  * registration that hands the handler that mutation, and the sender that queues it when a chat opens.
  */
-internal fun BytecodePatchContext.findThreadSeen(): ThreadSeenTargets {
+internal fun findThreadSeen(): ThreadSeenTargets {
     val handler = uniqueMethod(THREAD_SEEN_PATCH, "chat receipt handler", ThreadSeenFingerprint)
     if (!handler.public() || handler.localRegisterCount() < 2) refuse("receipt handler needs public access and two locals")
     handler.requireFreeAt(THREAD_SEEN_PATCH, 0, listOf(0, 1))
@@ -222,7 +222,7 @@ private fun Instruction.writes(register: Int): Boolean {
 }
 
 /** The selector names the receipt for its own class and nothing else, as the visual receipt's does. */
-private fun BytecodePatchContext.requireSelected(selector: Method, mutation: String) {
+private fun requireSelected(selector: Method, mutation: String) {
     val selected = selector.visualCode()
     val marker = selected.indices.filter { stringLoadedAt(selected, it) == THREAD_SEEN_MUTATION }.one("receipt mutation name")
     // A concrete mutation overrides the name by returning it directly; its base does the class checks.
@@ -248,7 +248,7 @@ private fun BytecodePatchContext.requireSelected(selector: Method, mutation: Str
  * class, and that provider must build this handler. Registers are followed, not counted, since the
  * entries around it differ in how many values they load.
  */
-private fun BytecodePatchContext.requireBinding(registry: Method, handler: String, classes: (String) -> ClassDef?) {
+private fun requireBinding(registry: Method, handler: String, classes: (String) -> ClassDef?) {
     val code = registry.visualCode()
     val marker = code.indices.filter { stringLoadedAt(code, it) == THREAD_SEEN_MUTATION }.one("registry's receipt name")
     val describedAt = marker + 2

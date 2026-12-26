@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.instagram.misc.theme
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -50,7 +51,7 @@ internal class ReelTextSite(val method: Method, val at: Int, val register: Int)
  * resolves to, two calls back. A tag with no such method, or a method with no such place, keeps
  * Instagram's color with a note. Refuses when the extension lacks the hook.
  */
-internal fun BytecodePatchContext.findReelTextColors(): List<ReelTextSite> {
+internal fun findReelTextColors(): List<ReelTextSite> {
     val hook = classDefByOrNull(ACCENT_THEME)?.methods?.any {
         "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == REEL_TEXT_COLOR &&
             AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
@@ -128,7 +129,7 @@ private fun Method.code(): List<Instruction> = readOnly().implementation?.instru
  * and captions in the accent color on (#1005). Leaves the text as it is where [findReelTextColors]
  * finds nothing.
  */
-internal fun BytecodePatchContext.tintReelText() {
+internal fun tintReelText() {
     for ((found, sites) in findReelTextColors().groupBy { it.method }) {
         val method = mutableClassDefBy(found.definingClass).methods.single {
             it.name == found.name && it.returnType == found.returnType &&

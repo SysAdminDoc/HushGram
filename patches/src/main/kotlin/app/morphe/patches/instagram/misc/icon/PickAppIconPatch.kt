@@ -4,10 +4,10 @@
  */
 package app.morphe.patches.instagram.misc.icon
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -58,7 +58,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$ICON_PATCH: $w
  * Refuses when there are none, since then the build sets its icon some other way, or when AppIcon
  * hasn't the stand-ins.
  */
-internal fun BytecodePatchContext.routeComponentCalls(): Int {
+internal fun routeComponentCalls(): Int {
     val extension = (classDefByOrNull(APP_ICON)?.methods ?: emptySet())
         .filter { AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
         .mapTo(HashSet()) { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
@@ -80,7 +80,7 @@ internal fun BytecodePatchContext.routeComponentCalls(): Int {
 }
 
 /** The aliases and their icons. Only the manifest and Instagram's icon are decoded. */
-private val appIconResourcesPatch = resourcePatch {
+private val appIconResourcesPatch = patch {
     execute {
         addAppIcons()
     }
@@ -100,7 +100,7 @@ private val appIconResourcesPatch = resourcePatch {
  * undo the pick. HushGram's aliases carry the meta-data that leaves them alone.
  */
 @Suppress("unused")
-val pickAppIconPatch = bytecodePatch(
+val pickAppIconPatch = patch(
     name = "Pick the app icon",
     description = "Lets you pick the icon Instagram shows on your home screen: Instagram's own, HushGram's, " +
         "Instagram's glyph on black, on plum, or in black on white, a hand-drawn Instagram glyph on white, " +

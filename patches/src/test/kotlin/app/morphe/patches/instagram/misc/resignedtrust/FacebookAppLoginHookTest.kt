@@ -68,14 +68,14 @@ class FacebookAppLoginHookTest {
         val kept = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, FACEBOOK_PROXY_AUTH))
             .map { ImmutableClassDef.of(it) }
         val context = PatchContexts.of(kept.distinctBy { it.type })
-        val found = context.facebookAppLoginHandler()
+        val found = facebookAppLoginHandler()
         val handler = context.mutableClassDefBy(found.definingClass).methods.single { it.toString() == found.toString() }
         val what = "$label ${handler.definingClass}->${handler.name}"
 
         // The handler it found is the app login: besides the Facebook app's login screen it names
         // the Facebook beta, the first app it tries.
         // 460's x86 build asks a string pool for the name.
-        assertTrue("$what: names the beta", context.loadsString(handler, "com.facebook.wakizashi"))
+        assertTrue("$what: names the beta", loadsString(handler, "com.facebook.wakizashi"))
         val stock = handler.code()
         val at = handler.resolveActivityCalls().single()
         val registers = (stock[at] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE) }

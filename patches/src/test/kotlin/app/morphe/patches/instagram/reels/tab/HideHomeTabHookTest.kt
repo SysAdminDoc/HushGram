@@ -60,7 +60,7 @@ class HideHomeTabHookTest {
     fun allThreeAsk() {
         val context = PatchContexts.of(classes())
 
-        context.hideHomeTab(context.findHomeTab(context.findReelsTab()))
+        hideHomeTab(findHomeTab(findReelsTab()))
 
         assertRootAsked("the root", context.method(lists, "rootTab"), tab)
         assertRestoreAsked("the saved stack", context.method(navigation, "<init>"), tab)
@@ -78,7 +78,7 @@ class HideHomeTabHookTest {
     fun aRootFoldedIntoTheHomeTabIsTheRoot() {
         val context = PatchContexts.of(classes(rootInHomeTab = true))
 
-        context.hideHomeTab(context.findHomeTab(context.findReelsTab()))
+        hideHomeTab(findHomeTab(findReelsTab()))
 
         assertRootAsked("the home tab as the root", context.method(lists, "homeTab"), tab)
         assertRestoreAsked("the saved stack", context.method(navigation, "<init>"), tab)
@@ -105,7 +105,7 @@ class HideHomeTabHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(PatchException::class.java) {
-                context.hideHomeTab(context.findHomeTab(context.findReelsTab()))
+                hideHomeTab(findHomeTab(findReelsTab()))
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -146,8 +146,8 @@ class HideHomeTabHookTest {
         val made = FixtureDex.classes(bundle, madeTypes).values
         val context = PatchContexts.of((enums + hosts + builders + made).distinctBy { it.type })
 
-        val found = context.findHomeTab(context.findReelsTab())
-        context.hideHomeTab(found)
+        val found = findHomeTab(findReelsTab())
+        hideHomeTab(found)
 
         val tabType = found.tabType
         val asking = (builders + made).map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }

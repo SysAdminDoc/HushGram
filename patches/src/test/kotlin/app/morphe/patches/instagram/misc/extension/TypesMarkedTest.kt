@@ -26,49 +26,49 @@ class TypesMarkedTest {
     @Test
     fun aNameFindsTheClassesWhoseMarkerEndsInItAndNoOthers() {
         val context = PatchContexts.of(classes())
-        assertEquals(setOf(MENU, SECOND_MENU), context.typesMarked("hasAiDiscoveryMenu"))
-        assertEquals(setOf(HANDLER), context.typesMarked("handleDoubleTapMedia"))
-        assertEquals(setOf(HANDLER), context.typesMarked("GestureActionHandler_handleDoubleTapMedia"))
-        assertEquals(setOf(MENU, SECOND_MENU, HANDLER), context.typesMarked("hasAiDiscoveryMenu", "handleDoubleTapMedia"))
+        assertEquals(setOf(MENU, SECOND_MENU), typesMarked("hasAiDiscoveryMenu"))
+        assertEquals(setOf(HANDLER), typesMarked("handleDoubleTapMedia"))
+        assertEquals(setOf(HANDLER), typesMarked("GestureActionHandler_handleDoubleTapMedia"))
+        assertEquals(setOf(MENU, SECOND_MENU, HANDLER), typesMarked("hasAiDiscoveryMenu", "handleDoubleTapMedia"))
         // Only part of a name, a name the marker doesn't end in, or a string that isn't a marker.
-        assertEquals(emptySet<String>(), context.typesMarked("DiscoveryMenu"))
-        assertEquals(emptySet<String>(), context.typesMarked("GestureActionHandler"))
-        assertEquals(emptySet<String>(), context.typesMarked("settingsMenu"))
+        assertEquals(emptySet<String>(), typesMarked("DiscoveryMenu"))
+        assertEquals(emptySet<String>(), typesMarked("GestureActionHandler"))
+        assertEquals(emptySet<String>(), typesMarked("settingsMenu"))
     }
 
     @Test
     fun anotherContextNeverGetsThisOnesAnswer() {
         val first = PatchContexts.of(classes())
-        assertEquals(setOf(MENU, SECOND_MENU), first.typesMarked("hasAiDiscoveryMenu"))
+        assertEquals(setOf(MENU, SECOND_MENU), typesMarked("hasAiDiscoveryMenu"))
         val second = PatchContexts.of(listOf(marked(OTHER, "android_purge_26_q2_OtherMenu_hasAiDiscoveryMenu")))
-        assertEquals(setOf(OTHER), second.typesMarked("hasAiDiscoveryMenu"))
-        assertEquals(emptySet<String>(), PatchContexts.of(listOf(marked(OTHER, "plain"))).typesMarked("hasAiDiscoveryMenu"))
-        assertEquals(setOf(MENU, SECOND_MENU), first.typesMarked("hasAiDiscoveryMenu"))
+        assertEquals(setOf(OTHER), typesMarked("hasAiDiscoveryMenu"))
+        assertEquals(emptySet<String>(), PatchContexts.of(listOf(marked(OTHER, "plain"))).let { _ -> typesMarked("hasAiDiscoveryMenu") })
+        assertEquals(setOf(MENU, SECOND_MENU), typesMarked("hasAiDiscoveryMenu"))
     }
 
     @Test
     fun aClassMergedInAfterTheFirstAskIsFoundOnTheNext() {
         val context = PatchContexts.of(listOf(marked(HANDLER, "android_purge_26_q2_GestureActionHandler_handleDoubleTapMedia"), marked(OTHER, "plain")))
-        assertEquals(emptySet<String>(), context.typesMarked("hasAiDiscoveryMenu"))
+        assertEquals(emptySet<String>(), typesMarked("hasAiDiscoveryMenu"))
         PatchContexts.add(context, marked(MENU, "android_purge_26_q3_ClipsMenu_hasAiDiscoveryMenu"))
-        assertEquals(setOf(MENU), context.typesMarked("hasAiDiscoveryMenu"))
+        assertEquals(setOf(MENU), typesMarked("hasAiDiscoveryMenu"))
         // A merge that replaces a class of the app with one holding a marker.
         val replacement = "android_purge_26_q2_OtherMenu_hasAiDiscoveryMenu"
         PatchContexts.add(context, marked(OTHER, replacement))
         assertEquals(setOf(OTHER), context.classDefByStrings(replacement).map { it.type }.toSet())
-        assertEquals(setOf(OTHER), context.classesHolding(replacement).map { it.type }.toSet())
-        assertEquals(setOf(MENU, OTHER), context.typesMarked("hasAiDiscoveryMenu"))
+        assertEquals(setOf(OTHER), classesHolding(replacement).map { it.type }.toSet())
+        assertEquals(setOf(MENU, OTHER), typesMarked("hasAiDiscoveryMenu"))
     }
 
     @Test
     fun replacingAMarkerWithAnotherRetiresItsOldName() {
         val context = PatchContexts.of(listOf(marked(MENU, "android_purge_26_q3_Menu_old"), marked(OTHER, "plain")))
-        assertEquals(setOf(MENU), context.typesMarked("old"))
+        assertEquals(setOf(MENU), typesMarked("old"))
         PatchContexts.add(context, marked(MENU, "android_purge_26_q3_Menu_new"))
-        assertEquals(emptySet<String>(), context.typesMarked("old"))
-        assertEquals(setOf(MENU), context.typesMarked("new"))
+        assertEquals(emptySet<String>(), typesMarked("old"))
+        assertEquals(setOf(MENU), typesMarked("new"))
         PatchContexts.add(context, marked(MENU, "plain"))
-        assertEquals(emptySet<String>(), context.typesMarked("old", "new"))
+        assertEquals(emptySet<String>(), typesMarked("old", "new"))
     }
 
     @Test
@@ -76,13 +76,13 @@ class TypesMarkedTest {
         val context = PatchContexts.of(listOf(
             marked(MENU, "android_purge_26_q3_Menu_old"), marked(OTHER, "plain"), marked(PLAIN),
         ))
-        assertEquals(setOf(MENU), context.typesMarked("old"))
+        assertEquals(setOf(MENU), typesMarked("old"))
         val count = context.getAllClassesWithStrings().size
         PatchContexts.add(context, marked(MENU))
         PatchContexts.add(context, marked(PLAIN, "android_purge_26_q3_Other_new"))
         assertEquals(count, context.getAllClassesWithStrings().size)
-        assertEquals(emptySet<String>(), context.typesMarked("old"))
-        assertEquals(setOf(PLAIN), context.typesMarked("new"))
+        assertEquals(emptySet<String>(), typesMarked("old"))
+        assertEquals(setOf(PLAIN), typesMarked("new"))
     }
 
     @Test
@@ -90,10 +90,10 @@ class TypesMarkedTest {
         val context = PatchContexts.of(listOf(
             marked(MENU, "android_purge_26_q3_Menu_first"), marked(OTHER, "android_purge_26_q3_Other_last"),
         ))
-        assertEquals(setOf(MENU), context.typesMarked("first"))
+        assertEquals(setOf(MENU), typesMarked("first"))
         context.mutableClassDefBy(MENU)
-        assertEquals(setOf(MENU), context.typesMarked("first"))
-        assertEquals(setOf(OTHER), context.typesMarked("last"))
+        assertEquals(setOf(MENU), typesMarked("first"))
+        assertEquals(setOf(OTHER), typesMarked("last"))
     }
 
     @Test
@@ -101,12 +101,12 @@ class TypesMarkedTest {
         val counted = Counted(marked(MENU, "android_purge_26_q3_Menu_first"))
         val plain = Counted(marked(OTHER, "plain"))
         val context = PatchContexts.of(listOf(counted, plain))
-        assertEquals(setOf(MENU), context.typesMarked("first"))
+        assertEquals(setOf(MENU), typesMarked("first"))
         counted.typeReads = 0; counted.methodReads = 0
         plain.typeReads = 0; plain.methodReads = 0
         repeat(5) {
-            assertEquals(setOf(MENU), context.typesMarked("first"))
-            assertEquals(emptySet<String>(), context.typesMarked("absent"))
+            assertEquals(setOf(MENU), typesMarked("first"))
+            assertEquals(emptySet<String>(), typesMarked("absent"))
         }
         assertEquals(0, counted.typeReads); assertEquals(0, counted.methodReads)
         assertEquals(0, plain.typeReads); assertEquals(0, plain.methodReads)

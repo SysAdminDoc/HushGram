@@ -64,8 +64,8 @@ class StoryTrayOrderHookTest {
             for (bundle in fixtures) {
                 val classes = trayClasses(bundle)
                 val context = PatchContexts.of(classes)
-                val rings = context.findStoryRings()
-                val found = context.findStoryTray(rings.reelClass)
+                val rings = findStoryRings()
+                val found = findStoryTray(rings.reelClass)
                 assertEquals("${bundle.name}: the reel", rings.reelClass, found.reelClass)
                 assertEquals("${bundle.name}: the top row's list, then the feed unit's", listOf(listOf("Z", "Z"), listOf(LIST)), found.sites.map { it.parameters })
 
@@ -81,7 +81,7 @@ class StoryTrayOrderHookTest {
                     assertEquals("${bundle.name} ${site.lister}: the one return", 1, before.count { it.opcode == Opcode.RETURN_OBJECT })
                 }
 
-                context.orderStoryTray(found)
+                orderStoryTray(found)
 
                 fun shape(code: List<Instruction>) = code.filter { it.opcode != Opcode.NOP }.map {
                     (if (it.opcode == Opcode.GOTO_16 || it.opcode == Opcode.GOTO_32) Opcode.GOTO else it.opcode) to it.referenceText()
@@ -175,7 +175,7 @@ class StoryTrayOrderHookTest {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val classes = trayClasses(bundle)
                 val trimmed = PatchContexts.of(classes.filter { it.type != storeOf(classes) })
-                val refusal = assertThrows(PatchException::class.java) { trimmed.findStoryTray(trimmed.findStoryRings().reelClass) }
+                val refusal = assertThrows(PatchException::class.java) { findStoryTray(findStoryRings().reelClass) }
                 assertTrue(refusal.message, "found 0" in refusal.message!!)
             }
         }
@@ -199,7 +199,7 @@ class StoryTrayOrderHookTest {
                         classDef.methods.filterNot { method -> method.code().any { it.referenceText() == MAIN_TRAY_EMPTY } },
                     )
                 })
-                val refusal = assertThrows(PatchException::class.java) { trimmed.findStoryTray(trimmed.findStoryRings().reelClass) }
+                val refusal = assertThrows(PatchException::class.java) { findStoryTray(findStoryRings().reelClass) }
                 assertTrue(refusal.message, "top story row" in refusal.message!! && "found 0" in refusal.message!!)
             }
         }
@@ -216,7 +216,7 @@ class StoryTrayOrderHookTest {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val classes = trayClasses(bundle)
                 val original = PatchContexts.of(classes)
-                val found = original.findStoryTray(original.findStoryRings().reelClass).response!!
+                val found = findStoryTray(findStoryRings().reelClass).response!!
                 val cases = listOf(
                     "found 0" to classes.map { classDef ->
                         if (classDef.type != found.manager) classDef else ImmutableClassDef(
@@ -233,8 +233,8 @@ class StoryTrayOrderHookTest {
                 )
                 for ((expected, trimmed) in cases) {
                     val context = PatchContexts.of(trimmed)
-                    val reel = context.findStoryRings().reelClass
-                    val refusal = assertThrows(PatchException::class.java) { context.findStoryTray(reel) }
+                    val reel = findStoryRings().reelClass
+                    val refusal = assertThrows(PatchException::class.java) { findStoryTray(reel) }
                     assertTrue(refusal.message, expected in refusal.message!!)
                     assertEquals("a refusal must not hook a list", 0, context.calls(TRAY_ORDER))
                 }
@@ -247,7 +247,7 @@ class StoryTrayOrderHookTest {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val classes = trayClasses(bundle)
         val original = PatchContexts.of(classes)
-        val found = original.findStoryTray(original.findStoryRings().reelClass)
+        val found = findStoryTray(findStoryRings().reelClass)
         val missing = mutableListOf(classes.filter { it.type != found.identity.kind.type })
         for (reader in listOf(found.identity.owner, found.identity.userId, found.identity.sessionId, found.identity.reelId)) {
             missing += classes.map { classDef ->
@@ -259,15 +259,15 @@ class StoryTrayOrderHookTest {
         }
         for (trimmed in missing) {
             val context = PatchContexts.of(trimmed)
-            assertThrows(PatchException::class.java) { context.findStoryTray(context.findStoryRings().reelClass) }
+            assertThrows(PatchException::class.java) { findStoryTray(findStoryRings().reelClass) }
             assertEquals("an identity refusal must not install a partial hook", 0, context.calls(TRAY_ORDER))
         }
     }
 
     private fun storeOf(classes: List<ClassDef>): String {
         val context = PatchContexts.of(classes)
-        val reel = context.findStoryRings().reelClass
-        return context.findStoryTray(reel).store
+        val reel = findStoryRings().reelClass
+        return findStoryTray(reel).store
     }
 
     /**

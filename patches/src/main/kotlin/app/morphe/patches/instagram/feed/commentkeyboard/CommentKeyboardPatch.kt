@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.feed.commentkeyboard
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
@@ -69,7 +69,7 @@ internal class AutoShowSite(
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /** The static field the enum stores its [KEYBOARD_AUTO_SHOW] constant in. */
-private fun BytecodePatchContext.autoShowConstant(): FieldReference {
+private fun autoShowConstant(): FieldReference {
     val found = classesLoadingString(KEYBOARD_AUTO_SHOW).flatMap { classDef ->
         classDef.methods.filter { it.name == "<clinit>" }.mapNotNull { clinit ->
             val code = clinit.implementation?.instructions?.toList().orEmpty()
@@ -91,7 +91,7 @@ private fun BytecodePatchContext.autoShowConstant(): FieldReference {
  * goes through that start. On 452's 385810270 that's LX/0FzY.A1E, the sheet's onCreate work.
  * Fails before anything changes when any of that isn't so.
  */
-internal fun BytecodePatchContext.findAutoShow(): AutoShowSite {
+internal fun findAutoShow(): AutoShowSite {
     val constant = autoShowConstant()
     val reads = classesAccessing(constant.definingClass, constant.name, Opcode.SGET_OBJECT).flatMap { classDef ->
         classDef.methods.flatMap { method ->
@@ -132,7 +132,7 @@ internal fun BytecodePatchContext.findAutoShow(): AutoShowSite {
 }
 
 /** [findAutoShow], or null with a note in the patch log when the build isn't one it can read. */
-internal fun BytecodePatchContext.findAutoShowOrWarn(): AutoShowSite? = try {
+internal fun findAutoShowOrWarn(): AutoShowSite? = try {
     findAutoShow()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without changing how comments open.")
@@ -145,7 +145,7 @@ internal fun BytecodePatchContext.findAutoShowOrWarn(): AutoShowSite? = try {
  * Instagram goes on when it doesn't want the keyboard. Nothing in the block runs then: no request
  * for the keyboard and no reason recorded.
  */
-internal fun BytecodePatchContext.keepKeyboardDown(site: AutoShowSite) {
+internal fun keepKeyboardDown(site: AutoShowSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
@@ -175,7 +175,7 @@ internal fun BytecodePatchContext.keepKeyboardDown(site: AutoShowSite) {
  * off.
  */
 @Suppress("unused")
-val commentKeyboardPatch = bytecodePatch(
+val commentKeyboardPatch = patch(
     name = "Open comments without the keyboard",
     description = "Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up. " +
         "Starts off. Turn it on in HushGram settings > Comments.",

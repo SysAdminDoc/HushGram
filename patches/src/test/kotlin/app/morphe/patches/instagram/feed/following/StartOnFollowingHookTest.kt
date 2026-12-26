@@ -67,7 +67,7 @@ class StartOnFollowingHookTest {
     fun theSavedFeedsReturnIsFound() {
         val context = PatchContexts.of(listOf(savedFeed()))
 
-        val found = context.findSavedFeedReturn()
+        val found = findSavedFeedReturn()
 
         assertEquals(SAVED, found.type)
         assertEquals("A01", found.name)
@@ -80,9 +80,9 @@ class StartOnFollowingHookTest {
     fun theSavedFeedAndBothFlagsAnswerThroughTheExtension() {
         val context = PatchContexts.of(listOf(savedFeed(), pickerGate()))
 
-        val reads = context.findFlagReads("test", FEED_PICKER_FLAGS)
-        context.defaultSavedFeed(context.findSavedFeedReturn())
-        context.answerFlagReads(reads, FEED_FLAG)
+        val reads = findFlagReads("test", FEED_PICKER_FLAGS)
+        defaultSavedFeed(findSavedFeedReturn())
+        answerFlagReads(reads, FEED_FLAG)
 
         assertEquals(FEED_PICKER_FLAGS.toSet(), reads.map { it.flag }.toSet())
         assertDefaultedAndAnswered("stand-in", context.mutableClassDefBy(SAVED).methods.single { it.name == "A01" })
@@ -93,32 +93,32 @@ class StartOnFollowingHookTest {
     @Test
     fun aPickerFlagNobodyReadsFailsThePatch() {
         val context = PatchContexts.of(listOf(savedFeed()))
-        assertThrows(PatchException::class.java) { context.findFlagReads("test", FEED_PICKER_FLAGS) }
+        assertThrows(PatchException::class.java) { findFlagReads("test", FEED_PICKER_FLAGS) }
     }
 
     @Test
     fun noClassKeepingTheSavedFeedFailsThePatch() {
         val context = PatchContexts.of(listOf(savedFeed(key = "last_selected_tab")))
-        assertThrows(PatchException::class.java) { context.findSavedFeedReturn() }
+        assertThrows(PatchException::class.java) { findSavedFeedReturn() }
     }
 
     @Test
     fun twoGettersFailThePatch() {
         val context = PatchContexts.of(listOf(savedFeed(getters = 2)))
-        assertThrows(PatchException::class.java) { context.findSavedFeedReturn() }
+        assertThrows(PatchException::class.java) { findSavedFeedReturn() }
     }
 
     /** A getter that no longer asks the flag is an update the patch hasn't seen. */
     @Test
     fun aGetterWithoutTheFlagFailsThePatch() {
         val context = PatchContexts.of(listOf(savedFeed(flag = FOR_YOU_PICKER_FLAG)))
-        assertThrows(PatchException::class.java) { context.findSavedFeedReturn() }
+        assertThrows(PatchException::class.java) { findSavedFeedReturn() }
     }
 
     @Test
     fun aGetterReturningItUncastFailsThePatch() {
         val context = PatchContexts.of(listOf(savedFeed(cast = false)))
-        assertThrows(PatchException::class.java) { context.findSavedFeedReturn() }
+        assertThrows(PatchException::class.java) { findSavedFeedReturn() }
     }
 
     /** The list the picker fills goes through the extension just before it's frozen, branch included. */
@@ -126,11 +126,11 @@ class StartOnFollowingHookTest {
     fun thePickersFeedsGoThroughTheExtensionBeforeTheyFreeze() {
         val context = PatchContexts.of(listOf(savedFeed(), pickerList()))
 
-        val freeze = context.findPickerFreeze(context.findSavedFeedReturn())
+        val freeze = findPickerFreeze(findSavedFeedReturn())
         assertEquals(LIST_PICKER, freeze.type)
         assertEquals(5, freeze.at)
         assertEquals(1, freeze.register)
-        context.limitPicker(freeze)
+        limitPicker(freeze)
 
         assertLimited("stand-in", context.mutableClassDefBy(LIST_PICKER).methods.single())
     }
@@ -138,20 +138,20 @@ class StartOnFollowingHookTest {
     @Test
     fun twoFreezesBeforeTheReadFailThePatch() {
         val context = PatchContexts.of(listOf(savedFeed(), pickerList(freezes = 2)))
-        assertThrows(PatchException::class.java) { context.findPickerFreeze(context.findSavedFeedReturn()) }
+        assertThrows(PatchException::class.java) { findPickerFreeze(findSavedFeedReturn()) }
     }
 
     /** A frozen list nothing was added to isn't the picker's feeds. */
     @Test
     fun aListNothingIsAddedToFailsThePatch() {
         val context = PatchContexts.of(listOf(savedFeed(), pickerList(adds = false)))
-        assertThrows(PatchException::class.java) { context.findPickerFreeze(context.findSavedFeedReturn()) }
+        assertThrows(PatchException::class.java) { findPickerFreeze(findSavedFeedReturn()) }
     }
 
     @Test
     fun noPickerFailsThePatch() {
         val context = PatchContexts.of(listOf(savedFeed(), pickerList(trace = "FeedTitle")))
-        assertThrows(PatchException::class.java) { context.findPickerFreeze(context.findSavedFeedReturn()) }
+        assertThrows(PatchException::class.java) { findPickerFreeze(findSavedFeedReturn()) }
     }
 
     /** A method switching Home to a feed type hands it through the extension first thing; one taking anything else is left alone. */
@@ -159,12 +159,12 @@ class StartOnFollowingHookTest {
     fun theFeedSwitchHandsItsFeedThroughTheExtension() {
         val context = PatchContexts.of(listOf(feedType(), feedSwitch(SWITCH, FEED_TYPE), feedSwitch(OTHER_SWITCH, STRING_TYPE), savedFeed(), pickerGate()))
 
-        val reads = context.findFlagReads("test", FEED_PICKER_FLAGS)
-        val switches = context.findFeedSwitches(reads)
+        val reads = findFlagReads("test", FEED_PICKER_FLAGS)
+        val switches = findFeedSwitches(reads)
         assertEquals(listOf(SWITCH), switches.map { it.type })
         assertEquals(FEED_TYPE, switches.single().feedType)
-        context.answerFlagReads(reads, FEED_FLAG)
-        context.keepFeedLinksInPlace(switches)
+        answerFlagReads(reads, FEED_FLAG)
+        keepFeedLinksInPlace(switches)
 
         val method = context.mutableClassDefBy(SWITCH).methods.single()
         assertFeedHandedThrough("stand-in", method, FEED_TYPE)
@@ -175,8 +175,8 @@ class StartOnFollowingHookTest {
     @Test
     fun noFeedSwitchFailsThePatch() {
         val context = PatchContexts.of(listOf(feedType(), feedSwitch(OTHER_SWITCH, STRING_TYPE), savedFeed(), pickerGate()))
-        val reads = context.findFlagReads("test", FEED_PICKER_FLAGS)
-        assertThrows(PatchException::class.java) { context.findFeedSwitches(reads) }
+        val reads = findFlagReads("test", FEED_PICKER_FLAGS)
+        assertThrows(PatchException::class.java) { findFeedSwitches(reads) }
     }
 
     @Test
@@ -184,7 +184,7 @@ class StartOnFollowingHookTest {
         val own = savedFeed(type = "Lapp/hushgram/extension/instagram/feed/Probe;")
         val context = PatchContexts.of(listOf(own, savedFeed()))
 
-        assertEquals(SAVED, context.findSavedFeedReturn().type)
+        assertEquals(SAVED, findSavedFeedReturn().type)
     }
 
     /**
@@ -198,8 +198,8 @@ class StartOnFollowingHookTest {
         val stock = homeSource().methods.single().implementation!!.instructions.toList()
         val context = PatchContexts.of(listOf(homeSource()))
 
-        val check = context.findHomeSourceCheck()
-        context.keepSavedFeedSource(check)
+        val check = findHomeSourceCheck()
+        keepSavedFeedSource(check)
 
         assertEquals(HOME_SOURCE, check.type)
         val hooked = context.mutableClassDefBy(HOME_SOURCE).methods.single()
@@ -222,7 +222,7 @@ class StartOnFollowingHookTest {
         val stock = droppedSource().methods.first().implementation!!.instructions.toList()
         val context = PatchContexts.of(listOf(droppedSource()))
 
-        context.keepSavedFeedSource(context.findHomeSourceCheck())
+        keepSavedFeedSource(findHomeSourceCheck())
 
         val hooked = context.mutableClassDefBy(HOME_SOURCE).methods.single { it.name == "A00" }
         assertSourceKept("stand-in", hooked)
@@ -233,14 +233,14 @@ class StartOnFollowingHookTest {
     /** Nothing but a dropped source may go around the null test. */
     @Test
     fun aSourceKeptPastTheNullTestFailsThePatch() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(droppedSource("move-object p1, p1"))).findHomeSourceCheck() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(droppedSource("move-object p1, p1"))).let { _ -> findHomeSourceCheck() } }
         assertTrue(failure.message, failure.message!!.contains("goes around its source test 1 times"))
     }
 
     /** The method is the source's only when the one sending it asks it. */
     @Test
     fun aSourceNothingSendsFailsThePatch() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(droppedSource(sent = false))).findHomeSourceCheck() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(droppedSource(sent = false))).let { _ -> findHomeSourceCheck() } }
         assertTrue(failure.message, failure.message!!.contains("expected one method settling $SOURCE_PARAM"))
     }
 
@@ -254,7 +254,7 @@ class StartOnFollowingHookTest {
             "flag far off" to "doesn't read the remembered feed flag right after its source test",
         )
         for ((shape, expected) in cases) {
-            val failure = assertThrows(shape, PatchException::class.java) { PatchContexts.of(listOf(homeSource(shape))).findHomeSourceCheck() }
+            val failure = assertThrows(shape, PatchException::class.java) { PatchContexts.of(listOf(homeSource(shape))).let { _ -> findHomeSourceCheck() } }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains("$HOME_SOURCE->A00 $expected"))
         }
     }
@@ -294,14 +294,14 @@ class StartOnFollowingHookTest {
         }
         val context = PatchContexts.of(holders)
 
-        val reads = context.findFlagReads("test", FEED_PICKER_FLAGS)
-        val saved = context.findSavedFeedReturn()
-        val switches = context.findFeedSwitches(reads)
-        val source = context.findHomeSourceCheck()
-        context.defaultSavedFeed(saved)
-        context.answerFlagReads(reads, FEED_FLAG)
-        context.keepSavedFeedSource(source)
-        context.keepFeedLinksInPlace(switches)
+        val reads = findFlagReads("test", FEED_PICKER_FLAGS)
+        val saved = findSavedFeedReturn()
+        val switches = findFeedSwitches(reads)
+        val source = findHomeSourceCheck()
+        defaultSavedFeed(saved)
+        answerFlagReads(reads, FEED_FLAG)
+        keepSavedFeedSource(source)
+        keepFeedLinksInPlace(switches)
 
         assertSourceKept(
             "$label ${source.type}->${source.name}",
@@ -333,8 +333,8 @@ class StartOnFollowingHookTest {
             }
             assertAnsweredAfterEveryRead("$label ${read.type}->${read.name}", method)
         }
-        val freeze = context.findPickerFreeze(saved)
-        context.limitPicker(freeze)
+        val freeze = findPickerFreeze(saved)
+        limitPicker(freeze)
         assertLimited(
             "$label ${freeze.type}->${freeze.name}",
             context.mutableClassDefBy(freeze.type).methods.single {

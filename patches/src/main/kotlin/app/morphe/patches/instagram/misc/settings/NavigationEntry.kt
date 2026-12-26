@@ -4,8 +4,10 @@
  */
 package app.morphe.patches.instagram.misc.settings
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesHolding
@@ -49,7 +51,7 @@ internal data class NavigationEntryTargets(
     val activityLongPresses: List<ActivityLongPress>,
 )
 
-internal fun BytecodePatchContext.navigationEntryTargets(): NavigationEntryTargets {
+internal fun navigationEntryTargets(): NavigationEntryTargets {
     fun refuse(why: String): Nothing = throw PatchException("Navigation settings: $why")
     fun Method.code() = readOnly().implementation?.instructions?.toList().orEmpty()
     fun Method.strings() = code().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
@@ -180,7 +182,7 @@ internal fun BytecodePatchContext.navigationEntryTargets(): NavigationEntryTarge
     return NavigationEntryTargets(factory, end.index, view, tabRegister, enumField.toString(), setters, activityLongPresses)
 }
 
-internal fun BytecodePatchContext.addNavigationEntry(found: NavigationEntryTargets = navigationEntryTargets()) {
+internal fun addNavigationEntry(found: NavigationEntryTargets = navigationEntryTargets()) {
     for (setter in found.setters) {
         mutableClassDefBy(setter.definingClass).methods.single { it.name == setter.name && it.parameterTypes == setter.parameterTypes }
             .addInstructions(1, """

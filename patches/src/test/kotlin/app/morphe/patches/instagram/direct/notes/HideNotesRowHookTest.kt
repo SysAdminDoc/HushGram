@@ -66,14 +66,14 @@ class HideNotesRowHookTest {
     @Test
     fun theSearchBarPatchAsksAtTheSamePlace() {
         val inline = PatchContexts.of(classes())
-        inline.hideInboxSearch()
+        hideInboxSearch()
         val diff = inline.mutableClassDefBy(inbox).methods.single { it.name == "diff" }
         assertSectionsAsked("the stand-in", diff, register = 2, sections = section, hook = KEEP_SEARCH_SECTIONS)
         val keep = diff.code().indexOfFirst { it.referenceText() == KEEP_SEARCH_SECTIONS }
         assertEquals("the jump to the construction lands on the question", keep, diff.targetOf(diff.code().indexOfFirst { it.opcode == Opcode.IF_EQZ }))
 
         val factory = PatchContexts.of(classes(factories = 1))
-        factory.hideInboxSearch()
+        hideInboxSearch()
         assertSectionsAsked("the factory", factory.mutableClassDefBy(modes).methods.single(), register = 1, sections = section, hook = KEEP_SEARCH_SECTIONS)
     }
 
@@ -84,8 +84,8 @@ class HideNotesRowHookTest {
     @Test
     fun bothPatchesTogetherAskBothQuestionsInEitherOrder() {
         val orders = listOf<(BytecodePatchContext) -> Unit>(
-            { it.hide(); it.hideInboxSearch() },
-            { it.hideInboxSearch(); it.hide() },
+            { it.hide(); hideInboxSearch() },
+            { hideInboxSearch(); it.hide() },
         )
         for ((at, order) in orders.withIndex()) {
             val inline = PatchContexts.of(classes())
@@ -108,7 +108,7 @@ class HideNotesRowHookTest {
     fun theSearchBarPatchRefusesUnderItsOwnName() {
         for (classes in listOf(classes(diffs = 0), classes(constructions = 2), classes(readAfter = true))) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(PatchException::class.java) { context.hideInboxSearch() }
+            val failure = assertThrows(PatchException::class.java) { hideInboxSearch() }
             assertTrue(failure.message, failure.message!!.startsWith("Hide the search bar in Messages: "))
             for (original in classes) {
                 val now = context.mutableClassDefBy(original.type).methods.associateBy { it.key() }
@@ -221,7 +221,7 @@ class HideNotesRowHookTest {
     private fun builds(bundle: File, label: String) {
         val classes = fixtureClasses(bundle)
         val context = PatchContexts.of(classes)
-        val site = context.findNotesSections()
+        val site = findNotesSections()
         val stock = context.mutableClassDefBy(site.type).methods.single {
             it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
         }
@@ -238,13 +238,13 @@ class HideNotesRowHookTest {
         original.assertPreserved(label, diff, (keep..keep + 2).toSet())
 
         val search = PatchContexts.of(classes)
-        search.hideInboxSearch()
+        hideInboxSearch()
         val searched = search.mutableClassDefBy(site.type).methods.single { it.key() == stock.key() }
         assertSectionsAsked("$label, search bar", searched, site.register, site.sections, hook = KEEP_SEARCH_SECTIONS)
         val asked = searched.code().indexOfFirst { it.referenceText() == KEEP_SEARCH_SECTIONS }
         original.assertPreserved("$label, search bar", searched, (asked..asked + 2).toSet())
 
-        for ((at, order) in listOf<(BytecodePatchContext) -> Unit>({ it.hide(); it.hideInboxSearch() }, { it.hideInboxSearch(); it.hide() }).withIndex()) {
+        for ((at, order) in listOf<(BytecodePatchContext) -> Unit>({ it.hide(); hideInboxSearch() }, { hideInboxSearch(); it.hide() }).withIndex()) {
             val both = PatchContexts.of(classes)
             order(both)
             val chained = both.mutableClassDefBy(site.type).methods.single { it.key() == stock.key() }

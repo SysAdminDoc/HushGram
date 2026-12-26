@@ -58,16 +58,16 @@ class HomeReelPillHookTest {
         var checked = 0
         for (bundle in bundles()) {
             val first = context(bundle)
-            val check = first.findTabRootCheck()
-            val manager = first.findTabHosts(check.method).map { it.manager }.distinctBy { it.toString() }.single()
+            val check = findTabRootCheck()
+            val manager = findTabHosts(check.method).map { it.manager }.distinctBy { it.toString() }.single()
             val owners = FixtureDex.classes(bundle, setOfNotNull(manager.definingClass, check.fragments.definingClass, check.store?.definingClass)).values.toList()
             val context = context(bundle, owners + ExtensionDex.classDef(HOME_REEL_PILL_TARGETS))
-            val hosts = context.findTabHosts(context.findTabRootCheck().method)
+            val hosts = findTabHosts(findTabRootCheck().method)
             assertEquals("${bundle.name}: two hosts decide on the bar", 2, hosts.size)
             // Keep the tab bar on reel links goes in first in this run; the order doesn't change what each answers.
-            hosts.forEach { context.keepProfileAsTabRoot(it, LINK_TAB_ROOT_HOOK) }
+            hosts.forEach { keepProfileAsTabRoot(it, LINK_TAB_ROOT_HOOK) }
 
-            assertTrue("${bundle.name}: the pill's part goes in", context.keepThePillOnHomeReelsOrWarn())
+            assertTrue("${bundle.name}: the pill's part goes in", keepThePillOnHomeReelsOrWarn())
 
             for (host in hosts) {
                 val method = context.mutableClassDefBy(host.method.definingClass).methods.first {
@@ -105,7 +105,7 @@ class HomeReelPillHookTest {
     @Test
     fun aBuildWithoutTheHostsKeepsTheRestOfTheGlass() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(HOME_REEL_PILL_TARGETS)))
-        assertFalse(context.keepThePillOnHomeReelsOrWarn())
+        assertFalse(keepThePillOnHomeReelsOrWarn())
         assertEquals(
             "the stub is left as it was",
             ExtensionDex.classDef(HOME_REEL_PILL_TARGETS).methods.single { it.name == "fragments" }.code().map { it.opcode },

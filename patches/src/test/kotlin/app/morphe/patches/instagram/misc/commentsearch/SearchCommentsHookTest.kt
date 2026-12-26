@@ -67,13 +67,13 @@ class SearchCommentsHookTest {
             }
             val label = "${build.parentFile.name}/${build.name}"
             val context = PatchContexts.of(screens)
-            val found = context.findCommentsScreens()
+            val found = findCommentsScreens()
             val returns = found.associateWith { type ->
                 screens.single { it.type == type }.methods.single { it.name == "onViewCreated" }
                     .implementation!!.instructions.count { it.opcode == Opcode.RETURN_VOID }
             }
-            context.blackenCommentsScreens(found)
-            context.addCommentSearch(found)
+            blackenCommentsScreens(found)
+            addCommentSearch(found)
             for (type in found) {
                 val method = context.mutableClassDefBy(type).methods.single { it.name == "onViewCreated" }
                 val instructions = method.implementation!!.instructions.toList()
@@ -97,7 +97,7 @@ class SearchCommentsHookTest {
     @Test
     fun aScreenThatReusesTheViewRegisterIsRefused() {
         val context = PatchContexts.of(listOf(screen(ImmutableInstruction11n(Opcode.CONST_4, 1, 0), ImmutableInstruction10x(Opcode.RETURN_VOID))))
-        assertThrows(PatchException::class.java) { context.addCommentSearch(context.findCommentsScreens()) }
+        assertThrows(PatchException::class.java) { addCommentSearch(findCommentsScreens()) }
     }
 
     /** A return something branches onto runs the call on that branch too. */
@@ -107,9 +107,9 @@ class SearchCommentsHookTest {
         val context = PatchContexts.of(
             listOf(screen(ImmutableInstruction21t(Opcode.IF_EQZ, 2, 3), ImmutableInstruction10x(Opcode.NOP), ImmutableInstruction10x(Opcode.RETURN_VOID))),
         )
-        val type = context.findCommentsScreens().single()
+        val type = findCommentsScreens().single()
         assertEquals(1, jumpsOntoAReturn(context.mutableClassDefBy(type).methods.single { it.name == "onViewCreated" }))
-        context.addCommentSearch(listOf(type))
+        addCommentSearch(listOf(type))
         val method = context.mutableClassDefBy(type).methods.single { it.name == "onViewCreated" }
         val instructions = method.implementation!!.instructions.toList()
         val branch = instructions.first() as OffsetInstruction

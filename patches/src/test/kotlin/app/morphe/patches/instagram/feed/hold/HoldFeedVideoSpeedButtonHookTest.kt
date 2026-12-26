@@ -79,9 +79,9 @@ class HoldFeedVideoSpeedButtonHookTest {
         for (seekFirst in listOf(true, false)) {
             val what = if (seekFirst) "the seek bar first" else "the button first"
             val context = PatchContexts.of(classes(bundle))
-            val sites = context.findFeedSpeedButton(lockOf(context))
+            val sites = findFeedSpeedButton(lockOf(context))
             if (seekFirst) seekBar(context, sites)
-            context.hookFeedSpeedButton(sites)
+            hookFeedSpeedButton(sites)
             if (!seekFirst) seekBar(context, sites)
             val callback = callback(context, sites)
             val code = callback.code()
@@ -103,7 +103,7 @@ class HoldFeedVideoSpeedButtonHookTest {
     fun theButtonFindsTheSetterPastDownloadAnyVideosQuestion() {
         val context = PatchContexts.of(classes(declaredBundles().first()))
         val lock = lockOf(context)
-        val stock = context.findFeedSpeedButton(lock)
+        val stock = findFeedSpeedButton(lock)
         val reset = context.mutableClassDefBy(lock.reset.substringBefore("->")).methods.single {
             "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == lock.reset
         }
@@ -116,7 +116,7 @@ class HoldFeedVideoSpeedButtonHookTest {
                 move-result v$speed
             """,
         )
-        val asked = context.findFeedSpeedButton(lock)
+        val asked = findFeedSpeedButton(lock)
         assertEquals(
             "the player, its callback, the controller, the core and the setter",
             listOf(stock.player, stock.progress, stock.controller.toString(), stock.core.toString(), stock.setter.toString()),
@@ -128,8 +128,8 @@ class HoldFeedVideoSpeedButtonHookTest {
     @Test
     fun aSecondRunRefuses() {
         val context = PatchContexts.of(classes(declaredBundles().first()))
-        context.hookFeedSpeedButton(context.findFeedSpeedButton(lockOf(context)))
-        val failure = assertThrows(PatchException::class.java) { context.findFeedSpeedButton(lockOf(context)) }
+        hookFeedSpeedButton(findFeedSpeedButton(lockOf(context)))
+        val failure = assertThrows(PatchException::class.java) { findFeedSpeedButton(lockOf(context)) }
         assertTrue(failure.message, failure.message!!.contains("already calls $FEED_SPEED_BUTTON"))
     }
 
@@ -142,12 +142,12 @@ class HoldFeedVideoSpeedButtonHookTest {
         val bundle = declaredBundles().first()
         val bare = PatchContexts.of(classes(bundle).filter { it.type != FEED_SPEED_READER })
         val stock = callbackOf(bare).code()
-        bare.addFeedSpeedButtonWhereItFits(lockOf(bare))
+        addFeedSpeedButtonWhereItFits(lockOf(bare))
         assertEquals("the callback stays as it was", stock.size, callbackOf(bare).code().size)
         assertEquals("the status stays off", 0, statusAnswer(bare))
 
         val whole = PatchContexts.of(classes(bundle))
-        whole.addFeedSpeedButtonWhereItFits(lockOf(whole))
+        addFeedSpeedButtonWhereItFits(lockOf(whole))
         assertEquals("the status is on", 1, statusAnswer(whole))
         assertEquals("the callback hands on once", 1, callbackOf(whole).code().count { it.method()?.toString() == SPEED_PROGRESS })
     }
@@ -155,7 +155,7 @@ class HoldFeedVideoSpeedButtonHookTest {
     private fun builds(bundle: File, label: String) {
         val classes = classes(bundle)
         val context = PatchContexts.of(classes)
-        val sites = context.findFeedSpeedButton(lockOf(context))
+        val sites = findFeedSpeedButton(lockOf(context))
         if (label.contains("386614099")) {
             assertEquals(
                 "$label: the player, its callback, the controller, the core, the setter and the post",
@@ -170,7 +170,7 @@ class HoldFeedVideoSpeedButtonHookTest {
             )
         }
         val stock = classes.single { it.type == sites.player }.methods.single { it.name == sites.progress && it.isCallback() }.code()
-        context.hookFeedSpeedButton(sites)
+        hookFeedSpeedButton(sites)
         val hooked = callback(context, sites).code()
         assertEquals("$label: the callback grows by the one call", stock.size + 1, hooked.size)
         assertEquals("$label: the callback hands on first thing", Opcode.INVOKE_STATIC_RANGE, hooked.first().opcode)
@@ -202,7 +202,7 @@ class HoldFeedVideoSpeedButtonHookTest {
         context.classDefForEach { classDef ->
             classDef.methods.filterTo(resets) {
                 AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" && it.parameterTypes.size == 2 &&
-                    it.parameterTypes[1].toString() == "Z" && it.implementation != null && context.loadsString(it, SPEED_RESET_TAG)
+                    it.parameterTypes[1].toString() == "Z" && it.implementation != null && loadsString(it, SPEED_RESET_TAG)
             }
         }
         val reset = resets.single()

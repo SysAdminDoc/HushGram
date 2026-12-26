@@ -53,11 +53,11 @@ class FriendshipStatusHookTest {
     fun bothPlacesTheSlotSettlesGetTheLabel() {
         val context = PatchContexts.of(standIns())
 
-        val found = context.findProfileName()
+        val found = findProfileName()
         assertEquals(SLOT, found.slot)
         assertEquals(0, found.header)
         assertEquals(HEADER, found.headerType)
-        context.labelProfileName(found)
+        labelProfileName(found)
 
         assertLabelled("stand-in", context.mutableClassDefBy(BINDER).methods.single { it.name == "bind" }, found.header)
     }
@@ -71,8 +71,8 @@ class FriendshipStatusHookTest {
     fun aNamedProfileWithoutPronounsGetsTheLabelToo() {
         val context = PatchContexts.of(standIns(named = true))
 
-        val found = context.findProfileName()
-        context.labelProfileName(found)
+        val found = findProfileName()
+        labelProfileName(found)
 
         assertLabelled("named stand-in", context.mutableClassDefBy(BINDER).methods.single { it.name == "bind" }, found.header, hides = 2)
     }
@@ -81,7 +81,7 @@ class FriendshipStatusHookTest {
     @Test
     fun aPronounsCheckThatDoesNotHideTheSlotFailsThePatch() {
         val context = PatchContexts.of(standIns(named = true, checkHides = false))
-        assertThrows(PatchException::class.java) { context.findProfileName() }
+        assertThrows(PatchException::class.java) { findProfileName() }
     }
 
     /**
@@ -93,18 +93,18 @@ class FriendshipStatusHookTest {
     fun aPronounsCheckLandingOnAMoveBeforeTheHideGetsTheLabelToo() {
         val context = PatchContexts.of(standIns(named = true, landingMove = 3))
 
-        val found = context.findProfileName()
-        context.labelProfileName(found)
+        val found = findProfileName()
+        labelProfileName(found)
 
         assertLabelled("named stand-in moving first", context.mutableClassDefBy(BINDER).methods.single { it.name == "bind" }, found.header, hides = 2)
-        assertThrows(PatchException::class.java) { PatchContexts.of(standIns(named = true, landingMove = 1)).findProfileName() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(standIns(named = true, landingMove = 1)).let { _ -> findProfileName() } }
     }
 
     @Test
     fun theStubsReachTheUserAndTheSlot() {
         val context = PatchContexts.of(standIns())
-        val found = context.findProfileName()
-        context.friendshipStubs().fill(found)
+        val found = findProfileName()
+        friendshipStubs().fill(found)
 
         val extension = context.mutableClassDefBy(FRIENDSHIP_STATUS).methods
         fun calls(stub: String) = extension.single { it.name == stub }.implementation!!.instructions
@@ -133,10 +133,10 @@ class FriendshipStatusHookTest {
     @Test
     fun theUserFlagStubAsksEachKeysGetterByItsHash() {
         val context = PatchContexts.of(standIns())
-        val found = context.findProfileName()
+        val found = findProfileName()
         assertEquals(mapOf(FOLLOWED_BY to "followedBy", FOLLOWING to "following", "muting" to "muting"), found.relationshipFlags)
 
-        context.friendshipStubs().fill(found)
+        friendshipStubs().fill(found)
 
         val stub = context.mutableClassDefBy(FRIENDSHIP_STATUS).methods.single { it.name == "userFlag" }
         assertEquals("a register of its own and the two parameters", 3, stub.implementation!!.registerCount)
@@ -164,8 +164,8 @@ class FriendshipStatusHookTest {
     @Test
     fun theScreenStubReadsTheAnswerAsTheOptionsSheetDoes() {
         val context = PatchContexts.of(standIns())
-        val found = context.findProfileName()
-        val screen = context.findScreenAnswer()
+        val found = findProfileName()
+        val screen = findScreenAnswer()
         assertEquals("$VIEW_MODEL->screen:$FLOW", screen.answer.toString())
         assertEquals("$FLOW->getValue()Ljava/lang/Object;", screen.value)
         assertEquals(TREE_HOLDER, screen.holder)
@@ -177,7 +177,7 @@ class FriendshipStatusHookTest {
         assertEquals(SHEET_TYPE, screen.type)
         assertEquals(CLIENT, screen.client)
 
-        context.friendshipStubs().apply {
+        friendshipStubs().apply {
             fill(found)
             fillScreen(found, screen)
         }
@@ -206,9 +206,9 @@ class FriendshipStatusHookTest {
     @Test
     fun withoutTheOptionsSheetTheScreenIsLeftOut() {
         val context = PatchContexts.of(standIns(sheets = 0))
-        assertThrows(PatchException::class.java) { context.findScreenAnswer() }
+        assertThrows(PatchException::class.java) { findScreenAnswer() }
         var answer: ScreenAnswer? = null
-        val warnings = PatchLogCapture.notes { answer = context.screenAnswerOrWarn() }
+        val warnings = PatchLogCapture.notes { answer = screenAnswerOrWarn() }
         assertEquals(null, answer)
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings.single(), warnings.single().endsWith("The label goes by the follow status Instagram keeps on the account."))
@@ -218,14 +218,14 @@ class FriendshipStatusHookTest {
     @Test
     fun twoSheetsReadingTheAnswerAreRefused() {
         val context = PatchContexts.of(standIns(sheets = 2))
-        assertThrows(PatchException::class.java) { context.findScreenAnswer() }
+        assertThrows(PatchException::class.java) { findScreenAnswer() }
     }
 
     /** A sheet whose client isn't a string the patch can tell is left out. */
     @Test
     fun aClientThatCantBeToldIsRefused() {
         val context = PatchContexts.of(standIns(clientKnown = false))
-        assertThrows(PatchException::class.java) { context.findScreenAnswer() }
+        assertThrows(PatchException::class.java) { findScreenAnswer() }
     }
 
     /**
@@ -236,10 +236,10 @@ class FriendshipStatusHookTest {
     @Test
     fun noNarrowStubJoinsTwoWaysAtOneReturn() {
         val context = PatchContexts.of(standIns())
-        val found = context.findProfileName()
-        context.friendshipStubs().apply {
+        val found = findProfileName()
+        friendshipStubs().apply {
             fill(found)
-            fillScreen(found, context.findScreenAnswer())
+            fillScreen(found, findScreenAnswer())
         }
 
         val narrow = context.mutableClassDefBy(FRIENDSHIP_STATUS).methods.filter {
@@ -263,27 +263,27 @@ class FriendshipStatusHookTest {
     @Test
     fun noBinderFailsThePatch() {
         val context = PatchContexts.of(standIns(traceName = "bindBio"))
-        assertThrows(PatchException::class.java) { context.findProfileName() }
+        assertThrows(PatchException::class.java) { findProfileName() }
     }
 
     /** A binder that never hides the slot is laid out some other way. */
     @Test
     fun aSlotThatIsNeverHiddenFailsThePatch() {
         val context = PatchContexts.of(standIns(hides = false))
-        assertThrows(PatchException::class.java) { context.findProfileName() }
+        assertThrows(PatchException::class.java) { findProfileName() }
     }
 
     @Test
     fun aUserGetterNotLoadingTheKeyFailsThePatch() {
         val context = PatchContexts.of(standIns(key = "following"))
-        assertThrows(PatchException::class.java) { context.findProfileName() }
+        assertThrows(PatchException::class.java) { findProfileName() }
     }
 
     /** Without the friendship status's dump there's no telling which of its getters is followed_by. */
     @Test
     fun aFriendshipStatusWithoutItsDumpFailsThePatch() {
         val context = PatchContexts.of(standIns(dumped = false))
-        assertThrows(PatchException::class.java) { context.findProfileName() }
+        assertThrows(PatchException::class.java) { findProfileName() }
     }
 
     /**
@@ -293,11 +293,11 @@ class FriendshipStatusHookTest {
     @Test
     fun aFriendshipStatusWithoutItsFollowingGetterLeavesThatStubUnknown() {
         val context = PatchContexts.of(standIns(dumpsFollowing = false))
-        val found = context.findProfileName()
+        val found = findProfileName()
         assertEquals(null, found.relationshipFollowing)
         assertEquals("followedBy", found.relationshipFollowedBy)
 
-        context.friendshipStubs().fill(found)
+        friendshipStubs().fill(found)
 
         val stub = context.mutableClassDefBy(FRIENDSHIP_STATUS).methods.single { it.name == "friendshipFollowing" }
         assertEquals(listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), stub.implementation!!.instructions.map { it.opcode })
@@ -306,7 +306,7 @@ class FriendshipStatusHookTest {
     @Test
     fun aViewModelWithoutTheUserFailsThePatch() {
         val context = PatchContexts.of(standIns(keepsUser = false))
-        assertThrows(PatchException::class.java) { context.findProfileName() }
+        assertThrows(PatchException::class.java) { findProfileName() }
     }
 
     /** In each declared build both places the pronouns slot settles in the name's binder get the label. */
@@ -319,9 +319,9 @@ class FriendshipStatusHookTest {
                 // 453 keeps the user in a holder behind a live data interface, which the screen slice loads.
                 val context = PatchContexts.of((profileClasses(bundle) + screenClasses(bundle)).distinctBy { it.type })
 
-                val found = context.findProfileName()
-                context.labelProfileName(found)
-                context.friendshipStubs().fill(found)
+                val found = findProfileName()
+                labelProfileName(found)
+                friendshipStubs().fill(found)
                 // Show it as a chip's Following each other reads the status's own getter of "following".
                 val following = found.relationshipFollowing
                 assertTrue("${bundle.name}: no following getter", following != null && following != found.relationshipFollowedBy)
@@ -348,8 +348,8 @@ class FriendshipStatusHookTest {
         for (apk in Fixtures.otherBuilds()) {
             val context = PatchContexts.of((profileClasses(apk) + screenClasses(apk)).distinctBy { it.type })
 
-            val found = context.findProfileName()
-            context.labelProfileName(found)
+            val found = findProfileName()
+            labelProfileName(found)
 
             val method = context.mutableClassDefBy(found.type).methods.single {
                 it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
@@ -372,10 +372,10 @@ class FriendshipStatusHookTest {
                 val classes = (profileClasses(bundle) + screenClasses(bundle)).distinctBy { it.type }
                 val context = PatchContexts.of(classes)
 
-                val found = context.findProfileName()
-                val screen = context.findScreenAnswer()
+                val found = findProfileName()
+                val screen = findScreenAnswer()
                 assertScreenAnswer(bundle.name, screen)
-                context.friendshipStubs().apply {
+                friendshipStubs().apply {
                     fill(found)
                     fillScreen(found, screen)
                 }
@@ -397,7 +397,7 @@ class FriendshipStatusHookTest {
     fun everyOtherBuildReadsTheScreensAnswer() {
         for (apk in Fixtures.otherBuilds()) {
             val context = PatchContexts.of(screenClasses(apk))
-            assertScreenAnswer(apk.parentFile.name, context.findScreenAnswer())
+            assertScreenAnswer(apk.parentFile.name, findScreenAnswer())
         }
     }
 

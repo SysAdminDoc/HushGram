@@ -5,12 +5,13 @@
 package app.morphe.patches.instagram.reels.time
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -91,7 +92,7 @@ private const val PICK_REGISTERS = 10
  * viewer looks as Instagram made it until someone asks for the time. Asked for in #172.
  */
 @Suppress("unused")
-val showReelTimePatch = bytecodePatch(
+val showReelTimePatch = patch(
     name = "Show a reel's exact time",
     description = "Adds the date and time a reel was posted under the author's name, like Oct 2, 3:45 PM, with " +
         "the seconds or how long ago (1d 2h 5m ago) if you want them. Starts off. Turn it on in HushGram settings > Reels.",
@@ -175,7 +176,7 @@ internal class ReelTimeSites(
  * Fails naming what it found when any of it isn't there or isn't shaped that way, since that's an
  * update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findReelTime(): ReelTimeSites {
+internal fun findReelTime(): ReelTimeSites {
     val renders = classesLoadingString(TITLE_COMPONENT).sortedBy { it.type }.flatMap { it.methods }
         .filter { loadsString(it, TITLE_COMPONENT) }
     val render = renders.singleOrNull() ?: refuse(
@@ -391,7 +392,7 @@ private fun column(render: Method): Pair<Int, Int> {
  * In the title, in front of the column's constructor, the title and the list of parts go to
  * [ADD_TIME_LINE], which adds the line to the list or leaves it alone.
  */
-internal fun BytecodePatchContext.showReelTime(sites: ReelTimeSites) {
+internal fun showReelTime(sites: ReelTimeSites) {
     val title = sites.title
     val state = sites.state
 
@@ -499,7 +500,7 @@ internal fun BytecodePatchContext.showReelTime(sites: ReelTimeSites) {
 }
 
 /** [type], its superclasses as far as this APK defines them, and the interfaces of each. */
-private fun BytecodePatchContext.ancestors(type: String): Set<String> {
+private fun ancestors(type: String): Set<String> {
     val found = linkedSetOf<String>()
     var next: String? = type
     while (next != null && found.add(next)) {
@@ -510,7 +511,7 @@ private fun BytecodePatchContext.ancestors(type: String): Set<String> {
     return found
 }
 
-private fun BytecodePatchContext.mutable(found: Method): MutableMethod =
+private fun mutable(found: Method): MutableMethod =
     mutableClassDefBy(found.definingClass).methods.single {
         it.name == found.name && it.returnType == found.returnType && it.parameters() == found.parameters()
     }

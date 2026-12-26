@@ -105,7 +105,7 @@ class TapFeedVideoToPauseHookTest {
                 val originals = listOf(parts.handler, parts.controller, parts.launcher).flatMap { context.mutableClassDefBy(it).methods }
                     .filter { it.implementation != null }.associateWith(::NeutralNativePath)
 
-                val found = context.findFeedTap()
+                val found = findFeedTap()
                 assertEquals("$what: the handler's class", parts.handler, found.handler.definingClass)
                 assertEquals("$what: the controller", parts.controller, found.controller)
                 assertEquals("$what: the player", parts.player, found.isPlaying.definingClass)
@@ -350,7 +350,7 @@ class TapFeedVideoToPauseHookTest {
         )
         for ((missing, said) in refusals) {
             val context = PatchContexts.of(classes.filter { it.type != missing })
-            val failure = assertThrows(missing, PatchException::class.java) { context.findFeedTap() }
+            val failure = assertThrows(missing, PatchException::class.java) { findFeedTap() }
             val message = failure.message!!
             assertTrue(message, message.startsWith("Tap a feed video to pause it: ") && said in message)
             val handler = context.mutableClassDefBy(parts.handler)
@@ -369,9 +369,9 @@ class TapFeedVideoToPauseHookTest {
         val apk = bundles().first()
         val parts = parts(apk)
         val classes = FixtureDex.classes(apk, parts.wanted).values + ExtensionDex.classDef(FEED_PLAYER_READER)
-        val handedTo = PatchContexts.of(classes).findFeedTap().handoff!!.call.definingClass
+        val handedTo = PatchContexts.of(classes).let { _ -> findFeedTap() }.handoff!!.call.definingClass
         val context = PatchContexts.of(classes.filter { it.type != handedTo })
-        val found = context.findFeedTap()
+        val found = findFeedTap()
         assertEquals("no hand-off without its class", null, found.handoff)
         val tap = context.mutableClassDefBy(parts.controller).methods.single { it.name == found.tap.name &&
             it.parameterTypes.map(Any::toString) == found.tap.parameterTypes.map(Any::toString) }
@@ -395,7 +395,7 @@ class TapFeedVideoToPauseHookTest {
         val apk = bundles().first()
         val parts = parts(apk)
         val classes = FixtureDex.classes(apk, parts.wanted).values + ExtensionDex.classDef(FEED_PLAYER_READER)
-        val found = PatchContexts.of(classes).findFeedTap()
+        val found = PatchContexts.of(classes).let { _ -> findFeedTap() }
         val stock = classes.single { it.type == parts.controller }.methods.single { method ->
             method.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;", "Z") &&
                 method.code().any { it.referenceText() == found.play.toString() }
@@ -411,7 +411,7 @@ class TapFeedVideoToPauseHookTest {
                 )
             }
         }
-        val again = PatchContexts.of(with("")).findFeedTap()
+        val again = PatchContexts.of(with("")).let { _ -> findFeedTap() }
         assertEquals("the same method written out again", listOf("${found.play}", "${found.pause}", "tapped"),
             listOf("${again.play}", "${again.pause}", again.reasonText))
         val refusals = listOf(
@@ -421,7 +421,7 @@ class TapFeedVideoToPauseHookTest {
         )
         for ((shape, said) in refusals) {
             val context = PatchContexts.of(with(shape))
-            val failure = assertThrows(shape, PatchException::class.java) { context.findFeedTap() }
+            val failure = assertThrows(shape, PatchException::class.java) { findFeedTap() }
             val message = failure.message!!
             assertTrue(message, message.startsWith("Tap a feed video to pause it: ${stock.definingClass}->${stock.name} ") && said in message)
             assertTrue("$shape: something was written", context.mutableClassDefBy(parts.handler).methods.none { m ->

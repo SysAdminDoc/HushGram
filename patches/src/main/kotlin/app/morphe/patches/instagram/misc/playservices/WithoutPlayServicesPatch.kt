@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.misc.playservices
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -51,7 +51,7 @@ internal fun Method.getBroadcastCalls(): List<Int> =
  * the sender, returns the answer's Bundle, names the placeholder package and builds the PendingIntent
  * that says which app is asking. Exactly one, or the patch stops.
  */
-internal fun BytecodePatchContext.firebaseRequestSender(): Method {
+internal fun firebaseRequestSender(): Method {
     val found = classesLoadingString(PLACEHOLDER_PACKAGE).flatMap { owner ->
         owner.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Landroid/os/Bundle;" &&
@@ -86,7 +86,7 @@ internal fun MutableMethod.buildRequestIdentityThroughExtension() {
 }
 
 @Suppress("unused")
-val withoutPlayServicesPatch = bytecodePatch(
+val withoutPlayServicesPatch = patch(
     name = "Run without Play services",
     description = "Keeps Instagram from closing right after you sign in on a phone without Google Play services, " +
         "such as one with microG. Works as soon as you patch it in, with no switch.",

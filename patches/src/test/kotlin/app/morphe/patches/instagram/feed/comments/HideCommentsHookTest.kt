@@ -48,12 +48,12 @@ class HideCommentsHookTest {
     fun theButtonAndItsCountAreHookedWhereTheConstructorStoresThem() {
         val context = PatchContexts.of(listOf(state()))
 
-        val found = context.findFeedCommentState()
+        val found = findFeedCommentState()
         assertEquals(STATE, found.type)
         assertEquals("each found through 450's copies", listOf("comments", "commentCount"), found.flags.map { it.name })
         assertEquals(listOf(2 to 0, 6 to 0), found.writes.map { it.at to it.value })
         assertTrue("nothing reads the value after its write", found.writes.all { it.answer == it.value })
-        context.prepareFeedComments(found)()
+        prepareFeedComments(found)()
 
         val code = context.constructor()
         assertEquals(2, code.count { it.calls(COMMENTS_FEED_STATE) })
@@ -68,11 +68,11 @@ class HideCommentsHookTest {
         for (commentsFirst in listOf(true, false)) {
             val context = PatchContexts.of(listOf(state()))
             if (commentsFirst) {
-                context.prepareFeedComments(context.findFeedCommentState())()
-                context.hideFeedState(context.findFeedRepostState())
+                prepareFeedComments(findFeedCommentState())()
+                hideFeedState(findFeedRepostState())
             } else {
-                context.hideFeedState(context.findFeedRepostState())
-                context.prepareFeedComments(context.findFeedCommentState())()
+                hideFeedState(findFeedRepostState())
+                prepareFeedComments(findFeedCommentState())()
             }
             val code = context.constructor()
             val case = if (commentsFirst) "comments first" else "Repost first"
@@ -128,14 +128,14 @@ class HideCommentsHookTest {
 
     private fun builds(bundle: File, label: String) {
         val context = PatchContexts.of(withBuilders(bundle, FixtureDex.classesHolding(bundle, COMMENTS_ENABLED_LABEL)))
-        val found = context.findFeedCommentState()
+        val found = findFeedCommentState()
         assertEquals("$label: the button and its count", 2, found.flags.size)
         assertEquals("$label: each set once", 2, found.writes.size)
         assertTrue("$label: in place", found.writes.all { it.answer == it.value })
-        context.prepareFeedComments(found)()
-        val repost = context.findFeedRepostState()
+        prepareFeedComments(found)()
+        val repost = findFeedRepostState()
         assertEquals("$label: the same state", found.type, repost.type)
-        context.hideFeedState(repost)
+        hideFeedState(repost)
 
         val code = context.mutableClassDefBy(found.writes.first().owner).methods.single {
             it.name == found.writes.first().name && it.parameterTypes.map(CharSequence::toString) == found.writes.first().parameters
@@ -169,7 +169,7 @@ class HideCommentsHookTest {
     }
 
     private fun assertRefused(case: String, context: BytecodePatchContext) {
-        assertThrows(case, PatchException::class.java) { context.findFeedCommentState() }
+        assertThrows(case, PatchException::class.java) { findFeedCommentState() }
         for (type in listOf(STATE, OTHER_STATE)) {
             val methods = runCatching { context.classDefBy(type).methods }.getOrDefault(emptyList())
             for (method in methods) {

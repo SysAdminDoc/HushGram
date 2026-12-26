@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -55,7 +56,7 @@ internal class BloksThemedColor(val method: MutableMethod, val parses: List<Blok
  * isn't exactly one such method or something jumps onto one of its returns, and refuses without the
  * extension's hooks.
  */
-internal fun BytecodePatchContext.findBloksThemedColor(): BloksThemedColor? {
+internal fun findBloksThemedColor(): BloksThemedColor? {
     val found = classesLoadingString(BLOKS_COLOR_FAILURE).flatMap { type ->
         type.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "I" &&
@@ -125,7 +126,7 @@ private fun Method.bloksParses(): List<BloksParse>? {
  * failure path, which returns the default color, stays as it is. Leaves the colors as they are when
  * there's no such resolver.
  */
-internal fun BytecodePatchContext.swapBloksColors() {
+internal fun swapBloksColors() {
     val resolver = findBloksThemedColor() ?: return
     for (parse in resolver.parses.sortedByDescending { it.returnAt }) {
         resolver.method.addInstructions(

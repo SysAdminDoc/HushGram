@@ -6,11 +6,11 @@ package app.morphe.patches.instagram.feed.place
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.feed.sound.writesReaching
@@ -145,7 +145,7 @@ internal object AppResetReturnFingerprint : Fingerprint(
  * couldn't find.
  */
 @Suppress("unused")
-val keepHomePlacePatch = bytecodePatch(
+val keepHomePlacePatch = patch(
     name = "Keep your place in Home",
     description = "Coming back to Instagram leaves Home on the post you were on, however long you were away, " +
         "instead of reloading it and jumping to the top. Starts off. Turn it on in HushGram settings > Feed.",
@@ -200,7 +200,7 @@ internal class HomePlaceSite(
  * - Nothing jumps to the instruction after the log call. A value past v15 is copied to a local
  *   nothing reads afterwards, so the hook can hand both over without a range call.
  */
-internal fun BytecodePatchContext.findHomePlaceSite(): HomePlaceSite {
+internal fun findHomePlaceSite(): HomePlaceSite {
     val checks = HomeHotStartFingerprint.matchAllOrNull().orEmpty().map { it.method }
         .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }
         .filter { method -> method.parameterTypes.single().toString().let { it == INTEGER || classDefByOrNull(it)?.superclass == ENUM } }
@@ -265,7 +265,7 @@ private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, 
  * [TIME_AWAY] and put its answer back in the same pair, so the call and everything after it reads
  * the time the extension gave. The later site goes in first so the earlier index still holds.
  */
-internal fun BytecodePatchContext.keepHomePlace(site: HomePlaceSite) {
+internal fun keepHomePlace(site: HomePlaceSite) {
     val method = mutable(site.check)
     val copies = site.copies.joinToString("\n") { (to, from) -> "move-object/from16 v$to, v$from" }
     method.addInstructions(
@@ -293,7 +293,7 @@ internal fun BytecodePatchContext.keepHomePlace(site: HomePlaceSite) {
  * instance method matches [HomeBackgroundReloadFingerprint], it has a local to read the answer
  * into, and nothing jumps back to its first instruction.
  */
-internal fun BytecodePatchContext.findBackgroundReloadAlarm(): Method {
+internal fun findBackgroundReloadAlarm(): Method {
     val alarms = HomeBackgroundReloadFingerprint.matchAllOrNull().orEmpty().map { it.method }
         .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }
         .distinctBy { it.definingClass + it.name }
@@ -309,7 +309,7 @@ internal fun BytecodePatchContext.findBackgroundReloadAlarm(): Method {
  * First thing in the alarm, ask [SKIP_BACKGROUND_RELOAD] and return when it says to skip. No local
  * is live yet at the top, so v0 is free.
  */
-internal fun BytecodePatchContext.holdBackgroundReload(alarm: Method) = returnFirstWhen(alarm, SKIP_BACKGROUND_RELOAD)
+internal fun holdBackgroundReload(alarm: Method) = returnFirstWhen(alarm, SKIP_BACKGROUND_RELOAD)
 
 /**
  * The app reset's timer method and, in [FOREGROUNDED], the index of the `move-result-object` that
@@ -327,7 +327,7 @@ internal class AppResetSite(val timer: Method, val foregrounded: Method, val pic
  *   request made by its `(double, ...)` constructor in the same method).
  * - Nothing jumps to the instruction after that, so every path that took the reset passes the hook.
  */
-internal fun BytecodePatchContext.findAppReset(): AppResetSite {
+internal fun findAppReset(): AppResetSite {
     val timers = AppResetTimerFingerprint.matchAllOrNull().orEmpty().map { it.method }
         .filter { it.implementation != null }
         .distinctBy { it.name + it.parameterTypes.joinToString() }
@@ -363,7 +363,7 @@ internal fun BytecodePatchContext.findAppReset(): AppResetSite {
  * after the reset picked on return lands, hand it to [APP_RESET_PLAN] and put what comes back, cast
  * to the reset's type, in the same register. A range call hands it over from any register.
  */
-internal fun BytecodePatchContext.holdAppReset(site: AppResetSite) {
+internal fun holdAppReset(site: AppResetSite) {
     returnFirstWhen(site.timer, SKIP_APP_RESET)
     mutable(site.foregrounded).addInstructions(
         site.picked + 1,
@@ -376,7 +376,7 @@ internal fun BytecodePatchContext.holdAppReset(site: AppResetSite) {
 }
 
 /** First thing in [target], ask [hook] and return when it answers true. No local is live yet at the top, so v0 is free. */
-private fun BytecodePatchContext.returnFirstWhen(target: Method, hook: String) {
+private fun returnFirstWhen(target: Method, hook: String) {
     val method = mutable(target)
     method.addInstructions(
         0,
@@ -390,7 +390,7 @@ private fun BytecodePatchContext.returnFirstWhen(target: Method, hook: String) {
     )
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

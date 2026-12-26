@@ -43,7 +43,7 @@ class ViewerSearchBarTest {
     @Test
     fun aRowsViewGoesToTheExtensionFirstInItsBind() {
         val context = PatchContexts.of(listOf(rows(), extension()))
-        context.searchViewerLists()
+        searchViewerLists()
         val bind = context.mutableClassDefBy(ROWS).methods.single { it.name == "bindView" }
         val code = bind.code()
         assertTrue("first", code[0].calls(STORY_VIEWER_ROW))
@@ -64,16 +64,16 @@ class ViewerSearchBarTest {
     @Test
     fun onlyAViewerRowsBindIsHooked() {
         val other = PatchContexts.of(listOf(rows(layout = 0x7f0e0001), extension()))
-        other.searchViewerLists()
+        searchViewerLists()
         assertTrue("another layout", other.mutableClassDefBy(ROWS).methods.none { method -> method.code().any { it.calls(STORY_VIEWER_ROW) } })
 
-        val twice = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(rows(binds = 2), extension())).searchViewerLists() }
+        val twice = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(rows(binds = 2), extension())).let { _ -> searchViewerLists() } }
         assertTrue(twice.message, twice.message!!.contains("expected one bind method on $ROWS, found 2"))
-        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(rows(), extension(row = false))).searchViewerLists() }
+        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(rows(), extension(row = false))).let { _ -> searchViewerLists() } }
         assertTrue(missing.message, missing.message!!.contains("no public static $STORY_VIEWER_ROW"))
 
         val loop = PatchContexts.of(listOf(rows(loops = true), extension()))
-        loop.searchViewerLists()
+        searchViewerLists()
         assertTrue("a jump back to the start", loop.mutableClassDefBy(ROWS).methods.none { method -> method.code().any { it.calls(STORY_VIEWER_ROW) } })
     }
 
@@ -94,7 +94,7 @@ class ViewerSearchBarTest {
             assertTrue("$code: something makes the viewer row", makers.isNotEmpty())
             val context = PatchContexts.of(makers + real)
             val stock = makers.associate { maker -> maker.type to maker.methods.associate { it.name + it.parameterTypes.joinToString("") to it.code() } }
-            context.searchViewerLists()
+            searchViewerLists()
             var hooks = 0
             for (maker in makers) {
                 for (method in context.mutableClassDefBy(maker.type).methods) {

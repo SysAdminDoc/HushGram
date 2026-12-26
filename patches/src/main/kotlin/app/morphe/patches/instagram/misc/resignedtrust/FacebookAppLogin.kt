@@ -5,7 +5,6 @@
 package app.morphe.patches.instagram.misc.resignedtrust
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -43,7 +42,7 @@ internal fun Method.resolveActivityCalls(): List<Int> =
  * classes naming the Facebook app's login screen that takes a login request, returns nothing and
  * looks the app up with PackageManager.resolveActivity. Exactly one, or the patch stops.
  */
-internal fun BytecodePatchContext.facebookAppLoginHandler(): Method {
+internal fun facebookAppLoginHandler(): Method {
     val found = classesLoadingString(FACEBOOK_PROXY_AUTH).flatMap { owner ->
         owner.methods.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&

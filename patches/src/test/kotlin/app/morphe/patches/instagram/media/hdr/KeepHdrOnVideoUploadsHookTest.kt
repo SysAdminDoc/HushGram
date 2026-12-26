@@ -79,8 +79,8 @@ class KeepHdrOnVideoUploadsHookTest {
     fun aSecondRunRefuses() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle) + ExtensionDex.classDef(HDR_VIDEOS))
-        context.keepHdrOnVideoUploads(context.findHdrVideos())
-        val failure = assertThrows(PatchException::class.java) { context.findHdrVideos() }
+        keepHdrOnVideoUploads(findHdrVideos())
+        val failure = assertThrows(PatchException::class.java) { findHdrVideos() }
         assertTrue(failure.message, failure.message!!.contains("already calls $HDR_VIDEOS"))
     }
 
@@ -89,24 +89,24 @@ class KeepHdrOnVideoUploadsHookTest {
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val all = classes(bundle)
-        val site = PatchContexts.of(all + ExtensionDex.classDef(HDR_VIDEOS)).findHdrVideos()
+        val site = PatchContexts.of(all + ExtensionDex.classDef(HDR_VIDEOS)).let { _ -> findHdrVideos() }
 
         val withoutExtension = PatchContexts.of(all)
-        val missing = assertThrows(PatchException::class.java) { withoutExtension.findHdrVideos() }
+        val missing = assertThrows(PatchException::class.java) { findHdrVideos() }
         assertTrue(missing.message, missing.message!!.contains("the extension has no $HDR_VIDEOS"))
         val stock = all.single { it.type == site.search.type }.methods.single { it.name == site.search.name && it.parameterTypes.map(CharSequence::toString) == site.search.parameters }
             .implementation!!.instructions.map { it.opcode }
         assertEquals("the search is left as it was", stock, withoutExtension.code(site.search).map { it.opcode })
 
         val withoutSearch = PatchContexts.of(all.filter { it.type != site.search.type } + ExtensionDex.classDef(HDR_VIDEOS))
-        val noSearch = assertThrows(PatchException::class.java) { withoutSearch.findHdrVideos() }
+        val noSearch = assertThrows(PatchException::class.java) { findHdrVideos() }
         assertTrue(noSearch.message, noSearch.message!!.contains("expected one static method returning a HashSet that loads \"$ENCODER_SEARCH_MARKER\" and reads $COLOR_FORMATS, found 0"))
     }
 
     private fun hooks(bundle: File, label: String): VideoHdrSite {
         val stock = classes(bundle)
         val context = PatchContexts.of(stock + ExtensionDex.classDef(HDR_VIDEOS))
-        val site = context.findHdrVideos()
+        val site = findHdrVideos()
         val search = context.code(site.search)
 
         // What the finder read, checked against the stock code: the P010 test, the HLG mark after it, the SDR mark and its goto, and the parameter asked.
@@ -120,7 +120,7 @@ class KeepHdrOnVideoUploadsHookTest {
         assertEquals("$label: whether HLG is asked for is tested right before the Android version read", Opcode.IF_EQZ, search[sdk - 1].opcode)
         assertEquals(label, site.wanted, (search[sdk - 1] as OneRegisterInstruction).registerA)
 
-        context.keepHdrOnVideoUploads(site)
+        keepHdrOnVideoUploads(site)
         val hooked = context.code(site.search)
 
         // Two instructions go in between the SDR mark and its goto, and the rest is as it was.

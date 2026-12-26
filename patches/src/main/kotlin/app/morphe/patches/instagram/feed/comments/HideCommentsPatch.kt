@@ -4,9 +4,9 @@
  */
 package app.morphe.patches.instagram.feed.comments
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.feed.FeedStateWrite
 import app.morphe.patches.instagram.feed.feedRowState
 import app.morphe.patches.instagram.feed.flagWrites
@@ -51,7 +51,7 @@ internal const val COMMENT_COUNT_LABEL = ", shouldShowCommentCountInUfi="
  * each place the Reply button starts a reply asks the extension first, so a tap on it does nothing.
  */
 @Suppress("unused")
-val hideCommentsPatch = bytecodePatch(
+val hideCommentsPatch = patch(
     name = "Hide comments",
     description = "Takes the Comment button and the comment count off posts in your feed. Other switches take " +
         "Reply, the heart and like count, or AI labels off each comment, and the comment box, its gift button, " +
@@ -122,7 +122,7 @@ internal class FeedCommentState(val type: String, val flags: List<FieldReference
  * isn't followed by such a flag, when both name the same one, when a method other than a
  * constructor sets one or none sets it, or when a write has no register for the answer.
  */
-internal fun BytecodePatchContext.findFeedCommentState(): FeedCommentState {
+internal fun findFeedCommentState(): FeedCommentState {
     val state = feedRowState(PATCH, COMMENTS_ENABLED_LABEL)
     val toString = state.methods.single { it.isToString() }
     val flags = listOf(COMMENTS_ENABLED_LABEL, COMMENT_COUNT_LABEL).map { toString.printedFlag(PATCH, state.type, it) }
@@ -141,5 +141,5 @@ internal fun BytecodePatchContext.findFeedCommentState(): FeedCommentState {
  * write of a comment flag, the value goes through [COMMENTS_FEED_STATE], so a state built while the
  * switch is on keeps the button and its count off however often Feed draws the row from it.
  */
-internal fun BytecodePatchContext.prepareFeedComments(found: FeedCommentState) =
+internal fun prepareFeedComments(found: FeedCommentState) =
     prepareFlagWrites(PATCH, found.type, "comment", found.writes, COMMENTS_FEED_STATE)

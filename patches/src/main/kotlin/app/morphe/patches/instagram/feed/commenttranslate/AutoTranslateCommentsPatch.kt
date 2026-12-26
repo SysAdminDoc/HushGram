@@ -4,12 +4,14 @@
  */
 package app.morphe.patches.instagram.feed.commenttranslate
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.heldField
 import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.feed.commenttap.ACTIVITY
 import app.morphe.patches.instagram.feed.commenttap.call
@@ -114,7 +116,7 @@ internal class TranslationStates(val original: FieldReference, val translated: F
  * whose static initializer names all four states, or on a build without that enum the boxed numbers
  * [numberedStates] finds.
  */
-internal fun BytecodePatchContext.translationStates(patch: String): TranslationStates {
+internal fun translationStates(patch: String): TranslationStates {
     val found = enumConstants(SHOW_TRANSLATION, STATE_NAMES, listOf(SHOW_ORIGINAL, SHOW_TRANSLATION))
     if (found.size > 1) throw PatchException("$patch: expected one enum naming the four comment translation states, found ${found.size}")
     found.singleOrNull()?.let { (original, translated) -> return TranslationStates(original, translated, null) }
@@ -131,7 +133,7 @@ internal fun BytecodePatchContext.translationStates(patch: String): TranslationS
  * pool fields for [SHOW_ORIGINAL]'s and [SHOW_TRANSLATION]'s numbers that the classes reading the
  * comment's state read. Fails naming [patch] unless one hash and one pool are that shape.
  */
-private fun BytecodePatchContext.numberedStates(patch: String): TranslationStates {
+private fun numberedStates(patch: String): TranslationStates {
     val namers = classesLoadingString(SHOW_TRANSLATION).flatMap { it.methods }.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "I" &&
             method.parameterTypes.map(Any::toString) == listOf(INTEGER)
@@ -165,7 +167,7 @@ private fun BytecodePatchContext.numberedStates(patch: String): TranslationState
  * once, each if-eq against a constant lands on one name's load, and the name loaded where none
  * matched takes the one number of 0 to 3 left. Null for any other method.
  */
-private fun BytecodePatchContext.stateNumbers(method: Method): Map<String, Int>? {
+private fun stateNumbers(method: Method): Map<String, Int>? {
     val code = method.code()
     if (code.isEmpty()) return null
     fun nameAt(at: Int): String? = (at..minOf(at + 1, code.size - 1)).firstNotNullOfOrNull { stringLoadedAt(code, it) }
@@ -205,7 +207,7 @@ private fun stateHashedAt(code: List<Instruction>, at: Int, namer: Method): Fiel
  * `const n; invoke-static Integer.valueOf(I); move-result-object; sput-object` for the field. A field
  * stored more than once, or some other way, isn't in it.
  */
-private fun BytecodePatchContext.boxedNumbers(owner: String): Map<String, Int> {
+private fun boxedNumbers(owner: String): Map<String, Int> {
     val code = classDefByOrNull(owner)?.methods?.singleOrNull { it.name == "<clinit>" }?.code() ?: return emptyMap()
     val boxed = HashMap<String, Int>()
     val stored = HashMap<String, Int>()
@@ -231,7 +233,7 @@ private fun BytecodePatchContext.boxedNumbers(owner: String): Map<String, Int> {
  * static fields it stores its constants named [wanted] in, each the first store of its own type
  * right after the name.
  */
-private fun BytecodePatchContext.enumConstants(anchor: String, names: List<String>, wanted: List<String>): List<List<FieldReference>> =
+private fun enumConstants(anchor: String, names: List<String>, wanted: List<String>): List<List<FieldReference>> =
     classesLoadingString(anchor).filter { it.superclass == ENUM }.mapNotNull { enum ->
         val clinit = enum.methods.singleOrNull { it.name == "<clinit>" } ?: return@mapNotNull null
         val code = clinit.code()
@@ -263,7 +265,7 @@ private fun BytecodePatchContext.enumConstants(anchor: String, names: List<Strin
  * (a caption's See translation, Compose rows keeping something other than the comment) are left out.
  * Fails naming [patch] before anything changes when no row is left.
  */
-internal fun BytecodePatchContext.findTranslateRows(patch: String): List<TranslateRow> {
+internal fun findTranslateRows(patch: String): List<TranslateRow> {
     val states = translationStates(patch)
     val (original, translated) = states.original to states.translated
     val rows = LinkedHashMap<String, TranslateRow>()
@@ -445,7 +447,7 @@ internal const val CAPTION_TAP = "instagram_comment_tap_on_caption_translation_b
  * and the flag off it (`LX/1Kea;->FEP(LX/0Ck5;)` on 386614099, [wholeCaptionCall]). 459 already did
  * (`CommentListViewModel;->F7K(LX/0Dqr;)` on 386513489), with a numbered state.
  */
-internal fun BytecodePatchContext.findCaptionRows(patch: String, comments: List<TranslateRow>): List<CaptionRow> {
+internal fun findCaptionRows(patch: String, comments: List<TranslateRow>): List<CaptionRow> {
     val states = translationStates(patch)
     val (original, translated) = states.original to states.translated
     val rows = LinkedHashMap<String, CaptionRow>()
@@ -506,7 +508,7 @@ private class WholeCaptionCall(
  * own check of the state makes the ask the same as a tap's. Null on a build whose tap hands those over
  * one by one.
  */
-private fun BytecodePatchContext.wholeCaptionCall(translated: FieldReference): WholeCaptionCall? {
+private fun wholeCaptionCall(translated: FieldReference): WholeCaptionCall? {
     val taps = classesLoadingString(CAPTION_TAP).flatMap { it.methods }.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.implementation != null &&
             method.parameterTypes.singleOrNull()?.toString()?.startsWith("L") == true &&
@@ -535,7 +537,7 @@ private fun BytecodePatchContext.wholeCaptionCall(translated: FieldReference): W
  * place something jumps to. The header keeps that one caption, and asks whether to show See
  * translation in its render ([captionGateOf]) or in a method of its own ([captionQuestionOf]).
  */
-private fun BytecodePatchContext.headersHandingTheCaption(
+private fun headersHandingTheCaption(
     call: WholeCaptionCall,
     original: FieldReference,
     translated: FieldReference,
@@ -721,7 +723,7 @@ internal class ComposeHook(val method: MethodReference, val index: Int)
  * alone (`LX/0Bk7;->A00` and `LX/0NLk;->A00`, called from `LX/0OFk;->invoke`). Empty on a build
  * without them.
  */
-internal fun BytecodePatchContext.findComposeActions(patch: String, rows: List<TranslateRow>, captions: List<CaptionRow>): List<ComposeActions> {
+internal fun findComposeActions(patch: String, rows: List<TranslateRow>, captions: List<CaptionRow>): List<ComposeActions> {
     val states = translationStates(patch)
     val translated = states.translated
     val found = LinkedHashMap<String, ComposeActions>()
@@ -765,7 +767,7 @@ internal fun BytecodePatchContext.findComposeActions(patch: String, rows: List<T
 }
 
 /** The superclasses of [type] the app has, nearest first. */
-private fun BytecodePatchContext.superclassesOf(type: String): Set<String> {
+private fun superclassesOf(type: String): Set<String> {
     val found = LinkedHashSet<String>()
     var at = classDefByOrNull(type)?.superclass
     while (at != null && found.add(at)) at = classDefByOrNull(at)?.superclass
@@ -777,7 +779,7 @@ private fun BytecodePatchContext.superclassesOf(type: String): Set<String> {
  * them to: each takes one of [holder]'s interfaces once and one of [shown] once, answers nothing and has
  * code. Empty unless exactly one method makes [holder] that way.
  */
-private fun BytecodePatchContext.composablesHanded(holder: ClassDef, item: FieldReference, shown: Set<String>): List<ComposeHook> {
+private fun composablesHanded(holder: ClassDef, item: FieldReference, shown: Set<String>): List<ComposeHook> {
     val makers = classesCreating(holder.type).flatMap { it.methods }.filter { method ->
         method.implementation != null && method.code().let { code ->
             code.any { it.opcode == Opcode.NEW_INSTANCE && "${(it as ReferenceInstruction).reference}" == holder.type } &&
@@ -803,7 +805,7 @@ private fun BytecodePatchContext.composablesHanded(holder: ClassDef, item: Field
  * First in each composable showing a Compose list's comment or caption, hands the item's actions to
  * [SHOWN], read off its parameter at the start. Nothing jumps to a composable's start.
  */
-internal fun BytecodePatchContext.noteShownComposeRows(compose: List<ComposeActions>) {
+internal fun noteShownComposeRows(compose: List<ComposeActions>) {
     for (hook in compose.flatMap { it.hooks }.distinctBy { "${it.method}" }) {
         val types = hook.method.parameterTypes.map(Any::toString)
         val method = mutableClassDefBy(hook.method.definingClass).methods.single {
@@ -842,7 +844,7 @@ internal class CaptionFooter(
 internal const val CAPTION_ORIGINAL = "Original"
 private val CAPTION_STATE_NAMES = listOf(CAPTION_ORIGINAL, "Translated", "Loading", "PartiallyTranslated")
 
-private val BytecodePatchContext.MEDIA: String get() = modelMedia
+private val MEDIA: String get() = modelMedia
 private const val VIEW = "Landroid/view/View;"
 private const val TEXT_PAINT = "Landroid/text/TextPaint;"
 private const val DRAW = "updateDrawState"
@@ -861,7 +863,7 @@ private const val PANDO_STRING = "getStringValueByHashCode"
  * ([captionText]). Fails naming [patch] before anything changes when no link, or more than one, is
  * that shape.
  */
-internal fun BytecodePatchContext.findCaptionFooters(patch: String): List<CaptionFooter> {
+internal fun findCaptionFooters(patch: String): List<CaptionFooter> {
     val states = enumConstants(CAPTION_STATE_NAMES.last(), CAPTION_STATE_NAMES, listOf(CAPTION_ORIGINAL))
     val original = states.singleOrNull()?.single()
         ?: throw PatchException("$patch: expected one enum naming the four caption translation states, found ${states.size}")
@@ -872,7 +874,7 @@ internal fun BytecodePatchContext.findCaptionFooters(patch: String): List<Captio
 }
 
 /** [span] as a [CaptionFooter], or null when it isn't that shape. */
-private fun BytecodePatchContext.footerOf(span: ClassDef, original: FieldReference, caption: MethodReference, text: MethodReference): CaptionFooter? {
+private fun footerOf(span: ClassDef, original: FieldReference, caption: MethodReference, text: MethodReference): CaptionFooter? {
     if (AccessFlags.ABSTRACT.isSet(span.accessFlags) || AccessFlags.INTERFACE.isSet(span.accessFlags)) return null
     val fields = span.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
     val state = fields.singleOrNull { it.type == original.definingClass }?.asReference(span.type) ?: return null
@@ -925,7 +927,7 @@ private fun Method.isDraw() = name == DRAW && returnType == "V" && parameterType
     !AccessFlags.PRIVATE.isSet(accessFlags)
 
 /** The first of [type] and its app superclasses declaring [isDraw], or null when none does. */
-private fun BytecodePatchContext.drawnBy(type: String): String? {
+private fun drawnBy(type: String): String? {
     var at: String? = type
     while (at != null) {
         val classDef = classDefByOrNull(at) ?: return null
@@ -941,7 +943,7 @@ private fun BytecodePatchContext.drawnBy(type: String): String? {
  * text, the one the tree class answers by reading its "text" string. `Media.A32` and `LX/08PR.DnR`
  * on 386314341.
  */
-private fun BytecodePatchContext.captionText(patch: String): Pair<MethodReference, MethodReference> {
+private fun captionText(patch: String): Pair<MethodReference, MethodReference> {
     val media = classDefByOrNull(MEDIA) ?: throw PatchException("$patch: no $MEDIA")
     val found = media.methods.filter {
         it.parameterTypes.isEmpty() && it.implementation != null && !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType.startsWith("L")
@@ -966,7 +968,7 @@ private fun BytecodePatchContext.captionText(patch: String): Pair<MethodReferenc
  * held caption is an interface that the tree class its refresh case asks for implements, and that
  * interface's read of the text the tree class answers by reading its "text" string.
  */
-private fun BytecodePatchContext.heldCaptionText(): Pair<MethodReference, MethodReference>? {
+private fun heldCaptionText(): Pair<MethodReference, MethodReference>? {
     val held = heldField(MEDIA, "caption") ?: return null
     val caption = classDefByOrNull(held.value.type)?.takeIf { AccessFlags.INTERFACE.isSet(it.accessFlags) } ?: return null
     val tree = held.caseTypes.filter { it != caption.type }.mapNotNull { classDefByOrNull(it) }
@@ -991,7 +993,7 @@ private fun Method.readsText(): Boolean {
  * as before, so the link is noted each time Instagram draws the caption's footer. A link declaring
  * its own gets the hook first in it instead.
  */
-internal fun BytecodePatchContext.noteShownFooters(footers: List<CaptionFooter>) {
+internal fun noteShownFooters(footers: List<CaptionFooter>) {
     for (footer in footers) {
         val span = mutableClassDefBy(footer.span)
         val own = span.methods.singleOrNull { it.isDraw() }
@@ -1019,31 +1021,31 @@ internal fun BytecodePatchContext.noteShownFooters(footers: List<CaptionFooter>)
     }
 }
 
-private val rowsFound = java.util.WeakHashMap<BytecodePatchContext, List<TranslateRow>>()
-private val captionsFound = java.util.WeakHashMap<BytecodePatchContext, List<CaptionRow>>()
-private val footersFound = java.util.WeakHashMap<BytecodePatchContext, List<CaptionFooter>>()
+private val rowsFound = java.util.WeakHashMap<Any, List<TranslateRow>>()
+private val captionsFound = java.util.WeakHashMap<Any, List<CaptionRow>>()
+private val footersFound = java.util.WeakHashMap<Any, List<CaptionFooter>>()
 
 /** [findTranslateRows], read once per patching from the stock code. A refusal isn't kept. */
-internal fun BytecodePatchContext.translateRows(patch: String): List<TranslateRow> =
-    synchronized(rowsFound) { rowsFound.getOrPut(this) { findTranslateRows(patch) } }
+internal fun translateRows(patch: String): List<TranslateRow> =
+    synchronized(rowsFound) { rowsFound.getOrPut(packageMetadata) { findTranslateRows(patch) } }
 
 /** [findCaptionRows] beside [translateRows], read once per patching from the stock code. A refusal isn't kept. */
-internal fun BytecodePatchContext.captionRows(patch: String): List<CaptionRow> {
+internal fun captionRows(patch: String): List<CaptionRow> {
     val comments = translateRows(patch)
-    return synchronized(captionsFound) { captionsFound.getOrPut(this) { findCaptionRows(patch, comments) } }
+    return synchronized(captionsFound) { captionsFound.getOrPut(packageMetadata) { findCaptionRows(patch, comments) } }
 }
 
 /** [findCaptionFooters], read once per patching from the stock code. A refusal isn't kept. */
-internal fun BytecodePatchContext.captionFooters(patch: String): List<CaptionFooter> =
-    synchronized(footersFound) { footersFound.getOrPut(this) { findCaptionFooters(patch) } }
+internal fun captionFooters(patch: String): List<CaptionFooter> =
+    synchronized(footersFound) { footersFound.getOrPut(packageMetadata) { findCaptionFooters(patch) } }
 
-private val composeFound = java.util.WeakHashMap<BytecodePatchContext, List<ComposeActions>>()
+private val composeFound = java.util.WeakHashMap<Any, List<ComposeActions>>()
 
 /** [findComposeActions] beside [translateRows] and [captionRows], read once per patching from the stock code. */
-internal fun BytecodePatchContext.composeActions(patch: String): List<ComposeActions> {
+internal fun composeActions(patch: String): List<ComposeActions> {
     val rows = translateRows(patch)
     val captions = captionRows(patch)
-    return synchronized(composeFound) { composeFound.getOrPut(this) { findComposeActions(patch, rows, captions) } }
+    return synchronized(composeFound) { composeFound.getOrPut(packageMetadata) { findComposeActions(patch, rows, captions) } }
 }
 
 /**
@@ -1052,7 +1054,7 @@ internal fun BytecodePatchContext.composeActions(patch: String): List<ComposeAct
  * [fillTranslateBridges] writes. Nothing jumps to a render's start, and the hook reads only the row
  * itself, so no register is borrowed.
  */
-internal fun BytecodePatchContext.noteShownComments(rows: List<TranslateRow>, captions: List<CaptionRow>) {
+internal fun noteShownComments(rows: List<TranslateRow>, captions: List<CaptionRow>) {
     for ((type, stock) in rows.map { it.row to it.render } + captions.map { it.row to it.render }) {
         val render = mutableClassDefBy(type).methods.single {
             it.name == stock.name && it.returnType == stock.returnType &&
@@ -1080,7 +1082,7 @@ internal fun BytecodePatchContext.noteShownComments(rows: List<TranslateRow>, ca
  * A Compose list's item actions ([compose]) go as a row: comment(row) is the item when it's a comment
  * or a caption the bridges read, and translate(row) asks for it the way its own tap does.
  */
-internal fun BytecodePatchContext.fillTranslateBridges(
+internal fun fillTranslateBridges(
     rows: List<TranslateRow>,
     captions: List<CaptionRow>,
     footers: List<CaptionFooter>,
@@ -1359,7 +1361,7 @@ private fun Instruction.mentions(register: Int): Boolean = when (this) {
  * selection with its switch off.
  */
 @Suppress("unused")
-val autoTranslateCommentsPatch = bytecodePatch(
+val autoTranslateCommentsPatch = patch(
     name = "Translate comments automatically",
     description = "Comments and post captions Instagram offers to translate are translated as they show, as if " +
         "you'd tapped See translation, one a second. You can list languages to leave alone. Starts off. Turn it " +

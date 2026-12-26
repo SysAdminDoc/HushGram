@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.profile.reelsort
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -102,7 +103,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$LOADED_ORDER_P
  * grid moved logs why, and Sort reels on profiles goes in without it (#1096). A build where the full
  * screen viewer moved logs why, and the order goes in without the viewer keeping it (#1263).
  */
-internal fun BytecodePatchContext.addLoadedOrder(): Boolean = try {
+internal fun addLoadedOrder(): Boolean = try {
     val sites = findLoadedPosts()
     val viewer = reelsViewerOrNull()
     applyLoadedPosts(sites)
@@ -125,7 +126,7 @@ internal fun BytecodePatchContext.addLoadedOrder(): Boolean = try {
  * holds one Media field. The tab switches its sort in [reelsSortSwitch], so Most viewed can show the
  * loaded reels by their own view counts (#1263). Nothing may jump to where a hook goes.
  */
-internal fun BytecodePatchContext.findLoadedPosts(): LoadedPostsSites {
+internal fun findLoadedPosts(): LoadedPostsSites {
     val extension = classDefByOrNull(LOADED_POSTS) ?: refuse("the extension has no $LOADED_POSTS")
     for (hook in listOf(POSTS_REBUILDING, POSTS_LOADED, REELS_REBUILDING, REELS_LOADED, REELS_SORTED)) {
         if (extension.methods.none { it.signature() == hook && AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }) {
@@ -173,7 +174,7 @@ private val STUBS = listOf(
 )
 
 /** The posts grid's rebuild: the one instance method logging [POSTS_UPDATE], with nothing to take. */
-internal fun BytecodePatchContext.postsGrid(): LoadedGrid {
+internal fun postsGrid(): LoadedGrid {
     val methods = classesLoadingString(POSTS_UPDATE).flatMap { it.methods }
         .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && loadsString(it, POSTS_UPDATE) }
     val method = methods.singleOrNull() ?: refuse("expected one method logging $POSTS_UPDATE, found ${methods.size}")
@@ -188,7 +189,7 @@ internal fun BytecodePatchContext.postsGrid(): LoadedGrid {
 }
 
 /** A profile's Reels tab: the class whose onCreate(Bundle) reads [USER_KEY]. */
-internal fun BytecodePatchContext.reelsTabType(): String {
+internal fun reelsTabType(): String {
     val creates = classesLoadingString(USER_KEY).flatMap { it.methods }.filter {
         it.name == "onCreate" && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(BUNDLE) &&
             !AccessFlags.STATIC.isSet(it.accessFlags) && loadsString(it, USER_KEY)
@@ -198,7 +199,7 @@ internal fun BytecodePatchContext.reelsTabType(): String {
 }
 
 /** The type of grid a profile's Reels tab, [tab] or the one [reelsTabType] finds, makes with [REELS_TAB_SOURCE]. */
-internal fun BytecodePatchContext.reelsGridType(tab: String = reelsTabType()): String {
+internal fun reelsGridType(tab: String = reelsTabType()): String {
     val tabClass = classDefByOrNull(tab) ?: refuse("no Reels tab class")
     val made = tabClass.methods.flatMap { madeWith(it, REELS_TAB_SOURCE) }.distinct()
     return made.singleOrNull() ?: refuse("expected the Reels tab to make one grid with $REELS_TAB_SOURCE, found ${made.size}")
@@ -214,7 +215,7 @@ internal fun BytecodePatchContext.reelsGridType(tab: String = reelsTabType()): S
  * the method needs one, its two parameters in reach of a 4-bit register, and nothing jumping to its
  * first instruction.
  */
-internal fun BytecodePatchContext.reelsSortSwitch(tab: String, grid: String): ReelsSortSwitch {
+internal fun reelsSortSwitch(tab: String, grid: String): ReelsSortSwitch {
     val sorts = classesLoadingString(MOST_VIEWS_SORT).filter { it.superclass == "Ljava/lang/Enum;" }.map { it.type }.distinct()
     val sort = sorts.singleOrNull() ?: refuse("expected one enum naming $MOST_VIEWS_SORT, found ${sorts.size}")
     val tabClass = classDefByOrNull(tab) ?: refuse("no Reels tab class")
@@ -242,7 +243,7 @@ internal fun BytecodePatchContext.reelsSortSwitch(tab: String, grid: String): Re
 }
 
 /** [grid]'s build of its rows: its one static (grid)List method reading one List of its own and walking it at once. */
-internal fun BytecodePatchContext.reelsBuild(grid: String): LoadedGrid {
+internal fun reelsBuild(grid: String): LoadedGrid {
     val gridClass = classDefByOrNull(grid) ?: refuse("this build has no $grid")
     if (gridClass.fields.none { it.type == STRING && !AccessFlags.STATIC.isSet(it.accessFlags) }) {
         refuse("the Reels grid $grid keeps no text to tell a profile's Reels tab by")
@@ -288,7 +289,7 @@ private fun itemCast(code: List<Instruction>, read: Int): String? {
 }
 
 /** The types [method] makes with a constructor that's handed [string], read off where the string lands. */
-private fun BytecodePatchContext.madeWith(method: Method, string: String): List<String> {
+private fun madeWith(method: Method, string: String): List<String> {
     val code = method.code()
     return code.indices.mapNotNull { at ->
         if (stringLoadedAt(code, at) != string) return@mapNotNull null
@@ -305,11 +306,11 @@ private fun BytecodePatchContext.madeWith(method: Method, string: String): List<
 }
 
 /** The one instance field of [type] holding a [MEDIA], or null. */
-private fun BytecodePatchContext.mediaField(type: String): Field? =
+private fun mediaField(type: String): Field? =
     classDefByOrNull(type)?.fields?.filter { it.type == MEDIA && !AccessFlags.STATIC.isSet(it.accessFlags) }?.singleOrNull()
 
 /** The Reels item's one field whose class holds one [MEDIA], and that field. */
-private fun BytecodePatchContext.reelPath(item: String): Pair<Field, Field> {
+private fun reelPath(item: String): Pair<Field, Field> {
     val itemClass = classDefByOrNull(item) ?: refuse("this build has no Reels item $item")
     val paths = itemClass.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type.startsWith("L") }
         .mapNotNull { field -> mediaField(field.type)?.let { field to it } }
@@ -321,7 +322,7 @@ private fun BytecodePatchContext.reelPath(item: String): Pair<Field, Field> {
  * thing in its build and its loaded items right after reading them, taking back the list it builds its
  * rows from. The stubs read an item's post and a post's time, counts and pins.
  */
-internal fun BytecodePatchContext.applyLoadedPosts(sites: LoadedPostsSites) {
+internal fun applyLoadedPosts(sites: LoadedPostsSites) {
     for ((grid, rebuilding, loaded) in listOf(
         Triple(sites.posts, POSTS_REBUILDING, POSTS_LOADED),
         Triple(sites.reels, REELS_REBUILDING, REELS_LOADED),

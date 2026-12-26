@@ -5,11 +5,13 @@
 package app.morphe.patches.instagram.feed.confirm
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -99,7 +101,7 @@ private const val CLICK_LISTENER = "Landroid/view/View\$OnClickListener;"
  * default selection with its switch off, so asking is the user's pick.
  */
 @Suppress("unused")
-val askBeforeRefreshPatch = bytecodePatch(
+val askBeforeRefreshPatch = patch(
     name = "Ask before a refresh",
     description = "Asks you to confirm before pulling down, or tapping the tab you're on again, refreshes Home, " +
         "Reels or another list, so an accidental pull or tap doesn't replace what you were reading. Starts off. " +
@@ -144,7 +146,7 @@ internal class PullEndTarget(
  * registers the hook can reach, with nothing jumping to the check and the animation itself still in
  * its register there.
  */
-internal fun BytecodePatchContext.findPullEnd(): PullEndTarget {
+internal fun findPullEnd(): PullEndTarget {
     val layouts = mutableListOf<FieldReference>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -224,7 +226,7 @@ internal class PullTriggerTarget(
  * after and then called with no arguments, with nothing jumping to the check. An object field read
  * keeps both its registers within an invoke's reach.
  */
-internal fun BytecodePatchContext.findPullTrigger(): PullTriggerTarget {
+internal fun findPullTrigger(): PullTriggerTarget {
     val layoutClass = classDefByOrNull(NESTED_LAYOUT) ?: refuse("$NESTED_LAYOUT isn't in this build")
     if (!AccessFlags.PUBLIC.isSet(layoutClass.accessFlags) ||
         layoutClass.publicInstance("setRefreshing", listOf("Z"), "V") == null
@@ -300,7 +302,7 @@ internal class TabRetapTarget(
  * - The button keeps its tab in one instance field, public in a public class, as the extension
  *   reads it, of an enum building constants named each of [RELOADING_TABS], and has no [TAP_AGAIN].
  */
-internal fun BytecodePatchContext.findTabRetap(): TabRetapTarget {
+internal fun findTabRetap(): TabRetapTarget {
     val homes = classesLoadingString(SCROLL_TITLE)
     val home = homes.singleOrNull() ?: refuse("expected one class loading \"$SCROLL_TITLE\", found ${homes.size}")
     val scrolls = home.methods.filter { scroll ->
@@ -441,7 +443,7 @@ private fun replaced(stub: Method, registers: Int, body: String): MutableMethod 
  * SwipeRefreshLayout end-of-pull animation's with the layout and the animation itself. Both are
  * found before either changes.
  */
-internal fun BytecodePatchContext.askBeforeRefresh() {
+internal fun askBeforeRefresh() {
     val found = findPullEnd()
     val trigger = findPullTrigger()
     val retap = findTabRetap()

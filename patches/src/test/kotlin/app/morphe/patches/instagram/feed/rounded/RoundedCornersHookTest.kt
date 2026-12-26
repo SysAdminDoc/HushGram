@@ -67,7 +67,7 @@ class RoundedCornersHookTest {
         val context = PatchContexts.of(pagerClasses())
         val key = "extra(Ljava/lang/Boolean;IZ)V"
         val before = context.pagerCode()
-        val site = context.findPagerBuffer()
+        val site = findPagerBuffer()
         assertEquals("extra", site.set.name)
         assertEquals("the buffer is p2", 2, site.pages)
         context.apply { applyPagerBuffer(site) }
@@ -91,7 +91,7 @@ class RoundedCornersHookTest {
         )
         for ((shape, message) in cases) {
             val context = PatchContexts.of(pagerClasses(shape))
-            val failure = assertThrows(shape.name, PatchException::class.java) { context.findPagerBuffer() }
+            val failure = assertThrows(shape.name, PatchException::class.java) { findPagerBuffer() }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains(message))
             val touched = context.classDefByOrNull(REBOUND_VIEW_PAGER)?.let { context.mutableClassDefBy(it.type).methods }.orEmpty()
             assertTrue("$shape: something was written", touched.none { m -> m.code().any { it.referenceText() == PEEK_BUFFER } })
@@ -117,7 +117,7 @@ class RoundedCornersHookTest {
                 assertEquals("$what: the pager", setOf(REBOUND_VIEW_PAGER), found.keys)
                 val context = PatchContexts.of(found.values)
                 val before = context.pagerCode()
-                val site = context.findPagerBuffer()
+                val site = findPagerBuffer()
                 assertEquals("$what: the setter's parameters", listOf("Ljava/lang/Boolean;", "I", "Z"), site.set.parameterTypes.map(Any::toString))
                 assertEquals("$what: the buffer", 2, site.pages)
                 val set = context.mutableClassDefBy(REBOUND_VIEW_PAGER).methods.single {
@@ -145,7 +145,7 @@ class RoundedCornersHookTest {
     fun theCallGoesBeforeTheReturnAndTheReadIsWritten() {
         val context = PatchContexts.of(classes())
         val before = context.method(holder, "<init>").code().map { it.describe() }
-        val site = context.findRoundedSite()
+        val site = findRoundedSite()
         assertEquals("$holder-><init>", "${site.make.definingClass}->${site.make.name}")
         assertEquals("$holder->frame:$MEDIA_FRAME", site.frame.text())
         context.apply { applyRoundedCorners(site) }
@@ -167,7 +167,7 @@ class RoundedCornersHookTest {
     @Test
     fun everyReturnOfTheConstructorIsCovered() {
         val context = PatchContexts.of(classes())
-        val site = context.findRoundedSite()
+        val site = findRoundedSite()
         context.method(holder, "<init>").addInstructions(
             0,
             """
@@ -199,7 +199,7 @@ class RoundedCornersHookTest {
         )
         for ((shape, message) in cases) {
             val context = PatchContexts.of(classes(shape))
-            val failure = assertThrows(shape.name, PatchException::class.java) { context.findRoundedSite() }
+            val failure = assertThrows(shape.name, PatchException::class.java) { findRoundedSite() }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains(message))
             val touched = context.classDefByOrNull(holder)?.let { context.mutableClassDefBy(it.type).methods }.orEmpty()
             assertTrue("$shape: something was written", touched.none { m -> m.code().any { it.referenceText() == ROUNDED_MADE } })
@@ -235,7 +235,7 @@ class RoundedCornersHookTest {
                 val what = "$name ($read)"
                 val classes = classesOf(apk, detecting).values + ExtensionDex.classDef(ROUNDED_TARGETS)
                 val context = PatchContexts.of(classes)
-                val site = context.findRoundedSite()
+                val site = findRoundedSite()
                 assertEquals("$what: the touch holder", detecting.single(), site.make.definingClass)
                 assertEquals("$what: the frame field", MEDIA_FRAME, site.frame.type)
                 val originals = context.mutableClassDefBy(site.make.definingClass).methods.filter { it.implementation != null }

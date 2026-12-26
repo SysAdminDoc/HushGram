@@ -63,14 +63,14 @@ class ProfileGridJumpHookTest {
     fun aReelsTabWithoutItsGridIsRefused() {
         val bundle = declaredBundles().first()
         val classes = load(bundle) + ExtensionDex.classDef(GRID_JUMP) + ExtensionDex.classDef(POSTS_LIST)
-        val tab = PatchContexts.of(classes).findGridJump().reelsResume.definingClass
+        val tab = PatchContexts.of(classes).let { _ -> findGridJump() }.reelsResume.definingClass
         val gridless = classes.map { classDef ->
             if (classDef.type != tab) classDef else ImmutableClassDef(
                 classDef.type, classDef.accessFlags, classDef.superclass, classDef.interfaces, classDef.sourceFile,
                 classDef.annotations, classDef.fields.filter { it.type != RECYCLER_VIEW }, classDef.methods,
             )
         }
-        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(gridless).findGridJump() }
+        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(gridless).let { _ -> findGridJump() } }
         assertTrue(refused.message, refused.message!!.contains("0 RecyclerView fields"))
     }
 
@@ -83,12 +83,12 @@ class ProfileGridJumpHookTest {
     fun findTheReelsCallStaysFirst() {
         val bundle = declaredBundles().first()
         val context = PatchContexts.of(load(bundle) + ExtensionDex.classDef(GRID_JUMP) + ExtensionDex.classDef(POSTS_LIST))
-        val site = context.findGridJump()
+        val site = findGridJump()
         val resume = { context.mutableClassDefBy(site.reelsResume.definingClass).methods.single { it.id() == site.reelsResume.id() } }
         resume().addInstructions(0, "invoke-static/range { p0 .. p0 }, $FIND_THE_REEL")
         val superCall = resume().code().indexOfFirst { it.opcode == Opcode.INVOKE_SUPER && it.referenceText()?.endsWith(";->onResume()V") == true }
 
-        context.applyGridJump(site)
+        applyGridJump(site)
 
         val code = resume().code()
         assertEquals("${bundle.name}: Find the reel stays first", FIND_THE_REEL, code[0].referenceText())
@@ -105,7 +105,7 @@ class ProfileGridJumpHookTest {
     fun theContractRulePicksTheReelsTabsResumeAlone() {
         for (bundle in declaredBundles()) {
             val classes = load(bundle) + ExtensionDex.classDef(GRID_JUMP) + ExtensionDex.classDef(POSTS_LIST)
-            val hooked = PatchContexts.of(classes).findGridJump().reelsResume.id()
+            val hooked = PatchContexts.of(classes).let { _ -> findGridJump() }.reelsResume.id()
             val loading = FixtureDex.classesLoading(bundle, REELS_RESUME_STRING)
             val byType = loading.associateBy { it.type }
             val picked = loading.flatMap { it.methods }.filter { method ->
@@ -119,7 +119,7 @@ class ProfileGridJumpHookTest {
 
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
-        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(ExtensionDex.classDef(GRID_JUMP))).findGridJump() }
+        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(ExtensionDex.classDef(GRID_JUMP))).let { _ -> findGridJump() } }
         assertTrue(refused.message, refused.message!!.contains(REST_SOURCE))
     }
 
@@ -143,7 +143,7 @@ class ProfileGridJumpHookTest {
 
     private fun hooks(bundle: File, label: String) {
         val context = PatchContexts.of(load(bundle) + ExtensionDex.classDef(GRID_JUMP) + ExtensionDex.classDef(POSTS_LIST))
-        val site = context.findGridJump()
+        val site = findGridJump()
         val rest = site.rest
 
         // What the request takes and what the load is, as the methods declare them.
@@ -176,7 +176,7 @@ class ProfileGridJumpHookTest {
         assertTrue("$label: the Reels tab's onResume calls super.onResume()", reelsSuperCall >= 0)
         val fill = binder().profileBarFills().single()
 
-        context.applyGridJump(site)
+        applyGridJump(site)
 
         val steps = entry().code()
         assertEquals(

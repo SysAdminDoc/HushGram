@@ -59,13 +59,13 @@ class AutoScrollCheckHookTest {
     @Test
     fun theCheckAsksFirstWithTheScrollersSource() {
         val context = PatchContexts.of(listOf(scrollerClass()))
-        val found = context.findAutoScrollCheck()
+        val found = findAutoScrollCheck()
         assertEquals(scroller, found.scroller)
         assertEquals("shouldScroll", found.name)
         assertEquals("$scroller->source:$VIEWER_SOURCE", found.source)
         val stock = context.check(found).code()
 
-        context.holdAutoScroll(found)
+        holdAutoScroll(found)
 
         assertHeld(context.check(found), found, stock, "fixture")
     }
@@ -77,12 +77,12 @@ class AutoScrollCheckHookTest {
     @Test
     fun aScrollerKeepingTheViewersStateGetsTheConfigBridge() {
         val context = PatchContexts.of(listOf(scrollerClass(state = "kept"), stateClass(fixed = true), extension()))
-        val found = context.findAutoScrollCheck()
+        val found = findAutoScrollCheck()
         assertEquals("$scroller->state:$state", found.config?.holder)
         assertEquals("$state->config:$VIEWER_CONFIG", found.config?.config)
         val stock = context.check(found).code()
 
-        context.holdAutoScroll(found)
+        holdAutoScroll(found)
 
         assertHeld(context.check(found), found, stock, "fixture")
         assertScrollerBridge("fixture", context, found)
@@ -101,11 +101,11 @@ class AutoScrollCheckHookTest {
         )
         for ((case, classes) in cases) {
             val context = PatchContexts.of(classes)
-            val found = context.findAutoScrollCheck()
+            val found = findAutoScrollCheck()
             assertEquals("$case: no way to the config", null, found.config)
             val stock = context.check(found).code()
 
-            context.holdAutoScroll(found)
+            holdAutoScroll(found)
 
             assertHeld(context.check(found), found, stock, case)
             assertScrollerBridge(case, context, found)
@@ -116,10 +116,10 @@ class AutoScrollCheckHookTest {
     @Test
     fun aScrollerPastV15IsCopiedForTheCall() {
         val context = PatchContexts.of(listOf(scrollerClass(locals = 17)))
-        val found = context.findAutoScrollCheck()
+        val found = findAutoScrollCheck()
         val stock = context.check(found).code()
 
-        context.holdAutoScroll(found)
+        holdAutoScroll(found)
 
         val method = context.check(found)
         assertEquals("the scroller's register", 17, method.implementation!!.registerCount - 1)
@@ -146,7 +146,7 @@ class AutoScrollCheckHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findAutoScrollCheck() }
+            val failure = assertThrows(expected, PatchException::class.java) { findAutoScrollCheck() }
             assertTrue("$expected: ${failure.message}", failure.message!!.startsWith("Stop Reels scrolling: ") && failure.message!!.contains(expected))
             for (method in context.mutableClassDefBy(scroller).methods) {
                 assertTrue("$expected: ${method.name} was written", method.code().none { it.referenceText() == AUTO_SCROLL_CHECK_HOOK })
@@ -187,7 +187,7 @@ class AutoScrollCheckHookTest {
         val context = PatchContexts.of(
             found.values.toList() + FixtureDex.classes(bundle, held).values.map { ImmutableClassDef.of(it) } + extension(),
         )
-        val check = context.findAutoScrollCheck()
+        val check = findAutoScrollCheck()
         assertEquals("$label: the scroller", found.keys.single(), check.scroller)
         assertTrue("$label: ${check.source}", check.source.startsWith("${check.scroller}->") && check.source.endsWith(":$VIEWER_SOURCE"))
         val config = check.config
@@ -196,7 +196,7 @@ class AutoScrollCheckHookTest {
         assertTrue("$label: ${config.config}", config.config.endsWith(":$VIEWER_CONFIG"))
         val stock = context.check(check).code()
 
-        context.holdAutoScroll(check)
+        holdAutoScroll(check)
 
         assertHeld(context.check(check), check, stock, label)
         assertScrollerBridge(label, context, check)

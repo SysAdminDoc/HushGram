@@ -7,9 +7,9 @@ package app.morphe.patches.instagram.direct.screenshots
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -52,7 +52,7 @@ internal object ContentDetectorFingerprint : Fingerprint(
  * The folder detector's static (detector, path, list) report, the one method logging [FOLDER_REPORT].
  * Some 454 builds ask a string pool for the line, so it's found by the string it loads, not a fingerprint.
  */
-private fun BytecodePatchContext.findFolderReport(): MutableMethod {
+private fun findFolderReport(): MutableMethod {
     val found = classesLoadingString(FOLDER_REPORT).distinctBy { it.type }.flatMap { classDef ->
         classDef.methods.filter {
             it.returnType == "V" && AccessFlags.STATIC.isSet(it.accessFlags) &&
@@ -69,7 +69,7 @@ private fun BytecodePatchContext.findFolderReport(): MutableMethod {
 }
 
 @Suppress("unused")
-val dontReportScreenshotsPatch = bytecodePatch(
+val dontReportScreenshotsPatch = patch(
     name = "Don't report screenshots",
     description = "Stops Instagram from telling people when you take a screenshot of their disappearing photo or " +
         "video. Ghost mode, at the top of Ads and privacy, turns it on with the others. Starts off. Turn it on in " +
@@ -94,7 +94,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$SCREENSHOT_REP
  * listening for screenshots hears of one through these. Proved before anything changes: nothing
  * jumps back to either's first instruction, where the hook goes, and each has a local for the answer.
  */
-internal fun BytecodePatchContext.findScreenshotReports(): List<MutableMethod> {
+internal fun findScreenshotReports(): List<MutableMethod> {
     val session = uniqueMethod(SCREENSHOT_REPORTS_PATCH, "media screenshot detector", ContentDetectorFingerprint)
     val found = mutableClassDefBy(session.definingClass).methods.filter {
         it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == FOUND_PARAMETERS &&

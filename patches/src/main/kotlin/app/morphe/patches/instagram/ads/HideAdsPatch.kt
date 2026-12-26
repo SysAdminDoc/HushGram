@@ -6,8 +6,8 @@ package app.morphe.patches.instagram.ads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.feed.emptiedPageHeaderPatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -23,7 +23,7 @@ internal const val ADS = "$EXTENSION_PACKAGE/ads/Ads;"
 internal const val HIDE_ADS = "$ADS->hide()Z"
 
 @Suppress("unused")
-val hideAdsPatch = bytecodePatch(
+val hideAdsPatch = patch(
     name = "Hide ads",
     description = "Hides sponsored posts, reels, stories and the ad in comments, and leaves no gap where an ad " +
         "would have been. On by default. Turn it off in HushGram settings > Ads and privacy.",
@@ -46,13 +46,13 @@ val hideAdsPatch = bytecodePatch(
  * nothing written. The comments sheet's ad (#415) and the shop or ad card above its comments (#857)
  * are found the same way, but a build where either moved only leaves a note, so feeds stay free of ads.
  */
-internal fun BytecodePatchContext.hideAds() {
+internal fun hideAds() {
     val injector = findAdInjector()
     val sponsored = findSponsoredPosts()
     val commentAds = findCommentAdsOrWarn()
     val commentCards = findCommentCardsOrWarn()
     guardAdInjector(injector)
-    sponsored.write(this)
+    sponsored.write()
     commentAds?.let { hideCommentAds(it) }
     commentCards?.let { hideCommentCards(it) }
 }
@@ -62,7 +62,7 @@ internal fun BytecodePatchContext.hideAds() {
  * ads is on. At the top no local is live yet, so v0 is free once the method has a local. The switch
  * is read on every ad, so turning it off or pausing takes Instagram's own path.
  */
-internal fun BytecodePatchContext.guardAdInjector(injector: AdInjector) {
+internal fun guardAdInjector(injector: AdInjector) {
     val method = mutableClassDefBy(injector.type).methods.single {
         it.name == injector.name && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == injector.parameters
     }

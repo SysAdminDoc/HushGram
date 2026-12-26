@@ -80,17 +80,17 @@ class CommentTapPatchesTest {
             )
             val results = listOf(true, false).map { replyFirst ->
                 val context = PatchContexts.of(classes)
-                val sites = context.commentTaps("test")
-                assertSame("${bundle.name}: read once", sites, context.commentTaps("again"))
+                val sites = commentTaps("test")
+                assertSame("${bundle.name}: read once", sites, commentTaps("again"))
                 assertEquals("${bundle.name}: two comment rows' taps", 2, sites.map { it.listener }.distinct().size)
                 assertEquals("${bundle.name}: both rows show the same comment type", 1, sites.map { it.comment.type }.distinct().size)
                 val stock = sites.associate { site -> site.listener to context.classDefBy(site.listener).methods.single(::isSingleTap).code() }
                 if (replyFirst) {
-                    context.keepTapFromReplying(sites)
-                    context.openGifsFullScreen(sites)
+                    keepTapFromReplying(sites)
+                    openGifsFullScreen(sites)
                 } else {
-                    context.openGifsFullScreen(sites)
-                    context.keepTapFromReplying(sites)
+                    openGifsFullScreen(sites)
+                    keepTapFromReplying(sites)
                 }
                 sites.associate { site -> site.listener to context.checkTap(bundle.name, site, stock.getValue(site.listener)) }
             }

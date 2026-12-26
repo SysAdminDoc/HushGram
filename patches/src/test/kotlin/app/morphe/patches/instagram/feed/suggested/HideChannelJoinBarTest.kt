@@ -71,9 +71,9 @@ class HideChannelJoinBarTest {
         val version = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.first()
         val bundle = Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }.first()
         val classes = barClasses(bundle) + ExtensionDex.classDef(CHANNEL_JOIN_BAR)
-        val owner = PatchContexts.of(classes).findHideChannelJoinBar().owner
+        val owner = PatchContexts.of(classes).let { _ -> findHideChannelJoinBar() }.owner
         val failure = assertThrows(PatchException::class.java) {
-            PatchContexts.of(classes.filter { it.type != owner }).findHideChannelJoinBar()
+            PatchContexts.of(classes.filter { it.type != owner }).let { _ -> findHideChannelJoinBar() }
         }
         assertTrue(failure.message!!, failure.message!!.contains("found 0"))
     }
@@ -99,12 +99,12 @@ class HideChannelJoinBarTest {
      */
     private fun hidesTheBar(bundle: File, label: String) {
         val context = PatchContexts.of(barClasses(bundle) + ExtensionDex.classDef(CHANNEL_JOIN_BAR))
-        val found = context.findHideChannelJoinBar()
+        val found = findHideChannelJoinBar()
         val bind = context.mutableClassDefBy(found.owner).methods.single {
             it.name == found.binder && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }
         val stock = bind.code()
-        found.write(context)
+        found.write()
 
         val code = bind.code()
         val details = bind.implementation!!.registerCount - 1

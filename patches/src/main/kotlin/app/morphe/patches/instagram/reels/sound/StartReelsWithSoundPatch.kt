@@ -7,9 +7,11 @@ package app.morphe.patches.instagram.reels.sound
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.direct.reels.viewerChatPatch
@@ -97,7 +99,7 @@ internal object ReelsViewerOnCreateFingerprint : Fingerprint(
  * couldn't find.
  */
 @Suppress("unused")
-val startReelsWithSoundPatch = bytecodePatch(
+val startReelsWithSoundPatch = patch(
     name = "Start reels with sound",
     description = "A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go " +
         "back. Your phone's ringer and volume still count. A separate switch, Start reels muted, starts every reel silent " +
@@ -149,7 +151,7 @@ internal class ReelSoundSite(
  */
 internal class StateCall(val method: Method, val index: Int, val state: Int, val value: Int, val scratch: Int)
 
-internal fun BytecodePatchContext.findReelSoundSite(): ReelSoundSite {
+internal fun findReelSoundSite(): ReelSoundSite {
     val creates = ReelsViewerOnCreateFingerprint.matchAllOrNull().orEmpty().map { it.method }
         .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }
         .distinctBy { it.definingClass }
@@ -294,7 +296,7 @@ private fun ClassDef.lifecycle(name: String): Method {
  * [REEL_PAUSED]; at the top of `onResume`, set it to on again on a yes from [REEL_RESUMING]. Any no
  * along the way goes on to Instagram's own code.
  */
-internal fun BytecodePatchContext.applyReelSound(site: ReelSoundSite) {
+internal fun applyReelSound(site: ReelSoundSite) {
     // 453's setter also takes whether the user changed it, false here as in Start stories with sound.
     fun setter(state: Int, value: Int, extra: Int) = if (site.setter.parameterTypes.size == 2) {
         "const/4 v$extra, 0x0\n                invoke-virtual { v$state, v$value, v$extra }, ${site.setter}"
@@ -403,7 +405,7 @@ internal fun BytecodePatchContext.applyReelSound(site: ReelSoundSite) {
     }
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

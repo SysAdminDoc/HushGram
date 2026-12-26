@@ -5,8 +5,10 @@
 package app.morphe.patches.instagram.media.taptoplay
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -92,7 +94,7 @@ internal class CarouselPage(
  * `this` and the two pages, the method's own first registers, which nothing writes, and its method
  * returns nothing and never throws, so the listener goes on exactly as it would.
  */
-internal fun BytecodePatchContext.hookCarouselPage(found: CarouselPage) {
+internal fun hookCarouselPage(found: CarouselPage) {
     val reader = mutableClassDefBy(CAROUSEL_PAGE_READER)
     reader.methods.single { it.isStub(VIDEO_PAGE, listOf(OBJECT, "I")) }.addInstructions(
         0,
@@ -140,7 +142,7 @@ internal fun BytecodePatchContext.hookCarouselPage(found: CarouselPage) {
  * did before this one was added, and a carousel's video page plays on after the swipe until the new
  * page is tapped, as it always had. Refusing would take the patch from everyone over that.
  */
-internal fun BytecodePatchContext.findCarouselPage(checker: Method): CarouselPage? {
+internal fun findCarouselPage(checker: Method): CarouselPage? {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: the carousel page change: $detail")
     val check = "${checker.definingClass}->${checker.name}()Z"
     // The pools' own getters load every pooled string, so they're left out.
@@ -268,7 +270,7 @@ internal fun BytecodePatchContext.findCarouselPage(checker: Method): CarouselPag
 private fun Method.isStub(name: String, parameters: List<String>) =
     this.name == name && AccessFlags.STATIC.isSet(accessFlags) && returnType == OBJECT && parameterTypes.map(Any::toString) == parameters
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

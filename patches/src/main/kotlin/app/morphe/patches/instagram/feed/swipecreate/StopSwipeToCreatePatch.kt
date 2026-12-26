@@ -6,9 +6,10 @@ package app.morphe.patches.instagram.feed.swipecreate
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
@@ -88,7 +89,7 @@ internal const val HOME_LEFT_SWIPE = "$EXTENSION_PACKAGE/feed/HomeLeftSwipe;->to
  * still open it.
  */
 @Suppress("unused")
-val stopSwipeToCreatePatch = bytecodePatch(
+val stopSwipeToCreatePatch = patch(
     name = "Stop swipe to create",
     description = "Stops a sideways swipe on Home from opening the camera, or from opening Messages. The + and " +
         "Messages buttons still work. It can also open Messages when you swipe left on Home, like Instagram used " +
@@ -118,7 +119,7 @@ internal const val HOME_LEFT_SWIPE_STATUS = "homeLeftSwipe"
  * [findHomeLeftSwipeTouch], or null with a note when the screens' touch dispatch has moved, so the
  * camera stop still goes in and only Swipe left for Messages stays out.
  */
-internal fun BytecodePatchContext.findHomeLeftSwipeTouchOrWarn(): MutableMethod? = try {
+internal fun findHomeLeftSwipeTouchOrWarn(): MutableMethod? = try {
     findHomeLeftSwipeTouch()
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. $PATCH goes in without Swipe left for Messages.")
@@ -130,7 +131,7 @@ internal fun BytecodePatchContext.findHomeLeftSwipeTouchOrWarn(): MutableMethod?
  * through before any of its views, Home's feed and its carousels included. The hook's answer goes
  * in the method's first local, which is written before it's read.
  */
-internal fun BytecodePatchContext.findHomeLeftSwipeTouch(): MutableMethod {
+internal fun findHomeLeftSwipeTouch(): MutableMethod {
     val activity = classDefByOrNull(FRAGMENT_ACTIVITY) ?: refuse("this build has no $FRAGMENT_ACTIVITY")
     val touches = activity.methods.filter {
         it.name == "dispatchTouchEvent" && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf(MOTION_EVENT) &&
@@ -202,7 +203,7 @@ internal class SwipeToCreateSite(
  *   in front of it, so every way to the flag's read passes the hook, and the free local keeps the
  *   hook's answer from there to the read.
  */
-internal fun BytecodePatchContext.findSwipeToCreate(): SwipeToCreateSite {
+internal fun findSwipeToCreate(): SwipeToCreateSite {
     val container = classDefByOrNull(SWIPE_CONTAINER) ?: refuse("$SWIPE_CONTAINER isn't in this build")
     val config = classDefByOrNull(POSITION_CONFIG) ?: refuse("$POSITION_CONFIG isn't in this build")
 
@@ -360,7 +361,7 @@ private fun reasonField(container: ClassDef, config: ClassDef): String {
  * From 460 the hook's place comes earlier than the flag's read, so the target Instagram keeps for
  * its listener is Home too, and the answer waits in the free local until the flag is read.
  */
-internal fun BytecodePatchContext.stopSwipeToCreate(site: SwipeToCreateSite) {
+internal fun stopSwipeToCreate(site: SwipeToCreateSite) {
     val parameters = site.setter.parameterTypes.map(CharSequence::toString)
     val setter = mutableClassDefBy(SWIPE_CONTAINER).methods.single {
         it.name == site.setter.name && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == parameters

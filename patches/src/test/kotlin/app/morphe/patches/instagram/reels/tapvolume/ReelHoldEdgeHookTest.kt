@@ -65,11 +65,11 @@ class ReelHoldEdgeHookTest {
     fun theEdgeTestAsksTheHookFirst() {
         val classes = classes()
         val patch = PatchContexts.of(classes)
-        val found = patch.findReelHoldEdge()
+        val found = findReelHoldEdge()
         assertNotNull("the stand-in edge test", found)
         assertEquals("$edges->atEdge", "${found!!.definingClass}->${found.name}")
         val stock = classes.associate { it.type to it.methods.associate { method -> method.key() to method.code() } }
-        patch.applyReelHoldEdge(found)
+        applyReelHoldEdge(found)
         patch.edgeTest(edges, "atEdge").assertAsksFirst(edges, stock.getValue(edges).getValue(AT_EDGE_KEY))
         for (owner in classes) {
             for (method in patch.mutableClassDefBy(owner.type).methods) {
@@ -82,14 +82,14 @@ class ReelHoldEdgeHookTest {
     /** An edge test something jumps back to the start of isn't hooked: no hook at a branch target. */
     @Test
     fun aJumpToTheStartLeavesTheTestAlone() {
-        assertNull(PatchContexts.of(classes(jumpToStart = true)).findReelHoldEdge())
+        assertNull(PatchContexts.of(classes(jumpToStart = true)).let { _ -> findReelHoldEdge() })
     }
 
     /** A hold handler asking two such tests, or none, finds nothing and changes nothing. */
     @Test
     fun twoTestsOrNoneFindNothing() {
-        assertNull(PatchContexts.of(classes(secondTest = true)).findReelHoldEdge())
-        assertNull(PatchContexts.of(classes(holdAtEdge = false)).findReelHoldEdge())
+        assertNull(PatchContexts.of(classes(secondTest = true)).let { _ -> findReelHoldEdge() })
+        assertNull(PatchContexts.of(classes(holdAtEdge = false)).let { _ -> findReelHoldEdge() })
     }
 
     /**
@@ -101,11 +101,11 @@ class ReelHoldEdgeHookTest {
         for (bundle in bundles()) {
             val name = bundle.label()
             val patch = PatchContexts.of(slice(bundle))
-            val found = patch.findReelHoldEdge()
+            val found = findReelHoldEdge()
             assertNotNull("$name: the reel hold's edge test", found)
             val stock = found!!.code()
             assertTrue("$name: ${found.id()} measures the 150 px edge", stock.any { it.literal() == EDGE_PX })
-            patch.applyReelHoldEdge(found)
+            applyReelHoldEdge(found)
             patch.edgeTest(found.definingClass, found.name).assertAsksFirst("$name: ${found.id()}", stock)
         }
     }
@@ -119,7 +119,7 @@ class ReelHoldEdgeHookTest {
     fun theContractRulePicksTheHookedMethodAlone() {
         for (bundle in bundles()) {
             val name = bundle.label()
-            val hooked = PatchContexts.of(slice(bundle)).findReelHoldEdge()!!.id()
+            val hooked = PatchContexts.of(slice(bundle)).let { _ -> findReelHoldEdge() }!!.id()
             val cancels = FixtureDex.classesHolding(bundle, LOCK_UP_CANCELLED).map { it.type }.toSet()
             val picked = FixtureDex.classesHolding(bundle, FAST_PLAY_NUX_SHOWN).filter { it.type in cancels }.flatMap { it.methods }.filter {
                 val parameters = it.parameterTypes.map(Any::toString)

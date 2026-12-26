@@ -5,10 +5,12 @@
 package app.morphe.patches.instagram.stories.speed
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.ads.adDetailsGetter
 import app.morphe.patches.instagram.download.MEDIA
@@ -66,7 +68,7 @@ private const val VIEW = "Landroid/view/View;"
  * player, tell a page from other holders, read a page's media view and read whether a story is an ad.
  */
 @Suppress("unused")
-val storySpeedPatch = bytecodePatch(
+val storySpeedPatch = patch(
     name = "Speed button on stories",
     description = "Puts a speed button at the top of a video story. Tap it to play the story at 1.5x or 2x, and " +
         "later video stories keep that speed. Photos and ads play as usual. Starts off. Turn it on in HushGram " +
@@ -121,7 +123,7 @@ internal class StorySpeedSites(
  * - the viewer's binders and page through [findStoryPages], and Media's ad details getter;
  * - the extension's stubs, by name and shape.
  */
-internal fun BytecodePatchContext.findStorySpeed(): StorySpeedSites {
+internal fun findStorySpeed(): StorySpeedSites {
     val viewer = classDefByOrNull(REEL_VIEWER_FRAGMENT) ?: refuse("this build has no $REEL_VIEWER_FRAGMENT")
     if (!AccessFlags.PUBLIC.isSet(viewer.accessFlags)) refuse("$REEL_VIEWER_FRAGMENT isn't public")
     if (viewer.methods.any { method -> method.code().any { it.method()?.definingClass == STORY_SPEED } }) {
@@ -204,7 +206,7 @@ private val STUBS = listOf(
  * Fills the stubs, puts the call to [SPEED_PLAYING] in front of each of the callback's returns, on
  * the label any branch to it carries, and the call to [SPEED_BOUND] right after each binder's put.
  */
-internal fun BytecodePatchContext.hookStorySpeed(found: StorySpeedSites) {
+internal fun hookStorySpeed(found: StorySpeedSites) {
     val viewer = found.viewer
     val player = found.playerInterface
     val page = found.pages.page

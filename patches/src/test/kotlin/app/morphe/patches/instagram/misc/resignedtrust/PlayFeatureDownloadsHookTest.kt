@@ -67,7 +67,7 @@ class PlayFeatureDownloadsHookTest {
         val kept = FixtureDex.withStringPools(bundle, FixtureDex.classesLoadingAny(bundle, setOf(SPLIT_INSTALL_BIND, PLAY_STORE_UNSIGNED)))
             .map { ImmutableClassDef.of(it) }
         val context = PatchContexts.of(kept.distinctBy { it.type })
-        val found = context.splitInstallServiceBuilder()
+        val found = splitInstallServiceBuilder()
         val builder = context.mutableClassDefBy(found.definingClass).methods.single { it.toString() == found.toString() }
         val what = "$label ${builder.definingClass}->${builder.name}"
 

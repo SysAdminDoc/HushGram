@@ -5,11 +5,11 @@
 package app.morphe.patches.instagram.direct.preview
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.direct.history.MessageFields
@@ -126,7 +126,7 @@ internal class PreviewTargets(
  * goes through Instagram's own inbox composer send. Off to start.
  */
 @Suppress("unused")
-val previewChatsPatch = bytecodePatch(
+val previewChatsPatch = patch(
     name = "Preview chats",
     description = "Long press a chat in your messages and tap Preview to read its newest messages without opening " +
         "it, so nobody sees Seen. You can reply from there too. Starts off. Turn it on in HushGram settings > Messages. " +
@@ -148,7 +148,7 @@ val previewChatsPatch = bytecodePatch(
 }
 
 /** Everything the preview needs, all proved before any edit. */
-internal fun BytecodePatchContext.findPreview(): PreviewTargets {
+internal fun findPreview(): PreviewTargets {
     val classes = mutableListOf<ClassDef>()
     classDefForEach { classes += it }
     val byType = classes.associateBy { it.type }
@@ -233,7 +233,7 @@ internal fun BytecodePatchContext.findPreview(): PreviewTargets {
  * ways, both taking the key and whether to sort: all of them, and a capped tail that reads them all
  * first. The preview takes the full list, the one the capped read calls.
  */
-private fun BytecodePatchContext.storeRead(methods: List<Method>, byType: Map<String, ClassDef>): StoreRead {
+private fun storeRead(methods: List<Method>, byType: Map<String, ClassDef>): StoreRead {
     fun lists(type: ClassDef) = type.methods.filter { it.parameters() == listOf(THREAD_KEY, "Z") && it.returnType == LIST }
     val (impl, face) = classesLoadingString(STORE_SEEN_MISSING).flatMap { owner ->
         owner.interfaces.mapNotNull { byType[it] }.filter { AccessFlags.INTERFACE.isSet(it.accessFlags) && lists(it).isNotEmpty() }
@@ -260,7 +260,7 @@ private fun BytecodePatchContext.storeRead(methods: List<Method>, byType: Map<St
  * from a static getter on the sender's own class and hands its send the chat key, the text and the
  * bucket.
  */
-private fun BytecodePatchContext.senderCall(): SenderCall = classesLoadingString(INBOX_COMPOSER).flatMap { owner ->
+private fun senderCall(): SenderCall = classesLoadingString(INBOX_COMPOSER).flatMap { owner ->
     owner.methods.filter { loadsString(it, INBOX_COMPOSER) }.flatMap { method ->
         val code = method.code()
         val sends = code.mapNotNull { it.call() }.filter {
@@ -310,7 +310,7 @@ private fun menuConstant(patch: String, init: Method, name: String): String {
     return code[stored].field().toString()
 }
 
-private fun BytecodePatchContext.mutableMethod(method: Method): MutableMethod =
+private fun mutableMethod(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameters() == method.parameters() && it.returnType == method.returnType
     }

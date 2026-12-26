@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.profile.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -49,7 +50,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * See all, and the mutual followers above stay as they are. Fails before anything changes when the
  * checks don't agree, the read isn't there exactly once, or something jumps to the `isEmpty()`.
  */
-internal fun BytecodePatchContext.findMutualSuggestions(): MutualSuggestionsSite {
+internal fun findMutualSuggestions(): MutualSuggestionsSite {
     val adapters = mutableSetOf<String>()
     classesLoadingString(MUTUAL_ADAPTER).forEach { classDef ->
         classDef.methods.forEach { method ->
@@ -84,7 +85,7 @@ internal fun BytecodePatchContext.findMutualSuggestions(): MutualSuggestionsSite
 }
 
 /** [findMutualSuggestions], or null with a note, so the patch's other parts still go in. */
-internal fun BytecodePatchContext.findMutualSuggestionsOrWarn(): MutualSuggestionsSite? = try {
+internal fun findMutualSuggestionsOrWarn(): MutualSuggestionsSite? = try {
     findMutualSuggestions()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without hiding Suggested for you under the mutual followers list.")
@@ -96,7 +97,7 @@ internal fun BytecodePatchContext.findMutualSuggestionsOrWarn(): MutualSuggestio
  * and keeps the extension's answer in the same register. An empty list draws no section. The
  * adapter's own field keeps every account, so nothing else Instagram does with them changes.
  */
-internal fun BytecodePatchContext.hideMutualSuggestions(site: MutualSuggestionsSite) {
+internal fun hideMutualSuggestions(site: MutualSuggestionsSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }

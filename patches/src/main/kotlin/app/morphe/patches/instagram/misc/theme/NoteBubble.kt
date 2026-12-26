@@ -5,8 +5,10 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -55,7 +57,7 @@ private const val NOTE_PATCH = "Pure black dark mode"
  * (text, music, polls, a custom theme) fill the bubble through it, and the hook keeps a note's own
  * color and the day theme's white. A build without the setter fails the patch.
  */
-internal fun BytecodePatchContext.blackenNoteBubbles() {
+internal fun blackenNoteBubbles() {
     val view = classDefByOrNull(NOTE_BUBBLE_VIEW)
         ?: throw PatchException("$NOTE_PATCH: $NOTE_BUBBLE_VIEW is gone, so a note's bubble would stay gray")
     val setter = view.methods.singleOrNull { method ->
@@ -149,7 +151,7 @@ internal fun noteCardFill(code: List<Instruction>): NoteCardFill? {
  * and the hook goes where every path has picked the fill, the branches into that spot included.
  * Anything else fails the patch.
  */
-internal fun BytecodePatchContext.blackenNoteCards() {
+internal fun blackenNoteCards() {
     val cards = mutableListOf<Pair<String, Method>>()
     classDefForEach { classDef ->
         classDef.methods.forEach { method ->

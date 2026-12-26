@@ -50,7 +50,7 @@ class DontReportScreenshotsHookTest {
     @Test
     fun bothDetectorsAskFirst() {
         val context = PatchContexts.of(listOf(media(), folder()))
-        val reports = context.findScreenshotReports()
+        val reports = findScreenshotReports()
         reports.forEach(::holdScreenshotReport)
         assertHooked("stand-ins", context, reports)
     }
@@ -95,7 +95,7 @@ class DontReportScreenshotsHookTest {
         val classes = (FixtureDex.classesHolding(bundle, DETECTOR_SESSION) + FixtureDex.classesLoading(bundle, FOLDER_REPORT))
             .distinctBy { it.type }
         val context = PatchContexts.of(classes)
-        val reports = context.findScreenshotReports()
+        val reports = findScreenshotReports()
         assertTrue("$label: the two hand-offs are in two detectors", reports[0].definingClass != reports[1].definingClass)
         reports.forEach(::holdScreenshotReport)
         assertHooked(label, context, reports)
@@ -105,7 +105,7 @@ class DontReportScreenshotsHookTest {
     private fun refuses(reason: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to it.methods.map { method -> method.instructions().map(::text) } }
-        val refusal = assertThrows(PatchException::class.java) { context.findScreenshotReports().forEach(::holdScreenshotReport) }
+        val refusal = assertThrows(PatchException::class.java) { findScreenshotReports().forEach(::holdScreenshotReport) }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         for (classDef in classes) {
             val after = context.mutableClassDefBy(classDef.type).methods.map { method -> method.instructions().map(::text) }

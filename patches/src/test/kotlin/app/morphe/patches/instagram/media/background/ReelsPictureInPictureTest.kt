@@ -46,10 +46,10 @@ class ReelsPictureInPictureTest {
         var checked = 0
         for (bundle in bundles) {
             val context = PatchContexts.of(classesReadingAFlag(bundle))
-            val checks = context.findReelsPipChecks("test")
+            val checks = findReelsPipChecks("test")
             val stock = listOf(checks.allowed, checks.switchedOn).map { it.code() }
 
-            context.allowReelsPip("test", checks)
+            allowReelsPip("test", checks)
 
             for ((at, check) in listOf(checks.allowed, checks.switchedOn).withIndex()) {
                 val method = context.mutableClassDefBy(check.definingClass).methods.single {

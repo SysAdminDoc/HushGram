@@ -4,7 +4,6 @@
  */
 package app.morphe.patches.instagram.ads
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -28,7 +27,7 @@ internal data class AdInjector(val type: String, val name: String, val parameter
  * stops the patch before anything changes, so a build where the anchor moved or was copied fails
  * at patch time rather than guarding the wrong method.
  */
-internal fun BytecodePatchContext.findAdInjector(): AdInjector {
+internal fun findAdInjector(): AdInjector {
     val loading = AD_INJECTOR_STRINGS.drop(1).map { string -> classesLoadingString(string).mapTo(HashSet()) { it.type } }
     val found = classesLoadingString(AD_INJECTOR_STRINGS.first()).distinctBy { it.type }
         .filter { classDef -> loading.all { classDef.type in it } }
@@ -40,6 +39,6 @@ internal fun BytecodePatchContext.findAdInjector(): AdInjector {
         ?: throw PatchException("Hide ads: ${found.size} methods that put an ad into a feed in this Instagram build, not one")
 }
 
-private fun BytecodePatchContext.isAdInjector(method: Method): Boolean =
+private fun isAdInjector(method: Method): Boolean =
     AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && method.parameterTypes.size == 3 &&
         AD_INJECTOR_STRINGS.all { string -> loadsString(method, string) }

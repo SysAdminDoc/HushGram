@@ -48,14 +48,14 @@ class StoryScrubberHookTest {
 
     @Test
     fun anExtensionWithoutTheHookFailsThePatch() {
-        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findStoryScrubber() }
+        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findStoryScrubber() } }
         assertTrue(missing.message, missing.message!!.contains("the extension has no $STORY_SCRUBBER"))
     }
 
     @Test
     fun aBuildWithoutTheOptionsFailsThePatch() {
         val missing = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(ExtensionDex.classDef(STORY_SCRUBBER))).findStoryScrubber()
+            PatchContexts.of(listOf(ExtensionDex.classDef(STORY_SCRUBBER))).let { _ -> findStoryScrubber() }
         }
         assertTrue(missing.message, missing.message!!.contains("this build has no $REEL_VIEWER_CONFIG"))
     }
@@ -95,11 +95,11 @@ class StoryScrubberHookTest {
         if ("386314341" in label) assertEquals("$label: the dump's flag", "A06", expected.name)
 
         val context = PatchContexts.of(classes + ExtensionDex.classDef(STORY_SCRUBBER))
-        val site = context.findStoryScrubber()
+        val site = findStoryScrubber()
         assertEquals("$label: the flag", expected.name, site.field)
         assertEquals("$label: only the nine parameter constructor stores it", listOf(NINE), site.constructors)
 
-        context.hookStoryScrubber(site)
+        hookStoryScrubber(site)
 
         val hooked = context.mutableClassDefBy(REEL_VIEWER_CONFIG).methods.single {
             it.name == "<init>" && it.parameterTypes.map(Any::toString) == NINE
@@ -162,9 +162,9 @@ class StoryScrubberHookTest {
         }.map { it.definingClass }.toSet()
         val classes = FixtureDex.classes(bundle, owners).values.toList()
         val context = PatchContexts.of(classes + ExtensionDex.classDef(STORY_SCRUBBER))
-        val binder = context.findStoryScrubberBinder() ?: throw AssertionError("$label: no scrubber binder among $owners")
+        val binder = findStoryScrubberBinder() ?: throw AssertionError("$label: no scrubber binder among $owners")
         val stock = classes.single { it.type == binder.type }.methods.single { it.name == binder.name && it.parameterTypes.size == 1 }.code()
-        context.hookStoryScrubberBinder(binder)
+        hookStoryScrubberBinder(binder)
         val code = context.mutableClassDefBy(binder.type).methods.single { it.name == binder.name && it.parameterTypes.size == 1 }.code()
         assertEquals("$label: four instructions in", stock.size + 4, code.size)
 

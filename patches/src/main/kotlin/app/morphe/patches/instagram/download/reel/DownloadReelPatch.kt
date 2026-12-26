@@ -5,12 +5,13 @@
 package app.morphe.patches.instagram.download.reel
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -60,7 +61,7 @@ internal const val OPTION = "Lcom/instagram/feed/media/mediaoption/MediaOption\$
 internal const val DOWNLOAD = "$OPTION->DOWNLOAD:$OPTION"
 
 /** The types of the classes outside the extension whose code reads [DOWNLOAD], by the class index. */
-internal fun BytecodePatchContext.typesLoadingDownload(): Set<String> =
+internal fun typesLoadingDownload(): Set<String> =
     classesAccessing(OPTION, DOWNLOAD.substringAfter("->").substringBefore(":"), Opcode.SGET_OBJECT).mapTo(HashSet()) { it.type }
 private const val FRAGMENT_ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
 
@@ -101,7 +102,7 @@ internal const val ELIGIBILITY_PATH = "clips/item/check_third_party_downloads_el
 internal const val REDUCED_SHEET = "ReducedOptionsOverflowBottomSheet"
 
 /** The one method loading [value], itself or through Redex's pool, leaving the pool's getters out. */
-private fun BytecodePatchContext.onlyLoaderOf(value: String, patch: String, what: String): Method {
+private fun onlyLoaderOf(value: String, patch: String, what: String): Method {
     val loaders = classesLoadingString(value).flatMap { it.methods }.filter { method ->
         !(method.parameterTypes.map(Any::toString) == listOf("I") && method.returnType == "Ljava/lang/String;") &&
             loadsString(method, value)
@@ -122,7 +123,7 @@ private fun MethodReference.isOf(method: Method) =
         parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)
 
 /** The reel menu's handler of a tapped option: the one method naming [EDITING_TOOLS_QUERY]. */
-internal fun BytecodePatchContext.reelMenuHandler(patch: String): Method =
+internal fun reelMenuHandler(patch: String): Method =
     onlyLoaderOf(EDITING_TOOLS_QUERY, patch, "handler of the reel menu")
 
 /**
@@ -130,7 +131,7 @@ internal fun BytecodePatchContext.reelMenuHandler(patch: String): Method =
  * taking a Context, the option, the sheet and the row's state, and an icon and a label that replace
  * the option's own when they aren't null.
  */
-internal fun BytecodePatchContext.reelRowAdder(patch: String): Method {
+internal fun reelRowAdder(patch: String): Method {
     val helper = classDefBy(reelMenuHandler(patch).definingClass)
     val adders = helper.methods.filter { method ->
         val takes = method.parameterTypes.map(Any::toString)
@@ -150,7 +151,7 @@ internal fun BytecodePatchContext.reelRowAdder(patch: String): Method {
  * calls with a post and the session and that answers a boolean. It's an instance method: 459 moved a
  * static check of the post's tree and the session into the same class, and the check calls it.
  */
-internal fun BytecodePatchContext.downloadCheck(patch: String): Method {
+internal fun downloadCheck(patch: String): Method {
     val flow = onlyLoaderOf(ELIGIBILITY_PATH, patch, "download flow")
     val asked = calls(flow, flow.definingClass)
     val checks = classDefBy(flow.definingClass).methods.filter { method ->
@@ -169,7 +170,7 @@ internal fun BytecodePatchContext.downloadCheck(patch: String): Method {
  * of its own class answering an ArrayList that the method naming [REDUCED_SHEET] calls. Through 456
  * it took the post; 457 made it static, taking a part of the post's tree and the sheet's state.
  */
-internal fun BytecodePatchContext.reducedMenuList(patch: String): Method {
+internal fun reducedMenuList(patch: String): Method {
     val sheet = onlyLoaderOf(REDUCED_SHEET, patch, "reduced reel menu")
     val asked = calls(sheet, sheet.definingClass)
     val lists = classDefBy(sheet.definingClass).methods.filter { method ->
@@ -225,7 +226,7 @@ internal fun BytecodePatchContext.reducedMenuList(patch: String): Method {
  * what it couldn't find, and nothing is half done.
  */
 @Suppress("unused")
-val downloadReelPatch = bytecodePatch(
+val downloadReelPatch = patch(
     name = "Download any reel",
     description = "Adds Download to the menu of every reel and saves it without Instagram's watermark. You choose " +
         "the quality, and best is the default. A separate Download cover switch also saves the reel's cover " +
@@ -260,7 +261,7 @@ val downloadReelPatch = bytecodePatch(
  */
 internal class Gate(val at: Int, val register: Int, val hook: String, val media: Int? = null)
 
-internal fun BytecodePatchContext.offerDownloadOnEveryReel() {
+internal fun offerDownloadOnEveryReel() {
     val loaders = mutableListOf<Method>()
     val loading = typesLoadingDownload()
     classDefForEach { classDef ->
@@ -398,7 +399,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryReel() {
  * and `addReelRow`, which hands an option and a label to [adder], the menu's adder of one row,
  * with no icon of its own, and answers true.
  */
-private fun BytecodePatchContext.rowBridges(icon: String, adder: Method): () -> Unit {
+private fun rowBridges(icon: String, adder: Method): () -> Unit {
     val bridges = mutableClassDefBy(INSTAGRAM_MEDIA)
     val optionStub = bridges.methods.singleOrNull {
         it.name == "reelOption" && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Ljava/lang/Object;" &&
@@ -448,7 +449,7 @@ private fun replaced(stub: Method, registers: Int): MutableMethod = ImmutableMet
 ).toMutable()
 
 /** The one instance field of [type] in [owner], the reel menu's class, as a field reference. */
-private fun BytecodePatchContext.instanceField(owner: String, type: String): String {
+private fun instanceField(owner: String, type: String): String {
     val fields = classDefBy(owner).fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == type }
     val field = fields.singleOrNull()
         ?: throw PatchException("$PATCH: expected one $type field in $owner, the reel menu's class, found ${fields.size}")
@@ -460,7 +461,7 @@ private fun BytecodePatchContext.instanceField(owner: String, type: String): Str
  * field, or, from 457, which keeps the reel in the helper's clips item, the helper's one static
  * getter of it (`LX/0Ckv;->A00` on 386314341), the read Instagram's own rows make.
  */
-private fun BytecodePatchContext.mediaRead(owner: String): String {
+private fun mediaRead(owner: String): String {
     val helper = classDefBy(owner)
     val fields = helper.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == MEDIA }
     if (fields.size == 1) return "iget-object v1, v0, $owner->${fields.single().name}:$MEDIA"
@@ -474,7 +475,7 @@ private fun BytecodePatchContext.mediaRead(owner: String): String {
     return "invoke-static { v0 }, $owner->${getter.name}($owner)$MEDIA\nmove-result-object v1"
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType &&
             it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)
@@ -540,7 +541,7 @@ internal fun Method.downloadGates(eligible: Method, media: String, rows: Boolean
  * calls it. Any other builder puts Download in a list, or in a menu of its own that never reaches the
  * adder, so it never gets the player row and must not be let in for it.
  */
-private fun BytecodePatchContext.handsToRows(builder: Method, adder: Method): Boolean {
+private fun handsToRows(builder: Method, adder: Method): Boolean {
     val code = builder.code()
     val row = code.indexOfFirst { it.opcode == Opcode.SGET_OBJECT && it.referenceText() == DOWNLOAD }
     if (row < 0) return false

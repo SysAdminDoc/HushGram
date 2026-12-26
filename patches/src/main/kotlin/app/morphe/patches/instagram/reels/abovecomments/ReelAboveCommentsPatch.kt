@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.reels.abovecomments
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.download.reel.rewriteStub
@@ -114,7 +115,7 @@ private const val LOCATION_IN_WINDOW = "Landroid/view/View;->getLocationInWindow
  * of the three that doesn't fit a build stays out with a note, and the rest goes in.
  */
 @Suppress("unused")
-val reelAboveCommentsPatch = bytecodePatch(
+val reelAboveCommentsPatch = patch(
     name = "Control the reel above comments",
     description = "With a reel's comments open, a tap on the reel above them pauses or plays it and a hold plays it " +
         "at 2x, and the comments stay open. The sound button can sit on the reel's corner, and the comments can move " +
@@ -137,7 +138,7 @@ val reelAboveCommentsPatch = bytecodePatch(
 }
 
 /** Finds and checks every hook and stub, then writes them. A build that fails any check is left as it was. */
-internal fun BytecodePatchContext.reelAboveComments() {
+internal fun reelAboveComments() {
     val found = findReelAboveComments()
     val stubs = reelAboveCommentsStubs()
     applyReelAboveComments(found)
@@ -182,7 +183,7 @@ internal class ReelAboveCommentsHooks(
     val room: Method,
 )
 
-internal fun BytecodePatchContext.findReelAboveComments(): ReelAboveCommentsHooks {
+internal fun findReelAboveComments(): ReelAboveCommentsHooks {
     // The manager: the one method loading the audio button's tap event is its onBottomSheetSingleTapConfirmed.
     val tapConfirmed = loader(SHEET_AUDIO_TAP, "onBottomSheetSingleTapConfirmed")
     tapConfirmed.requireShape("onBottomSheetSingleTapConfirmed", listOf(MOTION_EVENT), "Z")
@@ -393,7 +394,7 @@ internal fun BytecodePatchContext.findReelAboveComments(): ReelAboveCommentsHook
  * takes the layout's return label, so every path to the return runs it. The sheet-seen hook goes
  * first in the manager's read of the bottom sheet, where nothing jumps back to.
  */
-internal fun BytecodePatchContext.applyReelAboveComments(found: ReelAboveCommentsHooks) {
+internal fun applyReelAboveComments(found: ReelAboveCommentsHooks) {
     mutable(found.layout).addInstructionsAtControlFlowLabel(
         found.layoutReturn,
         "invoke-static/range { v${found.layoutManager} .. v${found.layoutManager} }, $LAID_OUT",
@@ -568,7 +569,7 @@ internal class ReelAboveCommentsStubs(
     }
 }
 
-internal fun BytecodePatchContext.reelAboveCommentsStubs(): ReelAboveCommentsStubs {
+internal fun reelAboveCommentsStubs(): ReelAboveCommentsStubs {
     val extension = mutableClassDefBy(REEL_ABOVE_COMMENTS)
     fun stub(name: String, parameters: List<String>, returns: String): MutableMethod = extension.methods.singleOrNull {
         it.name == name && it.returnType == returns && AccessFlags.STATIC.isSet(it.accessFlags) &&
@@ -701,7 +702,7 @@ private fun Method.mediaField(manager: String): FieldReference {
  * The one instance method of Instagram's loading [value], which is [what]. A static string pool
  * answering for it holds it too, so only instance methods count.
  */
-private fun BytecodePatchContext.loader(value: String, what: String): Method {
+private fun loader(value: String, what: String): Method {
     val found = classesLoadingString(value).flatMap { it.methods }
         .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && loadsString(it, value) }
     return found.singleOrNull() ?: refuse("expected one instance method loading \"$value\", its $what, found ${found.size}")
@@ -719,7 +720,7 @@ private fun Instruction.writesField(field: FieldReference): Boolean =
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

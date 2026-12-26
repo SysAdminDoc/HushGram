@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.reels.doubletap
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -53,7 +54,7 @@ internal const val FEED_DOUBLE_TAP = "DefaultMediaHolderGestureDetectorDelegateI
 private const val MIN_LIKE_DELEGATES = 3
 
 /** The first two parameters of the feed's double-tap like: the post's view, then the post. */
-private val BytecodePatchContext.DOUBLE_TAP_LIKE_STARTS: List<String> get() = listOf("Landroid/view/View;", modelMedia)
+private val DOUBLE_TAP_LIKE_STARTS: List<String> get() = listOf("Landroid/view/View;", modelMedia)
 
 /**
  * What a comment row's double tap loads. One kind files [FB_COMMENT_DOUBLE_TAP] for a comment that
@@ -90,7 +91,7 @@ internal const val REEL_DOUBLE_TAP = "double_tap"
  * so turning it on covers both.
  */
 @Suppress("unused")
-val turnOffDoubleTapLikePatch = bytecodePatch(
+val turnOffDoubleTapLikePatch = patch(
     name = "Turn off double tap to like",
     description = "Stops a double tap on a post or reel from liking it, and the heart doesn't show. The Like " +
         "button still works. Separate switches cover posts, reels, comments and chat messages. Starts off. Turn " +
@@ -110,7 +111,7 @@ val turnOffDoubleTapLikePatch = bytecodePatch(
 }
 
 /** Finds and checks both double taps, then hooks them. A build that fails any check is left as it was. */
-internal fun BytecodePatchContext.turnOffDoubleTapLikes() {
+internal fun turnOffDoubleTapLikes() {
     val found = findDoubleTaps()
     holdBackPostDoubleTap(found)
     emptyReelLikeAction(found)
@@ -133,7 +134,7 @@ internal class DoubleTaps(
     val message: Method,
 )
 
-internal fun BytecodePatchContext.findDoubleTaps(): DoubleTaps {
+internal fun findDoubleTaps(): DoubleTaps {
     val posts = classesHolding(FEED_DOUBLE_TAP).flatMap { it.methods }.filter { method -> method.code().any { it.stringLoaded() == FEED_DOUBLE_TAP } }
     val post = posts.singleOrNull() ?: refuse("expected one feed double tap holding \"$FEED_DOUBLE_TAP\", found ${posts.size}")
 
@@ -216,7 +217,7 @@ internal fun BytecodePatchContext.findDoubleTaps(): DoubleTaps {
  * pool of shared strings, as 452 asks a pool for the tip count. Only a method that loads one of them
  * itself or hands a message's id to an interface call is asked about its pooled strings.
  */
-internal fun BytecodePatchContext.isMessageDoubleTap(method: Method, code: List<Instruction> = method.code()): Boolean {
+internal fun isMessageDoubleTap(method: Method, code: List<Instruction> = method.code()): Boolean {
     val raw = code.mapNotNullTo(HashSet()) { it.stringLoaded() }
     val reacts = code.any { instruction ->
         (instruction.opcode == Opcode.INVOKE_INTERFACE || instruction.opcode == Opcode.INVOKE_INTERFACE_RANGE) &&
@@ -229,7 +230,7 @@ internal fun BytecodePatchContext.isMessageDoubleTap(method: Method, code: List<
 }
 
 /** Whether [method] loads [REEL_DOUBLE_TAP], itself or from a pool of shared strings. */
-private fun BytecodePatchContext.loadsReelDoubleTap(method: Method): Boolean {
+private fun loadsReelDoubleTap(method: Method): Boolean {
     val code = method.code()
     return code.indices.any { stringLoadedAt(code, it) == REEL_DOUBLE_TAP }
 }
@@ -285,7 +286,7 @@ private fun findMessageDoubleTap(messages: List<Method>): Method {
  * heart and the like. The delegates still run the rest of their double tap, such as the photo's
  * product tags. The Like button likes through other code.
  */
-private fun BytecodePatchContext.holdBackPostDoubleTap(found: DoubleTaps) {
+private fun holdBackPostDoubleTap(found: DoubleTaps) {
     mutable(found.like).apply {
         addInstructions(
             0,
@@ -304,7 +305,7 @@ private fun BytecodePatchContext.holdBackPostDoubleTap(found: DoubleTaps) {
  * First thing in each comment row's double tap: return false while the switch holds it back, as the
  * row does itself for a comment it can't like, before the like and its haptic tap.
  */
-private fun BytecodePatchContext.holdBackCommentDoubleTaps(found: DoubleTaps) {
+private fun holdBackCommentDoubleTaps(found: DoubleTaps) {
     for (comment in found.comments) mutable(comment).apply {
         addInstructions(
             0,
@@ -325,7 +326,7 @@ private fun BytecodePatchContext.holdBackCommentDoubleTaps(found: DoubleTaps) {
  * the tip count and the reaction. Whoever called it has already taken the double tap, so nothing
  * else happens. A long press opens the reactions through other code.
  */
-private fun BytecodePatchContext.holdBackMessageDoubleTap(found: DoubleTaps) {
+private fun holdBackMessageDoubleTap(found: DoubleTaps) {
     mutable(found.message).apply {
         addInstructions(
             0,
@@ -345,7 +346,7 @@ private fun BytecodePatchContext.holdBackMessageDoubleTap(found: DoubleTaps) {
  * or null while the switch holds the double tap back. The range form passes the register whatever
  * its number.
  */
-private fun BytecodePatchContext.emptyReelLikeAction(found: DoubleTaps) {
+private fun emptyReelLikeAction(found: DoubleTaps) {
     val method = mutable(found.reel)
     val register = (method.getInstruction(found.read) as TwoRegisterInstruction).registerA
     method.addInstructions(
@@ -360,7 +361,7 @@ private fun BytecodePatchContext.emptyReelLikeAction(found: DoubleTaps) {
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType
@@ -383,7 +384,7 @@ private fun Method.isDoubleTapListener(): Boolean =
  * a pool for [LIKE_COMMENT] in 450's x86 build (385611439), where the others load it themselves
  * (#95), and that row went unguarded.
  */
-internal fun BytecodePatchContext.isCommentDoubleTap(method: Method): Boolean {
+internal fun isCommentDoubleTap(method: Method): Boolean {
     val code = method.code()
     val strings = code.indices.mapNotNullTo(HashSet()) { stringLoadedAt(code, it) }
     return FB_COMMENT_DOUBLE_TAP in strings || (LIKE_COMMENT in strings && UNLIKE_COMMENT in strings)

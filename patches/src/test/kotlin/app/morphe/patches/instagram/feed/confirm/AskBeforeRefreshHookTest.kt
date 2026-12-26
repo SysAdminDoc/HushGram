@@ -47,7 +47,7 @@ class AskBeforeRefreshHookTest {
     @Test
     fun theEndOfAPullAsksBeforeItCallsTheListener() {
         val context = PatchContexts.of(listOf(listener(), layout(), pullEnd(), nested(), extension()) + tabBar())
-        context.askBeforeRefresh()
+        askBeforeRefresh()
 
         val code = context.pullEndCode()!!
         assertEquals(
@@ -66,7 +66,7 @@ class AskBeforeRefreshHookTest {
     @Test
     fun aPullPastThePointAsksBeforeTheNestedLayoutCallsItsListener() {
         val context = PatchContexts.of(listOf(listener(), layout(), pullEnd(), nested(), extension()) + tabBar())
-        context.askBeforeRefresh()
+        askBeforeRefresh()
 
         val code = context.triggerCode()!!
         assertEquals(
@@ -110,7 +110,7 @@ class AskBeforeRefreshHookTest {
     @Test
     fun aTapOnTheTabShowingAsksTheExtensionFirst() {
         val context = PatchContexts.of(listOf(listener(), layout(), pullEnd(), nested(), extension()) + tabBar())
-        context.askBeforeRefresh()
+        askBeforeRefresh()
 
         val code = context.retapCode()!!
         assertEquals(
@@ -294,7 +294,7 @@ class AskBeforeRefreshHookTest {
         val have = (classes + homes).mapTo(HashSet()) { it.type }
         val slice = (classes + homes + FixtureDex.classes(bundle, kept.toSet() - have).values).distinctBy { it.type }
         val context = PatchContexts.of(slice + extension())
-        context.askBeforeRefresh()
+        askBeforeRefresh()
 
         val retaps = buttons.flatMap { button ->
             context.mutableClassDefBy(button.type).methods.filter { method -> method.implementation?.instructions?.any { it.calls(RETAP) } == true }
@@ -372,7 +372,7 @@ class AskBeforeRefreshHookTest {
         val retap = context.retapCode()?.map(::shape)
         val bridges = context.bridges()
         val stubs = context.stubs()
-        assertNotNull(case, assertThrows(case, PatchException::class.java) { context.askBeforeRefresh() })
+        assertNotNull(case, assertThrows(case, PatchException::class.java) { askBeforeRefresh() })
         assertEquals(case, before, context.pullEndCode()?.map(::shape))
         assertEquals("$case: the nested layout untouched", trigger, context.triggerCode()?.map(::shape))
         assertEquals("$case: the tab button untouched", retap, context.retapCode()?.map(::shape))

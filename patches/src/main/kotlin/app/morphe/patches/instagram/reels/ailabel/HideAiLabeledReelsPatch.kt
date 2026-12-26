@@ -6,9 +6,11 @@ package app.morphe.patches.instagram.reels.ailabel
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.direct.reels.chatViewerModulesPatch
@@ -96,7 +98,7 @@ private const val LIST = "Ljava/util/List;"
  * ([hideAiLabeledStories]), and with Hide the Explore grid in the build, the grid's tiles carrying it.
  */
 @Suppress("unused")
-val hideAiLabeledReelsPatch = bytecodePatch(
+val hideAiLabeledReelsPatch = patch(
     name = "Hide AI-labeled reels",
     description = "Leaves out reels that carry Instagram's own AI label. A reel without that label stays. " +
         "Starts off. Turn it on in HushGram settings > Reels.",
@@ -138,7 +140,7 @@ internal class AiLabelSites(val getter: Method, val labelType: String, val reads
  *
  * Fails before anything changes when any of it isn't there exactly once or isn't public.
  */
-internal fun BytecodePatchContext.findAiLabel(): AiLabelSites {
+internal fun findAiLabel(): AiLabelSites {
     val media = classDefBy(MEDIA)
     val key = AI_LABEL_FIELD.hashCode()
     val getters = media.methods.filter { method ->
@@ -198,7 +200,7 @@ private fun declaredGetter(tree: ClassDef, label: ClassDef, field: String, retur
  * inserts on its own to [AI_SINGLE_FILTER]. The page filter keeps a page whole when every reel on it
  * would go, and the data source's filter takes those out once the viewer holds reels.
  */
-internal fun BytecodePatchContext.hideAiLabeledReels(
+internal fun hideAiLabeledReels(
     page: ReelsPageSites,
     label: AiLabelSites,
     inserts: ReelsItemInserts,
@@ -211,7 +213,7 @@ internal fun BytecodePatchContext.hideAiLabeledReels(
 }
 
 /** Fills the extension's stubs that read a Reels item's post, the post's label and the label's two fields. */
-internal fun BytecodePatchContext.fillAiLabelStubs(page: ReelsPageSites, label: AiLabelSites) {
+internal fun fillAiLabelStubs(page: ReelsPageSites, label: AiLabelSites) {
     fillReelsItemMedia(AI_LABELED_REELS, page)
     fillStub(
         AI_LABELED_REELS, "labelInfo", OBJECT, 1,
@@ -234,7 +236,7 @@ internal fun BytecodePatchContext.fillAiLabelStubs(page: ReelsPageSites, label: 
  * opens, and every caller skips a null item. When the helper or its post field isn't there, the
  * Reels part stays and the build log says so.
  */
-internal fun BytecodePatchContext.hideAiLabeledFeedPosts() {
+internal fun hideAiLabeledFeedPosts() {
     try {
         val (itemType, _) = findFeedItemHelper(PATCH, emptyList())
         val post = itemPost(itemType, PATCH)
@@ -267,7 +269,7 @@ internal class StoryLoop(val method: Method, val cast: Int, val media: Int, val 
  * passes over them. Its block starts right after the goto ending the branch before it, reading the
  * post. 460 builds it in 04sp.A0j on 386614099.
  */
-internal fun BytecodePatchContext.findStoryLoop(): StoryLoop {
+internal fun findStoryLoop(): StoryLoop {
     val media = MEDIA
     val found = classesCreating(STORY_ITEM).flatMap { it.methods }.mapNotNull { method ->
         if (AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != LIST) return@mapNotNull null
@@ -308,7 +310,7 @@ internal fun storyLoopIn(method: Method, media: String): StoryLoop? {
  * register nothing reads after that point on either way. When the loop isn't there exactly, stories
  * stay and the build log says so.
  */
-internal fun BytecodePatchContext.hideAiLabeledStories() {
+internal fun hideAiLabeledStories() {
     try {
         val story = AI_STORY_FILTER.substringAfter("->")
         if (classDefBy(AI_LABELED_REELS).methods.none { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == story }) {
@@ -351,7 +353,7 @@ private fun Instruction.callRegisters(): List<Int> = when (this) {
     else -> emptyList()
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

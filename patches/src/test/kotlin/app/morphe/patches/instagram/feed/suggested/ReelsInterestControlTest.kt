@@ -46,7 +46,7 @@ class ReelsInterestControlTest {
 
     @Test
     fun theStoreIsFound() {
-        val found = PatchContexts.of(classes()).findReelsInterestControl()
+        val found = PatchContexts.of(classes()).let { _ -> findReelsInterestControl() }
 
         assertEquals(USE_CASE, found.type)
         assertEquals("A02", found.name)
@@ -60,8 +60,8 @@ class ReelsInterestControlTest {
     @Test
     fun theHookGoesRightBeforeTheStore() {
         val context = PatchContexts.of(classes())
-        val found = context.findReelsInterestControl()
-        found.write(context)
+        val found = findReelsInterestControl()
+        found.write()
         assertHooked("stand-in", context, found)
     }
 
@@ -69,13 +69,13 @@ class ReelsInterestControlTest {
     @Test
     fun anUnmarkedFooterIsFoundByItsStrings() {
         val context = PatchContexts.of(classes(marked = false))
-        val found = context.findReelsInterestControl()
+        val found = findReelsInterestControl()
 
         assertEquals(USE_CASE, found.type)
         assertEquals("A02", found.name)
         assertEquals("the store of the control", 10, found.storeAt)
         assertEquals("the register it stores", 4, found.register)
-        found.write(context)
+        found.write()
         assertHooked("unmarked stand-in", context, found)
     }
 
@@ -139,7 +139,7 @@ class ReelsInterestControlTest {
         }
         val context = PatchContexts.of(classes)
 
-        val found = context.findReelsInterestControl()
+        val found = findReelsInterestControl()
         // The place and register of the store move between builds (455's 386113969: LX/0Ciy;->A02
         // stores v14 into LX/0F5b;->A0A), so both come from the stock store itself.
         assertEquals("$label: the use case", "A02", found.name)
@@ -152,7 +152,7 @@ class ReelsInterestControlTest {
         }
         assertEquals("$label: the store's place", listOf(found.storeAt), stores)
         assertEquals("$label: the register it stores", (stock[found.storeAt] as TwoRegisterInstruction).registerA, found.register)
-        found.write(context)
+        found.write()
 
         assertHooked("$label ${found.type}->${found.name}", context, found)
     }
@@ -192,7 +192,7 @@ class ReelsInterestControlTest {
     private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 
     private fun refused(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findReelsInterestControl() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findReelsInterestControl() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 

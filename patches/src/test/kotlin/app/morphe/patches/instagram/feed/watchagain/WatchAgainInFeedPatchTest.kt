@@ -55,8 +55,8 @@ class WatchAgainInFeedPatchTest {
             val classes = (loading + FixtureDex.classes(bundle, buttons).values).distinctBy { it.type }
             val context = PatchContexts.of(classes)
 
-            val site = context.findWatchMoreReels(context.findWatchAgain().controller)
-            context.hideWatchMoreReels(site)
+            val site = findWatchMoreReels(findWatchAgain().controller)
+            hideWatchMoreReels(site)
 
             val bind = context.mutableClassDefBy(site.controller).methods.single {
                 "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == site.bind
@@ -83,8 +83,8 @@ class WatchAgainInFeedPatchTest {
         for (bundle in bundles()) {
             val context = PatchContexts.of(FixtureDex.classesLoading(bundle, CONTINUE_WATCHING))
 
-            val site = context.findWatchAgain()
-            context.replayWatchAgainInFeed(site)
+            val site = findWatchAgain()
+            replayWatchAgainInFeed(site)
 
             var stores = 0
             for (constructor in context.mutableClassDefBy(site.controller).methods.filter { it.name == "<init>" }) {
@@ -117,11 +117,11 @@ class WatchAgainInFeedPatchTest {
         var checked = 0
         for (bundle in bundles()) {
             val context = PatchContexts.of(FixtureDex.classesLoading(bundle, CONTINUE_WATCHING))
-            val site = context.findWatchAgain()
+            val site = findWatchAgain()
             val stock = context.classDefBy(site.controller).methods.single { text(it) == site.bind }.code()
 
-            context.replayWatchAgainInFeed(site)
-            context.replayWatchAgainHere(site)
+            replayWatchAgainInFeed(site)
+            replayWatchAgainHere(site)
 
             val code = context.mutableClassDefBy(site.controller).methods.single { text(it) == site.bind }.code()
             val asks = code.indices.filter { code[it].reference().toString() == WATCH_AGAIN_HERE }

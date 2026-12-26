@@ -6,8 +6,8 @@ package app.morphe.patches.instagram.metaai
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesHolding
@@ -79,7 +79,7 @@ internal class AboutSummary(val factory: String, val calls: List<SummaryCall>)
  * with a move-result-object, and the Reels viewer's More menu (the class loading
  * [REELS_MENU_NAME]) has to be among the callers, or the patch fails.
  */
-internal fun BytecodePatchContext.findAboutSummaryCalls(): AboutSummary {
+internal fun findAboutSummaryCalls(): AboutSummary {
     val factories = classesLoading(SUMMARY_FLAG).flatMap { classDef ->
         classDef.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == classDef.type &&
@@ -117,7 +117,7 @@ internal fun BytecodePatchContext.findAboutSummaryCalls(): AboutSummary {
  * Passes each call's answer through MetaAi.aboutThisReel, right after its move-result, and casts
  * it back to the factory's class. A method's calls are written last first, so none moves another.
  */
-internal fun BytecodePatchContext.dropAboutSummary(summary: AboutSummary) {
+internal fun dropAboutSummary(summary: AboutSummary) {
     summary.calls.groupBy { listOf(it.type, it.name, it.parameters, it.returnType) }.values.forEach { calls ->
         val first = calls.first()
         val method = mutableClassDefBy(first.type).methods.single {
@@ -148,7 +148,7 @@ internal class AskBoxSite(val type: String, val name: String, val parameters: Li
  * 386214574). The box the lambda gets and the view that call adds have to be the same register,
  * with nothing written to it between the copy the lambda took and the add, or the patch fails.
  */
-internal fun BytecodePatchContext.findAskMetaAiBox(): AskBoxSite {
+internal fun findAskMetaAiBox(): AskBoxSite {
     val binders = classesHolding(*SUMMARY_ROW_STRINGS.toTypedArray()).flatMap { classDef ->
         classDef.methods.filter { method ->
             val code = method.code()
@@ -210,7 +210,7 @@ private fun Instruction.writes(register: Int): Boolean {
  * Swaps the summary row's addView of the Ask Meta AI box for MetaAi.askMetaAiBox, which makes the
  * same call unless Hide Ask Meta AI is on. The swap keeps the instruction's place and any label on it.
  */
-internal fun BytecodePatchContext.holdAskMetaAiBox(site: AskBoxSite) {
+internal fun holdAskMetaAiBox(site: AskBoxSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.returnType == site.returnType &&
             it.parameterTypes.map(CharSequence::toString) == site.parameters

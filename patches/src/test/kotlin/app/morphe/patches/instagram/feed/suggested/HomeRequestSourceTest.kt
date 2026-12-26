@@ -166,7 +166,7 @@ class HomeRequestSourceTest {
     fun theMapGoesOverRightBeforeItsCopyEveryWayIn() {
         val context = PatchContexts.of(classes(request()))
 
-        requireNotNull(context.homeRequestSourceOrWarn()).write()
+        requireNotNull(homeRequestSourceOrWarn()).write()
 
         val method = context.mutableClassDefBy(builder).methods.single { it.name == "A01" }
         val code = method.implementation!!.instructions.toList()
@@ -194,7 +194,7 @@ class HomeRequestSourceTest {
     fun aSourceAddedByItselfGoesOverRightBeforeItsAdd() {
         val context = PatchContexts.of(classes(added()))
 
-        requireNotNull(context.homeRequestSourceOrWarn()).write()
+        requireNotNull(homeRequestSourceOrWarn()).write()
 
         val code = context.mutableClassDefBy(builder).methods.single { it.name == "A02" }.implementation!!.instructions.toList()
         val hook = code.indexOfFirst { it.methodText() == HOME_REQUEST_VALUE }
@@ -237,7 +237,7 @@ class HomeRequestSourceTest {
             "nothing reads a paging source from the extras of a builder adding one" to classes(added(), reader = false),
         )) {
             val context = PatchContexts.of(built)
-            assertNull(case, context.homeRequestSourceOrWarn())
+            assertNull(case, homeRequestSourceOrWarn())
             val after = context.classDefBy(builder).methods.sumOf { it.implementation!!.instructions.count() }
             assertEquals(case, built.first().methods.sumOf { it.implementation!!.instructions.count() }, after)
         }
@@ -258,7 +258,7 @@ class HomeRequestSourceTest {
             val sliced = FixtureDex.classesLoading(bundle, PAGINATION_SOURCE)
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, sliced) + ExtensionDex.classDef(HIDDEN_ACCOUNTS))
 
-            val found = context.homeRequestSourceOrWarn()
+            val found = homeRequestSourceOrWarn()
             assertNotNull("$where: the request hook wasn't found", found)
             found!!.write()
 
@@ -288,7 +288,7 @@ class HomeRequestSourceTest {
                 assertEquals("$where: right before an add of two strings", listOf("Ljava/lang/String;", "Ljava/lang/String;"), add.parameterTypes.map(Any::toString))
                 assertEquals("$where: to the request, the second parameter", parameters[1], add.definingClass)
                 assertEquals("$where: handed what the add is, after the key", (next as FiveRegisterInstruction).registerE, handed)
-                val key = listOf(hook - 1, hook - 2).firstNotNullOfOrNull { context.stringLoadedAt(code, it) }
+                val key = listOf(hook - 1, hook - 2).firstNotNullOfOrNull { stringLoadedAt(code, it) }
                 assertEquals("$where: under the paging source's key", PAGINATION_SOURCE, key)
             }
             assertTrue("$where: nothing jumps past the hook onto what it stands before", hook + 1 !in method.jumpTargets())
@@ -307,7 +307,7 @@ class HomeRequestSourceTest {
             val shaped = sliced.flatMap { it.methods }.filter { m ->
                 AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" &&
                     m.parameterTypes.map(Any::toString).let { it.size == 6 && it[0] == "Landroid/content/Context;" && it[3] == session } &&
-                    context.loadsString(m, PAGINATION_SOURCE) && context.loadsString(m, EAGER_REFRESH)
+                    loadsString(m, PAGINATION_SOURCE) && loadsString(m, EAGER_REFRESH)
             }
             assertEquals("$where: the contract rule's one method", listOf("${method.definingClass}->${method.name}"), shaped.map { "${it.definingClass}->${it.name}" })
         }

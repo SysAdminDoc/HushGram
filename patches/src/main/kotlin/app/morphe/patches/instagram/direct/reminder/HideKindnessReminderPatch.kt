@@ -6,9 +6,9 @@ package app.morphe.patches.instagram.direct.reminder
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -44,7 +44,7 @@ internal const val PUBLIC_CHATS_SHOWN = "kindness_reminder_public_chat_shown"
  * default selection with its switch off, so it's the user's pick.
  */
 @Suppress("unused")
-val hideKindnessReminderPatch = bytecodePatch(
+val hideKindnessReminderPatch = patch(
     name = "Hide the Community Standards reminder",
     description = "Takes the banner reminding you to be respectful off the bottom of a chat. Starts off. " +
         "Turn it on in HushGram settings > Messages.",
@@ -65,7 +65,7 @@ val hideKindnessReminderPatch = bytecodePatch(
 
 private fun refuse(why: String): Nothing = throw PatchException("$REMINDER_PATCH: $why")
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod {
+private fun mutable(method: Method): MutableMethod {
     val types = method.parameterTypes.map(CharSequence::toString)
     return mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType && it.parameterTypes.map(CharSequence::toString) == types
@@ -77,7 +77,7 @@ private fun BytecodePatchContext.mutable(method: Method): MutableMethod {
  * boolean says whether to show the reminder. Its first instruction is the test of that boolean, and
  * no is its ordinary way out.
  */
-internal fun BytecodePatchContext.findOnePersonReminder(): MutableMethod {
+internal fun findOnePersonReminder(): MutableMethod {
     val found = classesLoadingString(ONE_PERSON_EVENT).flatMap { it.methods }.filter { loadsString(it, ONE_PERSON_EVENT) }
     val callback = found.singleOrNull() ?: refuse("expected one method loading \"$ONE_PERSON_EVENT\", found ${found.size}")
     val method = mutable(callback)
@@ -114,7 +114,7 @@ internal class PublicChatCount(val method: MutableMethod, val index: Int, val re
  * The chat screen's big setup task, the one [Runnable] reading [PUBLIC_CHATS_SHOWN]. The count comes
  * from the session's preferences and goes straight into a compare, proved here before anything changes.
  */
-internal fun BytecodePatchContext.findPublicChatCount(): PublicChatCount {
+internal fun findPublicChatCount(): PublicChatCount {
     val found = classesLoadingString(PUBLIC_CHATS_SHOWN).flatMap { it.methods }.filter {
         it.name == "run" && it.parameterTypes.isEmpty() && it.returnType == "V" && loadsString(it, PUBLIC_CHATS_SHOWN)
     }

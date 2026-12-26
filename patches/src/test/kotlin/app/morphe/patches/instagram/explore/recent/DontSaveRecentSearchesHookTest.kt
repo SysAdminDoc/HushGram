@@ -68,7 +68,7 @@ class DontSaveRecentSearchesHookTest {
     @Test
     fun theCachesAddAsksFirst() {
         val context = PatchContexts.of(listOf(cache(add())))
-        val found = context.findRecentAdd()
+        val found = findRecentAdd()
         assertEquals("add", found.name)
 
         found.askFirst()
@@ -80,8 +80,8 @@ class DontSaveRecentSearchesHookTest {
 
     @Test
     fun aCacheWithoutOneAddFails() {
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(cache())).findRecentAdd() }
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(cache(add("a"), add("b")))).findRecentAdd() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(cache())).let { _ -> findRecentAdd() } }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(cache(add("a"), add("b")))).let { _ -> findRecentAdd() } }
     }
 
     @Test
@@ -133,11 +133,11 @@ class DontSaveRecentSearchesHookTest {
             }
         }
         val context = PatchContexts.of(classes)
-        val add = context.findRecentAdd()
+        val add = findRecentAdd()
         val register = context.mutableClassDefBy(
             classes.single { c -> c.methods.any { m -> m.code().any { (it as? ReferenceInstruction)?.reference.let { ref -> ref is StringReference && ref.string == REGISTER_RECENT } } } }.type,
         ).methods.single { m -> m.code().any { (it as? ReferenceInstruction)?.reference.let { ref -> ref is StringReference && ref.string == REGISTER_RECENT } } }
-        val fetch = context.findTypeaheadFetch()
+        val fetch = findTypeaheadFetch()
         add.askFirst()
         register.askFirst()
         assertAsksFirst(add)

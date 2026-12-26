@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.instagram.feed.suggested
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesHolding
@@ -51,8 +51,8 @@ internal class ProductTagIndicator(
     val returnType: String,
     val branches: List<ProductTagBranch>,
 ) {
-    fun write(context: BytecodePatchContext) {
-        val method = context.mutableClassDefBy(type).methods.single {
+    fun write() {
+        val method = mutableClassDefBy(type).methods.single {
             it.name == name && it.returnType == returnType && it.parameterTypes.map(CharSequence::toString) == parameters
         }
         // At each branch's own label, so nothing reaches a branch without the extension's answer. The
@@ -81,7 +81,7 @@ internal class ProductTagIndicator(
  * end, where the static check's yes and a second check of the post's tagged items both jump to it
  * ([productTagSite]). Anything else is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findProductTagIndicators(): List<ProductTagIndicator> {
+internal fun findProductTagIndicators(): List<ProductTagIndicator> {
     val enums = classesHolding(PRODUCTS, SHOPPING_ADS).filter { it.superclass == "Ljava/lang/Enum;" }
     val enum = enums.singleOrNull() ?: refuse("expected one enum naming $PRODUCTS and $SHOPPING_ADS, found ${enums.map { it.type }}")
     val clinit = enum.methods.singleOrNull { it.name == "<clinit>" } ?: refuse("${enum.type} has no static initializer")

@@ -108,10 +108,10 @@ class StopReelsScrollingHookTest {
     @Test
     fun codePutAheadOfTheStoreSinceDoesntMoveTheHook() {
         val context = PatchContexts.of(classes())
-        val found = context.findReelsScrolling()
+        val found = findReelsScrolling()
         context.viewer(viewerType).addInstructions(0, "const/4 v0, 0x0\nconst/4 v0, 0x1")
 
-        context.stopReelsScrolling(found)
+        stopReelsScrolling(found)
 
         assertPagerHeld("the stand-in", context.viewer(viewerType), pager = 2, answer = 0, after = Opcode.GOTO)
     }
@@ -225,8 +225,8 @@ class StopReelsScrollingHookTest {
             val originals = classes.flatMap { context.mutableClassDefBy(it.type).methods }
                 .filter { it.implementation != null }.associateWith(::NeutralNativePath)
 
-            val site = context.findReelsScrolling()
-            context.stopReelsScrolling(site)
+            val site = findReelsScrolling()
+            stopReelsScrolling(site)
             assertTrue("$what: the object the pager goes into and its config are public", site.bridged)
             assertPagerBridge(what, context, site.config)
 

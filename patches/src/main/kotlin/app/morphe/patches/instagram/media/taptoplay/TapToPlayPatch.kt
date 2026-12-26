@@ -6,13 +6,15 @@ package app.morphe.patches.instagram.media.taptoplay
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -118,7 +120,7 @@ private const val FUNCTION0_RUN = "$FUNCTION0->invoke()$OBJECT"
  * ([findAutoScroll] and [findCarouselPage] say why).
  */
 @Suppress("unused")
-val tapToPlayPatch = bytecodePatch(
+val tapToPlayPatch = patch(
     name = "Tap to play",
     description = "Makes videos, reels and stories wait for your tap instead of starting by themselves, like " +
         "Instagram does when it saves mobile data. A choice under the switch picks where: Reels, Explore, both, " +
@@ -169,7 +171,7 @@ internal class PlayButtonClick(
 /** The lambda's invoke(Object), which gets the click event, and where it calls the click outlined from it. */
 internal class OutlinedClick(val caller: Method, val at: Int)
 
-internal fun BytecodePatchContext.holdStartsWithoutATap() {
+internal fun holdStartsWithoutATap() {
     val hooks = findPlayerHooks()
     val reelTap = findReelTap()
     val storyRelease = findStoryRelease(hooks.prepare.definingClass)
@@ -248,7 +250,7 @@ internal fun BytecodePatchContext.holdStartsWithoutATap() {
  * a field of its own player, so the hook can hand that player over first thing; the play and
  * prepare must be IgGrootPlayer's, the class holding [GROOT_PREPARE].
  */
-internal fun BytecodePatchContext.findPlayerHooks(): PlayerHooks {
+internal fun findPlayerHooks(): PlayerHooks {
     val preparers = mutableListOf<Method>()
     val checkers = mutableListOf<Method>()
     classesHolding(GROOT_PREPARE).forEach { classDef -> classDef.methods.filterTo(preparers) { GROOT_PREPARE in it.strings() } }
@@ -318,7 +320,7 @@ internal fun BytecodePatchContext.findPlayerHooks(): PlayerHooks {
  * through, so a patch that needs that class asks here and fails under its own name, [patch], when
  * the build differs.
  */
-internal fun BytecodePatchContext.findPlayInternal(patch: String = PATCH): Method {
+internal fun findPlayInternal(patch: String = PATCH): Method {
     val internals = mutableListOf<Method>()
     classesHolding(PLAY_INTERNAL).forEach { classDef -> classDef.methods.filterTo(internals) { PLAY_INTERNAL in it.strings() } }
     val playInternal = internals.singleOrNull()
@@ -350,7 +352,7 @@ internal class ReelsLogger(val field: FieldReference, val type: String)
  * whose logger is one of those, or of a subclass, plays in the Reels viewer, which playInternal's
  * hook checks with an instance-of. A reel in the feed is the feed's player, with the feed's logger.
  */
-internal fun BytecodePatchContext.findReelsLogger(player: String): ReelsLogger {
+internal fun findReelsLogger(player: String): ReelsLogger {
     val fields = classDefBy(player).fields
         .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.FINAL.isSet(it.accessFlags) && it.type.startsWith("L") }
         .groupBy { it.type }
@@ -372,7 +374,7 @@ internal fun BytecodePatchContext.findReelsLogger(player: String): ReelsLogger {
  * invoke call it with both. The event is the copy's last register, so every other register keeps its
  * number. `this` and the event are invoke's last two registers.
  */
-private fun BytecodePatchContext.takingTheEvent(click: Method, outlined: OutlinedClick): MutableMethod {
+private fun takingTheEvent(click: Method, outlined: OutlinedClick): MutableMethod {
     val body = click.implementation!!
     val copy = ImmutableMethod(
         click.definingClass, PLAY_BUTTON_CLICK, click.parameters + ImmutableMethodParameter(OBJECT, null, null), click.returnType,
@@ -388,7 +390,7 @@ private fun BytecodePatchContext.takingTheEvent(click: Method, outlined: Outline
  * Where the lambda's invoke(Object) calls [click], a static handed the lambda alone: the one call of
  * it in the app, with the lambda and the event still in their own registers.
  */
-private fun BytecodePatchContext.outlinedFrom(click: Method): OutlinedClick {
+private fun outlinedFrom(click: Method): OutlinedClick {
     val where = "${click.definingClass}->${click.name}, the play button's click,"
     val calls = methodsCalling(click.definingClass, click.name).flatMap { caller ->
         val code = caller.code()
@@ -427,7 +429,7 @@ private fun BytecodePatchContext.outlinedFrom(click: Method): OutlinedClick {
  * to go with the button's own start. The event must still be in its own register at that call,
  * where the hook reads it.
  */
-internal fun BytecodePatchContext.findPlayButtonClick(): PlayButtonClick {
+internal fun findPlayButtonClick(): PlayButtonClick {
     val binders = mutableListOf<Method>()
     classesHolding(PLAY_BUTTON_BINDER).forEach { classDef -> classDef.methods.filterTo(binders) { PLAY_BUTTON_BINDER in it.strings() } }
     if (binders.isEmpty()) throw PatchException("$PATCH: no method holds \"$PLAY_BUTTON_BINDER\"")
@@ -559,7 +561,7 @@ private fun Method.grootField(grootType: String, play: Method): FieldReference {
 private fun ClassDef.instanceMethods(filter: (Method) -> Boolean): List<Method> =
     methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.implementation != null && filter(it) }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

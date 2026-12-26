@@ -56,12 +56,12 @@ class ProfilePictureHoldHookTest {
 
     @Test
     fun aBuildWithoutTheHeaderBindLeavesTheRestOfThePatchIn() {
-        assertNull(PatchContexts.of(listOf(ExtensionDex.classDef(PICTURE_HOLD))).findProfilePictureHold())
+        assertNull(PatchContexts.of(listOf(ExtensionDex.classDef(PICTURE_HOLD))).let { _ -> findProfilePictureHold() })
     }
 
     @Test
     fun anExtensionWithoutTheHookFailsThePatch() {
-        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findProfilePictureHold() }
+        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findProfilePictureHold() } }
         assertTrue(missing.message, missing.message!!.contains("the extension has no $PICTURE_HOLD"))
     }
 
@@ -70,7 +70,7 @@ class ProfilePictureHoldHookTest {
     fun aBuildWithoutTheComposeBinderKeepsTheLegacyHeaders() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(anchorClasses(bundle) + ExtensionDex.classDef(PICTURE_HOLD))
-        val found = context.findProfilePictureHold()!!
+        val found = findProfilePictureHold()!!
         assertEquals("only the header bind", 1, found.size)
         assertEquals("the header bind, which takes a context first", "Landroid/content/Context;", found.single().parameters.first())
     }
@@ -103,12 +103,12 @@ class ProfilePictureHoldHookTest {
 
     @Test
     fun aBuildWithoutTheCoinFlipPictureLeavesTheRestOfThePatchIn() {
-        assertNull(PatchContexts.of(listOf(ExtensionDex.classDef(PICTURE_HOLD))).findCoinFlipHold())
+        assertNull(PatchContexts.of(listOf(ExtensionDex.classDef(PICTURE_HOLD))).let { _ -> findCoinFlipHold() })
     }
 
     @Test
     fun anExtensionWithoutTheFlipHookFailsThePatch() {
-        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findCoinFlipHold() }
+        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findCoinFlipHold() } }
         assertTrue(missing.message, missing.message!!.contains("the extension has no"))
     }
 
@@ -222,7 +222,7 @@ class ProfilePictureHoldHookTest {
         val interfaces = FixtureDex.classes(bundle, createdClasses.flatMap { it.interfaces }.toSet()).values
         val context = PatchContexts.of((creators + createdClasses + interfaces).distinctBy { it.type } + ExtensionDex.classDef(PICTURE_HOLD))
 
-        val found = context.findCoinFlipHold() ?: throw AssertionError("$label: the patch found no coin-flip long press")
+        val found = findCoinFlipHold() ?: throw AssertionError("$label: the patch found no coin-flip long press")
         val where = "$label: ${found.owner}->onLongPress"
         assertEquals("$where: the listener", stock.definingClass, found.owner)
         assertEquals("$where: the card's read, right before its call", stockCall - 1, found.read)
@@ -234,7 +234,7 @@ class ProfilePictureHoldHookTest {
 
         val method = context.mutableClassDefBy(found.owner).methods.single { it.name == "onLongPress" && it.parameterTypes.map(Any::toString) == listOf(MOTION_EVENT) }
         val path = NeutralNativePath(method)
-        context.applyCoinFlipHold(found)
+        applyCoinFlipHold(found)
 
         val code = method.code()
         val at = found.read
@@ -273,7 +273,7 @@ class ProfilePictureHoldHookTest {
             .filter { it.parameterTypes.firstOrNull()?.toString() == FRAGMENT_TYPE }.map { it.definingClass }.toSet()
         val context = PatchContexts.of((anchors + FixtureDex.classes(bundle, called).values).distinctBy { it.type } + ExtensionDex.classDef(PICTURE_HOLD))
 
-        val found = context.findProfilePictureHold() ?: throw AssertionError("$label: the patch found no picture listener")
+        val found = findProfilePictureHold() ?: throw AssertionError("$label: the patch found no picture listener")
         assertEquals("$label: the header bind and the Compose binder", 2, found.size)
         val (legacy, compose) = found
         assertEquals("$label: the header bind first", "${bind.definingClass}->${bind.name}", "${legacy.owner}->${legacy.name}")
@@ -300,7 +300,7 @@ class ProfilePictureHoldHookTest {
             val registers = site.sites.map { stock[it].arguments() }
             val path = NeutralNativePath(before)
 
-            context.applyProfilePictureHold(listOf(site))
+            applyProfilePictureHold(listOf(site))
 
             val method = context.method(site)
             val code = method.code()

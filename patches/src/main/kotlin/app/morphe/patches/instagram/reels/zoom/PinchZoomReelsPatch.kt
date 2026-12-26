@@ -4,9 +4,9 @@
  */
 package app.morphe.patches.instagram.reels.zoom
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -49,7 +49,7 @@ internal const val ZOOM_GESTURE_FLAG = 0x2081059e000219ffL
  * default selection with its switch off.
  */
 @Suppress("unused")
-val pinchZoomReelsPatch = bytecodePatch(
+val pinchZoomReelsPatch = patch(
     name = "Pinch to zoom on Reels",
     description = "Lets you zoom into a playing reel with two fingers, the way a photo zooms. Lift your fingers " +
         "and it goes back. Restart Instagram to see the change. Starts off. Turn it on in HushGram settings > Reels.",
@@ -68,7 +68,7 @@ val pinchZoomReelsPatch = bytecodePatch(
 }
 
 /** Finds both reads with [findReelZoom] and has the extension answer each through [ZOOM]. */
-internal fun BytecodePatchContext.zoomReels() {
+internal fun zoomReels() {
     answerFlagLoads(findReelZoom().map { it to ZOOM })
 }
 
@@ -87,7 +87,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * Instagram's. Fails before anything changes when any of it isn't so, since that's an update this
  * patch hasn't seen.
  */
-internal fun BytecodePatchContext.findReelZoom(): List<FlagLoad> {
+internal fun findReelZoom(): List<FlagLoad> {
     val gesture = ownRead(ZOOM_GESTURE_FLAG) { true }
     val gestureId = ZOOM_GESTURE_FLAG.toString(16)
     val settings = storedField(gesture)?.definingClass
@@ -129,7 +129,7 @@ internal fun BytecodePatchContext.findReelZoom(): List<FlagLoad> {
  * The one read of [flag] of its own, the one [keep] answers yes for where there are several. Fails
  * with the counts it found otherwise, or when the read is shared with another flag's.
  */
-private fun BytecodePatchContext.ownRead(flag: Long, keep: (FlagLoad) -> Boolean): FlagLoad {
+private fun ownRead(flag: Long, keep: (FlagLoad) -> Boolean): FlagLoad {
     val id = flag.toString(16)
     val loads = findFlagLoads(PATCH, flag, "Z")
     val kept = if (loads.size > 1) loads.filter(keep) else loads
@@ -142,7 +142,7 @@ private fun BytecodePatchContext.ownRead(flag: Long, keep: (FlagLoad) -> Boolean
 }
 
 /** The field [read]'s answer goes into when the instruction after its move-result is an iput-boolean of it. */
-private fun BytecodePatchContext.storedField(read: FlagLoad): FieldReference? {
+private fun storedField(read: FlagLoad): FieldReference? {
     val method = classDefBy(read.type).methods.single {
         it.name == read.name && it.returnType == read.returnType && it.parameterTypes.map(CharSequence::toString) == read.parameters
     }

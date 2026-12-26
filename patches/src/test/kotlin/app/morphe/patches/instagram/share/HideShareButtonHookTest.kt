@@ -52,12 +52,12 @@ class HideShareButtonHookTest {
     fun theButtonAndItsCountAreHookedWhereTheConstructorStoresThem() {
         val context = PatchContexts.of(listOf(state()))
 
-        val found = context.findFeedShareState()
+        val found = findFeedShareState()
         assertEquals(STATE, found.type)
         assertEquals("each found through copies", listOf("share", "shareCount"), found.flags.map { it.name })
         assertEquals(listOf(2 to 0, 6 to 0), found.writes.map { it.at to it.value })
         assertTrue("nothing reads the value after its write", found.writes.all { it.answer == it.value })
-        context.prepareFeedShare(found)()
+        prepareFeedShare(found)()
 
         val code = context.constructor()
         assertEquals(2, code.count { it.calls(SHARE_FEED_STATE) })
@@ -71,9 +71,9 @@ class HideShareButtonHookTest {
     @Test
     fun besideTheOtherRowHooksEveryOrderHooksEveryWrite() {
         val steps = mapOf<String, (BytecodePatchContext) -> Unit>(
-            "share" to { it.prepareFeedShare(it.findFeedShareState())() },
-            "comments" to { it.prepareFeedComments(it.findFeedCommentState())() },
-            "repost" to { it.hideFeedState(it.findFeedRepostState()) },
+            "share" to { prepareFeedShare(findFeedShareState())() },
+            "comments" to { prepareFeedComments(findFeedCommentState())() },
+            "repost" to { hideFeedState(findFeedRepostState()) },
         )
         val orders = listOf(
             listOf("share", "comments", "repost"),
@@ -117,10 +117,10 @@ class HideShareButtonHookTest {
     @Test
     fun theReelsCheckAnswersNoFirstWhenTheHookSaysToHide() {
         val context = PatchContexts.of(listOf(reels()))
-        val check = context.findReelsShareCheck()
+        val check = findReelsShareCheck()
         assertEquals(REELS, check.definingClass)
         assertEquals("check", check.name)
-        context.guardReelsShareCheck(check)
+        guardReelsShareCheck(check)
 
         val code = context.reelsCheck().implementation!!.instructions.toList()
         assertGuardFirst("fixture", code)
@@ -141,7 +141,7 @@ class HideShareButtonHookTest {
             "no local register" to listOf(reels(registers = 2)),
         )) {
             val context = PatchContexts.of(classes)
-            assertThrows(case, PatchException::class.java) { context.findReelsShareCheck() }
+            assertThrows(case, PatchException::class.java) { findReelsShareCheck() }
             for (type in listOf(REELS, OTHER_REELS)) {
                 val methods = runCatching { context.classDefBy(type).methods }.getOrDefault(emptyList())
                 for (method in methods) {
@@ -185,20 +185,20 @@ class HideShareButtonHookTest {
         val classes = withBuilders(bundle, FixtureDex.classesHolding(bundle, SHARE_ENABLED_LABEL)) + FixtureDex.classes(bundle, marked).values
         val context = PatchContexts.of(classes)
 
-        val found = context.findFeedShareState()
+        val found = findFeedShareState()
         assertEquals("${label}: the button and its count", 2, found.flags.size)
         assertEquals("${label}: each set once", 2, found.writes.size)
         assertTrue("${label}: in place", found.writes.all { it.answer == it.value })
-        val reels = context.findReelsShareCheck()
+        val reels = findReelsShareCheck()
         val first = reels.implementation!!.instructions.first()
-        context.prepareFeedShare(found)()
-        context.guardReelsShareCheck(reels)
-        val comments = context.findFeedCommentState()
+        prepareFeedShare(found)()
+        guardReelsShareCheck(reels)
+        val comments = findFeedCommentState()
         assertEquals("${label}: the same state", found.type, comments.type)
-        context.prepareFeedComments(comments)()
-        val repost = context.findFeedRepostState()
+        prepareFeedComments(comments)()
+        val repost = findFeedRepostState()
         assertEquals("${label}: the same state", found.type, repost.type)
-        context.hideFeedState(repost)
+        hideFeedState(repost)
 
         val code = context.mutableClassDefBy(found.writes.first().owner).methods.single {
             it.name == found.writes.first().name && it.parameterTypes.map(CharSequence::toString) == found.writes.first().parameters
@@ -258,7 +258,7 @@ class HideShareButtonHookTest {
     }
 
     private fun assertRefused(case: String, context: BytecodePatchContext) {
-        assertThrows(case, PatchException::class.java) { context.findFeedShareState() }
+        assertThrows(case, PatchException::class.java) { findFeedShareState() }
         for (type in listOf(STATE, OTHER_STATE)) {
             val methods = runCatching { context.classDefBy(type).methods }.getOrDefault(emptyList())
             for (method in methods) {

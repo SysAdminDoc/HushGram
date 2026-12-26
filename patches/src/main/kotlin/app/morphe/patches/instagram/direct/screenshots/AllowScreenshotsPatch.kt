@@ -8,9 +8,10 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -77,7 +78,7 @@ internal object SecureWindowFingerprint : Fingerprint(
 )
 
 @Suppress("unused")
-val allowScreenshotsPatch = bytecodePatch(
+val allowScreenshotsPatch = patch(
     name = "Allow screenshots",
     description = "Lets you take screenshots and record your screen where Instagram normally blocks it, such as " +
         "disappearing photos and videos in chats. Starts off. Turn it on in HushGram settings > Messages.",
@@ -101,7 +102,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$SCREENSHOT_BLO
  * Where Instagram's secure window helper marks a window. Proved before anything changes: nothing
  * jumps back to its first instruction, where the hook goes, and it has a local for the answer.
  */
-internal fun BytecodePatchContext.findSecureWindow(): MutableMethod {
+internal fun findSecureWindow(): MutableMethod {
     val secure = uniqueMethod(SCREENSHOT_BLOCK_PATCH, "secure window helper", SecureWindowFingerprint)
     if (0 in secure.jumpTargets()) refuse("something jumps back to the secure window helper's first instruction")
     secure.requireLocals(SCREENSHOT_BLOCK_PATCH, 1)
@@ -131,7 +132,7 @@ internal fun liftScreenshotBlock(secure: MutableMethod) {
  * written out before the first one moves, so a call in a form it can't move fails the patch with
  * nothing changed. Returns how many moved.
  */
-internal fun BytecodePatchContext.routeWindowFlags(): Int {
+internal fun routeWindowFlags(): Int {
     val callers = mutableListOf<Method>()
     val calling = WINDOW_FLAG_STAND_INS.keys.flatMapTo(HashSet()) { call ->
         classesCalling(call.substringBefore("->"), call.substringAfter("->").substringBefore("(")).map { it.type }

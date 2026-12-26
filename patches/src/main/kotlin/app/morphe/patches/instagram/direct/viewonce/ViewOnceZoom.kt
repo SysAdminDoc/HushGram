@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.direct.viewonce
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
@@ -33,7 +34,7 @@ private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
  * Answers false, with a note, when the activity isn't as expected, and Mark one-time photos and
  * videos goes in without it.
  */
-internal fun BytecodePatchContext.addViewOnceZoom(): Boolean = try {
+internal fun addViewOnceZoom(): Boolean = try {
     hookViewOnceZoom(findViewOnceZoomTouch())
     true
 } catch (failure: PatchException) {
@@ -50,7 +51,7 @@ private fun refuse(why: String): Nothing = throw PatchException("Zoom view once 
  * written before it's read. Fails when there isn't one such method, it has no local, it already
  * calls the hook, or something jumps to where the hook goes.
  */
-internal fun BytecodePatchContext.findViewOnceZoomTouch(): MutableMethod {
+internal fun findViewOnceZoomTouch(): MutableMethod {
     val activity = classDefByOrNull(FRAGMENT_ACTIVITY) ?: refuse("this build has no $FRAGMENT_ACTIVITY")
     val touches = activity.methods.filter {
         it.name == "dispatchTouchEvent" && it.returnType == "Z" &&

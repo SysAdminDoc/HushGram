@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.direct.reels
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.direct.history.MessageFields
@@ -96,7 +97,7 @@ internal const val LEAVE_OUT_SENT = "$CHAT_REELS->leaveOutSent(Ljava/util/List;L
 internal const val INSERTS_REEL = "$CHAT_REELS->insertsReel(Ljava/lang/Object;Ljava/lang/Object;)I"
 
 /** What a reel item holds. Its id, which the extension keys a sent reel by, is [mediaIdGetter]'s. */
-internal val BytecodePatchContext.MEDIA: String get() = modelMedia
+internal val MEDIA: String get() = modelMedia
 
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val STRING = "Ljava/lang/String;"
@@ -175,7 +176,7 @@ private const val POSITION = "Ljava/lang/Integer;"
  * on 460 the enum behind it, a class of its own again (LX/0A2T; on 386614099, whose names are ALL, SENT
  * and RECEIVED).
  */
-internal fun BytecodePatchContext.saysWhoseReels(type: String): Boolean =
+internal fun saysWhoseReels(type: String): Boolean =
     type == POSITION || classDefByOrNull(type)?.superclass == "Ljava/lang/Enum;"
 private const val VIEW = "Landroid/view/View;"
 
@@ -220,7 +221,7 @@ internal const val NOTICE_PAGE = "$CHAT_REELS_NOTICE->page(Ljava/lang/Object;I)V
  * Don't open reels from chats on, a tap on a reel shared in a chat leaves it closed (#810).
  */
 @Suppress("unused")
-val swipeChatReelsPatch = bytecodePatch(
+val swipeChatReelsPatch = patch(
     name = "Swipe through a chat's reels",
     description = "Swiping up on a reel you opened from a chat goes through the other reels shared in that chat before " +
         "any suggested reels, can stop after them and can leave out the ones you sent. Reels shared in chats can also " +
@@ -282,7 +283,7 @@ val swipeChatReelsPatch = bytecodePatch(
 }
 
 /** Has the extension answer the chat reels test's read, found with [findChatReels], through [CHAIN]. */
-internal fun BytecodePatchContext.chainChatReels(read: FlagLoad = findChatReels()) {
+internal fun chainChatReels(read: FlagLoad = findChatReels()) {
     answerFlagLoads(listOf(read to CHAIN))
 }
 
@@ -294,7 +295,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * ([MESSAGE_ID]), the opener of a reel shared there, has to ask that test. Fails before anything
  * changes when any of it isn't so, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findChatReels(): FlagLoad {
+internal fun findChatReels(): FlagLoad {
     val flag = CHAT_REELS_FLAG.toString(16)
     val reads = findFlagLoads(PATCH, CHAT_REELS_FLAG, "Z")
     val read = reads.singleOrNull() ?: refuse("expected one read of the chat reels flag $flag, found ${reads.size}")
@@ -308,7 +309,7 @@ internal fun BytecodePatchContext.findChatReels(): FlagLoad {
 }
 
 /** The methods handed a chat and a message that ask the chat reels test [read]: the openers of a reel shared in a chat. */
-private fun BytecodePatchContext.openersOf(read: FlagLoad) = methodsCalling(read.type, read.name).filter { caller ->
+private fun openersOf(read: FlagLoad) = methodsCalling(read.type, read.name).filter { caller ->
     val takes = caller.parameterTypes.map(CharSequence::toString)
     THREAD_KEY in takes && MESSAGE_ID in takes
 }
@@ -348,7 +349,7 @@ private fun fieldsTouched(method: Method, opcode: Opcode, owner: String): Set<St
  * [USER_SESSION], the account whose `userId` a message you sent names as its sender (#738). Fails when
  * any of it isn't so.
  */
-internal fun BytecodePatchContext.findReelCollector(
+internal fun findReelCollector(
     read: FlagLoad = findChatReels(),
     fields: MessageFields = findMessageFields(),
 ): ReelCollector {
@@ -401,7 +402,7 @@ internal fun BytecodePatchContext.findReelCollector(
 }
 
 /** The one instance [MEDIA] field of [type], or null when it has none or more than one. */
-private fun BytecodePatchContext.mediaOf(type: String): FieldReference? =
+private fun mediaOf(type: String): FieldReference? =
     classDefByOrNull(type)?.fields?.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == MEDIA }?.singleOrNull()
 
 /**
@@ -430,7 +431,7 @@ internal fun checkAddTakesReels(placeholders: Placeholders, collector: ReelColle
  * shares, its original_media_igid, when the build's messages keep one: on 457 the wrapper answers no
  * reel item for any message, so that id is what the extension remembers a reel you sent by (#738).
  */
-internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelCollector()) {
+internal fun skipSentReels(found: ReelCollector = findReelCollector()) {
     val collect = found.collect
     collect.addInstructions(
         0,
@@ -725,7 +726,7 @@ internal class ChainFilter(val filter: MutableMethod, val chain: String, val ses
  * jumps to its first instruction, and the message and chain sit where a four-bit call reaches. Fails
  * when any of it isn't so.
  */
-internal fun BytecodePatchContext.findChainFilter(chain: String, collector: ReelCollector): ChainFilter {
+internal fun findChainFilter(chain: String, collector: ReelCollector): ChainFilter {
     val handed = listOf(collector.message.type, chain)
     val filters = classDefBy(chain).methods.filter { method ->
         val takes = method.parameterTypes.map(CharSequence::toString)
@@ -753,7 +754,7 @@ internal fun BytecodePatchContext.findChainFilter(chain: String, collector: Reel
 }
 
 /** The extension's public static bridge [name], taking an Object and answering [returns], for the patch to write. */
-private fun BytecodePatchContext.chatReelsBridge(name: String, returns: String): MutableMethod =
+private fun chatReelsBridge(name: String, returns: String): MutableMethod =
     mutableClassDefBy(CHAT_REELS).methods.singleOrNull {
         it.name == name && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;") && it.returnType == returns &&
             AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
@@ -768,7 +769,7 @@ private fun BytecodePatchContext.chatReelsBridge(name: String, returns: String):
  * a tapped reel you sent was missing from the chain and the viewer got it alone. Also writes the
  * extension's `chainViewerId` bridge, the user id of the account the chain was made for, or null.
  */
-internal fun BytecodePatchContext.keepSentReelsOutOfTheChain(found: ChainFilter) {
+internal fun keepSentReelsOutOfTheChain(found: ChainFilter) {
     val viewer = chatReelsBridge("chainViewerId", STRING)
     val filter = found.filter
     filter.addInstructions(
@@ -816,7 +817,7 @@ internal class ChainLookup(val lookup: MutableMethod, val entries: FieldReferenc
  * collector's reel items, and returns from no try block, each answer where a four-bit call reaches.
  * Fails when any of it isn't so.
  */
-internal fun BytecodePatchContext.findChainLookup(found: ChainFilter, collector: ReelCollector): ChainLookup {
+internal fun findChainLookup(found: ChainFilter, collector: ReelCollector): ChainLookup {
     val chain = found.chain
     val filter = found.filter.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
     val takes = listOf(found.whose, "Z")
@@ -871,7 +872,7 @@ internal fun BytecodePatchContext.findChainLookup(found: ChainFilter, collector:
 }
 
 /** [findChainLookup], or null with a note, so the rest of the patch goes in without it. */
-internal fun BytecodePatchContext.findChainLookupOrWarn(found: ChainFilter, collector: ReelCollector): ChainLookup? = try {
+internal fun findChainLookupOrWarn(found: ChainFilter, collector: ReelCollector): ChainLookup? = try {
     findChainLookup(found, collector)
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in, but the debug log doesn't say what the chat's chain holds.")
@@ -884,7 +885,7 @@ internal fun BytecodePatchContext.findChainLookupOrWarn(found: ChainFilter, coll
  * chat's list holds, how many it handed out and where the tapped reel is (#979). Also writes the
  * extension's `chainMessage` bridge, the message an entry of that list holds.
  */
-internal fun BytecodePatchContext.readChainLookups(found: ChainLookup) {
+internal fun readChainLookups(found: ChainLookup) {
     val bridge = chatReelsBridge("chainMessage", "Ljava/lang/Object;")
     val lookup = found.lookup
     val code = lookup.implementation!!.instructions.toList()
@@ -910,7 +911,7 @@ internal fun BytecodePatchContext.readChainLookups(found: ChainLookup) {
  * class (A01 asks `07Go.A0F`, which asks the lookup). One at least, each returning from no try block,
  * each answer where a four-bit call reaches. Fails when any of it isn't so.
  */
-internal fun BytecodePatchContext.findViewerChainAsks(found: ChainLookup): List<MutableMethod> {
+internal fun findViewerChainAsks(found: ChainLookup): List<MutableMethod> {
     val lookup = found.lookup
     fun named(method: MethodReference) = "${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
     fun Method.calls() = implementation?.instructions?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let(::named) }
@@ -948,7 +949,7 @@ internal fun BytecodePatchContext.findViewerChainAsks(found: ChainLookup): List<
 }
 
 /** [findViewerChainAsks], or null with a note, so the rest of the patch goes in without them. */
-internal fun BytecodePatchContext.findViewerChainAsksOrWarn(found: ChainLookup): List<MutableMethod>? = try {
+internal fun findViewerChainAsksOrWarn(found: ChainLookup): List<MutableMethod>? = try {
     findViewerChainAsks(found)
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in, but the debug log doesn't say whether the Reels viewer asked for the chat's chain.")
@@ -983,7 +984,7 @@ internal class DisappearingChat(val direct: String, val flag: String)
  * through copies with nothing jumping in between (457's ClipsViewerDirectData->A08). On 457 the viewer's
  * test of whether to ask the chat's chain answers no while it's set. Fails when any of it isn't so.
  */
-internal fun BytecodePatchContext.findDisappearingChat(): DisappearingChat {
+internal fun findDisappearingChat(): DisappearingChat {
     val config = classDefByOrNull(VIEWER_CONFIG) ?: refuse("$VIEWER_CONFIG isn't in this build")
     val directs = config.fields.filter { it.type == DIRECT_DATA && !AccessFlags.STATIC.isSet(it.accessFlags) }
     val direct = directs.singleOrNull() ?: refuse("$VIEWER_CONFIG holds ${directs.size} $DIRECT_DATA fields, not one")
@@ -1041,7 +1042,7 @@ private fun flagRead(code: List<Instruction>, at: Int, register: Int): Pair<Int,
 }
 
 /** [findDisappearingChat], or null with a note, so the rest of the patch goes in without it. */
-internal fun BytecodePatchContext.findDisappearingChatOrWarn(): DisappearingChat? = try {
+internal fun findDisappearingChatOrWarn(): DisappearingChat? = try {
     findDisappearingChat()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in, but the debug log doesn't say when a chat with disappearing messages keeps its chain shut.")
@@ -1053,7 +1054,7 @@ internal fun BytecodePatchContext.findDisappearingChatOrWarn(): DisappearingChat
  * config holds has disappearing messages on, false when it holds none, for the viewer's first page to
  * say why it came without the chat's chain (#979).
  */
-internal fun BytecodePatchContext.readDisappearingChats(found: DisappearingChat) {
+internal fun readDisappearingChats(found: DisappearingChat) {
     chatReelsBridge("disappearingChat", "Z").addInstructions(
         0,
         """
@@ -1079,7 +1080,7 @@ internal fun BytecodePatchContext.readDisappearingChats(found: DisappearingChat)
  * opened, since a reel tapped in a chat can open as its Blend's (#804). A config that isn't there goes
  * on to Instagram.
  */
-internal fun BytecodePatchContext.leaveOutSentReels(found: Placeholders = findPlaceholders()) {
+internal fun leaveOutSentReels(found: Placeholders = findPlaceholders()) {
     for (way in listOf(found.add, found.update, found.insert)) {
         way.addInstructions(
             0,
@@ -1103,7 +1104,7 @@ internal fun BytecodePatchContext.leaveOutSentReels(found: Placeholders = findPl
  * instance method of the add's class handed a reel and a position and answering Z, with two locals for
  * the hook and nothing jumping to its first instruction. Fails when any of it isn't so.
  */
-internal fun BytecodePatchContext.findSingleReelInserts(found: Placeholders = findPlaceholders()): List<MutableMethod> =
+internal fun findSingleReelInserts(found: Placeholders = findPlaceholders()): List<MutableMethod> =
     REELS_SINGLE_INSERT_TRACES.map { trace ->
         val traced = classesLoadingString(trace).flatMap { holder -> holder.methods.filter { loadsString(it, trace) } }
         val insert = traced.singleOrNull() ?: refuse("expected one method loading \"$trace\", found ${traced.size}")
@@ -1129,7 +1130,7 @@ internal fun BytecodePatchContext.findSingleReelInserts(found: Placeholders = fi
  * adapter's reels past its add, update and insert of a page, so a suggested reel can come in that way
  * after a chat's last one (#804). A config that isn't there goes on to Instagram.
  */
-internal fun BytecodePatchContext.leaveOutSingleReels(
+internal fun leaveOutSingleReels(
     found: Placeholders = findPlaceholders(),
     inserts: List<MutableMethod> = findSingleReelInserts(found),
 ) {
@@ -1162,7 +1163,7 @@ internal class ChatMediaTap(val tap: MutableMethod, val view: Int, val message: 
  * view and the message ([MESSAGE_ID]), one of each, with two locals for the hook and nothing jumping
  * to its first instruction. Fails when any of it isn't so.
  */
-internal fun BytecodePatchContext.findChatMediaTap(read: FlagLoad = findChatReels()): ChatMediaTap {
+internal fun findChatMediaTap(read: FlagLoad = findChatReels()): ChatMediaTap {
     val owners = openersOf(read).map { it.definingClass }.distinct()
     val taps = owners.flatMap { owner ->
         classDefBy(owner).methods.filter { method ->
@@ -1192,7 +1193,7 @@ internal fun BytecodePatchContext.findChatMediaTap(read: FlagLoad = findChatReel
  * the tapped view. A no (a repeat tap while the first tap's viewer is on its way) returns, so the
  * viewers don't stack. Everything else goes on to Instagram.
  */
-internal fun BytecodePatchContext.guardChatMediaTaps(found: ChatMediaTap = findChatMediaTap()) {
+internal fun guardChatMediaTaps(found: ChatMediaTap = findChatMediaTap()) {
     val tap = found.tap
     tap.addInstructions(
         0,
@@ -1226,7 +1227,7 @@ private val INTERFACE_CALLS = setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTER
  * finds calling that builder, in a class that is that source. Falling through asks for the
  * stock side, Instagram's suggested reels. Fails when any of it isn't so.
  */
-internal fun BytecodePatchContext.findChatReelsEnd(): ChatReelsEnd {
+internal fun findChatReelsEnd(): ChatReelsEnd {
     val pagings = classesLoadingString(DUAL_PAGING).flatMap { holder -> holder.methods.filter { loadsString(it, DUAL_PAGING) } }
     val paging = pagings.singleOrNull() ?: refuse("expected one method loading \"$DUAL_PAGING\", found ${pagings.size}")
     val takes = paging.parameterTypes.map(CharSequence::toString)
@@ -1282,7 +1283,7 @@ internal fun BytecodePatchContext.findChatReelsEnd(): ChatReelsEnd {
  * and no other static method answering what it answers. The blend source calls [builder] too, for a
  * blend opened from a chat, but asks for blends otherwise, so it isn't the chat's own.
  */
-private fun BytecodePatchContext.chatReelsPage(builder: Method, source: String): Method {
+private fun chatReelsPage(builder: Method, source: String): Method {
     val takes = builder.parameterTypes.map(Any::toString)
     fun requestAt(instruction: Instruction): MethodReference? {
         if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return null
@@ -1308,7 +1309,7 @@ private fun BytecodePatchContext.chatReelsPage(builder: Method, source: String):
  * the stock side (the last flag set) of the source of a chat's reels. A yes returns before anything
  * is asked for, so the viewer ends after the chat's own reels. Everything else goes on to Instagram.
  */
-internal fun BytecodePatchContext.stopAfterChatReels(found: ChatReelsEnd = findChatReelsEnd()) {
+internal fun stopAfterChatReels(found: ChatReelsEnd = findChatReelsEnd()) {
     val paging = found.paging
     paging.addInstructions(
         0,
@@ -1349,7 +1350,7 @@ internal class MoreReels(
  * the source it pages, typed as that request's source or one of the interfaces it extends. Fails
  * when any of it isn't so.
  */
-internal fun BytecodePatchContext.findMoreReels(end: ChatReelsEnd = findChatReelsEnd()): MoreReels {
+internal fun findMoreReels(end: ChatReelsEnd = findChatReelsEnd()): MoreReels {
     val requests = classesLoadingString(MORE_REELS).flatMap { holder -> holder.methods.filter { loadsString(it, MORE_REELS) } }
     val request = requests.singleOrNull() ?: refuse("expected one method loading \"$MORE_REELS\", found ${requests.size}")
     val where = "${request.definingClass}->${request.name}"
@@ -1421,7 +1422,7 @@ private fun fetcherRead(code: List<Instruction>, at: Int, receiver: Int, owner: 
  * reels comes through here too, and [stopAfterChatReels] stops that source's second side. Everything
  * else goes on to Instagram.
  */
-internal fun BytecodePatchContext.stopMoreReels(found: MoreReels = findMoreReels()) {
+internal fun stopMoreReels(found: MoreReels = findMoreReels()) {
     val request = found.request
     request.addInstructions(
         0,
@@ -1460,7 +1461,7 @@ internal class CachedReels(val insert: MutableMethod, val controller: Int, val c
  * reads, one leads to the viewer's [VIEWER_CONFIG], its adapter (LX/0Cgu;->A0K on 457's 386314341,
  * whose A0a is the config). Fails when any of it isn't so.
  */
-internal fun BytecodePatchContext.findCachedReels(): CachedReels {
+internal fun findCachedReels(): CachedReels {
     val inserts = classesLoadingString(CACHED_REEL).flatMap { holder -> holder.methods.filter { loadsString(it, CACHED_REEL) } }
     val insert = inserts.singleOrNull() ?: refuse("expected one method loading \"$CACHED_REEL\", found ${inserts.size}")
     val takes = insert.parameterTypes.map(CharSequence::toString)
@@ -1491,7 +1492,7 @@ internal fun BytecodePatchContext.findCachedReels(): CachedReels {
  * in, so the viewer ends after the chat's own reels. A controller without its adapter, and everything
  * else, goes on to Instagram.
  */
-internal fun BytecodePatchContext.stopCachedReels(found: CachedReels = findCachedReels()) {
+internal fun stopCachedReels(found: CachedReels = findCachedReels()) {
     val insert = found.insert
     insert.addInstructions(
         0,
@@ -1533,7 +1534,7 @@ internal class Placeholders(
  * insert listener (LX/044l;->FjX) takes reels and an int too and never reads it. Each needs two locals
  * and nothing jumping to its first instruction. Fails when any of it isn't so.
  */
-internal fun BytecodePatchContext.findPlaceholders(): Placeholders {
+internal fun findPlaceholders(): Placeholders {
     val adds = classesLoadingString(ADD_REELS).flatMap { holder -> holder.methods.filter { loadsString(it, ADD_REELS) } }
     val add = adds.singleOrNull() ?: refuse("expected one method loading \"$ADD_REELS\", found ${adds.size}")
     val takes = add.parameterTypes.map(CharSequence::toString)
@@ -1624,7 +1625,7 @@ internal fun BytecodePatchContext.findPlaceholders(): Placeholders {
  * position asks [STOP_CACHED] first and returns on a yes. Without a position it goes on to Instagram,
  * whose add then asks. Everything else is Instagram's.
  */
-internal fun BytecodePatchContext.skipPlaceholders(found: Placeholders = findPlaceholders()) {
+internal fun skipPlaceholders(found: Placeholders = findPlaceholders()) {
     val add = found.add
     add.addInstructions(
         0,
@@ -1662,7 +1663,7 @@ internal fun BytecodePatchContext.skipPlaceholders(found: Placeholders = findPla
  * field. Null when none does. The hooks hand the extension the config, which it reads the viewer's
  * chat off, since a reel tapped in a chat can open as the chat's Blend's (#804).
  */
-private fun BytecodePatchContext.configThrough(ways: List<FieldReference>): List<String>? {
+private fun configThrough(ways: List<FieldReference>): List<String>? {
     for ((at, way) in ways.withIndex()) {
         val configs = classDefByOrNull(way.type)?.fields?.filter { field ->
             field.type == VIEWER_CONFIG && !AccessFlags.STATIC.isSet(field.accessFlags) && AccessFlags.PUBLIC.isSet(field.accessFlags)
@@ -1701,7 +1702,7 @@ private fun readsFlag(instruction: Instruction, flag: String): Boolean {
  * pager setup, which turns the pull down on with it) are each read into a register other than the
  * config's, which the hook needs. Fails when the refresh or its read isn't so.
  */
-internal fun BytecodePatchContext.findRefreshReads(): RefreshReads {
+internal fun findRefreshReads(): RefreshReads {
     val refreshes = classesLoadingString(REFRESH_NOT_ALLOWED).flatMap { holder -> holder.methods.filter { loadsString(it, REFRESH_NOT_ALLOWED) } }
     val refresh = refreshes.singleOrNull() ?: refuse("expected one method loading \"$REFRESH_NOT_ALLOWED\", found ${refreshes.size}")
     val where = "${refresh.definingClass}->${refresh.name}"
@@ -1735,7 +1736,7 @@ internal fun BytecodePatchContext.findRefreshReads(): RefreshReads {
  * reels for suggested ones. Each read is found again, last first, so the code put after one doesn't
  * move the others.
  */
-internal fun BytecodePatchContext.refreshFromChats(found: RefreshReads = findRefreshReads()) {
+internal fun refreshFromChats(found: RefreshReads = findRefreshReads()) {
     found.readers.forEach { method ->
         val code = method.implementation!!.instructions.toList()
         code.indices.filter { readsFlag(code[it], found.flag) }.sortedDescending().forEach { at ->
@@ -1772,7 +1773,7 @@ internal class ChatViewers(
  * field's class holds one [VIEWER_CONFIG] field, and a local up to v15 is free at the store. Fails
  * when any of it isn't so.
  */
-internal fun BytecodePatchContext.findChatViewers(): ChatViewers {
+internal fun findChatViewers(): ChatViewers {
     val setup = reelsPagerSetup(reelsPager(::refuse), ::refuse)
     val where = "${setup.definingClass}->${setup.name}"
     val code = setup.implementation!!.instructions.toList()
@@ -1802,7 +1803,7 @@ internal fun BytecodePatchContext.findChatViewers(): ChatViewers {
  * before the setup stores it, so a swipe up past a chat's last reel can go back to the chat. The
  * store is found again, since other patches put code into the same setup.
  */
-internal fun BytecodePatchContext.watchChatViewers(found: ChatViewers = findChatViewers()) {
+internal fun watchChatViewers(found: ChatViewers = findChatViewers()) {
     val setup = found.setup
     val store = setup.implementation!!.instructions.indexOfFirst { instruction ->
         instruction.opcode == Opcode.IPUT_OBJECT && "${(instruction as ReferenceInstruction).reference}" == found.field
@@ -1905,7 +1906,7 @@ private fun replyRegister(method: Method, at: Int) =
  * update leaves reading the page's info to handleReshareChaining (`LX/0TRG;->A1J(I)Z` on 386113969,
  * which casts it at 21 and tests it at 22). Null when there isn't exactly one.
  */
-private fun BytecodePatchContext.hintAsks(hint: Method, info: String): Pair<Method, List<Int>>? {
+private fun hintAsks(hint: Method, info: String): Pair<Method, List<Int>>? {
     val code = hint.implementation?.instructions?.toList() ?: return null
     val self = hint.localRegisterCount()
     val page = hint.parameterRegisterNumber(0)
@@ -1972,7 +1973,7 @@ private fun virtualCalls(code: List<Instruction>) = code.mapNotNull { instructio
  * their two ways in meet, with free locals there, the hint update through [hintAsks] where it doesn't
  * itself. Fails when any of it isn't so.
  */
-internal fun BytecodePatchContext.findReplyBar(collector: ReelCollector = findReelCollector()): ReplyBar {
+internal fun findReplyBar(collector: ReelCollector = findReelCollector()): ReplyBar {
     fun names(types: List<CharSequence>) = types.map(CharSequence::toString)
     fun takes(method: Method) = names(method.parameterTypes)
     fun isStatic(method: Method) = AccessFlags.STATIC.isSet(method.accessFlags)
@@ -2086,7 +2087,7 @@ internal fun BytecodePatchContext.findReplyBar(collector: ReelCollector = findRe
  * a reply would quote. Also writes the extension's bridges reading an info's message and an adapter's
  * count and item. The places are found again, since other patches put code into the same methods.
  */
-internal fun BytecodePatchContext.giveSwipedReelsTheirReplies(collector: ReelCollector, found: ReplyBar = findReplyBar(collector)) {
+internal fun giveSwipedReelsTheirReplies(collector: ReelCollector, found: ReplyBar = findReplyBar(collector)) {
     val collect = collector.collect
     val built = collect.implementation!!.instructions.indexOfFirst { instruction ->
         instruction.opcode == Opcode.INVOKE_DIRECT && "${(instruction as ReferenceInstruction).reference}" == found.init
@@ -2289,7 +2290,7 @@ private fun readReelMessage(method: Method, item: String, info: String, init: St
  * second String and a list, and exactly one method building one reads them off a reel item, the
  * [collector]'s. Fails when any of it isn't so.
  */
-internal fun BytecodePatchContext.findReelMessage(collector: ReelCollector, replies: ReplyBar): ReelMessage {
+internal fun findReelMessage(collector: ReelCollector, replies: ReplyBar): ReelMessage {
     val item = collector.media.definingClass
     val types = classDefBy(replies.info).methods.single { it.name == "<init>" }.parameterTypes.map { it.toString() }
     if (types.size != 4 || types[1] != STRING || types[2] != STRING || types[3] != "Ljava/util/List;") {
@@ -2327,7 +2328,7 @@ internal fun BytecodePatchContext.findReelMessage(collector: ReelCollector, repl
 }
 
 /** [findReelMessage], or null with a note, so the rest of the patch goes in without it. */
-internal fun BytecodePatchContext.findReelMessageOrWarn(collector: ReelCollector, replies: ReplyBar): ReelMessage? = try {
+internal fun findReelMessageOrWarn(collector: ReelCollector, replies: ReplyBar): ReelMessage? = try {
     findReelMessage(collector, replies)
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in, but a reel past the chat's loaded messages keeps Instagram's reply bar.")
@@ -2342,7 +2343,7 @@ internal fun BytecodePatchContext.findReelMessageOrWarn(collector: ReelCollector
  * they answer. Also writes [CARRIES_MESSAGE], 1 when a reel item carries a message id and 0 for any other
  * object, which "Stop after the chat's reels" uses to leave suggested reels out of a page past the chat's.
  */
-internal fun BytecodePatchContext.buildRepliesFromReels(found: ReelMessage) {
+internal fun buildRepliesFromReels(found: ReelMessage) {
     // 456.1's sender is made empty and given the user and the time, 457's takes both in its constructor.
     val sender = if (found.user != null && found.time != null) {
         """
@@ -2427,7 +2428,7 @@ internal class ReplyPage(val select: MutableMethod, val at: Int, val controller:
  * still in its own register, with nothing jumping onto the instruction after the call. The
  * [collector]'s message time is text, for the extension's bridge to answer. Fails when any of it isn't so.
  */
-internal fun BytecodePatchContext.findReplyPage(collector: ReelCollector, replies: ReplyBar): ReplyPage {
+internal fun findReplyPage(collector: ReelCollector, replies: ReplyBar): ReplyPage {
     val controller = replies.hint.definingClass
     val hint = replyCall(replies.hint)
     fun callsHint(method: Method) = method.implementation?.instructions?.any { "${(it as? ReferenceInstruction)?.reference}" == hint } == true
@@ -2469,7 +2470,7 @@ internal fun BytecodePatchContext.findReplyPage(collector: ReelCollector, replie
  * history reads, and the controller's viewer config and adapter. The extension reads the config's
  * chat, so a reel tapped in a chat that opened as its Blend's gets the banner too (#804).
  */
-internal fun BytecodePatchContext.pointOutMessagesAfterReels(collector: ReelCollector, replies: ReplyBar, found: ReplyPage) {
+internal fun pointOutMessagesAfterReels(collector: ReelCollector, replies: ReplyBar, found: ReplyPage) {
     val hook = if (found.range) "invoke-static/range { v${found.controller} .. v${found.page} }" else "invoke-static { v${found.controller}, v${found.page} }"
     found.select.addInstructions(found.at, "$hook, $NOTICE_PAGE")
 

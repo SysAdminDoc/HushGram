@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.download.reel
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -62,7 +63,7 @@ private fun Instruction.loadsSongKey(key: Int) = opcode in SONG_KEY_LOADS && (th
  * Adds the Download button to a song's page, the page a reel's song opens, when the page is as
  * this patch knows it. A build whose page differs gets a note and keeps the rest of the patch.
  */
-internal fun BytecodePatchContext.addSongPageDownloadWhereItFits() {
+internal fun addSongPageDownloadWhereItFits() {
     val site = try {
         findAudioPageSite()
     } catch (unknown: PatchException) {
@@ -77,7 +78,7 @@ internal fun BytecodePatchContext.addSongPageDownloadWhereItFits() {
  * its own and one field holding a [MUSIC_ASSET_MODEL], and the song's fields by the keys its parse
  * reads them with. Fails naming what it didn't find exactly once, before anything changes.
  */
-internal fun BytecodePatchContext.findAudioPageSite(): AudioPageSite {
+internal fun findAudioPageSite(): AudioPageSite {
     fun songFields(fields: Iterable<Field>) = fields.filter { field ->
         !AccessFlags.STATIC.isSet(field.accessFlags) && field.type == MUSIC_ASSET_MODEL
     }
@@ -98,7 +99,7 @@ internal fun BytecodePatchContext.findAudioPageSite(): AudioPageSite {
  * the song parsed itself. 458 moved the parse onto its companion (LX/05NZ; there), which the song
  * keeps in a static field.
  */
-internal fun BytecodePatchContext.songParsers(model: ClassDef): List<ClassDef> = listOf(model) + model.fields
+internal fun songParsers(model: ClassDef): List<ClassDef> = listOf(model) + model.fields
     .filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type != MUSIC_ASSET_MODEL }
     .mapNotNull { classDefByOrNull(it.type) }
     .distinctBy { it.type }
@@ -108,7 +109,7 @@ internal fun BytecodePatchContext.songParsers(model: ClassDef): List<ClassDef> =
  * an iput-object writes within a few instructions of loading [name]'s key, the String.hashCode() of
  * it, which the parse reads the value by. Exactly one, and public.
  */
-private fun BytecodePatchContext.parsedSongField(name: String): FieldReference {
+private fun parsedSongField(name: String): FieldReference {
     val key = name.hashCode()
     val model = classDefByOrNull(MUSIC_ASSET_MODEL) ?: refuseSongPage("there's no $MUSIC_ASSET_MODEL")
     val written = songParsers(model).flatMap { it.methods }.flatMap { method ->
@@ -133,7 +134,7 @@ private fun BytecodePatchContext.parsedSongField(name: String): FieldReference {
  * file, title and artist. The page and the view are read from `this` and the first parameter, so
  * a page whose code writes over either before a return is refused.
  */
-internal fun BytecodePatchContext.addSongPageDownload(site: AudioPageSite) {
+internal fun addSongPageDownload(site: AudioPageSite) {
     val stubs = mutableClassDefBy(AUDIO_PAGE_SONG).methods
     fun stub(name: String) = stubs.singleOrNull {
         it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;")

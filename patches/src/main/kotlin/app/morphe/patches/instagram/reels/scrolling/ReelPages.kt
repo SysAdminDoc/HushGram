@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.reels.scrolling
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
@@ -30,7 +31,7 @@ internal class PageStore(val type: String, val name: String, val shape: String, 
  * swipe settles on a new page. Fails before anything changes when the getter reads anything but one
  * int field of the pager, or when no store outside the pager is left to report a swipe.
  */
-internal fun BytecodePatchContext.findPageStores(): List<PageStore> {
+internal fun findPageStores(): List<PageStore> {
     val pagerClass = classDefByOrNull(VIEW_PAGER) ?: throw PatchException("Stop Reels scrolling: $VIEW_PAGER isn't in this build")
     val getter = pagerClass.methods.singleOrNull { it.name == CURRENT_ITEM && it.parameterTypes.isEmpty() && it.returnType == "I" }
         ?: throw PatchException("Stop Reels scrolling: $VIEW_PAGER has no $CURRENT_ITEM()I")
@@ -62,7 +63,7 @@ internal fun BytecodePatchContext.findPageStores(): List<PageStore> {
  * session plays for the cap. Stores in one method go in from the last, so each index still points
  * at its store. An iput names v15 at most, so both registers fit the call as they are.
  */
-internal fun BytecodePatchContext.reportPages(stores: List<PageStore>) {
+internal fun reportPages(stores: List<PageStore>) {
     stores.groupBy { Triple(it.type, it.name, it.shape) }.forEach { (where, inMethod) ->
         val method = mutableClassDefBy(where.first).methods.single { it.name == where.second && it.shape() == where.third }
         inMethod.sortedByDescending { it.index }.forEach { store ->

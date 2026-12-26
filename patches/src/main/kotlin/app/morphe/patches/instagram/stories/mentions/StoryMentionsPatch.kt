@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.stories.mentions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.MEDIA
@@ -107,7 +108,7 @@ private const val STRING = "Ljava/lang/String;"
  * does (#403); a build whose route isn't found opens the profile's link instead.
  */
 @Suppress("unused")
-val storyMentionsPatch = bytecodePatch(
+val storyMentionsPatch = patch(
     name = "See who a story mentions",
     description = "Adds a small label in a story's header showing how many accounts it mentions. Tap it for a " +
         "list and tap an account to open their profile. Starts off. Turn it on in HushGram settings > Stories.",
@@ -185,7 +186,7 @@ internal class StoryPages(
  * binders, or from 458 the story item's own getters, read the story's Media out of one public field
  * of the story item. Fails naming [patch] before anything changes when any of it isn't there exactly once.
  */
-internal fun BytecodePatchContext.findStoryPages(patch: String = PATCH): StoryPages {
+internal fun findStoryPages(patch: String = PATCH): StoryPages {
     fun stop(detail: String): Nothing = throw PatchException("$patch: $detail")
     // 452's 385810270 catch-up binder asks Redex's string pool for the name, and the pool holds it.
     val binders = classesLoadingString(BIND_MEDIA).flatMap { classDef ->
@@ -240,7 +241,7 @@ internal fun BytecodePatchContext.findStoryPages(patch: String = PATCH): StoryPa
  * one abstract getter answering the account. Fails before anything changes when any of it isn't
  * there exactly once, since that's an Instagram this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findStoryMentions(): StoryMentionSites {
+internal fun findStoryMentions(): StoryMentionSites {
     val pages = findStoryPages()
     val mentions = pandoGetter(PATCH, MEDIA, REEL_MENTIONS, LIST)
     // 458 keeps the list in Media's holder, so the getter is one the patch wrote, and the type is
@@ -304,7 +305,7 @@ internal class StoryMentionStubs(private val stubs: Map<String, MutableMethod>, 
 }
 
 /** Finds each of [STUBS] in StoryMentions: static, taking one Object. */
-internal fun BytecodePatchContext.storyMentionStubs(): StoryMentionStubs {
+internal fun storyMentionStubs(): StoryMentionStubs {
     val methods = mutableClassDefBy(STORY_MENTIONS).methods
     return StoryMentionStubs(STUBS.associateWith { name ->
         methods.singleOrNull {
@@ -318,7 +319,7 @@ internal fun BytecodePatchContext.storyMentionStubs(): StoryMentionStubs {
  * `iput-object`, whose two registers fit in four bits each, so the invoke names them as they are:
  * nothing is copied, no local is borrowed, and nothing here can refuse after [findStoryMentions] passes.
  */
-internal fun BytecodePatchContext.hookStoryBinds(found: StoryMentionSites) {
+internal fun hookStoryBinds(found: StoryMentionSites) {
     for (bind in found.binds) {
         val method = mutableClassDefBy(bind.type).methods.single {
             it.name == bind.name && it.parameterTypes.map(CharSequence::toString) == bind.parameters
@@ -333,7 +334,7 @@ internal fun BytecodePatchContext.hookStoryBinds(found: StoryMentionSites) {
  * and swipes before the header sees it (#125), so a tap on the pill is caught here instead. The
  * hook's answer goes in the method's first local, which is written before it's read.
  */
-internal fun BytecodePatchContext.findPillTouch(): MutableMethod {
+internal fun findPillTouch(): MutableMethod {
     val activity = classDefByOrNull(FRAGMENT_ACTIVITY) ?: refuse("this build has no $FRAGMENT_ACTIVITY")
     val touches = activity.methods.filter {
         it.name == "dispatchTouchEvent" && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf(MOTION_EVENT) &&
@@ -377,7 +378,7 @@ internal class StoryHold(val playback: ViewerPlayback, val shown: Method)
  * locals. The stubs call the pause and resume from the extension's package, so the viewer and
  * both must be public. Fails before anything changes when any of it isn't so.
  */
-internal fun BytecodePatchContext.findStoryHold(): StoryHold {
+internal fun findStoryHold(): StoryHold {
     val playback = findViewerPlayback(PATCH)
     val resume = playback.resume
     if (0 in resume.jumpTargets()) refuse("something in $STORY_VIEWER->${resume.name} jumps back to its first instruction")
@@ -398,7 +399,7 @@ internal fun BytecodePatchContext.findStoryHold(): StoryHold {
 }
 
 /** Finds each of [HOLD_STUBS] in StoryMentions: static, void, taking its count of Objects. */
-internal fun BytecodePatchContext.storyHoldStubs(): Map<String, MutableMethod> {
+internal fun storyHoldStubs(): Map<String, MutableMethod> {
     val methods = mutableClassDefBy(STORY_MENTIONS).methods
     return HOLD_STUBS.mapValues { (name, count) ->
         methods.singleOrNull {
@@ -416,7 +417,7 @@ internal fun BytecodePatchContext.storyHoldStubs(): Map<String, MutableMethod> {
  * [HOLDS_STORY] and returns without playing while a list holds that viewer's story. Instagram's
  * own resumes all pass through it, the one onResume makes included.
  */
-internal fun BytecodePatchContext.hookStoryHold(hold: StoryHold, stubs: Map<String, MutableMethod>) {
+internal fun hookStoryHold(hold: StoryHold, stubs: Map<String, MutableMethod>) {
     stubs.getValue("holdStory").addInstructions(
         0,
         """
@@ -507,7 +508,7 @@ internal class MentionProfileRoute(
  * the builder or its launch config, and gives it to the navigator, with no branch. Every part the
  * stub calls must be public. Fails before anything changes when any of it isn't there once.
  */
-internal fun BytecodePatchContext.findMentionProfileRoute(): MentionProfileRoute {
+internal fun findMentionProfileRoute(): MentionProfileRoute {
     val builds = classesCreating(LAUNCH_CONFIG).flatMap { it.methods }.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() && method.returnType == LAUNCH_CONFIG &&
             method.code().any { it.opcode == Opcode.NEW_INSTANCE && it.typeReference() == LAUNCH_CONFIG }
@@ -622,7 +623,7 @@ internal fun BytecodePatchContext.findMentionProfileRoute(): MentionProfileRoute
 }
 
 /** [findMentionProfileRoute], or null after the patch log says why: the list then opens a profile by its link. */
-internal fun BytecodePatchContext.mentionProfileRouteOrLink(): MentionProfileRoute? = try {
+internal fun mentionProfileRouteOrLink(): MentionProfileRoute? = try {
     findMentionProfileRoute()
 } catch (unknown: PatchException) {
     patchLog.warning("${unknown.message}. $PATCH goes in with the list opening a profile by its link.")
@@ -635,7 +636,7 @@ internal fun BytecodePatchContext.mentionProfileRouteOrLink(): MentionProfileRou
  * build and gives it to a navigator the way the story viewer's push does, then answers true. A viewer with no
  * activity answers false, and the list opens the profile's link. The spares are its registers.
  */
-internal fun BytecodePatchContext.writeProfileOpen(route: MentionProfileRoute) {
+internal fun writeProfileOpen(route: MentionProfileRoute) {
     val stub = mutableClassDefBy(STORY_MENTIONS).methods.single { it.call() == OPEN_IN_APP }
     val steps = route.steps.joinToString("\n") { step ->
         val call = step.call
@@ -687,7 +688,7 @@ internal fun BytecodePatchContext.writeProfileOpen(route: MentionProfileRoute) {
 }
 
 /** The story viewer's own getter [name] answering [returns], declared on it or a class it extends, as the stub calls it. */
-private fun BytecodePatchContext.viewerGetter(name: String, returns: String): String {
+private fun viewerGetter(name: String, returns: String): String {
     for (type in superclassChain(STORY_VIEWER)) {
         val owner = classDefByOrNull(type) ?: break
         val getter = owner.methods.firstOrNull {
@@ -706,7 +707,7 @@ private fun Method.asksAbout(cache: String): Boolean {
     return implementation.instructions.any { it.called()?.definingClass == cache && name in it.registers() }
 }
 
-private fun BytecodePatchContext.isOpen(call: MethodReference): Boolean {
+private fun isOpen(call: MethodReference): Boolean {
     val owner = classDefByOrNull(call.definingClass) ?: return false
     val method = owner.methods.firstOrNull {
         it.name == call.name && it.returnType == call.returnType &&
@@ -715,7 +716,7 @@ private fun BytecodePatchContext.isOpen(call: MethodReference): Boolean {
     return AccessFlags.PUBLIC.isSet(owner.accessFlags) && AccessFlags.PUBLIC.isSet(method.accessFlags)
 }
 
-private fun BytecodePatchContext.isOpen(field: FieldReference): Boolean {
+private fun isOpen(field: FieldReference): Boolean {
     val owner = classDefByOrNull(field.definingClass) ?: return false
     val held = owner.fields.firstOrNull { it.name == field.name && it.type == field.type } ?: return false
     return AccessFlags.PUBLIC.isSet(owner.accessFlags) && AccessFlags.PUBLIC.isSet(held.accessFlags) && !AccessFlags.FINAL.isSet(held.accessFlags)
@@ -743,7 +744,7 @@ private fun Method.call() = "$definingClass->$name(${parameterTypes.joinToString
 private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 /** Where this method first loads [BIND_MEDIA], held or asked of a string pool, or -1. */
-private fun BytecodePatchContext.bindMediaAt(method: Method): Int {
+private fun bindMediaAt(method: Method): Int {
     val code = method.code()
     return code.indices.firstOrNull { stringLoadedAt(code, it) == BIND_MEDIA } ?: -1
 }

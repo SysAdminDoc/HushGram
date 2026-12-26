@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.comment
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -46,7 +46,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
  * own save request. A build where that save or those reads can't be told keeps HushGram's list only.
  */
 @Suppress("unused")
-val saveCommentPhotoPatch = bytecodePatch(
+val saveCommentPhotoPatch = patch(
     name = "Save comment photo",
     description = "Adds Save to the menu you get by pressing and holding a comment that has its own photo, GIF or " +
         "sticker, saving the largest size Instagram sent. A GIF or sticker is saved as a .gif in Pictures/Instagram, " +

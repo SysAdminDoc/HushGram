@@ -6,8 +6,7 @@ package app.morphe.patches.instagram.direct.typing
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.direct.ghost.ghostModeEntryPatch
@@ -24,7 +23,7 @@ internal const val TYPING_PATCH = "Hide that you're typing"
  * selection with its switch off.
  */
 @Suppress("unused")
-val hideTypingPatch = bytecodePatch(
+val hideTypingPatch = patch(
     name = "Hide that you're typing",
     description = "Stops the people you're chatting with from seeing when you're typing. You still see when they " +
         "type. Ghost mode, at the top of Ads and privacy, turns it on with the others. Starts off. Turn it on in " +
@@ -45,7 +44,7 @@ val hideTypingPatch = bytecodePatch(
  * start returns before the service sends anything. A stop sends nothing and only makes the
  * service forget the chat it last reported, so it always runs Instagram's code.
  */
-internal fun BytecodePatchContext.holdBackTyping() {
+internal fun holdBackTyping() {
     val found = findTyping()
     val flag = found.service.parameterRegister(0)
     found.service.addInstructions(

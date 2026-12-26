@@ -59,8 +59,8 @@ class InboxRowHookTest {
     fun oneLocalFilterKeepsTheNativeListsStateAndRowRegistrationIntact() {
         val classes = listOf(renderer(), callback(), sectionBuilder(), factory())
         val context = PatchContexts.of(classes)
-        val site = context.findOptionalInboxRow()
-        context.holdOptionalInboxRow(site)
+        val site = findOptionalInboxRow()
+        holdOptionalInboxRow(site)
         assertGuard(context.method(site), site)
         assertNativeMethods(classes, context, site)
     }
@@ -72,7 +72,7 @@ class InboxRowHookTest {
     @Test
     fun twoItemsHandingTheModelFindTheRowAsInstagram456Has() {
         val context = PatchContexts.of(listOf(renderer(), callback(), callback("Lfixture/OtherItem;", castRegister = 0, moved = true), sectionBuilder()))
-        assertEquals(SECTIONS, context.findOptionalInboxRow().type)
+        assertEquals(SECTIONS, findOptionalInboxRow().type)
     }
     @Test fun duplicateSectionBuildersRefuseBeforeMutation() = refuses(extra = sectionBuilder("Lfixture/OtherSections;"))
     @Test fun anItemWithAnotherModelRefusesBeforeMutation() = refuses(replace = callback(cast = ORDINARY))
@@ -95,14 +95,14 @@ class InboxRowHookTest {
     fun extensionMarkersDoNotDuplicateTheNativeDiscovery() {
         val context = PatchContexts.of(listOf(renderer(), callback(), sectionBuilder(),
             renderer("Lapp/hushgram/extension/instagram/metaai/Probe;")))
-        assertEquals(SECTIONS, context.findOptionalInboxRow().type)
+        assertEquals(SECTIONS, findOptionalInboxRow().type)
     }
 
     @Test
     fun guardVerificationRejectsMissingDuplicateWrongRegisterAndWrongCastMutants() {
         val context = PatchContexts.of(listOf(renderer(), callback(), sectionBuilder()))
-        val site = context.findOptionalInboxRow()
-        context.holdOptionalInboxRow(site)
+        val site = findOptionalInboxRow()
+        holdOptionalInboxRow(site)
         val code = context.method(site).code()
         val at = site.read + 1
         val reference = (code[at] as ReferenceInstruction).reference as MethodReference
@@ -117,8 +117,8 @@ class InboxRowHookTest {
     fun bodyVerificationRejectsChangingTheOrdinaryListBuilderAfterInjection() {
         val classes = listOf(renderer(), callback(), sectionBuilder(), factory())
         val context = PatchContexts.of(classes)
-        val site = context.findOptionalInboxRow()
-        context.holdOptionalInboxRow(site)
+        val site = findOptionalInboxRow()
+        holdOptionalInboxRow(site)
         val patched = context.method(site)
         val code = patched.code().toMutableList()
         code[14] = ImmutableInstruction10x(Opcode.NOP)
@@ -176,7 +176,7 @@ class InboxRowHookTest {
             if (owner.type in helpers && holders.none { it.type == owner.type }) holders += ImmutableClassDef.of(owner)
         } }
         val context = PatchContexts.of(holders)
-        val site = context.findOptionalInboxRow()
+        val site = findOptionalInboxRow()
         // Include native factories that register the model without retained source strings.
         FixtureDex.forEach(bundle) { dex -> for (owner in dex.classes) {
             if (holders.none { it.type == owner.type } && owner.methods.any { method -> method.code().any {
@@ -184,8 +184,8 @@ class InboxRowHookTest {
             } }) holders += ImmutableClassDef.of(owner)
         } }
         val fullContext = PatchContexts.of(holders)
-        val fullSite = fullContext.findOptionalInboxRow()
-        fullContext.holdOptionalInboxRow(fullSite)
+        val fullSite = findOptionalInboxRow()
+        holdOptionalInboxRow(fullSite)
         assertGuard(fullContext.method(fullSite), fullSite)
         assertNativeMethods(holders, fullContext, fullSite)
     }
@@ -198,9 +198,9 @@ class InboxRowHookTest {
     fun aSectionKeepingTheModelInAFieldIsFoundAsInstagram456Has() {
         val classes = listOf(renderer(), callback(), sectionBuilder(model = ORDINARY), threadsSection(), factory())
         val context = PatchContexts.of(classes)
-        val site = context.findOptionalInboxRow()
+        val site = findOptionalInboxRow()
         assertEquals(listOf(THREADS, "rows", "Ljava/util/List;"), listOf(site.type, site.name, site.returnType))
-        context.holdOptionalInboxRow(site)
+        holdOptionalInboxRow(site)
         assertGuard(context.method(site), site)
         assertNativeMethods(classes, context, site)
     }
@@ -219,9 +219,9 @@ class InboxRowHookTest {
     fun aRowBuilderInlinedIntoTheSectionBuilderIsFoundAsInstagram459Has() {
         val classes = listOf(renderer(), callback(), inlinedSectionBuilder(), sortedInsertion(), factory())
         val context = PatchContexts.of(classes)
-        val site = context.findOptionalInboxRow()
+        val site = findOptionalInboxRow()
         assertEquals(listOf(SECTIONS, "build", "Z"), listOf(site.type, site.name, site.returnType))
-        context.holdOptionalInboxRow(site)
+        holdOptionalInboxRow(site)
         assertGuard(context.method(site), site)
         assertNativeMethods(classes, context, site)
     }
@@ -233,7 +233,7 @@ class InboxRowHookTest {
     private fun refuses(extra: ClassDef? = null, replace: ClassDef? = null) {
         val classes = listOf(renderer(), callback(), sectionBuilder(), factory()).map { if (it.type == replace?.type) replace else it } + listOfNotNull(extra)
         val context = PatchContexts.of(classes)
-        assertThrows(PatchException::class.java) { context.findOptionalInboxRow() }
+        assertThrows(PatchException::class.java) { findOptionalInboxRow() }
         for (owner in classes) for (method in owner.methods) {
             val patched = context.mutableClassDefBy(owner.type).methods.single { it.name == method.name && it.parameterTypes == method.parameterTypes }
             assertEquals("discovery changed ${method.name}", method.code().map { it.key() }, patched.code().map { it.key() })

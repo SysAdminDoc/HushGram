@@ -73,7 +73,7 @@ class StorySeenHookTest {
     fun theSendAsksBeforeItBuildsTheRequest() {
         val context = PatchContexts.of(standIns())
 
-        context.holdBackStoryViews()
+        holdBackStoryViews()
 
         val patched = context.mutableClassDefBy(STORE)
         assertSendHooked("the send", patched.methods.single { it.name == "A0O" }, BATCH)
@@ -90,7 +90,7 @@ class StorySeenHookTest {
     fun theHeaderBinderHandsTheButtonItsStoryFirst() {
         val context = PatchContexts.of(standIns())
 
-        context.holdBackStoryViews()
+        holdBackStoryViews()
 
         val binder = context.mutableClassDefBy(BINDER).methods.single { it.name == "A06" }
         assertHeaderHooked("stand-in", binder, session = 1, item = 2, holder = 4)
@@ -99,7 +99,7 @@ class StorySeenHookTest {
     @Test
     fun theStubsReachTheBatchTheStoreTheAccountTheStoryAndItsView() {
         val context = PatchContexts.of(standIns())
-        context.holdBackStoryViews()
+        holdBackStoryViews()
 
         assertStubsFilled(
             context, BATCH, "$BATCH->stories:Ljava/util/HashMap;", "$STORE->A00($USER_SESSION)$STORE", "$STORE->A0O($BATCH)V",
@@ -111,7 +111,7 @@ class StorySeenHookTest {
     @Test
     fun noStubJoinsTwoWaysAtOneReturn() {
         val context = PatchContexts.of(standIns())
-        context.holdBackStoryViews()
+        holdBackStoryViews()
 
         for ((type, names) in listOf(
             STORY_SEEN to listOf("emptyBatch", "seenStories", "send", "storeAccount", "sessionAccount"),
@@ -154,7 +154,7 @@ class StorySeenHookTest {
     fun aSendHandingItsBatchOnAfterTheRequestIsHooked() {
         val context = PatchContexts.of(standIns(sendHandsBatchOnAfter = true))
 
-        context.holdBackStoryViews()
+        holdBackStoryViews()
 
         assertSendHooked("the send", context.mutableClassDefBy(STORE).methods.single { it.name == "A0O" }, BATCH)
     }
@@ -164,7 +164,7 @@ class StorySeenHookTest {
     fun aSendAskingItsBatchsFieldsIsHooked() {
         val context = PatchContexts.of(standIns(sendInlinesCheck = SendCheck.ASKED))
 
-        context.holdBackStoryViews()
+        holdBackStoryViews()
 
         val send = context.mutableClassDefBy(STORE).methods.single { it.name == "A0O" }
         assertSendHooked("the send", send, BATCH)
@@ -319,7 +319,7 @@ class StorySeenHookTest {
 
     private fun builds(bundle: File, label: String) {
         val classes = fixtureClasses(bundle)
-        val found = PatchContexts.of(classes).findStorySeen()
+        val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         assertEquals("${label}: the stories are a map of the batch", found.batch, found.reels.definingClass)
         assertEquals("${label}: the binder's account", USER_SESSION, found.binderParameters[found.session])
         assertEquals("${label}: the binder's story", REEL_ITEM, found.binderParameters[found.item])
@@ -327,7 +327,7 @@ class StorySeenHookTest {
         val retry = found.retry ?: throw AssertionError("${label}: no retry found")
 
         val context = PatchContexts.of(classes)
-        context.holdBackStoryViews()
+        holdBackStoryViews()
         val store = classes.single { it.type == found.store }
         val before = store.methods.single { it.name == found.send && it.parameterTypes.map(Any::toString) == listOf(found.batch) }
         val send = context.mutableClassDefBy(found.store).methods.single { it.name == found.send && it.parameterTypes.map(Any::toString) == listOf(found.batch) }
@@ -460,7 +460,7 @@ class StorySeenHookTest {
     /** The patch refuses [classes] saying [why], and nothing calls a hook or has a filled stub. */
     private fun assertRefused(classes: List<ClassDef>, why: String) {
         val context = PatchContexts.of(classes)
-        val refusal = assertThrows(PatchException::class.java) { context.holdBackStoryViews() }
+        val refusal = assertThrows(PatchException::class.java) { holdBackStoryViews() }
         assertTrue(refusal.message, refusal.message!!.startsWith("$PATCH: ") && why in refusal.message!!)
         assertUntouched(context)
     }

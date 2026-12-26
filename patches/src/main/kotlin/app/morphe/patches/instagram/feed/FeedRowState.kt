@@ -6,8 +6,8 @@ package app.morphe.patches.instagram.feed
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
@@ -71,7 +71,7 @@ internal class FeedStateWrite(
  * The one class whose toString prints [label]: Feed's action-row state. [patch] names the patch in
  * a refusal, made when no class prints the label or more than one does.
  */
-internal fun BytecodePatchContext.feedRowState(patch: String, label: String): ClassDef {
+internal fun feedRowState(patch: String, label: String): ClassDef {
     val states = classesHolding(label).filter { classDef ->
         classDef.methods.any { it.isToString() && it.holdsString(label) }
     }
@@ -85,7 +85,7 @@ internal fun BytecodePatchContext.feedRowState(patch: String, label: String): Cl
  * the write runs the call too. Every write is checked before the first changes, and the change is
  * made only when the answer is called. [what] names the flags in a refusal.
  */
-internal fun BytecodePatchContext.prepareFlagWrites(
+internal fun prepareFlagWrites(
     patch: String,
     type: String,
     what: String,
@@ -171,7 +171,7 @@ internal fun Method.printedFlag(patch: String, type: String, label: String): Fie
  * in a method that makes the state with `new-instance`. Refuses when another method sets it all
  * the same, or when a write has no register for the hook's answer.
  */
-internal fun BytecodePatchContext.flagWrites(patch: String, state: ClassDef, flag: FieldReference): List<FeedStateWrite> {
+internal fun flagWrites(patch: String, state: ClassDef, flag: FieldReference): List<FeedStateWrite> {
     val declared = state.fields.singleOrNull { it.name == flag.name && it.type == flag.type }
     if (flag.definingClass != state.type || flag.type != "Z" || declared == null || AccessFlags.STATIC.isSet(declared.accessFlags)) {
         refuse(patch, "${state.type}'s ${flag.name} isn't a boolean field of its own")

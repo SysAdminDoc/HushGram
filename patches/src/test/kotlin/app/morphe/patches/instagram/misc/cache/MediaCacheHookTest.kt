@@ -50,7 +50,7 @@ class MediaCacheHookTest {
         val context = PatchContexts.of(listOf(folders()))
         val before = folders().methods.single().instructions()
 
-        context.clearVideosAtStart()
+        clearVideosAtStart()
 
         val method = context.mutableClassDefBy(FOLDERS).methods.single()
         assertHookedFirst("stand-in", method)
@@ -59,18 +59,18 @@ class MediaCacheHookTest {
 
     @Test
     fun aMissingMethodFailsThePatch() =
-        refuses("found none") { PatchContexts.of(listOf(folders(names = VIDEO_CACHE_FOLDERS.take(2)))).clearVideosAtStart() }
+        refuses("found none") { PatchContexts.of(listOf(folders(names = VIDEO_CACHE_FOLDERS.take(2)))).let { _ -> clearVideosAtStart() } }
 
     @Test
     fun twoMethodsFailThePatch() =
-        refuses("found ") { PatchContexts.of(listOf(folders(), folders("Lfixture/OtherFolders;"))).clearVideosAtStart() }
+        refuses("found ") { PatchContexts.of(listOf(folders(), folders("Lfixture/OtherFolders;"))).let { _ -> clearVideosAtStart() } }
 
     /** The names in an instance method, or one taking other arguments, aren't the folder method. */
     @Test
     fun aMethodOfAnotherShapeFailsThePatch() {
-        refuses("found none") { PatchContexts.of(listOf(folders(static = false))).clearVideosAtStart() }
+        refuses("found none") { PatchContexts.of(listOf(folders(static = false))).let { _ -> clearVideosAtStart() } }
         refuses("found none") {
-            PatchContexts.of(listOf(folders(parameters = listOf("I", "Ljava/lang/String;")))).clearVideosAtStart()
+            PatchContexts.of(listOf(folders(parameters = listOf("I", "Ljava/lang/String;")))).let { _ -> clearVideosAtStart() }
         }
     }
 
@@ -97,7 +97,7 @@ class MediaCacheHookTest {
         val holders = VIDEO_CACHE_FOLDERS.flatMap { FixtureDex.classesHolding(bundle, it) }.distinctBy { it.type }
         val context = PatchContexts.of(holders.map { ImmutableClassDef.of(it) })
 
-        context.clearVideosAtStart()
+        clearVideosAtStart()
 
         val hooked = holders.flatMap { holder ->
             context.mutableClassDefBy(holder.type).methods.filter { method ->

@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.reels.cleanup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -61,7 +61,7 @@ internal class FriendsRowSite(
  * Whichever is set ends up in the same read of the viewer's source. The tab builder itself adds
  * Reels and Friends whenever it runs, so this flag is the whole of what decides them on the client.
  */
-internal fun BytecodePatchContext.findFriendsRow(): FriendsRowSite {
+internal fun findFriendsRow(): FriendsRowSite {
     // A pool's own getter holds every string it pools, so it's left out.
     val sites = classesLoadingString(TOP_BAR_STATE).flatMap { classDef ->
         classDef.methods.filter { method ->
@@ -120,7 +120,7 @@ private fun Instruction.constant(): Pair<Int, Int>? =
  * no reaches: a viewer it already said yes to never comes this way. [FriendsRowSite.source] is free
  * here, since the instruction the jump lands on writes it first.
  */
-internal fun BytecodePatchContext.keepFriendsRow(site: FriendsRowSite) {
+internal fun keepFriendsRow(site: FriendsRowSite) {
     val found = site.method
     val method = mutableClassDefBy(found.definingClass).methods.single {
         it.name == found.name && it.parameterTypes.map(Any::toString) == found.parameterTypes.map(Any::toString) &&

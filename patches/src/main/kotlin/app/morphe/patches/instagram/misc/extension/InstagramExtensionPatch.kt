@@ -7,10 +7,10 @@
 package app.morphe.patches.instagram.misc.extension
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.shared.misc.extension.EXTENSION_CLASS_DESCRIPTOR
 import app.morphe.patches.shared.misc.extension.sharedExtensionPatch
@@ -38,7 +38,7 @@ internal fun enforceInstagramRuntimeFloor(manifest: Document) {
     }
 }
 
-private val instagramRuntimeFloorPatch = resourcePatch {
+private val instagramRuntimeFloorPatch = patch {
     execute {
         document("AndroidManifest.xml").use(::enforceInstagramRuntimeFloor)
     }
@@ -53,7 +53,7 @@ private val instagramRuntimeFloorPatch = resourcePatch {
  * hook asks for a switch. The extension's reader of Instagram's User-Agent gets its body here too,
  * so every save, whichever patch offers it, asks for its file under the app's own name.
  */
-val instagramExtensionPatch = bytecodePatch {
+val instagramExtensionPatch = patch {
     dependsOn(sharedExtensionPatch(extensionName = "instagram", isYouTubeOrYouTubeMusic = false), instagramRuntimeFloorPatch)
 
     execute {
@@ -76,7 +76,7 @@ private const val CONTEXT_CALL = "$EXTENSION_CLASS_DESCRIPTOR->setContext(Landro
  * first meets its own hook from the first time, with an error that reads as if Instagram had
  * changed, such as the Reels pager holder "found 0".
  */
-internal fun BytecodePatchContext.handTheExtensionItsContext() {
+internal fun handTheExtensionItsContext() {
     // The chain starts at the application class itself and stops at the first framework class
     // the APK does not carry.
     val declaring = superclassChain(INSTAGRAM_APPLICATION)

@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.stories.ring
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -43,7 +44,7 @@ internal class RingWidthRead(val name: String, val parameters: List<String>, val
  * reason. A method of the view that writes a width after reading one would scale it again too, so it
  * fails the patch, as does a setter writing anything but one float field of the view.
  */
-internal fun BytecodePatchContext.findRingWidthReads(): List<RingWidthRead> {
+internal fun findRingWidthReads(): List<RingWidthRead> {
     val spinner = classDefByOrNull(GRADIENT_SPINNER) ?: refuse("the build has no $GRADIENT_SPINNER")
     val fields = WIDTH_SETTERS.map { spinner.widthSetBy(it) }
     if (fields.toSet().size != fields.size) refuse("$GRADIENT_SPINNER's width setters write one field, ${fields.first()}")
@@ -94,7 +95,7 @@ private fun Instruction.field(): String? = ((this as? ReferenceInstruction)?.ref
  * view's paint picker reads one width, or jumps there from reading the other, and each is scaled
  * once. The reads in a method go in from the last, so the indices found stay true.
  */
-internal fun BytecodePatchContext.thickenRings(reads: List<RingWidthRead>) {
+internal fun thickenRings(reads: List<RingWidthRead>) {
     val spinner = mutableClassDefBy(GRADIENT_SPINNER)
     for ((method, inMethod) in reads.groupBy { it.name to it.parameters }) {
         val target = spinner.methods.single {

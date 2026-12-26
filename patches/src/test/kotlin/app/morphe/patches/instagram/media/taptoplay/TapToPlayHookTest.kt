@@ -134,7 +134,7 @@ class TapToPlayHookTest {
     fun eachHookGoesFirst() {
         val context = PatchContexts.of(classes())
 
-        val warnings = PatchLogCapture.notes { context.holdStartsWithoutATap() }
+        val warnings = PatchLogCapture.notes { holdStartsWithoutATap() }
 
         assertEquals("nothing went without", emptyList<String>(), warnings)
         assertGateFirst("playInternal", context.method(player, "A0J").code(), ALLOW_START, prefix = playInternalPrefix)
@@ -243,7 +243,7 @@ class TapToPlayHookTest {
         )
         for ((carousel, expected) in cases) {
             val context = PatchContexts.of(classes(carousel = carousel))
-            val failure = assertThrows(PatchException::class.java) { context.holdStartsWithoutATap() }
+            val failure = assertThrows(PatchException::class.java) { holdStartsWithoutATap() }
             assertTrue("$carousel: ${failure.message}", failure.message!!.startsWith("$PATCH: the carousel page change: "))
             assertTrue("$carousel: ${failure.message}", failure.message!!.contains(expected))
             assertUntouched(context)
@@ -259,7 +259,7 @@ class TapToPlayHookTest {
     fun withoutTheCarouselsSwipeCountTheRestIsHookedAndTheLogSaysSo() {
         for (swiped in listOf(null, "${CAROUSELS_SWIPED}_v2")) {
             val context = PatchContexts.of(classes(carousel = Carousel(swiped = swiped)))
-            val warnings = PatchLogCapture.notes { context.holdStartsWithoutATap() }
+            val warnings = PatchLogCapture.notes { holdStartsWithoutATap() }
             assertEquals("$swiped: one warning: $warnings", 1, warnings.size)
             assertTrue("$swiped: ${warnings.single()}", warnings.single().startsWith("$PATCH: no method loads Instagram's $CAROUSELS_SWIPED"))
             assertTrue("$swiped: the listener", context.method(carouselListener, "G1V").code().none { it.referenceText() == CAROUSEL_PAGE_WAITS })
@@ -313,7 +313,7 @@ class TapToPlayHookTest {
         )
         for ((scroller, expected) in cases) {
             val context = PatchContexts.of(classes(scroller = scroller))
-            val failure = assertThrows(PatchException::class.java) { context.holdStartsWithoutATap() }
+            val failure = assertThrows(PatchException::class.java) { holdStartsWithoutATap() }
             assertTrue("$scroller: ${failure.message}", failure.message!!.startsWith("$PATCH: the Reels auto scroller: "))
             assertTrue("$scroller: ${failure.message}", failure.message!!.contains(expected))
             assertUntouched(context)
@@ -334,11 +334,11 @@ class TapToPlayHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(PatchException::class.java) { context.holdStartsWithoutATap() }
+            val failure = assertThrows(PatchException::class.java) { holdStartsWithoutATap() }
             assertTrue("$expected: ${failure.message}", failure.message!!.startsWith("$PATCH: ") && failure.message!!.contains(expected))
             assertUntouched(context)
         }
-        assertEquals("the Reels viewer's logger", reelsLogger, PatchContexts.of(classes()).findReelsLogger(player).type)
+        assertEquals("the Reels viewer's logger", reelsLogger, PatchContexts.of(classes()).let { _ -> findReelsLogger(player) }.type)
     }
 
     /**
@@ -350,7 +350,7 @@ class TapToPlayHookTest {
     fun withoutTheAutoScrollerEventTheRestIsHookedAndTheLogSaysSo() {
         for (event in listOf(null, "${AUTOPLAY_SCROLL_EVENT}_v2")) {
             val context = PatchContexts.of(classes(scroller = Scroller(event = event)))
-            val warnings = PatchLogCapture.notes { context.holdStartsWithoutATap() }
+            val warnings = PatchLogCapture.notes { holdStartsWithoutATap() }
             assertEquals("$event: one warning: $warnings", 1, warnings.size)
             assertTrue("$event: ${warnings.single()}", warnings.single().startsWith("$PATCH: no method loads") && AUTOPLAY_SCROLL_EVENT in warnings.single())
             assertTrue("$event: the move", context.method(scrollerType, "A03").code().none { it.referenceText() == AUTO_SCROLLED })
@@ -387,7 +387,7 @@ class TapToPlayHookTest {
         )
         for ((story, expected) in cases) {
             val context = PatchContexts.of(classes(story = story))
-            val failure = assertThrows(PatchException::class.java) { context.holdStartsWithoutATap() }
+            val failure = assertThrows(PatchException::class.java) { holdStartsWithoutATap() }
             assertTrue("$story: ${failure.message}", failure.message!!.contains(expected))
             assertUntouched(context)
         }
@@ -444,7 +444,7 @@ class TapToPlayHookTest {
     @Test
     fun aClickRunningItsStartItselfIsHookedRightBeforeTheRun() {
         val context = PatchContexts.of(classes(start = Start.RUN))
-        context.holdStartsWithoutATap()
+        holdStartsWithoutATap()
         val code = context.method(lambdas, "invoke").code()
         val hook = assertPlayButtonHooked(code, eventRegister = 6)
         val jump = code.indices.last { code[it].opcode == Opcode.GOTO }
@@ -459,7 +459,7 @@ class TapToPlayHookTest {
     @Test
     fun aMergedVoidClickHandsOverItsFirstParameter() {
         val context = PatchContexts.of(classes(start = Start.RUN, mergedVoidClick = true))
-        context.holdStartsWithoutATap()
+        holdStartsWithoutATap()
         val code = context.method(lambdas, "A0J").code()
         val hook = assertPlayButtonHooked(code, eventRegister = 5)
         val jump = code.indices.last { code[it].opcode == Opcode.GOTO }
@@ -475,7 +475,7 @@ class TapToPlayHookTest {
     @Test
     fun anOutlinedClickIsHookedInACopyTakingTheEvent() {
         val context = PatchContexts.of(classes(outlinedClick = OutlinedCall.ONCE))
-        context.holdStartsWithoutATap()
+        holdStartsWithoutATap()
         val copy = context.method(lambdas, PLAY_BUTTON_CLICK, listOf(objectType, objectType))
         assertEquals("one register more, the event's", 4, copy.implementation!!.registerCount)
         assertPlayButtonHooked(copy.code(), eventRegister = 3)
@@ -520,7 +520,7 @@ class TapToPlayHookTest {
             "a state that isn't an enum" to classes(enumState = false),
         )) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(case, PatchException::class.java) { context.holdStartsWithoutATap() }
+            val failure = assertThrows(case, PatchException::class.java) { holdStartsWithoutATap() }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith(PATCH))
             assertUntouched(context)
         }
@@ -541,7 +541,7 @@ class TapToPlayHookTest {
         // A build asking a string pool for "clips_pause" (456.1) branches to the number it hands the pool.
         // 460's has no such string: its pause path is what comes after its resume, a call of its own, returns.
         val pausePath = code.indexOfFirst { it.referenceText() == CLIPS_PAUSE }.takeIf { it >= 0 }
-            ?: code.indices.firstOrNull { context?.stringLoadedAt(code, it) == CLIPS_PAUSE }?.minus(1)
+            ?: code.indices.firstOrNull { stringLoadedAt(code, it) == CLIPS_PAUSE }?.minus(1)
             ?: (code.indices.single { it.let(code::get).referenceText()?.endsWith("(ZJ)V") == true && code[it + 1].opcode == Opcode.RETURN_VOID } + 2)
         val branch = code.indices.single { code[it].opcode == Opcode.IF_EQZ && code.target(it) == pausePath }
         assertEquals("$what: the hook", RESUME_ON_TAP, code[branch - 2].referenceText())
@@ -575,7 +575,7 @@ class TapToPlayHookTest {
         )
         for ((reel, expected) in cases) {
             val context = PatchContexts.of(classes(reel = reel))
-            val failure = assertThrows(PatchException::class.java) { context.holdStartsWithoutATap() }
+            val failure = assertThrows(PatchException::class.java) { holdStartsWithoutATap() }
             assertTrue("$reel: ${failure.message}", failure.message!!.contains(expected))
             assertUntouched(context)
         }
@@ -590,7 +590,7 @@ class TapToPlayHookTest {
     fun aStateHeldByThePlayerIsAskedTheControllersWay() {
         val context = PatchContexts.of(classes(reel = Reel(heldState = true)))
 
-        context.holdStartsWithoutATap()
+        holdStartsWithoutATap()
 
         assertEquals(listOf(reelPlayerImpl, "$reelPlayerImpl->A0B:$reelEngine", "$reelEngine->A0Q()$state"), filled(context, "stateOf"))
         val stub = context.method(REEL_STATE_READER, "stateOf").code()
@@ -605,7 +605,7 @@ class TapToPlayHookTest {
     @Test
     fun aGrootReadFromElsewhereFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(grootFromElsewhere = true))
-        val failure = assertThrows(PatchException::class.java) { context.holdStartsWithoutATap() }
+        val failure = assertThrows(PatchException::class.java) { holdStartsWithoutATap() }
         assertTrue(failure.message!!, failure.message!!.contains("other than its player"))
         assertUntouched(context)
     }
@@ -617,7 +617,7 @@ class TapToPlayHookTest {
     @Test
     fun aStartReasonPastV15FailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(playInternalRegisters = 20))
-        val failure = assertThrows(PatchException::class.java) { context.holdStartsWithoutATap() }
+        val failure = assertThrows(PatchException::class.java) { holdStartsWithoutATap() }
         assertTrue(failure.message!!, failure.message!!.contains("start reason past v15"))
         assertUntouched(context)
     }
@@ -625,7 +625,7 @@ class TapToPlayHookTest {
     @Test
     fun twoPausesFailBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(secondPause = true))
-        val failure = assertThrows(PatchException::class.java) { context.holdStartsWithoutATap() }
+        val failure = assertThrows(PatchException::class.java) { holdStartsWithoutATap() }
         assertTrue(failure.message!!, failure.message!!.contains("pause"))
         assertUntouched(context)
     }
@@ -633,7 +633,7 @@ class TapToPlayHookTest {
     @Test
     fun withoutTheActivityNothingChanges() {
         val context = PatchContexts.of(classes(activity = false))
-        val failure = assertThrows(PatchException::class.java) { context.holdStartsWithoutATap() }
+        val failure = assertThrows(PatchException::class.java) { holdStartsWithoutATap() }
         assertTrue(failure.message!!, failure.message!!.contains(FRAGMENT_ACTIVITY))
         assertUntouched(context)
     }
@@ -702,11 +702,11 @@ class TapToPlayHookTest {
                 ExtensionDex.classDef(CAROUSEL_PAGE_READER)
             ).distinctBy { it.type }
         val context = PatchContexts.of(classes)
-        val hooks = context.findPlayerHooks()
-        val reelTap = context.findReelTap()
-        val storyRelease = context.findStoryRelease(hooks.prepare.definingClass)
+        val hooks = findPlayerHooks()
+        val reelTap = findReelTap()
+        val storyRelease = findStoryRelease(hooks.prepare.definingClass)
         val flagField = storyRelease.resume.code()[storyRelease.read].referenceText()!!
-        val autoScroll = context.findAutoScroll()
+        val autoScroll = findAutoScroll()
             ?: throw AssertionError("$label: no method loads $AUTOPLAY_SCROLL_EVENT")
         // The call the patch found by its shape is the Reels pager's smooth scroll to the next item.
         val moveCall = (autoScroll.move.code()[autoScroll.call] as ReferenceInstruction).reference as MethodReference
@@ -744,7 +744,7 @@ class TapToPlayHookTest {
         assertEquals("$label: the Reels viewer's logger extends the field's type", hooks.reelsLogger.field.type, loggerClass.superclass)
         assertTrue("$label: and keeps its config", loggerClass.fields.any { it.type == CLIPS_VIEWER_CONFIG })
         val checkCall = "${hooks.checker.definingClass}->${hooks.checker.name}()Z"
-        val carouselPage = context.findCarouselPage(hooks.checker)
+        val carouselPage = findCarouselPage(hooks.checker)
             ?: throw AssertionError("$label: no page listener loads $CAROUSELS_SWIPED and asks the autoplay check")
         // The stop the patch found by its shape is the feed's video controller's: it hands "scroll" to a (String, boolean) stop.
         val stopMethod = carouselNamed.single { it.type == carouselPage.stop.definingClass }.methods
@@ -769,7 +769,7 @@ class TapToPlayHookTest {
         }.map { "${it.definingClass}->${it.name}" }
         assertEquals("$label: the contract rule picks the listener alone", listOf("${carouselPage.listener.definingClass}->${carouselPage.listener.name}"), picked)
 
-        context.holdStartsWithoutATap()
+        holdStartsWithoutATap()
 
         fun after(method: Method) = context.method(method.definingClass, method.name, method.parameterTypes.map(Any::toString)).code()
         val internal = after(hooks.playInternal)

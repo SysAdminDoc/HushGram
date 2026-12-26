@@ -64,7 +64,7 @@ class StoryRingThicknessHookTest {
      */
     @Test
     fun everyReadButTheGettersIsFound() {
-        val reads = PatchContexts.of(listOf(spinner())).findRingWidthReads()
+        val reads = PatchContexts.of(listOf(spinner())).let { _ -> findRingWidthReads() }
         assertEquals(
             listOf("<init>" to 3, "measure" to 0, "measure" to 1, "paint" to 2, "paint" to 5),
             reads.map { it.name to it.read }.sortedWith(compareBy({ it.first }, { it.second })),
@@ -79,9 +79,9 @@ class StoryRingThicknessHookTest {
     @Test
     fun eachReadGoesThroughTheHook() {
         val context = PatchContexts.of(listOf(spinner()))
-        val reads = context.findRingWidthReads()
+        val reads = findRingWidthReads()
         val originals = reads.map { it.name to it.parameters }.distinct().associateWith { NeutralNativePath(context.method(it)) }
-        context.thickenRings(reads)
+        thickenRings(reads)
 
         for ((key, original) in originals) {
             val inMethod = reads.filter { it.name to it.parameters == key }.sortedBy { it.read }
@@ -99,7 +99,7 @@ class StoryRingThicknessHookTest {
     @Test
     fun aJumpOntoTheStrokeSkipsTheOtherWidthsHook() {
         val context = PatchContexts.of(listOf(spinner()))
-        context.thickenRings(context.findRingWidthReads())
+        thickenRings(findRingWidthReads())
 
         val code = context.method("paint" to emptyList()).implementation!!.instructions.toList()
         assertEquals(
@@ -117,7 +117,7 @@ class StoryRingThicknessHookTest {
     @Test
     fun theWidthFieldsAreLeftAlone() {
         val context = PatchContexts.of(listOf(spinner()))
-        context.thickenRings(context.findRingWidthReads())
+        thickenRings(findRingWidthReads())
         for (setter in WIDTH_SETTERS) {
             val code = context.method(setter to listOf("F")).implementation!!.instructions.toList()
             assertEquals(setter, listOf(Opcode.IPUT, Opcode.RETURN_VOID), code.map { it.opcode })
@@ -169,7 +169,7 @@ class StoryRingThicknessHookTest {
     @Test
     fun aRefusalLeavesTheViewAlone() {
         val context = PatchContexts.of(listOf(spinner(writesAfterReading = true)))
-        assertThrows(PatchException::class.java) { context.findRingWidthReads() }
+        assertThrows(PatchException::class.java) { findRingWidthReads() }
         val hooked = context.mutableClassDefBy(GRADIENT_SPINNER).methods.filter { method ->
             method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == RING_THICKNESS } == true
         }
@@ -217,7 +217,7 @@ class StoryRingThicknessHookTest {
             }.map { "${method.name}(${method.parameterTypes.joinToString("")}) at $it" }
         }.sorted()
 
-        val reads = context.findRingWidthReads()
+        val reads = findRingWidthReads()
         assertEquals("$label: the ring widths the view reads", expected,
             reads.map { "${it.name}(${it.parameters.joinToString("")}) at ${it.read}" }.sorted())
         val names = reads.map { it.name }.toSet()
@@ -225,7 +225,7 @@ class StoryRingThicknessHookTest {
         assertTrue("$label: the measure reads no width: $names", "onMeasure" in names)
 
         val originals = reads.map { it.name to it.parameters }.distinct().associateWith { NeutralNativePath(context.method(it)) }
-        context.thickenRings(reads)
+        thickenRings(reads)
         for ((key, original) in originals) {
             val inMethod = reads.filter { it.name to it.parameters == key }.sortedBy { it.read }
             val method = context.method(key)
@@ -235,7 +235,7 @@ class StoryRingThicknessHookTest {
     }
 
     private fun refuses(why: String, classes: List<ClassDef>) {
-        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findRingWidthReads() }
+        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findRingWidthReads() } }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(why))
         assertTrue(refusal.message, refusal.message.orEmpty().startsWith("Story ring size: "))
     }

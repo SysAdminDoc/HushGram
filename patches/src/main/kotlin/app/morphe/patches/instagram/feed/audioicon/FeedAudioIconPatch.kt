@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.audioicon
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -27,7 +27,7 @@ internal const val FEED_AUDIO_ICON_STATUS = "feedAudioIcon"
  * [findTagIndicatorBind]), and the bind's own empty path hides it.
  */
 @Suppress("unused")
-val feedAudioIconPatch = bytecodePatch(
+val feedAudioIconPatch = patch(
     name = "Hide the audio icon on posts",
     description = "Takes the speaker icon off videos in your feed. Tapping the video still turns the sound on or off. " +
         "A second switch takes the tagged people icon off posts too. " +
@@ -41,8 +41,8 @@ val feedAudioIconPatch = bytecodePatch(
         requireStatusMethod(FEED_AUDIO_ICON_STATUS)
         val audioIcon = findFeedAudioIcon()
         val tagIcon = findTagIndicatorBind()
-        audioIcon.write(this)
-        tagIcon.write(this)
+        audioIcon.write()
+        tagIcon.write()
         enableStatus(FEED_AUDIO_ICON_STATUS)
     }
 }

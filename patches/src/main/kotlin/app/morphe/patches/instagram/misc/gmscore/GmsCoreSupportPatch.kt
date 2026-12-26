@@ -17,10 +17,11 @@ package app.morphe.patches.instagram.misc.gmscore
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -448,7 +449,7 @@ private val CONST_STRINGS = setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO
  * them, and a Redex pool that hands one out by number holds it as a const-string of its own, so the
  * pool's class is among them and rewriting it there rewrites it for every caller.
  */
-internal fun BytecodePatchContext.gmsCoreTextHolders(): List<ClassDef> =
+internal fun gmsCoreTextHolders(): List<ClassDef> =
     (classDefByStrings(GOOGLE_VENDOR, StringComparisonType.STARTS_WITH) +
         classDefByStrings("content://$GOOGLE_VENDOR", StringComparisonType.STARTS_WITH))
         .filterNot { it.type.startsWith(EXTENSION_ROOT) }
@@ -467,7 +468,7 @@ internal fun BytecodePatchContext.gmsCoreTextHolders(): List<ClassDef> =
  *   rewrote static String fields, which Pinterest keeps one of; no 457 build keeps one, and the
  *   fixture tests say so for every build.
  */
-internal fun BytecodePatchContext.resolveGmsCore(names: GmsCoreNames): GmsCorePlan {
+internal fun resolveGmsCore(names: GmsCoreNames): GmsCorePlan {
     val availability = classesLoadingString("MetadataValueReader").flatMap { owner ->
         owner.methods.filter { it.returnType == "I" && it.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT, "I") }
             .map(Method::readOnly)
@@ -497,7 +498,7 @@ internal fun BytecodePatchContext.resolveGmsCore(names: GmsCoreNames): GmsCorePl
  * by a const-string of the same register and width, so nothing that jumps to it moves, and every
  * site is checked to load what the plan read before the first one changes.
  */
-internal fun BytecodePatchContext.applyGmsCore(plan: GmsCorePlan) {
+internal fun applyGmsCore(plan: GmsCorePlan) {
     val sites = plan.texts.groupBy { it.method.definingClass }.flatMap { (type, held) ->
         val owner = mutableClassDefBy(type)
         held.map { site ->
@@ -569,18 +570,18 @@ internal fun rerouteManifestToGmsCore(document: Document, names: GmsCoreNames) {
 }
 
 /** The extension's stub that answers which microG-RE the build asks. Refuses when it's missing. */
-private fun BytecodePatchContext.patchedVendorStub() =
+private fun patchedVendorStub() =
     mutableClassDefBy(MICROG_EXTENSION).methods.singleOrNull {
         it.name == PATCHED_VENDOR_STUB && it.returnType == "Ljava/lang/String;" && it.parameterTypes.isEmpty()
     } ?: refuse("$MICROG_EXTENSION has no $PATCHED_VENDOR_STUB()")
 
 /** Writes [names]'s vendor into the extension, so settings and the report name the package the build asks. */
-internal fun BytecodePatchContext.writeGmsCoreVendor(names: GmsCoreNames) {
+internal fun writeGmsCoreVendor(names: GmsCoreNames) {
     patchedVendorStub().returnEarly(names.vendor)
 }
 
 /** Checks the option, the status flag and every bytecode edit first, so nothing refuses after the manifest changed. */
-internal val gmsCorePreflightPatch = bytecodePatch {
+internal val gmsCorePreflightPatch = patch {
     dependsOn(settingsPatch, instagramExtensionPatch)
     execute {
         val names = chosenGmsCore()
@@ -594,7 +595,7 @@ internal val gmsCorePreflightPatch = bytecodePatch {
  * A resource patch, so Manager decodes and rebuilds Instagram's resources to edit the manifest, the
  * way Remove the advertising ID does.
  */
-internal val gmsCoreManifestPatch = resourcePatch {
+internal val gmsCoreManifestPatch = patch {
     dependsOn(gmsCorePreflightPatch)
     execute { document("AndroidManifest.xml").use { rerouteManifestToGmsCore(it, chosenGmsCore()) } }
 }
@@ -614,7 +615,7 @@ internal val gmsCoreManifestPatch = resourcePatch {
  * microG-RE with the rest.
  */
 @Suppress("unused")
-val gmsCoreSupportPatch = bytecodePatch(
+val gmsCoreSupportPatch = patch(
     name = "GmsCore support",
     description = "For a phone that runs microG-RE in place of Google Play services. Instagram asks microG-RE for " +
         "push notifications and everything else it wanted from Play services, so pick it only if microG-RE is " +

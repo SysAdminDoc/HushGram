@@ -5,8 +5,10 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.explore.ExploreParser
 import app.morphe.patches.instagram.explore.PAGING_TOKEN
@@ -60,8 +62,8 @@ internal class ExploreShopSections(
     val content: FieldReference,
     val tile: String,
 ) {
-    fun write(context: BytecodePatchContext) {
-        val method = context.mutableClassDefBy(page.type).methods.single {
+    fun write() {
+        val method = mutableClassDefBy(page.type).methods.single {
             it.name == "unsafeParseFromJson" && it.parameterTypes.map(CharSequence::toString) == page.parameters
         }
         // Found again here, since Hide the Explore grid may have written its hook ahead of the same
@@ -86,7 +88,7 @@ internal class ExploreShopSections(
         // Each body uses its parameter register alone and goes in ahead of the stub's own return,
         // which is then never reached. Content is read only from what isSection said is one of
         // [section], and answers an Object.
-        context.stub("content", listOf(OBJECT), OBJECT).addInstructions(
+        stub("content", listOf(OBJECT), OBJECT).addInstructions(
             0,
             """
                 check-cast p0, $section
@@ -94,14 +96,14 @@ internal class ExploreShopSections(
                 return-object p0
             """,
         )
-        context.stub("isTile", listOf(OBJECT), "Z").addInstructions(
+        stub("isTile", listOf(OBJECT), "Z").addInstructions(
             0,
             """
                 instance-of p0, p0, $tile
                 return p0
             """,
         )
-        context.stub("isSection", listOf(OBJECT), "Z").addInstructions(
+        stub("isSection", listOf(OBJECT), "Z").addInstructions(
             0,
             """
                 instance-of p0, p0, $section
@@ -111,7 +113,7 @@ internal class ExploreShopSections(
     }
 }
 
-private fun BytecodePatchContext.stub(name: String, parameters: List<String>, returns: String): MutableMethod =
+private fun stub(name: String, parameters: List<String>, returns: String): MutableMethod =
     mutableClassDefBy(EXPLORE_SHOPPING).methods.singleOrNull {
         it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == returns &&
             it.parameterTypes.map(CharSequence::toString) == parameters
@@ -128,7 +130,7 @@ private fun BytecodePatchContext.stub(name: String, parameters: List<String>, re
  * extension casts to the section and the tile and reads the content field, so all three have to be
  * public. Anything else is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findExploreShopSections(): ExploreShopSections {
+internal fun findExploreShopSections(): ExploreShopSections {
     val page = try {
         findExploreParser()
     } catch (moved: PatchException) {
@@ -187,7 +189,7 @@ internal fun BytecodePatchContext.findExploreShopSections(): ExploreShopSections
  * or, from 455, a static helper handed the parser that calls parseFromJsonParser on that parameter
  * before anything writes it (0030.A0V on 386113969, which adds what it read to the page's list).
  */
-private fun BytecodePatchContext.parsesWith(call: Instruction, register: Int): Boolean {
+private fun parsesWith(call: Instruction, register: Int): Boolean {
     val called = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return false
     if (called.name == "parseFromJsonParser") return true
     if (call.opcode != Opcode.INVOKE_STATIC && call.opcode != Opcode.INVOKE_STATIC_RANGE) return false
@@ -237,7 +239,7 @@ private fun List<Instruction>.buildsAndReturns(at: Int): Boolean {
 }
 
 /** Whether [type] has an instance field typed by an enum whose constants' names include [kind]. */
-private fun BytecodePatchContext.namesKind(type: String, kind: String): Boolean =
+private fun namesKind(type: String, kind: String): Boolean =
     (classDefByOrNull(type)?.fields ?: emptyList()).filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.any { field ->
         val enum = classDefByOrNull(field.type)?.takeIf { it.superclass == ENUM } ?: return@any false
         enum.methods.filter { it.name == "<clinit>" }.any { it.loads(kind) }

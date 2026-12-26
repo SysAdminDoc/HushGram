@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.reels.fastplay
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -86,7 +87,7 @@ private fun placedForLock(code: List<Instruction>, at: Int): Boolean {
  * both switches off.
  */
 @Suppress("unused")
-val hideReelFastPlayLabelPatch = bytecodePatch(
+val hideReelFastPlayLabelPatch = patch(
     name = "Hide the 2x popup on Reels",
     description = "Takes the 2x label off a reel while you hold it to play faster. A second switch hides the " +
         "message Instagram shows when you lock a reel's speed. The speed-up and the lock still work. " +
@@ -120,7 +121,7 @@ internal class LockToastShow(val method: Method, val at: Int, val register: Int)
  * the first one's are. Any other toast those methods show is left alone. Fails before anything changes when
  * any of it isn't so.
  */
-internal fun BytecodePatchContext.findLockToasts(): List<LockToastShow> {
+internal fun findLockToasts(): List<LockToastShow> {
     val placing = classesCalling(TOAST, "setGravity").flatMap { it.methods }.mapNotNull { method ->
         val code = method.implementation?.instructions?.toList() ?: return@mapNotNull null
         val shows = code.indices.filter { at -> code[at].callsToast("show", "") && placedForLock(code, at) }
@@ -159,7 +160,7 @@ private fun lockMessages(method: Method, code: List<Instruction>, show: Int): Se
 }
 
 /** Hands each speed lock toast to [LOCK_TOAST] in place of showing it, which shows it unless its switch is on. */
-internal fun BytecodePatchContext.hideLockToasts(found: List<LockToastShow>) {
+internal fun hideLockToasts(found: List<LockToastShow>) {
     for (show in found) {
         val method = mutableClassDefBy(show.method.definingClass).methods.single {
             it.name == show.method.name &&
@@ -184,7 +185,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * [FAST_PLAY_LABEL_RENDER], whose answer it returns straight away. Fails before anything changes
  * when any of it isn't so.
  */
-internal fun BytecodePatchContext.findFastPlayLabel(): FastPlayLabelReturn {
+internal fun findFastPlayLabel(): FastPlayLabelReturn {
     val renders = classesLoadingString(FAST_PLAY_RENDER).flatMap { it.methods }.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
             method.parameterTypes.size == 1 && method.returnType.startsWith("L") &&
@@ -220,7 +221,7 @@ internal fun BytecodePatchContext.findFastPlayLabel(): FastPlayLabelReturn {
 }
 
 /** Passes the label the fast play draw returns through [FAST_PLAY_LABEL], which hides it while the switch is on. */
-internal fun BytecodePatchContext.hideFastPlayLabel(found: FastPlayLabelReturn) {
+internal fun hideFastPlayLabel(found: FastPlayLabelReturn) {
     val render = mutableClassDefBy(found.render.definingClass).methods.single {
         it.name == found.render.name &&
             it.parameterTypes.map(Any::toString) == found.render.parameterTypes.map(Any::toString) &&

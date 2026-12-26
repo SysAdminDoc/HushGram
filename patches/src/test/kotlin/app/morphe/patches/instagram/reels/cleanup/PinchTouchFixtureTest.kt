@@ -51,21 +51,21 @@ class PinchTouchFixtureTest {
     @Test
     fun theTouchHandsItsViewAndEventOverFirstThing() {
         val context = PatchContexts.of(listOf(listener(LISTENER)))
-        val found = context.findPinchTouch() ?: throw AssertionError("the fixture's touch wasn't found")
+        val found = findPinchTouch() ?: throw AssertionError("the fixture's touch wasn't found")
         assertEquals(LISTENER, found.owner)
         assertEquals("A04", found.name)
         val stock = touchOf(context.classDefBy(LISTENER))
-        context.pinchTouch(found)
+        pinchTouch(found)
         val now = touchOf(context.mutableClassDefBy(LISTENER))
         assertHooked("fixture", now, stock)
     }
 
     @Test
     fun noListenerOrTwoLeaveTheTouchAlone() {
-        assertNull("no listener", PatchContexts.of(listOf(listener(LISTENER, logs = false))).findPinchTouch())
-        assertNull("two listeners", PatchContexts.of(listOf(listener(LISTENER), listener(OTHER_LISTENER))).findPinchTouch())
-        assertNull("a listener that isn't a gesture listener", PatchContexts.of(listOf(listener(LISTENER, gesture = false))).findPinchTouch())
-        assertNull("no touch feeding the detector", PatchContexts.of(listOf(listener(LISTENER, feeds = false))).findPinchTouch())
+        assertNull("no listener", PatchContexts.of(listOf(listener(LISTENER, logs = false))).let { _ -> findPinchTouch() })
+        assertNull("two listeners", PatchContexts.of(listOf(listener(LISTENER), listener(OTHER_LISTENER))).let { _ -> findPinchTouch() })
+        assertNull("a listener that isn't a gesture listener", PatchContexts.of(listOf(listener(LISTENER, gesture = false))).let { _ -> findPinchTouch() })
+        assertNull("no touch feeding the detector", PatchContexts.of(listOf(listener(LISTENER, feeds = false))).let { _ -> findPinchTouch() })
     }
 
     /**
@@ -75,11 +75,11 @@ class PinchTouchFixtureTest {
     @Test
     fun theScaleEndHandsItsReelOverFirstThing() {
         val context = PatchContexts.of(listOf(listener(LISTENER)))
-        val (owner, item) = context.findPinchScaleEnd(REEL)
+        val (owner, item) = findPinchScaleEnd(REEL)
         assertEquals(LISTENER, owner)
         assertEquals("reel", item.name)
         val stock = scaleEndOf(context.classDefBy(LISTENER)).code()
-        context.pinchClearMode(PinchClearModeHooks(owner, item, null, null))
+        pinchClearMode(PinchClearModeHooks(owner, item, null, null))
         val now = scaleEndOf(context.mutableClassDefBy(LISTENER)).code()
         assertEquals("`this` into the first local", Opcode.MOVE_OBJECT_FROM16, now[0].opcode)
         assertEquals("the reel read from it", "$LISTENER->reel:$REEL", now[1].reference())
@@ -97,7 +97,7 @@ class PinchTouchFixtureTest {
             "a jump back to the start" to listener(LISTENER, endJumpsBack = true),
         )) {
             val context = PatchContexts.of(listOf(listener))
-            val failure = assertThrows(case, PatchException::class.java) { context.findPinchScaleEnd(REEL) }
+            val failure = assertThrows(case, PatchException::class.java) { findPinchScaleEnd(REEL) }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith(PINCH_CLEAR_MODE_PART))
         }
     }
@@ -130,10 +130,10 @@ class PinchTouchFixtureTest {
     private fun handsItsTouchOver(bundle: File, label: String) {
         val sliced = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, PINCH_TO_ZOOM))
         val context = PatchContexts.of(sliced)
-        val found = context.findPinchTouch() ?: throw AssertionError("$label: no reel touch found")
+        val found = findPinchTouch() ?: throw AssertionError("$label: no reel touch found")
         val stock = touchOf(context.classDefBy(found.owner))
         assertEquals("$label: the touch's view register", stock.parameterRegisterNumber(0), found.first)
-        context.pinchTouch(found)
+        pinchTouch(found)
         assertHooked(label, touchOf(context.mutableClassDefBy(found.owner)), stock)
     }
 

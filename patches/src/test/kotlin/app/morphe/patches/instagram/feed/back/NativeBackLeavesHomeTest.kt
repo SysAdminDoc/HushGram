@@ -39,7 +39,7 @@ class NativeBackLeavesHomeTest {
             val classes = FixtureDex.withStringPools(bundle, holders + FixtureDex.classes(bundle, reasonTypes).values) +
                 ExtensionDex.classDef(BACK_LEAVES_HOME)
             val context = PatchContexts.of(classes)
-            val site = context.findBackOnHome()
+            val site = findBackOnHome()
 
             val handler = site.handler
             assertEquals(name, "onBackPressed", handler.name)
@@ -71,7 +71,7 @@ class NativeBackLeavesHomeTest {
             val originalRoot = NeutralNativePath(context.mutableClassDefBy(handler.definingClass).methods.single { it.name == site.root.name && it.parameterTypes.map(Any::toString) == listOf("Z") })
             val others = classes.filter { it.type != handler.definingClass }
                 .associate { it.type to it.methods.map { method -> method.name + method.parameterTypes to method.code().map { i -> i.opcode } } }
-            context.backLeavesHome(site)
+            backLeavesHome(site)
 
             val hooked = context.mutableClassDefBy(handler.definingClass).methods.single { it.name == "onBackPressed" }
             val after = hooked.code()
@@ -107,15 +107,15 @@ class NativeBackLeavesHomeTest {
             val reasonTypes = holders.single().methods.flatMap { it.parameterTypes }.map(Any::toString).toSet()
             val copied = PatchContexts.of(
                 FixtureDex.withStringPools(bundle, holders + FixtureDex.classes(bundle, reasonTypes).values) + ExtensionDex.classDef(BACK_LEAVES_HOME),
-            ).findBackOnHome()
+            ).let { _ -> findBackOnHome() }
             val read = FixtureDex.classesAsRead(bundle, holders.map { it.type }.toSet() + reasonTypes)
             val context = PatchContexts.of(read.values + ExtensionDex.classDef(BACK_LEAVES_HOME))
-            val site = context.findBackOnHome()
+            val site = findBackOnHome()
             assertEquals(copied.scroll, site.scroll)
             assertEquals(copied.free, site.free)
             assertEquals(copied.root.name, site.root.name)
             assertEquals(copied.rootFree, site.rootFree)
-            context.backLeavesHome(site)
+            backLeavesHome(site)
             val hooked = context.mutableClassDefBy(site.handler.definingClass).methods.single { it.name == "onBackPressed" }
             assertEquals(LEAVE, (hooked.code()[site.scroll] as ReferenceInstruction).reference.toString())
             val hookedRoot = context.mutableClassDefBy(site.handler.definingClass).methods.single { it.name == site.root.name && it.parameterTypes.map(Any::toString) == listOf("Z") }

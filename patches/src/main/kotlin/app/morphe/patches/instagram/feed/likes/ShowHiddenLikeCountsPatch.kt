@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.feed.likes
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -22,7 +22,7 @@ import com.android.tools.smali.dexlib2.iface.Method
  * the flag elsewhere. In the default selection with its switch off.
  */
 @Suppress("unused")
-val showHiddenLikeCountsPatch = bytecodePatch(
+val showHiddenLikeCountsPatch = patch(
     name = "Show hidden like counts",
     description = "Shows how many likes a post or reel has when its owner hid the count, as long as Instagram's " +
         "server still sends the number. If it doesn't, nothing changes. Starts off. Turn it on in HushGram settings > Feed.",
@@ -49,7 +49,7 @@ val showHiddenLikeCountsPatch = bytecodePatch(
  * extension reads the flag, the count, the poster and the poster's id the way Instagram reads its
  * own fields.
  */
-internal fun BytecodePatchContext.applyHiddenLikeCounts(anchors: HiddenLikeCountAnchors) {
+internal fun applyHiddenLikeCounts(anchors: HiddenLikeCountAnchors) {
     mutable(anchors.counter).addInstructions(
         anchors.countAt + 1,
         "invoke-static { v${anchors.tree}, v${anchors.count} }, $SAW_LIKE_COUNT",
@@ -102,7 +102,7 @@ internal fun BytecodePatchContext.applyHiddenLikeCounts(anchors: HiddenLikeCount
     }
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

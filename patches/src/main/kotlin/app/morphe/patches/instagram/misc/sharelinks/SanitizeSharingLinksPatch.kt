@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.sharelinks
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -130,7 +131,7 @@ internal val SHARE_LINK_TARGETS = listOf(
 )
 
 @Suppress("unused")
-val sanitizeSharingLinksPatch = bytecodePatch(
+val sanitizeSharingLinksPatch = patch(
     name = "Sanitize sharing links",
     description = "Removes tracking tags from the links you copy or share, and opens bio links without " +
         "Instagram's click tracker. The link still opens the same post, reel, story or profile. On by default. " +
@@ -169,7 +170,7 @@ val sanitizeSharingLinksPatch = bytecodePatch(
  * shared strings for the type name in 450's x86 build (385611439), where the others load it
  * themselves (#95), so both are read through the pools.
  */
-internal fun BytecodePatchContext.cleanPermalink(): String? {
+internal fun cleanPermalink(): String? {
     val parsers = parsersLoading(PERMALINK_TYPE, PERMALINK_FIELD)
     sanitizeParsedLink(parsers, PERMALINK_TYPE)?.let { return it }
     rememberPermalinkAsks(parsers.single().definingClass)?.let { why ->
@@ -185,7 +186,7 @@ internal fun BytecodePatchContext.cleanPermalink(): String? {
  * [parser]'s class, the only asker whose answers that parser reads, right before the id goes into
  * the path's arguments. Answers null when done, or why not, before anything changes.
  */
-internal fun BytecodePatchContext.rememberPermalinkAsks(parser: String): String? {
+internal fun rememberPermalinkAsks(parser: String): String? {
     val askers = classesLoadingString(PERMALINK_PATH).flatMap { it.methods }.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == REQUEST_TASK && loadsString(method, PERMALINK_PATH) &&
             method.implementation?.instructions?.any { instruction ->
@@ -209,7 +210,7 @@ internal fun BytecodePatchContext.rememberPermalinkAsks(parser: String): String?
  * register a String call's answer was just moved into. Answers the array's index and the id's
  * register, or null when the method isn't so or something jumps onto the array.
  */
-private fun BytecodePatchContext.permalinkIdAt(asker: Method): Pair<Int, Int>? {
+private fun permalinkIdAt(asker: Method): Pair<Int, Int>? {
     val code = asker.implementation?.instructions?.toList() ?: return null
     val path = code.indices.singleOrNull { stringLoadedAt(code, it) == PERMALINK_PATH } ?: return null
     val pathRegister = if (code[path].opcode == Opcode.INVOKE_STATIC) {
@@ -244,7 +245,7 @@ private fun BytecodePatchContext.permalinkIdAt(asker: Method): Pair<Int, Int>? {
  * The unsafeParseFromJson methods answering an object that load [typeName] and each of [fields],
  * themselves or from a pool of shared strings, as mutable methods.
  */
-private fun BytecodePatchContext.parsersLoading(typeName: String, vararg fields: String): List<MutableMethod> =
+private fun parsersLoading(typeName: String, vararg fields: String): List<MutableMethod> =
     classesLoadingString(typeName).flatMap { it.methods }.filter { method ->
         method.name == "unsafeParseFromJson" && method.returnType == "Ljava/lang/Object;" &&
             loadsString(method, typeName) && fields.all { loadsString(method, it) }
@@ -260,7 +261,7 @@ private fun BytecodePatchContext.parsersLoading(typeName: String, vararg fields:
  * builds. The model is named by [typeName], loaded right before it's made, and the link is the first
  * String field stored after that. Answers null when done, or why not.
  */
-private fun BytecodePatchContext.sanitizeParsedLink(parsers: List<MutableMethod>, typeName: String): String? {
+private fun sanitizeParsedLink(parsers: List<MutableMethod>, typeName: String): String? {
     if (parsers.size != 1) return "expected one parser naming $typeName, found ${parsers.size}"
     val parser = parsers.single()
     val store = linkStore(parser, typeName)
@@ -284,7 +285,7 @@ private fun BytecodePatchContext.sanitizeParsedLink(parsers: List<MutableMethod>
  * before that call, so the hook sits on both. Everything is checked before anything changes.
  * Answers null when done, or why not.
  */
-internal fun BytecodePatchContext.cleanBrowserMenu(): String? {
+internal fun cleanBrowserMenu(): String? {
     val matches = BrowserMenuHandlerFingerprint.matchAllOrNull().orEmpty()
     if (matches.size != 1) return "expected one handler for the in-app browser's menu, found ${matches.size}"
     val handler = matches.single().method
@@ -329,7 +330,7 @@ private fun MutableMethod.browserLinkUse(failure: String, takes: (List<Instructi
  * Whether the call at [index] puts [register] in an intent's EXTRA_TEXT, its key loaded right
  * before, or, as 453 has it, asked of a string pool right before.
  */
-private fun BytecodePatchContext.putsSharedText(instructions: List<Instruction>, index: Int, register: Int): Boolean {
+private fun putsSharedText(instructions: List<Instruction>, index: Int, register: Int): Boolean {
     val call = instructions[index]
     val method = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return false
     if (call.opcode != Opcode.INVOKE_VIRTUAL && call.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return false
@@ -371,7 +372,7 @@ private fun Instruction.argumentRegisters(): List<Int> = when (this) {
  * The index and source register of the first `iput-object` of a String after [typeName] is loaded,
  * by the parser itself or from a pool of shared strings.
  */
-internal fun BytecodePatchContext.linkStore(method: Method, typeName: String): Pair<Int, Int>? {
+internal fun linkStore(method: Method, typeName: String): Pair<Int, Int>? {
     val instructions = method.implementation?.instructions?.toList() ?: return null
     val load = instructions.indices.firstOrNull { stringLoadedAt(instructions, it) == typeName } ?: return null
     for (index in load + 1 until instructions.size) {
@@ -387,7 +388,7 @@ internal fun BytecodePatchContext.linkStore(method: Method, typeName: String): P
  * Sends each call to one of [exits] in Instagram's own code to its LinkCleaner stand-in, which
  * cleans the text and makes the real call. Answers how many calls it sent.
  */
-internal fun BytecodePatchContext.rerouteLinkExits(exits: List<LinkExit>): Int {
+internal fun rerouteLinkExits(exits: List<LinkExit>): Int {
     val owners = mutableListOf<String>()
     val calling = exits.flatMapTo(HashSet()) { exit -> classesCalling(exit.definingClass, exit.name).map { it.type } }
     classDefForEach { classDef ->

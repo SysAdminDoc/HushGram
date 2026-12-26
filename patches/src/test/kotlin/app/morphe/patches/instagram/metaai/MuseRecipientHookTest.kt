@@ -52,10 +52,10 @@ class MuseRecipientHookTest {
     @Test
     fun theSetterAsksBeforeItTestsTheAction() {
         val context = PatchContexts.of(classes())
-        val site = context.findMuseRecipientSetter()
+        val site = findMuseRecipientSetter()
         assertEquals(listOf(adapter, "setMuse", action, 2), listOf(site.type, site.name, site.muse, site.register))
 
-        context.holdMuseRecipient(site)
+        holdMuseRecipient(site)
 
         val methods = context.mutableClassDefBy(adapter).methods
         assertAsked("the stand-in", methods.single { it.name == "setMuse" }.code(), 2, action)
@@ -78,7 +78,7 @@ class MuseRecipientHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(PatchException::class.java) { context.findMuseRecipientSetter() }
+            val failure = assertThrows(PatchException::class.java) { findMuseRecipientSetter() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.flatMap { owner -> context.mutableClassDefBy(owner.type).methods }
                 .filter { method -> method.code().any { it.referenceText() == MUSE_RECIPIENT } }
@@ -112,7 +112,7 @@ class MuseRecipientHookTest {
         val sliced = (FixtureDex.classesLoading(bundle, GRID_ADAPTER) + FixtureDex.classesLoading(bundle, MUSE_GRID)).distinctBy { it.type }
         val classes = FixtureDex.withStringPools(bundle, sliced)
         val context = PatchContexts.of(classes)
-        val site = context.findMuseRecipientSetter()
+        val site = findMuseRecipientSetter()
         val grid = classes.single { it.type == site.type }
         assertTrue(
             "$label: ${site.type} isn't the share sheet's grid adapter",
@@ -122,7 +122,7 @@ class MuseRecipientHookTest {
         assertEquals("$label: the setter takes Meta AI's action second", site.muse, site.parameters[1])
         assertTrue("$label: the setter tests the action first", (stock[0] as OneRegisterInstruction).registerA == site.register)
 
-        context.holdMuseRecipient(site)
+        holdMuseRecipient(site)
 
         val code = context.mutableClassDefBy(site.type).methods.single {
             it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters

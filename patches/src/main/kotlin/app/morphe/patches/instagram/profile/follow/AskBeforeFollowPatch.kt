@@ -6,11 +6,11 @@ package app.morphe.patches.instagram.profile.follow
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.feed.confirm.publicStatic
@@ -89,7 +89,7 @@ private const val VIEW = "Landroid/view/View;"
  * is the user's pick.
  */
 @Suppress("unused")
-val askBeforeFollowPatch = bytecodePatch(
+val askBeforeFollowPatch = patch(
     name = "Ask before a follow",
     description = "Asks you to confirm before a Follow or Follow back button follows someone or sends them a " +
         "request, so a stray tap on a profile or in a Followers or Following list doesn't do it for you. " +
@@ -152,7 +152,7 @@ private fun isStatic(flags: Int) = AccessFlags.STATIC.isSet(flags)
  * username comes from the user model's field tree: the tree's (int) string getter the helper itself
  * calls right after loading "username".hashCode().
  */
-internal fun BytecodePatchContext.findFollowButton(): FollowButtonTargets {
+internal fun findFollowButton(): FollowButtonTargets {
     val base = classDefByOrNull(FOLLOW_BUTTON_BASE) ?: refuse("the app has no $FOLLOW_BUTTON_BASE")
     val getHelper = base.methods.singleOrNull { it.name == "getHelper" && it.parameterTypes.isEmpty() }
         ?: refuse("$FOLLOW_BUTTON_BASE has no getHelper()")
@@ -245,13 +245,13 @@ internal fun BytecodePatchContext.findFollowButton(): FollowButtonTargets {
 }
 
 /** Whether [type] is an enum whose own code loads [NOT_FOLLOWING]. */
-internal fun BytecodePatchContext.isFollowStatus(type: String): Boolean {
+internal fun isFollowStatus(type: String): Boolean {
     val classDef = classDefByOrNull(type) ?: return false
     return classDef.superclass == "Ljava/lang/Enum;" && classDef.methods.any { loadsString(it, NOT_FOLLOWING) }
 }
 
 /** The fields of [type] and of the classes it extends inside the app. */
-internal fun BytecodePatchContext.userFields(type: String): List<Field> {
+internal fun userFields(type: String): List<Field> {
     val fields = mutableListOf<Field>()
     var at: String? = type
     while (at != null) {
@@ -283,7 +283,7 @@ internal fun usernameReads(method: Method): List<MethodReference> {
  * written anew with a register per argument. A private action (459) is run again through a public
  * bridge the patch adds to the helper, since the extension can't call it.
  */
-internal fun BytecodePatchContext.askBeforeFollow(found: FollowButtonTargets) {
+internal fun askBeforeFollow(found: FollowButtonTargets) {
     val helper = found.helper.type
     val action = found.action
     val parameters = action.parameterTypes.map(Any::toString)
@@ -423,7 +423,7 @@ internal class FollowTapTargets(
  * runs the Follow chip's own callbacks before that call, so the question goes first thing there.
  * The listener holds the helper, the session and the user, one field each.
  */
-internal fun BytecodePatchContext.findFollowTap(button: FollowButtonTargets): FollowTapTargets {
+internal fun findFollowTap(button: FollowButtonTargets): FollowTapTargets {
     val helperType = button.helper.type
     val action = button.action
     val actionParameters = action.parameterTypes.map(Any::toString)
@@ -550,7 +550,7 @@ internal fun isReviewSheetShape(types: List<String>): Boolean {
 }
 
 /** Finds the review sheet's builder and checks the hook fits, before anything changes. */
-internal fun BytecodePatchContext.findReviewSheet(): MutableMethod {
+internal fun findReviewSheet(): MutableMethod {
     val sheet = uniqueMethod(FOLLOW_PATCH, "follow review sheet", ReviewSheetFingerprint)
     val where = "${sheet.definingClass}->${sheet.name}"
     if (sheet.localRegisterCount() < 1) refuse("$where has no local for the answer")

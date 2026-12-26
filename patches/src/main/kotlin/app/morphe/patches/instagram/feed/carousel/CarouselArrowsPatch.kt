@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.feed.carousel
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -53,7 +54,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * couldn't find.
  */
 @Suppress("unused")
-val carouselArrowsPatch = bytecodePatch(
+val carouselArrowsPatch = patch(
     name = "Carousel arrows",
     description = "Puts a back and a next arrow on a post's carousel in Home and Following, so a tap moves to the " +
         "next photo or video without a swipe, can move its page dots onto a round pill over the photo, and can " +
@@ -80,7 +81,7 @@ val carouselArrowsPatch = bytecodePatch(
  * (MotionEvent)Z with code, are where the extension sees a swipe past a carousel's last or first
  * page. Refused when either is missing or already tells [CAROUSEL_ENDLESS].
  */
-internal fun BytecodePatchContext.findCarouselTouches() {
+internal fun findCarouselTouches() {
     val pager = classDefByOrNull(REBOUND_VIEW_PAGER) ?: refuse("no $REBOUND_VIEW_PAGER, Instagram's carousel pager")
     CAROUSEL_TOUCHES.forEach { (name, _) ->
         val method = pager.methods.singleOrNull { it.isTouch(name) && it.implementation != null }
@@ -97,7 +98,7 @@ internal fun BytecodePatchContext.findCarouselTouches() {
  * before Instagram reads either. The extension only reads the event, and nothing else of the pager's
  * changes: what each method does and answers stays Instagram's.
  */
-internal fun BytecodePatchContext.applyCarouselTouches() {
+internal fun applyCarouselTouches() {
     val pager = mutableClassDefBy(REBOUND_VIEW_PAGER)
     CAROUSEL_TOUCHES.forEach { (name, hook) ->
         pager.methods.single { it.isTouch(name) }.addInstructions(0, "invoke-static/range { p0 .. p1 }, $hook")
@@ -114,7 +115,7 @@ private fun Method.isTouch(name: String) =
  * an animation takes the page alone and hands false, so it never matches. The pager and the method
  * have to be public, since the bridge calls it from the extension's package.
  */
-internal fun BytecodePatchContext.findCarouselTurn(): Method {
+internal fun findCarouselTurn(): Method {
     val pager = classDefByOrNull(REBOUND_VIEW_PAGER) ?: refuse("no $REBOUND_VIEW_PAGER, Instagram's carousel pager")
     if (!AccessFlags.PUBLIC.isSet(pager.accessFlags)) refuse("$REBOUND_VIEW_PAGER isn't public, so the extension can't call it")
     val turns = pager.methods.filter { method ->
@@ -134,7 +135,7 @@ internal fun BytecodePatchContext.findCarouselTurn(): Method {
 }
 
 /** Writes the bridge's body: the pager handed over, cast back, slides to the page at the speed. */
-internal fun BytecodePatchContext.applyCarouselArrows(turn: Method) {
+internal fun applyCarouselArrows(turn: Method) {
     val stub = mutableClassDefBy(CAROUSEL_TARGETS).methods.singleOrNull {
         it.name == "turn" && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
             it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;", "I", "F")

@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.feed.autoscroll
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.feed.seekbar.COVER_REPORT
 import app.morphe.patches.instagram.media.resume.PLAYBACK_COMPLETED
 import app.morphe.patches.instagram.media.resume.PLAYBACK_LOOPING
@@ -61,14 +62,14 @@ internal class FeedAutoScrollSites(
      * return's label, so a branch to the return runs it too. First thing in the touch dispatch, or
      * right after Tap to play's call when that's first, hands the activity and the event over.
      */
-    fun write(context: BytecodePatchContext) {
-        val playerClass = context.mutableClassDefBy(player)
+    fun write() {
+        val playerClass = mutableClassDefBy(player)
         playerClass.methods.single { it.isInstance() && it.name == looped && it.shape() == "(I)V" }
             .addInstructions(0, "invoke-static/range { p0 .. p1 }, $LOOPED_HOOK")
         playerClass.methods.single { it.isInstance() && it.name == ended && it.shape() == "()V" }
             .addInstructions(0, "invoke-static/range { p0 .. p0 }, $ENDED_HOOK")
 
-        val list = context.mutableClassDefBy(HOME_LIST)
+        val list = mutableClassDefBy(HOME_LIST)
         for (parameters in constructors) {
             val constructor = list.methods.single { it.name == "<init>" && it.parameterTypes.map(Any::toString) == parameters }
             for (at in constructor.returns().sortedDescending()) {
@@ -76,7 +77,7 @@ internal class FeedAutoScrollSites(
             }
         }
 
-        touchOf(context.mutableClassDefBy(FRAGMENT_ACTIVITY).methods)
+        touchOf(mutableClassDefBy(FRAGMENT_ACTIVITY).methods)
             .addInstructions(touchAt, "invoke-static/range { p0 .. p1 }, $TOUCH_HOOK")
     }
 }
@@ -97,7 +98,7 @@ internal class FeedAutoScrollSites(
  *
  * None of it may call the extension yet. Anything else is a build this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findFeedAutoScroll(): FeedAutoScrollSites {
+internal fun findFeedAutoScroll(): FeedAutoScrollSites {
     val enders = classesLoadingString(PLAYBACK_COMPLETED).flatMap { classDef ->
         // Instance methods only: where Redex pools the string, the pool's own static method loads it too.
         classDef.methods.filter { it.isInstance() && it.implementation != null && loadsString(it, PLAYBACK_COMPLETED) }
@@ -177,7 +178,7 @@ private fun Method.touchHookAt(): Int {
 }
 
 /** Whether [classDef], a class above it or an interface of any of them is [type]. */
-private fun BytecodePatchContext.takesCallsOf(classDef: ClassDef, type: String): Boolean {
+private fun takesCallsOf(classDef: ClassDef, type: String): Boolean {
     val seen = HashSet<String>()
     val pending = ArrayDeque(listOf(classDef.type))
     while (pending.isNotEmpty()) {

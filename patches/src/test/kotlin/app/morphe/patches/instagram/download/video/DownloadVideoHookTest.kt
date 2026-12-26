@@ -121,7 +121,7 @@ class DownloadVideoHookTest {
     fun anyoneElsesRowsStartWithOffer() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
 
         val code = context.method(lambda, "invoke").code()
         val offer = code.indexOfFirst { it.referenceText() == OFFER_VIDEO }
@@ -141,10 +141,10 @@ class DownloadVideoHookTest {
     @Test
     fun theFeedPostRowsAnswerTheirTapsFirst() {
         val context = PatchContexts.of(postRowClasses())
-        val page = context.offerDownloadOnEveryVideo()
+        val page = offerDownloadOnEveryVideo()
         val before = context.method(helper, "A09").code()
 
-        context.addFeedPostRows(page)
+        addFeedPostRows(page)
 
         val code = context.method(helper, "A09").code()
         assertEquals("the tapped option, p1 of 42 registers", 41, (code[0] as TwoRegisterInstruction).registerB)
@@ -187,7 +187,7 @@ class DownloadVideoHookTest {
     fun theFeedPostRowsBridgesReachInstagram() {
         val context = PatchContexts.of(postRowClasses())
 
-        context.addFeedPostRows(context.offerDownloadOnEveryVideo())
+        addFeedPostRows(offerDownloadOnEveryVideo())
 
         fun references(name: String) = context.method(FEED_POST_ROWS, name).code().mapNotNull { it.referenceText() }
         assertEquals("Block can open", 1, blockReady(context))
@@ -213,17 +213,17 @@ class DownloadVideoHookTest {
     @Test
     fun aFeedPostRowThatCantWorkIsLeftOutAlone() {
         val noSession = PatchContexts.of(postRowClasses(menuSession = false))
-        noSession.addFeedPostRows(noSession.offerDownloadOnEveryVideo())
+        addFeedPostRows(offerDownloadOnEveryVideo())
         assertEquals("no session, no Block", 0, blockReady(noSession))
         assertEquals("Playback speed still works", Opcode.CHECK_CAST, noSession.method(FEED_POST_ROWS, "speedRun").code().first().opcode)
 
         val noPlayer = PatchContexts.of(postRowClasses(player = false))
-        noPlayer.addFeedPostRows(noPlayer.offerDownloadOnEveryVideo())
+        addFeedPostRows(offerDownloadOnEveryVideo())
         assertEquals("Block still works", 1, blockReady(noPlayer))
         assertTrue("no player, no Playback speed", noPlayer.method(FEED_POST_ROWS, "managerRun").code().none { it.opcode == Opcode.CHECK_CAST })
 
         val neither = PatchContexts.of(postRowClasses(sheet = false, player = false))
-        neither.addFeedPostRows(neither.offerDownloadOnEveryVideo())
+        addFeedPostRows(offerDownloadOnEveryVideo())
         assertEquals("no sheet, no Block", 0, blockReady(neither))
         assertEquals("the rest of the handler is still there", 1, neither.method(helper, "A09").code().count { it.referenceText() == SAVE_VIDEO })
     }
@@ -237,10 +237,10 @@ class DownloadVideoHookTest {
     fun aManagerThatDoesntSayWhatItLoadedLeavesPlaybackSpeedOut() {
         for (loaded in listOf("no getter", "two getters", "two records", "no post")) {
             val context = PatchContexts.of(postRowClasses(loaded = loaded))
-            assertEquals("$loaded: no feed player", null, context.findFeedPlayer())
+            assertEquals("$loaded: no feed player", null, findFeedPlayer())
             val before = context.method(feedSpeed, "A01").code().map { it.opcode to it.referenceText() }
 
-            context.addFeedPostRows(context.offerDownloadOnEveryVideo())
+            addFeedPostRows(offerDownloadOnEveryVideo())
 
             assertTrue("$loaded: no Playback speed", context.method(FEED_POST_ROWS, "managerRun").code().none { it.opcode == Opcode.CHECK_CAST })
             assertTrue("$loaded: nothing reads a post", context.method(FEED_POST_ROWS, "mediaRun").code().none { it.opcode == Opcode.IGET_OBJECT })
@@ -254,7 +254,7 @@ class DownloadVideoHookTest {
     fun theEndOfAHoldAsksWhatSpeedToGoBackTo() {
         val context = PatchContexts.of(postRowClasses())
 
-        context.addFeedPostRows(context.offerDownloadOnEveryVideo())
+        addFeedPostRows(offerDownloadOnEveryVideo())
 
         val code = context.method(feedSpeed, "A01").code()
         val set = code.indexOfFirst { it.referenceText() == "$feedEngine->A0U(F)V" }
@@ -275,7 +275,7 @@ class DownloadVideoHookTest {
             val context = PatchContexts.of(postRowClasses(beforeSet = beforeSet))
             val before = context.method(feedSpeed, "A01").code().map { it.opcode to it.referenceText() }
 
-            context.addFeedPostRows(context.offerDownloadOnEveryVideo())
+            addFeedPostRows(offerDownloadOnEveryVideo())
 
             assertTrue("$beforeSet: no Playback speed", context.method(FEED_POST_ROWS, "managerRun").code().none { it.opcode == Opcode.CHECK_CAST })
             assertEquals("$beforeSet: the hold is untouched", before, context.method(feedSpeed, "A01").code().map { it.opcode to it.referenceText() })
@@ -294,7 +294,7 @@ class DownloadVideoHookTest {
     fun yourOwnPostsCheckAsksOwnPost() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
 
         val code = context.method(lambda, "invoke").code()
         val checked = code.indexOfFirst { it.referenceText() == check }
@@ -318,7 +318,7 @@ class DownloadVideoHookTest {
     fun yourOwnPostsShareSheetFlagAsksOwnPostRow() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
 
         val code = context.method(lambda, "invoke").code()
         val flagged = code.indexOfFirst { it.referenceText() == "$state->flagged:Z" }
@@ -342,7 +342,7 @@ class DownloadVideoHookTest {
             "isn't a final field" to classes(helperFieldFinal = false),
         )) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(case, PatchException::class.java) { context.offerDownloadOnEveryVideo() }
+            val failure = assertThrows(case, PatchException::class.java) { offerDownloadOnEveryVideo() }
             assertTrue(failure.message!!, failure.message!!.contains(case))
             assertUntouched(context)
         }
@@ -356,7 +356,7 @@ class DownloadVideoHookTest {
             "isn't a constant" to classes(fenceConstant = false),
         )) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(case, PatchException::class.java) { context.offerDownloadOnEveryVideo() }
+            val failure = assertThrows(case, PatchException::class.java) { offerDownloadOnEveryVideo() }
             assertTrue(failure.message!!, failure.message!!.contains(case))
             assertUntouched(context)
         }
@@ -366,7 +366,7 @@ class DownloadVideoHookTest {
     @Test
     fun aShareSheetFlagThatSkipsTheRowFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(flagSkipsRow = true))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryVideo() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryVideo() }
         assertTrue(failure.message!!, failure.message!!.contains("doesn't lead to the Download row"))
         assertUntouched(context)
     }
@@ -381,7 +381,7 @@ class DownloadVideoHookTest {
     fun anInlineRowStillGetsEveryHook() {
         val context = PatchContexts.of(classes(inlineRow = true))
 
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
 
         val code = context.method(lambda, "invoke").code()
         val offer = code.indexOfFirst { it.referenceText() == OFFER_VIDEO }
@@ -411,7 +411,7 @@ class DownloadVideoHookTest {
     fun anInlinedShareSheetCheckStillLeadsToTheRow() {
         val context = PatchContexts.of(classes(inlinedSheet = true))
 
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
 
         val code = context.method(lambda, "invoke").code()
         val flagged = code.indexOfFirst { it.referenceText() == "$state->flagged:Z" }
@@ -433,7 +433,7 @@ class DownloadVideoHookTest {
     @Test
     fun anInlinedShareSheetCheckThatSkipsTheRowFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(inlinedSheet = true, flagSkipsRow = true))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryVideo() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryVideo() }
         assertTrue(failure.message!!, failure.message!!.contains("doesn't lead to the Download row"))
         assertUntouched(context)
     }
@@ -442,7 +442,7 @@ class DownloadVideoHookTest {
     @Test
     fun aShareSheetCheckThatAsksFirstFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(inlineRow = true, sheetNoOnANo = false))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryVideo() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryVideo() }
         assertTrue(failure.message!!, failure.message!!.contains("doesn't lead to the Download row"))
         assertUntouched(context)
     }
@@ -456,7 +456,7 @@ class DownloadVideoHookTest {
     fun anEarlierJumpPastAnInlineRowIsntTheOwnerCheck() {
         val context = PatchContexts.of(classes(inlineRow = true, earlyExit = true))
 
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
 
         val code = context.method(lambda, "invoke").code()
         val offer = code.indexOfFirst { it.referenceText() == OFFER_VIDEO }
@@ -477,7 +477,7 @@ class DownloadVideoHookTest {
     fun theBridgesAddInstagramsDownloadRow() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
 
         val bridge = context.method(INSTAGRAM_MEDIA, "addDownloadRow")
         assertEquals("registers", 6, bridge.implementation!!.registerCount)
@@ -512,7 +512,7 @@ class DownloadVideoHookTest {
     fun theCarouselBridgesReadThePageOnScreen() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
 
         val item = context.method(INSTAGRAM_MEDIA, "feedMenuItemState").code()
         assertEquals(listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT), item.take(3).map { it.opcode })
@@ -531,7 +531,7 @@ class DownloadVideoHookTest {
     fun thePictureBridgesAreWritten() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
 
         assertEquals("$MEDIA->A3F()$IMAGE_INFO", context.method(INSTAGRAM_MEDIA, "imageVersions").code()[1].referenceText())
         assertEquals("$IMAGE_INFO->Bd1()Ljava/util/List;", context.method(INSTAGRAM_MEDIA, "imageCandidates").code()[1].referenceText())
@@ -543,7 +543,7 @@ class DownloadVideoHookTest {
     fun aCaptionItCantFindLeavesItsBridgesUnwritten() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
 
         for (name in listOf("caption", "captionText")) {
             assertEquals(name, Opcode.CONST_4, context.method(INSTAGRAM_MEDIA, name).code().first().opcode)
@@ -559,7 +559,7 @@ class DownloadVideoHookTest {
     fun theHandlerAsksSaveFirst() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
 
         val code = context.method(helper, "A09").code().drop(55)
         assertEquals(
@@ -589,7 +589,7 @@ class DownloadVideoHookTest {
         val original = classes()
         val context = PatchContexts.of(original)
         val before = context.classDefBy(OPTION).methods.map { it.code().map { instruction -> instruction.referenceText() } }
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
         assertEquals(before, context.classDefBy(OPTION).methods.map { it.code().map { instruction -> instruction.referenceText() } })
         val factory = context.method(INSTAGRAM_MEDIA, "saveAllOption").code()
         assertEquals(DOWNLOAD, factory.first().referenceText())
@@ -626,7 +626,7 @@ class DownloadVideoHookTest {
     @Test
     fun openInAnotherPlayerHasItsOwnOptionAndTap() {
         val context = PatchContexts.of(classes())
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
         val factory = context.method(INSTAGRAM_MEDIA, "feedOption").code()
         assertEquals(DOWNLOAD, factory.first().referenceText())
         assertTrue(factory.any { it.opcode == Opcode.INVOKE_DIRECT && it.referenceText() == "$OPTION-><init>(Ljava/lang/String;II)V" })
@@ -664,7 +664,7 @@ class DownloadVideoHookTest {
     @Test
     fun detailsHasItsOwnOptionAndTap() {
         val context = PatchContexts.of(classes())
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
         val builder = context.method(lambda, "invoke").code()
         val player = builder.indexOfFirst { it.referenceText() == OFFER_PLAYER }
         assertEquals("offered right after the player row", player + 1, builder.indexOfFirst { it.referenceText() == OFFER_DETAILS })
@@ -690,7 +690,7 @@ class DownloadVideoHookTest {
     @Test
     fun downloadCoverHasItsOwnOptionAndTap() {
         val context = PatchContexts.of(classes())
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
         val builder = context.method(lambda, "invoke").code()
         val all = builder.indexOfFirst { it.referenceText() == OFFER_ALL }
         assertEquals("offered right after Save all", all + 1, builder.indexOfFirst { it.referenceText() == OFFER_COVER })
@@ -718,7 +718,7 @@ class DownloadVideoHookTest {
     @Test
     fun loopThisVideoHasItsOwnOptionAndTap() {
         val context = PatchContexts.of(classes())
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
         val builder = context.method(lambda, "invoke").code()
         val details = builder.indexOfFirst { it.referenceText() == OFFER_DETAILS }
         assertEquals("offered right after Details", details + 1, builder.indexOfFirst { it.referenceText() == OFFER_LOOP })
@@ -747,7 +747,7 @@ class DownloadVideoHookTest {
     @Test
     fun choosePagesHasItsOwnTap() {
         val context = PatchContexts.of(classes())
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
         val menu = context.method(helper, "A09").code()
         assertEquals("not Download, on to Choose pages", 67, menu.target(57))
         assertEquals(CHOOSE_OPTION, menu[67].referenceText())
@@ -770,7 +770,7 @@ class DownloadVideoHookTest {
             "branch between the list and the split" to classes(branchBeforeSplit = true),
         )) {
             val context = PatchContexts.of(classes)
-            assertThrows(case, PatchException::class.java) { context.offerDownloadOnEveryVideo() }
+            assertThrows(case, PatchException::class.java) { offerDownloadOnEveryVideo() }
             assertUntouched(context)
             assertEquals("$case: the option bridge changed", Opcode.CONST_4,
                 context.method(INSTAGRAM_MEDIA, "saveAllOption").code().first().opcode)
@@ -793,7 +793,7 @@ class DownloadVideoHookTest {
             "no feed state on the menu" to classes(menuHoldsItem = false),
         )) {
             val context = PatchContexts.of(classes)
-            assertThrows(case, PatchException::class.java) { context.offerDownloadOnEveryVideo() }
+            assertThrows(case, PatchException::class.java) { offerDownloadOnEveryVideo() }
             assertUntouched(context)
             assertEquals("$case: the page bridge was written", Opcode.CONST_4, context.method(INSTAGRAM_MEDIA, "carouselIndex").code().first().opcode)
         }
@@ -808,7 +808,7 @@ class DownloadVideoHookTest {
     fun theShortMenuListAsksAllowAtEachReturn() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
 
         val code = context.method(shortMenu, "A01").code()
         val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
@@ -838,7 +838,7 @@ class DownloadVideoHookTest {
             "one local register" to classes(shortListRegisters = 2),
         )) {
             val context = PatchContexts.of(classes)
-            assertThrows(case, PatchException::class.java) { context.offerDownloadOnEveryVideo() }
+            assertThrows(case, PatchException::class.java) { offerDownloadOnEveryVideo() }
             assertUntouched(context)
             if (case != "no list") {
                 assertTrue("$case: the list changed", context.method(shortMenu, "A01").code().none { it.referenceText() == ALLOW_VIDEO })
@@ -850,7 +850,7 @@ class DownloadVideoHookTest {
     @Test
     fun aJumpAfterTheCheckFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(lateJump = true))
-        assertThrows(PatchException::class.java) { context.offerDownloadOnEveryVideo() }
+        assertThrows(PatchException::class.java) { offerDownloadOnEveryVideo() }
         assertUntouched(context)
     }
 
@@ -863,7 +863,7 @@ class DownloadVideoHookTest {
     fun aBuilderThatNeverTouchesTheMenuIsFoundByItsState() {
         val context = PatchContexts.of(classes(builderUsesMenu = false))
 
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
 
         val code = context.method(lambda, "invoke").code()
         val offer = code.indexOfFirst { it.referenceText() == OFFER_VIDEO }
@@ -875,7 +875,7 @@ class DownloadVideoHookTest {
     @Test
     fun aBuilderOfAStateTheMenuDoesntKeepFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(menuKeepsState = false))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryVideo() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryVideo() }
         assertTrue(failure.message!!, failure.message!!.contains("expected one builder of the feed menu"))
         assertUntouched(context)
     }
@@ -889,7 +889,7 @@ class DownloadVideoHookTest {
     fun anOutlinedListAndLabelStillGetEveryRow() {
         val context = PatchContexts.of(classes(outlinedList = true, outlinedLabel = true, builderUsesMenu = false))
 
-        context.offerDownloadOnEveryVideo()
+        offerDownloadOnEveryVideo()
 
         val code = context.method(lambda, "invoke").code()
         val offered = code.indexOfFirst { it.referenceText() == OFFER_VIDEO }
@@ -913,7 +913,7 @@ class DownloadVideoHookTest {
             "the label" to classes(outlinedLabel = true, outlinesOnlyDoThat = false),
         )) {
             val context = PatchContexts.of(classes)
-            assertThrows(case, PatchException::class.java) { context.offerDownloadOnEveryVideo() }
+            assertThrows(case, PatchException::class.java) { offerDownloadOnEveryVideo() }
             assertUntouched(context)
         }
     }
@@ -921,14 +921,14 @@ class DownloadVideoHookTest {
     @Test
     fun aMissingMenuClassFailsThePatch() {
         val context = PatchContexts.of(classes(name = "SomethingElse"))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryVideo() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryVideo() }
         assertTrue(failure.message!!, failure.message!!.contains(FEED_HELPER_NAME))
     }
 
     @Test
     fun aHandlerWithoutLocalsFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(handlerRegisters = 3))
-        assertThrows(PatchException::class.java) { context.offerDownloadOnEveryVideo() }
+        assertThrows(PatchException::class.java) { offerDownloadOnEveryVideo() }
         assertUntouched(context)
     }
 
@@ -1081,9 +1081,9 @@ class DownloadVideoHookTest {
         loadFeedPostRowClasses(bundle, classes)
         val context = PatchContexts.of(classes)
 
-        if (hide == HideRow.BEFORE) requireNotNull(context.hideAccountRowOrWarn()) { "$label: no row found" }.write()
-        val page = context.offerDownloadOnEveryVideo()
-        if (hide == HideRow.AFTER) requireNotNull(context.hideAccountRowOrWarn()) { "$label: no row found after Download" }.write()
+        if (hide == HideRow.BEFORE) requireNotNull(hideAccountRowOrWarn()) { "$label: no row found" }.write()
+        val page = offerDownloadOnEveryVideo()
+        if (hide == HideRow.AFTER) requireNotNull(hideAccountRowOrWarn()) { "$label: no row found after Download" }.write()
         assertFeedDownloadButton(context, page, label)
         val litho = assertLithoDownloadButton(context, page, label)
         assertRowIconsKeepTheirSize(context, litho, label)
@@ -1222,13 +1222,13 @@ class DownloadVideoHookTest {
 
     /** In each build both rows of the feed menu find everything they need, so neither is left out; [user] is the build's User. */
     private fun assertFeedPostRows(context: BytecodePatchContext, page: PageIndex, label: String, user: String) {
-        val player = assertNotNullSite("$label: the feed's player", context.findFeedPlayer())
+        val player = assertNotNullSite("$label: the feed's player", findFeedPlayer())
         assertEquals("$label: the setter is the player's", player.inner.type, player.setSpeed.definingClass)
 
-        context.addFeedPostRows(page)
+        addFeedPostRows(page)
 
         val menu = context.classDefBy(page.menuState.definingClass)
-        val code = context.method(menu.type, context.findMenuHandler(menu).handler.name, listOf(OPTION)).code()
+        val code = context.method(menu.type, findMenuHandler(menu).handler.name, listOf(OPTION)).code()
         assertEquals("$label: Block is asked about first", POST_BLOCK_OPTION, code[1].referenceText())
         assertEquals("$label: one Block tap", 1, code.count { it.referenceText() == BLOCK_POST })
         assertEquals("$label: one speed tap", 1, code.count { it.referenceText() == PICK_POST_SPEED })
@@ -1262,8 +1262,8 @@ class DownloadVideoHookTest {
      * hook of the same binder in place and found.
      */
     private fun assertFeedDownloadButton(context: BytecodePatchContext, page: PageIndex, label: String) {
-        val site = context.findFeedButtonSite(page)
-        context.addFeedDownloadButton(site)
+        val site = findFeedButtonSite(page)
+        addFeedDownloadButton(site)
         val code = context.method(site.type, site.name, site.parameters).code()
         assertEquals("$label: one button hook", 1, code.count { it.referenceText() == FEED_BUTTON })
         assertEquals("$label: the hook is first", 7, code.indexOfFirst { it.referenceText() == FEED_BUTTON })
@@ -1272,7 +1272,7 @@ class DownloadVideoHookTest {
         assertEquals("$label: the post", site.media.toString(), code[3].referenceText())
         assertEquals("$label: the activity", site.activity.toString(), code[6].referenceText())
         assertEquals("$label: the feed state is the carousel page's", page.index.definingClass, site.parameters[site.item])
-        context.hideFeedUfi(context.findFeedUfiSite())
+        hideFeedUfi(findFeedUfiSite())
         val both = context.method(site.type, site.name, site.parameters).code()
         assertEquals("$label: Hide the Repost button still lands beside it", 1, both.count { it.referenceText() == REPOSTS_FEED_UFI })
         assertEquals("$label: the button hook stays once", 1, both.count { it.referenceText() == FEED_BUTTON })
@@ -1285,9 +1285,9 @@ class DownloadVideoHookTest {
      * go through the build's own post and feed state fields and its own modifier styles.
      */
     private fun assertLithoDownloadButton(context: BytecodePatchContext, page: PageIndex, label: String): LithoSaveSite {
-        val button = context.findFeedButtonSite(page)
-        val site = context.findLithoSaveSite(button, page)
-        context.addLithoDownloadButton(site)
+        val button = findFeedButtonSite(page)
+        val site = findLithoSaveSite(button, page)
+        addLithoDownloadButton(site)
         val code = context.method(site.type, site.name, site.parameters).code()
         val hook = code.indexOfFirst { it.referenceText() == LITHO_BUTTON }
         assertEquals("$label: one component hook", 1, code.count { it.referenceText() == LITHO_BUTTON })
@@ -1329,9 +1329,9 @@ class DownloadVideoHookTest {
      * and its answer is the bounds the glyph is then given.
      */
     private fun assertRowIconsKeepTheirSize(context: BytecodePatchContext, site: LithoSaveSite, label: String) {
-        val icons = requireNotNull(context.findRowIconBounds(site.specType)) { "$label: no row icon drawable found" }
+        val icons = requireNotNull(findRowIconBounds(site.specType)) { "$label: no row icon drawable found" }
         assertEquals("$label: the drawable extends the class hooked", icons.wrapperType, context.classDefBy(icons.iconType).superclass)
-        context.keepRowIconsAtTheirSize(icons)
+        keepRowIconsAtTheirSize(icons)
         val method = context.method(icons.wrapperType, "onBoundsChange", listOf("Landroid/graphics/Rect;"))
         val code = method.code()
         val locals = method.implementation!!.registerCount - 2
@@ -1356,8 +1356,8 @@ class DownloadVideoHookTest {
      * answer is the drawable the mount gets.
      */
     private fun assertRowIconsCanTakeTheSavedDot(context: BytecodePatchContext, site: LithoSaveSite, label: String) {
-        val mount = requireNotNull(context.findRowIconMount(site)) { "$label: no mount of the row icon found" }
-        context.markRowIcons(mount)
+        val mount = requireNotNull(findRowIconMount(site)) { "$label: no mount of the row icon found" }
+        markRowIcons(mount)
         val code = context.method(mount.method.definingClass, mount.method.name, mount.method.parameterTypes.map(Any::toString)).code()
         assertEquals("$label: one hook", 1, code.count { it.referenceText() == ROW_ICON_DRAWN })
         val at = code.indexOfFirst { it.referenceText() == ROW_ICON_DRAWN }

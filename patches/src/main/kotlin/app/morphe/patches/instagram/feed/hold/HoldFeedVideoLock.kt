@@ -5,10 +5,11 @@
 package app.morphe.patches.instagram.feed.hold
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -79,7 +80,7 @@ private const val LOCK_PATCH = "Hold for 2x on feed videos"
 private const val ATOMIC_BOOLEAN = "Ljava/util/concurrent/atomic/AtomicBoolean;"
 private const val GET_AND_SET = "$ATOMIC_BOOLEAN->getAndSet(Z)Z"
 private const val COMPARE_AND_SET = "$ATOMIC_BOOLEAN->compareAndSet(ZZ)Z"
-private val BytecodePatchContext.FEED_MEDIA: String get() = modelMedia
+private val FEED_MEDIA: String get() = modelMedia
 private const val LOOK_STATE_ANY = "Ljava/lang/Object;"
 private const val VIDEO_VIEW = "Landroid/view/View;"
 
@@ -137,7 +138,7 @@ private fun Method.callsVirtual(target: String) = code().any {
  * checks that code can go in front of both calls to the reset. Fails before anything changes
  * when any of it isn't so.
  */
-internal fun BytecodePatchContext.findFeedLock(press: Method): FeedLock {
+internal fun findFeedLock(press: Method): FeedLock {
     val where = "${press.definingClass}->${press.name}"
     val tagged = classesLoadingString(SPEED_RESET_TAG).mapTo(HashSet()) { it.type }
     val resets = press.code().filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
@@ -346,7 +347,7 @@ private fun ResetCall.fieldInto(field: String, into: Int = free.first()): String
         "move-object/from16 v$into, v$controller\niget-object v$into, v$into, $field"
     }
 
-private fun BytecodePatchContext.editable(method: Method): MutableMethod =
+private fun editable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType &&
             it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)
@@ -389,7 +390,7 @@ private fun MutableMethod.keepLook(look: FeedLook, held: String) {
  * yet there. Each call is found again by its reference, so other patches' code in these methods
  * doesn't matter.
  */
-internal fun BytecodePatchContext.lockFast(found: FeedLock) {
+internal fun lockFast(found: FeedLock) {
     val press = editable(found.press)
     val pressed = press.planReset(found.reset, keepsAnswer = false)
     val told = pressed.free.first()

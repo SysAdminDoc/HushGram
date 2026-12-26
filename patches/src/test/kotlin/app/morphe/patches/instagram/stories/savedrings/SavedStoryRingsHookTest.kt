@@ -61,20 +61,20 @@ class SavedStoryRingsHookTest {
 
     @Test
     fun withoutTheExtensionThePatchFails() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).requireSavedRingHook() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> requireSavedRingHook() } }
         assertTrue(failure.message!!, failure.message!!.contains(SAVED_STORY_RINGS))
     }
 
     @Test
     fun withoutTheSurfaceEnumThePatchFails() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findSavedRingSite() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findSavedRingSite() } }
         assertTrue(failure.message!!, failure.message!!.contains("expected one enum"))
     }
 
     private fun builds(bundle: File, label: String) {
         val classes = slice(bundle)
         val context = PatchContexts.of(classes)
-        val site = context.findSavedRingSite()
+        val site = findSavedRingSite()
         val stock = classes.single { it.type == site.type }.methods.single { it.matches(site) }
         val stockCode = stock.code()
 
@@ -85,7 +85,7 @@ class SavedStoryRingsHookTest {
         assertTrue("$label: Home asks for the ring, $allowed", "MAIN_FEED" in allowed)
         SAVED_SURFACES.forEach { assertFalse("$label: Instagram already asks on $it, $allowed", it in allowed) }
 
-        context.letSavedRingsThrough(site)
+        letSavedRingsThrough(site)
         val patched = context.mutableClassDefBy(site.type).methods.single { it.matches(site) }
         val code = patched.code()
         val where = "$label ${site.where}"

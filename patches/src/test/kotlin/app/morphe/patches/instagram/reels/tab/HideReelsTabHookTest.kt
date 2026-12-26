@@ -65,7 +65,7 @@ class HideReelsTabHookTest {
     fun allThreeAsk() {
         val context = PatchContexts.of(classes())
 
-        context.hideReelsTab()
+        hideReelsTab()
 
         assertListAsked("the builder", context.method(lists, builderName))
         assertHomeAsked("the home tab", context.method(lists, homeName), tab)
@@ -97,7 +97,7 @@ class HideReelsTabHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(PatchException::class.java) { context.hideReelsTab() }
+            val failure = assertThrows(PatchException::class.java) { hideReelsTab() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() in setOf(SHOWN_TABS, TAB_TO_OPEN, PAGER_START) } }
@@ -134,7 +134,7 @@ class HideReelsTabHookTest {
         val builders = FixtureDex.classes(bundle, builderTypes).values
         val context = PatchContexts.of((enums + hosts + builders).distinctBy { it.type })
 
-        context.hideReelsTab()
+        hideReelsTab()
 
         val tabType = enums.single { enum -> enum.methods.any { m -> m.name == "<clinit>" && m.code().any { it.string() == REELS } } }.type
         val asked = { type: String, hook: String ->

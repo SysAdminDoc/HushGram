@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -40,7 +41,7 @@ internal const val FOLDER_CHIP_CONTENT =
 internal const val FOLDER_CHIP_TRACE_KEY = 0x615bc9e1
 
 /** Whether [method] starts the chip content's Compose trace, by its label or its key. */
-internal fun BytecodePatchContext.tracesFolderChip(method: Method): Boolean =
+internal fun tracesFolderChip(method: Method): Boolean =
     loadsString(method, FOLDER_CHIP_CONTENT) || startsFolderChipTrace(method)
 
 /** Whether [method] loads [FOLDER_CHIP_TRACE_KEY], as 456's chip content does to start its trace. */
@@ -63,7 +64,7 @@ internal class ChipDot(val method: Method, val call: Int, val color: Int)
  * Answers null with a note when there's not exactly one such call or something jumps onto it, and
  * refuses without the extension's hook.
  */
-internal fun BytecodePatchContext.findChipDot(): ChipDot? {
+internal fun findChipDot(): ChipDot? {
     val contents = (classesLoadingString(FOLDER_CHIP_CONTENT) + classesLoading(FOLDER_CHIP_TRACE_KEY.toLong()))
         .distinctBy { it.type }
         .flatMap { type -> type.methods.filter { tracesFolderChip(it) } }
@@ -92,7 +93,7 @@ internal fun BytecodePatchContext.findChipDot(): ChipDot? {
  * the background call, and paints with its answer instead (#671). Nothing jumps there, and both of
  * the palette's paths have joined by then. Leaves the chips as they are when there's no one dot.
  */
-internal fun BytecodePatchContext.tintChipDot() {
+internal fun tintChipDot() {
     val dot = findChipDot() ?: return
     val method = mutableClassDefBy(dot.method.definingClass).methods.single {
         it.name == dot.method.name && it.parameterTypes.map(Any::toString) == dot.method.parameterTypes.map(Any::toString) &&
@@ -115,7 +116,7 @@ internal fun BytecodePatchContext.tintChipDot() {
  * class, or by the result of another class's static long read, as 456's armeabi-v7a build reads a
  * Prism token (`LX/0T63;->A06` on 386214562). Answers the call's index and the pair's first register.
  */
-internal fun BytecodePatchContext.paletteBackgrounds(method: Method): List<Pair<Int, Int>> {
+internal fun paletteBackgrounds(method: Method): List<Pair<Int, Int>> {
     val code = method.implementation?.instructions?.toList().orEmpty()
     return code.indices.mapNotNull { at ->
         val call = code[at]
@@ -155,7 +156,7 @@ private fun FiveRegisterInstruction.passed(): List<Int> =
  * three to a background call, then lays the result out: 460's arm64 build paints the chip's dot with
  * one (0U45.A1H on 386614099). An icon's draw has the same shape and hands them to something else.
  */
-private fun BytecodePatchContext.laysOutBackground(called: MethodReference): Boolean {
+private fun laysOutBackground(called: MethodReference): Boolean {
     val parameters = called.parameterTypes.map(Any::toString)
     if (called.returnType != "V" || parameters.size != 4 || parameters.last() != "J" || !parameters.dropLast(1).all { it.startsWith("L") }) return false
     val body = classDefByOrNull(called.definingClass)?.methods?.singleOrNull {

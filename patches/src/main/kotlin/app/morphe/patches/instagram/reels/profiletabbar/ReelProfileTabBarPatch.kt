@@ -5,11 +5,11 @@
 package app.morphe.patches.instagram.reels.profiletabbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -109,7 +109,7 @@ internal class TabHost(val method: Method, val hookAt: Int, val answer: Int, val
  * The reel author row's profile opener, which Find the reel you came from hooks too: every method
  * loading both of its strings, past the Redex pool of shared strings that holds them both.
  */
-internal fun BytecodePatchContext.authorProfileOpeners(): List<Method> =
+internal fun authorProfileOpeners(): List<Method> =
     classesLoadingString(SHORT_DRAMA_PROFILE).flatMap { it.methods }
         .filter { !it.isStringPool() && loadsString(it, SHORT_DRAMA_PROFILE) && loadsString(it, OPEN_PROFILE_PAGE) }
 
@@ -117,7 +117,7 @@ internal fun BytecodePatchContext.authorProfileOpeners(): List<Method> =
 private fun Method.isStringPool() = AccessFlags.STATIC.isSet(accessFlags) && returnType == STRING &&
     parameterTypes.map(Any::toString) == listOf("I")
 
-private fun BytecodePatchContext.viewerProfileLaunchers(): List<Method> =
+private fun viewerProfileLaunchers(): List<Method> =
     classesLoadingString(PROFILE_TAG).flatMap { it.methods }.filter { method ->
         val parameters = method.parameterTypes.map(Any::toString)
         method.returnType == "V" && parameters.size == VIEWER_PARAMETERS.size &&
@@ -125,7 +125,7 @@ private fun BytecodePatchContext.viewerProfileLaunchers(): List<Method> =
             loadsString(method, PROFILE_TAG)
     }
 
-internal fun BytecodePatchContext.findProfileRoute(route: String): ProfileRoute {
+internal fun findProfileRoute(route: String): ProfileRoute {
     val found = when (route) {
         AUTHOR_PROFILE -> authorProfileOpeners()
         VIEWER_PROFILE -> viewerProfileLaunchers()
@@ -165,7 +165,7 @@ internal fun BytecodePatchContext.findProfileRoute(route: String): ProfileRoute 
  * navigator from the activity and the session, and the calls that set it going. From 459 the
  * factory answers the profile's own Fragment class (`LX/08h3` on 386513489) instead of a Fragment.
  */
-internal fun BytecodePatchContext.findProfilePush(factory: String): ProfilePush {
+internal fun findProfilePush(factory: String): ProfilePush {
     fun Instruction.buildsProfile() = called()?.let { call ->
         call.definingClass == factory && call.parameterTypes.map(CharSequence::toString) == listOf(SESSION, LAUNCH_CONFIG) &&
             isFragment(call.returnType)
@@ -189,7 +189,7 @@ internal fun BytecodePatchContext.findProfilePush(factory: String): ProfilePush 
     return ProfilePush(code[builds].called()!!, made, steps)
 }
 
-internal fun BytecodePatchContext.findTabRootCheck(): TabRootCheck {
+internal fun findTabRootCheck(): TabRootCheck {
     val marked = classesLoadingString(FEED_TAG).flatMap { owner ->
         owner.methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" && it.parameterTypes.size == 1 && loadsString(it, FEED_TAG) }
     }
@@ -209,7 +209,7 @@ internal fun BytecodePatchContext.findTabRootCheck(): TabRootCheck {
  * The two tab hosts' methods asking the root check: static, void and taking only the host. The
  * check's other callers want the real answer, for swipes and the back button, so it stays as it is.
  */
-internal fun BytecodePatchContext.findTabHosts(check: Method): List<TabHost> {
+internal fun findTabHosts(check: Method): List<TabHost> {
     val manager = check.parameterTypes.single().toString()
     val asking = classesLoadingString(FEED_TAG).flatMap { owner ->
         owner.methods.filter { method ->
@@ -243,7 +243,7 @@ private fun tabHost(method: Method, check: Method, manager: String): TabHost {
  * Lets the extension answer the root check, in the host's own decision on the tab bar only. Another
  * patch's [hook] (Keep the tab bar on reel links) goes in at the same spot, so the answers chain.
  */
-internal fun BytecodePatchContext.keepProfileAsTabRoot(host: TabHost, hook: String = TAB_ROOT_HOOK) {
+internal fun keepProfileAsTabRoot(host: TabHost, hook: String = TAB_ROOT_HOOK) {
     val parameters = host.method.parameterTypes.map(CharSequence::toString)
     val method = mutableClassDefBy(host.method.definingClass).methods.first {
         it.name == host.method.name && it.returnType == host.method.returnType &&
@@ -259,7 +259,7 @@ internal fun BytecodePatchContext.keepProfileAsTabRoot(host: TabHost, hook: Stri
 }
 
 /** Writes the stub the extension lists a host's screens through, the `fragments` of [targets]. */
-internal fun BytecodePatchContext.writeFragmentList(manager: MethodReference, check: TabRootCheck, targets: String = REEL_PROFILE_TARGETS) {
+internal fun writeFragmentList(manager: MethodReference, check: TabRootCheck, targets: String = REEL_PROFILE_TARGETS) {
     val stub = mutableClassDefBy(targets).methods.single { it.name == "fragments" }
     stub.addInstructions(
         0,
@@ -276,7 +276,7 @@ internal fun BytecodePatchContext.writeFragmentList(manager: MethodReference, ch
 }
 
 /** Where the launcher would be made, asks the extension first and skips the launch when the profile went on the tab. */
-internal fun BytecodePatchContext.keepProfileOnTab(route: ProfileRoute) {
+internal fun keepProfileOnTab(route: ProfileRoute) {
     val parameters = route.method.parameterTypes.map(CharSequence::toString)
     val method = mutableClassDefBy(route.method.definingClass).methods.first {
         it.name == route.method.name && it.returnType == route.method.returnType &&
@@ -294,7 +294,7 @@ internal fun BytecodePatchContext.keepProfileOnTab(route: ProfileRoute) {
 }
 
 /** Writes the stub the extension pushes the profile through. Its four parameters are the only registers it has. */
-internal fun BytecodePatchContext.writeProfilePush(push: ProfilePush) {
+internal fun writeProfilePush(push: ProfilePush) {
     val stub = mutableClassDefBy(REEL_PROFILE_TARGETS).methods.single { it.name == "push" }
     val replay = push.steps.joinToString("\n") { step ->
         if (step.parameterTypes.isEmpty()) "invoke-virtual { p3 }, $step" else "invoke-virtual { p3, p1 }, $step"
@@ -315,7 +315,7 @@ internal fun BytecodePatchContext.writeProfilePush(push: ProfilePush) {
 }
 
 /** Whether [type] is a Fragment: [FRAGMENT] itself or a class of the app extending it. */
-private fun BytecodePatchContext.isFragment(type: String): Boolean {
+private fun isFragment(type: String): Boolean {
     var current: String? = type
     val seen = HashSet<String>()
     while (current != null && seen.add(current)) {
@@ -326,15 +326,15 @@ private fun BytecodePatchContext.isFragment(type: String): Boolean {
 }
 
 /** Instagram's classes the extension's stub reaches have to be public, or the call dies on the phone. */
-internal fun BytecodePatchContext.requirePushIsPublic(push: ProfilePush) = requirePublic(listOf(push.build, push.navigator) + push.steps)
+internal fun requirePushIsPublic(push: ProfilePush) = requirePublic(listOf(push.build, push.navigator) + push.steps)
 
-internal fun BytecodePatchContext.requirePublic(field: FieldReference) {
+internal fun requirePublic(field: FieldReference) {
     val owner = classDefByOrNull(field.definingClass) ?: refuse("${field.definingClass} isn't in the app")
     val read = owner.fields.singleOrNull { it.name == field.name && it.type == field.type } ?: refuse("$field isn't in ${field.definingClass}")
     if (!AccessFlags.PUBLIC.isSet(owner.accessFlags) || !AccessFlags.PUBLIC.isSet(read.accessFlags)) refuse("$field isn't public")
 }
 
-internal fun BytecodePatchContext.requirePublic(calls: List<MethodReference>) {
+internal fun requirePublic(calls: List<MethodReference>) {
     for (call in calls) {
         val owner = classDefByOrNull(call.definingClass) ?: refuse("${call.definingClass} isn't in the app")
         val method = owner.methods.singleOrNull {
@@ -376,7 +376,7 @@ private fun Instruction.writes(register: Int): Boolean {
  * tab's root. See ReelProfileTabBar in the extension. In the default selection with its switch off.
  */
 @Suppress("unused")
-val reelProfileTabBarPatch = bytecodePatch(
+val reelProfileTabBarPatch = patch(
     name = "Keep the tab bar on a reel's profile",
     description = "A profile you open from a reel stays on the tab you're on, with the tab bar under it. Back goes " +
         "back to the reel. Starts off. Turn it on in HushGram settings > Reels.",

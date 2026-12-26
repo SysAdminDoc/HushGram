@@ -5,10 +5,11 @@
 package app.morphe.patches.instagram.download.profile
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.direct.seen.requireOrigin
@@ -92,7 +93,7 @@ internal val PROFILE_MENUS = listOf("UserOptionsBottomSheetOverflowHelper", "Use
  * selection with every switch off.
  */
 @Suppress("unused")
-val saveProfilePicturePatch = bytecodePatch(
+val saveProfilePicturePatch = patch(
     name = "Save profile picture",
     description = "Adds Save profile picture, View profile picture, Copy username, Copy full name and Copy bio " +
         "to the menu on someone's profile. View opens the picture full screen and lets you zoom. Starts off. " +
@@ -225,7 +226,7 @@ internal class ProfileMenus(
  * name. The helper holds the account in its one field of Instagram's account type. The sheet has
  * one adder of a plain row (context, click listener, label, int, boolean), which the method calls.
  */
-internal fun BytecodePatchContext.findProfileMenus(): ProfileMenus {
+internal fun findProfileMenus(): ProfileMenus {
     val hosts = classesLoadingString(PROFILE_MENUS[0]).filter { host -> PROFILE_MENUS.all { name -> host in classesLoadingString(name) } }
     val candidates = hosts.flatMap { host ->
         host.methods.filter { method -> !(method.returnType == STRING && method.parameters() == listOf("I")) && PROFILE_MENUS.all { loadsString(method, it) } }.map { host.type to it }
@@ -324,7 +325,7 @@ internal fun BytecodePatchContext.findProfileMenus(): ProfileMenus {
  * null when none of them does. Two different ways stop the patch: which one is the profile's can't
  * be told.
  */
-private fun BytecodePatchContext.inlineAccount(helper: ClassDef, name: String): AccountChain? {
+private fun inlineAccount(helper: ClassDef, name: String): AccountChain? {
     val chains = helper.methods.flatMap { method ->
         val code = method.code()
         if (code.isEmpty()) return@flatMap emptyList()
@@ -343,7 +344,7 @@ private fun BytecodePatchContext.inlineAccount(helper: ClassDef, name: String): 
  * and the cache answered by a static call handed a field read off the same helper. Each read is the
  * register's last write before its use, with nothing jumping in between.
  */
-private fun BytecodePatchContext.accountChainAt(helper: String, code: List<Instruction>, targets: Set<Int>, at: Int): AccountChain? {
+private fun accountChainAt(helper: String, code: List<Instruction>, targets: Set<Int>, at: Int): AccountChain? {
     val converter = code[at].call() ?: return null
     val takes = converter.parameters()
     val handed = code[at].arguments()
@@ -386,7 +387,7 @@ private fun BytecodePatchContext.accountChainAt(helper: String, code: List<Instr
  * of the profile's holder, the session's accounts cache and false for the flag, as 457's getter
  * passed, handed to Instagram's own call.
  */
-private fun BytecodePatchContext.writeAccountGetter(chain: AccountChain) {
+private fun writeAccountGetter(chain: AccountChain) {
     val owner = mutableClassDefBy(chain.helper)
     if (owner.methods.any { it.name == ACCOUNT_GETTER }) return
     val getter = ImmutableMethod(
@@ -418,7 +419,7 @@ private fun BytecodePatchContext.writeAccountGetter(chain: AccountChain) {
  * has a single constructor of [POPUP_ITEM_ARGUMENTS] arguments with an interface as its fifth, the
  * click callback.
  */
-private fun BytecodePatchContext.findProfilePopup(
+private fun findProfilePopup(
     method: MutableMethod,
     code: List<Instruction>,
     targets: Set<Int>,
@@ -566,7 +567,7 @@ internal fun ProfilePopupSite.layout(): String =
     item.removePrefix("L").removeSuffix(";").replace('/', '.') + "|" + fields.joinToString(",")
 
 /** Only called once [findProfileMenus] found everything. */
-internal fun BytecodePatchContext.applyProfileMenus(menus: ProfileMenus) {
+internal fun applyProfileMenus(menus: ProfileMenus) {
     val parameters = menus.adder.parameterTypes.joinToString("")
     val adder = "${menus.sheetType}->${menus.adder.name}($parameters)V"
     val wide = menus.adder.parameterTypes.size == WIDE_ROW_ADDER_PARAMETERS.size
@@ -639,7 +640,7 @@ internal fun BytecodePatchContext.applyProfileMenus(menus: ProfileMenus) {
     }
 }
 
-private fun BytecodePatchContext.stub(): MutableMethod {
+private fun stub(): MutableMethod {
     val extension = mutableClassDefByOrNull(PROFILE_PICTURE) ?: refuse("the extension has no $PROFILE_PICTURE")
     for (hook in listOf(OFFER_PICTURE, OFFER_POPUP)) {
         if (extension.methods.none { "${it.definingClass}->${it.name}(${it.parameters().joinToString("")})${it.returnType}" == hook &&
@@ -652,13 +653,13 @@ private fun BytecodePatchContext.stub(): MutableMethod {
     } ?: refuse("$PROFILE_PICTURE has no static Z $ADD_ROW_STUB(${ADD_ROW_PARAMETERS.joinToString("")})")
 }
 
-private fun BytecodePatchContext.fieldsStub(): MutableMethod =
+private fun fieldsStub(): MutableMethod =
     mutableClassDefBy(PROFILE_PICTURE).methods.singleOrNull {
         "${it.definingClass}->${it.name}(${it.parameters().joinToString("")})${it.returnType}" == POPUP_ITEM_FIELDS &&
             AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
     } ?: refuse("the extension has no public static $POPUP_ITEM_FIELDS")
 
-private fun BytecodePatchContext.replace(method: MutableMethod, registers: Int, body: String) {
+private fun replace(method: MutableMethod, registers: Int, body: String) {
     val replacement = ImmutableMethod(method.definingClass, method.name, method.parameters, method.returnType,
         method.accessFlags, method.annotations, method.hiddenApiRestrictions,
         ImmutableMethodImplementation(registers, emptyList(), null, null)).toMutable().apply {

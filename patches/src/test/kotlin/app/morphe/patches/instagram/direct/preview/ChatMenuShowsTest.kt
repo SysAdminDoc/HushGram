@@ -40,7 +40,7 @@ class ChatMenuShowsTest {
         val classes = menuClasses(bundle)
         val context = PatchContexts.of(classes.values)
         val found = try {
-            context.findMenuShows()
+            findMenuShows()
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
@@ -55,7 +55,7 @@ class ChatMenuShowsTest {
         val before = found.associate { key(it.owner.type, it.method.name, it.method.parameterTypes) to it.method.visualCode().map(::text) }
         val calls = found.associate { key(it.owner.type, it.method.name, it.method.parameterTypes) to it.method.visualCode() }
 
-        context.placeMenus(found)
+        placeMenus(found)
 
         var hooked = 0
         for (each in found) {
@@ -86,14 +86,14 @@ class ChatMenuShowsTest {
     /** Without the extension's hook the patch refuses before any code changes. */
     @Test fun aMissingHookFailsBeforeAnythingChanges() = fixtures { bundle ->
         val classes = menuClasses(bundle).filterKeys { it != CHAT_MENU_PLACEMENT }
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes.values).findMenuShows() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes.values).let { _ -> findMenuShows() } }
         assertTrue(failure.message, failure.message!!.startsWith("$PREVIEW_CHATS_PATCH: the extension has no"))
     }
 
     /** A build with no menu shown below what was pressed fails naming the patch. */
     @Test fun aBuildWithoutTheMenuShowFails() {
         val classes = listOf(ImmutableClassDef.of(ExtensionDex.classDef(CHAT_MENU_PLACEMENT)))
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findMenuShows() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findMenuShows() } }
         assertTrue(failure.message, failure.message!!.startsWith("$PREVIEW_CHATS_PATCH: no long press menu"))
     }
 

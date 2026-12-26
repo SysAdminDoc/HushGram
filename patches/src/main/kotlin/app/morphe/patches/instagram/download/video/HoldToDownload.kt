@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.download.video
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.feed.zoom.ZOOM_TOUCH
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -86,7 +87,7 @@ private fun Method.takes(vararg types: String) = parameterTypes.map(Any::toStrin
  * start of either touch method, where the calls go. The touch holder has one constructor, which is
  * where the call that keeps its frame goes (see [findFeedMake]).
  */
-internal fun BytecodePatchContext.findHoldSites(stateType: String): HoldSites {
+internal fun findHoldSites(stateType: String): HoldSites {
     val holders = classesCalling(GESTURE_DETECTOR, "<init>").filter { classDef ->
         val types = classDef.instanceFields().map { it.type }
         MEDIA_FRAME in types && MEDIA in types
@@ -184,7 +185,7 @@ private fun kept(owner: ClassDef, type: String, what: String): FieldReference {
  * first thing. Both calls only pass registers the method already has, so nothing of Instagram's code
  * changes. Each read in [HOLD_TARGETS] checks its owner's type and reads the field.
  */
-internal fun BytecodePatchContext.addHoldToDownload(sites: HoldSites) {
+internal fun addHoldToDownload(sites: HoldSites) {
     val feed = mutable(sites.feedTouch)
     val zoomFirst = (feed.implementation!!.instructions.first() as? ReferenceInstruction)?.reference?.toString() == ZOOM_TOUCH
     feed.addInstructions(if (zoomFirst) 1 else 0, "invoke-static/range { p0 .. p1 }, $HOLD_FEED_TOUCH")

@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.instagram.reels.origin
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patches.instagram.download.activeTrialBridge
 import app.morphe.patches.instagram.download.mediaIdGetter
 import app.morphe.patches.instagram.download.mediaTypeBridge
@@ -38,7 +38,7 @@ internal const val TAB_RESUMED = "$REEL_ORIGIN->reelsTabResumed(Ljava/lang/Objec
 internal const val GRID_RESUMED = "$REEL_ORIGIN->postsGridResumed(Ljava/lang/Object;)V"
 internal const val TILE_BOUND = "$REEL_ORIGIN->postsTileBound(Ljava/lang/Object;Ljava/lang/Object;)V"
 
-internal val BytecodePatchContext.MEDIA: String get() = modelMedia
+internal val MEDIA: String get() = modelMedia
 internal const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
 internal const val FRAGMENT_ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
 internal const val BUNDLE = "Landroid/os/Bundle;"
@@ -102,7 +102,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$REEL_ORIGIN_PA
  * isResumed are public. The same class looks a tile up by its transition name and keeps its grid in
  * one public RecyclerView field. The extension has both methods.
  */
-internal fun BytecodePatchContext.findReelOriginTargets(): ReelOriginTargets {
+internal fun findReelOriginTargets(): ReelOriginTargets {
     val openers = authorProfileOpeners()
     val open = openers.singleOrNull() ?: refuse(
         "expected one method loading both $OPEN_PROFILE_PAGE and $SHORT_DRAMA_PROFILE, found " + named(openers),
@@ -175,7 +175,7 @@ internal fun BytecodePatchContext.findReelOriginTargets(): ReelOriginTargets {
 }
 
 /** The one instance Media field [type] declares, or null when it's not in the app or holds none or several. */
-private fun BytecodePatchContext.onlyMediaOf(type: String): Field? =
+private fun onlyMediaOf(type: String): Field? =
     classDefByOrNull(type)?.fields?.filter { it.type == MEDIA && !AccessFlags.STATIC.isSet(it.accessFlags) }?.singleOrNull()
 
 /**
@@ -183,7 +183,7 @@ private fun BytecodePatchContext.onlyMediaOf(type: String): Field? =
  * isn't on its poster's profile (#225). Only that skip needs it, so a build where it can't be told
  * answers null, after the patch log says why, and every reel is looked for.
  */
-private fun BytecodePatchContext.findTrialBridge(): (() -> Unit)? = try {
+private fun findTrialBridge(): (() -> Unit)? = try {
     activeTrialBridge(REEL_ORIGIN_PATCH)
 } catch (unknown: PatchException) {
     patchLog.info("${unknown.message}. $REEL_ORIGIN_PATCH goes in looking for trial reels too.")
@@ -198,7 +198,7 @@ private fun BytecodePatchContext.findTrialBridge(): (() -> Unit)? = try {
  * Photo reels alone need them, so a build where any can't be told answers null, after the patch log
  * says why, and the patch goes in finding video reels alone.
  */
-private fun BytecodePatchContext.findPhotoReelTargets(): PhotoReelTargets? = try {
+private fun findPhotoReelTargets(): PhotoReelTargets? = try {
     val grid = classDefByOrNull(POSTS_GRID) ?: refuse("no $POSTS_GRID")
     val resume = grid.methods.singleOrNull {
         it.name == "onResume" && it.returnType == "V" && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags)
@@ -227,7 +227,7 @@ private fun BytecodePatchContext.findPhotoReelTargets(): PhotoReelTargets? = try
  * The extension's [owner] has the public static [hook] taking the tile and the media. Mark what
  * you've saved hooks the same binder from Download any video ([patch]) for its dot (#1097).
  */
-internal fun BytecodePatchContext.findTileBind(
+internal fun findTileBind(
     patch: String = REEL_ORIGIN_PATCH,
     owner: String = REEL_ORIGIN,
     hook: String = "postsTileBound",
@@ -284,7 +284,7 @@ private fun named(methods: List<Method>): String =
     if (methods.isEmpty()) "none" else methods.joinToString { "${it.definingClass}->${it.name}" }
 
 /** [tab]'s superclasses as far as this APK defines them, nearest first. */
-private fun BytecodePatchContext.superclasses(tab: ClassDef): List<ClassDef> {
+private fun superclasses(tab: ClassDef): List<ClassDef> {
     val found = mutableListOf<ClassDef>()
     var next = tab.superclass
     while (next != null && found.size < 16) {

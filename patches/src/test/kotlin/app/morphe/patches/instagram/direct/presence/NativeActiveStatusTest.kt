@@ -37,7 +37,7 @@ class NativeActiveStatusTest {
             val original = request.methods.single { it.name == "<init>" && it.parameterTypes.map(Any::toString) == PRESENCE_WRITE_PARAMETERS }
             val key = original.toString()
             val before = snapshot(request.methods.filter { it.toString() != key })
-            context.sendIdleForActive()
+            sendIdleForActive()
             val methods = context.mutableClassDefBy(PRESENCE_WRITE_REQUEST).methods
             assertStatusHook(methods.single { it.toString() == key }, original.code())
             assertEquals("$name: the request's other methods changed", before, snapshot(methods.filter { it.toString() != key }))
@@ -69,9 +69,9 @@ class NativeActiveStatusTest {
     @Test fun dexBackedInstructionReReadsResolveTheSameConstructor() = fixtures { bundle ->
         val context = PatchContexts.of(FixtureDex.classesAsRead(bundle, setOf(PRESENCE_WRITE_REQUEST, PRESENCE_STATUS)).values +
             ExtensionDex.classDef(ACTIVE_STATUS))
-        val found = context.findPresenceWrite()
+        val found = findPresenceWrite()
         val original = found.code()
-        context.sendIdleForActive()
+        sendIdleForActive()
         assertStatusHook(found, original)
     }
 

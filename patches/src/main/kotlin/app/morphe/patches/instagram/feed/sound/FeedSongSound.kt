@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.feed.sound
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
@@ -65,7 +66,7 @@ internal class FeedSongSite(
  * a true. The call shape is exact: factory, move-result-object, const/4 0, the reader on that state,
  * move-result, if-eqz. The controller keeps its user session in one instance field.
  */
-internal fun BytecodePatchContext.findFeedSongSite(factory: MethodReference): FeedSongSite {
+internal fun findFeedSongSite(factory: MethodReference): FeedSongSite {
     val stateType = factory.returnType
     val found = mutableListOf<Pair<Method, Int>>()
     for (owner in classesLoadingString(FEED_MUSIC_STRING)) {
@@ -125,7 +126,7 @@ private fun asksTheState(code: List<Instruction>, at: Int, factory: String, stat
  * song plays and Instagram's own play turns the state on. A state set off, a missing session and a no
  * all leave the answer false, Instagram's own.
  */
-internal fun BytecodePatchContext.applyFeedSong(site: FeedSongSite) {
+internal fun applyFeedSong(site: FeedSongSite) {
     val method = mutableClassDefBy(site.visible.definingClass).methods.single {
         it.name == site.visible.name && it.parameterTypes.map(Any::toString) == site.visible.parameterTypes.map(Any::toString) &&
             it.returnType == site.visible.returnType

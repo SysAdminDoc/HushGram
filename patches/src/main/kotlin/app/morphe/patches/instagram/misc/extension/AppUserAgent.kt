@@ -5,7 +5,8 @@
 package app.morphe.patches.instagram.misc.extension
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.shared.misc.extension.EXTENSION_CLASS_DESCRIPTOR
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -44,7 +45,7 @@ internal sealed class UserAgentSource {
  * <height>; <maker>; <model>; <device>; <hardware>; <locale>; <build>)`. Null when there isn't
  * exactly one.
  */
-internal fun BytecodePatchContext.userAgentBuilder(): Method? =
+internal fun userAgentBuilder(): Method? =
     classesLoadingString(USER_AGENT_FORMAT).asSequence().flatMap { it.methods.asSequence() }.filter { method ->
         method.isPublicStatic() && method.returnType == STRING && method.parameterTypes.map(Any::toString) == listOf(CONTEXT) &&
             loadsString(method, USER_AGENT_FORMAT) && loadsString(method, USER_AGENT_DEVICE_FORMAT)
@@ -57,7 +58,7 @@ internal fun BytecodePatchContext.userAgentBuilder(): Method? =
  * app hands its network stack when that starts (IGTigonService's TigonMNSServiceHolder) and its API
  * requests as their User-Agent. A build with no such getter, or more than one, reads the builder.
  */
-internal fun BytecodePatchContext.userAgentSource(): UserAgentSource? {
+internal fun userAgentSource(): UserAgentSource? {
     val builder = userAgentBuilder() ?: return null
     if (!classDefBy(builder.definingClass).isPublic()) return null
     val getters = methodsCalling(builder.definingClass, builder.name).filter { method ->
@@ -75,7 +76,7 @@ internal fun BytecodePatchContext.userAgentSource(): UserAgentSource? {
  * it can't be found keeps the stub's null with a note, and saves go out with no User-Agent of
  * their own, as they always did: nothing about the app changes, so nothing has to refuse.
  */
-internal fun BytecodePatchContext.handTheExtensionInstagramsUserAgent() {
+internal fun handTheExtensionInstagramsUserAgent() {
     val stub = mutableClassDefByOrNull(APP_USER_AGENT)?.methods?.singleOrNull {
         it.name == APP_USER_AGENT_READ && it.parameterTypes.isEmpty() && it.returnType == STRING &&
             AccessFlags.STATIC.isSet(it.accessFlags)

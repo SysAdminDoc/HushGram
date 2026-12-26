@@ -75,7 +75,7 @@ class ChatButtonLinksHookTest {
 
     @Test
     fun withoutTheExtensionThePatchFails() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findChatButtonLinks() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findChatButtonLinks() } }
         assertTrue(failure.message!!, failure.message!!.contains(CHAT_BUTTON_LINKS))
     }
 
@@ -83,7 +83,7 @@ class ChatButtonLinksHookTest {
         val classes = slice(bundle)
         val context = PatchContexts.of(classes)
         val site = try {
-            context.findChatButtonLinks()
+            findChatButtonLinks()
         } catch (failure: PatchException) {
             throw AssertionError("$label: ${failure.message}", failure)
         }
@@ -177,7 +177,7 @@ class ChatButtonLinksHookTest {
         val stockFlow = ControlFlow.of(stockBuilder)
         val intoTest = stockFlow.normal.indices.filter { site.hookAt in stockFlow.normal[it] }.map { if (it < site.hookAt) it else it + grow }
 
-        context.applyChatButtonLinks(site)
+        applyChatButtonLinks(site)
 
         val builder = context.mutableClassDefBy(site.builderType).methods.single { it.name == site.builderName && it.parameters() == site.builderParameters }
         val code = builder.code()

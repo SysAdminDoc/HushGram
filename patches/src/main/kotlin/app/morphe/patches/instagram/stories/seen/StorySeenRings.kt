@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.stories.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -72,7 +73,7 @@ internal class StoryRingTargets(
  * story viewer, with the time of the story it's showing, read off the story right before. The
  * viewer's call is the one whose time comes from a story getter, and there must be exactly one.
  */
-internal fun BytecodePatchContext.findStoryRings(): StoryRingTargets {
+internal fun findStoryRings(): StoryRingTargets {
     val constructors = classesLoadingString(LOCAL_SEEN_STORE).flatMap { classDef ->
         classDef.methods.filter { method ->
             val parameters = method.parameterTypes.map(Any::toString)
@@ -186,7 +187,7 @@ private fun List<Instruction>.storyTimeAt(at: Int): Boolean {
 }
 
 /** The extension's stub making Instagram's write, after checking the hook the patch calls is there. */
-private fun BytecodePatchContext.storyRingStub(): MutableMethod {
+private fun storyRingStub(): MutableMethod {
     val rings = classDefByOrNull(STORY_SEEN_RINGS)?.let { mutableClassDefBy(STORY_SEEN_RINGS) } ?: refuseRings("$STORY_SEEN_RINGS isn't in the extension")
     rings.methods.singleOrNull {
         "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == RING_SEEN.substringAfter("->") &&
@@ -204,7 +205,7 @@ private fun BytecodePatchContext.storyRingStub(): MutableMethod {
  * hasn't been sent as seen, and makes it otherwise. Instagram's tray reads, which write the time the
  * server sent, stay as they are. The stub makes the write through the reel's own method.
  */
-internal fun BytecodePatchContext.keepStoriesNew(found: StoryRingTargets) {
+internal fun keepStoriesNew(found: StoryRingTargets) {
     val viewer = mutableClassDefBy(found.viewer).methods.single {
         it.name == found.viewerName && it.parameterTypes.map(Any::toString) == found.viewerParameters && it.returnType == found.viewerReturn
     }

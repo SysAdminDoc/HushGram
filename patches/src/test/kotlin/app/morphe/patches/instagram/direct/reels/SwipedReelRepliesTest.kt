@@ -86,12 +86,12 @@ class SwipedReelRepliesTest {
         for (range in listOf(false, true)) {
             val context = context(rangeHint = range)
             val collector = collector()
-            val replies = context.findReplyBar(collector)
-            val found = context.findReplyPage(collector, replies)
+            val replies = findReplyBar(collector)
+            val found = findReplyPage(collector, replies)
             assertEquals("select", found.select.name)
             val before = found.select.visualCode().map { it.opcode }
 
-            context.pointOutMessagesAfterReels(collector, replies, found)
+            pointOutMessagesAfterReels(collector, replies, found)
 
             val code = found.select.visualCode()
             val hook = if (range) Opcode.INVOKE_STATIC_RANGE else Opcode.INVOKE_STATIC
@@ -103,8 +103,8 @@ class SwipedReelRepliesTest {
 
         val context = context()
         val collector = collector()
-        val replies = context.findReplyBar(collector)
-        context.pointOutMessagesAfterReels(collector, replies, context.findReplyPage(collector, replies))
+        val replies = findReplyBar(collector)
+        pointOutMessagesAfterReels(collector, replies, findReplyPage(collector, replies))
         val bridges = context.mutableClassDefBy(CHAT_REELS_NOTICE).methods.groupBy { it.name }
         fun bridge(name: String) = bridges.getValue(name).single().visualCode()
         assertEquals(listOf("Lfixture/Message;", "Lfixture/Message;->time:Ljava/lang/String;"), bridge("timeOf").take(2).map { it.text() })
@@ -128,13 +128,13 @@ class SwipedReelRepliesTest {
         for (hoisted in listOf("cast", "merged")) {
             val context = context(hoisted = hoisted)
             val collector = collector()
-            val replies = context.findReplyBar(collector)
-            val found = context.findReplyPage(collector, replies)
+            val replies = findReplyBar(collector)
+            val found = findReplyPage(collector, replies)
             assertEquals("$hoisted: the superclass's select", base, found.select.definingClass)
             val before = found.select.visualCode()
             val call = before.indexOfFirst { it.text() == "$bar->hint(I)V" }
 
-            context.pointOutMessagesAfterReels(collector, replies, found)
+            pointOutMessagesAfterReels(collector, replies, found)
 
             val code = found.select.visualCode()
             assertEquals("$hoisted: added", before.size + 1, code.size)
@@ -165,12 +165,12 @@ class SwipedReelRepliesTest {
         )
         for ((context, expected) in cases) {
             val collector = collector()
-            val replies = context.findReplyBar(collector)
-            assertRefused(expected) { context.findReplyPage(collector, replies) }
+            val replies = findReplyBar(collector)
+            assertRefused(expected) { findReplyPage(collector, replies) }
         }
         val collector = collector(time = "J")
         val context = context()
-        assertRefused("the message keeps its time as J, not as text") { context.findReplyPage(collector, context.findReplyBar(collector)) }
+        assertRefused("the message keeps its time as J, not as text") { findReplyPage(collector, findReplyBar(collector)) }
     }
 
     /**
@@ -181,7 +181,7 @@ class SwipedReelRepliesTest {
     fun theBarAsksForTheReelOnScreensOwnMessage() {
         val context = context()
         val collector = collector()
-        val found = context.findReplyBar(collector)
+        val found = findReplyBar(collector)
         assertEquals(info, found.info)
         assertEquals("$info->message:Ljava/lang/String;", "${found.message}")
         assertEquals(listOf("$bar->adapter:$adapter"), found.adapter.map { "$it" })
@@ -196,7 +196,7 @@ class SwipedReelRepliesTest {
         assertEquals(1, found.currentInfo)
         assertEquals(listOf(0, 2), found.currentFree)
 
-        context.giveSwipedReelsTheirReplies(collector, found)
+        giveSwipedReelsTheirReplies(collector, found)
 
         val collect = collector.collect.visualCode()
         assertEquals("the collector: added", 11, collect.size)
@@ -211,8 +211,8 @@ class SwipedReelRepliesTest {
         assertEquals("then Instagram's", Opcode.GOTO, collect[8].opcode)
 
         val skipping = collector(skipped = true)
-        val skipFound = context().findReplyBar(skipping)
-        context().giveSwipedReelsTheirReplies(skipping, skipFound)
+        val skipFound = context().let { _ -> findReplyBar(skipping) }
+        context().let { _ -> giveSwipedReelsTheirReplies(skipping, skipFound) }
         val skipped = skipping.collect.visualCode()
         assertEquals(COLLECTED, skipped[9].text())
         assertEquals("the build's own way down hands its info on", listOf(1, 2, 3), skipped[9].arguments())
@@ -257,8 +257,8 @@ class SwipedReelRepliesTest {
     fun aReelsOwnMessageIsBuiltLikeInstagramsDataSourceBuildsIt() {
         val context = context()
         val collector = collector()
-        val replies = context.findReplyBar(collector)
-        val found = context.findReelMessage(collector, replies)
+        val replies = findReplyBar(collector)
+        val found = findReelMessage(collector, replies)
         assertEquals("$source->build", found.builder)
         assertEquals("$item->message:Ljava/lang/String;", "${found.message}")
         assertEquals("$item->senders:Ljava/util/List;", "${found.senders}")
@@ -268,7 +268,7 @@ class SwipedReelRepliesTest {
         assertEquals("$sender->user:$user", "${found.user}")
         assertEquals("$sender->time:J", "${found.time}")
 
-        context.buildRepliesFromReels(found)
+        buildRepliesFromReels(found)
 
         val bridge = context.mutableClassDefBy(CHAT_REELS).methods.single { it.name == "ownMessage" }
         val code = bridge.visualCode()
@@ -287,7 +287,7 @@ class SwipedReelRepliesTest {
         assertCarriesMessage(context)
 
         assertEquals("two builders reading the same way agree", "$source->build", context(builders = listOf("message", "message")).let {
-            it.findReelMessage(collector, it.findReplyBar(collector)).builder
+            findReelMessage(collector, findReplyBar(collector)).builder
         })
     }
 
@@ -301,8 +301,8 @@ class SwipedReelRepliesTest {
     fun aReelsOwnMessageIsBuiltWhenTheSenderTakesItsUserAndTime() {
         val context = context(finalSender = true)
         val collector = collector()
-        val replies = context.findReplyBar(collector)
-        val found = context.findReelMessage(collector, replies)
+        val replies = findReplyBar(collector)
+        val found = findReelMessage(collector, replies)
         assertEquals("$source->build", found.builder)
         assertEquals("$item->message:Ljava/lang/String;", "${found.message}")
         assertEquals("$item->senders:Ljava/util/List;", "${found.senders}")
@@ -313,7 +313,7 @@ class SwipedReelRepliesTest {
         assertEquals("nothing to set on a final sender", null, found.user)
         assertEquals("nothing to set on a final sender", null, found.time)
 
-        context.buildRepliesFromReels(found)
+        buildRepliesFromReels(found)
 
         val bridge = context.mutableClassDefBy(CHAT_REELS).methods.single { it.name == "ownMessage" }
         val code = bridge.visualCode()
@@ -369,10 +369,10 @@ class SwipedReelRepliesTest {
             context(finalSender = true, senderInitFlags = 0) to "$senderMade, the sender",
         )
         for ((context, expected) in cases) {
-            val replies = context.findReplyBar(collector)
-            val refusal = assertThrows(PatchException::class.java) { context.findReelMessage(collector, replies) }
+            val replies = findReplyBar(collector)
+            val refusal = assertThrows(PatchException::class.java) { findReelMessage(collector, replies) }
             assertTrue("${refusal.message} should start with $expected", refusal.message!!.contains(expected))
-            assertEquals("the rest of the patch still goes in", null, context.findReelMessageOrWarn(collector, replies))
+            assertEquals("the rest of the patch still goes in", null, findReelMessageOrWarn(collector, replies))
         }
     }
 
@@ -431,11 +431,11 @@ class SwipedReelRepliesTest {
         """
         val context = context(getter = getter)
         val collector = collector()
-        val found = context.findReplyBar(collector)
+        val found = findReplyBar(collector)
         assertEquals("the info tested where the ways meet", 3, found.currentInfo)
         val stock = found.current.visualCode().map { it.opcode }
 
-        context.giveSwipedReelsTheirReplies(collector, found)
+        giveSwipedReelsTheirReplies(collector, found)
 
         val code = found.current.visualCode()
         val asks = code.indices.filter { code[it].text() == REPLY_INFO }
@@ -485,11 +485,11 @@ class SwipedReelRepliesTest {
     fun anAdapterBehindTheViewerStateIsReadThroughIt() {
         val context = context(throughState = true)
         val collector = collector()
-        val found = context.findReplyBar(collector)
+        val found = findReplyBar(collector)
         assertEquals(listOf("$bar->state:$state", "$state->adapter:$adapter"), found.adapter.map { "$it" })
 
-        context.giveSwipedReelsTheirReplies(collector, found)
-        context.pointOutMessagesAfterReels(collector, found, context.findReplyPage(collector, found))
+        giveSwipedReelsTheirReplies(collector, found)
+        pointOutMessagesAfterReels(collector, found, findReplyPage(collector, found))
 
         val hint = found.hint.visualCode()
         assertEquals(listOf("$bar->state:$state", "$state->config:$VIEWER_CONFIG"), found.config)
@@ -509,7 +509,7 @@ class SwipedReelRepliesTest {
         assertEquals(Opcode.RETURN_OBJECT, config[3].opcode)
 
         assertRefused("$state->adapter:$adapter, on the way to the reply bar's adapter, isn't a public instance field the extension can read") {
-            context(throughState = true, statePublic = false).findReplyBar(collector())
+            context(throughState = true, statePublic = false).let { _ -> findReplyBar(collector()) }
         }
     }
 
@@ -529,15 +529,15 @@ class SwipedReelRepliesTest {
             context(inits = 2) to "$info has 2 constructors, not one",
             context(joined = false) to "$bar->hint has no one place its ways to a $info meet",
         )
-        for ((context, expected) in cases) assertRefused(expected) { context.findReplyBar(collector()) }
+        for ((context, expected) in cases) assertRefused(expected) { findReplyBar(collector()) }
         assertRefused("expected $bar to have one static method taking it and answering a Lfixture/Other;, its reel on screen, found 0") {
-            context().findReplyBar(collector(itemType = "Lfixture/Other;"))
+            context().let { _ -> findReplyBar(collector(itemType = "Lfixture/Other;")) }
         }
         assertRefused("something in $owner->collect jumps to just after it builds a $info") {
-            context().findReplyBar(collector(jumped = true))
+            context().let { _ -> findReplyBar(collector(jumped = true)) }
         }
         assertRefused("$owner->collect writes over this (v4)") {
-            context().findReplyBar(collector(thisSpoiled = true))
+            context().let { _ -> findReplyBar(collector(thisSpoiled = true)) }
         }
     }
 

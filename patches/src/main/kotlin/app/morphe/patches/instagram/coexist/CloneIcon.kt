@@ -4,7 +4,9 @@
  */
 package app.morphe.patches.instagram.coexist
 
-import app.morphe.patcher.patch.ResourcePatchContext
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.resourceFile
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.io.File
@@ -92,7 +94,7 @@ internal fun markedName(layer: String, reference: String): String =
  * Decodes what [readCloneIcons] reads: every version of each of [icons], and any drawable already
  * holding one of the badge's names, which patcher 2.0 would otherwise leave encoded and unseen.
  */
-internal fun ResourcePatchContext.decodeCloneIcons(icons: List<String>) {
+internal fun decodeCloneIcons(icons: List<String>) {
     val versions = icons.map { icon -> icon.split('/', limit = 2).let { (type, name) -> "res/$type*/$name.xml" } }
     decode(*(versions + "res/drawable*/hushgram_*.xml").toTypedArray())
 }
@@ -160,8 +162,8 @@ internal fun markAdaptiveIcon(icon: Document): Map<String, String> {
 }
 
 /** Puts the badge on each adaptive icon in [files], which [readCloneIcons] found with no problem. */
-internal fun ResourcePatchContext.markCloneIcons(files: List<String>) {
-    val drawables = File(get("res"), "drawable")
+internal fun markCloneIcons(files: List<String>) {
+    val drawables = File(resourceFile("res"), "drawable")
     val added = sortedMapOf(CLONE_BADGE to CLONE_BADGE_XML, CLONE_BADGE_MONO to CLONE_BADGE_MONO_XML)
     for (file in files) document(file).use { added += markAdaptiveIcon(it) }
     drawables.mkdirs()

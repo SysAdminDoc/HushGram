@@ -155,16 +155,16 @@ class FullResolutionPhotosHookTest {
         )
         for ((helpers, expected) in cases) {
             val context = PatchContexts.of(classes() + helpers)
-            val site = context.findFullResolution()
+            val site = findFullResolution()
             if (expected == null) {
-                assertEquals("$MEDIA_EXT->sizes($MEDIA)$IMAGE_INFO", context.findPickerSizes(site).helper.toString())
+                assertEquals("$MEDIA_EXT->sizes($MEDIA)$IMAGE_INFO", findPickerSizes(site).helper.toString())
                 continue
             }
-            val failure = assertThrows(expected, PatchException::class.java) { context.findPickerSizes(site) }
+            val failure = assertThrows(expected, PatchException::class.java) { findPickerSizes(site) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
         val inlined = PatchContexts.of(classes() + helpers(lists = 2))
-        val sizes = inlined.findPickerSizes(inlined.findFullResolution())
+        val sizes = findPickerSizes(findFullResolution())
         assertEquals(null, sizes.helper)
         assertEquals("$MEDIA->held:$holder", sizes.holder.toString())
         assertEquals(listOf("$holder->pages0:Ljava/util/List;", "$holder->pages1:Ljava/util/List;"), sizes.pages.map { it.toString() })
@@ -207,8 +207,8 @@ class FullResolutionPhotosHookTest {
         holders += FixtureDex.classes(bundle, setOf(models.media, models.mediaHelpers)).values.filter { model -> holders.none { it.type == model.type } }
         val context = PatchContexts.of(holders)
 
-        val site = context.findFullResolution()
-        context.loadFullResolution(site)
+        val site = findFullResolution()
+        loadFullResolution(site)
 
         val method = context.mutableClassDefBy(site.definingClass).methods.single {
             it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
@@ -264,7 +264,7 @@ class FullResolutionPhotosHookTest {
                 }
             }
         }
-        val site = PatchContexts.of(pool.values).findFullResolution()
+        val site = PatchContexts.of(pool.values).let { _ -> findFullResolution() }
         // 452 inlines the helper for a screen, so the pick is the helper for a width.
         val forWidth = if (site.forScreen.parameterTypes.map(Any::toString) == listOf(MEDIA, "I")) site.forScreen
         else pool.getValue(MEDIA_EXT).method(site.forScreen, label).code().mapNotNull { it.call() }
@@ -291,10 +291,10 @@ class FullResolutionPhotosHookTest {
         }
         val context = PatchContexts.of(pool.values + ExtensionDex.classDef(INSTAGRAM_MEDIA))
 
-        val pickerSizes = context.findPickerSizes(context.findFullResolution())
-        context.imageBridges("test")()
+        val pickerSizes = findPickerSizes(findFullResolution())
+        imageBridges("test")()
         val helper = pickerSizes.helper
-        (if (helper != null) context.pickerSizesBridge("test", helper) else context.pickerPagesBridge("test", pickerSizes.holder!!, pickerSizes.pages))()
+        (if (helper != null) pickerSizesBridge("test", helper) else pickerPagesBridge("test", pickerSizes.holder!!, pickerSizes.pages))()
 
         val what = label
         val bridges = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods
@@ -314,13 +314,13 @@ class FullResolutionPhotosHookTest {
             val getter = context.classDefBy(MEDIA).methods.toList().one("$what: Media's getter $asked") {
                 it.name == asked.name && it.parameterTypes.isEmpty() && it.returnType == IMAGE_INFO
             }
-            assertTrue("$what: the picker reads what ${getter.name} answers", context.asksModelField(pool.getValue(MEDIA_EXT).method(forWidth, label), getter))
+            assertTrue("$what: the picker reads what ${getter.name} answers", asksModelField(pool.getValue(MEDIA_EXT).method(forWidth, label), getter))
         }
         if (read != null) {
             assertReads("pickerImageVersions", MEDIA, read)
         } else {
             val pages = pickerSizes.pages.map { it.toString() }
-            assertTrue("$what: carousel_media isn't one of $pages", context.heldField(MEDIA, "carousel_media")!!.value.toString() in pages)
+            assertTrue("$what: carousel_media isn't one of $pages", heldField(MEDIA, "carousel_media")!!.value.toString() in pages)
             for ((stub, list) in listOf("pickerPages", "pickerOtherPages").zip(pages)) {
                 val asked = bridge(stub)[1].call()!!
                 val getter = context.classDefBy(MEDIA).methods.toList().one("$what: Media's getter $asked") { it.name == asked.name }

@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.misc.setupscreens
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -27,7 +27,7 @@ internal const val SKIP_SETUP = "$SETUP_POPUPS->skip(Ljava/lang/String;)Z"
  * selection with its switch off (#295, #329, #421).
  */
 @Suppress("unused")
-val skipSetupPopupsPatch = bytecodePatch(
+val skipSetupPopupsPatch = patch(
     name = "Skip the contacts and location popups",
     description = "Stops the screens asking you to sync your contacts and turn on location services from " +
         "opening each time Instagram starts. Nothing else is skipped. Starts off. Turn it on in HushGram " +

@@ -4,13 +4,12 @@
  */
 package app.morphe.patches.instagram.feed.commentgifs
 
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.comment.modelGetter
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.misc.comment.COMMENT_MEDIA_KEY
@@ -125,7 +124,7 @@ private fun ClassDef.requireInterface() {
  * reads, the media a sticker comes through, and the registers the hooks use. Every refusal happens
  * here, so the hooks that follow can't stop half way.
  */
-internal fun BytecodePatchContext.findCommentRow(): CommentRowPlan = discovering(PATCH) {
+internal fun findCommentRow(): CommentRowPlan = discovering(PATCH) {
     val classes = classPool()
     val builder = classesLoadingString(ROW_MISSING_INFO).flatMap { it.methods }
         .filter { loadsString(it, ROW_MISSING_INFO) && loadsString(it, ROW_SOURCE_MEDIA) }
@@ -194,7 +193,7 @@ internal fun BytecodePatchContext.findCommentRow(): CommentRowPlan = discovering
 }
 
 /** The enum of the comment box's picker kinds: two constants, named [AVATAR_KIND] and [GIF_KIND]. */
-private fun BytecodePatchContext.pickerKinds(): ClassDef = classesLoadingString(AVATAR_KIND).filter { type ->
+private fun pickerKinds(): ClassDef = classesLoadingString(AVATAR_KIND).filter { type ->
     type.superclass == KINDS_ENUM_PARENT &&
         type.methods.any { it.name == "<clinit>" && loadsString(it, AVATAR_KIND) && loadsString(it, GIF_KIND) } &&
         type.fields.count { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == type.type } == 2
@@ -204,7 +203,7 @@ private fun BytecodePatchContext.pickerKinds(): ClassDef = classesLoadingString(
  * Finds the set of kinds the comment box's state holds: the one Set field read right before an
  * enum constant is, in the code that asks the set for it, and the state's constructor that writes it.
  */
-internal fun BytecodePatchContext.findComposer(): ComposerPlan = discovering(PATCH) {
+internal fun findComposer(): ComposerPlan = discovering(PATCH) {
     val kinds = pickerKinds()
     val constants = kinds.fields.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == kinds.type }
     val readers = constants.flatMap { classesAccessing(kinds.type, it.name, Opcode.SGET_OBJECT) }.distinctBy { it.type }
@@ -227,14 +226,14 @@ internal fun BytecodePatchContext.findComposer(): ComposerPlan = discovering(PAT
     ComposerPlan(state.type, constructor.parameterTypes.map(Any::toString), field.text(), write, (code[write] as TwoRegisterInstruction).registerA)
 }
 
-internal fun BytecodePatchContext.findCommentRowOrWarn(): CommentRowPlan? = try {
+internal fun findCommentRowOrWarn(): CommentRowPlan? = try {
     findCommentRow()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in leaving comment rows alone.")
     null
 }
 
-internal fun BytecodePatchContext.findComposerOrWarn(): ComposerPlan? = try {
+internal fun findComposerOrWarn(): ComposerPlan? = try {
     findComposer()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in leaving the comment box's button alone.")
@@ -246,7 +245,7 @@ internal fun BytecodePatchContext.findComposerOrWarn(): ComposerPlan? = try {
  * and its string go before the media's constructor, a kept comment's GIF right after the builder reads
  * it, and at the very top a comment with nothing but a picture gets no row.
  */
-internal fun BytecodePatchContext.hideCommentRowGifs(plan: CommentRowPlan) = discovering(PATCH) {
+internal fun hideCommentRowGifs(plan: CommentRowPlan) = discovering(PATCH) {
     val method = mutableClassDefBy(plan.type).methods.single {
         it.name == plan.name && it.returnType == plan.returnType && it.parameterTypes.map(CharSequence::toString) == plan.parameters
     }
@@ -310,7 +309,7 @@ internal fun BytecodePatchContext.hideCommentRowGifs(plan: CommentRowPlan) = dis
 }
 
 /** Hands the box's picker kinds to [COMPOSER_TYPES] right before the state keeps them. */
-internal fun BytecodePatchContext.hideComposerGifs(plan: ComposerPlan) = discovering(PATCH) {
+internal fun hideComposerGifs(plan: ComposerPlan) = discovering(PATCH) {
     val constructor = mutableClassDefBy(plan.type).methods.single {
         it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == plan.parameters
     }
@@ -331,7 +330,7 @@ internal fun BytecodePatchContext.hideComposerGifs(plan: ComposerPlan) = discove
  * the extension. In the default selection with its switch off.
  */
 @Suppress("unused")
-val hideCommentGifsPatch = bytecodePatch(
+val hideCommentGifsPatch = patch(
     name = "Hide GIFs in comments",
     description = "Takes GIFs and stickers out of comments, and the GIF button off the comment box. " +
         "A comment with words keeps them. One that's only a GIF goes, along with its replies. Starts off. " +

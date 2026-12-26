@@ -70,8 +70,8 @@ class StoryButtonsRoomHookTest {
     fun itSharesTheResumeWithTheReplyBox() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle) + ExtensionDex.classDef(STORY_REPLY_BOX_READER))
-        context.hookStoryReplyBox(context.findStoryReplyBox())
-        context.hookStoryButtonsRoom(context.findStoryButtonsRoom())
+        hookStoryReplyBox(findStoryReplyBox())
+        hookStoryButtonsRoom(findStoryButtonsRoom())
         val hooked = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).resume().code()
         val calls = hooked.mapNotNull { it.method()?.toString() }
         assertEquals(1, calls.count { it == REPLY_BOX_RESUMED })
@@ -88,8 +88,8 @@ class StoryButtonsRoomHookTest {
     fun theViewCreatedOrderHoldsEitherWay() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle) + ExtensionDex.classDef(STORY_REPLY_BOX_READER))
-        context.hookStoryButtonsRoom(context.findStoryButtonsRoom())
-        context.hookStoryReplyBox(context.findStoryReplyBox())
+        hookStoryButtonsRoom(findStoryButtonsRoom())
+        hookStoryReplyBox(findStoryReplyBox())
         val created = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).viewCreated().code()
         assertEquals(listOf(REPLY_BOX_VIEW_CREATED, BUTTONS_ROOM_VIEW_CREATED), created.take(2).map { it.method()?.toString() })
         assertEquals(1, created.count { it.method()?.toString() == BUTTONS_ROOM_VIEW_CREATED })
@@ -100,8 +100,8 @@ class StoryButtonsRoomHookTest {
     fun aSecondRunRefuses() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle))
-        context.hookStoryButtonsRoom(context.findStoryButtonsRoom())
-        val failure = assertThrows(PatchException::class.java) { context.findStoryButtonsRoom() }
+        hookStoryButtonsRoom(findStoryButtonsRoom())
+        val failure = assertThrows(PatchException::class.java) { findStoryButtonsRoom() }
         assertTrue(failure.message, failure.message!!.contains("already calls $STORY_BUTTONS_ROOM"))
     }
 
@@ -110,10 +110,10 @@ class StoryButtonsRoomHookTest {
     fun theTouchGoesRightAfterTapToPlaysClock() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle))
-        val sites = context.findStoryButtonsRoom()
+        val sites = findStoryButtonsRoom()
         val touch = context.mutableClassDefBy(FRAGMENT_ACTIVITY).methods.single { it.name == "dispatchTouchEvent" }
         touch.addInstructions(0, "invoke-static/range { p0 .. p1 }, $TAP_CLOCK")
-        context.hookStoryButtonsRoom(sites)
+        hookStoryButtonsRoom(sites)
         val code = touch.code()
         assertEquals(TAP_CLOCK, code[0].method()?.toString())
         assertEquals(HEADER_TOUCH, code[1].method()?.toString())
@@ -133,7 +133,7 @@ class StoryButtonsRoomHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findStoryButtonsRoom() }
+            val failure = assertThrows(expected, PatchException::class.java) { findStoryButtonsRoom() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             if (classes.any { it.type == REEL_VIEWER_FRAGMENT }) {
                 val viewer = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).methods
@@ -145,7 +145,7 @@ class StoryButtonsRoomHookTest {
     private fun builds(bundle: File, label: String) {
         val classes = classes(bundle)
         val context = PatchContexts.of(classes)
-        context.hookStoryButtonsRoom(context.findStoryButtonsRoom())
+        hookStoryButtonsRoom(findStoryButtonsRoom())
 
         val stock = classes.single { it.type == REEL_VIEWER_FRAGMENT }.resume().code()
         val hooked = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).resume().code()

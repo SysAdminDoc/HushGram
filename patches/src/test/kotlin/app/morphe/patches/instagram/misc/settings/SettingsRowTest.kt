@@ -51,7 +51,7 @@ class SettingsRowTest {
     fun aReturnABranchJumpsToGetsTheRowToo() {
         val context = PatchContexts.of(listOf(SettingsPatchHosts.settingsScreen(branched = true)))
 
-        context.addSettingsRow()
+        addSettingsRow()
 
         val createView = context.mutableClassDefBy(SettingsPatchHosts.SETTINGS_SCREEN).methods.single { it.name == "onCreateView" }
         val instructions = createView.implementation!!.instructions
@@ -64,7 +64,7 @@ class SettingsRowTest {
     @Test
     fun withoutTheSettingsScreenThePatchFails() {
         val failure = assertThrows(PatchException::class.java) {
-            PatchContexts.of(SettingsPatchHosts.all().filter { it.type != SettingsPatchHosts.SETTINGS_SCREEN }).addSettingsRow()
+            PatchContexts.of(SettingsPatchHosts.all().filter { it.type != SettingsPatchHosts.SETTINGS_SCREEN }).let { _ -> addSettingsRow() }
         }
         assertTrue(failure.message, failure.message!!.contains("expected a settings screen factory in this Instagram build, found none"))
     }
@@ -74,7 +74,7 @@ class SettingsRowTest {
     fun aFactoryAskingAPoolForItsKeysIsFound() {
         val context = PatchContexts.of(listOf(SettingsPatchHosts.settingsScreen(pooledKeys = true), SettingsPatchHosts.keyPool()))
 
-        context.addSettingsRow()
+        addSettingsRow()
 
         val createView = context.mutableClassDefBy(SettingsPatchHosts.SETTINGS_SCREEN).methods.single { it.name == "onCreateView" }
         assertInjectedAt(createView, 1, view = 1)
@@ -83,8 +83,7 @@ class SettingsRowTest {
     @Test
     fun aFactoryAskingAPoolForAnotherKeyIsNoFactory() {
         val failure = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(SettingsPatchHosts.settingsScreen(pooledKeys = true), SettingsPatchHosts.keyPool(session = "old_settings_session")))
-                .addSettingsRow()
+            PatchContexts.of(listOf(SettingsPatchHosts.settingsScreen(pooledKeys = true), SettingsPatchHosts.keyPool(session = "old_settings_session"))).let { _ -> addSettingsRow() }
         }
         assertTrue(failure.message, failure.message!!.contains("expected a settings screen factory in this Instagram build, found none"))
     }
@@ -122,7 +121,7 @@ class SettingsRowTest {
         val withPools = FixtureDex.withStringPools(bundle, candidates)
         val pools = PatchContexts.of(withPools)
         val factories = withPools.flatMap { it.methods }.filter { method ->
-            pools.loadsString(method, SCREEN_ID) && pools.loadsString(method, NEW_SETTINGS_SESSION)
+            loadsString(method, SCREEN_ID) && loadsString(method, NEW_SETTINGS_SESSION)
         }
         val made = factories.flatMap { method ->
             method.instructions().filter { it.opcode == Opcode.NEW_INSTANCE }
@@ -131,7 +130,7 @@ class SettingsRowTest {
         val classes = withPools + FixtureDex.classes(bundle, made - withPools.map { it.type }.toSet()).values
         val context = PatchContexts.of(classes)
 
-        context.addSettingsRow()
+        addSettingsRow()
 
         // 457's armeabi-v7a 386314340 has a factory caller making a second screen with an onCreateView, so
         // the settings screen is told apart by the name Redex keeps, and the other one stays as it was.

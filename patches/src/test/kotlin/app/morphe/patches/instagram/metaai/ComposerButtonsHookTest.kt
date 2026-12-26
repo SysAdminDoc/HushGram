@@ -57,9 +57,9 @@ class ComposerButtonsHookTest {
     fun onlyTheVisibilityDispatcherGetsOneGuardBeforeTheNativeGetter() {
         val classes = listOf(buttonEnum(), lookups(), controller())
         val context = PatchContexts.of(classes)
-        val site = context.findComposerButtonVisibility()
+        val site = findComposerButtonVisibility()
         val original = classes.single { it.type == site.type }.methods.single { it.name == site.name }
-        context.holdComposerButtons(site)
+        holdComposerButtons(site)
         val patched = context.mutableClassDefBy(site.type).methods.single { it.name == site.name }
         assertGuard(patched)
         assertNativeBody(original, patched)
@@ -128,10 +128,10 @@ class ComposerButtonsHookTest {
     fun aStaticGetterAndTheViewsOwnSetterGetTheSameGuard() {
         val classes = listOf(buttonEnum(), lookups(), staticController())
         val context = PatchContexts.of(classes)
-        val site = context.findComposerButtonVisibility()
+        val site = findComposerButtonVisibility()
         assertEquals(CONTROLLER, site.type)
         val original = classes.single { it.type == site.type }.methods.single { it.name == site.name }
-        context.holdComposerButtons(site)
+        holdComposerButtons(site)
         val patched = context.mutableClassDefBy(site.type).methods.single { it.name == site.name }
         assertGuard(patched)
         assertNativeBody(original, patched)
@@ -156,14 +156,14 @@ class ComposerButtonsHookTest {
     @Test
     fun extensionLookupsDoNotDuplicateTheNativeLookup() {
         val context = PatchContexts.of(listOf(buttonEnum(), lookups(), controller(), lookups("Lapp/hushgram/extension/instagram/metaai/Probe;")))
-        assertEquals(CONTROLLER, context.findComposerButtonVisibility().type)
+        assertEquals(CONTROLLER, findComposerButtonVisibility().type)
     }
 
     @Test
     fun guardVerificationRejectsMissingDuplicateWrongInputAndWrongOutputMutants() {
         val context = PatchContexts.of(listOf(buttonEnum(), lookups(), controller()))
-        val site = context.findComposerButtonVisibility()
-        context.holdComposerButtons(site)
+        val site = findComposerButtonVisibility()
+        holdComposerButtons(site)
         val patched = context.mutableClassDefBy(site.type).methods.single { it.name == site.name }
         val code = patched.code()
         val guard = code.take(2)
@@ -181,8 +181,8 @@ class ComposerButtonsHookTest {
     fun bodyVerificationRejectsANativeBranchRedirectedAfterTheGuard() {
         val original = controller().methods.single { it.name == "updateVisibility" }
         val context = PatchContexts.of(listOf(buttonEnum(), lookups(), controller()))
-        val site = context.findComposerButtonVisibility()
-        context.holdComposerButtons(site)
+        val site = findComposerButtonVisibility()
+        holdComposerButtons(site)
         val code = context.mutableClassDefBy(site.type).methods.single { it.name == site.name }.code().toMutableList()
         val branch = code[4] as OffsetInstruction
         code[4] = ImmutableInstruction21t(Opcode.IF_EQZ, 2, branch.codeOffset + 1)
@@ -195,8 +195,8 @@ class ComposerButtonsHookTest {
     fun bodyVerificationRejectsAGuardInAnOrdinarySibling() {
         val classes = listOf(buttonEnum(), lookups(), controller())
         val context = PatchContexts.of(classes)
-        val site = context.findComposerButtonVisibility()
-        context.holdComposerButtons(site)
+        val site = findComposerButtonVisibility()
+        holdComposerButtons(site)
         val owner = context.mutableClassDefBy(site.type)
         val sibling = owner.methods.single { it.name == "getOptionalView" }
         sibling.addInstructions(0, """
@@ -242,11 +242,11 @@ class ComposerButtonsHookTest {
             }
         }
         val context = PatchContexts.of(holders)
-        val site = context.findComposerButtonVisibility()
+        val site = findComposerButtonVisibility()
         val original = holders.single { it.type == site.type }.methods.single {
             it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
         }
-        context.holdComposerButtons(site)
+        holdComposerButtons(site)
         val patched = context.mutableClassDefBy(site.type).methods.single {
             it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
         }
@@ -258,7 +258,7 @@ class ComposerButtonsHookTest {
     private fun refuses(extra: ClassDef? = null, replace: ClassDef? = null) {
         val classes = listOf(buttonEnum(), lookups(), controller()).map { if (replace?.type == it.type) replace else it } + listOfNotNull(extra)
         val context = PatchContexts.of(classes)
-        assertThrows(PatchException::class.java) { context.findComposerButtonVisibility() }
+        assertThrows(PatchException::class.java) { findComposerButtonVisibility() }
         for (candidate in classes) assertEquals("${candidate.type} changed before discovery finished", candidate.methods.map { it.code().map { instruction -> instruction.key() } },
             context.mutableClassDefBy(candidate.type).methods.map { it.code().map { instruction -> instruction.key() } })
     }

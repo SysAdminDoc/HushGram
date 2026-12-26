@@ -69,9 +69,9 @@ class SwipeLikedReelsHookTest {
     @Test
     fun aBuildWithoutTheLikesOpensFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(listOf(ImmutableClassDef.of(ExtensionDex.classDef(LIKED_REELS))))
-        val bloks = assertThrows(PatchException::class.java) { context.findLikedReelsOpen() }
+        val bloks = assertThrows(PatchException::class.java) { findLikedReelsOpen() }
         assertTrue(bloks.message, bloks.message!!.contains("0 methods load \"$REEL_TYPE\""))
-        val activity = assertThrows(PatchException::class.java) { context.findActivityLikesOpen() }
+        val activity = assertThrows(PatchException::class.java) { findActivityLikesOpen() }
         assertTrue(activity.message, activity.message!!.contains("0 methods load \"$ACTIVITY_CENTER_EMPTY\""))
     }
 
@@ -121,8 +121,8 @@ class SwipeLikedReelsHookTest {
         val slice = (loading + named.values + held.values + outlined.values).distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, slice) + ImmutableClassDef.of(ExtensionDex.classDef(LIKED_REELS)))
 
-        val bloks = context.findLikedReelsOpen()
-        val activity = context.findActivityLikesOpen()
+        val bloks = findLikedReelsOpen()
+        val activity = findActivityLikesOpen()
         assertEquals("$label: both opens build the same viewer", bloks.viewer, activity.viewer)
         assertCrossChecks(label, context, bloks, LIKED_SOURCE)
         assertCrossChecks(label, context, activity, ACTIVITY_CENTER_SOURCE)
@@ -154,7 +154,7 @@ class SwipeLikedReelsHookTest {
         }
 
         for (found in listOf(bloks, activity)) assertHooked(label, context, found)
-        context.writeLikedReelsBridges(bloks.viewer)
+        writeLikedReelsBridges(bloks.viewer)
         assertBridges(label, context, bloks.viewer)
     }
 
@@ -242,7 +242,7 @@ class SwipeLikedReelsHookTest {
         val open = found.open
         val where = "$label, ${open.definingClass}->${open.name}"
         val stock = open.implementation!!.instructions.toList()
-        context.hookLikedReelsOpen(found)
+        hookLikedReelsOpen(found)
         val takes = open.parameterTypes.map(Any::toString)
         val hooked = context.mutableClassDefBy(open.definingClass).methods
             .single { it.name == open.name && it.parameterTypes.map(Any::toString) == takes }

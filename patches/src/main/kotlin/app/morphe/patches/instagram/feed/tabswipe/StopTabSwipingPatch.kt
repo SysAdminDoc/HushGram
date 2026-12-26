@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.feed.tabswipe
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -50,7 +51,7 @@ internal const val PAGER_MISSING = "initViewPagerIfNeeded: ViewPager view not fo
 internal const val PAGER_BINDER = "SwipeableTabsPagerBinder"
 
 @Suppress("unused")
-val stopTabSwipingPatch = bytecodePatch(
+val stopTabSwipingPatch = patch(
     name = "Stop swiping between tabs",
     description = "Stops a sideways swipe from moving between Home, Reels and the other main tabs. Tapping the " +
         "tab bar still works. Starts off. Turn it on in HushGram settings > Feed.",
@@ -95,7 +96,7 @@ internal class TabSwipeSite(
  *   the pager's own list. Each of its [TOUCH_METHODS] reads the input flag once and keeps `this`
  *   in its register up to there, since the hook hands it on.
  */
-internal fun BytecodePatchContext.findTabSwiping(): TabSwipeSite {
+internal fun findTabSwiping(): TabSwipeSite {
     val setups = classesHolding(PAGER_MISSING, PAGER_BINDER).flatMap { classDef ->
         classDef.methods.filter { it.holds(PAGER_MISSING) && it.holds(PAGER_BINDER) }
     }
@@ -152,7 +153,7 @@ internal fun BytecodePatchContext.findTabSwiping(): TabSwipeSite {
  * answers no for the main tabs' list while the switch is on, so a sideways swipe there goes nowhere.
  * Every other pager in the app keeps its own answer.
  */
-internal fun BytecodePatchContext.stopTabSwiping(site: TabSwipeSite) {
+internal fun stopTabSwiping(site: TabSwipeSite) {
     val list = mutableClassDefBy(site.list)
     TOUCH_METHODS.forEach { name ->
         val method = list.methods.single { it.name == name && it.parameterTypes.map(CharSequence::toString) == listOf(MOTION_EVENT) }

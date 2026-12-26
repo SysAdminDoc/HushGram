@@ -78,7 +78,7 @@ class ReelDontSuggestFixtureTest {
         // Read outside assertThrows, so a run without the fixtures skips here instead of failing.
         val declared = DECLARED
         val failure = assertThrows(PatchException::class.java) {
-            PatchContexts.of(declared.filter { it.type != REEL_DONT_SUGGEST }).findDontSuggestSites()
+            PatchContexts.of(declared.filter { it.type != REEL_DONT_SUGGEST }).let { _ -> findDontSuggestSites() }
         }
         assertTrue(failure.message!!, failure.message!!.contains("the extension has no $REEL_DONT_SUGGEST"))
     }
@@ -93,11 +93,11 @@ class ReelDontSuggestFixtureTest {
             .map { it.type }.toSet()
         assertTrue("the slice holds the sheet", sheets.isNotEmpty())
         val classes = DECLARED.filter { it.type !in sheets }
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findFollowUpSheet() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findFollowUpSheet() } }
         assertTrue(failure.message!!, failure.message!!.contains("found 0"))
 
         val context = PatchContexts.of(classes)
-        context.addDontSuggestWhereItFits()
+        addDontSuggestWhereItFits()
         for (holder in classes.filter { it.type != REEL_DONT_SUGGEST }) {
             val written = context.mutableClassDefBy(holder.type).methods
                 .filter { m -> m.code().any { it.referenceText()?.startsWith(REEL_DONT_SUGGEST) == true } }
@@ -113,7 +113,7 @@ class ReelDontSuggestFixtureTest {
     /** Finds and writes one build, then reads back the three hooks, their jumps and the stubs. */
     private fun answers(classes: List<ClassDef>, label: String) {
         val context = PatchContexts.of(classes)
-        val sites = context.findDontSuggestSites()
+        val sites = findDontSuggestSites()
         val found = sites.sheet
         val what = "$label ${found.method.definingClass}->${found.method.name}"
         val stock = found.method.code()
@@ -144,7 +144,7 @@ class ReelDontSuggestFixtureTest {
         val handlerStock = sites.handler.code()
         val adderStock = sites.adder.code()
 
-        context.addDontSuggestWhereItFits()
+        addDontSuggestWhereItFits()
         assertEquals("$what: the switch is offered", 1, statusAnswer(context))
 
         // The sheet: right after the put, the pick hook with the handler and the dict, and a skip past the show.
@@ -234,12 +234,12 @@ class ReelDontSuggestFixtureTest {
     @Test
     fun theRedesignedMenusNotInterestedGetsTheRow() {
         val context = PatchContexts.of(DECLARED)
-        val listed = context.reducedMenuList("Don't suggest in the reel menu").code().mapNotNull { it.referenceText() }
+        val listed = reducedMenuList("Don't suggest in the reel menu").code().mapNotNull { it.referenceText() }
         assertTrue("the redesigned menu lists NOT_INTERESTED: $listed", NOT_INTERESTED_FIELD in listed)
         assertTrue("and no SEE_FEWER", "$OPTION->$SEE_FEWER:$OPTION" !in listed)
 
-        val sites = context.findDontSuggestSites()
-        context.addDontSuggestWhereItFits()
+        val sites = findDontSuggestSites()
+        addDontSuggestWhereItFits()
         val rows = context.mutable(sites.adder)
         val option = rows.implementation!!.registerCount - 5
         assertTrue("NOT_INTERESTED gets the row", reachesRow(rows.implementation!!.instructions.toList(), option, NOT_INTERESTED_FIELD))

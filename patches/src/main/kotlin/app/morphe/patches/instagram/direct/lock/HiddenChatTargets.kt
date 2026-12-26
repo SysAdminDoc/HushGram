@@ -6,11 +6,11 @@ package app.morphe.patches.instagram.direct.lock
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -181,7 +181,7 @@ private class UnreadBadge(val view: MutableMethod, val read: Int, val storeRead:
  * the snapshot is the one method shaped the same way around that helper's call, and the filter goes
  * right after the call, handed the wrapped list and answering a wrapped one.
  */
-private fun BytecodePatchContext.findUnreadBadge(store: String, readers: List<Method>): UnreadBadge {
+private fun findUnreadBadge(store: String, readers: List<Method>): UnreadBadge {
     val inline = InboxBadgeFingerprint.matchAllOrNull().orEmpty().map { it.method }
     val wrappers = readers.flatMap { reader ->
         classesCalling(store, reader.name, reader.parameterTypes.map { it.toString() }, reader.returnType)
@@ -252,7 +252,7 @@ internal class HiddenChatTargets(
  * what it does with the reader's answer. The filters go on those lists and nowhere in the store, so
  * the disk save and the per-user updates still see every chat.
  */
-internal fun BytecodePatchContext.findHiddenChatTargets(): HiddenChatTargets {
+internal fun findHiddenChatTargets(): HiddenChatTargets {
     val readers = ThreadSummariesFingerprint.matchAllOrNull().orEmpty().map { it.method }
     if (readers.size != 2) {
         refuse("expected two readers of the thread store's sorted summaries, found ${readers.size}")
@@ -379,7 +379,7 @@ private fun keyGetters(type: ClassDef): List<Method> = type.methods.filter {
  * taking the holder (07HZ.A01) and the list a public field. The starter checks a flag of its holder
  * that the inbox's onPause turns off and its resume turns back on, starting the factory again.
  */
-internal fun BytecodePatchContext.findInboxRows(): InboxRows {
+internal fun findInboxRows(): InboxRows {
     val factory = uniqueMethod(LOCK_PATCH, "inbox row factory", InboxRowsFingerprint)
     val factoryType = factory.definingClass
     val starters = classesCreating(factoryType).flatMap { classDef ->
@@ -431,7 +431,7 @@ private val STRING_LOADS = setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO)
  * new one (0G5W case 13 on 386014758, 0Pj0 on 386014704). It only feeds that log, so the redraw
  * bridge hands the starter none.
  */
-private fun BytecodePatchContext.rowsWrite(native: Method, at: Int, starter: Method): RowsWrite {
+private fun rowsWrite(native: Method, at: Int, starter: Method): RowsWrite {
     val writer = mutableClassDefBy(native.definingClass).methods.single {
         it.name == native.name && it.parameters() == native.parameters() && it.returnType == native.returnType
     }
@@ -600,7 +600,7 @@ internal object InboxRowsFingerprint : Fingerprint(
  * the others put together. The folder's chats go through the extension right after they're read,
  * in that method only. The store's part and its other callers aren't touched.
  */
-private fun BytecodePatchContext.findFolderCounts(badge: Method, storeRead: MethodReference, store: String): ListSite {
+private fun findFolderCounts(badge: Method, storeRead: MethodReference, store: String): ListSite {
     val counters = badge.visualCode().filter { it.opcode == Opcode.INVOKE_DIRECT || it.opcode == Opcode.INVOKE_DIRECT_RANGE }
         .mapNotNull { it.visualReference() as? MethodReference }
         .filter { it.definingClass == badge.definingClass && it.returnType.startsWith("L") && it.parameterTypes.lastOrNull()?.toString() == SET }
@@ -667,7 +667,7 @@ internal fun hideChatsFromInbox(targets: HiddenChatTargets) {
 }
 
 /** Throws unless the extension has the public static filters and the redraw bridge. */
-private fun BytecodePatchContext.requireFilter() {
+private fun requireFilter() {
     val extension = classDefByOrNull(HIDDEN_CHATS) ?: refuse("the extension has no $HIDDEN_CHATS")
     for ((signature, returns) in listOf(HIDDEN_FILTER to ARRAY_LIST, HIDDEN_BADGE to LIST, HIDDEN_INBOX to LIST, HIDDEN_FOLDER to LIST, HIDDEN_REDRAW to "V")) {
         val name = signature.substringAfter("->").substringBefore("(")
@@ -704,7 +704,7 @@ internal const val SEE_ALL_SCREEN = "Linstagram/features/direct/inbox/fragment/D
  * 456 builds (386214562 and 386214575 ask `LX/0000;->A00(I)` for it), so the builder is found by
  * the string's loaders, pooled or not.
  */
-private fun BytecodePatchContext.searchRowBuilder(): MutableMethod {
+private fun searchRowBuilder(): MutableMethod {
     val found = classesLoadingString(SEARCH_CONTEXT_LINES).flatMap { owner ->
         owner.methods.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameters() in SEARCH_ROWS_SHAPES &&
@@ -795,7 +795,7 @@ private fun MethodReference.isSeeAllListHelperOf(reader: Method): Boolean {
  * state's own read of its results and their cast to a list, so the list it answers is the one the
  * older reader cast itself. Refuses otherwise.
  */
-private fun BytecodePatchContext.requireSeeAllListHelper(reader: Method, listAt: Int) {
+private fun requireSeeAllListHelper(reader: Method, listAt: Int) {
     val call = reader.visualCode()[listAt - 1].visualReference() as MethodReference
     val helper = classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
         it.name == call.name && it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString) &&
@@ -839,7 +839,7 @@ internal class SearchTargets(
  * all pass through it are covered together, the See all screen's list is filtered as it is read,
  * and the message matches leave their builder through the filter.
  */
-internal fun BytecodePatchContext.findSearchTargets(): SearchTargets {
+internal fun findSearchTargets(): SearchTargets {
     val rows = searchRowBuilder()
     if (0 in rows.jumpTargets()) refuse("something jumps back to the inbox search row builder's first instruction")
     val seeAll = uniqueMethod(LOCK_PATCH, "See all search reader", SeeAllRowsFingerprint)
@@ -928,7 +928,7 @@ internal fun hideChatsFromSearch(targets: SearchTargets) {
 }
 
 /** Throws unless the extension has the public static search filters. */
-private fun BytecodePatchContext.requireSearchFilters() {
+private fun requireSearchFilters() {
     val extension = classDefByOrNull(HIDDEN_CHATS) ?: refuse("the extension has no $HIDDEN_CHATS")
     for ((signature, returns) in listOf(HIDDEN_SEARCH_RESULTS to LIST, HIDDEN_SEARCH_HITS to ARRAY_LIST)) {
         val name = signature.substringAfter("->").substringBefore("(")
@@ -1006,7 +1006,7 @@ internal class RecentTargets(val method: MutableMethod, val trimAt: Int, val reg
  * the trim, so a hidden chat leaves room for the next entry and the list still fills up to the
  * count. The store's plain reader isn't touched (see [readsRecentChats]).
  */
-internal fun BytecodePatchContext.findRecentTargets(): RecentTargets {
+internal fun findRecentTargets(): RecentTargets {
     val counted = uniqueMethod(LOCK_PATCH, "recent searches reader", RecentSearchesFingerprint)
     val trimAt = counted.recentsTrimAt() ?: refuse("the recent searches reader lost its trim to the count it is asked for")
     if (trimAt in counted.jumpTargets()) refuse("something jumps straight to the recent searches reader's trim")
@@ -1028,7 +1028,7 @@ internal fun hideChatsFromRecents(targets: RecentTargets) {
 }
 
 /** Throws unless the extension has the public static recents filter. */
-private fun BytecodePatchContext.requireRecentsFilter() {
+private fun requireRecentsFilter() {
     val extension = classDefByOrNull(HIDDEN_CHATS) ?: refuse("the extension has no $HIDDEN_CHATS")
     val name = HIDDEN_RECENTS.substringAfter("->").substringBefore("(")
     if (extension.methods.none {

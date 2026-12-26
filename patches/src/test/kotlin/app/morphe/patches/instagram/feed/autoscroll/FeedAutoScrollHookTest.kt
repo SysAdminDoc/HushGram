@@ -93,9 +93,9 @@ class FeedAutoScrollHookTest {
         val context = PatchContexts.of(bundled())
         val dispatch = context.mutableClassDefBy(FRAGMENT_ACTIVITY).methods.single { it.isDispatch() }
         dispatch.addInstructions(0, "invoke-static/range { p0 .. p1 }, $TAP_CLOCK")
-        val sites = context.findFeedAutoScroll()
+        val sites = findFeedAutoScroll()
         assertEquals(1, sites.touchAt)
-        sites.write(context)
+        sites.write()
         val code = context.mutableClassDefBy(FRAGMENT_ACTIVITY).methods.single { it.isDispatch() }.code()
         assertEquals("Tap to play's call stays first", TAP_CLOCK, code[0].method()?.toString())
         assertEquals(TOUCH_HOOK, code[1].method()?.toString())
@@ -118,8 +118,8 @@ class FeedAutoScrollHookTest {
     @Test
     fun aSecondRunRefuses() {
         val context = PatchContexts.of(bundled())
-        context.findFeedAutoScroll().write(context)
-        val failure = assertThrows(PatchException::class.java) { context.findFeedAutoScroll() }
+        findFeedAutoScroll().write()
+        val failure = assertThrows(PatchException::class.java) { findFeedAutoScroll() }
         assertTrue(failure.message, failure.message!!.contains("already calls $FEED_AUTO_SCROLL"))
     }
 
@@ -127,10 +127,10 @@ class FeedAutoScrollHookTest {
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
         val all = bundled()
-        val sites = PatchContexts.of(all).findFeedAutoScroll()
+        val sites = PatchContexts.of(all).let { _ -> findFeedAutoScroll() }
         val looks = PatchContexts.of(all)
         val implementations = all.filter { classDef ->
-            classDef.methods.any { !AccessFlags.STATIC.isSet(it.accessFlags) && looks.loadsString(it, PLAYBACK_LOOPING) }
+            classDef.methods.any { !AccessFlags.STATIC.isSet(it.accessFlags) && loadsString(it, PLAYBACK_LOOPING) }
         }.map { it.type }
         val above = typesAbove(all, sites.player)
         val cases = listOf(
@@ -142,7 +142,7 @@ class FeedAutoScrollHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findFeedAutoScroll() }
+            val failure = assertThrows(expected, PatchException::class.java) { findFeedAutoScroll() }
             assertTrue("$expected: ${failure.message}", failure.message!!.startsWith("Auto scroll in Home: "))
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             for (type in listOf(sites.player, HOME_LIST, FRAGMENT_ACTIVITY).filter { type -> classes.any { it.type == type } }) {
@@ -156,7 +156,7 @@ class FeedAutoScrollHookTest {
     @Test
     fun aCallbackSomethingJumpsBackIntoRefuses() {
         val context = PatchContexts.of(bundled())
-        val sites = context.findFeedAutoScroll()
+        val sites = findFeedAutoScroll()
         context.mutableClassDefBy(sites.player).methods.single { it.name == sites.ended && it.shape() == "()V" }
             .addInstructions(
                 0,
@@ -166,7 +166,7 @@ class FeedAutoScrollHookTest {
                     goto :top
                 """,
             )
-        val failure = assertThrows(PatchException::class.java) { context.findFeedAutoScroll() }
+        val failure = assertThrows(PatchException::class.java) { findFeedAutoScroll() }
         assertTrue(failure.message, failure.message!!.contains("jumps back to its start"))
     }
 
@@ -183,9 +183,9 @@ class FeedAutoScrollHookTest {
             """,
         )
         val context = PatchContexts.of(bundled().filter { it.type != HOME_LIST } + list(made))
-        val sites = context.findFeedAutoScroll()
+        val sites = findFeedAutoScroll()
         assertEquals(listOf(listOf(CONTEXT)), sites.constructors)
-        sites.write(context)
+        sites.write()
         val code = context.mutableClassDefBy(HOME_LIST).methods.single().code()
         assertEquals(ATTACH_HOOK, code[3].method()?.toString())
         assertEquals("this", listOf(1, 1), code[3].range())
@@ -204,7 +204,7 @@ class FeedAutoScrollHookTest {
             """,
         )
         val context = PatchContexts.of(bundled().filter { it.type != HOME_LIST } + list(made))
-        val failure = assertThrows(PatchException::class.java) { context.findFeedAutoScroll() }
+        val failure = assertThrows(PatchException::class.java) { findFeedAutoScroll() }
         assertTrue(failure.message, failure.message!!.contains("writes over this"))
     }
 
@@ -216,10 +216,10 @@ class FeedAutoScrollHookTest {
      */
     private fun builds(stock: List<ClassDef>, label: String): FeedAutoScrollSites {
         val context = PatchContexts.of(stock)
-        val sites = context.findFeedAutoScroll()
+        val sites = findFeedAutoScroll()
         assertEquals("$label: Home's list has its three constructors", SHAPES, sites.constructors.toSet())
         assertEquals("$label: with nothing of Tap to play's in, the touch goes first", 0, sites.touchAt)
-        sites.write(context)
+        sites.write()
 
         fun stockOf(type: String, pick: (Method) -> Boolean) = stock.single { it.type == type }.methods.single(pick)
         fun hookedOf(type: String, pick: (Method) -> Boolean) = context.mutableClassDefBy(type).methods.single(pick)

@@ -75,14 +75,14 @@ class HideAiLabeledReelsHookTest {
     @Test
     fun theLabelIsReadThroughItsInterface() {
         val context = PatchContexts.of(standIns())
-        val sites = context.findAiLabel()
+        val sites = findAiLabel()
 
         assertEquals("label", sites.getter.name)
         assertEquals(LABEL, sites.labelType)
         assertEquals("reads", sites.reads)
         assertEquals("text", sites.text)
 
-        context.fillAiLabelStubs(page(), sites)
+        fillAiLabelStubs(page(), sites)
         assertStubsFilled("the stand-in", context, ITEM, "post", sites)
     }
 
@@ -94,7 +94,7 @@ class HideAiLabeledReelsHookTest {
     fun theFeedHelperAnswersThroughTheFeedFilter() {
         val context = PatchContexts.of(FeedItemStandIns.classes(listOf("MEDIA"), postWrites = listOf("A0v")) + ExtensionDex.classDef(AI_LABELED_REELS))
 
-        context.hideAiLabeledFeedPosts()
+        hideAiLabeledFeedPosts()
 
         val item = context.mutableClassDefBy(FeedItemStandIns.ITEM)
         assertFilteredBeforeReturn("helper", item.methods.single { it.name == "A02" }, AI_FEED_FILTER)
@@ -117,7 +117,7 @@ class HideAiLabeledReelsHookTest {
         for ((at, classes) in cases.withIndex()) {
             val context = PatchContexts.of(classes + ExtensionDex.classDef(AI_LABELED_REELS))
 
-            context.hideAiLabeledFeedPosts()
+            hideAiLabeledFeedPosts()
 
             val item = context.mutableClassDefBy(FeedItemStandIns.ITEM)
             for (helper in item.methods.filter { it.name != "A01" }) {
@@ -138,7 +138,7 @@ class HideAiLabeledReelsHookTest {
             val media = FixtureDex.models(fixture.bundle).media
             val context = PatchContexts.of(fixture.classes + ExtensionDex.classDef(AI_LABELED_REELS))
 
-            context.hideAiLabeledFeedPosts()
+            hideAiLabeledFeedPosts()
 
             val before = fixture.helper
             val after = context.mutableClassDefBy(fixture.itemType).methods.single {
@@ -172,7 +172,7 @@ class HideAiLabeledReelsHookTest {
         val context = PatchContexts.of(standIns() + storyStandIn())
         val before = storyStandIn().single().methods.single().code()
 
-        context.hideAiLabeledStories()
+        hideAiLabeledStories()
 
         val after = context.mutableClassDefBy(REEL).methods.single().code()
         val cast = before.indexOfFirst { it.opcode == Opcode.CHECK_CAST }
@@ -196,7 +196,7 @@ class HideAiLabeledReelsHookTest {
             val context = PatchContexts.of(standIns() + shape)
             val before = shape.single().methods.single().code().size
 
-            context.hideAiLabeledStories()
+            hideAiLabeledStories()
 
             assertEquals("the loop was touched", before, context.mutableClassDefBy(REEL).methods.single().code().size)
         }
@@ -223,7 +223,7 @@ class HideAiLabeledReelsHookTest {
         val creators = FixtureDex.withStringPools(bundle, FixtureDex.classesCreating(bundle, setOf(STORY_ITEM_TYPE)))
         val context = PatchContexts.of(creators + ExtensionDex.classDef(AI_LABELED_REELS))
 
-        val loop = context.findStoryLoop()
+        val loop = findStoryLoop()
 
         val holders = FixtureDex.classesLoadingAny(bundle, setOf(CLONED, HALLPASS))
         val byType = holders.associateBy { it.type }
@@ -247,7 +247,7 @@ class HideAiLabeledReelsHookTest {
         }
         assertTrue("$label: nothing asks the left out times for the latest story's", seen.isNotEmpty())
 
-        context.hideAiLabeledStories()
+        hideAiLabeledStories()
 
         val after = context.mutableClassDefBy(loop.method.definingClass).methods.single {
             it.name == loop.method.name && it.parameterTypes.map(Any::toString) == listOf(SESSION)
@@ -286,7 +286,7 @@ class HideAiLabeledReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findAiLabel() }
+            val failure = assertThrows(expected, PatchException::class.java) { findAiLabel() }
             assertTrue("$expected: ${failure.message}", failure.message == "Hide AI-labeled reels: $expected")
         }
     }
@@ -360,7 +360,7 @@ class HideAiLabeledReelsHookTest {
         val classes = FixtureDex.withStringPools(bundle, (listOf(media) + interfaces + implementers + named).distinctBy { it.type })
         val context = PatchContexts.of(classes + ExtensionDex.classDef(AI_LABELED_REELS))
 
-        val sites = context.findAiLabel()
+        val sites = findAiLabel()
 
         assertEquals("$label: Media's label getter", getter?.name ?: "$HELD_GETTER_PREFIX$AI_LABEL_FIELD", sites.getter.name)
         assertEquals("$label: the label interface", labelType, sites.labelType)
@@ -417,7 +417,7 @@ class HideAiLabeledReelsHookTest {
         }
         assertTrue("$label: nothing logging ai_label_type reads ${sites.reads} and ${sites.text}", logger.isNotEmpty())
 
-        context.fillAiLabelStubs(page(), sites)
+        fillAiLabelStubs(page(), sites)
         assertStubsFilled(label, context, ITEM, "post", sites, MEDIA)
     }
 

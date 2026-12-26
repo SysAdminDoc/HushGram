@@ -66,7 +66,7 @@ class StoryHeaderLinesHookTest {
 
     @Test
     fun aBuildWithoutTheCheckFailsUnderItsOwnName() {
-        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).hideStoryHeaderLines() }
+        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> hideStoryHeaderLines() } }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().startsWith("Hide Follow on stories: 0 methods decide a story header's lines"))
     }
 
@@ -74,15 +74,15 @@ class StoryHeaderLinesHookTest {
     private fun asksFirst(bundle: File, label: String, withMetaAi: Boolean) {
         val holders = shaped(bundle)
         val patch = PatchContexts.of(holders)
-        val found = patch.findStoryCreditCheck()
+        val found = findStoryCreditCheck()
         val stock = holders.single { it.type == found.type }.methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }
         val kind = stock.parameterRegisterNumber(STORY_CREDIT_PARAMETERS.indexOf(ATTRIBUTION_TYPE))
         val before = stock.implementation!!.instructions.toList()
 
-        patch.hideStoryHeaderLines()
-        if (withMetaAi) patch.holdStoryCredit(patch.findStoryCreditCheck())
+        hideStoryHeaderLines()
+        if (withMetaAi) holdStoryCredit(findStoryCreditCheck())
 
         val after = patch.mutableClassDefBy(found.type).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters

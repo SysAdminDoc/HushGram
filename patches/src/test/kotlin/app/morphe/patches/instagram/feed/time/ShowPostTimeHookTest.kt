@@ -79,14 +79,14 @@ class ShowPostTimeHookTest {
     @Test
     fun everyPostAndCommentTimeGoesToTheExtension() {
         val context = PatchContexts.of(standIns() + ExtensionDex.classDef(POST_TIME))
-        val found = context.findPostTimes()
+        val found = findPostTimes()
         assertEquals(FORMATTER, found.formatter)
         assertEquals("the footer's time and the label's", 2, found.feed.size)
         assertEquals("the header's time, in the lambda its caller makes", 1, found.header.size)
         assertEquals("the row's two times, not the one that isn't the comment's", 2, found.row.size)
 
         val before = standIns().associate { it.type to it.methods.associate { method -> method.name to method.code() } }
-        context.showPostTime(found)
+        showPostTime(found)
 
         fun method(type: String, name: String) = context.mutableClassDefBy(type).methods.single { it.name == name }
         fun unchanged(type: String, name: String) =
@@ -116,17 +116,16 @@ class ShowPostTimeHookTest {
     @Test
     fun anEnumStyleBeforeTheFormatterIsHandedOnInItsPlace() {
         val context = PatchContexts.of(standIns(style = STYLE) + ExtensionDex.classDef(POST_TIME))
-        val found = context.findPostTimes()
+        val found = findPostTimes()
         val before = standIns(style = STYLE).single { it.type == HEADER_TIME }.methods.single().code()
-        context.showPostTime(found)
+        showPostTime(found)
         assertReplaced(context.mutableClassDefBy(HEADER_TIME).methods.single(), before, TIME_FROM_RESOURCES, 1)
         assertEquals(listOf(UNIT, STYLE, FORMATTER), resourcesCasts(context))
     }
 
     @Test
     fun aStyleThatIsNoEnumFailsThePatch() = refuses("neither an Integer nor an enum") {
-        PatchContexts.of(standIns(style = STYLE).map { if (it.type == STYLE) type(STYLE, emptyList()) else it } + ExtensionDex.classDef(POST_TIME))
-            .findPostTimes()
+        PatchContexts.of(standIns(style = STYLE).map { if (it.type == STYLE) type(STYLE, emptyList()) else it } + ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
     }
 
     /** What the stub for a time from the resources casts its unit, formatter and style to, in order. */
@@ -138,10 +137,10 @@ class ShowPostTimeHookTest {
     @Test
     fun aHeaderAskingTheFormatterItselfIsReplacedInPlace() {
         val context = PatchContexts.of(standIns(directHeader = true) + ExtensionDex.classDef(POST_TIME))
-        val found = context.findPostTimes()
+        val found = findPostTimes()
         assertEquals(HEADER, found.header.single().method.definingClass)
         val before = standIns(directHeader = true).single { it.type == HEADER }.methods.single().code()
-        context.showPostTime(found)
+        showPostTime(found)
         assertReplaced(context.mutableClassDefBy(HEADER).methods.single(), before, TIME_AS_LONG, 1)
     }
 
@@ -152,58 +151,58 @@ class ShowPostTimeHookTest {
     @Test
     fun aLambdaMadeByAStaticHelperIsReplaced() {
         val context = PatchContexts.of(standIns(outlined = Outlined.MAKES) + ExtensionDex.classDef(POST_TIME))
-        val found = context.findPostTimes()
+        val found = findPostTimes()
         assertEquals(HEADER_TIME, found.header.single().method.definingClass)
         val before = standIns().single { it.type == HEADER_TIME }.methods.single().code()
-        context.showPostTime(found)
+        showPostTime(found)
         assertReplaced(context.mutableClassDefBy(HEADER_TIME).methods.single(), before, TIME_FROM_RESOURCES, 1)
         assertTrue("the helper keeps Instagram's code", context.mutableClassDefBy(MAKER).methods.single().code().none { it.text() == TIME_FROM_RESOURCES })
     }
 
     @Test
     fun aHelperMakingAnotherClassThanItAnswersFailsThePatch() = refuses("nothing asks $FORMATTER for the time in $HEADER") {
-        PatchContexts.of(standIns(outlined = Outlined.MAKES_ANOTHER) + ExtensionDex.classDef(POST_TIME)).findPostTimes()
+        PatchContexts.of(standIns(outlined = Outlined.MAKES_ANOTHER) + ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
     }
 
     @Test
     fun aHelperDoingMoreThanMakingTheLambdaFailsThePatch() = refuses("nothing asks $FORMATTER for the time in $HEADER") {
-        PatchContexts.of(standIns(outlined = Outlined.DOES_MORE) + ExtensionDex.classDef(POST_TIME)).findPostTimes()
+        PatchContexts.of(standIns(outlined = Outlined.DOES_MORE) + ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
     }
 
     @Test
     fun aHelperThatIsNotStaticFailsThePatch() = refuses("nothing asks $FORMATTER for the time in $HEADER") {
-        PatchContexts.of(standIns(outlined = Outlined.NOT_STATIC) + ExtensionDex.classDef(POST_TIME)).findPostTimes()
+        PatchContexts.of(standIns(outlined = Outlined.NOT_STATIC) + ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
     }
 
     /** Two formattings for one shape can't share a stub, so the patch refuses rather than pick one. */
     @Test
     fun twoFormattingsOfOneShapeFailThePatch() = refuses("reach 2 formatting methods") {
-        PatchContexts.of(standIns(secondFormatting = true) + ExtensionDex.classDef(POST_TIME)).findPostTimes()
+        PatchContexts.of(standIns(secondFormatting = true) + ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
     }
 
     @Test
     fun aHeaderWhoseCallersMakeNoTimeFailsThePatch() = refuses("nothing asks $FORMATTER for the time in $HEADER") {
-        PatchContexts.of(standIns().filter { it.type != HEADER_TIME } + ExtensionDex.classDef(POST_TIME)).findPostTimes()
+        PatchContexts.of(standIns().filter { it.type != HEADER_TIME } + ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
     }
 
     @Test
     fun aMissingLabelFailsThePatch() = refuses("expected one feed label builder") {
-        PatchContexts.of(standIns().filter { it.type != LABEL } + ExtensionDex.classDef(POST_TIME)).findPostTimes()
+        PatchContexts.of(standIns().filter { it.type != LABEL } + ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
     }
 
     @Test
     fun aRowWithoutItsTimeFailsThePatch() = refuses("expected one comment row") {
-        PatchContexts.of(standIns(rowTime = false) + ExtensionDex.classDef(POST_TIME)).findPostTimes()
+        PatchContexts.of(standIns(rowTime = false) + ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
     }
 
     /** 450's 385611395 and 385611400 ask a pool of shared strings for the row's tag (#77). */
     @Test
     fun aRowAskingAPoolForItsTagIsFound() {
         val context = PatchContexts.of(standIns(pooledRow = true) + ExtensionDex.classDef(POST_TIME))
-        val found = context.findPostTimes()
+        val found = findPostTimes()
         assertEquals("the row's two times", 2, found.row.size)
         assertEquals(ROW_TIME, found.row.map { it.method.definingClass }.distinct().single())
-        context.showPostTime(found)
+        showPostTime(found)
         val relative = context.mutableClassDefBy(ROW_TIME).methods.single { it.name == "relative" }.code()
         assertEquals(TIME_AS_DOUBLE, relative.single { it.opcode == Opcode.INVOKE_STATIC }.text())
     }
@@ -211,27 +210,27 @@ class ShowPostTimeHookTest {
     @Test
     fun aRowAskingThePoolForAnotherStringFailsThePatch() = refuses("expected one comment row") {
         PatchContexts.of(standIns(pooledRow = true).map { if (it.type == POOL) pool(number = POOLED + 1) else it } +
-            ExtensionDex.classDef(POST_TIME)).findPostTimes()
+            ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
     }
 
     @Test
     fun aPooledRowWithoutItsPoolFailsThePatch() = refuses("expected one comment row") {
-        PatchContexts.of(standIns(pooledRow = true).filter { it.type != POOL } + ExtensionDex.classDef(POST_TIME)).findPostTimes()
+        PatchContexts.of(standIns(pooledRow = true).filter { it.type != POOL } + ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
     }
 
     @Test
     fun aRowWhoseTimeNothingWritesFailsThePatch() = refuses("nothing asks") {
-        PatchContexts.of(standIns().filter { it.type != ROW_TIME } + ExtensionDex.classDef(POST_TIME)).findPostTimes()
+        PatchContexts.of(standIns().filter { it.type != ROW_TIME } + ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
     }
 
     @Test
     fun aMissingHeaderFailsThePatch() = refuses("expected one comment header") {
-        PatchContexts.of(standIns().filter { it.type != HEADER } + ExtensionDex.classDef(POST_TIME)).findPostTimes()
+        PatchContexts.of(standIns().filter { it.type != HEADER } + ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
     }
 
     @Test
     fun aMissingFooterFailsThePatch() = refuses("expected one feed footer builder") {
-        PatchContexts.of(standIns().filter { it.type != FOOTER } + ExtensionDex.classDef(POST_TIME)).findPostTimes()
+        PatchContexts.of(standIns().filter { it.type != FOOTER } + ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
     }
 
     /** In each declared build: the feed footer's and label's times, the comment header's two and the comment row's two. */
@@ -277,7 +276,7 @@ class ShowPostTimeHookTest {
         }
         val pooled = PatchContexts.of(kept.distinctBy { it.type })
         val row = kept.distinctBy { it.type }.single { classDef ->
-            classDef.times() == 1 && classDef.methods.any { pooled.loadsString(it, COMMENT_ROW_TIME) }
+            classDef.times() == 1 && classDef.methods.any { loadsString(it, COMMENT_ROW_TIME) }
         }
         val time = row.fields.single { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == LONG_BOX }
         // From 452 the header's callers hand it the time as a lambda they make, so the callers come
@@ -310,7 +309,7 @@ class ShowPostTimeHookTest {
             .flatMap { it.parameterTypes.map(CharSequence::toString) }.filter { it.startsWith("LX/") }.toSet()).values
         val classes = kept.distinctBy { it.type }
         val context = PatchContexts.of(classes + ExtensionDex.classDef(POST_TIME))
-        val found = context.findPostTimes()
+        val found = findPostTimes()
         assertEquals("$label: the footer's time and the label's", 2, found.feed.size)
         assertEquals("$label: the header's times, one in each lambda its callers make", 2, found.header.size)
         assertEquals("$label: the header's times are in two lambdas", 2, found.header.map { it.method.definingClass }.distinct().size)
@@ -319,7 +318,7 @@ class ShowPostTimeHookTest {
         assertEquals("$label: every shape", TimeShape.entries.toSet(), found.sites.map { it.shape }.toSet())
 
         val before = found.sites.groupBy { it.method }.mapValues { (method, _) -> method.code() }
-        context.showPostTime(found)
+        showPostTime(found)
         for ((method, sites) in found.sites.groupBy { it.method }) {
             val patched = context.mutableClassDefBy(method.definingClass).methods.single {
                 it.name == method.name && it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)

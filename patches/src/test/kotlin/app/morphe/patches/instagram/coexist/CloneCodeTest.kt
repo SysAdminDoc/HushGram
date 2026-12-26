@@ -140,12 +140,12 @@ class CloneCodeTest {
             val authorities = readCloneManifest(CloneFixtures.manifest(file)).authorities
             val classes = CloneFixtures.classes(file, authorities)
             if (build == "386614099") {
-                val withoutAnswer = PatchContexts.of(classes).planClone(clone, authorities)
+                val withoutAnswer = PatchContexts.of(classes).let { _ -> planClone(clone, authorities) }
                 val refusal = assertThrows(PatchException::class.java) { withoutAnswer.requireComplete() }
                 assertTrue(refusal.message, refusal.message!!.contains("OwnPackage.name()"))
             }
             val context = PatchContexts.of(classes + ownPackage())
-            val plan = context.planClone(clone, authorities)
+            val plan = planClone(clone, authorities)
             plan.requireComplete()
             println("[$build] ${plan.summary()}")
             plan.sites.forEach { println("[$build]   $it") }
@@ -159,9 +159,9 @@ class CloneCodeTest {
             assertEquals("[$build] kept loads", keptLoads[build], plan.kept.size)
             assertTrue("[$build] the extension's answer", plan.ownPackage?.to == clone)
 
-            context.applyClone(plan)
+            applyClone(plan)
 
-            val after = context.planClone(clone, authorities)
+            val after = planClone(clone, authorities)
             assertEquals("[$build] no use is left", 0, after.sites.count { it.use != null })
             assertEquals("[$build] no load names an authority Instagram declares, pooled or not", emptyList<CloneSite>(), after.authorities)
             assertEquals("[$build] the kept loads are untouched", plan.kept.map { "$it" }, after.kept.map { "$it" })
@@ -173,7 +173,7 @@ class CloneCodeTest {
     }
 
     @Test fun codeWithoutInstagramsUsesIsRefused() {
-        val empty = PatchContexts.of(listOf(ownPackage())).planClone(clone, listOf("com.instagram.fileprovider"))
+        val empty = PatchContexts.of(listOf(ownPackage())).let { _ -> planClone(clone, listOf("com.instagram.fileprovider")) }
         val refusal = assertThrows(PatchException::class.java) { empty.requireComplete() }
         assertTrue(refusal.message, refusal.message!!.contains("found no code that loads $INSTAGRAM"))
     }
@@ -187,7 +187,7 @@ class CloneCodeTest {
     @Test fun languagePackReturnUsesTheActivityAndKeepsTheScopedLauncher() {
         for (registers in listOf(4, 20)) {
             val context = PatchContexts.of(listOf(waitingForStrings(registers)))
-            context.keepLanguagePackReturnInTask()
+            keepLanguagePackReturnInTask()
             val code = context.classDefBy(WAITING_FOR_STRINGS).methods.single().implementation!!.instructions.toList()
             val move = code.single { it.opcode == Opcode.MOVE_OBJECT_FROM16 } as TwoRegisterInstruction
             assertEquals(1, move.registerA)
@@ -202,7 +202,7 @@ class CloneCodeTest {
         val original = waitingForStrings(4, 2)
         val context = PatchContexts.of(listOf(original))
         val before = context.mutableClassDefBy(WAITING_FOR_STRINGS).methods.single().implementation!!.instructions.toList()
-        assertThrows(PatchException::class.java) { context.keepLanguagePackReturnInTask() }
+        assertThrows(PatchException::class.java) { keepLanguagePackReturnInTask() }
         assertEquals(before,
             context.classDefBy(WAITING_FOR_STRINGS).methods.single().implementation!!.instructions.toList())
     }
@@ -211,10 +211,10 @@ class CloneCodeTest {
     @Test fun languagePackReturnFromTheActivityIsLeftAsItIs() {
         val context = PatchContexts.of(listOf(waitingForStrings(4, direct = true)))
         val before = context.mutableClassDefBy(WAITING_FOR_STRINGS).methods.single().implementation!!.instructions.toList()
-        context.keepLanguagePackReturnInTask()
+        keepLanguagePackReturnInTask()
         assertEquals(before, context.classDefBy(WAITING_FOR_STRINGS).methods.single().implementation!!.instructions.toList())
         val twice = PatchContexts.of(listOf(waitingForStrings(4, copies = 2, direct = true)))
-        assertThrows(PatchException::class.java) { twice.keepLanguagePackReturnInTask() }
+        assertThrows(PatchException::class.java) { keepLanguagePackReturnInTask() }
     }
 
     private fun waitingForStrings(registers: Int, copies: Int = 1, direct: Boolean = false): ImmutableClassDef {

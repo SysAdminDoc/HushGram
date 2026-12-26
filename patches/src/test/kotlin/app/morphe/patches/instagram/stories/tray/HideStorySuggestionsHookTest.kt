@@ -56,8 +56,8 @@ class HideStorySuggestionsHookTest {
         val context = PatchContexts.of(classes())
         val before = classes().single { it.type == items }.methods.single { it.name == "A07" }.code()
 
-        val check = context.findStoryNetegoCheck()
-        context.hideStorySuggestions(check)
+        val check = findStoryNetegoCheck()
+        hideStorySuggestions(check)
 
         assertEquals("the check", "$items->A07", "${check.type}->${check.name}")
         assertEquals("the getter", getter, check.typeGetter)
@@ -74,8 +74,8 @@ class HideStorySuggestionsHookTest {
     fun aCheckCopiedIntoItsAskersIsGuardedWhereEachReadsTheNetego() {
         val context = PatchContexts.of(classes(inlined = true))
 
-        val check = context.findStoryNetegoCheck()
-        context.hideStorySuggestions(check)
+        val check = findStoryNetegoCheck()
+        hideStorySuggestions(check)
 
         assertEquals("the askers", listOf("$store->A0X", "$store->A0Y"), check.inlined.map { "${it.type}->${it.name}" }.sorted())
         assertEquals("the getter", getter, check.typeGetter)
@@ -103,7 +103,7 @@ class HideStorySuggestionsHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.hideStorySuggestions(context.findStoryNetegoCheck())
+                hideStorySuggestions(findStoryNetegoCheck())
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -145,8 +145,8 @@ class HideStorySuggestionsHookTest {
             }
             val context = PatchContexts.of(holders)
 
-            val check = context.findStoryNetegoCheck()
-            context.hideStorySuggestions(check)
+            val check = findStoryNetegoCheck()
+            hideStorySuggestions(check)
 
             assertTrue("${bundle.name}: the getter ${check.typeGetter}", check.typeGetter.startsWith("$TRAY_ITEM_INTF->") && check.typeGetter.endsWith("()Ljava/lang/String;"))
             // Some 454 builds copy the check into the two methods holding the invalid item message.

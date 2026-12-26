@@ -240,7 +240,7 @@ class DefaultPlaybackQualityTest {
             ExtensionDex.classDef(QUALITY_CHOICE) + ExtensionDex.classDef(QUALITY_READER) + ExtensionDex.classDef(SETTINGS_STATUS))
             .distinctBy { it.type }
         val context = PatchContexts.of(classes)
-        val anchors = context.findQualityAnchors()
+        val anchors = findQualityAnchors()
         assertEquals("$name: the evaluator", evaluatorType, anchors.evaluator.type)
         assertTrue("$name: the evaluator isn't built with an $ABR_CONFIGURATION", takesAbrConfiguration(anchors.evaluator))
         assertEquals("$name: a track's id is found only where the setter has to be written", setter == null, anchors.trackId != null)

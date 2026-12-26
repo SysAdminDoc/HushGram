@@ -8,8 +8,8 @@ package app.morphe.patches.instagram.misc.extension
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.Opcode
@@ -155,7 +155,7 @@ internal fun MutableMethod.filterEveryBooleanReturn(patch: String, filter: Strin
  * A load in a method [covered] says another hook already passes the value through [filter] is
  * counted and left alone, so it isn't passed through twice.
  */
-internal fun BytecodePatchContext.filterEveryStringLoad(
+internal fun filterEveryStringLoad(
     value: String,
     filter: String,
     covered: (Method) -> Boolean = { false },

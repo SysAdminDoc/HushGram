@@ -5,8 +5,10 @@
 package app.morphe.patches.instagram.stories.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.pooledString
@@ -105,7 +107,7 @@ private fun refuseQueue(detail: String): Nothing = throw PatchException("$PATCH:
  * Selection runs again whenever the pending item is retried. No other store gets this null path.
  * These shapes are deliberately narrow: a changed ownership or loop refuses before mutation.
  */
-internal fun BytecodePatchContext.findStoryRetryQueue(store: ClassDef, retry: StoreRetry, reader: Method, accountGetter: Method): StoryRetryQueue {
+internal fun findStoryRetryQueue(store: ClassDef, retry: StoreRetry, reader: Method, accountGetter: Method): StoryRetryQueue {
     if (!AccessFlags.FINAL.isSet(store.accessFlags) || store.interfaces.isNotEmpty()) refuseQueue("store isn't final without interfaces")
     val base = store.superclass?.let { classDefByOrNull(it) } ?: refuseQueue("has no native owner")
     if (!AccessFlags.PUBLIC.isSet(base.accessFlags) || !AccessFlags.ABSTRACT.isSet(base.accessFlags) || base.interfaces.isNotEmpty() ||
@@ -265,7 +267,7 @@ internal fun BytecodePatchContext.findStoryRetryQueue(store: ClassDef, retry: St
  * builds its request and sends it. The hook goes before the claim, and a held story takes the
  * loop's own backedge to the next key.
  */
-private fun BytecodePatchContext.wholeLoop(run: Method, at: Int): QueueLoop {
+private fun wholeLoop(run: Method, at: Int): QueueLoop {
     if (!AccessFlags.DECLARED_SYNCHRONIZED.isSet(run.accessFlags)) refuseQueue("request builder isn't called by its owner's synchronized loop")
     // 454 asserts the snapshot key non-null with the iterator's own assertion before its cast (07Gf.A0O on 386014758).
     val code = Shape(run,
@@ -333,7 +335,7 @@ private fun BytecodePatchContext.wholeLoop(run: Method, at: Int): QueueLoop {
  * goes on to the next key. The step must have that loop as its one caller, other than another
  * store's invoke-super, and the story store mustn't override it.
  */
-private fun BytecodePatchContext.splitLoop(base: ClassDef, store: ClassDef, step: Method, at: Int): QueueLoop {
+private fun splitLoop(base: ClassDef, store: ClassDef, step: Method, at: Int): QueueLoop {
     val parameters = step.parameterTypes.map(Any::toString)
     if (parameters != listOf(STRING, OBJECT)) refuseQueue("request builder isn't called by its owner's synchronized loop")
     if (store.methods.any { it.name == step.name && it.parameterTypes.map(Any::toString) == parameters }) {
@@ -453,7 +455,7 @@ private class KeyCopyLoop(val count: MethodReference, val lookup: MethodReferenc
  * and marker, and guards the copy with a second catch-all that releases that lock, inside the
  * outer one. The rest is the loop before it: count, then each key looked up and handed to the step.
  */
-private fun BytecodePatchContext.loopCopyingItsKeys(run: Method, stepAt: Int): KeyCopyLoop {
+private fun loopCopyingItsKeys(run: Method, stepAt: Int): KeyCopyLoop {
     val loop = Shape(run,
         Opcode.MONITOR_ENTER, Opcode.INVOKE_VIRTUAL, Opcode.IGET_OBJECT, Opcode.MONITOR_ENTER, Opcode.IGET_OBJECT,
         Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.MONITOR_EXIT,
@@ -557,7 +559,7 @@ private fun BytecodePatchContext.loopCopyingItsKeys(run: Method, stepAt: Int): K
 }
 
 /** Selection happens before the native builder, so a stock null request is never a cancellation signal. */
-internal fun BytecodePatchContext.hookStoryRetryQueue(found: StorySeenTargets) {
+internal fun hookStoryRetryQueue(found: StorySeenTargets) {
     val queue = found.queue ?: return
     val run = mutableClassDefBy(queue.owner).methods.single {
         it.name == queue.run && it.parameterTypes.map(Any::toString) == queue.parameters && it.returnType == "V"
@@ -623,7 +625,7 @@ private fun ClassDef.requireAccountGetter(method: Method): FieldReference {
     return field
 }
 
-private fun BytecodePatchContext.requireNativeUserId() {
+private fun requireNativeUserId() {
     val session = classDefByOrNull(USER_SESSION) ?: refuseQueue("has no native account type")
     if (!AccessFlags.FINAL.isSet(session.accessFlags)) refuseQueue("native account type isn't final")
     val getter = session.methods.singleOrNull { it.name == "getUserId" && it.parameterTypes.isEmpty() && it.returnType == STRING &&
@@ -642,7 +644,7 @@ private fun BytecodePatchContext.requireNativeUserId() {
 }
 
 /** A fresh JDK snapshot iterator is non-null; its native assertion must immediately return. */
-private fun BytecodePatchContext.requireIteratorCheck(reference: MethodReference) {
+private fun requireIteratorCheck(reference: MethodReference) {
     val method = requireNonNullCheck(reference)
     // 450's Redex asks a pool of shared strings for the marker by number instead of loading it.
     val pooled = method.code().getOrNull(1)?.opcode != Opcode.CONST_STRING
@@ -662,7 +664,7 @@ private fun BytecodePatchContext.requireIteratorCheck(reference: MethodReference
 }
 
 /** The queue tests the batch before claim, so only this assertion's non-null branch can run. */
-private fun BytecodePatchContext.requireNonNullCheck(reference: MethodReference, parameterCheck: MethodReference? = null): Method {
+private fun requireNonNullCheck(reference: MethodReference, parameterCheck: MethodReference? = null): Method {
     val owner = classDefByOrNull(reference.definingClass) ?: refuseQueue("has no native non-null assertion")
     val method = owner.method(reference)
     if (!AccessFlags.PUBLIC.isSet(method.accessFlags) || !AccessFlags.STATIC.isSet(method.accessFlags) ||
@@ -780,7 +782,7 @@ private fun ClassDef.requireLookup(reference: MethodReference, pending: FieldRef
  * through the store's storage field with that key, runs the queue, then asks the helper again and
  * removes what it read. The receiver reaches both calls from its one field read.
  */
-private fun BytecodePatchContext.requireDiskCleanup(
+private fun requireDiskCleanup(
     store: ClassDef, reader: Method, run: Method, parameterCheck: MethodReference, accountGetter: MethodReference,
 ) {
     val code = reader.code()
@@ -854,7 +856,7 @@ private val PRESENT_THROW = listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Op
  * may load the parameter message with const-string/jumbo where another has const-string, so the
  * bodies compare with a jumbo load read as a plain one, as [Shape] does.
  */
-private fun BytecodePatchContext.requireClaimAssertions(parameter: MethodReference, present: MethodReference) {
+private fun requireClaimAssertions(parameter: MethodReference, present: MethodReference) {
     val owner = classDefByOrNull(parameter.definingClass) ?: refuseQueue("claim has no native assertions")
     val checkParameter = owner.methods.singleOrNull { AccessFlags.STATIC.isSet(it.accessFlags) &&
         it.parameterTypes.map(Any::toString) == listOf(OBJECT, "I") && it.returnType == "V" &&
@@ -965,7 +967,7 @@ private fun requireDiskKey(store: ClassDef, reference: MethodReference, accountG
 }
 
 /** 449 schedules task 509, passing the same native storage and key to the backend's null-map write. */
-private fun BytecodePatchContext.requireDiskRemoval(storage: ClassDef, method: Method, parameterCheck: MethodReference) {
+private fun requireDiskRemoval(storage: ClassDef, method: Method, parameterCheck: MethodReference) {
     val code = Shape(method, Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.IGET_OBJECT, Opcode.NEW_INSTANCE,
         Opcode.INVOKE_DIRECT, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID)
     val task = (code.reference(3) as? TypeReference)?.type?.let { classDefByOrNull(it) } ?: refuseQueue("disk cleanup has no native task")

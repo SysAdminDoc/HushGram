@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.media.taptoplay
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -66,7 +67,7 @@ internal class StoryRelease(
  * player's IgGrootPlayer, the one the gate held. The hook goes between the read and the branch
  * testing it, so Instagram's checks after the branch (a story still preparing waits) still hold.
  */
-internal fun BytecodePatchContext.hookStoryRelease(found: StoryRelease) {
+internal fun hookStoryRelease(found: StoryRelease) {
     mutableClassDefBy(STORY_PLAYER_READER).methods.single { it.isGrootStub() }.addInstructions(
         0,
         """
@@ -93,7 +94,7 @@ internal fun BytecodePatchContext.hookStoryRelease(found: StoryRelease) {
  * boolean field of the player's own that its resume reads on `this` and branches on straight after,
  * and writes too, and that its pause writes.
  */
-internal fun BytecodePatchContext.findStoryRelease(grootType: String): StoryRelease {
+internal fun findStoryRelease(grootType: String): StoryRelease {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: the story release: $detail")
     val fragment = classDefByOrNull(REEL_VIEWER_FRAGMENT) ?: refuse("this build has no $REEL_VIEWER_FRAGMENT")
     val playerInterface = fragment.fields.singleOrNull { it.name == VIDEO_PLAYER_FIELD }?.type
@@ -159,7 +160,7 @@ internal fun BytecodePatchContext.findStoryRelease(grootType: String): StoryRele
 private fun Method.isGrootStub() =
     name == GROOT_OF && AccessFlags.STATIC.isSet(accessFlags) && returnType == OBJECT && parameterTypes.map(Any::toString) == listOf(OBJECT)
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

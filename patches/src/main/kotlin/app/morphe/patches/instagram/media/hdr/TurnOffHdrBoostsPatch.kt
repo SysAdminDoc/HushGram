@@ -6,9 +6,11 @@ package app.morphe.patches.instagram.media.hdr
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.media.surface.videoSurfacePatch
@@ -100,7 +102,7 @@ internal val HDR_CALLS = listOf(
 )
 
 @Suppress("unused")
-val turnOffHdrBoostsPatch = bytecodePatch(
+val turnOffHdrBoostsPatch = patch(
     name = "Turn off HDR brightness boosts",
     description = "Stops HDR photos and reels from making the screen brighter than everything else. Starts off. " +
         "Turn it on in HushGram settings > Playback.",
@@ -174,7 +176,7 @@ internal fun heldOptions(indexes: List<Int>): Long {
  * helper the initializer calls before it fills the rest, so the ids are read in the order the
  * initializer builds them. Every index is -1 when no table lists them all.
  */
-internal fun BytecodePatchContext.optionIndexes(vararg ids: Int): List<Int> {
+internal fun optionIndexes(vararg ids: Int): List<Int> {
     var table: List<Int>? = null
     classDefForEach { classDef ->
         if (table != null) return@classDefForEach
@@ -226,7 +228,7 @@ private fun ClassDef.listedIds(method: Method, helpers: Boolean): List<Int> {
  * the read it changed, or null when the table or the read can't be found, which leaves the rest of
  * the patch working and says so in the log.
  */
-internal fun BytecodePatchContext.holdHdrOptionsOff(): MutableMethod? {
+internal fun holdHdrOptionsOff(): MutableMethod? {
     val indexes = optionIndexes(*HDR_OPTIONS.toIntArray())
     if (indexes.all { it < 0 }) {
         patchLog.info("$PATCH: found no option table listing ${HDR_OPTIONS.joinToString()}, so Instagram's HDR options keep their values.")
@@ -310,7 +312,7 @@ internal fun Instruction.writesEnhancementMode(): Boolean {
  * when the class or the write is missing, which leaves the rest of the patch working and says so in
  * the log.
  */
-internal fun BytecodePatchContext.holdSyntheticHdrOff(): Int {
+internal fun holdSyntheticHdrOff(): Int {
     if (classDefByOrNull(DAV1D_SETTING) == null) {
         patchLog.info("$PATCH: found no $DAV1D_SETTING, so the AV1 decoder keeps its synthetic HDR.")
         return 0
@@ -346,7 +348,7 @@ internal fun Instruction.hdrCall(): HdrCall? {
  * The types of the classes holding [RECORDING_HDR_MARKER] that check the screen's HDR support. Their
  * screen checks decide what the camera offers to record, so they stay Instagram's.
  */
-internal fun BytecodePatchContext.recordingHelpers(): Set<String> =
+internal fun recordingHelpers(): Set<String> =
     classesLoadingString(RECORDING_HDR_MARKER).filter { classDef -> classDef.makes { it.screenCheck } }.mapTo(HashSet()) { it.type }
 
 /**
@@ -357,7 +359,7 @@ internal fun BytecodePatchContext.recordingHelpers(): Set<String> =
  * the HDR recording helper's screen checks, and when that helper can't be found every screen check
  * stays, so the camera never loses its HDR recording to a guess.
  */
-internal fun BytecodePatchContext.holdBackHdrBoosts(): Map<HdrCall, Int> {
+internal fun holdBackHdrBoosts(): Map<HdrCall, Int> {
     val found = HDR_CALLS.flatMap { classesCalling(it.definingClass, it.name) }.distinctBy { it.type }
     val recording = recordingHelpers()
     if (recording.isEmpty() && found.any { classDef -> classDef.makes { it.screenCheck } }) {

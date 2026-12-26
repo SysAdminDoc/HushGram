@@ -66,11 +66,11 @@ class SecondaryButtonsTest {
     /** The fills found but no hook in the extension refuses under the patch's name, and no fill at all changes nothing. */
     @Test
     fun withoutTheHookItRefuses() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(styles())).fillSecondaryButtons() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(styles())).let { _ -> fillSecondaryButtons() } }
         assertTrue(failure.message, failure.message!!.startsWith("Accent color"))
         val none = PatchContexts.of(listOf(ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME))))
-        assertEquals(emptyList<SecondaryFill>(), none.findSecondaryFills())
-        none.fillSecondaryButtons()
+        assertEquals(emptyList<SecondaryFill>(), findSecondaryFills())
+        fillSecondaryButtons()
     }
 
     /**
@@ -81,12 +81,12 @@ class SecondaryButtonsTest {
     @Test
     fun onlyTheLoadedFillGoesThroughTheHook() {
         val context = PatchContexts.of(listOf(styles(), ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME))))
-        val fills = context.findSecondaryFills().associateBy { it.method.name }
+        val fills = findSecondaryFills().associateBy { it.method.name }
         assertEquals("the instance fill and the static light one, not the one without a context", setOf("fill", "light"), fills.keys)
         assertEquals("the instance method's context, past this", listOf(2, 1), listOf(fills.getValue("fill").context, fills.getValue("light").context))
         assertEquals("the loads", listOf(listOf(1), listOf(0)), listOf(fills.getValue("fill").loads, fills.getValue("light").loads))
 
-        context.fillSecondaryButtons()
+        fillSecondaryButtons()
 
         val methods = context.mutableClassDefBy(STYLES).methods.associateBy { it.name }
         val code = methods.getValue("fill").code()
@@ -108,7 +108,7 @@ class SecondaryButtonsTest {
     private fun handsOn(bundle: File, label: String) {
         val classes = fillClasses(bundle)
         val context = PatchContexts.of(classes + ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME)))
-        val fills = context.findSecondaryFills()
+        val fills = findSecondaryFills()
         val styles = fills.map { it.method.definingClass }.toSet()
         assertEquals("$label: one class answering the fill", 1, styles.size)
         val loading = classes.single { it.type == styles.single() }.methods.filter { method -> method.code().any { it.loadsFill() } }
@@ -117,7 +117,7 @@ class SecondaryButtonsTest {
         assertTrue("$label: both fills of a pair, $loaded", SECONDARY_FILL_PAIRS.any { (filled, light) -> loaded == setOf(filled, light) })
         val before = fills.associate { it.method.name to it.method.code() }
 
-        context.fillSecondaryButtons()
+        fillSecondaryButtons()
 
         for (fill in fills) {
             val where = "$label: ${fill.method.name}"

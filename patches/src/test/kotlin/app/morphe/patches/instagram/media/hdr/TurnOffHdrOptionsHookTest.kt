@@ -180,14 +180,14 @@ class TurnOffHdrOptionsHookTest {
     @Test
     fun theTableGivesEachOptionsPlace() {
         val context = PatchContexts.of(listOf(initializerListing("Lfixture/Short;", HDR_OPTIONS.reversed()), table()))
-        assertEquals("a short list of the same ids isn't the table", listOf(7, 600, 1100), context.optionIndexes(*options))
-        assertEquals(listOf(-1), PatchContexts.of(listOf(table())).optionIndexes(68886))
+        assertEquals("a short list of the same ids isn't the table", listOf(7, 600, 1100), optionIndexes(*options))
+        assertEquals(listOf(-1), PatchContexts.of(listOf(table())).let { _ -> optionIndexes(68886) })
     }
 
     /** On the ARMv7 builds the helper's ids come first, then the ones the initializer fills. */
     @Test
     fun aHelpersIdsComeFirst() {
-        assertEquals(listOf(7, 600, 1100), PatchContexts.of(listOf(helperTable())).optionIndexes(*options))
+        assertEquals(listOf(7, 600, 1100), PatchContexts.of(listOf(helperTable())).let { _ -> optionIndexes(*options) })
     }
 
     /** Each index takes 16 bits from the low end, and a missing index or an unused slot is empty. */
@@ -202,7 +202,7 @@ class TurnOffHdrOptionsHookTest {
     fun theBooleanReadAsksHdrBoostFirst() {
         val context = PatchContexts.of(listOf(table(), optionReader()))
 
-        val read = context.holdHdrOptionsOff()
+        val read = holdHdrOptionsOff()
 
         assertEquals("read", read?.name)
         val code = context.mutableClassDefBy(reader).methods.single { it.name == "read" }.instructions()
@@ -223,7 +223,7 @@ class TurnOffHdrOptionsHookTest {
     fun aWrappingReadersReadIsLeftAlone() {
         val context = PatchContexts.of(listOf(table(), wrappingReader(), optionReader()))
 
-        val read = context.holdHdrOptionsOff()
+        val read = holdHdrOptionsOff()
 
         assertEquals(reader, read?.definingClass)
         assertEquals("read", read?.name)
@@ -239,7 +239,7 @@ class TurnOffHdrOptionsHookTest {
         val second = "Lfixture/SecondReader;"
         val context = PatchContexts.of(listOf(table(), optionReader(), optionReader(second)))
 
-        assertNull(context.holdHdrOptionsOff())
+        assertNull(holdHdrOptionsOff())
 
         for (type in listOf(reader, second)) {
             assertEquals(listOf(Opcode.MOVE, Opcode.RETURN), context.mutableClassDefBy(type).methods.single { it.name == "read" }.instructions().map { it.opcode })
@@ -250,10 +250,10 @@ class TurnOffHdrOptionsHookTest {
     @Test
     fun withoutTheTableOrTheReadNothingChanges() {
         val noTable = PatchContexts.of(listOf(optionReader()))
-        assertNull(noTable.holdHdrOptionsOff())
+        assertNull(holdHdrOptionsOff())
         assertEquals(2, noTable.mutableClassDefBy(reader).methods.single { it.name == "read" }.instructions().size)
 
-        assertNull(PatchContexts.of(listOf(table())).holdHdrOptionsOff())
+        assertNull(PatchContexts.of(listOf(table())).let { _ -> holdHdrOptionsOff() })
     }
 
     /** The method the hook calls is a public static method of the HdrBoost the bundle ships. */
@@ -311,14 +311,14 @@ class TurnOffHdrOptionsHookTest {
         }
 
         val context = PatchContexts.of(kept)
-        val indexes = context.optionIndexes(*options)
+        val indexes = optionIndexes(*options)
         HDR_OPTIONS.zip(indexes).forEach { (id, index) -> assertTrue("$label: the table lists $id", index >= 0) }
         assertEquals("$label: three places", 3, indexes.toSet().size)
         val (_, reelSuperWhite, ultraHdr) = indexes
         assertTrue("$label: a boolean specifier names index $ultraHdr", ultraHdr in booleanSpecifiers)
         assertTrue("$label: a boolean specifier names index $reelSuperWhite", reelSuperWhite in booleanSpecifiers)
 
-        val read = context.holdHdrOptionsOff() ?: throw AssertionError("$label: the hook didn't go in")
+        val read = holdHdrOptionsOff() ?: throw AssertionError("$label: the hook didn't go in")
         val owner = kept.single { it.type == read.definingClass }
         val callers = owner.methods.filter { method ->
             method.returnType == "Z" && method.instructions().any { instruction ->

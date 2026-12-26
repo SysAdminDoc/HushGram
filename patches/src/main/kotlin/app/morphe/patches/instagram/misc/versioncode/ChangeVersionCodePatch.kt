@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.instagram.misc.versioncode
 
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -31,7 +32,7 @@ internal fun raiseVersionCode(manifest: Document, real: Int) {
  * a build whose reads it can't prove keeps Meta's version code: the manifest changes only once its
  * own checks are taken care of.
  */
-private val versionCodeReadsPatch = bytecodePatch {
+private val versionCodeReadsPatch = patch {
     dependsOn(settingsPatch, instagramExtensionPatch)
 
     execute {
@@ -49,7 +50,7 @@ private val versionCodeReadsPatch = bytecodePatch {
  * doesn't run and the manifest keeps Meta's code.
  */
 @Suppress("unused")
-val changeVersionCodePatch = resourcePatch(
+val changeVersionCodePatch = patch(
     name = "Change version code",
     description = "Stops Google Play from offering Meta's updates over your patched Instagram. Going back to the " +
         "normal Instagram later means uninstalling first, which deletes its data. Later HushGram builds need this " +

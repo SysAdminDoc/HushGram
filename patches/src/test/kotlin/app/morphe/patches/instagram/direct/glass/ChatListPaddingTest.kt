@@ -75,11 +75,11 @@ class ChatListPaddingTest {
     /** Sites found but no hooks in the extension refuses under the patch's name, and no sites changes nothing. */
     @Test
     fun withoutTheHooksItRefuses() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(setterClass(), chat())).keepChatPadding() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(setterClass(), chat())).let { _ -> keepChatPadding() } }
         assertTrue(failure.message, failure.message!!.startsWith("Glass in chats"))
         val none = PatchContexts.of(listOf(setterClass(), ImmutableClassDef.of(ExtensionDex.classDef(GLASS_TOP_BAR))))
-        assertNull(none.findChatPadding())
-        none.keepChatPadding()
+        assertNull(findChatPadding())
+        keepChatPadding()
     }
 
     /**
@@ -89,12 +89,12 @@ class ChatListPaddingTest {
     @Test
     fun theHelperAndTheReadGoThroughTheHooks() {
         val context = PatchContexts.of(listOf(setterClass(), chat(), ImmutableClassDef.of(ExtensionDex.classDef(GLASS_TOP_BAR))))
-        val sites = context.findChatPadding()
+        val sites = findChatPadding()
         assertNotNull(sites)
         assertEquals(listOf("bottom", 6, 3, 4), sites!!.setter.let { listOf(it.method.name, it.call, it.view, it.bottom) })
         assertEquals(listOf("pad", 2, 0, 1), sites.read.let { listOf(it.method.name, it.result, it.list, it.value) })
 
-        context.keepChatPadding()
+        keepChatPadding()
 
         val setter = context.mutableClassDefBy(PAD).methods.single().code()
         assertEquals("the hook before setPadding", listOf(6), setter.indices.filter { setter[it].named(SET_BOTTOM_PADDING) })
@@ -117,7 +117,7 @@ class ChatListPaddingTest {
      */
     private fun hooks(bundle: File, label: String) {
         val context = PatchContexts.of(paddingClasses(bundle) + ImmutableClassDef.of(ExtensionDex.classDef(GLASS_TOP_BAR)))
-        val sites = context.findChatPadding()
+        val sites = findChatPadding()
         assertNotNull("$label: the chat's padding", sites)
         val setter = sites!!.setter
         val read = sites.read
@@ -127,7 +127,7 @@ class ChatListPaddingTest {
         assertTrue("$label: the read's method calls the helper", readBefore.any { it.named(setterRef) })
         assertEquals("$label: the read is the list's padding", "Landroid/view/View;->getPaddingBottom()I", (readBefore[read.result - 1] as ReferenceInstruction).reference.toString())
 
-        context.keepChatPadding()
+        keepChatPadding()
 
         val setterAfter = context.mutate(setter.method).code()
         assertEquals("$label: one hook, before setPadding", listOf(setter.call), setterAfter.indices.filter { setterAfter[it].named(SET_BOTTOM_PADDING) })

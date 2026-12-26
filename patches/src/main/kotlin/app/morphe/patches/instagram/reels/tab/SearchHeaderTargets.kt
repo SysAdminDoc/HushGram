@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.instagram.reels.tab
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.comment.replace
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.readOnly
@@ -54,7 +55,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * The extension reaches all of them from its own class, so each class, field and method has to be
  * public.
  */
-internal fun BytecodePatchContext.findSearchButton(tabs: ReelsTabHooks): SearchButtonHook {
+internal fun findSearchButton(tabs: ReelsTabHooks): SearchButtonHook {
     val host = classDefByOrNull(tabs.switch.definingClass) ?: refuse("the tab host ${tabs.switch.definingClass} isn't in the app")
     val tabClass = classDefByOrNull(tabs.tabType) ?: refuse("the tab enum ${tabs.tabType} isn't in the app")
     val activity = classDefByOrNull(MAIN_ACTIVITY) ?: refuse("this Instagram build has no $MAIN_ACTIVITY")
@@ -91,7 +92,7 @@ internal fun BytecodePatchContext.findSearchButton(tabs: ReelsTabHooks): SearchB
 }
 
 /** Writes the Search button's two stubs. Only called once [findSearchButton] found everything. */
-internal fun BytecodePatchContext.addSearchButton(hook: SearchButtonHook) {
+internal fun addSearchButton(hook: SearchButtonHook) {
     // Five registers: v0 to v2 are locals, and p0, the activity, and p1, the tab, are v3 and v4, so
     // nothing the stub writes lands on a parameter it reads after. Each way out returns on its own.
     replace(stub(SEARCH_SELECT_STUB, 2), 5, """
@@ -129,7 +130,7 @@ internal fun BytecodePatchContext.addSearchButton(hook: SearchButtonHook) {
     """)
 }
 
-private fun BytecodePatchContext.stub(name: String, parameters: Int) =
+private fun stub(name: String, parameters: Int) =
     mutableClassDefBy(SEARCH_BUTTON).methods.single { it.isIntStub(name, parameters) }
 
 private fun Method.isIntStub(name: String, parameters: Int) =

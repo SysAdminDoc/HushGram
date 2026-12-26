@@ -5,12 +5,13 @@
 package app.morphe.patches.instagram.share
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCreating
@@ -89,7 +90,7 @@ internal const val QUICK_SEND_FETCH_FLAG = 0x810e7a000052d2L
  */
 // 460 moved it from 459's 0x2081038f00000e56.
 internal const val QUICK_SEND_FLAG = 0x2081038900000e13L
-internal val BytecodePatchContext.QUICK_SEND_PRESS: List<String> get() = listOf("Landroid/graphics/Rect;", "Landroid/view/ViewParent;", modelMedia, "I")
+internal val QUICK_SEND_PRESS: List<String> get() = listOf("Landroid/graphics/Rect;", "Landroid/view/ViewParent;", modelMedia, "I")
 
 /** The message the face for a rank throws with past the ranks it knows. Only that constructor loads it. */
 internal const val QUICK_SEND_RANKS = "rank higher than MAX_AVATAR_COUNT"
@@ -146,7 +147,7 @@ private const val LAYOUT_PARAMS = "Landroid/view/ViewGroup\$LayoutParams;"
  * they're buttons some people use, and asked to go by others, so leaving them out is the user's pick.
  */
 @Suppress("unused")
-val hideShareSheetGroupPatch = bytecodePatch(
+val hideShareSheetGroupPatch = patch(
     name = "Hide group buttons on the share sheet",
     description = "Takes the New group button and the button that sends to several people as a group off the " +
         "share sheet, and lets you pick which of the round buttons under the people it shows and hide its search " +
@@ -231,7 +232,7 @@ internal class ShareSheetSites(val build: SheetMethod, val reveals: List<RevealS
  * [findInlineBuild]). Checks the search box field and both setters the guard calls are there. Fails
  * when any of that isn't so, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findShareSheet(): ShareSheetSites {
+internal fun findShareSheet(): ShareSheetSites {
     val sheet = classDefByOrNull(SHARE_SHEET) ?: refuse("$SHARE_SHEET isn't in this Instagram")
     if (sheet.fields.none { it.name == STICKY_SEARCH_BOX && it.type == SEARCH_BOX && !AccessFlags.STATIC.isSet(it.accessFlags) }) {
         refuse("$SHARE_SHEET keeps no $STICKY_SEARCH_BOX")
@@ -276,7 +277,7 @@ internal fun BytecodePatchContext.findShareSheet(): ShareSheetSites {
  * one, the null test follows it, nothing jumps into those four instructions, and the reveal comes
  * after it. The keep is a plain field write, so the keeper's register is one a field read reaches.
  */
-private fun BytecodePatchContext.findInlineBuild(sheet: ClassDef): ShareSheetSites {
+private fun findInlineBuild(sheet: ClassDef): ShareSheetSites {
     class Found(val method: Method, val at: Int, val button: FieldReference, val box: String)
 
     val found = sheet.methods.flatMap { method ->
@@ -365,7 +366,7 @@ internal class GroupSendSites(val show: SheetMethod, val session: Int, val hide:
  * DirectShareSheetFragment.A0g does), so there the guard hides the one button the show reads (see
  * [shownButton]).
  */
-internal fun BytecodePatchContext.findGroupSend(): GroupSendSites {
+internal fun findGroupSend(): GroupSendSites {
     val bar = groupSendComposer()
     val composer = classDefBy(bar)
     // 458 inlined the button's own setup into the show, which then only touches the button's fields.
@@ -427,7 +428,7 @@ private fun shownButton(bar: String, show: Method): ShownButton {
  * button's own methods or fields. It keeps the button in a class of views of its own (LX/0iLZ;
  * there), which only holds it.
  */
-internal fun BytecodePatchContext.groupSendComposer(): String {
+internal fun groupSendComposer(): String {
     if (classDefByOrNull(COMPOSER) != null) return COMPOSER
     val bars = classesReadingType(GROUP_SEND_BUTTON).filter { classDef ->
         classDef.type != GROUP_SEND_BUTTON && classDef.methods.any { it.reachesInto(GROUP_SEND_BUTTON) }
@@ -467,7 +468,7 @@ internal class ActionListSite(
  * only look up where a tapped button stood, for Instagram's logging, and load none of the names.
  * Fails unless exactly one call in the builder fits, with its result taken by a move-result-object.
  */
-internal fun BytecodePatchContext.findActionList(): ActionListSite {
+internal fun findActionList(): ActionListSite {
     val sites = mutableListOf<ActionListSite>()
     // 455's x86_64 builds ask a pool for whatsapp_status in the builder, so a class holding all three names misses it.
     val loading = ACTION_NAMES.map { name -> classesLoadingString(name) }
@@ -516,7 +517,7 @@ private fun Instruction.isPickerCall(): Boolean {
 }
 
 /** The row's list of button names, or null with a note, so the group buttons still go in. */
-internal fun BytecodePatchContext.findActionListOrWarn(): ActionListSite? = try {
+internal fun findActionListOrWarn(): ActionListSite? = try {
     findActionList()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without the share sheet button picker.")
@@ -528,7 +529,7 @@ internal fun BytecodePatchContext.findActionListOrWarn(): ActionListSite? = try 
  * what it answers: the same list, or a copy without the buttons the user hid. The builder makes
  * one button for each name left, so a hidden one takes no room.
  */
-internal fun BytecodePatchContext.filterActionList(site: ActionListSite) {
+internal fun filterActionList(site: ActionListSite) {
     mutableMethod(SheetMethod(site.type, site.name, site.parameters)).addInstructions(
         site.moveResult + 1,
         """
@@ -551,7 +552,7 @@ internal class SearchBoxSite(val method: SheetMethod, val at: Int, val box: Int,
  * each time the box is laid out. Fails unless there's
  * exactly one, with no branch entering right after it, where the hook goes.
  */
-internal fun BytecodePatchContext.findSearchBox(): SearchBoxSite {
+internal fun findSearchBox(): SearchBoxSite {
     val sheet = classDefByOrNull(SHARE_SHEET) ?: refuse("$SHARE_SHEET isn't in this Instagram")
     val found = sheet.methods.flatMap { method ->
         val code = method.implementation?.instructions?.toList() ?: emptyList()
@@ -565,7 +566,7 @@ internal fun BytecodePatchContext.findSearchBox(): SearchBoxSite {
 }
 
 /** Where the sheet keeps its search box, or null with a note, so the group buttons still go in. */
-internal fun BytecodePatchContext.findSearchBoxOrWarn(): SearchBoxSite? = try {
+internal fun findSearchBoxOrWarn(): SearchBoxSite? = try {
     findSearchBox()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without the switch hiding the search bar.")
@@ -576,7 +577,7 @@ internal fun BytecodePatchContext.findSearchBoxOrWarn(): SearchBoxSite? = try {
  * Hands the search box to [HIDE_SEARCH_BOX] right after the sheet keeps it, which hides it while
  * the user wants it gone. A range call, so the box's register may sit anywhere.
  */
-internal fun BytecodePatchContext.hookSearchBox(site: SearchBoxSite) {
+internal fun hookSearchBox(site: SearchBoxSite) {
     mutableMethod(site.method).addInstructions(
         site.at + 1,
         "invoke-static/range { v${site.box} .. v${site.box} }, $HIDE_SEARCH_BOX",
@@ -592,7 +593,7 @@ internal class PeopleSite(val search: SearchBoxSite, val list: Int)
  * sheet keeps that list in a field of its own, the method writes it before the box, the box and the
  * sheet sit where a plain call and a field read reach them, and a local is free there for the list.
  */
-internal fun BytecodePatchContext.findPeople(search: SearchBoxSite): PeopleSite {
+internal fun findPeople(search: SearchBoxSite): PeopleSite {
     val sheet = classDefByOrNull(SHARE_SHEET) ?: refuse("$SHARE_SHEET isn't in this Instagram")
     if (sheet.fields.none { it.name == PEOPLE_LIST && it.type == PEOPLE_LIST_TYPE && !AccessFlags.STATIC.isSet(it.accessFlags) }) {
         refuse("$SHARE_SHEET keeps no $PEOPLE_LIST")
@@ -612,7 +613,7 @@ internal fun BytecodePatchContext.findPeople(search: SearchBoxSite): PeopleSite 
 }
 
 /** Where the people's hook goes, or null with a note, so the rest still goes in. */
-internal fun BytecodePatchContext.findPeopleOrWarn(search: SearchBoxSite): PeopleSite? = try {
+internal fun findPeopleOrWarn(search: SearchBoxSite): PeopleSite? = try {
     findPeople(search)
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without the switch hiding the people until you search.")
@@ -623,7 +624,7 @@ internal fun BytecodePatchContext.findPeopleOrWarn(search: SearchBoxSite): Peopl
  * Hands [HIDE_PEOPLE] the sheet's [PEOPLE_LIST] and the search box right after the sheet keeps the
  * box, which keeps the people hidden while the box is empty and the user wants it so.
  */
-internal fun BytecodePatchContext.hookPeople(site: PeopleSite) {
+internal fun hookPeople(site: PeopleSite) {
     val search = site.search
     mutableMethod(search.method).addInstructions(
         search.at + 1,
@@ -694,7 +695,7 @@ internal class QuickSendSlots(
  * through the same clamp, and both draw no more faces than an int field of the clamp's class that
  * its constructor sets to four, which another of its methods reads. Fails unless each is there once.
  */
-internal fun BytecodePatchContext.findQuickSend(): QuickSendSites {
+internal fun findQuickSend(): QuickSendSites {
     val takes = classesLoadingString(QUICK_SEND_NOTE).flatMap { classDef ->
         classDef.methods.filter { loadsString(it, QUICK_SEND_NOTE) }.flatMap { method ->
             val code = method.implementation?.instructions?.toList() ?: emptyList()
@@ -755,7 +756,7 @@ internal fun BytecodePatchContext.findQuickSend(): QuickSendSites {
  * the slot's name every rank's branch meets at, the popup's register and the avatar's field. Fails
  * unless each is there once and in reach of the plain invokes and field writes the patch adds.
  */
-private fun BytecodePatchContext.findQuickSendSlots(popup: String, build: Method, kept: String): QuickSendSlots {
+private fun findQuickSendSlots(popup: String, build: Method, kept: String): QuickSendSlots {
     val made = build.implementation!!.instructions.toList()
     val inflates = made.indices.filter { at ->
         val call = (made[at] as? ReferenceInstruction)?.reference as? MethodReference
@@ -849,7 +850,7 @@ private fun Method.readsIntField(type: String, name: String) = implementation?.i
 } == true
 
 /** The row a long press on Share opens, or null with a note, so the rest still goes in. */
-internal fun BytecodePatchContext.findQuickSendOrWarn(): QuickSendSites? = try {
+internal fun findQuickSendOrWarn(): QuickSendSites? = try {
     findQuickSend()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without the switch filling the row a long press on Share opens.")
@@ -861,7 +862,7 @@ internal fun BytecodePatchContext.findQuickSendOrWarn(): QuickSendSites? = try {
  * ([QUICK_SEND_PRESS]). Fails before anything changes when that isn't so, since that's an update
  * this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findQuickSendTest(): List<FlagRead> {
+internal fun findQuickSendTest(): List<FlagRead> {
     val reads = findFlagReads(PATCH, listOf(QUICK_SEND_FLAG))
     val presses = reads.filter { it.returnType == "V" && it.parameters == QUICK_SEND_PRESS }
     if (presses.size != 1) {
@@ -873,7 +874,7 @@ internal fun BytecodePatchContext.findQuickSendTest(): List<FlagRead> {
     return reads
 }
 
-internal fun BytecodePatchContext.findQuickSendTestOrWarn(): List<FlagRead>? = try {
+internal fun findQuickSendTestOrWarn(): List<FlagRead>? = try {
     findQuickSendTest()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without the switch turning on the row a long press on Share opens.")
@@ -887,7 +888,7 @@ internal fun BytecodePatchContext.findQuickSendTestOrWarn(): List<FlagRead>? = t
  * row it's the one method making a class that loads the note and reading the row it kept
  * (`LX/0QZt;->A00` there). Fails unless there's exactly one.
  */
-private fun BytecodePatchContext.findRowBuilder(): Pair<String, Method> {
+private fun findRowBuilder(): Pair<String, Method> {
     val loaders = classesLoadingString(QUICK_SEND_NOTE).flatMap { classDef ->
         classDef.methods.filter { loadsString(it, QUICK_SEND_NOTE) }.map { classDef.type to it }
     }
@@ -916,7 +917,7 @@ private fun Method.makes(type: String) = implementation?.instructions?.any {
  */
 internal class QuickSendKept(val method: SheetMethod, val read: Int, val row: Int, val holder: Int, val field: String)
 
-internal fun BytecodePatchContext.findQuickSendKept(): QuickSendKept {
+internal fun findQuickSendKept(): QuickSendKept {
     val (type, method) = findRowBuilder()
     val where = "$type->${method.name}"
     val code = method.implementation!!.instructions.toList()
@@ -939,7 +940,7 @@ internal fun BytecodePatchContext.findQuickSendKept(): QuickSendKept {
     return QuickSendKept(method.site(type), at, read.registerA, read.registerB, field)
 }
 
-internal fun BytecodePatchContext.findQuickSendKeptOrWarn(): QuickSendKept? = try {
+internal fun findQuickSendKeptOrWarn(): QuickSendKept? = try {
     findQuickSendKept()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without the switch retrying a hold whose row never opened.")
@@ -951,7 +952,7 @@ internal fun BytecodePatchContext.findQuickSendKeptOrWarn(): QuickSendKept? = tr
  * in the field and the register the check reads: the same row, or none when it never opened and
  * the switch is on, so this hold builds a new one.
  */
-internal fun BytecodePatchContext.askAboutKeptRow(kept: QuickSendKept) {
+internal fun askAboutKeptRow(kept: QuickSendKept) {
     mutableMethod(kept.method).addInstructions(
         kept.read + 1,
         """
@@ -981,7 +982,7 @@ internal class QuickSendChecks(
     val awayRegister: Int,
 )
 
-internal fun BytecodePatchContext.findQuickSendChecks(reads: List<FlagRead>): QuickSendChecks {
+internal fun findQuickSendChecks(reads: List<FlagRead>): QuickSendChecks {
     val press = reads.single { it.returnType == "V" && it.parameters == QUICK_SEND_PRESS }
     val type = press.type
     val method = classDefBy(type).methods.single {
@@ -1026,7 +1027,7 @@ internal fun BytecodePatchContext.findQuickSendChecks(reads: List<FlagRead>): Qu
     return QuickSendChecks(method.site(type), update, updateRegister, away, awayRegister)
 }
 
-internal fun BytecodePatchContext.findQuickSendChecksOrWarn(reads: List<FlagRead>): QuickSendChecks? = try {
+internal fun findQuickSendChecksOrWarn(reads: List<FlagRead>): QuickSendChecks? = try {
     findQuickSendChecks(reads)
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without Diagnostics saying what stopped a hold on a post's Share.")
@@ -1034,7 +1035,7 @@ internal fun BytecodePatchContext.findQuickSendChecksOrWarn(reads: List<FlagRead
 }
 
 /** Hands each check's answer to the extension right before its branch, the later one first so the earlier's index holds. */
-internal fun BytecodePatchContext.tellQuickSendChecks(checks: QuickSendChecks) {
+internal fun tellQuickSendChecks(checks: QuickSendChecks) {
     val method = mutableMethod(checks.method)
     listOf(
         Triple(checks.away, checks.awayRegister, QUICK_SEND_AWAY),
@@ -1055,7 +1056,7 @@ internal fun BytecodePatchContext.tellQuickSendChecks(checks: QuickSendChecks) {
  * after the hold or the share sheet's app buttons, so the extension answers it. The row's constructor
  * reads the same test again for its layout ([findQuickSendLayout]), and has to get the same answer.
  */
-internal fun BytecodePatchContext.findQuickSendFetch(): FlagRead {
+internal fun findQuickSendFetch(): FlagRead {
     val (type, method) = findRowBuilder()
     val where = "$type->${method.name}"
     val code = method.implementation!!.instructions.toList()
@@ -1097,7 +1098,7 @@ internal fun BytecodePatchContext.findQuickSendFetch(): FlagRead {
  * layout has. So with only the builder answered, holding Share crashed Instagram on an account whose
  * test says no (#889). Fails unless the constructor's is the one read left besides the builder's.
  */
-internal fun BytecodePatchContext.findQuickSendLayout(fetch: FlagRead): FlagRead {
+internal fun findQuickSendLayout(fetch: FlagRead): FlagRead {
     val others = findFlagReads(PATCH, listOf(QUICK_SEND_FETCH_FLAG))
         .filterNot { it.type == fetch.type && it.name == fetch.name && it.parameters == fetch.parameters }
     val read = others.singleOrNull()?.takeIf { it.name == "<init>" } ?: refuse(
@@ -1110,7 +1111,7 @@ internal fun BytecodePatchContext.findQuickSendLayout(fetch: FlagRead): FlagRead
 private fun Method.inflatesALayout() = name == "<init>" && implementation?.instructions?.any { it.calls(LAYOUT_INFLATER, "inflate") || it.calls("$EXTENSION_PACKAGE/share/QuickSend;", "inflate") } == true
 
 /** Both reads of the test or neither: one without the other mixes a row of one kind with the other's layout. */
-internal fun BytecodePatchContext.findQuickSendFetchOrWarn(): FlagRead? = try {
+internal fun findQuickSendFetchOrWarn(): FlagRead? = try {
     findQuickSendFetch().also { findQuickSendLayout(it) }
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without filling the row a long press on Share opens with people.")
@@ -1127,7 +1128,7 @@ internal fun BytecodePatchContext.findQuickSendFetchOrWarn(): FlagRead? = try {
  */
 internal class QuickSendTouch(val touch: SheetMethod, val read: Int, val top: Int, val row: Int, val field: String, val build: SheetMethod)
 
-internal fun BytecodePatchContext.findQuickSendTouch(): QuickSendTouch {
+internal fun findQuickSendTouch(): QuickSendTouch {
     val (type, _) = findRowBuilder()
     val touches = classDefBy(type).methods.filter { it.parameters() == listOf(MOTION_EVENT, "Ljava/lang/String;") && it.returnType == "V" }
     val touch = touches.singleOrNull() ?: refuse("expected one method of $type following the finger, found ${touches.size}")
@@ -1154,7 +1155,7 @@ internal fun BytecodePatchContext.findQuickSendTouch(): QuickSendTouch {
     return QuickSendTouch(touch.site(type), read, pair.registerA, pair.registerB, field.toString(), build.site(field.definingClass))
 }
 
-internal fun BytecodePatchContext.findQuickSendTouchOrWarn(): QuickSendTouch? = try {
+internal fun findQuickSendTouchOrWarn(): QuickSendTouch? = try {
     findQuickSendTouch()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without lining the hold row up with your finger while the status bar is hidden.")
@@ -1162,7 +1163,7 @@ internal fun BytecodePatchContext.findQuickSendTouchOrWarn(): QuickSendTouch? = 
 }
 
 /** Places the row where its popup will really start, at the end of its constructor, and matches the finger from where it did. */
-internal fun BytecodePatchContext.placeQuickSendTouch(site: QuickSendTouch) {
+internal fun placeQuickSendTouch(site: QuickSendTouch) {
     mutableMethod(site.touch).addInstructions(
         site.read + 1,
         """
@@ -1190,7 +1191,7 @@ internal fun BytecodePatchContext.placeQuickSendTouch(site: QuickSendTouch) {
  * the answer; and in the constructor right before the most faces is kept. With the switch off the
  * answer is four, so the row stays as Instagram makes it.
  */
-internal fun BytecodePatchContext.askQuickSendPeople(sites: QuickSendSites) {
+internal fun askQuickSendPeople(sites: QuickSendSites) {
     mutableMethod(sites.fill).addInstructions(
         sites.four + 1,
         """
@@ -1242,7 +1243,7 @@ internal fun BytecodePatchContext.askQuickSendPeople(sites: QuickSendSites) {
  * known rank's is, the name's id comes from [QUICK_SEND_LABEL], and it goes on where the known
  * ranks meet to find the name.
  */
-private fun BytecodePatchContext.askQuickSendRanks(slots: QuickSendSlots) {
+private fun askQuickSendRanks(slots: QuickSendSlots) {
     val slot = mutableMethod(slots.slot)
     val content = "v${slots.content}"
     val id = "v${slots.id}"
@@ -1293,7 +1294,7 @@ private fun Instruction.isFourInto(register: Int) = opcode == Opcode.CONST_4 &&
  * instructions on. It reads the search box off the button's keeper, twice, so two borrowed locals
  * do: the answer's register takes the box, then the width, then the box again.
  */
-internal fun BytecodePatchContext.guardGroupButton(sheet: ShareSheetSites) {
+internal fun guardGroupButton(sheet: ShareSheetSites) {
     val method = mutableMethod(sheet.build)
     val inline = sheet.inline
     if (inline != null) {
@@ -1355,7 +1356,7 @@ internal fun BytecodePatchContext.guardGroupButton(sheet: ShareSheetSites) {
  * addInstructions compiles its own label with the snippet, so the label points where the snippet
  * lands rather than at the snippet's offset from the method's start.
  */
-internal fun BytecodePatchContext.guardGroupAction(reveals: List<RevealSite>) {
+internal fun guardGroupAction(reveals: List<RevealSite>) {
     reveals.sortedByDescending { it.at }.forEach { site ->
         val answer = site.free
         mutableMethod(site.method).addInstructions(
@@ -1380,7 +1381,7 @@ internal fun BytecodePatchContext.guardGroupAction(reveals: List<RevealSite>) {
  * through the bar's views and sets it gone instead. The registers are moved low first, since the
  * show's parameters sit past v15 where a plain invoke can't reach them.
  */
-internal fun BytecodePatchContext.guardGroupSend(send: GroupSendSites) {
+internal fun guardGroupSend(send: GroupSendSites) {
     val hide = send.hide
     // With no hide to call (458), a yes puts away the one button the show would put up, as its callers do.
     val putAway = if (hide != null) {
@@ -1413,7 +1414,7 @@ internal fun BytecodePatchContext.guardGroupSend(send: GroupSendSites) {
     )
 }
 
-private fun BytecodePatchContext.mutableMethod(site: SheetMethod) = mutableClassDefBy(site.type).methods.single {
+private fun mutableMethod(site: SheetMethod) = mutableClassDefBy(site.type).methods.single {
     it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
 }
 

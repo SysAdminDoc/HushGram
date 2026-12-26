@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.feed.photos
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.download.IMAGE_INFO
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.imageBridges
@@ -46,7 +47,7 @@ private const val LIST = "Ljava/util/List;"
 internal const val EXTENDED_IMAGE_URL = "Lcom/instagram/model/mediasize/ExtendedImageUrl;"
 
 /** The Kotlin file of Media's helpers. Instagram keeps the name, not the helpers' own. */
-internal val BytecodePatchContext.MEDIA_EXT: String get() = modelMediaHelpers
+internal val MEDIA_EXT: String get() = modelMediaHelpers
 
 /**
  * What the feed's image use case logs when a post's picture has no address. Only the method that
@@ -72,7 +73,7 @@ internal const val NO_IMAGE_URL_SHORT =
  * decode at and gets back the one that still covers the view.
  */
 @Suppress("unused")
-val fullResolutionPhotosPatch = bytecodePatch(
+val fullResolutionPhotosPatch = patch(
     name = "Full resolution photos",
     description = "Loads photos in the largest size Instagram sends instead of one picked for your screen. A " +
         "second switch asks for a larger size on screens under 1440 pixels wide, and a third gets reel covers and " +
@@ -133,7 +134,7 @@ internal class FullResolutionSite(
  * way on from the pick passes the hook and nothing else does. Fails before anything changes when any
  * of it isn't there exactly once, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findFullResolution(): FullResolutionSite {
+internal fun findFullResolution(): FullResolutionSite {
     // 459's 386513438 and 386513440 move the log line into a static beside the method that picks
     // the address (02BK.A00 beside 02BK.A01, 00f9.A00 beside 00f9.A01), so the methods of the
     // logger's class calling it count as logging too.
@@ -195,7 +196,7 @@ internal fun BytecodePatchContext.findFullResolution(): FullResolutionSite {
  * Where Redex wrote the helper into the picker, the pages it chooses from are read instead
  * ([pickerPages]). Fails before anything changes when any of it isn't there exactly once.
  */
-internal fun BytecodePatchContext.findPickerSizes(site: FullResolutionSite): PickerSizes {
+internal fun findPickerSizes(site: FullResolutionSite): PickerSizes {
     val widthHelper = { call: MethodReference -> call.parameterTypes.map(CharSequence::toString) == listOf(MEDIA, "I") }
     val forWidth = if (widthHelper(site.forScreen)) {
         site.forScreen
@@ -239,7 +240,7 @@ internal class PickerSizes(val helper: MethodReference?, val holder: FieldRefere
  * Every size list the picker hands on is one field of Media's holder, the post's own or a page's: the
  * first of one list, or the first of a kind in the other. Null when the picker doesn't read them so.
  */
-private fun BytecodePatchContext.pickerPages(forWidth: MethodReference, code: List<Instruction>): PickerSizes? {
+private fun pickerPages(forWidth: MethodReference, code: List<Instruction>): PickerSizes? {
     val pick = code.singleOrNull { instruction ->
         instruction.staticCall()?.let {
             it.returnType == EXTENDED_IMAGE_URL && it.parameterTypes.firstOrNull()?.toString() == IMAGE_INFO
@@ -259,7 +260,7 @@ private fun BytecodePatchContext.pickerPages(forWidth: MethodReference, code: Li
 }
 
 /** Media's helper [reference], which must be there with code. */
-private fun BytecodePatchContext.helper(reference: MethodReference): Method =
+private fun helper(reference: MethodReference): Method =
     classDefBy(reference.definingClass).methods.singleOrNull {
         it.name == reference.name && it.parameterTypes.map(CharSequence::toString) == reference.parameterTypes.map(CharSequence::toString) &&
             it.returnType == reference.returnType && it.implementation != null
@@ -270,7 +271,7 @@ private fun BytecodePatchContext.helper(reference: MethodReference): Method =
  * the pick's register. The answer is the pick or a size of its class that the post or the picker
  * lists, and the check-cast keeps the verifier's view of the register as it was.
  */
-internal fun BytecodePatchContext.loadFullResolution(site: FullResolutionSite) {
+internal fun loadFullResolution(site: FullResolutionSite) {
     val method = mutableClassDefBy(site.definingClass).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }

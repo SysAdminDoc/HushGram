@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.profile.reelsort
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.direct.lock.SAVED_COLLECTION_TYPE
@@ -109,7 +109,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$SAVED_SEARCH_P
  * The search in Saved, ready to go in, or null after the patch log says why it can't. It reads a
  * post's caption and, when this build lets it, who posted it.
  */
-internal fun BytecodePatchContext.savedSearch(): (() -> Unit)? = try {
+internal fun savedSearch(): (() -> Unit)? = try {
     val sites = findSavedSearch()
     val caption = captionBridges(SAVED_SEARCH_PATCH, "$REEL_SORT_PATCH goes in without Search in Saved")
         ?: refuse("can't read a post's caption in this Instagram build")
@@ -135,7 +135,7 @@ internal fun BytecodePatchContext.savedSearch(): (() -> Unit)? = try {
  * the grid, Instagram's own fill of a short grid among them, goes through it with its first flag
  * off. The options sheet is made in the one (View)V method loading [SAVED_OPTIONS_SHEET].
  */
-internal fun BytecodePatchContext.findSavedSearch(): SavedSearchSites {
+internal fun findSavedSearch(): SavedSearchSites {
     val extension = classDefByOrNull(SAVED_SEARCH) ?: refuse("the extension has no $SAVED_SEARCH")
     for (hook in listOf(SAVED_POSTS, SAVED_PAGE, SAVED_MAY_LOAD, SAVED_OFFER)) {
         if (extension.methods.none { it.signature() == hook && AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }) {
@@ -220,7 +220,7 @@ internal fun BytecodePatchContext.findSavedSearch(): SavedSearchSites {
  * [method] as the grid's row maker, with its item type and the item's post (a getter or a field), or
  * null. The post read comes right after the cast of each item the walk gets.
  */
-private fun BytecodePatchContext.rowMaker(grid: String, method: Method): Pair<String, Any>? {
+private fun rowMaker(grid: String, method: Method): Pair<String, Any>? {
     if (AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != LIST || method.parameterTypes.map(Any::toString) != listOf(LIST)) return null
     val code = method.code()
     val makesRow = code.any {
@@ -264,7 +264,7 @@ private class OptionsSheet(
  * adding a row to a List itself, and the collection is what the options' one interface field
  * answers through its ()SavedCollection method.
  */
-private fun BytecodePatchContext.optionsSheet(): OptionsSheet {
+private fun optionsSheet(): OptionsSheet {
     val methods = classesLoadingString(SAVED_OPTIONS_SHEET).flatMap { it.methods }.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(VIEW) &&
             loadsString(it, SAVED_OPTIONS_SHEET)
@@ -335,7 +335,7 @@ private fun open(owner: ClassDef, flags: Int, what: String) {
  * post, a screen's collection and that collection's id and name, add a plain row to the sheet, and
  * rebuild the grid from a page made of the posts it has loaded, through its own page handler.
  */
-internal fun BytecodePatchContext.applySavedSearch(sites: SavedSearchSites) {
+internal fun applySavedSearch(sites: SavedSearchSites) {
     mutableOf(sites.rows).addInstructions(
         0,
         """
@@ -454,7 +454,7 @@ internal fun BytecodePatchContext.applySavedSearch(sites: SavedSearchSites) {
     )
 }
 
-private fun BytecodePatchContext.mutableOf(method: Method): MutableMethod = mutableClassDefBy(method.definingClass).methods.single {
+private fun mutableOf(method: Method): MutableMethod = mutableClassDefBy(method.definingClass).methods.single {
     it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
         it.returnType == method.returnType
 }

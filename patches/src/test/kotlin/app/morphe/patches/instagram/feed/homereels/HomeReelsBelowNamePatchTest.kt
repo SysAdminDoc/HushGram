@@ -69,7 +69,7 @@ class HomeReelsBelowNamePatchTest {
             }
             val owners = builders.flatMap { listOf(it.definingClass) + it.parameterTypes.map { type -> type.toString() } }.toSet()
             val context = PatchContexts.of(FixtureDex.classes(bundle, owners).values)
-            val site = context.findPostShape()
+            val site = findPostShape()
             val builder = context.method(site.owner, site.method)
             val stock = builder.code()
 
@@ -136,7 +136,7 @@ class HomeReelsBelowNamePatchTest {
             val parameterWords = 1 + builder.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
             assertTrue("$name: a parameter", site.host >= builder.implementation!!.registerCount - parameterWords)
 
-            context.keepHomeReelsWhole(site)
+            keepHomeReelsWhole(site)
 
             val code = context.method(site.owner, site.method).code()
             val at = site.at
@@ -168,7 +168,7 @@ class HomeReelsBelowNamePatchTest {
         var checked = 0
         for (bundle in bundles()) {
             val context = PatchContexts.of(homeClasses(bundle))
-            val sites = context.findHomeReels()
+            val sites = findHomeReels()
             val name = bundle.name
             val feedStock = context.method(sites.feed, sites.feedTest).code()
             val tallStock = context.method(sites.row, sites.tallTest).code()
@@ -193,7 +193,7 @@ class HomeReelsBelowNamePatchTest {
             assertEquals("$name: on the row maker whose host it read", hostRead.registerB, arguments(pickerCode[tallCall]).first())
 
             // The feed test's live branch: it loads the live kind, compares, and on no lands on the site.
-            val live = feedStock.indices.first { context.stringLoadedAt(feedStock, it) == LIVE_IN_FEED }
+            val live = feedStock.indices.first { stringLoadedAt(feedStock, it) == LIVE_IN_FEED }
             val branch = (live until sites.afterLive).first { feedStock[it].opcode == Opcode.IF_EQZ }
             assertEquals("$name: the live branch ends at the site", sites.afterLive, targetOf(feedStock, branch))
             // In place, or on 459's v7a and x86 builds through a jump to the shared return (LX/02eU;->A0G on 386513438).
@@ -202,7 +202,7 @@ class HomeReelsBelowNamePatchTest {
             val stockOnto = feedStock.indices.filter { targetOf(feedStock, it) == sites.afterLive }
             assertTrue("$name: Instagram's own jumps reach the site", stockOnto.isNotEmpty())
 
-            context.keepHomeReelsBelowName(sites)
+            keepHomeReelsBelowName(sites)
 
             val feed = context.method(sites.feed, sites.feedTest).code()
             val at = sites.afterLive
@@ -259,8 +259,8 @@ class HomeReelsBelowNamePatchTest {
     private fun homeClasses(bundle: File): Collection<ClassDef> {
         val found = FixtureDex.classesLoadingAny(bundle, setOf(LIVE_IN_FEED, FULL_HEIGHT_ROW)).associateByTo(LinkedHashMap()) { it.type }
         val first = PatchContexts.of(found.values)
-        val tests = first.classesLoadingString(LIVE_IN_FEED).flatMap { it.methods }.filter { method ->
-            method.returnType == "Z" && method.parameterTypes.size == 2 && first.loadsString(method, LIVE_IN_FEED)
+        val tests = classesLoadingString(LIVE_IN_FEED).flatMap { it.methods }.filter { method ->
+            method.returnType == "Z" && method.parameterTypes.size == 2 && loadsString(method, LIVE_IN_FEED)
         }.map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }.toSet()
         FixtureDex.forEach(bundle) { dex ->
             if (dex.methodSection.none { it.toString() in tests }) return@forEach

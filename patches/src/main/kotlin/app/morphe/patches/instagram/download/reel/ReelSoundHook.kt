@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.download.reel
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.soundBridges
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -52,7 +53,7 @@ internal const val ICON_BLOCK = 14
  * the column's other icons. A build where the sound, the page or the column can't be told gets a
  * note and keeps everything else of the patch.
  */
-internal fun BytecodePatchContext.addSoundButtonWhereItFits(site: ReelButtonSite) {
+internal fun addSoundButtonWhereItFits(site: ReelButtonSite) {
     try {
         val writeSound = soundBridges(SOUND_PATCH)
         val page = findReelsPage(SOUND_PATCH)
@@ -75,7 +76,7 @@ private fun refuseSound(detail: String): Nothing = throw PatchException("$SOUND_
  * before is one of those. Also checks the extension holds what the filter needs. Fails before
  * anything changes.
  */
-internal fun BytecodePatchContext.findSoundStarts(site: ReelButtonSite): List<Pair<ReelSaveSite, Int>> {
+internal fun findSoundStarts(site: ReelButtonSite): List<Pair<ReelSaveSite, Int>> {
     val extension = classDefByOrNull(HIDDEN_SOUNDS) ?: refuseSound("the extension has no $HIDDEN_SOUNDS")
     if (extension.methods.none { it.isStaticStub("page", listOf(SOUND_LIST, SOUND_STRING), SOUND_LIST) }) {
         refuseSound("the extension has no static page(List, String)List")
@@ -109,7 +110,7 @@ internal fun BytecodePatchContext.findSoundStarts(site: ReelButtonSite): List<Pa
  * reel the Reels adapter inserts on its own to [SOUND_SINGLE_FILTER], then adds the sound icon at
  * each of [starts] ([addSoundIcons]), so an icon never goes in with nothing behind it.
  */
-internal fun BytecodePatchContext.addSoundButton(
+internal fun addSoundButton(
     site: ReelButtonSite,
     starts: List<Pair<ReelSaveSite, Int>>,
     page: ReelsPageSites,
@@ -130,7 +131,7 @@ internal fun BytecodePatchContext.addSoundButton(
  * on, and when it is adds the icon it answers to the column, as the other blocks do. Those are left
  * as they were, so they still run after it and skip on their own.
  */
-internal fun BytecodePatchContext.addSoundIcons(site: ReelButtonSite, starts: List<Pair<ReelSaveSite, Int>>) {
+internal fun addSoundIcons(site: ReelButtonSite, starts: List<Pair<ReelSaveSite, Int>>) {
     val render = mutableClassDefBy(site.column).methods.single {
         it.name == site.render.name && it.parameterNames() == site.render.parameterTypes.map(CharSequence::toString) &&
             it.returnType == site.render.returnType

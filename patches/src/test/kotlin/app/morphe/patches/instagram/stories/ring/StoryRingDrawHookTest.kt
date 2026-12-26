@@ -62,9 +62,9 @@ class StoryRingDrawHookTest {
     @Test
     fun theDrawAsksFirst() {
         val context = PatchContexts.of(listOf(spinner()))
-        val draw = context.findRingDraw()
+        val draw = findRingDraw()
         val original = NeutralNativePath(context.draw())
-        context.hideRingsOutsideTheRow(draw)
+        hideRingsOutsideTheRow(draw)
 
         val patched = context.draw()
         assertHooked("stand-in", patched)
@@ -96,7 +96,7 @@ class StoryRingDrawHookTest {
     fun aRefusalLeavesTheDrawAlone() {
         val context = PatchContexts.of(listOf(spinner(loops = true)))
         val before = context.draw().implementation!!.instructions.map { it.opcode }
-        assertThrows(PatchException::class.java) { context.findRingDraw() }
+        assertThrows(PatchException::class.java) { findRingDraw() }
         assertEquals(before, context.draw().implementation!!.instructions.map { it.opcode })
     }
 
@@ -128,9 +128,9 @@ class StoryRingDrawHookTest {
         }
         assertEquals("$label: ring views", 1, holders.distinctBy { it.type }.size)
         val context = PatchContexts.of(holders.distinctBy { it.type })
-        val draw = context.findRingDraw()
+        val draw = findRingDraw()
         val original = NeutralNativePath(context.draw())
-        context.hideRingsOutsideTheRow(draw)
+        hideRingsOutsideTheRow(draw)
         val patched = context.draw()
         assertHooked(label, patched)
         original.assertPreserved(label, patched, ADDED)
@@ -167,7 +167,7 @@ class StoryRingDrawHookTest {
     }
 
     private fun refuses(why: String, classes: List<ClassDef>) {
-        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findRingDraw() }
+        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findRingDraw() } }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(why))
     }
 

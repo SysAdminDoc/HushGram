@@ -76,9 +76,9 @@ class LoopStoryHookTest {
         val check = "$STORY_VIEWER->plays($storyItem)Z"
         for (stopFirst in listOf(true, false)) {
             val context = PatchContexts.of(classes())
-            if (stopFirst) context.holdFinishedStories()
+            if (stopFirst) holdFinishedStories()
             context.loop()
-            if (!stopFirst) context.holdFinishedStories()
+            if (!stopFirst) holdFinishedStories()
 
             val viewer = context.mutableClassDefBy(STORY_VIEWER)
             assertLoopAnswered("stop first $stopFirst", viewer.methods.single { it.name == "plays" })
@@ -155,8 +155,8 @@ class LoopStoryHookTest {
         val viewer = holders.single { it.type == STORY_VIEWER }
         val context = PatchContexts.of(holders)
 
-        val read = context.findStoryLoop()
-        context.loopStories()
+        val read = findStoryLoop()
+        loopStories()
 
         val patched = context.mutableClassDefBy(STORY_VIEWER).methods
         val check = patched.single { it.name == read.name && it.parameterTypes.map(CharSequence::toString) == listOf(storyItem) }

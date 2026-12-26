@@ -6,9 +6,8 @@ package app.morphe.patches.instagram.feed.savetray
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.video.mutable
@@ -38,7 +37,7 @@ internal const val TRAY_COUNT = "direct_collab_collection_feed_creation_nux_impr
  * loads rather than by a fingerprint's string. A static method of the same shape is some other
  * reader of the count. None or more than one stops the patch.
  */
-internal fun BytecodePatchContext.findTrayCheck(): MutableMethod {
+internal fun findTrayCheck(): MutableMethod {
     val found = classesLoadingString(TRAY_COUNT).flatMap { it.methods }.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
             method.parameterTypes.map(Any::toString) == listOf("Lcom/instagram/common/session/UserSession;") &&
@@ -77,7 +76,7 @@ internal fun MutableMethod.skipTray() {
  * on. Included in the default selection with its switch off, so skipping it is the user's pick.
  */
 @Suppress("unused")
-val skipCollectionsTrayPatch = bytecodePatch(
+val skipCollectionsTrayPatch = patch(
     name = "Skip the collections tray",
     description = "Saving a post or reel shows Instagram's Saved message instead of the tray that asks you to " +
         "start a collection. Starts off. Turn it on in HushGram settings > Feed.",

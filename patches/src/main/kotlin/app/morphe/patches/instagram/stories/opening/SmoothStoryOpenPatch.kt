@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.stories.opening
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -41,7 +41,7 @@ internal const val DAMPING_CHECK = "Damping ratio must be non-negative"
  * of it. Off to start: Instagram's own is quick and a little springy.
  */
 @Suppress("unused")
-val smoothStoryOpenPatch = bytecodePatch(
+val smoothStoryOpenPatch = patch(
     name = "Smooth story opening",
     description = "Opens a story from the stories row with a slower, gentler zoom instead of Instagram's quick " +
         "spring. Starts off. Turn it on in HushGram settings > Stories.",
@@ -72,7 +72,7 @@ internal class StorySpring(val type: String, val stiffness: SpringCall, val damp
  * when the animator, a setter or a single call of each is missing, or when something jumps onto a
  * call, where its hook goes.
  */
-internal fun BytecodePatchContext.findStorySpring(): StorySpring {
+internal fun findStorySpring(): StorySpring {
     val stiffnessSetters = settersLoading(STIFFNESS_CHECK, "stiffness")
     val dampingSetters = settersLoading(DAMPING_CHECK, "damping ratio")
     val animators = classesLoadingString(ANIMATE_REVEAL).filter { classDef ->
@@ -98,7 +98,7 @@ internal fun BytecodePatchContext.findStorySpring(): StorySpring {
 }
 
 /** The (F)V methods loading [check], as "type->name", refusing when there are none. */
-private fun BytecodePatchContext.settersLoading(check: String, what: String): Set<String> {
+private fun settersLoading(check: String, what: String): Set<String> {
     val setters = classesLoadingString(check).flatMap { classDef ->
         classDef.methods.filter { method ->
             method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == listOf("F") &&
@@ -122,7 +122,7 @@ private fun callsTo(method: Method, setters: Set<String>): List<Int> =
  * Right before each call, passes the float it hands the spring through the extension, which eases
  * it while the switch is on. The later call goes in first, so the earlier one's index still holds.
  */
-internal fun BytecodePatchContext.easeStorySpring(spring: StorySpring) {
+internal fun easeStorySpring(spring: StorySpring) {
     val calls = listOf(spring.stiffness to EASE_STIFFNESS, spring.damping to EASE_DAMPING)
     for ((call, hook) in calls.sortedByDescending { (call, _) -> call.at }) {
         val method = mutableClassDefBy(spring.type).methods.single {

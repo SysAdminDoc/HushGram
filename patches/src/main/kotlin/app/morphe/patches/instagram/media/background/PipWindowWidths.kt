@@ -5,8 +5,10 @@
 package app.morphe.patches.instagram.media.background
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.feed.headerline.branchesOnto
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -35,7 +37,7 @@ private const val WINDOW_SIZES = "Ljava/util/WeakHashMap;"
  * (Context)Size method of the same class, which reads the window's current metrics. Fails naming
  * [patch] before anything changes when that isn't found exactly once.
  */
-internal fun BytecodePatchContext.findWindowWidths(patch: String): FieldReference {
+internal fun findWindowWidths(patch: String): FieldReference {
     val sizes = methodsCalling("Landroid/view/WindowManager;", "getCurrentWindowMetrics").filter { it.readsWindowSize() }
     val maps = sizes.flatMap { size ->
         val owner = classDefByOrNull(size.definingClass) ?: return@flatMap emptyList()
@@ -73,7 +75,7 @@ private fun Method.mapsRead(): List<FieldReference> =
  * Fills the extension's forget stub, which empties Instagram's map of the window's width [map], so
  * the next read takes the width the window has after picture in picture (#909).
  */
-internal fun BytecodePatchContext.forgetWindowWidths(map: FieldReference) {
+internal fun forgetWindowWidths(map: FieldReference) {
     fillStub(
         PIP_WINDOW_WIDTHS, "forget", "V", 1,
         """
@@ -119,7 +121,7 @@ internal class CaptionBuilders(
  * changes when any part isn't found exactly once, isn't public where the extension calls it, or
  * when the constructor stores the builders where a branch lands or before the holder is made.
  */
-internal fun BytecodePatchContext.findCaptionBuilders(patch: String): CaptionBuilders {
+internal fun findCaptionBuilders(patch: String): CaptionBuilders {
     val refills = classesLoadingString(CAPTION_KIND).flatMap { it.methods }.filter { it.makesBuilders() && loadsString(it, CAPTION_KIND) }
     val refill = refills.singleOrNull()
         ?: throw PatchException("$patch: expected one maker of the feed's caption builders, found ${refills.size}")
@@ -210,7 +212,7 @@ private fun Method.reference(): MethodReference = ImmutableMethodReference(defin
  * laid-out text and makes the builders again at a Context's width, the calls 460's main screen makes
  * as it's created (#909).
  */
-internal fun BytecodePatchContext.keepCaptionBuilders(captions: CaptionBuilders) {
+internal fun keepCaptionBuilders(captions: CaptionBuilders) {
     val made = mutableClassDefBy(captions.holder).methods.single {
         it.name == "<init>" && it.parameterTypes.map(Any::toString) == captions.made.parameterTypes.map(Any::toString)
     }

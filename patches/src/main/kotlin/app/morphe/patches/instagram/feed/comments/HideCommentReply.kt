@@ -6,8 +6,8 @@ package app.morphe.patches.instagram.feed.comments
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.comment.FUNCTION
 import app.morphe.patches.instagram.misc.comment.arguments
@@ -85,7 +85,7 @@ internal class CommentReplyPlan(
  * into one static call that answers a modifier, and the first call after it is the static,
  * void button call taking that modifier and an onClick lambda.
  */
-private fun BytecodePatchContext.replyButtonAt(method: Method): Int? {
+private fun replyButtonAt(method: Method): Int? {
     val code = method.code()
     return code.indices.filter { stringLoadedAt(code, it) == COMMENT_REPLY_TAG }
         .mapNotNull { replyButtonAfter(code, it) }.distinct().singleOrNull()
@@ -116,7 +116,7 @@ private fun replyButtonAfter(code: List<Instruction>, load: Int): Int? {
  * [COMMENT_THREADS_REPLY_TAG], the reply icon newer designs show there instead. Each call gets a
  * register its hook may borrow. Every refusal happens here, before anything changes.
  */
-internal fun BytecodePatchContext.findCommentReply(): CommentReplyPlan = discovering(REPLY_PATCH) {
+internal fun findCommentReply(): CommentReplyPlan = discovering(REPLY_PATCH) {
     val (line, buttonAt) = classesLoadingString(COMMENT_REPLY_TAG).flatMap { it.methods }
         .filter { loadsString(it, COMMENT_REPLY_TAG) }
         .mapNotNull { method -> replyButtonAt(method)?.let { method to it } }
@@ -147,7 +147,7 @@ internal fun BytecodePatchContext.findCommentReply(): CommentReplyPlan = discove
 }
 
 /** [findCommentReply], or null with a note, so Hide comments goes in leaving that line's Reply alone. */
-internal fun BytecodePatchContext.findCommentReplyOrWarn(): CommentReplyPlan? = try {
+internal fun findCommentReplyOrWarn(): CommentReplyPlan? = try {
     findCommentReply()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $REPLY_PATCH goes in leaving Reply on the composable comment line alone.")
@@ -177,7 +177,7 @@ internal class CommentRowReplyPlan(
  * a void instance call taking that component alone. The newer reply icon reaches the same call:
  * the first call to that method after [COMMENT_THREADS_REPLY_TAG] is that very instruction.
  */
-private fun BytecodePatchContext.replyAddAt(method: Method): Int? {
+private fun replyAddAt(method: Method): Int? {
     val code = method.code()
     fun tagAt(tag: String) = code.indices.singleOrNull { stringLoadedAt(code, it) == tag }
     val text = tagAt(COMMENT_REPLY_TAG) ?: return null
@@ -203,7 +203,7 @@ private fun BytecodePatchContext.replyAddAt(method: Method): Int? {
  * loading both reply tags whose Reply text button and reply icon go into one add, and a register
  * a check in front of that add may borrow. Every refusal happens here, before anything changes.
  */
-internal fun BytecodePatchContext.findCommentRowReply(): CommentRowReplyPlan = discovering(REPLY_PATCH) {
+internal fun findCommentRowReply(): CommentRowReplyPlan = discovering(REPLY_PATCH) {
     val (row, addAt) = classesLoadingString(COMMENT_REPLY_TAG).flatMap { it.methods }
         .filter { loadsString(it, COMMENT_REPLY_TAG) && loadsString(it, COMMENT_THREADS_REPLY_TAG) }
         .mapNotNull { method -> replyAddAt(method)?.let { method to it } }
@@ -218,7 +218,7 @@ internal fun BytecodePatchContext.findCommentRowReply(): CommentRowReplyPlan = d
 }
 
 /** [findCommentRowReply], or null with a note, so Hide comments goes in leaving the row's Reply alone. */
-internal fun BytecodePatchContext.findCommentRowReplyOrWarn(): CommentRowReplyPlan? = try {
+internal fun findCommentRowReplyOrWarn(): CommentRowReplyPlan? = try {
     findCommentRowReply()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $REPLY_PATCH goes in leaving Reply on the comment row alone.")
@@ -230,7 +230,7 @@ internal fun BytecodePatchContext.findCommentRowReplyOrWarn(): CommentRowReplyPl
  * text button's goto lands on the check too: on a yes the row goes on without Reply, and its share
  * button, like count and the rest are added as before.
  */
-internal fun BytecodePatchContext.hideCommentRowReply(plan: CommentRowReplyPlan) = discovering(REPLY_PATCH) {
+internal fun hideCommentRowReply(plan: CommentRowReplyPlan) = discovering(REPLY_PATCH) {
     val method = mutableClassDefBy(plan.type).methods.single {
         it.name == plan.name && it.returnType == plan.returnType && it.parameterTypes.map(Any::toString) == plan.parameters
     }
@@ -253,7 +253,7 @@ internal fun BytecodePatchContext.hideCommentRowReply(plan: CommentRowReplyPlan)
  * then has one group fewer under the line, and the rest of the line, its like count and time
  * included, is drawn as before.
  */
-internal fun BytecodePatchContext.hideCommentReply(plan: CommentReplyPlan) = discovering(REPLY_PATCH) {
+internal fun hideCommentReply(plan: CommentReplyPlan) = discovering(REPLY_PATCH) {
     val method = mutableClassDefBy(plan.type).methods.single {
         it.name == plan.name && it.returnType == plan.returnType && it.parameterTypes.map(Any::toString) == plan.parameters
     }

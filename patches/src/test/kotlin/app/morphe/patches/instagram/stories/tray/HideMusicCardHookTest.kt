@@ -57,7 +57,7 @@ class HideMusicCardHookTest {
         val context = PatchContexts.of(classes())
         val before = classes().single { it.type == gate }.methods.single { it.name == "A00" }.code().size
 
-        context.hideMusicCard()
+        hideMusicCard()
 
         val patched = context.mutableClassDefBy(gate).methods.single { it.name == "A00" }
         assertAnswered("stand-in", patched)
@@ -78,7 +78,7 @@ class HideMusicCardHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.hideMusicCard() }
+            val failure = assertThrows(expected, PatchException::class.java) { hideMusicCard() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == MUSIC_CARD } }
@@ -93,8 +93,8 @@ class HideMusicCardHookTest {
     @Test
     fun aRepositoryBuiltByAFactoryIsTheCardsData() {
         val context = PatchContexts.of(classes(factory = true))
-        assertEquals("$gate->A00", context.findMusicCard().let { "${it.type}->${it.name}" })
-        context.hideMusicCard()
+        assertEquals("$gate->A00", findMusicCard().let { "${it.type}->${it.name}" })
+        hideMusicCard()
         assertAnswered("factory stand-in", context.mutableClassDefBy(gate).methods.single { it.name == "A00" })
     }
 
@@ -107,15 +107,15 @@ class HideMusicCardHookTest {
     fun theViewersCopiesOfTheCheckAreAnsweredToo() {
         val list = "Ljava/util/List;"
         val context = PatchContexts.of(classes(copies = listOf(listOf(list), listOf(list, "Z"))))
-        assertEquals("$gate->A00", context.findMusicCard().let { "${it.type}->${it.name}" })
-        context.hideMusicCard()
+        assertEquals("$gate->A00", findMusicCard().let { "${it.type}->${it.name}" })
+        hideMusicCard()
         assertAnswered("the check", context.mutableClassDefBy(gate).methods.single { it.name == "A00" })
         for (name in listOf("A00", "A01")) {
             assertAnswered("the copy $name", context.mutableClassDefBy(viewerFilter).methods.single { it.name == name })
         }
 
         val odd = PatchContexts.of(classes(copies = listOf(listOf(list, "Ljava/lang/Object;"))))
-        val failure = assertThrows(PatchException::class.java) { odd.hideMusicCard() }
+        val failure = assertThrows(PatchException::class.java) { hideMusicCard() }
         assertTrue(failure.message, failure.message!!.contains("expected one read of the Music for you card flag $flagHex, found 2"))
     }
 
@@ -123,7 +123,7 @@ class HideMusicCardHookTest {
     @Test
     fun aFactoryMakingAnotherClassFailsThePatch() {
         val context = PatchContexts.of(classes(factory = true, factoryMakes = "Lfixture/Other;"))
-        val failure = assertThrows(PatchException::class.java) { context.hideMusicCard() }
+        val failure = assertThrows(PatchException::class.java) { hideMusicCard() }
         assertTrue(failure.message, failure.message!!.contains("no class holds $MUSIC_CARD_REPOSITORY"))
     }
 
@@ -172,8 +172,8 @@ class HideMusicCardHookTest {
             }
             val context = PatchContexts.of(holders)
 
-            val read = context.findMusicCard()
-            context.hideMusicCard()
+            val read = findMusicCard()
+            hideMusicCard()
 
             assertEquals("${bundle.name}: the check", "$gateType->$gateName", "${read.type}->${read.name}")
             for ((type, method) in loads) {

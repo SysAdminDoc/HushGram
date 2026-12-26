@@ -932,18 +932,18 @@ class AccentThemeTest {
     @Test
     fun theCustomColorNamesGoIntoTheirStub() {
         val context = PatchContexts.of(listOf(activity(), overrides(), util(), extension()))
-        context.applyAccentTheme("igds_color_link", "hushgram_accent_custom_fill_ff hushgram_accent_custom_badge")
+        applyAccentTheme("igds_color_link", "hushgram_accent_custom_fill_ff hushgram_accent_custom_badge")
         val written = context.mutableClassDefBy(ACCENT_THEME).methods.single { it.name == "customColors" }.code()
         assertEquals(listOf(Opcode.CONST_STRING, Opcode.RETURN_OBJECT), written.take(2).map { it.opcode })
         assertEquals("hushgram_accent_custom_fill_ff hushgram_accent_custom_badge", (written.first() as ReferenceInstruction).reference.toString())
 
         val none = PatchContexts.of(listOf(activity(), overrides(), util(), extension()))
-        none.applyAccentTheme("igds_color_link", "")
+        applyAccentTheme("igds_color_link", "")
         assertEquals(listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT),
             none.classDefBy(ACCENT_THEME).methods.single { it.name == "customColors" }.code().map { it.opcode })
 
         val quoted = PatchContexts.of(listOf(activity(), overrides(), util(), extension()))
-        val failure = assertThrows(PatchException::class.java) { quoted.applyAccentTheme("igds_color_link", "hushgram_accent_custom_fill_ff\"") }
+        val failure = assertThrows(PatchException::class.java) { applyAccentTheme("igds_color_link", "hushgram_accent_custom_fill_ff\"") }
         assertTrue(failure.message, failure.message!!.startsWith("Accent color"))
         assertEquals("the attribute stub untouched too", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT),
             quoted.classDefBy(ACCENT_THEME).methods.single { it.name == "attributes" }.code().map { it.opcode })
@@ -956,7 +956,7 @@ class AccentThemeTest {
     @Test
     fun everyReturnOfTheOverridesAndTheUtilAppliesTheTheme() {
         val context = PatchContexts.of(listOf(activity(), overrides(), util(), extension()))
-        context.applyAccentTheme("igds_color_link android:textColorLink")
+        applyAccentTheme("igds_color_link android:textColorLink")
         assertApplied("stand-in", context.mutableClassDefBy(OVERRIDES).methods.single { it.name == "A04" }, returns = 2)
         assertApplied("stand-in util", context.mutableClassDefBy(UTIL).methods.single { it.name == "A01" }, returns = 1)
         val written = context.mutableClassDefBy(ACCENT_THEME).methods.single { it.name == "attributes" }.code()
@@ -978,19 +978,19 @@ class AccentThemeTest {
             "no stub in the extension" to listOf(activity(), overrides(), util(), extension(stub = false)),
             "no custom color stub in the extension" to listOf(activity(), overrides(), util(), extension(customStub = false)),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).applyAccentTheme("igds_color_link") }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> applyAccentTheme("igds_color_link") } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Accent color"))
         }
         for ((case, attributes) in listOf("no list" to "", "a quote in a name" to "igds_color_link\"")) {
             val untouched = PatchContexts.of(listOf(activity(), overrides(), util(), extension()))
-            val failure = assertThrows(case, PatchException::class.java) { untouched.applyAccentTheme(attributes) }
+            val failure = assertThrows(case, PatchException::class.java) { applyAccentTheme(attributes) }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Accent color"))
             assertEquals("$case: the stub untouched", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT),
                 untouched.classDefBy(ACCENT_THEME).methods.single { it.name == "attributes" }.code().map { it.opcode })
         }
         val stub = overrides()
         val refused = PatchContexts.of(listOf(activity(), stub, util(reuseContext = true), extension()))
-        assertThrows(PatchException::class.java) { refused.applyAccentTheme("igds_color_link") }
+        assertThrows(PatchException::class.java) { applyAccentTheme("igds_color_link") }
         assertEquals("the overrides untouched when the util refuses", stub.methods.single().implementation!!.instructions.map { it.opcode },
             refused.classDefBy(OVERRIDES).methods.single().implementation!!.instructions.map { it.opcode })
     }
@@ -1014,13 +1014,13 @@ class AccentThemeTest {
             val holder = FixtureDex.classes(bundle, setOf(called.definingClass)).getValue(called.definingClass)
             val logging = FixtureDex.classesLoading(bundle, THEME_UTIL_FAILURE).filter { it.type != holder.type && it.type != activity.type }
             val context = PatchContexts.of(listOf(activity, holder, extension()) + logging)
-            val found = context.findThemeOverrides()
+            val found = findThemeOverrides()
             assertEquals("$code: the overrides", "${called.definingClass}->${called.name}", "${found.definingClass}->${found.name}")
             val returns = found.code().count { it.opcode == Opcode.RETURN_VOID }
-            val util = context.findThemeUtil()
+            val util = findThemeUtil()
             assertTrue("$code: the util is static, ${util.definingClass}->${util.name}", AccessFlags.STATIC.isSet(util.accessFlags))
             val utilReturns = util.code().count { it.opcode == Opcode.RETURN_VOID }
-            context.applyAccentTheme("igds_color_link")
+            applyAccentTheme("igds_color_link")
             assertApplied(code, context.mutableClassDefBy(called.definingClass).methods.single { it.name == called.name && it.parameterTypes.size == 1 }, returns)
             assertApplied("$code util", context.mutableClassDefBy(util.definingClass).methods.single { it.name == util.name && it.parameterTypes.size == 1 }, utilReturns)
         }
@@ -1036,7 +1036,7 @@ class AccentThemeTest {
     fun homesHeaderHandsTheColorOfItsIconsToTheExtension() {
         for ((case, header) in listOf("over media from a helper" to header(), "over media from getColor" to header(overMediaRead = true))) {
             val context = PatchContexts.of(listOf(header, extension()))
-            context.tintHeaderIcons()
+            tintHeaderIcons()
             val code = context.mutableClassDefBy(MERGED_LOGO_BAR).methods.single { it.name == "<init>" }.code()
             val hooks = code.withIndex().filter { (it.value as? ReferenceInstruction)?.reference?.toString() == HEADER_ICONS }
             assertEquals("$case: one hook", 1, hooks.size)
@@ -1053,7 +1053,7 @@ class AccentThemeTest {
 
         // 454's outlined read: the static the constructor asks calls getColor on the Context it's handed.
         val outlined = PatchContexts.of(listOf(header(outlined = true), iconColors(), extension()))
-        outlined.tintHeaderIcons()
+        tintHeaderIcons()
         val outlinedCode = outlined.mutableClassDefBy(MERGED_LOGO_BAR).methods.single { it.name == "<init>" }.code()
         val outlinedAt = outlinedCode.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == HEADER_ICONS }
         assertEquals(
@@ -1071,12 +1071,12 @@ class AccentThemeTest {
             "a static the patch can't read" to listOf(header(outlined = true), extension()),
         )) {
             val untouched = PatchContexts.of(classes)
-            untouched.tintHeaderIcons()
+            tintHeaderIcons()
             val init = untouched.mutableClassDefBy(MERGED_LOGO_BAR).methods.single { it.name == "<init>" }.code()
             assertTrue("$case: no hook", init.none { (it as? ReferenceInstruction)?.reference?.toString() == HEADER_ICONS })
         }
-        PatchContexts.of(listOf(extension())).tintHeaderIcons()
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(header(), extension(headerIcons = false))).tintHeaderIcons() }
+        PatchContexts.of(listOf(extension())).let { _ -> tintHeaderIcons() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(header(), extension(headerIcons = false))).let { _ -> tintHeaderIcons() } }
         assertTrue("no hook in the extension: ${failure.message}", failure.message!!.startsWith("Accent color"))
     }
 
@@ -1096,7 +1096,7 @@ class AccentThemeTest {
             } - MERGED_LOGO_BAR
             val helpers = FixtureDex.classes(bundle, asked).values
             val context = PatchContexts.of(listOf(bar) + helpers + extension())
-            context.tintHeaderIcons()
+            tintHeaderIcons()
             val hooked = context.mutableClassDefBy(MERGED_LOGO_BAR).methods.filter { it.name == "<init>" }.flatMap { method ->
                 val body = method.code()
                 body.indices.filter { (body[it] as? ReferenceInstruction)?.reference?.toString() == HEADER_ICONS }.map { body to it }
@@ -1139,7 +1139,7 @@ class AccentThemeTest {
     @Test
     fun homesOlderHeaderHandsEachIconItBuildsToTheExtension() {
         val context = PatchContexts.of(listOf(olderHeader(), icon(), icon(NOT_AN_ICON, "Ljava/lang/Object;"), extension()))
-        context.tintHeaderIcons()
+        tintHeaderIcons()
         for (name in listOf("A07", "A08")) {
             val code = context.mutableClassDefBy(MAIN_FEED_ACTION_BAR).methods.single { it.name == name }.code()
             val hooks = code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == HEADER_ICON }
@@ -1151,9 +1151,9 @@ class AccentThemeTest {
             assertEquals("$name: the Context and the icon", listOf(made.registerD, made.registerC), listOf(hook.registerC, hook.registerD))
         }
 
-        PatchContexts.of(listOf(extension(headerIcon = false))).tintHeaderIcons()
+        PatchContexts.of(listOf(extension(headerIcon = false))).let { _ -> tintHeaderIcons() }
         val failure = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(olderHeader(), icon(), extension(headerIcon = false))).tintHeaderIcons()
+            PatchContexts.of(listOf(olderHeader(), icon(), extension(headerIcon = false))).let { _ -> tintHeaderIcons() }
         }
         assertTrue("no hook in the extension: ${failure.message}", failure.message!!.startsWith("Accent color"))
     }
@@ -1171,7 +1171,7 @@ class AccentThemeTest {
             }.toSet()
             val built = FixtureDex.classes(bundle, made)
             val context = PatchContexts.of(listOf(bar, extension()) + built.values)
-            context.tintHeaderIcons()
+            tintHeaderIcons()
             val methods = context.mutableClassDefBy(MAIN_FEED_ACTION_BAR).methods
             val hooked = methods.flatMap { method ->
                 val body = method.code()
@@ -1206,7 +1206,7 @@ class AccentThemeTest {
     fun aTabButtonHandsTheColorsOfItsIconToTheExtension() {
         val stock = tabButton().methods.single().code().map { it.opcode }
         val context = PatchContexts.of(listOf(tabButton(), extension()))
-        context.tintTabIcons()
+        tintTabIcons()
         val code = context.mutableClassDefBy(TAB_BUTTON).methods.single().code()
         assertEquals(listOf(TAB_ICONS, TAB_ICONS_BOXED), code.take(4).mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() })
         assertEquals(
@@ -1230,12 +1230,12 @@ class AccentThemeTest {
             "a jump onto the start" to listOf(tabButton(jumpOnto = true), extension()),
         )) {
             val untouched = PatchContexts.of(classes)
-            untouched.tintTabIcons()
+            tintTabIcons()
             val methods = untouched.mutableClassDefBy(TAB_BUTTON).methods
             assertTrue("$case: no hook", methods.none { method -> method.code().any { (it as? ReferenceInstruction)?.reference?.toString() == TAB_ICONS } })
         }
-        PatchContexts.of(listOf(extension(tabIcons = false))).tintTabIcons()
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(tabButton(), extension(tabIcons = false))).tintTabIcons() }
+        PatchContexts.of(listOf(extension(tabIcons = false))).let { _ -> tintTabIcons() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(tabButton(), extension(tabIcons = false))).let { _ -> tintTabIcons() } }
         assertTrue("no hook in the extension: ${failure.message}", failure.message!!.startsWith("Accent color"))
     }
 
@@ -1255,7 +1255,7 @@ class AccentThemeTest {
             assertEquals("$code: one method recolors a tab's icon, ${recolors.map { "${it.definingClass}->${it.name}" }}", 1, recolors.size)
             val found = recolors.single()
             val context = PatchContexts.of(listOf(FixtureDex.classes(bundle, setOf(found.definingClass)).getValue(found.definingClass), extension()))
-            context.tintTabIcons()
+            tintTabIcons()
             val method = context.mutableClassDefBy(found.definingClass).methods.single {
                 it.name == found.name && it.parameterTypes.map(Any::toString) == listOf("I", "Ljava/lang/Integer;")
             }
@@ -1292,7 +1292,7 @@ class AccentThemeTest {
     fun aReelsButtonColumnHandsItsColorAndFiltersToTheExtension() {
         val stock = reelColumn().methods.associate { it.name to it.code().map { op -> op.opcode } }
         val context = PatchContexts.of(listOf(reelColumn(), extension()))
-        context.tintReelButtons()
+        tintReelButtons()
         val methods = context.mutableClassDefBy(REEL_COLUMN).methods.associateBy { it.name }
 
         val color = methods.getValue("A00").code()
@@ -1333,13 +1333,13 @@ class AccentThemeTest {
             "no button built with a filter" to listOf(reelColumn(buttons = false), extension()),
         )) {
             val untouched = PatchContexts.of(classes)
-            untouched.tintReelButtons()
+            tintReelButtons()
             val hooked = untouched.mutableClassDefBy(REEL_COLUMN).methods.filter { method ->
                 method.code().any { (it as? ReferenceInstruction)?.reference?.toString() in setOf(REEL_BUTTON_COLOR, REEL_BUTTON_FILTER) }
             }
             assertTrue("$case: no hook", hooked.isEmpty())
         }
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(reelColumn(), extension(reelButtons = false))).tintReelButtons() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(reelColumn(), extension(reelButtons = false))).let { _ -> tintReelButtons() } }
         assertTrue("no hook in the extension: ${failure.message}", failure.message!!.startsWith("Accent color"))
     }
 
@@ -1360,9 +1360,9 @@ class AccentThemeTest {
             assertEquals("$code: one class renders the column, ${columns.map { it.type }}", 1, columns.size)
             val column = ImmutableClassDef.of(columns.single())
             val context = PatchContexts.of(listOf(column, extension()))
-            val found = context.findReelButtonColors()
+            val found = findReelButtonColors()
             assertTrue("$code: the column's colors found", found != null)
-            context.tintReelButtons()
+            tintReelButtons()
             val patched = context.mutableClassDefBy(column.type).methods
 
             val method = patched.single { it.returnType == "I" && it.parameterTypes.size == 1 && !AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -1424,7 +1424,7 @@ class AccentThemeTest {
     fun lithosResolverHandsTheContextItKeepsTheThemeOfToTheExtension() {
         val stock = holder().methods.single().code()
         val context = PatchContexts.of(listOf(holder(), extension()))
-        context.tintLithoIcons()
+        tintLithoIcons()
         val code = context.mutableClassDefBy(HOLDER).methods.single().code()
         val at = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == LITHO_ICONS }
         assertEquals("one hook", 1, code.count { (it as? ReferenceInstruction)?.reference?.toString() == LITHO_ICONS })
@@ -1440,17 +1440,17 @@ class AccentThemeTest {
             "the theme not kept" to listOf(holder(keepsTheme = false), extension()),
         )) {
             val untouched = PatchContexts.of(classes)
-            untouched.tintLithoIcons()
+            tintLithoIcons()
             val hooked = classes.filter { it.type != ACCENT_THEME }.flatMap { untouched.mutableClassDefBy(it.type).methods }
                 .filter { method -> method.code().any { (it as? ReferenceInstruction)?.reference?.toString() == LITHO_ICONS } }
             assertTrue("$case: no hook", hooked.isEmpty())
         }
-        PatchContexts.of(listOf(extension(lithoIcons = false))).tintLithoIcons()
+        PatchContexts.of(listOf(extension(lithoIcons = false))).let { _ -> tintLithoIcons() }
         for ((case, classes) in listOf(
             "the Context's register reused" to listOf(holder(reuseContext = true), extension()),
             "no hook in the extension" to listOf(holder(), extension(lithoIcons = false)),
         )) {
-            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).tintLithoIcons() }
+            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> tintLithoIcons() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Accent color"))
         }
     }
@@ -1474,7 +1474,7 @@ class AccentThemeTest {
             assertEquals("$code: one constructor keeps a Context's theme, ${keeps.map { it.definingClass }}", 1, keeps.size)
             val found = keeps.single()
             val context = PatchContexts.of(listOf(FixtureDex.classes(bundle, setOf(found.definingClass)).getValue(found.definingClass), extension()))
-            context.tintLithoIcons()
+            tintLithoIcons()
             val method = context.mutableClassDefBy(found.definingClass).methods.single { it.name == "<init>" && it.parameterTypes.size == found.parameterTypes.size }
             val body = method.code()
             val hooks = body.indices.filter { (body[it] as? ReferenceInstruction)?.reference?.toString() == LITHO_ICONS }
@@ -1507,7 +1507,7 @@ class AccentThemeTest {
             var listed = ""
             val before = decoded(apk, File(work, "patch")) { context ->
                 val ids = ids(context.get("res"))
-                listed = context.addAccentTheme()
+                listed = addAccentTheme()
                 encoded(context).copyTo(patched)
                 ids
             }

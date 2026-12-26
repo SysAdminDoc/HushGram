@@ -69,11 +69,11 @@ class SideTabBarTest {
     @Test
     fun theHookFollowsTheCast() {
         val context = PatchContexts.of(listOf(holder(jumped = false), ImmutableClassDef.of(ExtensionDex.classDef(SIDE_TAB_BAR))))
-        val site = context.findSideTabBar()
+        val site = findSideTabBar()
         assertNotNull(site)
         assertEquals(listOf("inflate", 3, 2), listOf(site!!.method.name, site.cast, site.register))
 
-        context.paintSideTabBar()
+        paintSideTabBar()
 
         val code = context.mutableClassDefBy(HOLDER).methods.single { it.name == "inflate" }.code()
         val hook = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == PAINT_SIDE_TAB_BAR }
@@ -89,14 +89,14 @@ class SideTabBarTest {
     @Test
     fun aJumpPastTheCastOrNoHookLeavesItAlone() {
         val jumped = PatchContexts.of(listOf(holder(jumped = true), ImmutableClassDef.of(ExtensionDex.classDef(SIDE_TAB_BAR))))
-        assertNull(jumped.findSideTabBar())
-        jumped.paintSideTabBar()
+        assertNull(findSideTabBar())
+        paintSideTabBar()
 
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(holder(jumped = false))).paintSideTabBar() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(holder(jumped = false))).let { _ -> paintSideTabBar() } }
         assertTrue(failure.message, failure.message!!.startsWith("Side tab bar"))
         val none = PatchContexts.of(listOf(ImmutableClassDef.of(ExtensionDex.classDef(SIDE_TAB_BAR))))
-        assertNull(none.findSideTabBar())
-        none.paintSideTabBar()
+        assertNull(findSideTabBar())
+        paintSideTabBar()
     }
 
     /**
@@ -111,12 +111,12 @@ class SideTabBarTest {
             }
         }
         val context = PatchContexts.of(classes + ImmutableClassDef.of(ExtensionDex.classDef(SIDE_TAB_BAR)))
-        val site = context.findSideTabBar()
+        val site = findSideTabBar()
         assertNotNull("$label: the strip's inflation", site)
         val before = site!!.method.code()
         assertTrue("$label: the method returns the strip as a ViewGroup", site.method.returnType == "Landroid/view/ViewGroup;")
 
-        context.paintSideTabBar()
+        paintSideTabBar()
 
         val code = context.mutableClassDefBy(site.method.definingClass).methods.single {
             it.name == site.method.name && it.parameterTypes.map(Any::toString) == site.method.parameterTypes.map(Any::toString)

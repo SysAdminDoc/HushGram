@@ -81,10 +81,10 @@ class UploadStoriesAtFullQualityHookTest {
         val context = PatchContexts.of(classes)
         val before = classes.associate { c -> c.type to c.methods.associate { it.name to it.code().size } }
 
-        val check = context.findStoryUploadQuality()
-        val setter = context.findBitrateSetter(check)
-        context.raiseStoryUploadQuality(check)
-        context.raiseBitrate(check, setter)
+        val check = findStoryUploadQuality()
+        val setter = findBitrateSetter(check)
+        raiseStoryUploadQuality(check)
+        raiseBitrate(check, setter)
 
         assertEquals("the check", strategy to "A08", check.type to check.name)
         assertEquals("the share type field", "A03", check.shareType.name)
@@ -121,7 +121,7 @@ class UploadStoriesAtFullQualityHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.raiseStoryUploadQuality(context.findStoryUploadQuality())
+                raiseStoryUploadQuality(findStoryUploadQuality())
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             assertNothingWritten(expected, context, classes)
@@ -150,11 +150,11 @@ class UploadStoriesAtFullQualityHookTest {
             val classes = FixtureDex.withStringPools(bundle, wanted)
             val context = PatchContexts.of(classes)
 
-            val pref = context.findHighQualityPref()
-            val check = context.findStoryUploadQuality()
-            val setter = context.findBitrateSetter(check)
-            context.raiseStoryUploadQuality(check)
-            context.raiseBitrate(check, setter)
+            val pref = findHighQualityPref()
+            val check = findStoryUploadQuality()
+            val setter = findBitrateSetter(check)
+            raiseStoryUploadQuality(check)
+            raiseBitrate(check, setter)
 
             assertTrue("${bundle.name}: the reader $pref", pref.parameterTypes.size == 1 && pref.returnType == "Z")
             val patched = context.mutableClassDefBy(check.type).methods.single { it.name == check.name && it.parameterTypes.isEmpty() && it.returnType == "Z" }
@@ -179,8 +179,8 @@ class UploadStoriesAtFullQualityHookTest {
     fun aSetterThePatchCantReadFailsBeforeAnythingChanges() {
         val classes = classes(twoBitrateFields = false)
         val context = PatchContexts.of(classes)
-        val check = context.findStoryUploadQuality()
-        val failure = assertThrows(PatchException::class.java) { context.findBitrateSetter(check) }
+        val check = findStoryUploadQuality()
+        val failure = assertThrows(PatchException::class.java) { findBitrateSetter(check) }
         assertTrue(failure.message, failure.message!!.contains("writes 1 int fields of the transcode params, expected two of one class"))
         assertTrue("nothing written", classes.flatMap { c -> context.mutableClassDefBy(c.type).methods }.none { m -> m.code().any { it.referenceText() == BITRATE_HOOK } })
     }
@@ -189,8 +189,8 @@ class UploadStoriesAtFullQualityHookTest {
     @Test
     fun aSetterWithNoFrameRateFails() {
         val context = PatchContexts.of(classes(frameRateFallback = false))
-        val check = context.findStoryUploadQuality()
-        val failure = assertThrows(PatchException::class.java) { context.findBitrateSetter(check) }
+        val check = findStoryUploadQuality()
+        val failure = assertThrows(PatchException::class.java) { findBitrateSetter(check) }
         assertTrue(failure.message, failure.message!!.contains("reads 0 frame rates with the $DEFAULT_FRAME_RATE fps fallback, expected one"))
     }
 
@@ -199,8 +199,8 @@ class UploadStoriesAtFullQualityHookTest {
     fun theWidthStepAsksTheHookFirst() {
         val classes = widthClasses()
         val context = PatchContexts.of(classes)
-        val step = context.findWidthStep()
-        context.raiseWidth(step)
+        val step = findWidthStep()
+        raiseWidth(step)
         assertEquals("the step", widths to "A00", step.method.definingClass to step.method.name)
         assertEquals("the getter", "DXk", step.shareType.name)
         val method = context.mutableClassDefBy(widths).methods.single { it.name == "A00" }
@@ -213,8 +213,8 @@ class UploadStoriesAtFullQualityHookTest {
     @Test
     fun anInterfaceUploadIsAskedThroughTheInterface() {
         val context = PatchContexts.of(widthClasses(interfaceUpload = true))
-        val step = context.findWidthStep()
-        context.raiseWidth(step)
+        val step = findWidthStep()
+        raiseWidth(step)
         val method = context.mutableClassDefBy(widths).methods.single { it.name == "A00" }
         assertEquals("the call", Opcode.INVOKE_INTERFACE, method.code()[3].opcode)
     }
@@ -223,8 +223,8 @@ class UploadStoriesAtFullQualityHookTest {
     @Test
     fun aWidthStepCalledOnAnObjectIsHookedWhereItsParametersArrive() {
         val context = PatchContexts.of(widthClasses(onInstance = true))
-        val step = context.findWidthStep()
-        context.raiseWidth(step)
+        val step = findWidthStep()
+        raiseWidth(step)
         assertEquals("the step", widths to "A00", step.method.definingClass to step.method.name)
         val method = context.mutableClassDefBy(widths).methods.single { it.name == "A00" }
         assertTrue("the step is an instance method", !AccessFlags.STATIC.isSet(method.accessFlags))
@@ -248,7 +248,7 @@ class UploadStoriesAtFullQualityHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findWidthStep() }
+            val failure = assertThrows(expected, PatchException::class.java) { findWidthStep() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -257,8 +257,8 @@ class UploadStoriesAtFullQualityHookTest {
     @Test
     fun thePhotoSetupAsksTheHookFirst() {
         val context = PatchContexts.of(photoClasses())
-        val setup = context.findPhotoSetup()
-        context.raisePhotoQuality(setup)
+        val setup = findPhotoSetup()
+        raisePhotoQuality(setup)
         assertEquals("the setup", encoder to "A02", setup.method.definingClass to setup.method.name)
         assertEquals("no field on the setup's shape", null, setup.field)
         assertPhotoHooked("stand-in", context.mutableClassDefBy(encoder).methods.single { it.name == "A02" })
@@ -268,7 +268,7 @@ class UploadStoriesAtFullQualityHookTest {
     @Test
     fun aSetupCompressingThroughAHelperIsStillFound() {
         val context = PatchContexts.of(photoClasses(throughHelper = true))
-        val setup = context.findPhotoSetup()
+        val setup = findPhotoSetup()
         assertEquals("the setup", encoder to "A02", setup.method.definingClass to setup.method.name)
     }
 
@@ -279,10 +279,10 @@ class UploadStoriesAtFullQualityHookTest {
     @Test
     fun anInlinedSetupHooksThePhotosQualityField() {
         val context = PatchContexts.of(inlinedPhotoClasses())
-        val setup = context.findPhotoSetup()
+        val setup = findPhotoSetup()
         assertEquals("the compressing method", encoder to "A04", setup.method.definingClass to setup.method.name)
         assertEquals("the quality field", "$encoder->A01:I", setup.field.toString())
-        context.raisePhotoQuality(setup)
+        raisePhotoQuality(setup)
         assertPhotoFieldHooked("stand-in", context.mutableClassDefBy(encoder).methods.single { it.name == "A04" }, "$encoder->A01:I")
     }
 
@@ -291,7 +291,7 @@ class UploadStoriesAtFullQualityHookTest {
     fun anInlinedPhotoThePatchCantReadFails() {
         for (classes in listOf(inlinedPhotoClasses(qualityFromField = false), inlinedPhotoClasses(jumpBetween = true))) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(PatchException::class.java) { context.findPhotoSetup() }
+            val failure = assertThrows(PatchException::class.java) { findPhotoSetup() }
             assertTrue(failure.message, failure.message!!.contains("expected one photo class built beside"))
         }
     }
@@ -300,7 +300,7 @@ class UploadStoriesAtFullQualityHookTest {
     @Test
     fun aPhotoSetupThePatchCantReadFails() {
         val context = PatchContexts.of(photoClasses(compress = false))
-        val failure = assertThrows(PatchException::class.java) { context.findPhotoSetup() }
+        val failure = assertThrows(PatchException::class.java) { findPhotoSetup() }
         assertTrue(failure.message, failure.message!!.contains("expected one photo setup"))
     }
 
@@ -308,11 +308,11 @@ class UploadStoriesAtFullQualityHookTest {
     @Test
     fun thePhotoSizeStepAsksTheHookForEachSize() {
         val context = PatchContexts.of(photoSizeClasses())
-        val step = context.findPhotoSizeStep()
+        val step = findPhotoSizeStep()
         assertEquals("the step", sizer to "A01", step.method.definingClass to step.method.name)
         // p9, p10 and p11 past eight locals and `this`, as on 454.
         assertEquals("the flags", mapOf(3072 to 17, 4096 to 18, 8192 to 19), step.tiers)
-        context.raisePhotoSize(step)
+        raisePhotoSize(step)
         assertPhotoSizeHooked("stand-in", context.mutableClassDefBy(sizer).methods.single { it.name == "A01" })
     }
 
@@ -327,7 +327,7 @@ class UploadStoriesAtFullQualityHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.raisePhotoSize(context.findPhotoSizeStep()) }
+            val failure = assertThrows(expected, PatchException::class.java) { raisePhotoSize(findPhotoSizeStep()) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = context.mutableClassDefBy(sizer).methods.filter { m -> m.code().any { it.referenceText() == PHOTO_TIER_HOOK } }
             assertTrue("$expected: something was written to $written", written.isEmpty())
@@ -368,18 +368,18 @@ class UploadStoriesAtFullQualityHookTest {
             val classes = FixtureDex.withStringPools(bundle, wanted.distinctBy { it.type })
             val context = PatchContexts.of(classes)
 
-            val step = context.findWidthStep()
-            val setup = runCatching { context.findPhotoSetup() }.getOrElse {
+            val step = findWidthStep()
+            val setup = runCatching { findPhotoSetup() }.getOrElse {
                 failures += "${bundle.name}: ${it.message}"
                 continue
             }
-            val size = runCatching { context.findPhotoSizeStep() }.getOrElse {
+            val size = runCatching { findPhotoSizeStep() }.getOrElse {
                 failures += "${bundle.name}: ${it.message}"
                 continue
             }
-            context.raiseWidth(step)
-            context.raisePhotoQuality(setup)
-            context.raisePhotoSize(size)
+            raiseWidth(step)
+            raisePhotoQuality(setup)
+            raisePhotoSize(size)
 
             val everything = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
             assertEquals("${bundle.name}: photo size hooks", listOf(PHOTO_TIERS.size), everything.map { m -> m.code().count { it.referenceText() == PHOTO_TIER_HOOK } }.filter { it > 0 })
@@ -409,7 +409,7 @@ class UploadStoriesAtFullQualityHookTest {
         val context = PatchContexts.of(classes)
         val before = classes.associate { c -> c.type to c.methods.associate { it.name to it.code().size } }
 
-        val settings = context.findUploadSettings()
+        val settings = findUploadSettings()
         assertEquals("the method", reply to "A01", settings.method.definingClass to settings.method.name)
         assertEquals(
             "upload, size, frame rate, scale-up and short side",
@@ -423,7 +423,7 @@ class UploadStoriesAtFullQualityHookTest {
         )
         assertEquals("the free locals", 0 to 1, settings.scratch to settings.answer)
 
-        context.raiseUploadSize(settings)
+        raiseUploadSize(settings)
         assertUploadSizeHooked("stand-in", context.mutableClassDefBy(reply).methods.single { it.name == "A01" }, settings)
         for (c in classes) {
             for (method in context.mutableClassDefBy(c.type).methods) {
@@ -451,7 +451,7 @@ class UploadStoriesAtFullQualityHookTest {
             """,
         )
         val context = PatchContexts.of(uploadSettingsClasses() + classDef(keeper, listOf(keeps)))
-        val settings = context.findUploadSettings()
+        val settings = findUploadSettings()
         assertEquals("the method", reply to "A01", settings.method.definingClass to settings.method.name)
     }
 
@@ -471,7 +471,7 @@ class UploadStoriesAtFullQualityHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.raiseUploadSize(context.findUploadSettings()) }
+            val failure = assertThrows(expected, PatchException::class.java) { raiseUploadSize(findUploadSettings()) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = context.mutableClassDefBy(reply).methods.filter { m -> m.code().any { it.referenceText() == UPLOAD_SIZE_HOOK } }
             assertTrue("$expected: something was written to $written", written.isEmpty())
@@ -506,8 +506,8 @@ class UploadStoriesAtFullQualityHookTest {
             val classes = FixtureDex.withStringPools(bundle, (readers + linked + makers + holders + posts).distinctBy { it.type })
             val context = PatchContexts.of(classes)
 
-            val settings = context.findUploadSettings()
-            context.raiseUploadSize(settings)
+            val settings = findUploadSettings()
+            raiseUploadSize(settings)
             val everything = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
             assertEquals("${bundle.name}: size hooks", 1, everything.sumOf { m -> m.code().count { it.referenceText() == UPLOAD_SIZE_HOOK } })
             val parameters = settings.method.parameterTypes.map(CharSequence::toString)

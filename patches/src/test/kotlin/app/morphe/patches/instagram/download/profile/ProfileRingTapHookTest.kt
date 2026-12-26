@@ -71,8 +71,8 @@ class ProfileRingTapHookTest {
 
     @Test
     fun aBuildWithoutTheTurningPictureLeavesTheRestOfThePatchIn() {
-        assertNull(PatchContexts.of(listOf(ExtensionDex.classDef(RING_TAP))).findCoinSide())
-        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(tap())).findCoinSide() }
+        assertNull(PatchContexts.of(listOf(ExtensionDex.classDef(RING_TAP))).let { _ -> findCoinSide() })
+        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(tap())).let { _ -> findCoinSide() } }
         assertTrue(missing.message, missing.message!!.contains("the extension has no $RING_TAP"))
     }
 
@@ -150,7 +150,7 @@ class ProfileRingTapHookTest {
         val headerType = code[ringRead].fieldReference()!!.definingClass
         val headerClass = FixtureDex.classes(bundle, setOf(headerType))[headerType] ?: throw AssertionError("$label: no $headerType")
         val context = PatchContexts.of((readerClasses + ringClass + headerClass + enums + ExtensionDex.classDef(RING_TAP)).distinctBy { it.type })
-        val check = context.findCoinSide() ?: throw AssertionError("$label: the patch found no tap on the turning picture")
+        val check = findCoinSide() ?: throw AssertionError("$label: the patch found no tap on the turning picture")
         val where = "$label: ${check.type}->${check.name}"
         assertEquals("$where: the tap", "${stock.definingClass}->${stock.name}", "${check.type}->${check.name}")
         assertEquals("$where: right after the photo's side loads", read + 2, check.at)
@@ -171,7 +171,7 @@ class ProfileRingTapHookTest {
         }
         // #823, a fifth time: the header the tap holds is the one from the profile's first draw, so it
         // goes with its account's id to coinHeader first, and the tap reads the ring off the answer.
-        val build = context.findCoinHeaderBuild(check) ?: throw AssertionError("$where: no constructor of $headerType found")
+        val build = findCoinHeaderBuild(check) ?: throw AssertionError("$where: no constructor of $headerType found")
         val userId = "${ringClass.type}->$RING_USER_ID()Ljava/lang/String;"
         assertEquals("$where: the header built", headerType, build.type)
         assertEquals("$where: the ring's getter of the account's id", userId, build.userId)
@@ -181,7 +181,7 @@ class ProfileRingTapHookTest {
             listOf(build.parameters.first()) + build.parameters.takeLast(2),
         )
         val path = NeutralNativePath(method)
-        context.applyCoinSide(check, build)
+        applyCoinSide(check, build)
         val patched = method.code()
         assertEquals(
             "$where: the newer header's opcodes",
@@ -226,7 +226,7 @@ class ProfileRingTapHookTest {
         assertEquals("$where: the ring stored from v${build.ring}", build.ring, (built[ringStore] as TwoRegisterInstruction).registerA)
         assertEquals("$where: the constructor's one return, last", listOf(Opcode.RETURN_VOID), built.filter { it.opcode == Opcode.RETURN_VOID }.map { it.opcode })
         assertEquals("$where: at its end", built.lastIndex, build.at)
-        context.applyCoinHeaderBuild(build)
+        applyCoinHeaderBuild(build)
         val bound = constructor.code()
         assertEquals(
             "$where: the build's hook",
@@ -264,32 +264,32 @@ class ProfileRingTapHookTest {
 
     @Test
     fun anExtensionWithoutTheHookFailsThePatch() {
-        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(tap())).findRingTap() }
+        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(tap())).let { _ -> findRingTap() } }
         assertTrue(missing.message, missing.message!!.contains("the extension has no $RING_TAP"))
     }
 
     @Test
     fun aBuildWithoutTheFlagLeavesTheRestOfThePatchIn() {
-        assertNull(PatchContexts.of(listOf(ExtensionDex.classDef(RING_TAP))).findRingTap())
+        assertNull(PatchContexts.of(listOf(ExtensionDex.classDef(RING_TAP))).let { _ -> findRingTap() })
     }
 
     /** A read of the flag anywhere but the profile picture's tap is never answered. */
     @Test
     fun aReadOutsideTheTapIsLeftAlone() {
-        assertNull(PatchContexts.of(listOf(tap(strings = emptyList()), ExtensionDex.classDef(RING_TAP))).findRingTap())
+        assertNull(PatchContexts.of(listOf(tap(strings = emptyList()), ExtensionDex.classDef(RING_TAP))).let { _ -> findRingTap() })
     }
 
     @Test
     fun theTapsReadIsAnsweredOnItsOwnRegister() {
         val context = PatchContexts.of(listOf(tap(), tap(type = OTHER, strings = emptyList()), ExtensionDex.classDef(RING_TAP)))
-        val read = context.findRingTap() ?: throw AssertionError("the stand-in tap wasn't found")
+        val read = findRingTap() ?: throw AssertionError("the stand-in tap wasn't found")
         assertEquals(TAP, read.type)
         assertEquals(3, read.moveResult)
         assertEquals(1, read.register)
-        assertNull("a tap that never looks in the store gets only the flag's answer", context.findStoredStoryCheck(read))
-        assertNull("a tap with no test for LIVE lets nothing through", context.findLiveRingCheck(read))
+        assertNull("a tap that never looks in the store gets only the flag's answer", findStoredStoryCheck(read))
+        assertNull("a tap with no test for LIVE lets nothing through", findLiveRingCheck(read))
 
-        context.applyRingTap(read)
+        applyRingTap(read)
 
         assertAnswered("stand-in", context.mutableClassDefBy(TAP).methods.single(), 3, 1)
         val other = context.mutableClassDefBy(OTHER).methods.single().code()
@@ -350,14 +350,14 @@ class ProfileRingTapHookTest {
         }.filter { it.startsWith("LX/") && it !in have }.toSet()
         val extra = FixtureDex.classes(bundle, named).values
         val context = PatchContexts.of(classes + extra + ExtensionDex.classDef(RING_TAP))
-        val read = context.findRingTap() ?: throw AssertionError("$label: the patch found no tap")
+        val read = findRingTap() ?: throw AssertionError("$label: the patch found no tap")
         val where = "$label: ${read.type}->${read.name}"
         assertEquals("$where: the tap", "${stock.definingClass}->${stock.name}", "${read.type}->${read.name}")
         assertEquals("$where: the read", result, read.moveResult)
         assertEquals("$where: its register", register, read.register)
 
         // #823 again: the store's story for an account you don't follow has nothing loaded, and that ask shows the picture.
-        val stored = context.findStoredStoryCheck(read) ?: throw AssertionError("$where: no look for a stored story after the flag")
+        val stored = findStoredStoryCheck(read) ?: throw AssertionError("$where: no look for a stored story after the flag")
         assertTrue("$where: the look comes after the flag", stored.moveResult > result)
         val asked = (stockCode[stored.moveResult - 1] as ReferenceInstruction).reference as MethodReference
         assertEquals("$where: the ask takes the session alone", listOf(SESSION), asked.parameterTypes.map(CharSequence::toString))
@@ -374,7 +374,7 @@ class ProfileRingTapHookTest {
         }
         val liveTest = liveTests.singleOrNull() ?: throw AssertionError("$where: expected one test for LIVE before the flag, found $liveTests")
         assertEquals("$where: LIVE goes to the picture, as the flag's no does", picture, targetOf(stockCode, liveTest))
-        val live = context.findLiveRingCheck(read) ?: throw AssertionError("$where: the patch found no test for LIVE")
+        val live = findLiveRingCheck(read) ?: throw AssertionError("$where: the patch found no test for LIVE")
         assertEquals("$where: the test for LIVE", liveTest, live.test)
         assertEquals("$where: LIVE's register", registerOf(stockCode[liveTest - 1]), live.live)
         val compared = stockCode[liveTest] as TwoRegisterInstruction
@@ -384,7 +384,7 @@ class ProfileRingTapHookTest {
         val lookup = stored.lookup
         val looked = (stockCode[lookup] as ReferenceInstruction).reference as MethodReference
         val fetched = (stockCode[lookup - 2] as ReferenceInstruction).reference as MethodReference
-        val fallback = context.findLiveFallback(read, stored) ?: throw AssertionError("$where: no second look for a live")
+        val fallback = findLiveFallback(read, stored) ?: throw AssertionError("$where: no second look for a live")
         assertEquals("$where: before the look's null test", Opcode.IF_EQZ, stockCode[fallback.test].opcode)
         assertEquals("$where: on the look's answer", registerOf(stockCode[lookup + 1]), fallback.reel)
         assertEquals("$where: the null test shows the picture", picture, targetOf(stockCode, fallback.test))
@@ -414,10 +414,10 @@ class ProfileRingTapHookTest {
             it.name == read.name && it.parameterTypes.map(CharSequence::toString) == read.parameters
         }
         val path = NeutralNativePath(method)
-        context.applyStoredStoryCheck(read, stored)
-        context.applyLiveFallback(read, fallback)
-        context.applyRingTap(read)
-        context.applyLiveRingCheck(read, live)
+        applyStoredStoryCheck(read, stored)
+        applyLiveFallback(read, fallback)
+        applyRingTap(read)
+        applyLiveRingCheck(read, live)
         // Two before the test for LIVE, two after the flag's read, ten before the null test (one of them
         // in front of the look when the id needs a copy), two after the ask.
         assertLiveLetThrough(where, method, liveTest, live)

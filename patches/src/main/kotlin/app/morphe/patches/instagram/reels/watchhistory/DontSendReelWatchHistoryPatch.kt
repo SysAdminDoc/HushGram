@@ -6,9 +6,9 @@ package app.morphe.patches.instagram.reels.watchhistory
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -45,7 +45,7 @@ internal fun Method.recordParameters(batch: String): String? {
 }
 
 @Suppress("unused")
-val dontSendReelWatchHistoryPatch = bytecodePatch(
+val dontSendReelWatchHistoryPatch = patch(
     name = "Don't send reel watch history",
     description = "Stops Instagram from learning which reels you watched and how far you got. Reels you've " +
         "already watched may come back. Starts off. Turn it on in HushGram settings > Reels. Meta can see this one.",
@@ -68,7 +68,7 @@ val dontSendReelWatchHistoryPatch = bytecodePatch(
  * Where Hide reels you've seen already tells the extension of the reel first thing, the ask goes
  * right after that, so a reel held back from Instagram is still kept on the phone.
  */
-internal fun BytecodePatchContext.holdBackWatchedReels() {
+internal fun holdBackWatchedReels() {
     val request = uniqueMethod(PATCH, "watched reels request", WatchedReelsRequestFingerprint)
     val batch = mutableClassDefBy(request.definingClass)
     RECORDS.forEach { (parameters, what) ->

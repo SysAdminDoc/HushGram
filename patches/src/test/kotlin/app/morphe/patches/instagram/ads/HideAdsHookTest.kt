@@ -52,8 +52,8 @@ class HideAdsHookTest {
     fun theInsertAsksTheExtensionFirst() {
         val context = PatchContexts.of(listOf(injector()))
 
-        val found = context.findAdInjector()
-        context.guardAdInjector(found)
+        val found = findAdInjector()
+        guardAdInjector(found)
 
         assertEquals(INJECTOR, found.type)
         assertAnswersNoFirst(INJECTOR, context.mutableClassDefBy(INJECTOR).methods.single { it.name == "A00" })
@@ -63,7 +63,7 @@ class HideAdsHookTest {
     @Test
     fun aMethodWithOneStringFailsThePatch() {
         for (string in AD_INJECTOR_STRINGS) {
-            refuses("0 methods") { PatchContexts.of(listOf(injector(strings = listOf(string)))).findAdInjector() }
+            refuses("0 methods") { PatchContexts.of(listOf(injector(strings = listOf(string)))).let { _ -> findAdInjector() } }
         }
     }
 
@@ -72,29 +72,29 @@ class HideAdsHookTest {
     fun theStringsSplitAcrossTwoMethodsFailThePatch() {
         val methods = AD_INJECTOR_STRINGS.mapIndexed { index, string -> injector(strings = listOf(string), name = "A0$index").methods.single() }
         val split = ImmutableClassDef(INJECTOR, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, methods)
-        refuses("0 methods") { PatchContexts.of(listOf(split)).findAdInjector() }
+        refuses("0 methods") { PatchContexts.of(listOf(split)).let { _ -> findAdInjector() } }
     }
 
     @Test
     fun twoInsertersFailThePatch() {
         val context = PatchContexts.of(listOf(injector(), injector("Lfixture/OtherInjector;")))
-        refuses("2 methods") { context.findAdInjector() }
+        refuses("2 methods") { findAdInjector() }
     }
 
     /** Both strings in an instance method, one with other arguments or one answering nothing aren't the insert. */
     @Test
     fun aMethodOfAnotherShapeFailsThePatch() {
-        refuses("0 methods") { PatchContexts.of(listOf(injector(static = false))).findAdInjector() }
-        refuses("0 methods") { PatchContexts.of(listOf(injector(parameters = PARAMETERS.take(2)))).findAdInjector() }
-        refuses("0 methods") { PatchContexts.of(listOf(injector(returns = "V"))).findAdInjector() }
+        refuses("0 methods") { PatchContexts.of(listOf(injector(static = false))).let { _ -> findAdInjector() } }
+        refuses("0 methods") { PatchContexts.of(listOf(injector(parameters = PARAMETERS.take(2)))).let { _ -> findAdInjector() } }
+        refuses("0 methods") { PatchContexts.of(listOf(injector(returns = "V"))).let { _ -> findAdInjector() } }
     }
 
     /** With no local register to spare, the early answer has nowhere to go. */
     @Test
     fun anInsertWithoutALocalFailsThePatch() {
         val context = PatchContexts.of(listOf(injector(registers = PARAMETERS.size)))
-        val found = context.findAdInjector()
-        refuses("needs 1") { context.guardAdInjector(found) }
+        val found = findAdInjector()
+        refuses("needs 1") { guardAdInjector(found) }
     }
 
     /** In each declared build: the one ad-insert method, asking the extension first. */
@@ -120,8 +120,8 @@ class HideAdsHookTest {
     private fun builds(bundle: File, label: String) {
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, AD_INJECTOR_STRINGS.first())))
 
-        val found = context.findAdInjector()
-        context.guardAdInjector(found)
+        val found = findAdInjector()
+        guardAdInjector(found)
 
         val method = context.mutableClassDefBy(found.type).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters

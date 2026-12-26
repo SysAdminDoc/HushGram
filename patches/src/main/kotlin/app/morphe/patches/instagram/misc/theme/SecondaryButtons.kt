@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -53,7 +54,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$PATCH: $why")
  * context first, writes its context, or holds it or the fill past v15. Answers none with a note when
  * there's no one such class, and refuses without the extension's hook.
  */
-internal fun BytecodePatchContext.findSecondaryFills(): List<SecondaryFill> {
+internal fun findSecondaryFills(): List<SecondaryFill> {
     val classes = SECONDARY_FILL_PAIRS.flatMap { (filled, light) ->
         val lights = classesLoading(light).map { it.type }.toSet()
         classesLoading(filled).filter { it.type in lights }.map { it to setOf(filled, light) }
@@ -100,7 +101,7 @@ internal fun BytecodePatchContext.findSecondaryFills(): List<SecondaryFill> {
  * hook: a jump onto the instruction after a load still lands there. Leaves the buttons as they are when
  * there's no such method.
  */
-internal fun BytecodePatchContext.fillSecondaryButtons() {
+internal fun fillSecondaryButtons() {
     for (fill in findSecondaryFills()) {
         val method = mutableClassDefBy(fill.method.definingClass).methods.single {
             it.name == fill.method.name && it.parameterTypes.map(Any::toString) == fill.method.parameterTypes.map(Any::toString) &&

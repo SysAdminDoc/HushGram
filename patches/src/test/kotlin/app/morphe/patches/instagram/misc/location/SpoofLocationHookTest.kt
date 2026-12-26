@@ -79,7 +79,7 @@ class SpoofLocationHookTest {
         val instagram = "Lfixture/LocationReader;"
         val context = PatchContexts.of(listOf(reader(instagram)))
 
-        assertEquals(mapOf("getLatitude" to 1, "getLongitude" to 1, "distanceTo" to 1), context.spoofLocationReads())
+        assertEquals(mapOf("getLatitude" to 1, "getLongitude" to 1, "distanceTo" to 1), spoofLocationReads())
 
         val code = context.mutableClassDefBy(instagram).methods.single().instructions()
         assertEquals(Opcode.INVOKE_STATIC, code[0].opcode)
@@ -99,7 +99,7 @@ class SpoofLocationHookTest {
     fun theExtensionsOwnReadsStay() {
         val context = PatchContexts.of(listOf(reader("Lfixture/LocationReader;"), reader(SPOOF_LOCATION)))
 
-        context.spoofLocationReads()
+        spoofLocationReads()
 
         val kept = context.mutableClassDefBy(SPOOF_LOCATION).methods.single().instructions()
         assertEquals(listOf("getLatitude", "getLongitude", "distanceTo"), kept.mapNotNull { it.locationRead() })
@@ -113,7 +113,7 @@ class SpoofLocationHookTest {
             val built = reader(instagram, reads)
             val context = PatchContexts.of(listOf(built))
 
-            assertThrows(PatchException::class.java) { context.spoofLocationReads() }
+            assertThrows(PatchException::class.java) { spoofLocationReads() }
 
             assertEquals(reads, context.mutableClassDefBy(instagram).methods.single().instructions().mapNotNull { it.locationRead() })
         }
@@ -166,7 +166,7 @@ class SpoofLocationHookTest {
             }
         }
         val context = PatchContexts.of(callers)
-        val sent = context.spoofLocationReads()
+        val sent = spoofLocationReads()
         assertTrue("${label}: $sent", sent.getValue("getLatitude") > 0 && sent.getValue("getLongitude") > 0)
 
         val calls = mutableMapOf<String, Int>()

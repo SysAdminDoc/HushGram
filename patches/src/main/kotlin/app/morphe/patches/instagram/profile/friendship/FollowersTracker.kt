@@ -5,8 +5,10 @@
 package app.morphe.patches.instagram.profile.friendship
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -89,7 +91,7 @@ internal class OwnerLookup(
  * [USERNAME] ([pandoGetter]). Fails when any of them isn't there, there's more than one, or the
  * extension can't reach it, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findFollowersParts(order: FollowOrder): FollowersParts {
+internal fun findFollowersParts(order: FollowOrder): FollowersParts {
     val builderClass = classDefBy(order.type)
     val builder = builderClass.methods.single {
         it.name == order.name && it.parameterTypes.map(CharSequence::toString) == order.parameters
@@ -146,7 +148,7 @@ internal fun BytecodePatchContext.findFollowersParts(order: FollowOrder): Follow
  * and those of the classes it keeps that keep a list data; null when the builder keeps no session or
  * no list data. Fails when the look-up isn't there or there's more than one.
  */
-private fun BytecodePatchContext.ownerLookup(builderClass: ClassDef): OwnerLookup? {
+private fun ownerLookup(builderClass: ClassDef): OwnerLookup? {
     val session = builderClass.instanceFields(USER_SESSION).singleOrNull() ?: return null
     val data = builderClass.instanceFields(FOLLOW_LIST_DATA).singleOrNull() ?: return null
     val kept = builderClass.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.mapNotNull { classDefByOrNull(it.type) }
@@ -176,7 +178,7 @@ private fun BytecodePatchContext.ownerLookup(builderClass: ClassDef): OwnerLooku
  * the answer of a static `(UserSession)` call answering the class that call's on, handed what was
  * last read from a list data's String field.
  */
-private fun BytecodePatchContext.ownerLookupsIn(method: Method, session: FieldReference, data: FieldReference): List<OwnerLookup> {
+private fun ownerLookupsIn(method: Method, session: FieldReference, data: FieldReference): List<OwnerLookup> {
     val code = method.implementation?.instructions?.toList() ?: return emptyList()
     fun lastWrite(before: Int, register: Int) = (before - 1 downTo 0).firstOrNull { back ->
         code[back].opcode.setsRegister() && (code[back] as? OneRegisterInstruction)?.registerA == register
@@ -209,7 +211,7 @@ private fun BytecodePatchContext.ownerLookupsIn(method: Method, session: FieldRe
  * The name of the user model's public getter loading [key], or null with a note when there isn't
  * exactly one: the follow dates or the filter it's for then leave the lists alone.
  */
-private fun BytecodePatchContext.optionalGetter(key: String, returns: String): String? = try {
+private fun optionalGetter(key: String, returns: String): String? = try {
     val getter = pandoGetter(PATCH, USER, key, returns)
     if (!AccessFlags.PUBLIC.isSet(getter.accessFlags)) refuse("$USER->${getter.name} isn't public")
     getter.name
@@ -223,7 +225,7 @@ private fun BytecodePatchContext.optionalGetter(key: String, returns: String): S
  * doesn't match. It's a switch of its own, off to start, so a list that moved leaves it out rather
  * than the Following list switches or the profile label; settings then don't offer it.
  */
-internal fun BytecodePatchContext.followersPartsOrWarn(order: FollowOrder): FollowersParts? = try {
+internal fun followersPartsOrWarn(order: FollowOrder): FollowersParts? = try {
     findFollowersParts(order)
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. The Following list switches go in without Recent unfollowers.")
@@ -342,7 +344,7 @@ internal class FollowersStubs(
     }
 }
 
-internal fun BytecodePatchContext.followersStubs(): FollowersStubs {
+internal fun followersStubs(): FollowersStubs {
     val extension = mutableClassDefBy(UNFOLLOWERS)
     fun stub(name: String, returns: String): MutableMethod = extension.methods.singleOrNull {
         it.name == name && it.returnType == returns && AccessFlags.STATIC.isSet(it.accessFlags) &&

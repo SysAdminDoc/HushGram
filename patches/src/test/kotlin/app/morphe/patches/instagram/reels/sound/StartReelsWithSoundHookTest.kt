@@ -78,7 +78,7 @@ class StartReelsWithSoundHookTest {
                     .filter { it.implementation != null && it.definingClass == viewerType && it.name in hooked && it.parameterTypes.size <= 1 }
                     .associateWith(::NeutralNativePath)
 
-                val site = context.findReelSoundSite()
+                val site = findReelSoundSite()
                 assertEquals("$what: the viewer", viewerType, site.onCreate.definingClass)
                 assertEquals("$what: four borrowed locals", 4, site.scratch.distinct().size)
                 assertTrue("$what: the borrowed locals fit an invoke", (site.scratch + site.pauseScratch + site.resumeScratch).all { it in 0..15 })

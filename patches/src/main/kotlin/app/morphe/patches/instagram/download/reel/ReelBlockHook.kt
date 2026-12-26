@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.download.reel
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -37,7 +38,7 @@ internal const val BLOCK_HELPER_ANCHOR = "comment_deletion_bottom_sheet_upsell"
 private const val BLOCK_CONTEXT = "Landroid/content/Context;"
 private const val BLOCK_ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
 private const val BLOCK_SESSION = "Lcom/instagram/common/session/UserSession;"
-private val BytecodePatchContext.BLOCK_USER: String get() = modelUser
+private val BLOCK_USER: String get() = modelUser
 private const val BLOCK_STRING = "Ljava/lang/String;"
 private const val BLOCK_OBJECT = "Ljava/lang/Object;"
 
@@ -65,7 +66,7 @@ internal class BlockHelper(val type: String, val instance: FieldReference, val o
  * of its own type, and has one public instance method taking a context, an activity, a session, a
  * user and two strings. A build has one.
  */
-internal fun BytecodePatchContext.blockHelpers(): List<BlockHelper> {
+internal fun blockHelpers(): List<BlockHelper> {
     val shape = listOf(BLOCK_CONTEXT, BLOCK_ACTIVITY, BLOCK_SESSION, BLOCK_USER, BLOCK_STRING, BLOCK_STRING)
     fun opens(helper: ClassDef) = helper.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) && it.returnType == "V" &&
@@ -91,7 +92,7 @@ internal fun BytecodePatchContext.blockHelpers(): List<BlockHelper> {
  * public session field of [found]'s delegate. Fails naming what it didn't find exactly once, before
  * anything changes.
  */
-internal fun BytecodePatchContext.findBlockSite(found: NotInterestedSite): BlockSite {
+internal fun findBlockSite(found: NotInterestedSite): BlockSite {
     val helpers = blockHelpers()
     val helper = helpers.singleOrNull()
         ?: refuseBlock("expected one helper class loading \"$BLOCK_HELPER_ANCHOR\", found ${helpers.size}")
@@ -120,7 +121,7 @@ internal fun BytecodePatchContext.findBlockSite(found: NotInterestedSite): Block
  * interested block does. That block is left as it was, so it still runs after this one and skips on
  * its own. Then the bridge the extension opens Instagram's own block sheet through is written.
  */
-internal fun BytecodePatchContext.addBlockButton(site: ReelButtonSite, found: NotInterestedSite, block: BlockSite) {
+internal fun addBlockButton(site: ReelButtonSite, found: NotInterestedSite, block: BlockSite) {
     val render = mutableClassDefBy(site.column).methods.single {
         it.name == site.render.name && it.parameterNames() == site.render.parameterTypes.map(CharSequence::toString) &&
             it.returnType == site.render.returnType

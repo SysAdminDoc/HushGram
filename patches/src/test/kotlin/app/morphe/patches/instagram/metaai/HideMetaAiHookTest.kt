@@ -75,8 +75,8 @@ class HideMetaAiHookTest {
             listOf(gate(SEARCH, SEARCH_FLAGS[0]), wrapped(INBOX, SEARCH_FLAGS[1]), gate(RING, SEARCH_FLAGS[2]), gate(HOME, SEARCH_FLAGS[3])),
         )
 
-        val reads = context.findSearchFlagReads()
-        context.answerSearchFlagReads(reads)
+        val reads = findSearchFlagReads()
+        answerSearchFlagReads(reads)
 
         assertEquals(4, reads.size)
         for (type in listOf(SEARCH, INBOX, RING, HOME)) {
@@ -87,7 +87,7 @@ class HideMetaAiHookTest {
     @Test
     fun aFlagNobodyReadsFailsThePatch() {
         val context = PatchContexts.of(listOf(gate(SEARCH, SEARCH_FLAGS[0]), gate(RING, SEARCH_FLAGS[2]), gate(HOME, SEARCH_FLAGS[3])))
-        assertThrows(PatchException::class.java) { context.findSearchFlagReads() }
+        assertThrows(PatchException::class.java) { findSearchFlagReads() }
     }
 
     /** A flag's id going anywhere but a boolean read is an update the patch hasn't seen. */
@@ -99,7 +99,7 @@ class HideMetaAiHookTest {
                 gate(INBOX, SEARCH_FLAGS[1], returns = "J", result = Opcode.MOVE_RESULT_WIDE),
             ),
         )
-        assertThrows(PatchException::class.java) { context.findSearchFlagReads() }
+        assertThrows(PatchException::class.java) { findSearchFlagReads() }
     }
 
     @Test
@@ -110,7 +110,7 @@ class HideMetaAiHookTest {
                 gate(INBOX, SEARCH_FLAGS[1], result = null),
             ),
         )
-        assertThrows(PatchException::class.java) { context.findSearchFlagReads() }
+        assertThrows(PatchException::class.java) { findSearchFlagReads() }
     }
 
     /** The extension's own code may name the flags; only the app's reads are answered. */
@@ -121,7 +121,7 @@ class HideMetaAiHookTest {
             listOf(own, gate(SEARCH, SEARCH_FLAGS[0]), wrapped(INBOX, SEARCH_FLAGS[1]), gate(RING, SEARCH_FLAGS[2]), gate(HOME, SEARCH_FLAGS[3])),
         )
 
-        val reads = context.findSearchFlagReads()
+        val reads = findSearchFlagReads()
 
         assertEquals(setOf(SEARCH, INBOX, RING, HOME), reads.map { it.type }.toSet())
         assertEquals(4, reads.size)
@@ -139,7 +139,7 @@ class HideMetaAiHookTest {
     fun theResultsPageKeepsInstagramsAnswerAndTheRestGetsTheSwitchs() {
         val context = PatchContexts.of(resultsPage())
 
-        context.answerSearchFlagReads(context.searchFlagSites(context.findSearchFlagReads()))
+        answerSearchFlagReads(searchFlagSites(findSearchFlagReads()))
 
         for (type in listOf(GRID, TABS, ROWS, OPENER, WRAPPER, SERP_VIEW, SERP_CONFIG, SERP_SECTIONS)) {
             val code = context.mutableClassDefBy(type).methods.single { it.name == "A00" || it.name == "A01" }.instructions()
@@ -160,20 +160,20 @@ class HideMetaAiHookTest {
     @Test
     fun aResultsPageFragmentThatDoesntReadTheFlagFailsThePatch() {
         val context = PatchContexts.of(resultsPage().filterNot { it.type == TABS })
-        assertThrows(PatchException::class.java) { context.searchFlagSites(context.findSearchFlagReads()) }
+        assertThrows(PatchException::class.java) { searchFlagSites(findSearchFlagReads()) }
     }
 
     @Test
     fun aRowBuilderThatDoesntReadTheFlagFailsThePatch() {
         val context = PatchContexts.of(resultsPage().filterNot { it.type == ROWS })
-        assertThrows(PatchException::class.java) { context.searchFlagSites(context.findSearchFlagReads()) }
+        assertThrows(PatchException::class.java) { searchFlagSites(findSearchFlagReads()) }
     }
 
     /** With only the results page reading it, the switch would hide nothing, an update the patch hasn't seen. */
     @Test
     fun onlyTheResultsPageReadingTheFlagFailsThePatch() {
         val context = PatchContexts.of(resultsPage().filterNot { it.type == EXPLORE || it.type == FEED })
-        assertThrows(PatchException::class.java) { context.searchFlagSites(context.findSearchFlagReads()) }
+        assertThrows(PatchException::class.java) { searchFlagSites(findSearchFlagReads()) }
     }
 
     /** The bar's stub check answers through the extension; the pills' stub inside the bar is left alone. */
@@ -181,7 +181,7 @@ class HideMetaAiHookTest {
     fun theFollowUpBarsStubCheckAnswersThroughTheExtension() {
         val context = PatchContexts.of(listOf(barSetup(RESULTS)))
 
-        context.dropFollowUpBar(context.findFollowUpBarCheck()!!)
+        dropFollowUpBar(findFollowUpBarCheck()!!)
 
         assertDropped(RESULTS, context.mutableClassDefBy(RESULTS).methods.single { it.name == "A06" })
     }
@@ -189,20 +189,20 @@ class HideMetaAiHookTest {
     @Test
     fun twoBarSetupsFailThePatch() {
         val context = PatchContexts.of(listOf(barSetup(RESULTS), barSetup("Lfixture/OtherResults;")))
-        assertThrows(PatchException::class.java) { context.findFollowUpBarCheck()!! }
+        assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
     }
 
     @Test
     fun aBarSetupWithoutTheCheckFailsThePatch() {
         val context = PatchContexts.of(listOf(barSetup(RESULTS, checked = 1)))
-        assertThrows(PatchException::class.java) { context.findFollowUpBarCheck()!! }
+        assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
     }
 
     /** A check of one view before inflating another is an update the patch hasn't seen. */
     @Test
     fun aCheckOfAnotherViewFailsThePatch() {
         val context = PatchContexts.of(listOf(barSetup(RESULTS, checkedId = 6)))
-        assertThrows(PatchException::class.java) { context.findFollowUpBarCheck()!! }
+        assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
     }
 
     /** On 450 the lookup is the findViewById, so the page's view answers through the extension before its null test. */
@@ -210,8 +210,8 @@ class HideMetaAiHookTest {
     fun aPageViewCheckAnswersThroughTheExtension() {
         val context = PatchContexts.of(listOf(viewCheckedBarSetup(RESULTS)))
 
-        val check = context.findFollowUpBarCheck()!!
-        context.dropFollowUpBar(check)
+        val check = findFollowUpBarCheck()!!
+        dropFollowUpBar(check)
 
         assertEquals(2, check.moveResult)
         assertEquals(8, check.register)
@@ -226,8 +226,8 @@ class HideMetaAiHookTest {
     fun anInlinedLookupsPageViewCheckAnswersThroughTheExtension() {
         val context = PatchContexts.of(listOf(viewCheckedBarSetup(RESULTS, inlined = true)))
 
-        val check = context.findFollowUpBarCheck()!!
-        context.dropFollowUpBar(check)
+        val check = findFollowUpBarCheck()!!
+        dropFollowUpBar(check)
 
         assertEquals(2, check.moveResult)
         assertEquals(8, check.register)
@@ -242,7 +242,7 @@ class HideMetaAiHookTest {
     @Test
     fun twoInlinedLookupsFailThePatch() {
         val context = PatchContexts.of(listOf(barSetup(RESULTS, inlined = true)))
-        assertThrows(PatchException::class.java) { context.findFollowUpBarCheck()!! }
+        assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
     }
 
     /**
@@ -253,7 +253,7 @@ class HideMetaAiHookTest {
     @Test
     fun aStaticLookupWhoseInflateIsntMatchedFailsThePatch() {
         val context = PatchContexts.of(listOf(inflatedThroughACopy(RESULTS)))
-        val failure = assertThrows(PatchException::class.java) { context.findFollowUpBarCheck()!! }
+        val failure = assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
         assertTrue("$failure", failure.message!!.contains("looks up a stub to inflate 0 times"))
     }
 
@@ -261,27 +261,27 @@ class HideMetaAiHookTest {
     @Test
     fun anInlinedLookupInAViewNotReadOffAFieldFailsThePatch() {
         val context = PatchContexts.of(listOf(viewCheckedBarSetup(RESULTS, inlined = true, viewFromCall = true)))
-        val failure = assertThrows(PatchException::class.java) { context.findFollowUpBarCheck()!! }
+        val failure = assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
         assertTrue("$failure", failure.message!!.contains("looks up a stub to inflate 0 times"))
     }
 
     @Test
     fun aLookupWithoutAnyCheckFailsThePatch() {
         val context = PatchContexts.of(listOf(viewCheckedBarSetup(RESULTS, tested = 2)))
-        assertThrows(PatchException::class.java) { context.findFollowUpBarCheck()!! }
+        assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
     }
 
     /** A jump in between the view being set and the lookup would skip the hook on that path. */
     @Test
     fun aJumpPastTheViewFailsThePatch() {
         val context = PatchContexts.of(listOf(viewCheckedBarSetup(RESULTS, jumpIn = true)))
-        assertThrows(PatchException::class.java) { context.findFollowUpBarCheck()!! }
+        assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
     }
 
     @Test
     fun theExtensionsOwnBarSetupIsLeftAlone() {
         val context = PatchContexts.of(listOf(barSetup("Lapp/hushgram/extension/instagram/metaai/Probe;"), barSetup(RESULTS)))
-        assertEquals(RESULTS, context.findFollowUpBarCheck()!!.type)
+        assertEquals(RESULTS, findFollowUpBarCheck()!!.type)
     }
 
     /**
@@ -312,8 +312,8 @@ class HideMetaAiHookTest {
         val context = PatchContexts.of(holders)
 
         // 453's 32-bit builds inflate the bar in a static helper, so only its stub is hooked (findFollowUpBarStub).
-        val check = context.findFollowUpBarCheck() ?: return assertNotNull("$label: the bar's stub", context.findFollowUpBarStub())
-        context.dropFollowUpBar(check)
+        val check = findFollowUpBarCheck() ?: return assertNotNull("$label: the bar's stub", findFollowUpBarStub())
+        dropFollowUpBar(check)
 
         val method = context.mutableClassDefBy(check.type).methods.single {
             it.name == check.name && it.parameterTypes.map(CharSequence::toString) == check.parameters
@@ -326,8 +326,8 @@ class HideMetaAiHookTest {
     fun theFollowUpBarsOwnStubAnswersThroughTheExtension() {
         val context = PatchContexts.of(listOf(inflatedBarSetup(RESULTS)))
 
-        val stub = context.findFollowUpBarStub()
-        context.dropFollowUpBarStub(stub)
+        val stub = findFollowUpBarStub()
+        dropFollowUpBarStub(stub)
 
         assertEquals(5, stub.moveResult)
         assertEquals(0, stub.register)
@@ -339,11 +339,11 @@ class HideMetaAiHookTest {
     fun aBarStubInflatedInPlaceAnswersThroughTheExtensionToo() {
         val context = PatchContexts.of(listOf(inflatedBarSetup(RESULTS, inPlace = true)))
 
-        context.dropFollowUpBarStub(context.findFollowUpBarStub())
+        dropFollowUpBarStub(findFollowUpBarStub())
 
         assertStubDropped(RESULTS, context.mutableClassDefBy(RESULTS).methods.single { it.name == "A06" })
         for (other in listOf(inflatedBarSetup(RESULTS, inPlace = true, inflatedId = 6), inflatedBarSetup(RESULTS, inPlace = true, holderInto = 7))) {
-            assertThrows(PatchException::class.java) { PatchContexts.of(listOf(other)).findFollowUpBarStub() }
+            assertThrows(PatchException::class.java) { PatchContexts.of(listOf(other)).let { _ -> findFollowUpBarStub() } }
         }
     }
 
@@ -351,27 +351,27 @@ class HideMetaAiHookTest {
     @Test
     fun aBarStubThatIsNeverInflatedFailsThePatch() {
         val context = PatchContexts.of(listOf(inflatedBarSetup(RESULTS, inflated = false)))
-        val failure = assertThrows(PatchException::class.java) { context.findFollowUpBarStub() }
+        val failure = assertThrows(PatchException::class.java) { findFollowUpBarStub() }
         assertTrue("$failure", failure.message!!.contains("0 times"))
     }
 
     @Test
     fun aHelperInflatingAnotherIdFailsThePatch() {
         val context = PatchContexts.of(listOf(inflatedBarSetup(RESULTS, inflatedId = 6)))
-        assertThrows(PatchException::class.java) { context.findFollowUpBarStub() }
+        assertThrows(PatchException::class.java) { findFollowUpBarStub() }
     }
 
     /** The id set again between the test and the helper means the helper inflates something else. */
     @Test
     fun anIdChangedBeforeTheHelperFailsThePatch() {
         val context = PatchContexts.of(listOf(inflatedBarSetup(RESULTS, holderInto = 7)))
-        assertThrows(PatchException::class.java) { context.findFollowUpBarStub() }
+        assertThrows(PatchException::class.java) { findFollowUpBarStub() }
     }
 
     @Test
     fun twoBarStubsFailThePatch() {
         val context = PatchContexts.of(listOf(inflatedBarSetup(RESULTS, copies = 2)))
-        val failure = assertThrows(PatchException::class.java) { context.findFollowUpBarStub() }
+        val failure = assertThrows(PatchException::class.java) { findFollowUpBarStub() }
         assertTrue("$failure", failure.message!!.contains("2 times"))
     }
 
@@ -379,16 +379,16 @@ class HideMetaAiHookTest {
     @Test
     fun aJumpToTheBarStubsTestFailsThePatch() {
         val context = PatchContexts.of(listOf(inflatedBarSetup(RESULTS, jumpIn = true)))
-        assertThrows(PatchException::class.java) { context.findFollowUpBarStub() }
+        assertThrows(PatchException::class.java) { findFollowUpBarStub() }
     }
 
     /** A site that moved after it was found is refused, never hooked in the wrong place. */
     @Test
     fun aBarStubThatMovedFailsTheDrop() {
         val context = PatchContexts.of(listOf(inflatedBarSetup(RESULTS)))
-        val stub = context.findFollowUpBarStub()
+        val stub = findFollowUpBarStub()
         context.mutableClassDefBy(RESULTS).methods.single { it.name == "A06" }.addInstructions(0, "nop")
-        assertThrows(PatchException::class.java) { context.dropFollowUpBarStub(stub) }
+        assertThrows(PatchException::class.java) { dropFollowUpBarStub(stub) }
     }
 
     /**
@@ -420,14 +420,14 @@ class HideMetaAiHookTest {
         val context = PatchContexts.of(holders)
 
         // 453's 64-bit builds check the bar's own stub, which the patch then hooks once, as the stub.
-        val stub = context.findFollowUpBarStub()
-        val check = context.findFollowUpBarCheck()?.takeUnless { it.sameSiteAs(stub) }
+        val stub = findFollowUpBarStub()
+        val check = findFollowUpBarCheck()?.takeUnless { it.sameSiteAs(stub) }
         if (check != null) {
             assertEquals("$label: one setup", "${check.type}->${check.name}", "${stub.type}->${stub.name}")
             assertTrue("$label: the bar's stub comes before the pills' check", stub.moveResult < check.moveResult)
-            context.dropFollowUpBar(check)
+            dropFollowUpBar(check)
         }
-        context.dropFollowUpBarStub(stub)
+        dropFollowUpBarStub(stub)
 
         val method = context.mutableClassDefBy(stub.type).methods.single {
             it.name == stub.name && it.parameterTypes.map(CharSequence::toString) == stub.parameters
@@ -486,7 +486,7 @@ class HideMetaAiHookTest {
     fun homesButtonNamesAnswerThroughTheExtension() {
         val context = PatchContexts.of(listOf(homeBar(HOME_BAR)))
 
-        context.dropHomeButton(context.findHomeButtonNames()!!)
+        dropHomeButton(findHomeButtonNames()!!)
 
         assertNamesPassedThrough(HOME_BAR, context.mutableClassDefBy(HOME_BAR).methods.single { it.name == "AdW" })
     }
@@ -496,7 +496,7 @@ class HideMetaAiHookTest {
     fun homesButtonNamesReadThroughAnOutlinedNextAnswerThroughTheExtension() {
         val context = PatchContexts.of(listOf(homeBar(HOME_BAR, outlined = true)))
 
-        context.dropHomeButton(context.findHomeButtonNames()!!)
+        dropHomeButton(findHomeButtonNames()!!)
 
         assertNamesPassedThrough(HOME_BAR, context.mutableClassDefBy(HOME_BAR).methods.single { it.name == "AdW" }, outlined = true)
     }
@@ -504,20 +504,20 @@ class HideMetaAiHookTest {
     @Test
     fun twoHomeBarsFailThePatch() {
         val context = PatchContexts.of(listOf(homeBar(HOME_BAR), homeBar("Lfixture/OtherHomeBar;")))
-        assertThrows(PatchException::class.java) { context.findHomeButtonNames()!! }
+        assertThrows(PatchException::class.java) { findHomeButtonNames()!! }
     }
 
     /** A "meta_ai" compared with some other register means the loop isn't the one the patch knows. */
     @Test
     fun aHomeBarComparingAnotherNameFailsThePatch() {
         val context = PatchContexts.of(listOf(homeBar(HOME_BAR, compared = 0)))
-        assertThrows(PatchException::class.java) { context.findHomeButtonNames()!! }
+        assertThrows(PatchException::class.java) { findHomeButtonNames()!! }
     }
 
     @Test
     fun aHomeBarWithoutTheNullTestFailsThePatch() {
         val context = PatchContexts.of(listOf(homeBar(HOME_BAR, tested = 0)))
-        assertThrows(PatchException::class.java) { context.findHomeButtonNames()!! }
+        assertThrows(PatchException::class.java) { findHomeButtonNames()!! }
     }
 
     @Test
@@ -535,7 +535,7 @@ class HideMetaAiHookTest {
                 val context = PatchContexts.of(holders)
 
                 // A setup holding neither name nor its hash guards the button with the fourth search flag.
-                val names = context.findHomeButtonNames()
+                val names = findHomeButtonNames()
                 if (names == null) {
                     val readsFlag = holders.any { c -> c.methods.any { m ->
                         m.implementation?.instructions?.any { (it as? WideLiteralInstruction)?.wideLiteral == SEARCH_FLAGS[3] } == true
@@ -544,7 +544,7 @@ class HideMetaAiHookTest {
                     checked++
                     continue
                 }
-                context.dropHomeButton(names)
+                dropHomeButton(names)
 
                 val method = context.mutableClassDefBy(names.type).methods.single {
                     it.name == names.name && it.parameterTypes.map(CharSequence::toString) == names.parameters
@@ -561,7 +561,7 @@ class HideMetaAiHookTest {
     fun theFeedParseHelperAnswersThroughTheMetaAiFilter() {
         val context = PatchContexts.of(FeedItemStandIns.classes(listOf("MEDIA", "AD", "CLIPS_NETEGO") + META_AI_UNITS))
 
-        context.filterParsedFeedItems("Hide Meta AI", META_AI_FILTER, META_AI_UNITS)
+        filterParsedFeedItems("Hide Meta AI", META_AI_FILTER, META_AI_UNITS)
 
         val helper = context.mutableClassDefBy(FeedItemStandIns.ITEM).methods.single { it.name == "A02" }
         assertFilteredBeforeReturn("helper", helper, META_AI_FILTER)
@@ -571,7 +571,7 @@ class HideMetaAiHookTest {
     fun aKindEnumMissingAMetaAiUnitFailsThePatch() {
         val context = PatchContexts.of(FeedItemStandIns.classes(listOf("MEDIA", "AD") + META_AI_UNITS.drop(1)))
         assertThrows(PatchException::class.java) {
-            context.filterParsedFeedItems("Hide Meta AI", META_AI_FILTER, META_AI_UNITS)
+            filterParsedFeedItems("Hide Meta AI", META_AI_FILTER, META_AI_UNITS)
         }
     }
 
@@ -596,8 +596,8 @@ class HideMetaAiHookTest {
                 }
                 val context = PatchContexts.of(holders)
 
-                val reads = context.findSearchFlagReads()
-                context.answerSearchFlagReads(reads)
+                val reads = findSearchFlagReads()
+                answerSearchFlagReads(reads)
 
                 assertEquals("${bundle.name}: flags read", SEARCH_FLAGS.toSet(), reads.map { it.flag }.toSet())
                 assertEquals("${bundle.name}: reads", 6, reads.size)
@@ -653,7 +653,7 @@ class HideMetaAiHookTest {
         }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes.values))
 
-        context.answerSearchFlagReads(context.searchFlagSites(context.findSearchFlagReads()))
+        answerSearchFlagReads(searchFlagSites(findSearchFlagReads()))
 
         val kept = mutableListOf<String>()
         val keptTypes = mutableSetOf<String>()
@@ -669,7 +669,7 @@ class HideMetaAiHookTest {
                     } else {
                         kept += where
                         keptTypes += classDef.type
-                        if (code.indices.any { context.stringLoadedAt(code, it) == SUMMARY_ROWS }) kept += "rows"
+                        if (code.indices.any { stringLoadedAt(code, it) == SUMMARY_ROWS }) kept += "rows"
                     }
                 }
             }

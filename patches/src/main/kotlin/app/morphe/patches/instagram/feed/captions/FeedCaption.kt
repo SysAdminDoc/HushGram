@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.feed.captions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -56,8 +57,8 @@ internal class CaptionRender(
     val returnType: String,
     val hook: String = HIDE_FEED_CAPTION,
 ) {
-    fun write(context: BytecodePatchContext) {
-        val method = context.mutableClassDefBy(type).methods.single {
+    fun write() {
+        val method = mutableClassDefBy(type).methods.single {
             it.name == name && it.returnType == returnType && it.parameterTypes.map(CharSequence::toString) == listOf(parameter)
         }
         method.requireLocals(PATCH, 1)
@@ -82,7 +83,7 @@ internal class CaptionRender(
  * comment rows (LX/08FS->A0o there) carry the tag without the animation and are left alone. Anything
  * else is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findFeedCaption(): CaptionRender {
+internal fun findFeedCaption(): CaptionRender {
     val found = mutableListOf<Method>()
     val animated = classesLoadingString(CAPTION_TRANSITION).mapTo(HashSet()) { it.type }
     classesLoadingString(FEED_CAPTION_TAG).filter { it.type in animated }.forEach { classDef ->
@@ -114,7 +115,7 @@ internal fun BytecodePatchContext.findFeedCaption(): CaptionRender {
  * overrides, on the same parent component, which returns null itself, so what calls them takes a
  * null. Anything else is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findReelCaptions(feed: CaptionRender): List<CaptionRender> {
+internal fun findReelCaptions(feed: CaptionRender): List<CaptionRender> {
     val parent = classDefBy(feed.type).superclass
     val found = classesLoadingString(REEL_CAPTION_EXPANDED).flatMap { classDef ->
         classDef.methods.filter { method ->

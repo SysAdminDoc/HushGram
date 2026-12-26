@@ -49,7 +49,7 @@ class TabOrderDexTest {
                 .map { it.definingClass }.toSet()
             val builders = FixtureDex.classes(bundle, builderTypes).values
             val context = PatchContexts.of((enums + hosts + builders).distinctBy { it.type })
-            val host = context.findReelsTab().switch.definingClass
+            val host = findReelsTab().switch.definingClass
             val fields = hosts.single { it.type == host }.fields.filter { it.type == LIST }.map { it.name }.toSet()
             assertTrue("$name: the tab host keeps its tabs in a List", fields.isNotEmpty())
 

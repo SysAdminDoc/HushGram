@@ -6,9 +6,10 @@ package app.morphe.patches.instagram.direct.ghost
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.feed.confirm.askBeforeLikePatch
@@ -95,7 +96,7 @@ internal const val STORY_UNLIKE_TAPPED = "story_unlike_button_tapped"
 internal const val GHOST_QUICK_REACTION = "reply_with_quick_reaction"
 internal const val GHOST_TEXT_REPLY = "reply_with_text_message"
 
-private val BytecodePatchContext.MEDIA: String get() = modelMedia
+private val MEDIA: String get() = modelMedia
 private const val REEL_ITEM = "Lcom/instagram/model/reels/ReelItem;"
 private const val ACTIVITY = "Landroid/app/Activity;"
 private const val VIEW = "Landroid/view/View;"
@@ -123,7 +124,7 @@ private const val LOADER_MANAGER = "Landroidx/loader/app/LoaderManager;"
  * takes the handler's path for a viewer with no like action, so there's no heart either.
  */
 @Suppress("unused")
-val blockGhostActionsPatch = bytecodePatch(
+val blockGhostActionsPatch = patch(
     name = "Block likes, replies and posts in Ghost mode",
     description = "While Ghost mode is on, liking, commenting, replying to a story, posting a story or post and copying " +
         "or sharing a link do nothing, and a message says why. Starts off. " +
@@ -210,7 +211,7 @@ internal class GhostActionTargets(
  * - a new post or reel: the one static `(composer, String)V` method loading [POST_SHARE_FLOW], the
  *   composer's share flow its Share button starts (0HR9.A0X, ClipsPublishScreenFragment's).
  */
-internal fun BytecodePatchContext.findGhostActions(): GhostActionTargets {
+internal fun findGhostActions(): GhostActionTargets {
     val extension = classDefByOrNull(GHOST_ACTIONS) ?: refuse("$GHOST_ACTIONS isn't in the extension")
     for (hook in listOf(GHOST_LIKE, GHOST_REPLY, GHOST_SHARE, GHOST_COMMENT, GHOST_POST)) {
         val name = hook.substringAfter("->").substringBefore("(")
@@ -339,7 +340,7 @@ internal fun blockGhostActions(found: GhostActionTargets) {
  * trace to a static `(int, int)V` call before it returns. Every way into the like call passes the
  * hook, the hook's register is free there and at the end, and the end reads nothing else.
  */
-internal fun BytecodePatchContext.findStoryHeartCase(): StoryHeartCase {
+internal fun findStoryHeartCase(): StoryHeartCase {
     val what = "classic story viewer's heart"
     val listeners = classesLoadingString(STORY_LIKE_TAPPED).filter { CLICK_LISTENER in it.interfaces }.flatMap { owner ->
         owner.methods.filter { method ->
@@ -426,7 +427,7 @@ private fun reachesAvoiding(method: Method, target: Int, avoid: Int): Boolean {
 }
 
 /** The one method outside the extension loading [string] that [shaped] accepts, the pools left out. */
-private fun BytecodePatchContext.one(what: String, string: String, shaped: (Method) -> Boolean): MutableMethod {
+private fun one(what: String, string: String, shaped: (Method) -> Boolean): MutableMethod {
     val found = classesLoadingString(string).flatMap { owner ->
         owner.methods.filter { method ->
             !method.isPool() && method.implementation != null && loadsString(method, string) && shaped(method)
@@ -445,7 +446,7 @@ private fun startHook(what: String, method: MutableMethod): MutableMethod {
     return method
 }
 
-private fun BytecodePatchContext.mutable(owner: String, method: Method): MutableMethod {
+private fun mutable(owner: String, method: Method): MutableMethod {
     if (owner.startsWith(EXTENSION_ROOT)) refuse("$owner is the extension's own")
     val types = method.parameters()
     return mutableClassDefBy(owner).methods.single {
@@ -453,7 +454,7 @@ private fun BytecodePatchContext.mutable(owner: String, method: Method): Mutable
     }
 }
 
-private fun BytecodePatchContext.mutable(call: MethodReference): MutableMethod {
+private fun mutable(call: MethodReference): MutableMethod {
     val owner: ClassDef = classDefByOrNull(call.definingClass) ?: refuse("${call.definingClass} isn't in this build")
     val types = call.parameterTypes.map(Any::toString)
     val method = owner.methods.singleOrNull {

@@ -110,8 +110,8 @@ class HideCommentEmojiRowPatchTest {
             }
             val context = PatchContexts.of(holders)
 
-            val site = context.findEmojiStrip()
-            context.hideEmojiStrip(site)
+            val site = findEmojiStrip()
+            hideEmojiStrip(site)
 
             val patched = context.mutableClassDefBy(site.type).methods.single {
                 it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(CharSequence::toString) == site.parameters
@@ -155,7 +155,7 @@ class HideCommentEmojiRowPatchTest {
                     if (classDef.methods.any { m -> m.code().any { it.string() == REPLYING_TO_BAR } }) holders += ImmutableClassDef.of(classDef)
                 }
             }
-            val component = PatchContexts.of(holders).findEmojiStrip()
+            val component = PatchContexts.of(holders).let { _ -> findEmojiStrip() }
             val componentCode = holders.single { it.type == component.type }.methods.single {
                 it.name == component.name && it.parameterTypes.map(CharSequence::toString) == component.parameters
             }.code()

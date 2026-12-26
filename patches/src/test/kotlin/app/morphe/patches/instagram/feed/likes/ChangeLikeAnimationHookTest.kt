@@ -52,11 +52,11 @@ class ChangeLikeAnimationHookTest {
     fun theSetUpTakesThePickedAnimationAndItsCheckIsOpened() {
         val context = PatchContexts.of(listOf(animation(), view(), extension()) + hearts())
 
-        val anchors = context.findLikeAnimation()
+        val anchors = findLikeAnimation()
         assertEquals(ANIMATION, anchors.animation)
         assertEquals("NONE", anchors.none.name)
         assertEquals("the check's answer", 4, anchors.gate)
-        context.applyLikeAnimation(anchors)
+        applyLikeAnimation(anchors)
 
         val code = context.configure()
         assertEquals(
@@ -101,10 +101,10 @@ class ChangeLikeAnimationHookTest {
     @Test
     fun theHeartsDrawnWithoutTheViewTakeThePickedAnimationToo() {
         val context = PatchContexts.of(listOf(animation(), view(), extension()) + hearts())
-        val anchors = context.findLikeAnimation()
+        val anchors = findLikeAnimation()
         assertEquals("the component's one store", 1, anchors.kept.size)
         assertEquals("the component's check and the spring's two", 3, anchors.checks.size)
-        context.applyLikeAnimation(anchors)
+        applyLikeAnimation(anchors)
 
         val source = context.code(HEARTS, "of")
         assertEquals(listOf("const/4", "if-eqz", "sget-object", PICK_LIKE_ANIMATION, "move-result-object", "check-cast", "return-object"),
@@ -144,10 +144,10 @@ class ChangeLikeAnimationHookTest {
     @Test
     fun theListCanShowAndPlayEachHeart() {
         val context = PatchContexts.of(listOf(animation(), view(plays = true), drawable(), extension()) + hearts())
-        val anchors = context.findLikeAnimation()
+        val anchors = findLikeAnimation()
         assertEquals(FACTORY, anchors.factory)
         assertEquals("the call with no arguments, not the scale", PLAY, anchors.play)
-        context.applyLikeAnimation(anchors)
+        applyLikeAnimation(anchors)
 
         val heart = context.stub(HEART_STUB)
         assertEquals(listOf(Opcode.CHECK_CAST, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
@@ -168,7 +168,7 @@ class ChangeLikeAnimationHookTest {
     fun aPreviewTheExtensionCantMakeIsLeftOut() {
         fun filled(classes: List<ClassDef>): Pair<Boolean, Boolean> {
             val context = PatchContexts.of(classes)
-            context.applyLikeAnimation(context.findLikeAnimation())
+            applyLikeAnimation(findLikeAnimation())
             return context.stub(HEART_STUB).any { it.opcode == Opcode.INVOKE_STATIC } to
                 context.stub(PLAY_STUB).any { it.opcode == Opcode.INVOKE_VIRTUAL }
         }
@@ -193,10 +193,10 @@ class ChangeLikeAnimationHookTest {
     fun eachHeartTheFactoryBuildsIsMarkedOnEveryWayOut() {
         val context = PatchContexts.of(listOf(animation(), view(plays = true), drawable(draws = true), extension(),
             ExtensionDex.classDef(LIKE_HEART_GROWTH), ExtensionDex.classDef(LIKE_PICTURE)) + hearts(factoryBody = TWO_WAYS_OUT))
-        val anchors = context.findLikeAnimation()
+        val anchors = findLikeAnimation()
         assertNotNull("the draw and the play make the growth", anchors.growth)
         assertNotNull("so the factory is marked", anchors.made)
-        context.applyLikeAnimation(anchors)
+        applyLikeAnimation(anchors)
 
         val code = context.mutableClassDefBy(HEARTS).methods.single { it.name == "make" }.implementation!!.instructions.toList()
         assertEquals(listOf(Opcode.CONST_4, Opcode.IF_EQZ, Opcode.IF_EQZ, Opcode.INVOKE_STATIC_RANGE, Opcode.RETURN_OBJECT,
@@ -220,9 +220,9 @@ class ChangeLikeAnimationHookTest {
     fun withoutTheGrowthTheFactoryIsLeftAlone() {
         val context = PatchContexts.of(listOf(animation(), view(plays = true), drawable(), extension(),
             ExtensionDex.classDef(LIKE_PICTURE)) + hearts(factoryBody = TWO_WAYS_OUT))
-        val anchors = context.findLikeAnimation()
+        val anchors = findLikeAnimation()
         assertEquals(null, anchors.made)
-        context.applyLikeAnimation(anchors)
+        applyLikeAnimation(anchors)
         assertTrue(context.mutableClassDefBy(HEARTS).methods.single { it.name == "make" }.implementation!!.instructions.none { it.calls(HEART_MADE) })
     }
 
@@ -231,7 +231,7 @@ class ChangeLikeAnimationHookTest {
     fun anExtensionWithoutThePicturesHooksFailsThePatch() {
         val context = PatchContexts.of(listOf(animation(), view(plays = true), drawable(draws = true), extension(),
             ExtensionDex.classDef(LIKE_HEART_GROWTH)) + hearts())
-        val failure = assertThrows(PatchException::class.java) { context.findLikeAnimation() }
+        val failure = assertThrows(PatchException::class.java) { findLikeAnimation() }
         assertTrue(failure.message, failure.message!!.contains(LIKE_PICTURE))
     }
 
@@ -239,9 +239,9 @@ class ChangeLikeAnimationHookTest {
     @Test
     fun aBranchOntoTheCheckTestFailsThePatchUnchanged() {
         val context = PatchContexts.of(listOf(animation(), view(entry = "if-nez p2, :test"), extension()) + hearts())
-        val anchors = context.findLikeAnimation()
+        val anchors = findLikeAnimation()
         val before = context.configure().map(::shape)
-        val failure = assertThrows(PatchException::class.java) { context.applyLikeAnimation(anchors) }
+        val failure = assertThrows(PatchException::class.java) { applyLikeAnimation(anchors) }
         assertTrue(failure.message, failure.message!!.contains("lands right after its check"))
         assertEquals(before, context.configure().map(::shape))
     }
@@ -286,10 +286,10 @@ class ChangeLikeAnimationHookTest {
         val context = PatchContexts.of(kept.distinctBy { it.type } + extension() + ExtensionDex.classDef(LIKE_HEART_GROWTH) +
             ExtensionDex.classDef(LIKE_PICTURE))
 
-        val anchors = context.findLikeAnimation()
+        val anchors = findLikeAnimation()
         assertEquals(label, animation, anchors.animation)
         assertEquals("$label: the plain heart is the animation's own", animation, anchors.none.definingClass)
-        context.applyLikeAnimation(anchors)
+        applyLikeAnimation(anchors)
 
         val code = context.mutableClassDefBy(LIKE_ACTION_VIEW).methods.single {
             it.name == anchors.configure.name && it.parameterTypes.map(Any::toString) == anchors.configure.parameterTypes.map(Any::toString)
@@ -404,7 +404,7 @@ class ChangeLikeAnimationHookTest {
 
     private fun refuses(case: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(if (classes.any { it.type == HEARTS }) classes else classes + hearts())
-        assertThrows(case, PatchException::class.java) { context.findLikeAnimation() }
+        assertThrows(case, PatchException::class.java) { findLikeAnimation() }
     }
 
     private fun BytecodePatchContext.code(type: String, name: String): List<Instruction> =

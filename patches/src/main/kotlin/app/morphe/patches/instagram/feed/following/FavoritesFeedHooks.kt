@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.feed.following
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -38,7 +39,7 @@ private fun refuseFavorites(detail: String): Nothing = throw PatchException("$FA
  * The one of Home's [switches] built for an activity: the listener the picker hands a picked feed
  * to, LX/00OV on 454. It opens any feed but For you and Following as a page on the current tab.
  */
-internal fun BytecodePatchContext.findFavoritesSwitch(switches: List<FeedSwitch>): FeedSwitch {
+internal fun findFavoritesSwitch(switches: List<FeedSwitch>): FeedSwitch {
     val built = switches.filter { switch -> classDefByOrNull(switch.type)?.methods?.any { it.buildsFor() } == true }
     return built.singleOrNull() ?: refuseFavorites("expected one feed switch built for an activity, found ${built.size}")
 }
@@ -50,7 +51,7 @@ internal fun BytecodePatchContext.findFavoritesSwitch(switches: List<FeedSwitch>
  * changes, and a build where any of it isn't as expected keeps the other switches. Answers whether
  * it's in.
  */
-internal fun BytecodePatchContext.favoritesOrWarn(switches: List<FeedSwitch>): Boolean = try {
+internal fun favoritesOrWarn(switches: List<FeedSwitch>): Boolean = try {
     val switch = findFavoritesSwitch(switches)
     requireFavoritesReachable(switch)
     val check = findTabRootCheck()
@@ -84,7 +85,7 @@ internal fun BytecodePatchContext.favoritesOrWarn(switches: List<FeedSwitch>): B
 }
 
 /** The switch's class, its method and the feed type enum have to be public for the extension's stub to call. */
-private fun BytecodePatchContext.requireFavoritesReachable(switch: FeedSwitch) {
+private fun requireFavoritesReachable(switch: FeedSwitch) {
     val owner = classDefByOrNull(switch.type) ?: refuseFavorites("${switch.type} isn't in the app")
     val method = owner.methods.single { it.name == switch.name && it.parameterTypes.map(CharSequence::toString) == listOf(switch.feedType) }
     val feedTypes = classDefByOrNull(switch.feedType) ?: refuseFavorites("${switch.feedType} isn't in the app")
@@ -94,7 +95,7 @@ private fun BytecodePatchContext.requireFavoritesReachable(switch: FeedSwitch) {
 }
 
 /** Each constructor of the switch built for an activity, with its returns, where it still holds itself. */
-private fun BytecodePatchContext.favoritesSwitchReturns(switch: FeedSwitch): List<Pair<MutableMethod, List<Int>>> =
+private fun favoritesSwitchReturns(switch: FeedSwitch): List<Pair<MutableMethod, List<Int>>> =
     mutableClassDefBy(switch.type).methods.filter { it.buildsFor() }.map { method ->
         val code = method.implementation!!.instructions.toList()
         val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }
@@ -111,7 +112,7 @@ private class FavoritesRoot(val method: MutableMethod, val at: Int, val answer: 
  * check. The reel profile's patch hooks the same read, so the index is found in the method as it
  * stands, either way round, and the hooks chain.
  */
-private fun BytecodePatchContext.favoritesRootAt(host: TabHost, check: Method): FavoritesRoot {
+private fun favoritesRootAt(host: TabHost, check: Method): FavoritesRoot {
     val parameters = host.method.parameterTypes.map(CharSequence::toString)
     val method = mutableClassDefBy(host.method.definingClass).methods.single {
         it.name == host.method.name && it.returnType == host.method.returnType &&
@@ -129,7 +130,7 @@ private fun BytecodePatchContext.favoritesRootAt(host: TabHost, check: Method): 
 }
 
 /** Writes the stubs the extension reaches Home's feed types and feed switch through. */
-private fun BytecodePatchContext.writeFavoritesTargets(switch: FeedSwitch) {
+private fun writeFavoritesTargets(switch: FeedSwitch) {
     val targets = mutableClassDefBy(FAVORITES_TARGETS)
     targets.methods.single { it.name == "feedTypes" }.returnEarlyClass(switch.feedType)
     targets.methods.single { it.name == "show" }.addInstructions(

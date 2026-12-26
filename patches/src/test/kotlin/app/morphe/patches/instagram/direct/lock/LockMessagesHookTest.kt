@@ -172,10 +172,10 @@ class LockMessagesHookTest {
         val classes = (FixtureDex.classesHolding(bundle, SIDE_CHANNEL) + FixtureDex.classesHolding(bundle, NO_BANNER_ACTIVITY) + posting)
             .distinctBy { it.type }
         val context = PatchContexts.of(classes)
-        val targets = context.findLockTargets()
+        val targets = findLockTargets()
         val poster = targets.notify.definingClass
         val banner = targets.banner.definingClass
-        val direct = context.findDirectPosts(targets.notify)
+        val direct = findDirectPosts(targets.notify)
         hideNotificationText(targets.notify)
         hideDirectPosts(direct)
         holdBanner(targets.banner)

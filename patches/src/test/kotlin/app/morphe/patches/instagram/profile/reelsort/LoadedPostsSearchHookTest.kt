@@ -54,7 +54,7 @@ class LoadedPostsSearchHookTest {
 
     @Test
     fun anExtensionWithoutTheGuardsFailsBeforeAnythingChanges() {
-        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findLoadedSearch() }
+        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findLoadedSearch() } }
         assertTrue(refused.message, refused.message!!.startsWith("$LOADED_SEARCH_PATCH: "))
         assertTrue(refused.message, refused.message!!.contains(LOADED_SEARCH))
     }
@@ -63,9 +63,9 @@ class LoadedPostsSearchHookTest {
     @Test
     fun aBuildWithoutTheGridsGoesInWithoutTheSearch() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(LOADED_SEARCH), ExtensionDex.classDef(LOADED_POSTS)))
-        val refused = assertThrows(PatchException::class.java) { context.findLoadedSearch() }
+        val refused = assertThrows(PatchException::class.java) { findLoadedSearch() }
         assertTrue(refused.message, refused.message!!.startsWith("$LOADED_SEARCH_PATCH: "))
-        assertNull("the optional part answers nothing rather than failing the patch", context.loadedSearch())
+        assertNull("the optional part answers nothing rather than failing the patch", loadedSearch())
     }
 
     @Test
@@ -105,7 +105,7 @@ class LoadedPostsSearchHookTest {
     private fun guards(bundle: File, label: String) {
         val loaded = load(bundle)
         val context = PatchContexts.of(loaded + ExtensionDex.classDef(LOADED_POSTS) + ExtensionDex.classDef(LOADED_SEARCH))
-        val sites = runCatching { context.findLoadedSearch() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+        val sites = runCatching { findLoadedSearch() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
 
         assertEquals("$label: the profile's screen loads more", "Lcom/instagram/profile/fragment/UserDetailFragment;", sites.loadMore.definingClass)
         val fetcher = context.classDefBy(sites.fetchMore.definingClass)
@@ -129,7 +129,7 @@ class LoadedPostsSearchHookTest {
         }
         val before = guarded.map { (method, _) -> NeutralNativePath(of(method)) }
 
-        context.applyLoadedSearch(sites)
+        applyLoadedSearch(sites)
 
         guarded.forEachIndexed { n, (target, hook) ->
             val method = of(target)
@@ -166,13 +166,13 @@ class LoadedPostsSearchHookTest {
             FixtureDex.classesLoading(bundle, PROFILE_LOAD_MORE) + FixtureDex.classesLoading(bundle, MOST_VIEWS_SORT)).distinctBy { it.type } +
             FixtureDex.classes(bundle, setOf(models.media) + models.holders).values
         val first = PatchContexts.of(seeds)
-        val postItem = first.postsGrid().itemType
-        val grid = first.reelsGridType()
-        val called = first.reelsTab().methods.flatMap { it.code() }.mapNotNull { it.methodRef() }
+        val postItem = postsGrid().itemType
+        val grid = reelsGridType()
+        val called = reelsTab().methods.flatMap { it.code() }.mapNotNull { it.methodRef() }
             .filter { it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/List;") && it.returnType == "V" }
             .map { it.definingClass }.toSet()
         val more = FixtureDex.classes(bundle, setOf(postItem, grid) + called).values.toList()
-        val reelItem = PatchContexts.of(seeds + more).reelsBuild(grid).itemType
+        val reelItem = PatchContexts.of(seeds + more).let { _ -> reelsBuild(grid) }.itemType
         val item = FixtureDex.classes(bundle, setOf(reelItem)).values.toList()
         val fields = item.flatMap { it.fields }.map { it.type }.filter { it.startsWith("L") }.toSet()
         return (seeds + more + item + FixtureDex.classes(bundle, fields).values).distinctBy { it.type }

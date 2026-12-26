@@ -103,7 +103,7 @@ class ShowReelTimeHookTest {
         val maker = input.methodNamed(title, "maker")
         val pick = input.methodNamed(subtitle, "pick")
 
-        val sites = context.findReelTime()
+        val sites = findReelTime()
 
         assertEquals(title, sites.title)
         assertEquals("the column's constructor", 12, sites.columnAt)
@@ -122,7 +122,7 @@ class ShowReelTimeHookTest {
             assertEquals("${classDef.type} was edited by the search", before[classDef.type], snapshot(context.mutableClassDefBy(classDef.type).methods))
         }
 
-        context.showReelTime(sites)
+        showReelTime(sites)
 
         val titleMethods = context.mutableClassDefBy(title).methods
         assertRenderHook("the stand-in", titleMethods.single { it.name == "render" }, render.code(), sites)
@@ -143,12 +143,12 @@ class ShowReelTimeHookTest {
         val context = PatchContexts.of(input)
         val render = input.methodNamed(title, "render")
 
-        val sites = context.findReelTime()
+        val sites = findReelTime()
 
         assertEquals("the column's parts", 16, sites.list)
         assertEquals("the first two locals nothing reads after the column is made", listOf(0, 1), listOf(sites.scratch, sites.listScratch))
 
-        context.showReelTime(sites)
+        showReelTime(sites)
 
         assertRenderHook("the range stand-in", context.mutableClassDefBy(title).methods.single { it.name == "render" }, render.code(), sites)
     }
@@ -200,7 +200,7 @@ class ShowReelTimeHookTest {
         for ((input, expected) in cases) {
             val context = PatchContexts.of(input)
             val before = input.associate { it.type to snapshot(it.methods) }
-            val failure = assertThrows(expected, PatchException::class.java) { context.showReelTime(context.findReelTime()) }
+            val failure = assertThrows(expected, PatchException::class.java) { showReelTime(findReelTime()) }
             assertTrue("$expected: ${failure.message}", failure.message!!.startsWith("Show a reel's exact time: ") && failure.message!!.contains(expected))
             for (classDef in input) {
                 assertEquals(

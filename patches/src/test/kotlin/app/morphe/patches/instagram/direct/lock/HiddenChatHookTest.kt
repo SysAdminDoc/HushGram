@@ -119,7 +119,7 @@ class HiddenChatHookTest {
     fun dexBackedInstructionReReadsResolveTheSameTargets() = fixtures { bundle ->
         val types = summaryClasses(bundle).keys - HIDDEN_CHATS
         val context = PatchContexts.of(FixtureDex.classesAsRead(bundle, types).values + ExtensionDex.classDef(HIDDEN_CHATS))
-        val found = context.findHiddenChatTargets()
+        val found = findHiddenChatTargets()
         hideChatsFromInbox(found)
         assertTrue("${bundle.name}: no write of the inbox's list", found.rows.isNotEmpty())
         for (write in found.rows) assertEquals(Opcode.INVOKE_STATIC, write.site.method.visualCode()[write.site.at].opcode)
@@ -141,7 +141,7 @@ class HiddenChatHookTest {
         for ((native, at) in rowAnchors(bundle).writes) {
             context.mutableClassDefBy(native.definingClass).methods.single { it.signature() == native.signature() }.replaceInstruction(at, "nop")
         }
-        val refusal = assertThrows(PatchException::class.java) { context.findHiddenChatTargets() }
+        val refusal = assertThrows(PatchException::class.java) { findHiddenChatTargets() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("expected one write of the inbox's list of chats"))
     }
 
@@ -160,7 +160,7 @@ class HiddenChatHookTest {
             val writer = context.mutableClassDefBy(native.definingClass).methods.single { it.signature() == native.signature() }
             val value = (writer.visualCode()[at] as TwoRegisterInstruction).registerA
             writer.addInstructions(at + 1, "invoke-interface/range { v$value .. v$value }, Ljava/util/List;->isEmpty()Z")
-            val refusal = assertThrows(PatchException::class.java) { context.findHiddenChatTargets() }
+            val refusal = assertThrows(PatchException::class.java) { findHiddenChatTargets() }
             assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("reads the inbox's list of chats again after it writes it"))
         }
     }
@@ -178,7 +178,7 @@ class HiddenChatHookTest {
             val context = PatchContexts.of(summaryClasses(bundle).values)
             val writer = context.mutableClassDefBy(native.definingClass).methods.single { it.signature() == native.signature() }
             writer.addInstructions(at + 1, "return-void")
-            val refusal = assertThrows(PatchException::class.java) { context.findHiddenChatTargets() }
+            val refusal = assertThrows(PatchException::class.java) { findHiddenChatTargets() }
             assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("doesn't start the inbox row factory on its holder right after"))
         }
     }
@@ -195,7 +195,7 @@ class HiddenChatHookTest {
     fun searchHooksResolveTheSameTargetsOnDexBackedReReads() = fixtures { bundle ->
         val types = searchClasses(bundle).keys - HIDDEN_CHATS
         val context = PatchContexts.of(FixtureDex.classesAsRead(bundle, types).values + ExtensionDex.classDef(HIDDEN_CHATS))
-        val found = context.findSearchTargets()
+        val found = findSearchTargets()
         hideChatsFromSearch(found)
         assertEquals(Opcode.INVOKE_STATIC_RANGE, found.rows.method.visualCode()[found.rows.at].opcode)
         assertEquals(Opcode.INVOKE_STATIC_RANGE, found.seeAll.method.visualCode()[found.seeAll.at].opcode)
@@ -220,7 +220,7 @@ class HiddenChatHookTest {
                 it.name == call.name && it.parameterTypes.map(Any::toString) == call.parameterTypes.map(Any::toString) && it.returnType == call.returnType
             }
             helper.addInstructions(helper.visualCode().size - 1, "nop")
-            val refusal = assertThrows(PatchException::class.java) { context.findSearchTargets() }
+            val refusal = assertThrows(PatchException::class.java) { findSearchTargets() }
             assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("doesn't just read and cast the results"))
         }
         // 453 reads the results in place again, so this only bites on a declared build that uses the helper.
@@ -271,7 +271,7 @@ class HiddenChatHookTest {
     fun recentSearchHooksResolveTheSameTargetsOnDexBackedReReads() = fixtures { bundle ->
         val types = recentClasses(bundle).keys - HIDDEN_CHATS
         val context = PatchContexts.of(FixtureDex.classesAsRead(bundle, types).values + ExtensionDex.classDef(HIDDEN_CHATS))
-        val found = context.findRecentTargets()
+        val found = findRecentTargets()
         hideChatsFromRecents(found)
         assertEquals(Opcode.INVOKE_STATIC_RANGE, found.method.visualCode()[found.trimAt].opcode)
     }
@@ -296,7 +296,7 @@ class HiddenChatHookTest {
         val trim = code.indices.single { code[it].visualReference().toString().endsWith("(Ljava/lang/Iterable;I)Ljava/util/List;") }
         // The trim now reads another register than the count the reader was asked for.
         reader.replaceInstruction(trim, "invoke-static { v0, v0 }, ${code[trim].visualReference()}")
-        val refusal = assertThrows(PatchException::class.java) { context.findRecentTargets() }
+        val refusal = assertThrows(PatchException::class.java) { findRecentTargets() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("lost its trim"))
     }
 
@@ -311,7 +311,7 @@ class HiddenChatHookTest {
     @Test
     fun aBuildWithoutTheRecentSearchesReaderFailsThePatch() = fixtures { bundle ->
         val context = PatchContexts.of(recentClasses(bundle).values.filter { classDef -> classDef.methods.none { it.readsRecentSearches() } })
-        val refusal = assertThrows(PatchException::class.java) { context.findRecentTargets() }
+        val refusal = assertThrows(PatchException::class.java) { findRecentTargets() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("expected exactly one recent searches reader"))
     }
 
@@ -323,7 +323,7 @@ class HiddenChatHookTest {
         val classes = summaryClasses(bundle).values
         val wrappers = classes.flatMap { it.methods }.filter { it.wrappedSummaryRead() != null }.mapTo(HashSet()) { it.signature() }
         val context = PatchContexts.of(classes.filter { classDef -> classDef.methods.none { it.badgeReadAt(wrappers) != null } })
-        val refusal = assertThrows(PatchException::class.java) { context.findHiddenChatTargets() }
+        val refusal = assertThrows(PatchException::class.java) { findHiddenChatTargets() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("expected exactly one inbox unread badge"))
     }
 
@@ -339,7 +339,7 @@ class HiddenChatHookTest {
      */
     private fun checkRecents(name: String, classes: Map<String, ClassDef>) {
         val context = PatchContexts.of(classes.values)
-        val found = context.findRecentTargets()
+        val found = findRecentTargets()
         val before = classes.mapValues { (_, classDef) -> classDef.methods.map { method -> method.visualCode().map(::text) } }
         val hooked = "${found.method.definingClass}->${found.method.name}"
         val readerBefore = found.method.visualCode().map(::text)
@@ -381,7 +381,7 @@ class HiddenChatHookTest {
     /** The store's plain reader answers the store's list as Instagram wrote it, after the recents hook went in. */
     private fun checkPlainReader(name: String, classes: Map<String, ClassDef>) {
         val context = PatchContexts.of(classes.values)
-        val found = context.findRecentTargets()
+        val found = findRecentTargets()
         val store = context.mutableClassDefBy(found.method.definingClass)
         val plain = store.methods.filter { it.readsRecentChats() }
         assertEquals("$name: one plain reader in ${store.type}", 1, plain.size)
@@ -397,20 +397,20 @@ class HiddenChatHookTest {
     private fun refuses(reason: String, keep: (ClassDef) -> Boolean) = fixtures { bundle ->
         val classes = summaryClasses(bundle).values.filter(keep)
         val context = PatchContexts.of(classes)
-        val refusal = assertThrows(PatchException::class.java) { context.findHiddenChatTargets() }
+        val refusal = assertThrows(PatchException::class.java) { findHiddenChatTargets() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
     }
 
     private fun refusesSearch(reason: String, keep: (ClassDef) -> Boolean) = fixtures { bundle ->
         val context = PatchContexts.of(searchClasses(bundle).values.filter(keep))
-        val refusal = assertThrows(PatchException::class.java) { context.findSearchTargets() }
+        val refusal = assertThrows(PatchException::class.java) { findSearchTargets() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
     }
 
     /** The hooks that keep a hidden chat out of the inbox search, on one build: where each lands and that nothing else moved. */
     private fun checkSearch(name: String, classes: Map<String, ClassDef>) {
         val context = PatchContexts.of(classes.values)
-        val found = context.findSearchTargets()
+        val found = findSearchTargets()
         val before = classes.mapValues { (_, classDef) -> classDef.methods.map { method -> method.visualCode().map(::text) } }
         val hooked = listOf(found.rows.method, found.seeAll.method, found.hits.method, found.bridge).map { "${it.definingClass}->${it.name}" }
         val rowsBefore = found.rows.method.visualCode().map(::text)
@@ -473,7 +473,7 @@ class HiddenChatHookTest {
 
     private fun check(name: String, classes: Map<String, ClassDef>) {
         val context = PatchContexts.of(classes.values)
-        val found = context.findHiddenChatTargets()
+        val found = findHiddenChatTargets()
         val readers = classes.values.flatMap { classDef ->
             classDef.methods.filter { m -> m.visualCode().any { it.visualString() == THREAD_SUMMARIES } }
         }

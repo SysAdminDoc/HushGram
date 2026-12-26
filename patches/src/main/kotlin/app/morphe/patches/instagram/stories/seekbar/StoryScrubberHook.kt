@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.stories.seekbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCallingInto
@@ -70,7 +70,7 @@ internal class StoryScrubberSite(val field: String, val constructors: List<List<
  * from a Parcel, the options read back what was stored. Instagram's own checks on each story still
  * decide where the scrubber shows.
  */
-internal fun BytecodePatchContext.findStoryScrubber(): StoryScrubberSite {
+internal fun findStoryScrubber(): StoryScrubberSite {
     val extension = classDefByOrNull(STORY_SCRUBBER) ?: refuseScrubber("the extension has no $STORY_SCRUBBER")
     extension.methods.singleOrNull {
         it.name == "scrubber" && AccessFlags.STATIC.isSet(it.accessFlags) && it.scrubberShape() == "(I)Z"
@@ -129,7 +129,7 @@ private fun Method.readsViewerOptions(): Boolean = when (scrubberParameters()) {
 }
 
 /** Passes the flag through StoryScrubber.scrubber right before each constructor [findStoryScrubber] found stores it. */
-internal fun BytecodePatchContext.hookStoryScrubber(site: StoryScrubberSite) {
+internal fun hookStoryScrubber(site: StoryScrubberSite) {
     val config = mutableClassDefBy(REEL_VIEWER_CONFIG)
     for (parameters in site.constructors) {
         val constructor = config.methods.single { it.name == "<init>" && it.scrubberParameters() == parameters }
@@ -205,7 +205,7 @@ internal class StoryScrubberBinder(val type: String, val name: String, val compa
  * Answers null, with a note, when the binder can't be read: Scrub through stories then goes in
  * without it, and the scrubber closes there as Instagram has it.
  */
-internal fun BytecodePatchContext.findStoryScrubberBinder(): StoryScrubberBinder? =
+internal fun findStoryScrubberBinder(): StoryScrubberBinder? =
     try {
         val found = classesCallingInto(REBOUND_VIEW_PAGER).flatMap { owner ->
             owner.methods.mapNotNull { method -> method.scrubberBinder()?.let { (compared, hide) ->
@@ -261,7 +261,7 @@ private fun Instruction.looksUpView(called: MethodReference?): Boolean =
  * Tells StoryScrubber whether the binder's reel is the one it last bound, right after the comparison,
  * and before the hide asks it whether the scrubber stays open: yes skips the hide to the return.
  */
-internal fun BytecodePatchContext.hookStoryScrubberBinder(binder: StoryScrubberBinder) {
+internal fun hookStoryScrubberBinder(binder: StoryScrubberBinder) {
     val method = mutableClassDefBy(binder.type).methods.single { it.name == binder.name && it.scrubberBinder() != null }
     val (compared, read) = method.scrubberBinder()!!
     if (compared != binder.compared || read != binder.hide) refuseScrubber("the story scrubber binder moved since it was found")

@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.direct.newmessage
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.direct.ghost.GhostAction
 import app.morphe.patches.instagram.direct.ghost.GhostEntry
@@ -80,7 +80,7 @@ private const val STRING = "Ljava/lang/String;"
  * keeps the other part, with a note in the patch log.
  */
 @Suppress("unused")
-val hideNewMessagePatch = bytecodePatch(
+val hideNewMessagePatch = patch(
     name = "Hide New message button and suggestions",
     description = "Takes the New message button off the top of your messages, and the Suggested people off the " +
         "New message screen. Search still works. Both start off. Turn them on in HushGram settings > Messages.",
@@ -105,14 +105,14 @@ private fun Method.parameters() = parameterTypes.map(CharSequence::toString)
 private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 private fun FieldReference.text() = "$definingClass->$name:$type"
 
-private fun BytecodePatchContext.mutable(type: String, name: String, parameters: List<String>): MutableMethod =
+private fun mutable(type: String, name: String, parameters: List<String>): MutableMethod =
     mutableClassDefBy(type).methods.single { it.name == name && it.parameters() == parameters }
 
 /**
  * Finds every part first and changes nothing until all are found. Each bar and the picker can be
  * missing alone; with none of them there's nothing to hide and the patch fails.
  */
-internal fun BytecodePatchContext.hideNewMessageExtras() {
+internal fun hideNewMessageExtras() {
     val older = ghostEntriesFound()?.let { entries ->
         try {
             findOlderBinder(entries)
@@ -153,7 +153,7 @@ internal class OlderBinder(
  * and the one instance method taking a View and a built configuration, reading that field and
  * setting a long press, is the binder.
  */
-internal fun BytecodePatchContext.findOlderBinder(entries: List<GhostEntry>): OlderBinder {
+internal fun findOlderBinder(entries: List<GhostEntry>): OlderBinder {
     val taps = entries.map { it.tap }.distinct()
     val tap = taps.singleOrNull() ?: refuse("expected the New message buttons to share one tap field, found ${taps.size}")
     val configType = tap.substringBefore("->")
@@ -212,7 +212,7 @@ internal fun hookOlderBinder(found: OlderBinder) {
 }
 
 /** The newer bar's binder hands each button and its action model to the extension first. */
-internal fun BytecodePatchContext.hookNewerBinder(found: GhostAction) {
+internal fun hookNewerBinder(found: GhostAction) {
     val binder = mutable(IGDS_ACTION_BAR, found.binderName, found.binderParameters)
     // p1 and p2 are the button and its model, next to each other, so a range call reaches them past v15.
     binder.addInstructionsAtControlFlowLabel(0, "invoke-static/range { p1 .. p2 }, $NEW_MESSAGE_BUTTON")
@@ -240,7 +240,7 @@ internal class PickerRows(
  * loading [PICKER_STATE], and its constructor that makes the row controller and keeps it in a field
  * of its own class is the one.
  */
-internal fun BytecodePatchContext.findPickerRows(): PickerRows {
+internal fun findPickerRows(): PickerRows {
     val owners = classesLoadingString(COMMUNITY_ROW).filter { owner -> owner.methods.any { loadsString(it, COMMUNITY_ROW) } }
     val rows = owners.singleOrNull() ?: refuse("expected one class loading \"$COMMUNITY_ROW\", found ${owners.size}")
     fun filler(parameters: List<String>, what: String): Method {
@@ -291,7 +291,7 @@ private fun storedRows(init: Method, rows: String): Pair<Method, Int>? {
 }
 
 /** Marks the pickers' row controller as it's made, and has both fillers ask the extension for their list. */
-internal fun BytecodePatchContext.hookPickerRows(found: PickerRows) {
+internal fun hookPickerRows(found: PickerRows) {
     found.maker.addInstructions(found.markAt, "invoke-static/range { v${found.register} .. v${found.register} }, $PICKER_ROWS")
     mutable(found.type, found.suggested, listOf(LIST)).addInstructions(
         0,

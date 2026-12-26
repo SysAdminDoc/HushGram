@@ -44,7 +44,7 @@ class NativeHiddenLikeCountsTest {
             val name = bundle.absolutePath
             val classes = nativeClasses(bundle)
             val context = PatchContexts.of(classes.values + ExtensionDex.classDef(HIDDEN_LIKE_COUNTS))
-            val anchors = context.findHiddenLikeCounts()
+            val anchors = findHiddenLikeCounts()
 
             assertTrue("$name: the decider takes the session, then the poster's id and the flag (452 adds a surface before them)", isDecide(anchors.decider.parameterTypes.map(Any::toString)))
             assertEquals(name, "Z", anchors.decider.returnType)
@@ -91,7 +91,7 @@ class NativeHiddenLikeCountsTest {
             if (build != null) {
                 // Every method loading the flag's key and asking the decider somewhere after it is a row,
                 // however far after the read it asks (74 instructions in 458's 03Ok.A01) and however it reads.
-                val asking = classes.values.filter { it.type != context.POST_MODEL }.flatMap { it.methods }.filter { method ->
+                val asking = classes.values.filter { it.type != POST_MODEL }.flatMap { it.methods }.filter { method ->
                     val body = method.code()
                     val load = body.indexOfFirst { it.opcode in CONSTS && (it as NarrowLiteralInstruction).narrowLiteral == LIKES_HIDDEN_KEY }
                     load >= 0 && body.drop(load + 1).any { (it as? ReferenceInstruction)?.reference?.toString() == anchors.decider.toString() }
@@ -105,7 +105,7 @@ class NativeHiddenLikeCountsTest {
             val counter = anchors.counter.code()
             val originalRows = anchors.rows.associate { it.method.toString() to it.method.code() }
             val before = classes.values.associate { it.type to snapshot(it.methods.filter { method -> method.toString() !in hooked }) }
-            context.applyHiddenLikeCounts(anchors)
+            applyHiddenLikeCounts(anchors)
 
             assertDecisionHook(context.mutableClassDefBy(anchors.decider.definingClass).methods.single { it.toString() == anchors.decider.toString() }, decider, anchors.flag)
             assertCountHook(context.mutableClassDefBy(anchors.counter.definingClass).methods.single { it.toString() == anchors.counter.toString() },
@@ -133,7 +133,7 @@ class NativeHiddenLikeCountsTest {
                 }
             }
             // 458 keeps the two fields in a holder object, so the patch adds a getter for each to the post model.
-            val written = context.mutableClassDefBy(context.POST_MODEL).methods.filter { it.name.startsWith(HELD_GETTER_PREFIX) }
+            val written = context.mutableClassDefBy(POST_MODEL).methods.filter { it.name.startsWith(HELD_GETTER_PREFIX) }
             assertTrue("$name: only the two fields' getters are written, ${written.map { it.name }}",
                 written.map { it.name }.toSet() - setOf(HELD_GETTER_PREFIX + LIKES_HIDDEN_FIELD, HELD_GETTER_PREFIX + LIKE_COUNT_FIELD) ==
                     emptySet<String>())
@@ -148,10 +148,10 @@ class NativeHiddenLikeCountsTest {
 
     @Test fun dexBackedInstructionReReadsFindTheSameAnchors() {
         for (bundle in bundles().take(1)) {
-            val copied = PatchContexts.of(nativeClasses(bundle).values + ExtensionDex.classDef(HIDDEN_LIKE_COUNTS)).findHiddenLikeCounts()
+            val copied = PatchContexts.of(nativeClasses(bundle).values + ExtensionDex.classDef(HIDDEN_LIKE_COUNTS)).let { _ -> findHiddenLikeCounts() }
             val context = PatchContexts.of(FixtureDex.classesAsRead(bundle, nativeClasses(bundle).keys).values +
                 ExtensionDex.classDef(HIDDEN_LIKE_COUNTS))
-            val anchors = context.findHiddenLikeCounts()
+            val anchors = findHiddenLikeCounts()
             assertEquals(copied.decider.toString(), anchors.decider.toString())
             assertEquals(copied.counter.toString(), anchors.counter.toString())
             assertEquals(listOf(copied.poster, copied.flag, copied.countAt, copied.tree, copied.count),
@@ -161,7 +161,7 @@ class NativeHiddenLikeCountsTest {
             val decider = anchors.decider.code()
             val counter = anchors.counter.code()
             assertEquals(copied.rows.map { it.method.toString() to it.at }, anchors.rows.map { it.method.toString() to it.at })
-            context.applyHiddenLikeCounts(anchors)
+            applyHiddenLikeCounts(anchors)
             assertDecisionHook(context.mutableClassDefBy(anchors.decider.definingClass).methods.single { it.toString() == anchors.decider.toString() }, decider, anchors.flag)
             assertCountHook(context.mutableClassDefBy(anchors.counter.definingClass).methods.single { it.toString() == anchors.counter.toString() },
                 counter, anchors.countAt, anchors.tree, anchors.count)

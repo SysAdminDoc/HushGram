@@ -77,7 +77,7 @@ class SearchMapButtonHookTest {
 
     @Test
     fun noTopBarFailsThePatch() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findSearchMap() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findSearchMap() } }
         assertTrue(failure.message!!, failure.message!!.contains("this build has no $EXPLORE_ACTION_BAR"))
     }
 
@@ -86,7 +86,7 @@ class SearchMapButtonHookTest {
     fun noMapLauncherFailsThePatchBeforeAnythingChanges() {
         val classes = declared().filter { holder -> holder.methods.none { it.isLauncherShaped() } }
         val context = PatchContexts.of(classes)
-        val failure = assertThrows(PatchException::class.java) { context.findSearchMap() }
+        val failure = assertThrows(PatchException::class.java) { findSearchMap() }
         assertTrue(failure.message!!, failure.message!!.contains("expected one map launcher loading $MAP_SESSION_KEY and $MAP_SCREEN, found 0"))
         val stub = context.mutableClassDefBy(SEARCH_MAP_BUTTON).methods.single { it.name == SEARCH_MAP_STUB }
         assertEquals(listOf(Opcode.CONST_4, Opcode.RETURN), stub.implementation!!.instructions.map { it.opcode })
@@ -101,18 +101,18 @@ class SearchMapButtonHookTest {
         val makers = classes.filter { holder -> holder.methods.any { method -> method.code().any { it.newInstanceOf() == MAP_FRAGMENT } } }
             .map { it.type }.toSet()
         assertTrue("the slice holds the map's factory", makers.isNotEmpty())
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes.filter { it.type !in makers }).findSearchMap() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes.filter { it.type !in makers }).let { _ -> findSearchMap() } }
         assertTrue(failure.message!!, failure.message!!.contains("expected one factory making $MAP_FRAGMENT, found 0"))
     }
 
     /** Finds and patches one build, then reads back the bind's hook and the stub's body. */
     private fun opensTheMap(classes: List<ClassDef>, label: String) {
         val context = PatchContexts.of(classes)
-        val hooks = context.findSearchMap()
+        val hooks = findSearchMap()
         val stockBind = classes.single { it.type == EXPLORE_ACTION_BAR }.methods
             .single { it.name == hooks.bindName && it.parameterTypes.map(Any::toString) == hooks.bindParameters }
         assertFactoryAsks(label, classes, hooks)
-        context.addSearchMap(hooks)
+        addSearchMap(hooks)
 
         val bind = context.mutableClassDefBy(EXPLORE_ACTION_BAR).methods
             .single { it.name == hooks.bindName && it.parameterTypes.map(Any::toString) == hooks.bindParameters }
@@ -194,7 +194,7 @@ class SearchMapButtonHookTest {
     @Test
     fun aFactoryAskingAnotherStaticFailsThePatch() {
         val classes = declared()
-        val hooks = PatchContexts.of(classes).findSearchMap()
+        val hooks = PatchContexts.of(classes).let { _ -> findSearchMap() }
         val other = "Lfixture/Registry;"
         val owner = classes.single { it.type == hooks.factory.substringBefore("->") }
         val moved = owner.methods.map { method ->
@@ -215,7 +215,7 @@ class SearchMapButtonHookTest {
             ImmutableMethodImplementation(2, listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)), null, null))
         val stand = ImmutableClassDef(other, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(registry))
         val context = PatchContexts.of(classes.filter { it.type != owner.type } + changed + stand)
-        val failure = assertThrows(PatchException::class.java) { context.findSearchMap() }
+        val failure = assertThrows(PatchException::class.java) { findSearchMap() }
         assertTrue(failure.message!!, failure.message!!.contains("for ${hooks.key}, the launcher's key"))
     }
 

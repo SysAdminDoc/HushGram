@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.direct.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
@@ -65,7 +66,7 @@ private fun Instruction.messageLookup(): MethodReference? {
  * key once and ending in whether the reaction is added, which logs "like", "item" and "created"
  * and looks the message up by the chat key and its id before building the request.
  */
-private fun BytecodePatchContext.reactionSenders(): List<Method> = classesLoadingString(REACTION_CREATED).flatMap { owner ->
+private fun reactionSenders(): List<Method> = classesLoadingString(REACTION_CREATED).flatMap { owner ->
     owner.methods.filter { method ->
         val parameters = method.parameters()
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
@@ -81,7 +82,7 @@ private fun BytecodePatchContext.reactionSenders(): List<Method> = classesLoadin
  * the message up. Null when this build's sender doesn't show them, which leaves reacting with no
  * effect on the receipt, as before. Throws when two methods answer for the sender.
  */
-internal fun BytecodePatchContext.findReactSeen(marks: MarkReadTargets): ReactSeenTargets? {
+internal fun findReactSeen(marks: MarkReadTargets): ReactSeenTargets? {
     val matches = reactionSenders()
     if (matches.isEmpty()) return null
     if (matches.size != 1) {

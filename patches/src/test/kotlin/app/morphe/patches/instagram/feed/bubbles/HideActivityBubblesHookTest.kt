@@ -60,13 +60,13 @@ class HideActivityBubblesHookTest {
     @Test
     fun everyReadHandsItsValueOn() {
         val context = PatchContexts.of(listOf(holder(), reader()))
-        val setting = context.findBubbleSetting()
+        val setting = findBubbleSetting()
         assertEquals("the check", "$HOLDER->check", "${setting.check.definingClass}->${setting.check.name}")
         assertEquals("has the setting", "has", setting.has.name)
         assertEquals("the setting", "hide", setting.hide.name)
         assertEquals("the reads", setOf("check" to 2, "check" to 5, "build" to 1), setting.reads.map { it.method.name to it.index }.toSet())
 
-        context.hideActivityBubbles(setting)
+        hideActivityBubbles(setting)
 
         val check = context.method(HOLDER, "check")
         assertHooked("check", check, setOf("has", "hide"))
@@ -124,7 +124,7 @@ class HideActivityBubblesHookTest {
      */
     private fun builds(bundle: File, label: String) {
         val loading = FixtureDex.classesLoading(bundle, SELF_REPOSTS_GRID)
-        val first = PatchContexts.of(loading).findBubbleSetting()
+        val first = PatchContexts.of(loading).let { _ -> findBubbleSetting() }
         val holder = first.check.definingClass
         val hide = first.hide.name
         val readers = mutableListOf<ClassDef>()
@@ -137,14 +137,14 @@ class HideActivityBubblesHookTest {
             }
         }
         val context = PatchContexts.of((loading + readers).distinctBy { it.type })
-        val setting = context.findBubbleSetting()
+        val setting = findBubbleSetting()
         val checkName = signature(setting.check)
         val outside = setting.reads.filter { signature(it.method) != checkName }
         assertTrue("$label: ${outside.size} reads outside the check, not the feed's and Reels'", outside.size >= 2)
         val methods = setting.reads.map { it.method }.distinctBy(::signature)
         val before = methods.associate { signature(it) to it.code().filter { op -> op.opcode != Opcode.NOP }.map(::text) }
 
-        context.hideActivityBubbles(setting)
+        hideActivityBubbles(setting)
 
         for (method in methods) {
             val name = signature(method)
@@ -161,7 +161,7 @@ class HideActivityBubblesHookTest {
     private fun refuses(reason: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to it.methods.map { method -> method.code().map(::text) } }
-        val refusal = assertThrows(PatchException::class.java) { context.hideActivityBubbles(context.findBubbleSetting()) }
+        val refusal = assertThrows(PatchException::class.java) { hideActivityBubbles(findBubbleSetting()) }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         for (classDef in classes) {
             val after = context.mutableClassDefBy(classDef.type).methods.map { method -> method.code().map(::text) }

@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.feed.hold
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.feed.tap.FEED_TAP_HANDLER_STRING
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -74,7 +75,7 @@ internal const val STRIP_FLAG = 0x840deb00070368L
  * without the reads it needs goes in without the button, and its switch isn't offered.
  */
 @Suppress("unused")
-val holdFeedVideoFastPatch = bytecodePatch(
+val holdFeedVideoFastPatch = patch(
     name = "Hold for 2x on feed videos",
     description = "Press and hold a video in a feed to play it at 2x with Instagram's own speed-up, and let go " +
         "for normal speed, or keep it at 2x until you hold it again (every hold, or only one of about 3 seconds). " +
@@ -113,14 +114,14 @@ internal class FeedHold(
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 private const val VIEW = "Landroid/view/View;"
-private val BytecodePatchContext.MEDIA: String get() = modelMedia
+private val MEDIA: String get() = modelMedia
 
 /**
  * The feed tap handler's class holds the press entry, its one instance void (View, Media, point,
  * holder, state) method (or (View, Media, point, state), as on 451): the same lookup the feed tap
  * pause patch makes. Fails when there isn't exactly one of each.
  */
-internal fun BytecodePatchContext.feedPressEntry(): Method {
+internal fun feedPressEntry(): Method {
     val handlers = classesLoadingString(FEED_TAP_HANDLER_STRING).flatMap { it.methods }.filter { method ->
         val p = method.parameterTypes.map(Any::toString)
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.implementation != null &&
@@ -145,7 +146,7 @@ internal fun BytecodePatchContext.feedPressEntry(): Method {
  * The [feedPressEntry], and in it the call to the static helper that alone reads [HOLD_FLAG], and
  * one read of each other flag. Fails before anything changes when any of it isn't so.
  */
-internal fun BytecodePatchContext.findFeedHold(): FeedHold {
+internal fun findFeedHold(): FeedHold {
     val press = feedPressEntry()
     val where = "${press.definingClass}->${press.name}"
     fun FlagLoad.inPress() = type == press.definingClass && name == press.name &&
@@ -188,7 +189,7 @@ internal fun BytecodePatchContext.findFeedHold(): FeedHold {
  * call's hook goes in last, after the flags' writes, at an index none of them can move: every flag
  * is read after the call on each build seen, and [answerFlagLoads] writes below its reads.
  */
-internal fun BytecodePatchContext.holdFast(found: FeedHold) {
+internal fun holdFast(found: FeedHold) {
     if (found.loads.any { (load, _) -> load.loadAt <= found.holdCall }) {
         refuse("${found.press.definingClass}->${found.press.name} reads a hold flag before it calls the hold helper")
     }

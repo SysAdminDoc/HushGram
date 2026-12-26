@@ -4,7 +4,6 @@
  */
 package app.morphe.patches.instagram.misc.comment
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.originalName
@@ -75,14 +74,14 @@ internal class GifInstagramPlan(
  * Where favorite GIFs go, or null after the patch log says why. Favorite comment GIFs still goes in
  * then, keeping GIFs in HushGram's list only, and the choice isn't offered.
  */
-internal fun BytecodePatchContext.gifInstagramOrNull(classes: Map<String, ClassDef>): GifInstagramPlan? = try {
+internal fun gifInstagramOrNull(classes: Map<String, ClassDef>): GifInstagramPlan? = try {
     findGifInstagram(classes)
 } catch (unknown: PatchException) {
     patchLog.info("${unknown.message}. Save comment photo goes in, and favorite GIFs stay in HushGram's list only.")
     null
 }
 
-private fun BytecodePatchContext.findGifInstagram(classes: Map<String, ClassDef>): GifInstagramPlan {
+private fun findGifInstagram(classes: Map<String, ClassDef>): GifInstagramPlan {
     if (GIF_INSTAGRAM_NATIVE !in classes) refuse("missing extension boundary $GIF_INSTAGRAM_NATIVE")
     fun clazz(type: String) = classes[type] ?: refuse("missing native class $type")
 
@@ -235,7 +234,7 @@ private fun gifFileFields(gifUrl: ClassDef, json: ClassDef): List<FieldReference
 }
 
 /** Only called after [gifInstagramOrNull] found every step and checked every bridge. */
-internal fun BytecodePatchContext.applyGifInstagram(plan: GifInstagramPlan) {
+internal fun applyGifInstagram(plan: GifInstagramPlan) {
     for ((name, getter) in plan.reads) replace(stub(GIF_INSTAGRAM_NATIVE, name, listOf(OBJECT), OBJECT), 1, """
         check-cast p0, ${getter.definingClass}
         invoke-interface { p0 }, $getter

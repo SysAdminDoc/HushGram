@@ -65,7 +65,7 @@ class FollowReviewHookTest {
 
         val holder = FixtureDex.classes(bundle, setOf(stock.definingClass)).getValue(stock.definingClass)
         val context = PatchContexts.of(listOf(holder, ExtensionDex.classDef(FOLLOW_REVIEW)))
-        val found = context.findReviewSheet()
+        val found = findReviewSheet()
         assertEquals(label, "${stock.definingClass}->${stock.name}", "${found.definingClass}->${found.name}")
         skipFollowReview(found)
 

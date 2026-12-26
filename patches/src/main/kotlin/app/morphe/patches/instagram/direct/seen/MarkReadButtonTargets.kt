@@ -5,7 +5,6 @@
 package app.morphe.patches.instagram.direct.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.direct.lock.CHAT_CLOSED
@@ -29,7 +28,7 @@ internal class MarkReadButtonTargets(val resume: MutableMethod, val pause: Mutab
  * either isn't there, so the receipt is still held and only the check mark is left out. Refuses when
  * both are there but don't belong together or something jumps back to where the hook goes.
  */
-internal fun BytecodePatchContext.findMarkReadButton(): MarkReadButtonTargets? {
+internal fun findMarkReadButton(): MarkReadButtonTargets? {
     val resumes = ChatResumeFingerprint.matchAllOrNull().orEmpty()
     val pauses = ChatPauseFingerprint.matchAllOrNull().orEmpty()
     if (resumes.isEmpty() || pauses.isEmpty()) return null

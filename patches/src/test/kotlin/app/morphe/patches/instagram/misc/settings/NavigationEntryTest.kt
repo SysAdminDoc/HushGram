@@ -35,8 +35,8 @@ class NavigationEntryTest {
 
     @Test fun bothNativeBindingsAndTheOneReturnedViewAreHooked() {
         val context = PatchContexts.of(NavigationEntryHosts.classes())
-        val found = context.navigationEntryTargets()
-        context.addNavigationEntry(found)
+        val found = navigationEntryTargets()
+        addNavigationEntry(found)
         val factory = context.mutableClassDefBy(MAIN_ACTIVITY).methods.single()
         assertEquals(1, factory.calls(NAV_BIND))
         for (setter in found.setters) {
@@ -67,7 +67,7 @@ class NavigationEntryTest {
             val context = PatchContexts.of(NavigationEntryHosts.classes())
             change(context)
             val before = snapshot(context)
-            assertThrows(PatchException::class.java) { context.addNavigationEntry() }
+            assertThrows(PatchException::class.java) { addNavigationEntry() }
             val after = snapshot(context)
             assertEquals(before, after)
         }
@@ -79,8 +79,8 @@ class NavigationEntryTest {
         val end = factory.implementation!!.instructions.last()
         factory.addInstructions(factory.implementation!!.instructions.size - 1,
             "if-eqz v0, :returned_view", ExternalLabel("returned_view", end))
-        val found = context.navigationEntryTargets()
-        context.addNavigationEntry(found)
+        val found = navigationEntryTargets()
+        addNavigationEntry(found)
         val branch = factory.implementation!!.instructions[found.returnIndex - 1] as BuilderOffsetInstruction
         assertEquals(found.returnIndex, branch.target.location.index)
         assertEquals(NAV_BIND, (factory.implementation!!.instructions[found.returnIndex] as ReferenceInstruction).reference.toString())
@@ -93,9 +93,9 @@ class NavigationEntryTest {
      */
     @Test fun theActivitysOwnLongPressGoesThroughTheExtension() {
         val context = PatchContexts.of(NavigationEntryHosts.classes(activityLongPress = true))
-        val found = context.navigationEntryTargets()
+        val found = navigationEntryTargets()
         assertEquals(1, found.activityLongPresses.size)
-        context.addNavigationEntry(found)
+        addNavigationEntry(found)
         val switcher = context.mutableClassDefBy(MAIN_ACTIVITY).methods.single { it.name == "showSwitcher" }
         val code = switcher.implementation!!.instructions
         val hook = code.indexOfFirst { (it as? ReferenceInstruction)?.reference.toString() == NAV_SET_LISTENER }
@@ -117,7 +117,7 @@ class NavigationEntryTest {
         context.mutableClassDefBy(MAIN_ACTIVITY).methods.single { it.name == "showSwitcher" }
             .replaceInstruction(2, "invoke-virtual/range {p1 .. p2}, $SET_LISTENER")
         val before = snapshot(context)
-        assertThrows(PatchException::class.java) { context.addNavigationEntry() }
+        assertThrows(PatchException::class.java) { addNavigationEntry() }
         assertEquals(before, snapshot(context))
     }
 
@@ -144,10 +144,10 @@ class NavigationEntryTest {
         FixtureDex.forEach(bundle) { dex -> variants += dex.classes.filter { it.superclass == proxy }.map { ImmutableClassDef.of(it) } }
         val owners = FixtureDex.classes(bundle, setOf(proxy)).values
         val context = PatchContexts.of(tabs + listOf(main) + owners + variants)
-        val found = context.navigationEntryTargets()
+        val found = navigationEntryTargets()
         val stockCalls = factory.implementation!!.instructions.filter { it.opcode.name.startsWith("invoke-") }
             .map { (it as ReferenceInstruction).reference.toString() }
-        context.addNavigationEntry(found)
+        addNavigationEntry(found)
         val patched = context.mutableClassDefBy(MAIN_ACTIVITY).methods.single { it.name == factory.name && it.parameterTypes == factory.parameterTypes }
         assertEquals(stockCalls, patched.implementation!!.instructions.filter { it.opcode.name.startsWith("invoke-") }
             .map { (it as ReferenceInstruction).reference.toString() }.filter { it != NAV_BIND })

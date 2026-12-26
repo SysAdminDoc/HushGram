@@ -185,7 +185,7 @@ class LaunchScreenPatchTest {
                         assertTrue("$code: the launchers' theme $theme comes from $INSTAGRAM_LAUNCH_THEME", comesFrom(theme.removePrefix("@style/"), declared))
                     }
                     val ids = ids(context.get("res"))
-                    context.addLaunchScreen()
+                    addLaunchScreen()
                     encoded(context).copyTo(patched)
                     ids
                 }

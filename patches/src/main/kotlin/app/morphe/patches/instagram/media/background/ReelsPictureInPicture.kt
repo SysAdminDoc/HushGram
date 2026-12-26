@@ -6,8 +6,8 @@ package app.morphe.patches.instagram.media.background
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
@@ -45,10 +45,10 @@ private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 internal class ReelsPipChecks(val allowed: Method, val switchedOn: Method)
 
 /** Finds both checks before anything changes, each the one method of its shape reading its flag. */
-internal fun BytecodePatchContext.findReelsPipChecks(patch: String): ReelsPipChecks =
+internal fun findReelsPipChecks(patch: String): ReelsPipChecks =
     ReelsPipChecks(pipCheck(patch, PIP_ALLOWED_FLAG), pipCheck(patch, PIP_SWITCH_FLAG))
 
-private fun BytecodePatchContext.pipCheck(patch: String, flag: Long): Method {
+private fun pipCheck(patch: String, flag: Long): Method {
     val checks = classesLoading(flag).flatMap { it.methods }.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
             method.parameterTypes.map(Any::toString) == listOf(USER_SESSION, "Z") && method.readsFlag(flag)
@@ -68,7 +68,7 @@ private fun Method.readsFlag(flag: Long): Boolean =
  * The window still needs Instagram's own device check to pass (Android 15 or newer, with picture in
  * picture allowed for Instagram) and a reel it can show in one.
  */
-internal fun BytecodePatchContext.allowReelsPip(patch: String, checks: ReelsPipChecks) {
+internal fun allowReelsPip(patch: String, checks: ReelsPipChecks) {
     for (check in listOf(checks.allowed, checks.switchedOn)) {
         val method = mutableClassDefBy(check.definingClass).methods.single {
             it.name == check.name && it.returnType == check.returnType &&

@@ -5,8 +5,11 @@
 package app.morphe.patches.instagram.reels.tab
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.feed.back.enumConstantName
@@ -55,7 +58,7 @@ internal class HomeLogoutHook(val controller: String, val body: String)
  * controller the same way from Instagram's main screen, which keeps each of the five as its own
  * getter answers it.
  */
-internal fun BytecodePatchContext.findHomeLogout(): HomeLogoutHook? {
+internal fun findHomeLogout(): HomeLogoutHook? {
     fun skip(why: String): HomeLogoutHook? {
         patchLog.info("$LOGOUT_PATCH: $why. The patch goes in without it.")
         return null
@@ -123,7 +126,7 @@ internal fun BytecodePatchContext.findHomeLogout(): HomeLogoutHook? {
 }
 
 /** Writes both bodies: [LOGOUT_WIRED] answers true and [LOGOUT_START] starts the found Log out. */
-internal fun BytecodePatchContext.writeHomeLogout(hook: HomeLogoutHook) {
+internal fun writeHomeLogout(hook: HomeLogoutHook) {
     rewrite(stub(LOGOUT_WIRED), 1, """
         const/4 v0, 0x1
         return v0
@@ -131,13 +134,13 @@ internal fun BytecodePatchContext.writeHomeLogout(hook: HomeLogoutHook) {
     rewrite(stub(LOGOUT_START), 7, hook.body)
 }
 
-private fun BytecodePatchContext.stub(signature: String): MutableMethod {
+private fun stub(signature: String): MutableMethod {
     val extension = mutableClassDefByOrNull(HOME_LOGOUT) ?: throw PatchException("$LOGOUT_PATCH: the extension has no $HOME_LOGOUT")
     return extension.methods.singleOrNull { it.reference() == signature && it.isPublic() && it.isStatic() }
         ?: throw PatchException("$LOGOUT_PATCH: the extension has no public static $signature")
 }
 
-private fun BytecodePatchContext.rewrite(method: MutableMethod, registers: Int, body: String) {
+private fun rewrite(method: MutableMethod, registers: Int, body: String) {
     val replacement = ImmutableMethod(method.definingClass, method.name, method.parameters, method.returnType,
         method.accessFlags, method.annotations, method.hiddenApiRestrictions,
         ImmutableMethodImplementation(registers, emptyList(), null, null)).toMutable().apply {
@@ -149,7 +152,7 @@ private fun BytecodePatchContext.rewrite(method: MutableMethod, registers: Int, 
 }
 
 /** [type] is [ancestor] or extends it. */
-private fun BytecodePatchContext.extendsType(type: ClassDef, ancestor: String): Boolean {
+private fun extendsType(type: ClassDef, ancestor: String): Boolean {
     var at: String? = type.type
     while (at != null) {
         if (at == ancestor) return true

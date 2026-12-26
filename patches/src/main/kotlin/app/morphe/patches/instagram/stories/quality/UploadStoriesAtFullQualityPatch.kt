@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.stories.quality
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -126,7 +127,7 @@ private const val GET_INT = "getInt"
  * [UPLOAD_SIZE_HOOK] and [FRAME_RATE_HOOK] right before it's built.
  */
 @Suppress("unused")
-val uploadStoriesAtFullQualityPatch = bytecodePatch(
+val uploadStoriesAtFullQualityPatch = patch(
     name = "Upload stories at full quality",
     description = "Sends the video stories you post at 1080p and a higher bitrate, as Instagram does with its own " +
         "Upload at highest quality setting on. Choices under it can cover posts and reels too and ask for a " +
@@ -167,7 +168,7 @@ internal class QualityCheck(val type: String, val name: String, val shareType: F
  * from one argument (the user's preferences) that loads the key and reads it as an int. On 451's
  * 385713073 it's `0623.A00`. The settings screens that write the key take other shapes.
  */
-internal fun BytecodePatchContext.findHighQualityPref(): MethodReference {
+internal fun findHighQualityPref(): MethodReference {
     val readers = classesLoadingString(HIGH_QUALITY_PREF).flatMap { classDef ->
         classDef.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && method.parameterTypes.size == 1 &&
@@ -186,7 +187,7 @@ internal fun BytecodePatchContext.findHighQualityPref(): MethodReference {
  * a method of the same class has to ask it and load [HIGH_QUALITY_BITRATE], the bitrate a yes gives.
  * Fails before anything changes when any of it isn't so, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findStoryUploadQuality(): QualityCheck {
+internal fun findStoryUploadQuality(): QualityCheck {
     val pref = findHighQualityPref()
     val found = classesCalling(pref.definingClass, pref.name).mapNotNull { classDef ->
         val field = classDef.fields.singleOrNull { it.type == SHARE_TYPE && !AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -257,7 +258,7 @@ internal class BitrateSetter(
  * loading [HIGH_QUALITY_BITRATE], an instance `(P)V`, whose P holds one field of the params class it
  * writes exactly two int fields of, and which returns void somewhere.
  */
-internal fun BytecodePatchContext.findBitrateSetter(check: QualityCheck): BitrateSetter {
+internal fun findBitrateSetter(check: QualityCheck): BitrateSetter {
     val classDef = classDefBy(check.type)
     val checkMethod = classDef.methods.single {
         it.name == check.name && it.returnType == "Z" && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags)
@@ -294,7 +295,7 @@ internal fun BytecodePatchContext.findBitrateSetter(check: QualityCheck): Bitrat
  * setter wrote, and writes both fields again when the answer is different, then does the same for the
  * frame rate with [FRAME_RATE_HOOK]. A null params object is left alone. Nothing else of the setter changes.
  */
-internal fun BytecodePatchContext.raiseBitrate(check: QualityCheck, setter: BitrateSetter) {
+internal fun raiseBitrate(check: QualityCheck, setter: BitrateSetter) {
     val method = mutableClassDefBy(check.type).methods.single {
         it.name == setter.name && it.returnType == "V" && it.parameterTypes.size == 1 && !AccessFlags.STATIC.isSet(it.accessFlags)
     }
@@ -349,7 +350,7 @@ internal class WidthCap(val at: Int, val width: Int, val source: Int)
  * It was static up to 457. 458 made it a method of an object with no fields (0XEQ.A00), so a call
  * on an instance counts too, and [raiseWidth] names the parameters from where they arrive.
  */
-internal fun BytecodePatchContext.findWidthStep(): WidthStep {
+internal fun findWidthStep(): WidthStep {
     val step = classDefByOrNull(VIDEO_INGESTION_STEP) ?: refuse("$VIDEO_INGESTION_STEP isn't in this build")
     val calls = step.methods.flatMap { method ->
         method.implementation?.instructions?.toList().orEmpty()
@@ -375,7 +376,7 @@ internal fun BytecodePatchContext.findWidthStep(): WidthStep {
  * those the interfaces it extends declare, one per name and called on the upload's own type. 456
  * hands the width step an interface (0Oqq on 386214574) that gets its getter from two of those.
  */
-private fun BytecodePatchContext.shareTypeGetters(upload: ClassDef): List<MethodReference> {
+private fun shareTypeGetters(upload: ClassDef): List<MethodReference> {
     fun ClassDef.declared() = methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == SHARE_TYPE && it.parameterTypes.isEmpty() }
     val own = upload.declared()
     if (own.isNotEmpty() || !AccessFlags.INTERFACE.isSet(upload.accessFlags)) return own
@@ -432,7 +433,7 @@ private fun MethodReference.isWidthCapShape() =
  * The upload and the width are the third and fourth parameters, which arrive one register further
  * on when the step is an instance method.
  */
-internal fun BytecodePatchContext.raiseWidth(step: WidthStep) {
+internal fun raiseWidth(step: WidthStep) {
     val method = mutableClassDefBy(step.method.definingClass).methods.single { it.sameAs(step.method) }
     val where = "${step.method.definingClass}->${step.method.name}"
     if (0 in method.jumpTargets()) refuse("something jumps back to the first instruction of $where")
@@ -476,7 +477,7 @@ internal fun BytecodePatchContext.raiseWidth(step: WidthStep) {
  * Bitmap.compress the quality read straight from an int field of its own class ([qualityField]).
  * The hook then goes first in that method, on the field.
  */
-internal fun BytecodePatchContext.findPhotoSetup(): PhotoSetup {
+internal fun findPhotoSetup(): PhotoSetup {
     val naming = classesLoadingString(IMAGE_WEBP).flatMap { classDef ->
         classDef.methods.filter { loadsString(it, IMAGE_WEBP) && loadsString(it, IMAGE_JPEG) }
     }
@@ -567,7 +568,7 @@ private fun MethodReference.isPhotoSetupShape(): Boolean {
  * answer: the setup's quality parameter, or on 456 the photo's quality field, so every compress the
  * method goes on to make reads the answer.
  */
-internal fun BytecodePatchContext.raisePhotoQuality(found: PhotoSetup) {
+internal fun raisePhotoQuality(found: PhotoSetup) {
     val setup = found.method
     val method = mutableClassDefBy(setup.definingClass).methods.single { it.sameAs(setup) }
     if (0 in method.jumpTargets()) refuse("something jumps back to the first instruction of ${setup.definingClass}->${setup.name}")
@@ -608,7 +609,7 @@ internal class PhotoSizeStep(val method: MethodReference, val tiers: Map<Int, In
  * boolean parameter of its own, loads the size and hands it with two other ints to a static `(III)Z`
  * size test. Those parameters are the flags [raisePhotoSize] sets.
  */
-internal fun BytecodePatchContext.findPhotoSizeStep(): PhotoSizeStep {
+internal fun findPhotoSizeStep(): PhotoSizeStep {
     val steps = classesLoadingString(PHOTO_SIZE_ERROR).flatMap { classDef ->
         classDef.methods.filter { it.isPhotoSizeStepShape() && loadsString(it, PHOTO_SIZE_ERROR) }
     }
@@ -646,7 +647,7 @@ private fun Method.isPhotoSizeStepShape(): Boolean {
  * First thing in the photo size step, hands [PHOTO_TIER_HOOK] each of [PHOTO_TIERS] with its flag and
  * puts the answer in the flag. Nothing else of the step changes.
  */
-internal fun BytecodePatchContext.raisePhotoSize(step: PhotoSizeStep) {
+internal fun raisePhotoSize(step: PhotoSizeStep) {
     val method = mutableClassDefBy(step.method.definingClass).methods.single { it.sameAs(step.method) }
     if (0 in method.jumpTargets()) refuse("something jumps back to the first instruction of ${step.method.definingClass}->${step.method.name}")
     method.requireLocals(PATCH, 2)
@@ -698,7 +699,7 @@ internal class PostRoute(val holder: FieldReference, val carrier: String, val po
  * to a merged class on some) and in whether the builder tests its media source for a share type at all,
  * so the route starts at the call. Fails before anything changes when any of it isn't so.
  */
-internal fun BytecodePatchContext.findUploadSettings(): UploadSettings {
+internal fun findUploadSettings(): UploadSettings {
     val readers = classesLoadingString(TRANSCODE_DIMENSION).flatMap { classDef ->
         classDef.methods.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) && loadsString(method, TRANSCODE_DIMENSION) &&
@@ -739,7 +740,7 @@ internal fun BytecodePatchContext.findUploadSettings(): UploadSettings {
  * field and that goes in one field of the upload, by the interface that field takes. An upload built
  * anywhere else holds something else there, or nothing, and has no share type, as on 459.
  */
-private fun BytecodePatchContext.postRoute(uploadType: String): PostRoute {
+private fun postRoute(uploadType: String): PostRoute {
     fun ClassDef.own() = fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
     val uploadClass = classDefByOrNull(uploadType) ?: refuse("the upload $uploadType isn't in this build")
     val created = classesCreating(uploadType).flatMap { it.methods }
@@ -787,7 +788,7 @@ private fun Instruction.writes(register: Int): Boolean {
  * [FRAME_RATE_HOOK] the share type and the frame rate and takes its answer. Nothing else of the method
  * changes.
  */
-internal fun BytecodePatchContext.raiseUploadSize(settings: UploadSettings) {
+internal fun raiseUploadSize(settings: UploadSettings) {
     val method = mutableClassDefBy(settings.method.definingClass).methods.single { it.sameAs(settings.method) }
     val share = settings.scratch
     val answer = settings.answer
@@ -838,7 +839,7 @@ private fun MethodReference.sameAs(other: MethodReference) = definingClass == ot
  * changes: nothing jumps back to that instruction, there's a local for the answer, and `this` is in
  * a register an instance field read can name.
  */
-internal fun BytecodePatchContext.raiseStoryUploadQuality(check: QualityCheck) {
+internal fun raiseStoryUploadQuality(check: QualityCheck) {
     val method = mutableClassDefBy(check.type).methods.single {
         it.name == check.name && it.returnType == "Z" && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags)
     }

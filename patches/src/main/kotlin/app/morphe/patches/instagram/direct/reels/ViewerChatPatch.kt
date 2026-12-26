@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.direct.reels
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.comment.code
 import app.morphe.patches.instagram.misc.comment.field
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -37,7 +38,7 @@ private fun refuseViewerChat(detail: String): Nothing = throw PatchException("Re
  * A build it can't read keeps the stubs, which read no viewer as a chat's, with a note, so the
  * patches depending on it still go in.
  */
-internal val viewerChatPatch = bytecodePatch {
+internal val viewerChatPatch = patch {
     dependsOn(instagramExtensionPatch)
 
     execute {
@@ -61,7 +62,7 @@ internal class ViewerChatFields(val source: String, val direct: String)
  * Finds [ViewerChatFields] before anything changes: the [VIEWER_CONFIG] holds one [VIEWER_SOURCE] and
  * one [DIRECT_DATA]. Fails when it doesn't.
  */
-internal fun BytecodePatchContext.findViewerChat(): ViewerChatFields {
+internal fun findViewerChat(): ViewerChatFields {
     val config = classDefByOrNull(VIEWER_CONFIG) ?: refuseViewerChat("$VIEWER_CONFIG isn't in this build")
     fun configField(type: String): String {
         val fields = config.fields.filter { it.type == type && !AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -79,7 +80,7 @@ internal fun BytecodePatchContext.findViewerChat(): ViewerChatFields {
  * and the extension asks these. The data's own chat id isn't read: Instagram leaves it out for a chat it
  * only knows by its newer id (#1230).
  */
-internal fun BytecodePatchContext.readViewerChats(found: ViewerChatFields) {
+internal fun readViewerChats(found: ViewerChatFields) {
     val stubs = mutableClassDefBy(VIEWER_CHAT).methods
     fun bridge(name: String, returns: String) = stubs.singleOrNull {
         it.name == name && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;") && it.returnType == returns &&
@@ -125,7 +126,7 @@ private fun refuseChatModules(detail: String): Nothing = throw PatchException("R
  * reel played instead. Every reel filter depends on it. A build it can't read gets a note, and the
  * filters go in as they were.
  */
-internal val chatViewerModulesPatch = bytecodePatch {
+internal val chatViewerModulesPatch = patch {
     dependsOn(instagramExtensionPatch, viewerChatPatch)
 
     execute {
@@ -154,7 +155,7 @@ internal class ViewerModuleStore(val method: Method, val store: Int, val module:
  * every way through the method, the pooled name included, comes to that store. Fails when any of it
  * isn't so, or a register the hook names is past v15.
  */
-internal fun BytecodePatchContext.findViewerModuleStore(): ViewerModuleStore {
+internal fun findViewerModuleStore(): ViewerModuleStore {
     val methods = classesLoadingString(HOMECOMING_MODULE).flatMap { it.methods }.filter { method ->
         method.name == "getModuleName" && method.parameterTypes.isEmpty() && method.returnType == TEXT &&
             method.implementation != null && !AccessFlags.STATIC.isSet(method.accessFlags) &&
@@ -190,7 +191,7 @@ internal fun BytecodePatchContext.findViewerModuleStore(): ViewerModuleStore {
  * Hands [CHAT_MODULE_BUILT] the name [found] keeps and its holder's config, right before the store.
  * Every way to the store jumps onto the hook, which borrows one local nothing reads after it.
  */
-internal fun BytecodePatchContext.keepChatViewerModules(found: ViewerModuleStore) {
+internal fun keepChatViewerModules(found: ViewerModuleStore) {
     val free = found.method.freeLocalsAt("Reel filters, chat viewers", found.store, 1).single()
     val method = mutableClassDefBy(found.method.definingClass).methods.single { it.name == found.method.name && it.parameterTypes.isEmpty() && it.returnType == TEXT }
     method.addInstructionsAtControlFlowLabel(
@@ -216,7 +217,7 @@ internal class ViewerConfigPath(val holder: String, val config: String)
  * reply bar's controller also holds), so it isn't a way. The extension reads it, so both fields and
  * the holder's class are public. Fails naming [what] when any of it isn't so.
  */
-internal fun BytecodePatchContext.viewerConfigPath(what: String, owner: String): ViewerConfigPath {
+internal fun viewerConfigPath(what: String, owner: String): ViewerConfigPath {
     val kept = classDefByOrNull(owner) ?: throw PatchException("$what: $owner isn't in this build")
     fun instance(flags: Int) = !AccessFlags.STATIC.isSet(flags)
     val paths = kept.fields.filter { instance(it.accessFlags) }.flatMap { holder ->

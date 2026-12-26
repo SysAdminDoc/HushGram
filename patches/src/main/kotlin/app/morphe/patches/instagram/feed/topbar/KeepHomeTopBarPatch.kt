@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.feed.topbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.media.surface.videoSurfacePatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -62,7 +63,7 @@ private const val LIST = "Ljava/util/List;"
  * its switch off.
  */
 @Suppress("unused")
-val keepHomeTopBarPatch = bytecodePatch(
+val keepHomeTopBarPatch = patch(
     name = "Keep Home's top bar",
     description = "Keeps the Instagram logo and the buttons beside it at the top of Home while you scroll. " +
         "A second switch shows your feed blurred under them. Both start off. Turn them on in HushGram settings > Feed.",
@@ -75,8 +76,8 @@ val keepHomeTopBarPatch = bytecodePatch(
         requireStatusMethod(HOME_TOP_BAR_STATUS)
         val handOff = findHeaderHandOff()
         val step = findSlideStep(handOff.setup)
-        handOff.write(this)
-        step.write(this)
+        handOff.write()
+        step.write()
         enableStatus(HOME_TOP_BAR_STATUS)
     }
 }
@@ -97,8 +98,8 @@ internal class HeaderHandOff(
      * Puts the list through [SLIDING_VIEWS] right before the call, keeping the answer in the same
      * register. Nothing jumps to the call (checked when it was found), so every path runs the hook.
      */
-    fun write(context: BytecodePatchContext) {
-        val method = context.mutableClassDefBy(type).methods.single { it.name == name && it.shape() == shape }
+    fun write() {
+        val method = mutableClassDefBy(type).methods.single { it.name == name && it.shape() == shape }
         method.addInstructions(
             call,
             """
@@ -115,7 +116,7 @@ internal class HeaderHandOff(
  * The list must be what the instruction before the call just made (Home wraps its header there),
  * and nothing may jump to the call. Anything else is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findHeaderHandOff(): HeaderHandOff {
+internal fun findHeaderHandOff(): HeaderHandOff {
     val calls = classesLoadingString(NAVBAR_HIDDEN_ARGUMENT).flatMap { classDef ->
         classDef.methods.flatMap { method ->
             val code = method.implementation?.instructions?.toList() ?: return@flatMap emptyList()
@@ -150,8 +151,8 @@ internal class SlideStep(val type: String, val name: String, val field: FieldRef
      * the move's register. Nothing jumps to the step's first instruction (checked when it was
      * found), and v0 is a local nothing has written yet.
      */
-    fun write(context: BytecodePatchContext) {
-        val method = context.mutableClassDefBy(type).methods.single { it.name == name && it.isSlideStep(type) }
+    fun write() {
+        val method = mutableClassDefBy(type).methods.single { it.name == name && it.isSlideStep(type) }
         method.addInstructions(
             0,
             """
@@ -169,7 +170,7 @@ internal class SlideStep(val type: String, val name: String, val field: FieldRef
  * method taking (itself, a float), returning nothing and reading that field. Anything else is an
  * update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findSlideStep(setup: MethodReference): SlideStep {
+internal fun findSlideStep(setup: MethodReference): SlideStep {
     val controller = setup.definingClass
     val classDef = classDefByOrNull(controller) ?: refuse("the scroll controller $controller isn't in this Instagram")
     val parameters = setup.parameterTypes.map(CharSequence::toString)

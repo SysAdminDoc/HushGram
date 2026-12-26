@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -85,7 +86,7 @@ internal class AccentRingHooks(
  * them, with a note. So does one without the spinning ring around a group of profile pictures
  * ([findGroupRing]), which pairs Compose's yellow, orange, pink and purple with the stops itself.
  */
-internal fun BytecodePatchContext.findAccentRings(): AccentRingHooks {
+internal fun findAccentRings(): AccentRingHooks {
     val declared = classDefByOrNull(ACCENT_RINGS)?.methods?.toList().orEmpty()
         .filter { AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
         .map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
@@ -131,7 +132,7 @@ internal class ComposeSeenRing(val type: String, val name: String, val parameter
  * read (armeabi-v7a's `0DZC.A02`). Every method calling [brush] that reads one such color is answered,
  * unless something jumps onto the instruction after the read, where the hook goes.
  */
-internal fun BytecodePatchContext.findComposeSeenRings(brush: ComposeRingBrush): List<ComposeSeenRing> =
+internal fun findComposeSeenRings(brush: ComposeRingBrush): List<ComposeSeenRing> =
     classesCalling(brush.type, brush.name, listOf(BRUSH_TAKES)).flatMap { classDef ->
         classDef.methods.filter { it.callsBrush(brush) && it.seenRingRead() != null }
             .map { ComposeSeenRing(classDef.type, it.name, it.parameterTypes.map(CharSequence::toString)) }
@@ -230,7 +231,7 @@ private fun Instruction.makesModifierOf(color: Int): Boolean {
 }
 
 /** Passes the color a chat list row draws a seen story's ring in through [ACCENT_COMPOSE_SEEN], right after the row reads it. */
-internal fun BytecodePatchContext.colorComposeSeenRing(ring: ComposeSeenRing) {
+internal fun colorComposeSeenRing(ring: ComposeSeenRing) {
     val method = mutableClassDefBy(ring.type).methods.single {
         it.name == ring.name && it.parameterTypes.map(CharSequence::toString) == ring.parameters
     }
@@ -262,7 +263,7 @@ private fun Method.isInactiveSetter() = name == INACTIVE_SETTER && returnType ==
  * pairing, which draws the same ring either way: this one gives way to a picked Ring color, and Ring
  * color answers back what it's given while none is picked.
  */
-internal fun BytecodePatchContext.colorAccentRings(hooks: AccentRingHooks) {
+internal fun colorAccentRings(hooks: AccentRingHooks) {
     colorRingGradients(hooks.gradients, ACCENT_RING_COLORS, behind = RING_COLORS)
     colorComposeRing(hooks.composeRing, ACCENT_DEFAULT_RING)
     colorComposeRingBrush(hooks.brush, ACCENT_RING_BRUSH)

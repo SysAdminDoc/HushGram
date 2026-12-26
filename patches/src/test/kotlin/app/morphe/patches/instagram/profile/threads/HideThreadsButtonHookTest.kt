@@ -76,10 +76,10 @@ class HideThreadsButtonHookTest {
     @Test
     fun eachRowButtonGoesToTheExtensionBeforeItsReturned() {
         val context = PatchContexts.of(shareClasses())
-        val site = context.findShareButton()
+        val site = findShareButton()
         val before = site.builders.map { context.shareMethod(it).code().map { i -> i.describe() } }
 
-        context.hideShareButton(site)
+        hideShareButton(site)
 
         assertShareHooked("the stand-in", context, site, before)
         val text = site.builders.first()
@@ -97,13 +97,13 @@ class HideThreadsButtonHookTest {
     @Test
     fun anArrowBuilderThatMovesItsModelHandsTheCopy() {
         val context = PatchContexts.of(shareClasses(menuCopy = MenuCopy.FIRST))
-        val site = context.findShareButton()
+        val site = findShareButton()
         val before = site.builders.map { context.shareMethod(it).code().map { i -> i.describe() } }
         val menu = site.builders.last()
         assertEquals("the moved model", 1, menu.from)
         assertEquals("the button in the model's old register", 2, menu.view)
 
-        context.hideShareButton(site)
+        hideShareButton(site)
 
         assertShareHooked("the moved model", context, site, before)
     }
@@ -112,11 +112,11 @@ class HideThreadsButtonHookTest {
     @Test
     fun aRowWithoutTheIconHooksTheTextAndArrowBuilders() {
         val context = PatchContexts.of(shareClasses(icons = 0))
-        val site = context.findShareButton()
+        val site = findShareButton()
         assertEquals("no icon", listOf("A01", "C00"), site.builders.map { it.name })
         val before = site.builders.map { context.shareMethod(it).code().map { i -> i.describe() } }
 
-        context.hideShareButton(site)
+        hideShareButton(site)
 
         assertShareHooked("no icon", context, site, before)
     }
@@ -145,7 +145,7 @@ class HideThreadsButtonHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findShareButton() }
+            val failure = assertThrows(expected, PatchException::class.java) { findShareButton() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -166,10 +166,10 @@ class HideThreadsButtonHookTest {
         val loading = listOf(SHARE_URL, SHARE_ICON_TAG, TEXT_TAG, SUBSCRIBE_TAP, OVERFLOW_TAP)
             .flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, loading) + ExtensionDex.classDef(SHARE_BUTTON))
-        val site = context.findShareButton()
+        val site = findShareButton()
         val before = site.builders.map { context.shareMethod(it).code().map { i -> i.describe() } }
 
-        context.hideShareButton(site)
+        hideShareButton(site)
 
         assertShareHooked(label, context, site, before)
     }
@@ -338,10 +338,10 @@ class HideThreadsButtonHookTest {
     @Test
     fun theThreadsChipIsSkippedWhenTheExtensionSaysSo() {
         val context = PatchContexts.of(bannerClasses() + ExtensionDex.classDef(THREADS_BUTTON))
-        val site = context.findThreadsBanner()
+        val site = findThreadsBanner()
         val before = context.adder(site).code().map { it.describe() }
 
-        context.hideThreadsBanner(site)
+        hideThreadsBanner(site)
 
         assertEquals("the chip", chip, site.banner)
         assertBannerHooked("the stand-in", context, site, before)
@@ -351,11 +351,11 @@ class HideThreadsButtonHookTest {
     @Test
     fun aThreadsChipAddedByTheBuildersOwnMethodIsSkippedToo() {
         val context = PatchContexts.of(bannerClasses(ownMethod = true) + ExtensionDex.classDef(THREADS_BUTTON))
-        val site = context.findThreadsBanner()
+        val site = findThreadsBanner()
         assertEquals("the session, the row's data and the list", listOf(USER_SESSION, "Ljava/lang/Object;", "Ljava/util/List;"), site.parameters)
         val before = context.adder(site).code().map { it.describe() }
 
-        context.hideThreadsBanner(site)
+        hideThreadsBanner(site)
 
         assertBannerHooked("the builder's own method", context, site, before)
     }
@@ -371,7 +371,7 @@ class HideThreadsButtonHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes + ExtensionDex.classDef(THREADS_BUTTON))
-            val failure = assertThrows(expected, PatchException::class.java) { context.findThreadsBanner() }
+            val failure = assertThrows(expected, PatchException::class.java) { findThreadsBanner() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -396,10 +396,10 @@ class HideThreadsButtonHookTest {
         }.map { it.definingClass }.toSet()
         val classes = (loading + FixtureDex.classes(bundle, creators).values).distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes) + ExtensionDex.classDef(THREADS_BUTTON))
-        val site = context.findThreadsBanner()
+        val site = findThreadsBanner()
         val before = context.adder(site).code().map { it.describe() }
 
-        context.hideThreadsBanner(site)
+        hideThreadsBanner(site)
 
         assertBannerHooked(label, context, site, before)
     }
@@ -447,10 +447,10 @@ class HideThreadsButtonHookTest {
     @Test
     fun theCreateButtonIsSkippedWhenTheExtensionSaysSo() {
         val context = PatchContexts.of(createClasses() + ExtensionDex.classDef(THREADS_BUTTON))
-        val site = context.findCreateInBar()
+        val site = findCreateInBar()
         val original = NeutralNativePath(context.createAdder(site))
 
-        context.hideCreateInBar(site)
+        hideCreateInBar(site)
 
         assertEquals("the guard", 2, site.guard)
         assertEquals("the flag's register", 0, site.register)
@@ -473,7 +473,7 @@ class HideThreadsButtonHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findCreateInBar() }
+            val failure = assertThrows(expected, PatchException::class.java) { findCreateInBar() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -496,10 +496,10 @@ class HideThreadsButtonHookTest {
             method.code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == CREATE_BUTTON_ID }
         }.map { it.definingClass }.toSet()
         val context = PatchContexts.of(FixtureDex.classes(bundle, owners).values + ExtensionDex.classDef(THREADS_BUTTON))
-        val site = context.findCreateInBar()
+        val site = findCreateInBar()
         val original = NeutralNativePath(context.createAdder(site))
 
-        context.hideCreateInBar(site)
+        hideCreateInBar(site)
 
         assertCreateHooked(label, context, site, original)
     }
@@ -668,10 +668,10 @@ class HideThreadsButtonHookTest {
             .filter { it.opcode == Opcode.CHECK_CAST }.map { (it.reference() as TypeReference).type }.toSet()
         val buttons = FixtureDex.classes(bundle, casts).values
         val context = PatchContexts.of((listOf(bar) + builderClasses + buttons).distinctBy { it.type } + ExtensionDex.classDef(THREADS_BUTTON))
-        val site = context.findThreadsButton()
+        val site = findThreadsButton()
         val original = NeutralNativePath(context.binder(site))
 
-        context.hideThreadsButton(site)
+        hideThreadsButton(site)
 
         val binder = context.binder(site)
         assertHooked(label, binder, site.register)

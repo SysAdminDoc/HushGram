@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.instagram.misc.extension
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -41,22 +42,22 @@ internal const val NAMED_MEDIA_HELPERS = "Lcom/instagram/feed/media/MediaExtKt;"
 internal const val LIVE_TREE = "Lcom/instagram/pando/livetree/LiveTreeJNI;"
 
 /** Instagram's post, reel or story model in this build. */
-internal val BytecodePatchContext.modelMedia: String get() = models().media
+internal val modelMedia: String get() = models().media
 
 /** Instagram's account model in this build. */
-internal val BytecodePatchContext.modelUser: String get() = models().user
+internal val modelUser: String get() = models().user
 
 /**
  * The accounts cache in this build: the class keeping one account per id for a session, which
  * says "UserCache getOrPut called with empty String" when asked for an empty id.
  */
-internal val BytecodePatchContext.modelUserCache: String get() = models().userCache
+internal val modelUserCache: String get() = models().userCache
 
 /**
  * The posts cache in this build: the class turning a server's tree into a cached post, its one
  * method taking (NodeViewScope, TreeJNI, String, Function0, Function1) and answering a post.
  */
-internal val BytecodePatchContext.modelMediaCache: String get() = models().mediaCache
+internal val modelMediaCache: String get() = models().mediaCache
 
 /**
  * The class of the posts' static helpers in this build (MediaExtKt up to 457): the one class
@@ -64,41 +65,34 @@ internal val BytecodePatchContext.modelMediaCache: String get() = models().media
  * pages. Up to 459 a second one there answered the post itself where there's no such page; 460's
  * Redex put it into its callers.
  */
-internal val BytecodePatchContext.modelMediaHelpers: String get() = models().mediaHelpers
+internal val modelMediaHelpers: String get() = models().mediaHelpers
 
 /** Whether [reference] is the live tree's create, whatever its parameters in this build. */
 internal fun MethodReference.isLiveTreeCreate() = definingClass == LIVE_TREE && name == "create"
 
-internal class ModelTypes(found: BytecodePatchContext) {
-    /**
-     * Held weakly: [resolved] is keyed on the context, so a value holding it would keep every
-     * patch context, with all its classes, for as long as the process runs. Each property is read
-     * through its context's [models], so the context is still there whenever one is worked out.
-     * The constructor's parameter has another name on purpose: a lazy block naming it would keep
-     * it until that block runs, and a run that never asks for a model never runs its block.
-     */
-    private val owner = java.lang.ref.WeakReference(found)
-    private val context: BytecodePatchContext
-        get() = checkNotNull(owner.get()) { "the patch context these models were found in is gone" }
-
-    val media: String by lazy { context.model(NAMED_MEDIA, "XDTMediaDict") }
-    val user: String by lazy { context.model(NAMED_USER, "XDTUserDict") }
+/**
+ * One run's models, each worked out the first time a patch asks. Each property is read through
+ * [models], which keys them on the run, so whenever one is worked out it searches that run's classes.
+ */
+internal class ModelTypes {
+    val media: String by lazy { model(NAMED_MEDIA, "XDTMediaDict") }
+    val user: String by lazy { model(NAMED_USER, "XDTUserDict") }
     val userCache: String by lazy {
-        context.named(NAMED_USER_CACHE) ?: context.singleOr(NAMED_USER_CACHE, "accounts cache", context.classesLoadingString(USER_CACHE_EMPTY_ID).map { it.type })
+        named(NAMED_USER_CACHE) ?: singleOr(NAMED_USER_CACHE, "accounts cache", classesLoadingString(USER_CACHE_EMPTY_ID).map { it.type })
     }
     val mediaCache: String by lazy {
-        context.named(NAMED_MEDIA_CACHE) ?: context.single(
+        named(NAMED_MEDIA_CACHE) ?: single(
             "posts cache",
-            context.classesCalling(media, "<init>").filter { classDef ->
+            classesCalling(media, "<init>").filter { classDef ->
                 classDef.methods.any { it.returnType == media && it.parameterTypes.map(Any::toString) == CACHE_PUT }
             }.map { it.type },
         )
     }
     val mediaHelpers: String by lazy {
-        context.named(NAMED_MEDIA_HELPERS) ?: context.singleOr(
+        named(NAMED_MEDIA_HELPERS) ?: singleOr(
             NAMED_MEDIA_HELPERS,
             "posts' helpers",
-            context.classesCallingInto(media).filter { classDef ->
+            classesCallingInto(media).filter { classDef ->
                 classDef.methods.any { it.isPageLookup(media) && it.takesAnItem() }
             }.map { it.type },
         )
@@ -123,22 +117,22 @@ private fun Method.takesAnItem() = implementation?.instructions?.any {
     ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == "Ljava/util/List;->get(I)Ljava/lang/Object;"
 } == true
 
-private val resolved = java.util.WeakHashMap<BytecodePatchContext, ModelTypes>()
+private val resolved = java.util.WeakHashMap<Any, ModelTypes>()
 
-private fun BytecodePatchContext.models(): ModelTypes = synchronized(resolved) {
-    resolved.getOrPut(this) { ModelTypes(this) }
+private fun models(): ModelTypes = synchronized(resolved) {
+    resolved.getOrPut(packageMetadata) { ModelTypes() }
 }
 
-private fun BytecodePatchContext.named(type: String): String? = type.takeIf { classDefByOrNull(it) != null }
+private fun named(type: String): String? = type.takeIf { classDefByOrNull(it) != null }
 
-private fun BytecodePatchContext.single(what: String, types: List<String>): String = types.distinct().singleOrNull()
+private fun single(what: String, types: List<String>): String = types.distinct().singleOrNull()
     ?: throw PatchException("expected one class for Instagram's $what, found ${if (types.isEmpty()) "none" else types.distinct().joinToString()}")
 
 /**
  * [single], except that finding none answers the old name [named], as [model] does: a patch looking
  * for calls into it finds none and stops as it did before. Two still stop the patch here.
  */
-private fun BytecodePatchContext.singleOr(named: String, what: String, types: List<String>): String =
+private fun singleOr(named: String, what: String, types: List<String>): String =
     if (types.isEmpty()) named else single(what, types)
 
 /**
@@ -146,7 +140,7 @@ private fun BytecodePatchContext.singleOr(named: String, what: String, types: Li
  * before the live tree's create. When no class does, the old name: a patch looking it up finds
  * nothing and stops as it did before. Two such classes stop the patch here.
  */
-private fun BytecodePatchContext.model(named: String, typeName: String): String {
+private fun model(named: String, typeName: String): String {
     named(named)?.let { return it }
     val models = classesLoadingString(typeName).filter { classDef ->
         classDef.methods.any { it.name == "<init>" && it.makesLiveTree(typeName) }

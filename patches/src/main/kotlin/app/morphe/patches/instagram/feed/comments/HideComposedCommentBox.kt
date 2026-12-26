@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.feed.comments
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.comment.call
 import app.morphe.patches.instagram.misc.comment.code
@@ -100,7 +100,7 @@ private fun boxBranchTarget(code: List<Instruction>, at: Int): Int {
  * null checks, so a return there leaves Compose's groups as balanced as a call that was never
  * made, the way a Compose comment row's likes column is left out.
  */
-internal fun BytecodePatchContext.findComposedCommentBox(): ComposedCommentBoxPlan = discovering(BOX_PATCH) {
+internal fun findComposedCommentBox(): ComposedCommentBoxPlan = discovering(BOX_PATCH) {
     val hosts = classesLoadingString(COMPOSER_PAGE).flatMap { it.methods }.filter {
         it.returnType == "V" && it.parameterTypes.any { type -> type.toString() == COMMENT_LIST_MODEL } &&
             loadsString(it, COMPOSER_PAGE)
@@ -159,7 +159,7 @@ internal fun BytecodePatchContext.findComposedCommentBox(): ComposedCommentBoxPl
 }
 
 /** [findComposedCommentBox], or null with a note, so Hide comments goes in leaving the Compose sheet's box alone. */
-internal fun BytecodePatchContext.findComposedCommentBoxOrWarn(): ComposedCommentBoxPlan? = try {
+internal fun findComposedCommentBoxOrWarn(): ComposedCommentBoxPlan? = try {
     findComposedCommentBox()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $BOX_PATCH goes in leaving the comment box on the Compose comment sheet alone.")
@@ -171,7 +171,7 @@ internal fun BytecodePatchContext.findComposedCommentBoxOrWarn(): ComposedCommen
  * reads, and puts a [COMPOSER_LEFT_OUT] check first in the composable drawing the box. Nothing
  * jumps onto either place (the find makes sure).
  */
-internal fun BytecodePatchContext.hideComposedCommentBox(plan: ComposedCommentBoxPlan) = discovering(BOX_PATCH) {
+internal fun hideComposedCommentBox(plan: ComposedCommentBoxPlan) = discovering(BOX_PATCH) {
     val check = mutableClassDefBy(plan.checkType).methods.single {
         it.name == plan.checkName && it.returnType == "V" && it.parameterTypes.map(Any::toString) == plan.checkParameters
     }

@@ -172,7 +172,7 @@ class CloneIconTest {
             assertNull(icons.problem)
             assertEquals(icons.files.toString(), 16, icons.files.size)
             before = ids(context.get("res"))
-            context.markCloneIcons(icons.files)
+            markCloneIcons(icons.files)
             val added = File(context.get("res"), "drawable").list()!!.filter { it.startsWith("hushgram_") }.toSet()
             encoded(context).copyTo(patched)
             added

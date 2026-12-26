@@ -64,7 +64,7 @@ class AdDataReminderTest {
         val classes = classes()
         val context = PatchContexts.of(classes)
 
-        assertNull(context.skipAdDataReminder(SKIP_AD_DATA_REMINDER))
+        assertNull(skipAdDataReminder(SKIP_AD_DATA_REMINDER))
 
         val (at, register) = assertQuickPromotion("own class", classes.method(callback, "shown"), context.method(callback, "shown"))
         assertEquals("the ask comes after the parse log, where the show's run starts", 5, at)
@@ -94,7 +94,7 @@ class AdDataReminderTest {
         val classes = classes(merged = true)
         val context = PatchContexts.of(classes)
 
-        assertNull(context.skipAdDataReminder(SKIP_AD_DATA_REMINDER))
+        assertNull(skipAdDataReminder(SKIP_AD_DATA_REMINDER))
 
         val before = classes.method(callback, "shown")
         val after = context.method(callback, "shown")
@@ -112,12 +112,12 @@ class AdDataReminderTest {
         val classes = classes(merged = true, forwarded = true)
         val context = PatchContexts.of(classes)
 
-        assertNull(context.skipAdDataReminder(SKIP_AD_DATA_REMINDER))
+        assertNull(skipAdDataReminder(SKIP_AD_DATA_REMINDER))
 
         val (at, _) = assertQuickPromotion("forwarded", classes.method(callback, "shown"), context.method(callback, "shown"))
         assertEquals("the ask is where the consent case starts", 6, at)
         assertTrue("a static that builds nothing over it isn't the show",
-            PatchContexts.of(classes(merged = true, forwarded = true, builds = false)).skipAdDataReminder(SKIP_AD_DATA_REMINDER) != null)
+            PatchContexts.of(classes(merged = true, forwarded = true, builds = false)).let { _ -> skipAdDataReminder(SKIP_AD_DATA_REMINDER) } != null)
     }
 
     /** A build without exactly one of any route, or with no register to spare, says so and changes nothing. */
@@ -143,7 +143,7 @@ class AdDataReminderTest {
             val context = PatchContexts.of(classes)
             val before = AlternateSetupFixture.snapshot(classes)
 
-            val reason = context.skipAdDataReminder(SKIP_AD_DATA_REMINDER)
+            val reason = skipAdDataReminder(SKIP_AD_DATA_REMINDER)
 
             assertTrue(case, reason != null)
             assertEquals(case, before, AlternateSetupFixture.snapshot(classes.map { context.classDefBy(it.type) }))
@@ -175,7 +175,7 @@ class AdDataReminderTest {
 
     private fun builds(bundle: File, label: String) {
         val loading = FixtureDex.classesLoading(bundle, CONSENT_QP_APP)
-        val callbacks = PatchContexts.of(FixtureDex.withStringPools(bundle, loading)).consentQpCallbacks()
+        val callbacks = PatchContexts.of(FixtureDex.withStringPools(bundle, loading)).let { _ -> consentQpCallbacks() }
         assertEquals("$label: one callback made after asking for the consent Bloks: $callbacks", 1, callbacks.size)
         val named = FixtureDex.classes(bundle, callbacks + setOf(EVERGREEN_LAUNCHER, UCF_LAUNCHER)).values
         // The statics the callback hands an activity first, one of which may add the null array itself.
@@ -185,7 +185,7 @@ class AdDataReminderTest {
         val classes = FixtureDex.withStringPools(bundle, (loading + named + shown).distinctBy { it.type }).distinctBy { it.type }
         val context = PatchContexts.of(classes)
 
-        assertNull(label, context.skipAdDataReminder(SKIP_AD_DATA_REMINDER))
+        assertNull(label, skipAdDataReminder(SKIP_AD_DATA_REMINDER))
 
         val hooked = classes.flatMap { before ->
             context.classDefBy(before.type).methods.filter { after -> after.code().any { it.referenceText() == SKIP_AD_DATA_REMINDER } }

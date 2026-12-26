@@ -61,10 +61,10 @@ class HidePlusUpsellHookTest {
         val context = PatchContexts.of(classes())
         val stock = context.check().code()
 
-        val found = context.findPlusOfferCheck()
+        val found = findPlusOfferCheck()
         assertEquals("the check's class", gate, found.definingClass)
         assertEquals("the check", "decide", found.name)
-        context.hidePlusOffers(found)
+        hidePlusOffers(found)
 
         val patched = context.check().code()
         assertFiltered("fixture", patched, 3)
@@ -85,7 +85,7 @@ class HidePlusUpsellHookTest {
         )
         for ((classes, message) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(message, PatchException::class.java) { context.hidePlusOffers(context.findPlusOfferCheck()) }
+            val failure = assertThrows(message, PatchException::class.java) { hidePlusOffers(findPlusOfferCheck()) }
             assertTrue("$message: ${failure.message}", failure.message!!.contains(message))
             val written = classes.map { it.type }.flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == PLUS_OFFER } }
@@ -104,10 +104,10 @@ class HidePlusUpsellHookTest {
         val context = PatchContexts.of(resolverClasses())
         val stock = context.builder().code()
 
-        val found = context.findPlusOfferBuilder()
+        val found = findPlusOfferBuilder()
         assertEquals("the builder's class", resolver, found.definingClass)
         assertEquals("the builder", "build", found.name)
-        context.holdPlusOfferBuilder(found)
+        holdPlusOfferBuilder(found)
 
         val patched = context.builder().code()
         assertHeld("fixture", patched)
@@ -129,10 +129,10 @@ class HidePlusUpsellHookTest {
             val all = resolverDefs + classes()
             val context = PatchContexts.of(all)
             val failure = assertThrows(message, PatchException::class.java) {
-                val check = context.findPlusOfferCheck()
-                val builder = context.findPlusOfferBuilder()
-                context.hidePlusOffers(check)
-                context.holdPlusOfferBuilder(builder)
+                val check = findPlusOfferCheck()
+                val builder = findPlusOfferBuilder()
+                hidePlusOffers(check)
+                holdPlusOfferBuilder(builder)
             }
             assertTrue("$message: ${failure.message}", failure.message!!.contains(message))
             val written = all.map { it.type }.flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -165,10 +165,10 @@ class HidePlusUpsellHookTest {
         val classes = FixtureDex.withStringPools(bundle, sliced)
         val context = PatchContexts.of(classes)
 
-        val builder = context.findPlusOfferBuilder()
+        val builder = findPlusOfferBuilder()
         assertTrue("$label: the builder answers an offer", builder.returnType.startsWith("L"))
         val builderStock = builder.implementation!!.instructions.toList()
-        context.holdPlusOfferBuilder(builder)
+        holdPlusOfferBuilder(builder)
         val held = context.mutableClassDefBy(builder.definingClass).methods.single {
             it.name == builder.name && it.parameterTypes.map(Any::toString) == builder.parameterTypes.map(Any::toString)
         }.code()
@@ -181,11 +181,11 @@ class HidePlusUpsellHookTest {
                 .count { m -> m.code().any { it.referenceText() == PLUS_HIDE } },
         )
 
-        val found = context.findPlusOfferCheck()
+        val found = findPlusOfferCheck()
         val stock = found.implementation!!.instructions.toList()
         val returns = stock.count { it.opcode == Opcode.RETURN }
         assertTrue("$label: the check answers somewhere", returns > 0)
-        context.hidePlusOffers(found)
+        hidePlusOffers(found)
 
         val patched = context.mutableClassDefBy(found.definingClass).methods.single {
             it.name == found.name && it.parameterTypes.map(Any::toString) == found.parameterTypes.map(Any::toString)

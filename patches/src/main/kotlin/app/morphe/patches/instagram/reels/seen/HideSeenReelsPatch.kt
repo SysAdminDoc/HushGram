@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.reels.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.direct.reels.chatViewerModulesPatch
 import app.morphe.patches.instagram.download.mediaIdCall
@@ -44,7 +45,7 @@ internal const val SEEN_ADDED_FILTER = "$SEEN_REELS->added(Ljava/util/List;Ljava
 private const val OBJECT = "Ljava/lang/Object;"
 private const val STRING = "Ljava/lang/String;"
 private const val LIST = "Ljava/util/List;"
-private val BytecodePatchContext.MEDIA: String get() = modelMedia
+private val MEDIA: String get() = modelMedia
 
 /** The parameters, after the batch, of the record of a reel reached: its media id and the id of the blend it came in. */
 internal const val WATCHED_RECORD = "$STRING$STRING"
@@ -56,7 +57,7 @@ internal const val WATCHED_RECORD = "$STRING$STRING"
  * reels it was told of. Reels a profile or a chat opens stay. Starts off.
  */
 @Suppress("unused")
-val hideSeenReelsPatch = bytecodePatch(
+val hideSeenReelsPatch = patch(
     name = "Hide reels you've seen",
     description = "Leaves reels you've already watched out of the Reels tab when Instagram shows them again. " +
         "Reels you open from a profile or a chat still play. Starts off. Turn it on in HushGram settings > Reels.",
@@ -84,7 +85,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * blend id. Its media id is its first String, p1 whether it's an instance method or a static one
  * taking the batch first. Fails before anything changes when there isn't exactly one.
  */
-internal fun BytecodePatchContext.findWatchedRecord(): MutableMethod {
+internal fun findWatchedRecord(): MutableMethod {
     val request = uniqueMethod(PATCH, "watched reels request", WatchedReelsRequestFingerprint)
     val batch = mutableClassDefBy(request.definingClass)
     val records = batch.methods.filter {
@@ -95,7 +96,7 @@ internal fun BytecodePatchContext.findWatchedRecord(): MutableMethod {
 }
 
 /** Checks the extension has the page filter, the record and both item stubs before anything changes. */
-internal fun BytecodePatchContext.requireSeenStubs() {
+internal fun requireSeenStubs() {
     val extension = classDefByOrNull(SEEN_REELS) ?: refuse("the extension has no $SEEN_REELS")
     val stubs = listOf(
         Triple("page", listOf(LIST, STRING), LIST),
@@ -121,7 +122,7 @@ internal fun BytecodePatchContext.requireSeenStubs() {
  * its early return in the same record after this call (see [watchedCallEnd]), so a reel held back
  * from Instagram is still kept here.
  */
-internal fun BytecodePatchContext.hideSeenReels(page: ReelsPageSites, inserts: ReelsItemInserts, record: MutableMethod) {
+internal fun hideSeenReels(page: ReelsPageSites, inserts: ReelsItemInserts, record: MutableMethod) {
     fillReelsItemMedia(SEEN_REELS, page)
     fillStub(
         SEEN_REELS, "mediaId", STRING, 1,

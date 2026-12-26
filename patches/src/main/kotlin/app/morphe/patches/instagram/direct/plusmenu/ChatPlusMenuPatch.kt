@@ -4,9 +4,9 @@
  */
 package app.morphe.patches.instagram.direct.plusmenu
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesHolding
@@ -70,7 +70,7 @@ internal class PlusMenuSite(
  * adds the gallery and microphone items, the same objects the bar draws.
  */
 @Suppress("unused")
-val chatPlusMenuPatch = bytecodePatch(
+val chatPlusMenuPatch = patch(
     name = "Chat plus menu",
     description = "Lets you take Saved, AI images and Draw off the plus menu in a chat's message bar, and move the " +
         "gallery and microphone buttons into that menu. Starts with every switch off. Turn them on in HushGram settings > Messages.",
@@ -96,7 +96,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * string loaded before the static field that gets the new constant. In that method the loop is the one
  * that gets each enum's item from a Map and adds it to a list; the hook goes where the loop exits.
  */
-internal fun BytecodePatchContext.findPlusMenu(): PlusMenuSite {
+internal fun findPlusMenu(): PlusMenuSite {
     val enums = classesHolding(*PLUS_BUTTON_NAMES.toTypedArray()).filter { candidate ->
         candidate.superclass == "Ljava/lang/Enum;" && constantFields(candidate).keys.containsAll(PLUS_BUTTON_NAMES)
     }
@@ -142,7 +142,7 @@ internal fun BytecodePatchContext.findPlusMenu(): PlusMenuSite {
 }
 
 /** Hands the finished menu list and the button map to [MENU_HOOK] where the loop exits. */
-internal fun BytecodePatchContext.handPlusMenu(site: PlusMenuSite) {
+internal fun handPlusMenu(site: PlusMenuSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }

@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.direct.presence
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -62,7 +62,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$ACTIVE_STATUS_
  * to the first instruction; the status enum names Active and Idle the way the extension reads them;
  * and the extension has its method.
  */
-internal fun BytecodePatchContext.findPresenceWrite(): MutableMethod {
+internal fun findPresenceWrite(): MutableMethod {
     val constructor = uniqueMethod(ACTIVE_STATUS_PATCH, "presence write request constructor", PresenceWriteFingerprint)
     if (AccessFlags.STATIC.isSet(constructor.accessFlags)) refuse("the presence write request constructor is static")
     val code = constructor.implementation?.instructions?.toList() ?: refuse("the presence write request constructor has no body")

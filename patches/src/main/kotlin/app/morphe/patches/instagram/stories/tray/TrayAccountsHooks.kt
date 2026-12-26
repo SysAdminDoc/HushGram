@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.instagram.stories.tray
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -40,7 +40,7 @@ internal const val TRAY_MUTED_STATUS = "trayMuted"
 internal const val TRAY_PAGES_STATUS = "trayPages"
 
 private const val ACCOUNTS_PATCH = "Hide suggested stories"
-private val BytecodePatchContext.ACCOUNTS_USER: String get() = modelUser
+private val ACCOUNTS_USER: String get() = modelUser
 private const val ACCOUNTS_BOOLEAN = "Ljava/lang/Boolean;"
 private const val ACCOUNTS_OBJECT = "Ljava/lang/Object;"
 
@@ -68,7 +68,7 @@ internal class ReelOwnerType(val reelClass: String, val owner: MethodReference, 
  * it in a static method handed the response's interface: the first boolean of the reel written
  * after the first call of that getter is the reel's muted flag (457's 04ot.A1v, set from Cnh).
  */
-internal fun BytecodePatchContext.findReelMuted(tray: StoryTrayTargets): ReelMuted {
+internal fun findReelMuted(tray: StoryTrayTargets): ReelMuted {
     val writers = classesLoadingString(REEL_MUTED_KEY).flatMap { classDef ->
         classDef.methods.filter { method ->
             method.returnType == "V" && REEL_RESPONSE in method.parameterTypes.map(Any::toString) && loadsString(method, REEL_MUTED_KEY)
@@ -127,7 +127,7 @@ internal fun BytecodePatchContext.findReelMuted(tray: StoryTrayTargets): ReelMut
 }
 
 /** [findReelMuted], or null with a note: the patch goes in, and Hide stories you've muted keeps every account. */
-internal fun BytecodePatchContext.findReelMutedOrWarn(tray: StoryTrayTargets): ReelMuted? = try {
+internal fun findReelMutedOrWarn(tray: StoryTrayTargets): ReelMuted? = try {
     findReelMuted(tray)
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. Hide suggested stories goes in without Hide stories you've muted.")
@@ -138,7 +138,7 @@ internal fun BytecodePatchContext.findReelMutedOrWarn(tray: StoryTrayTargets): R
  * Finds the reel's owner getter (the one Stories priority reads) and the User's
  * is_professional_account and account_type getters, which have to be public for the extension.
  */
-internal fun BytecodePatchContext.findReelOwnerType(tray: StoryTrayTargets): ReelOwnerType {
+internal fun findReelOwnerType(tray: StoryTrayTargets): ReelOwnerType {
     val user = classDefByOrNull(ACCOUNTS_USER) ?: refuseAccounts("the User model isn't present")
     val professional = pandoGetter(ACCOUNTS_PATCH, ACCOUNTS_USER, "is_professional_account", ACCOUNTS_BOOLEAN)
     val accountType = pandoGetter(ACCOUNTS_PATCH, ACCOUNTS_USER, "account_type", "Ljava/lang/Integer;")
@@ -153,7 +153,7 @@ internal fun BytecodePatchContext.findReelOwnerType(tray: StoryTrayTargets): Ree
 }
 
 /** [findReelOwnerType], or null with a note: the patch goes in, and Hide stories from business and creator accounts keeps every account. */
-internal fun BytecodePatchContext.findReelOwnerTypeOrWarn(tray: StoryTrayTargets): ReelOwnerType? = try {
+internal fun findReelOwnerTypeOrWarn(tray: StoryTrayTargets): ReelOwnerType? = try {
     findReelOwnerType(tray)
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. Hide suggested stories goes in without Hide stories from business and creator accounts.")
@@ -165,7 +165,7 @@ internal fun BytecodePatchContext.findReelOwnerTypeOrWarn(tray: StoryTrayTargets
  * only the switches that work. A reader that didn't match ([muted] or [ownerType] null) leaves its
  * stub as built and its status off: its switch isn't offered and reads off at run time.
  */
-internal fun BytecodePatchContext.hookTrayAccounts(muted: ReelMuted?, ownerType: ReelOwnerType?) {
+internal fun hookTrayAccounts(muted: ReelMuted?, ownerType: ReelOwnerType?) {
     muted?.let {
         fillReelMuted(it)
         enableStatus(TRAY_MUTED_STATUS)
@@ -177,7 +177,7 @@ internal fun BytecodePatchContext.hookTrayAccounts(muted: ReelMuted?, ownerType:
 }
 
 /** Fills TrayAccounts' muted stub: 1 when the reel's muted flag is set, 0 for anything else. */
-internal fun BytecodePatchContext.fillReelMuted(found: ReelMuted) {
+internal fun fillReelMuted(found: ReelMuted) {
     fillStub(
         TRAY_ACCOUNTS, "muted", "I", 2,
         """
@@ -199,7 +199,7 @@ internal fun BytecodePatchContext.fillReelMuted(found: ReelMuted) {
  * User doesn't say; accountType answers account_type, 0 when it doesn't say. Each way out returns
  * on its own, so no register merges an object and an int.
  */
-internal fun BytecodePatchContext.fillReelOwnerType(found: ReelOwnerType) {
+internal fun fillReelOwnerType(found: ReelOwnerType) {
     fillStub(
         TRAY_ACCOUNTS, "owner", ACCOUNTS_OBJECT, 2,
         """

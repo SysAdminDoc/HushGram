@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.instagram.misc.theme
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -49,7 +50,7 @@ internal class ReelButtonColors(val color: MutableMethod, val buttons: List<Muta
  * read, or a button built with a filter, so the buttons beside a reel keep Instagram's colors. Refuses
  * when the extension lacks either hook.
  */
-internal fun BytecodePatchContext.findReelButtonColors(): ReelButtonColors? {
+internal fun findReelButtonColors(): ReelButtonColors? {
     fun skip(why: String): ReelButtonColors? {
         patchLog.info("$PATCH: $why, so the buttons beside a reel keep Instagram's colors")
         return null
@@ -91,7 +92,7 @@ internal fun BytecodePatchContext.findReelButtonColors(): ReelButtonColors? {
  * note. The range form takes any register. Leaves the column as it is when [findReelButtonColors]
  * finds nothing.
  */
-internal fun BytecodePatchContext.tintReelButtons() {
+internal fun tintReelButtons() {
     val found = findReelButtonColors() ?: return
     val color = found.color
     val returns = color.code().withIndex().filter { it.value.opcode == Opcode.RETURN }

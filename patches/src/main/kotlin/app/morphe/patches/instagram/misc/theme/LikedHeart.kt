@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -52,7 +53,7 @@ internal class LikedHeartSite(
  * Canvas.saveLayerAlpha whose draw draws one of its own Drawable fields and reads its own float right
  * after. Null, with a note, when no class or more than one has that shape.
  */
-internal fun BytecodePatchContext.findLikedHeart(): LikedHeartSite? {
+internal fun findLikedHeart(): LikedHeartSite? {
     val sites = classesCalling(HEART_CANVAS, "saveLayerAlpha")
         .filter { it.superclass == HEART_DRAWABLE }
         .mapNotNull { likedHeartSite(it) }
@@ -96,7 +97,7 @@ private fun Instruction.callsDraw(): Boolean {
  * line heart's light edge around it. Leaves the heart as it is, with a note, when [findLikedHeart] finds none or the site can't
  * take the call.
  */
-internal fun BytecodePatchContext.dropLikedHeartOutline() {
+internal fun dropLikedHeartOutline() {
     val hook = classDefByOrNull(LIKED_HEART_CLASS)?.methods?.singleOrNull {
         it.name == "outline" && it.returnType == "V" &&
             it.parameterTypes.map(CharSequence::toString) == listOf(HEART_DRAWABLE, HEART_CANVAS, "F") &&

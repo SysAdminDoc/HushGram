@@ -119,8 +119,8 @@ class SearchDatesHookTest {
         val before = stock.single { it.type == forYou }.methods.single { it.name == "A0F" }.code()
         val setter = stock.single { it.type == forYou }.methods.single { it.name == "A2g" }.code()
 
-        val sites = context.findSearchTiles(post)
-        context.filterSearchTiles(sites)
+        val sites = findSearchTiles(post)
+        filterSearchTiles(sites)
 
         assertEquals("the builder", forYou, sites.builderType)
         assertEquals("its name", "A0F", sites.builderName)
@@ -161,10 +161,10 @@ class SearchDatesHookTest {
     fun aSectionBuilderChangedAfterTheFindIsRefused() {
         val classes = tileClasses()
         val context = PatchContexts.of(classes)
-        val sites = context.findSearchTiles(post)
+        val sites = findSearchTiles(post)
         context.mutableClassDefBy(forYou).methods.single { it.name == "A0F" }.addInstructions(0, "nop")
 
-        val failure = assertThrows(PatchException::class.java) { context.filterSearchTiles(sites) }
+        val failure = assertThrows(PatchException::class.java) { filterSearchTiles(sites) }
 
         assertTrue(failure.message, failure.message!!.contains("$forYou->A0F changed before the For you filter went in"))
         val reader = context.mutableClassDefBy(SEARCH_DATE_READER).methods
@@ -208,7 +208,7 @@ class SearchDatesHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.filterSearchTiles(context.findSearchTiles(post))
+                filterSearchTiles(findSearchTiles(post))
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -226,8 +226,8 @@ class SearchDatesHookTest {
         val context = PatchContexts.of(stock)
         val before = stock.single { it.type == grid }.methods.single().code()
 
-        val sites = context.findSearchDates()
-        context.filterSearchDates(sites)
+        val sites = findSearchDates()
+        filterSearchDates(sites)
 
         assertEquals("the builder", grid, sites.builderType)
         assertEquals("its parameters", builderParameters, sites.builderParameters)
@@ -253,8 +253,8 @@ class SearchDatesHookTest {
         val context = PatchContexts.of(stock)
         val before = stock.single { it.type == grid }.methods.single().code()
 
-        val sites = context.findSearchDates()
-        context.filterSearchDates(sites)
+        val sites = findSearchDates()
+        filterSearchDates(sites)
 
         assertEquals("the walk", STAND_IN_WALK - 3, sites.at)
         assertEquals("the copied list", 1, sites.list)
@@ -271,11 +271,11 @@ class SearchDatesHookTest {
     fun aBuilderChangedAfterTheFindIsRefused() {
         val classes = classes()
         val context = PatchContexts.of(classes)
-        val sites = context.findSearchDates()
+        val sites = findSearchDates()
         val stubBefore = context.stub().code().map { it.opcode }
         context.mutableClassDefBy(grid).methods.single().addInstructions(0, "nop")
 
-        val failure = assertThrows(PatchException::class.java) { context.filterSearchDates(sites) }
+        val failure = assertThrows(PatchException::class.java) { filterSearchDates(sites) }
 
         assertTrue(failure.message, failure.message!!.contains("$grid->A02 changed before the posts filter went in"))
         assertEquals("the stub", stubBefore, context.stub().code().map { it.opcode })
@@ -305,7 +305,7 @@ class SearchDatesHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.filterSearchDates(context.findSearchDates())
+                filterSearchDates(findSearchDates())
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -328,11 +328,11 @@ class SearchDatesHookTest {
             val classes = realClasses(bundle)
             val context = PatchContexts.of(classes)
 
-            val sites = context.findSearchDates()
+            val sites = findSearchDates()
             val stock = classes.first { it.type == sites.builderType }.methods.single {
                 it.name == sites.builderName && it.parameterTypes.map(CharSequence::toString) == sites.builderParameters
             }.code()
-            context.filterSearchDates(sites)
+            filterSearchDates(sites)
 
             assertEquals("${bundle.name}: the session first", RESULTS_SESSION, sites.builderParameters.first())
             assertTrue("${bundle.name}: a search context", RESULTS_SEARCH_CONTEXT in sites.builderParameters)
@@ -365,11 +365,11 @@ class SearchDatesHookTest {
             val classes = realTileClasses(bundle)
             val context = PatchContexts.of(classes)
 
-            val dates = context.findSearchDates()
-            val sites = context.findSearchTiles(dates.post)
+            val dates = findSearchDates()
+            val sites = findSearchTiles(dates.post)
             val stock = classes.first { it.type == sites.builderType }.methods.single { it.isSectionBuilder(sites) }.code()
-            context.filterSearchDates(dates)
-            context.filterSearchTiles(sites)
+            filterSearchDates(dates)
+            filterSearchTiles(sites)
 
             assertTrue("${bundle.name}: kinds of tile", sites.posts.isNotEmpty())
             assertTrue("${bundle.name}: each a field of the post", sites.posts.all { it.endsWith(":${dates.post}") })
@@ -925,7 +925,7 @@ class SearchDatesHookTest {
      */
     private fun realTileClasses(bundle: File): List<ClassDef> {
         val base = realClasses(bundle)
-        val post = PatchContexts.of(base).findSearchDates().post
+        val post = PatchContexts.of(base).let { _ -> findSearchDates() }.post
         val have = base.mapTo(HashSet()) { it.type }
         val serp = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, TOP_SERP)).filter { have.add(it.type) }
         val methods = serp.flatMap { it.methods }

@@ -50,17 +50,17 @@ class ReelsPipButtonsTest {
         for (bundle in bundles() + Fixtures.otherBuilds()) {
             val classes = FixtureDex.classesLoading(bundle, PIP_UTIL_TAG)
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes) + ExtensionDex.classDef(REELS_PIP_BUTTONS))
-            val sites = context.findReelsPipButtons("test")
+            val sites = findReelsPipButtons("test")
             val stock = sites.builder.implementation!!.instructions.toList()
             val stockSet = stock[sites.setActions] as FiveRegisterInstruction
             val list = stockSet.registerD
             val activity = sites.builder.parameterRegisterNumber(0)
             val wanted = sites.builder.parameterRegisterNumber(sites.builder.parameterTypes.lastIndex)
 
-            context.addReelsPipButtons("test", sites)
+            addReelsPipButtons("test", sites)
 
             val label = bundle.name
-            val code = context.mutable(sites.builder).implementation!!.instructions.toList()
+            val code = mutable(sites.builder).implementation!!.instructions.toList()
             assertEquals("$label: the activity goes to a local", Opcode.MOVE_OBJECT_FROM16, code[0].opcode)
             assertEquals("$label: v0", listOf(0, activity), code[0].registers())
             assertEquals("$label: the builder's own answer goes to a local", Opcode.MOVE_FROM16, code[1].opcode)
@@ -94,7 +94,7 @@ class ReelsPipButtonsTest {
         for (bundle in bundles() + Fixtures.otherBuilds()) {
             val classes = classesReadingTheSkipFlag(bundle)
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes) + ExtensionDex.classDef(REELS_PIP_BUTTONS))
-            val sites = context.findReelsPipSkips("test")
+            val sites = findReelsPipSkips("test")
             val stock = sites.create.implementation!!.instructions.toList()
             val label = bundle.name
             assertEquals("$label: the flag is read just before", PIP_SKIP_FLAG, (stock[sites.flagRead - 2] as WideLiteralInstruction).wideLiteral)
@@ -106,9 +106,9 @@ class ReelsPipButtonsTest {
                 stock.any { it.opcode == Opcode.IGET_BOOLEAN && it.reference() == store.reference() },
             )
 
-            context.addReelsPipSkips("test", sites)
+            addReelsPipSkips("test", sites)
 
-            val code = context.mutable(sites.create).implementation!!.instructions.toList()
+            val code = mutable(sites.create).implementation!!.instructions.toList()
             val hook = sites.flagRead + 1
             assertEquals("$label: the answer goes to the extension", PIP_SKIP_BUTTONS, code[hook].reference())
             assertEquals("$label: as a range of one", Opcode.INVOKE_STATIC_RANGE, code[hook].opcode)

@@ -87,7 +87,7 @@ class HideProfileBannersHookTest {
     @Test
     fun theLinksGoThroughTheExtensionBeforeTheRowAsks() {
         val patch = PatchContexts.of(linksClasses())
-        val found = patch.findProfileLinks()
+        val found = findProfileLinks()
         assertEquals(linksRow, found.type)
         assertEquals("draw", found.name)
         assertEquals(linksState, found.field.type)
@@ -100,7 +100,7 @@ class HideProfileBannersHookTest {
         val before = patch.mutableClassDefBy(linksRow).methods.single { it.name == "draw" }.code()
         assertEquals(Opcode.INSTANCE_OF, before[found.at].opcode)
 
-        patch.hideProfileLinks(found)
+        hideProfileLinks(found)
 
         val after = patch.mutableClassDefBy(linksRow).methods.single { it.name == "draw" }.code()
         assertLinksFiltered("synthetic", found, before, after)
@@ -116,11 +116,11 @@ class HideProfileBannersHookTest {
     @Test
     fun aHeaderMovedOutOfItsParameterIsReadFromTheCopy() {
         val patch = PatchContexts.of(linksClasses(headerCopied = true))
-        val found = patch.findProfileLinks()
+        val found = findProfileLinks()
         assertEquals("the copy, not the reused parameter", 3, found.header)
         val before = patch.mutableClassDefBy(linksRow).methods.single { it.name == "draw" }.code()
 
-        patch.hideProfileLinks(found)
+        hideProfileLinks(found)
 
         val after = patch.mutableClassDefBy(linksRow).methods.single { it.name == "draw" }.code()
         assertLinksFiltered("copied", found, before, after)
@@ -139,7 +139,7 @@ class HideProfileBannersHookTest {
             "no ID getter in hashCode" to linksClasses(hashed = false),
         )
         for ((case, classes) in refusals) {
-            assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findProfileLinks() }
+            assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findProfileLinks() } }
         }
     }
 
@@ -150,7 +150,7 @@ class HideProfileBannersHookTest {
         var asked = false
         var found: ProfileLinks? = null
         val warnings = PatchLogCapture.notes {
-            found = patch.profileLinksOrWarn()
+            found = profileLinksOrWarn()
             asked = true
         }
         assertTrue(asked)
@@ -166,18 +166,18 @@ class HideProfileBannersHookTest {
     @Test
     fun theRowGoesThroughTheExtensionBeforeItsWrapped() {
         val patch = PatchContexts.of(classes())
-        val found = patch.findMuseBannerBuilder()
-        val kind = patch.findBannerKind(found)
+        val found = findMuseBannerBuilder()
+        val kind = findBannerKind(found)
         assertEquals(base, kind.base)
         assertEquals("kind", kind.field)
 
-        val wrapped = patch.findBannerRow(found)
+        val wrapped = findBannerRow(found)
         assertEquals(header, wrapped.type)
         assertEquals("row", wrapped.name)
         val before = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
         assertEquals(Opcode.NEW_INSTANCE, before[wrapped.at].opcode)
 
-        patch.hideProfileBanners(kind, wrapped)
+        hideProfileBanners(kind, wrapped)
 
         val after = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
         assertFiltered("synthetic", wrapped, before, after)
@@ -194,15 +194,15 @@ class HideProfileBannersHookTest {
     @Test
     fun aRowWrappedWithAFlagIsFilteredRightAfterItsHeader() {
         val patch = PatchContexts.of(classes(flagged = true))
-        val found = patch.findMuseBannerBuilder()
-        val kind = patch.findBannerKind(found)
-        val wrapped = patch.findBannerRow(found)
+        val found = findMuseBannerBuilder()
+        val kind = findBannerKind(found)
+        val wrapped = findBannerRow(found)
         val before = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
         assertEquals("$rowHeader-><init>($OBJECT_TYPE$string)V", before[wrapped.at - 1].referenceText())
         assertEquals("the flag's first step comes next", Opcode.CONST_4, before[wrapped.at].opcode)
         assertEquals("the profile's ID", 3, wrapped.profileId)
 
-        patch.hideProfileBanners(kind, wrapped)
+        hideProfileBanners(kind, wrapped)
 
         val after = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
         assertFiltered("with a flag", wrapped, before, after)
@@ -216,13 +216,13 @@ class HideProfileBannersHookTest {
     @Test
     fun aSessionWhoseHolderIsReusedIsHandedOverFromItsOwnRegister() {
         val patch = PatchContexts.of(classes(holderReused = true))
-        val found = patch.findMuseBannerBuilder()
-        val kind = patch.findBannerKind(found)
-        val wrapped = patch.findBannerRow(found)
+        val found = findMuseBannerBuilder()
+        val kind = findBannerKind(found)
+        val wrapped = findBannerRow(found)
         assertEquals("the register the session was read into", 1, wrapped.sessionKept)
         val before = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
 
-        patch.hideProfileBanners(kind, wrapped)
+        hideProfileBanners(kind, wrapped)
 
         val after = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
         assertFiltered("holder reused", wrapped, before, after)
@@ -233,7 +233,7 @@ class HideProfileBannersHookTest {
     @Test
     fun aBuilderCallingTheCommonConstructorIsFollowedToo() {
         val patch = PatchContexts.of(classes(direct = true))
-        assertEquals("kind", patch.findBannerKind(patch.findMuseBannerBuilder()).field)
+        assertEquals("kind", findBannerKind(findMuseBannerBuilder()).field)
     }
 
     @Test
@@ -250,9 +250,9 @@ class HideProfileBannersHookTest {
         )
         for ((case, classes) in refusals) {
             val patch = PatchContexts.of(classes)
-            val found = patch.findMuseBannerBuilder()
+            val found = findMuseBannerBuilder()
             assertThrows(case, PatchException::class.java) {
-                patch.hideProfileBanners(patch.findBannerKind(found), patch.findBannerRow(found))
+                hideProfileBanners(findBannerKind(found), findBannerRow(found))
             }
         }
     }
@@ -279,21 +279,21 @@ class HideProfileBannersHookTest {
 
     private fun builds(bundle: File, label: String) {
         val holders = MUSE_BANNER_EVENTS.flatMap { FixtureDex.classesHolding(bundle, it) }.distinctBy { it.type }
-        val found = PatchContexts.of(FixtureDex.withStringPools(bundle, holders)).findMuseBannerBuilder()
+        val found = PatchContexts.of(FixtureDex.withStringPools(bundle, holders)).let { _ -> findMuseBannerBuilder() }
         val banner = FixtureDex.classes(bundle, setOf(found.returnType)).values.single()
         val staged = FixtureDex.classes(bundle, setOf(found.returnType, banner.superclass!!, BANNER_SESSION)).values
         val patch = PatchContexts.of(
             (FixtureDex.withStringPools(bundle, holders + staged) + ExtensionDex.classDef(PROFILE_BANNERS)).distinctBy { it.type },
         )
 
-        val kind = patch.findBannerKind(found)
+        val kind = findBannerKind(found)
         assertEquals("$label: the kind is kept by the Muse banner's class", banner.superclass, kind.base)
-        val wrapped = patch.findBannerRow(found)
+        val wrapped = findBannerRow(found)
         val before = holders.single { it.type == wrapped.type }.methods.single {
             it.name == wrapped.name && it.parameterTypes.map(CharSequence::toString) == wrapped.parameters
         }.code()
 
-        patch.hideProfileBanners(kind, wrapped)
+        hideProfileBanners(kind, wrapped)
 
         val after = patch.mutableClassDefBy(wrapped.type).methods.single {
             it.name == wrapped.name && it.parameterTypes.map(CharSequence::toString) == wrapped.parameters
@@ -327,8 +327,8 @@ class HideProfileBannersHookTest {
         // Some builds load the binder's section name through a string pool.
         val binders = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, BIND_LINKS))
         val binding = PatchContexts.of(binders)
-        val (field, model) = binding.findLinksField()
-        val binder = binders.flatMap { classDef -> classDef.methods.filter { binding.loadsString(it, BIND_LINKS) } }
+        val (field, model) = findLinksField()
+        val binder = binders.flatMap { classDef -> classDef.methods.filter { loadsString(it, BIND_LINKS) } }
             .mapTo(HashSet()) { "${it.definingClass}->${it.name}${it.parameterTypes.joinToString("")}" }
         val readers = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
@@ -345,11 +345,11 @@ class HideProfileBannersHookTest {
         val staged = FixtureDex.withStringPools(bundle, binders + readers + profileUserClasses(bundle, wanted))
         val patch = PatchContexts.of((staged + ExtensionDex.classDef(PROFILE_BANNERS)).distinctBy { it.type })
 
-        val found = patch.findProfileLinks()
+        val found = findProfileLinks()
         assertEquals("$label: the field the binder asks", field.toString(), found.field.toString())
         val before = reading.single().code()
 
-        patch.hideProfileLinks(found)
+        hideProfileLinks(found)
 
         val after = patch.mutableClassDefBy(found.type).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters

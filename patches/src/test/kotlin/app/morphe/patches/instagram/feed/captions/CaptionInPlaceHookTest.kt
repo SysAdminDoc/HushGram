@@ -64,7 +64,7 @@ class CaptionInPlaceHookTest {
 
     @Test
     fun theStandInIsFound() {
-        val site = PatchContexts.of(listOf(tap())).findCaptionInPlace()
+        val site = PatchContexts.of(listOf(tap())).let { _ -> findCaptionInPlace() }
         assertEquals(TAP_TYPE, site.type)
         assertEquals("A0B", site.name)
         assertEquals("p1 of five locals", 6, site.surface)
@@ -75,7 +75,7 @@ class CaptionInPlaceHookTest {
     fun theStandInIsHookedAtItsStart() {
         val context = PatchContexts.of(listOf(tap()))
         val stock = context.classDefBy(TAP_TYPE).methods.single { it.name == "A0B" }.code()
-        context.writeCaptionInPlace(context.findCaptionInPlace())
+        writeCaptionInPlace(findCaptionInPlace())
         assertHooked("stand-in", context.mutableClassDefBy(TAP_TYPE).methods.single { it.name == "A0B" }.code(), stock, 6, 13)
     }
 
@@ -91,11 +91,11 @@ class CaptionInPlaceHookTest {
     /** A build without the tap gets the rest of Expand captions: nothing found, a warning, nothing thrown. */
     @Test
     fun withoutTheTapTheRestStillGoesIn() {
-        assertNull(PatchContexts.of(listOf(tap(limit = 0x899))).findCaptionInPlaceOrWarn())
+        assertNull(PatchContexts.of(listOf(tap(limit = 0x899))).let { _ -> findCaptionInPlaceOrWarn() })
     }
 
     private fun refused(why: String, classDef: ClassDef) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(classDef)).findCaptionInPlace() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(classDef)).let { _ -> findCaptionInPlace() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 
@@ -117,7 +117,7 @@ class CaptionInPlaceHookTest {
 
         val classes = FixtureDex.withStringPools(bundle, FixtureDex.classes(bundle, setOf(type)).values)
         val context = PatchContexts.of(classes)
-        val site = context.findCaptionInPlace()
+        val site = findCaptionInPlace()
         assertEquals(label, type, site.type)
         assertEquals(label, tap.name, site.name)
         val registers = tap.implementation!!.registerCount
@@ -135,7 +135,7 @@ class CaptionInPlaceHookTest {
         }
 
         val stock = tap.code()
-        context.writeCaptionInPlace(site)
+        writeCaptionInPlace(site)
         val patched = context.mutableClassDefBy(type).methods.single { it.name == site.name && isCaptionTap(type, it) }.code()
         assertHooked(label, patched, stock, site.surface, site.inPlace)
         val asking = context.mutableClassDefBy(type).methods.filter { method -> method.code().any { it.method()?.toString() == CAPTION_IN_PLACE } }

@@ -85,7 +85,7 @@ class HomeLeftSwipeHookTest {
      */
     @Test
     fun everyTouchReachesTheSwipeFirstThingInTheActivity() {
-        val touch = PatchContexts.of(listOf(activity())).findHomeLeftSwipeTouch()
+        val touch = PatchContexts.of(listOf(activity())).let { _ -> findHomeLeftSwipeTouch() }
         hookHomeLeftSwipe(touch)
 
         val code = touch.implementation!!.instructions.toList()
@@ -107,8 +107,8 @@ class HomeLeftSwipeHookTest {
     @Test
     fun withTapToPlayAndTheDoubleTapTheHooksChain() {
         val context = PatchContexts.of(listOf(activity(tapClock = true)))
-        hookHiddenChatsTouch(context.findHiddenChatsTouch())
-        val touch = context.findHomeLeftSwipeTouch()
+        hookHiddenChatsTouch(findHiddenChatsTouch())
+        val touch = findHomeLeftSwipeTouch()
         hookHomeLeftSwipe(touch)
 
         val code = touch.implementation!!.instructions.toList()
@@ -125,8 +125,8 @@ class HomeLeftSwipeHookTest {
     @Test
     fun withTheDoubleTapAlreadyInTheSwipeGoesFirst() {
         val context = PatchContexts.of(listOf(activity()))
-        hookHiddenChatsTouch(context.findHiddenChatsTouch())
-        val touch = context.findHomeLeftSwipeTouch()
+        hookHiddenChatsTouch(findHiddenChatsTouch())
+        val touch = findHomeLeftSwipeTouch()
         hookHomeLeftSwipe(touch)
 
         val code = touch.implementation!!.instructions.toList()
@@ -164,20 +164,20 @@ class HomeLeftSwipeHookTest {
 
     @Test
     fun anActivityWithNoLocalFailsThePatch() = refuses("no local register") {
-        PatchContexts.of(listOf(activity(locals = 0))).findHomeLeftSwipeTouch()
+        PatchContexts.of(listOf(activity(locals = 0))).let { _ -> findHomeLeftSwipeTouch() }
     }
 
     @Test
     fun noActivityFailsThePatch() = refuses("this build has no") {
-        PatchContexts.of(emptyList()).findHomeLeftSwipeTouch()
+        PatchContexts.of(emptyList()).let { _ -> findHomeLeftSwipeTouch() }
     }
 
     /** A build whose touch dispatch moved leaves the swipe out and keeps the patch going, for its camera stop. */
     @Test
     fun aMovedTouchDispatchLeavesOnlyTheSwipeOut() {
-        assertNull(PatchContexts.of(emptyList()).findHomeLeftSwipeTouchOrWarn())
-        assertNull(PatchContexts.of(listOf(activity(locals = 0))).findHomeLeftSwipeTouchOrWarn())
-        assertNotNull(PatchContexts.of(listOf(activity())).findHomeLeftSwipeTouchOrWarn())
+        assertNull(PatchContexts.of(emptyList()).let { _ -> findHomeLeftSwipeTouchOrWarn() })
+        assertNull(PatchContexts.of(listOf(activity(locals = 0))).let { _ -> findHomeLeftSwipeTouchOrWarn() })
+        assertNotNull(PatchContexts.of(listOf(activity())).let { _ -> findHomeLeftSwipeTouchOrWarn() })
     }
 
     /** The swipe's own status method is in the extension, so its switch is offered only when the hook went in. */

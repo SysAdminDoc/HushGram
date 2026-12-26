@@ -5,10 +5,11 @@
 package app.morphe.patches.instagram.download.video
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.USER
@@ -87,12 +88,12 @@ private val Instruction.call get() = (this as? ReferenceInstruction)?.reference 
 
 private val ClassDef.isPublic get() = AccessFlags.PUBLIC.isSet(accessFlags)
 
-private fun BytecodePatchContext.reachable(field: FieldReference): Boolean {
+private fun reachable(field: FieldReference): Boolean {
     val owner = classDefByOrNull(field.definingClass) ?: return false
     return owner.isPublic && owner.fields.any { it.name == field.name && it.type == field.type && AccessFlags.PUBLIC.isSet(it.accessFlags) }
 }
 
-private fun BytecodePatchContext.reachable(call: MethodReference): Boolean {
+private fun reachable(call: MethodReference): Boolean {
     val owner = classDefByOrNull(call.definingClass) ?: return false
     return owner.isPublic && owner.methods.any {
         it.name == call.name && it.returnType == call.returnType && AccessFlags.PUBLIC.isSet(it.accessFlags) &&
@@ -112,7 +113,7 @@ private fun BytecodePatchContext.reachable(call: MethodReference): Boolean {
  * called it. 458 wrote the twin out wherever it was called (05dF.A04, then 04PO.A03 on 386421780), so
  * the extension's bridge reads the same two fields.
  */
-internal fun BytecodePatchContext.findFeedPlayer(): FeedPlayerSite? {
+internal fun findFeedPlayer(): FeedPlayerSite? {
     val row = "Playback speed"
     val resets = classesLoadingString(SPEED_RESET_TAG).flatMap { owner ->
         owner.methods.filter {
@@ -187,7 +188,7 @@ internal fun BytecodePatchContext.findFeedPlayer(): FeedPlayerSite? {
  * Finds [FeedBlockSheet]: the one block sheet helper, and the feed menu's public [activity] and one
  * public session field. Answers null, having logged why, when one is missing.
  */
-internal fun BytecodePatchContext.findFeedBlockSheet(menu: ClassDef, activity: Field): FeedBlockSheet? {
+internal fun findFeedBlockSheet(menu: ClassDef, activity: Field): FeedBlockSheet? {
     val row = "Block"
     val helpers = blockHelpers()
     val helper = helpers.singleOrNull()
@@ -212,7 +213,7 @@ internal fun BytecodePatchContext.findFeedBlockSheet(menu: ClassDef, activity: F
  * of it changes, and one that can't work on this build is left as the extension's stubs have it,
  * which never offer the row.
  */
-internal fun BytecodePatchContext.addFeedPostRows(page: PageIndex) {
+internal fun addFeedPostRows(page: PageIndex) {
     val helper = classDefBy(page.menuState.definingClass)
     val tap = findMenuHandler(helper)
     val type = helper.type

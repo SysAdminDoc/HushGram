@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.misc.bottomspace
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesHolding
@@ -45,7 +46,7 @@ private const val CONTEXT = "Landroid/content/Context;"
  * Instagram's guess is what keeps the tab bar clear of it, so leaving it out is the user's pick.
  */
 @Suppress("unused")
-val removeBottomSpacePatch = bytecodePatch(
+val removeBottomSpacePatch = patch(
     name = "Remove the empty space at the bottom",
     description = "Takes away the empty gap Instagram leaves under its tab bar for a navigation bar that isn't " +
         "there. Restart Instagram to see the change. Starts off. Turn it on in HushGram settings > Layout.",
@@ -78,7 +79,7 @@ internal class GuessedNavigationBar(val type: String, val name: String, val para
  * the guess. Fails when the listener isn't there, there's more than one, or it reads the guess some
  * other way, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findGuessedNavigationBar(): GuessedNavigationBar {
+internal fun findGuessedNavigationBar(): GuessedNavigationBar {
     val holders = mutableListOf<Method>()
     classesHolding(SHOW_NAVIGATION_BAR, NAVIGATION_BAR_NOT_FOUND).forEach { classDef ->
         classDef.methods.filterTo(holders) { it.holdsString(SHOW_NAVIGATION_BAR) && it.holdsString(NAVIGATION_BAR_NOT_FOUND) }
@@ -112,7 +113,7 @@ internal fun BytecodePatchContext.findGuessedNavigationBar(): GuessedNavigationB
  * Where [method] makes a static Context-to-int call into a helper loading [NAVIGATION_BAR_DIMENSION],
  * leaving out calls to [skipping].
  */
-private fun BytecodePatchContext.guessesIn(method: Method, skipping: Method? = null): List<Int> {
+private fun guessesIn(method: Method, skipping: Method? = null): List<Int> {
     val code = method.implementation?.instructions?.toList().orEmpty()
     return code.indices.filter { index ->
         val instruction = code[index]
@@ -124,7 +125,7 @@ private fun BytecodePatchContext.guessesIn(method: Method, skipping: Method? = n
 }
 
 /** The methods outside the extension with a static call to [method]. */
-private fun BytecodePatchContext.callersOf(method: Method): List<Method> =
+private fun callersOf(method: Method): List<Method> =
     classesCalling(method.definingClass, method.name).flatMap { it.methods }.filter { caller ->
         caller.implementation?.instructions?.any { instruction ->
             val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference
@@ -136,7 +137,7 @@ private fun BytecodePatchContext.callersOf(method: Method): List<Method> =
 private fun MethodReference.names(method: Method) = definingClass == method.definingClass && name == method.name &&
     returnType == method.returnType && parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
 
-private fun BytecodePatchContext.readsTheDimension(called: MethodReference): Boolean {
+private fun readsTheDimension(called: MethodReference): Boolean {
     val helper = classDefByOrNull(called.definingClass)?.methods?.firstOrNull {
         it.name == called.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == called.returnType &&
             it.parameterTypes.map(CharSequence::toString) == called.parameterTypes.map(CharSequence::toString)
@@ -152,7 +153,7 @@ private fun Method.holdsString(value: String) = implementation?.instructions?.an
  * Right after the listener moves the guessed height out, passes it through [NAVIGATION_BAR_HEIGHT].
  * A range call, so the register may be any.
  */
-internal fun BytecodePatchContext.dropGuessedNavigationBar(guess: GuessedNavigationBar) {
+internal fun dropGuessedNavigationBar(guess: GuessedNavigationBar) {
     val method = mutableClassDefBy(guess.type).methods.single {
         it.name == guess.name && it.parameterTypes.map(CharSequence::toString) == guess.parameters
     }

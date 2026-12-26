@@ -5,8 +5,7 @@
 package app.morphe.patches.instagram.direct.presence
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.direct.ghost.ghostModeEntryPatch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -22,7 +21,7 @@ internal const val ACTIVE_STATUS_PATCH = "Hide your active status"
  * people you chat with still comes back. In the default selection with its switch off.
  */
 @Suppress("unused")
-val hideActiveStatusPatch = bytecodePatch(
+val hideActiveStatusPatch = patch(
     name = "Hide your active status",
     description = "Stops people from seeing Active now for you while you use Instagram. You still see when they're " +
         "active. Ghost mode, at the top of Ads and privacy, turns it on with the others. Starts off. Turn it on in " +
@@ -44,7 +43,7 @@ val hideActiveStatusPatch = bytecodePatch(
  * constructor stores it. The extension answers the status it was given or another constant of the
  * same enum, so the cast holds and the register keeps its type for the store.
  */
-internal fun BytecodePatchContext.sendIdleForActive() {
+internal fun sendIdleForActive() {
     val constructor = findPresenceWrite()
     val status = constructor.parameterRegister(STATUS_PARAMETER)
     constructor.addInstructions(

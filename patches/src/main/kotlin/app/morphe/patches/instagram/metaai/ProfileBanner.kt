@@ -6,8 +6,8 @@ package app.morphe.patches.instagram.metaai
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -36,7 +36,7 @@ internal class MuseBannerBuilder(val type: String, val name: String, val paramet
  * It's the one such method loading both [MUSE_BANNER_EVENTS], each itself or from a pool of shared
  * strings. Fails when there isn't exactly one, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findMuseBannerBuilder(): MuseBannerBuilder {
+internal fun findMuseBannerBuilder(): MuseBannerBuilder {
     val builders = classesLoadingString(MUSE_BANNER_EVENTS.first()).flatMap { classDef ->
         classDef.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") &&
@@ -53,7 +53,7 @@ internal fun BytecodePatchContext.findMuseBannerBuilder(): MuseBannerBuilder {
  * on, the answer a profile without the banner gets. The switch is read on every build, so off and
  * Pause take Instagram's own path. The method has locals at its start, none live, so v0 is free.
  */
-internal fun BytecodePatchContext.holdMuseBanner(builder: MuseBannerBuilder) {
+internal fun holdMuseBanner(builder: MuseBannerBuilder) {
     val method = mutableClassDefBy(builder.type).methods.single {
         it.name == builder.name && it.returnType == builder.returnType &&
             it.parameterTypes.map(CharSequence::toString) == builder.parameters

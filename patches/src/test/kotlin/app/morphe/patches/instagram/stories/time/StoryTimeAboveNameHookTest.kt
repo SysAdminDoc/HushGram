@@ -58,13 +58,13 @@ class StoryTimeAboveNameHookTest {
     @Test
     fun aBuildWithoutTheFlagLeavesOnlyTheChoiceOut() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(STORY_TIME)))
-        assertNull(context.findAboveName())
+        assertNull(findAboveName())
     }
 
     @Test
     fun anExtensionWithoutTheHooksFailsThePatch() {
         val context = PatchContexts.of(emptyList())
-        val refusal = assertThrows(PatchException::class.java) { context.findAboveName() }
+        val refusal = assertThrows(PatchException::class.java) { findAboveName() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("the extension has no $STORY_TIME"))
     }
 
@@ -74,12 +74,12 @@ class StoryTimeAboveNameHookTest {
         }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes) + ExtensionDex.classDef(STORY_TIME))
 
-        val sites = context.findStoryTime()
-        val above = context.findAboveName()
+        val sites = findStoryTime()
+        val above = findAboveName()
         assertNotNull("$label: the header's name and time weren't found", above)
         above!!
         val stockBinder = classes.single { it.type == above.type }.methods.single { it.name == above.binder && it.parameters() == above.parameters }.code()
-        context.showStoryTime(sites, above)
+        showStoryTime(sites, above)
 
         // The flag's own read, answered through the hook right after its copy of the shared read.
         val config = context.mutableClassDefBy(above.flag.type).methods.single {

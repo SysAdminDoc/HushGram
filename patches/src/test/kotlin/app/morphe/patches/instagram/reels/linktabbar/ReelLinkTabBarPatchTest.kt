@@ -74,12 +74,12 @@ class ReelLinkTabBarPatchTest {
         var checked = 0
         for (bundle in bundles()) {
             val context = context(bundle)
-            val check = context.findTabRootCheck()
-            val hosts = context.findTabHosts(check.method)
+            val check = findTabRootCheck()
+            val hosts = findTabHosts(check.method)
             assertEquals("${bundle.name}: two hosts decide on the bar", 2, hosts.size)
             for (host in hosts) {
-                context.keepProfileAsTabRoot(host)
-                context.keepProfileAsTabRoot(host, LINK_TAB_ROOT_HOOK)
+                keepProfileAsTabRoot(host)
+                keepProfileAsTabRoot(host, LINK_TAB_ROOT_HOOK)
 
                 val method = context.mutableClassDefBy(host.method.definingClass).methods.first {
                     it.name == host.method.name && it.parameterTypes.map(CharSequence::toString) == host.method.parameterTypes.map(CharSequence::toString)
@@ -109,13 +109,13 @@ class ReelLinkTabBarPatchTest {
         var checked = 0
         for (bundle in bundles()) {
             val first = context(bundle)
-            val check = first.findTabRootCheck()
-            val manager = first.findTabHosts(check.method).map { it.manager }.distinctBy { it.toString() }.single()
+            val check = findTabRootCheck()
+            val manager = findTabHosts(check.method).map { it.manager }.distinctBy { it.toString() }.single()
             val owners = FixtureDex.classes(bundle, setOfNotNull(manager.definingClass, check.fragments.definingClass, check.store?.definingClass)).values.toList()
             val full = context(bundle, owners + ExtensionDex.classDef(REEL_LINK_TARGETS))
-            full.requirePublic(listOf(manager, check.fragments))
-            check.store?.let { full.requirePublic(it) }
-            full.writeFragmentList(manager, check, REEL_LINK_TARGETS)
+            requirePublic(listOf(manager, check.fragments))
+            check.store?.let { requirePublic(it) }
+            writeFragmentList(manager, check, REEL_LINK_TARGETS)
 
             val code = full.mutableClassDefBy(REEL_LINK_TARGETS).methods.single { it.name == "fragments" }.code()
             assertEquals(
@@ -133,10 +133,10 @@ class ReelLinkTabBarPatchTest {
     fun eachBuildAsksTheExtensionFirstInTheReelLinkRoute() {
         var checked = 0
         for (bundle in bundles()) {
-            val stock = context(bundle).findLinkViewerRoute().code()
+            val stock = context(bundle).let { _ -> findLinkViewerRoute() }.code()
             val context = context(bundle)
-            val route = context.findLinkViewerRoute()
-            context.askBeforeTheLinkViewer(route)
+            val route = findLinkViewerRoute()
+            askBeforeTheLinkViewer(route)
 
             val method = context.mutableClassDefBy(route.definingClass).methods.first {
                 it.name == route.name && it.parameterTypes.map(CharSequence::toString) == LINK_VIEWER_PARAMETERS
@@ -157,7 +157,7 @@ class ReelLinkTabBarPatchTest {
             assertEquals("${bundle.name}: a yes returns", Opcode.RETURN_VOID, code[3].opcode)
             assertEquals("${bundle.name}: the branch lands on stock code", 4, indexAfterBranch(code, 2))
             assertEquals("${bundle.name}: stock code is kept as it was", stock.map { it.kind() }, code.drop(4).map { it.kind() })
-            assertTrue("${bundle.name}: the route reads the back stack flag the extension sets", context.loadsString(method, BACK_STACK))
+            assertTrue("${bundle.name}: the route reads the back stack flag the extension sets", loadsString(method, BACK_STACK))
             checked++
         }
         assertEquals("every build of 456 is read", Fixtures.BUILDS, checked)
@@ -167,10 +167,10 @@ class ReelLinkTabBarPatchTest {
     fun eachBuildOpensTheReelThroughThePublicRoute() {
         var checked = 0
         for (bundle in bundles()) {
-            val route = context(bundle).findLinkViewerRoute()
+            val route = context(bundle).let { _ -> findLinkViewerRoute() }
             val context = context(bundle, listOf(ExtensionDex.classDef(REEL_LINK_TARGETS)))
-            context.requirePublic(listOf(route))
-            context.writeLinkViewerCall(route)
+            requirePublic(listOf(route))
+            writeLinkViewerCall(route)
 
             val code = context.mutableClassDefBy(REEL_LINK_TARGETS).methods.single { it.name == "show" }.code()
             assertEquals(
@@ -196,13 +196,13 @@ class ReelLinkTabBarPatchTest {
         var checked = 0
         for (bundle in bundles()) {
             val context = context(bundle, listOf(ExtensionDex.classDef(REEL_LINK_TARGETS)))
-            val flag = context.findTabBarFlag()
+            val flag = findTabBarFlag()
             val declared = context.classDefBy(VIEWER_CONFIG).fields.single { it.name == flag.name }
             assertEquals("${bundle.name}: a boolean of the config's own", "Z", declared.type)
             assertFalse("${bundle.name}: an instance flag", AccessFlags.STATIC.isSet(declared.accessFlags))
             // 386214574's toString loads shouldHideTabBar from A3V (dex probe, 2026-11-21).
             if (bundle.name.contains("-386314341")) assertEquals("A3V", flag.name)
-            context.writeTabBarFlag(flag)
+            writeTabBarFlag(flag)
 
             val code = context.mutableClassDefBy(REEL_LINK_TARGETS).methods.single { it.name == "tabBarHiddenFlag" }.code()
             assertEquals("${bundle.name}: the stub hands over the name", Opcode.CONST_STRING, code[0].opcode)

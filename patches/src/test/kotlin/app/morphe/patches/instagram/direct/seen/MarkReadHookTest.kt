@@ -47,8 +47,8 @@ class MarkReadHookTest {
     @Test fun markAsReadIsOfferedAndHandledFirstAndNothingElseChanges() {
         val input = M.classes()
         val context = PatchContexts.of(input)
-        val seen = context.findThreadSeen()
-        val found = context.findMarkRead(seen)
+        val seen = findThreadSeen()
+        val found = findMarkRead(seen)
         assertEquals(M.READ.toString(), found.markAsRead.toString())
         assertEquals(M.ROWS, found.builder.definingClass)
         assertEquals(2, found.rows)
@@ -60,14 +60,14 @@ class MarkReadHookTest {
         assertEquals(M.PICKED, found.together.definingClass)
         assertEquals(7, found.togetherAt)
         assertEquals("the account id bridge is written on its own, so either patch can write it", 8, found.bridges.size)
-        val keep = context.findKeepUnread(seen)
+        val keep = findKeepUnread(seen)
         assertEquals(M.STATES, keep.lifecycle.definingClass)
         assertEquals("storeSession", keep.bridge.stub.name)
 
         val before = input.associate { it.type to snapshot(it.methods) }
         val original = input.associate { it.type to it.methods.associate { method -> method.name to method.visualCode() } }
         val first = original.getValue(F.HANDLER).getValue("send").first()
-        context.readWithoutSeenReceipt()
+        readWithoutSeenReceipt()
 
         val handler = context.mutableClassDefBy(F.HANDLER).methods.single { it.name == "send" }
         assertThreadGuard(handler, F.COMPLETE.toString(), first, F.ACCOUNT.toString())
@@ -241,7 +241,7 @@ class MarkReadHookTest {
     /** 456 builds the menu's constants through a static factory on the enum (`LX/0A91;->A00` on 386214574). */
     @Test fun markAsReadBuiltByTheEnumsFactoryIsFound() {
         val context = PatchContexts.of(M.classes().map { if (it.type == M.MENU) M.factoryMenu() else it })
-        assertEquals(M.READ.toString(), context.findMarkRead(context.findThreadSeen()).markAsRead.toString())
+        assertEquals(M.READ.toString(), findMarkRead(findThreadSeen()).markAsRead.toString())
     }
     @Test fun aFactoryBuildingWithAnotherNameIsRefused() =
         refuses(M.classes().map { if (it.type == M.MENU) M.factoryMenu(named = 2) else it },
@@ -285,10 +285,10 @@ class MarkReadHookTest {
     @Test fun aBuilderThatBranchesOnTheCapabilityAfterItsOtherChecksIsOfferedPastThatBranch() {
         val input = M.edit(M.classes(), M.ROWS, "rows") { laterBranch(it) }
         val context = PatchContexts.of(input)
-        val found = context.findMarkRead(context.findThreadSeen())
+        val found = findMarkRead(findThreadSeen())
         assertEquals("past the capability branch, after the flag's", 5, found.offerAt)
         val original = input.single { it.type == M.ROWS }.methods.single().visualCode()
-        context.readWithoutSeenReceipt()
+        readWithoutSeenReceipt()
         val rows = context.mutableClassDefBy(M.ROWS).methods.single { it.name == "rows" }
         assertRowOffer(rows, 2, M.READ.toString(), original, 5)
         assertOfferGated(rows, 5)
@@ -385,7 +385,7 @@ class MarkReadHookTest {
      */
     @Test fun anUnreadFalseFromAnOutlinedHelperIsTaken() {
         val context = PatchContexts.of(outlinedRoute(M.outlined()))
-        context.readWithoutSeenReceipt()
+        readWithoutSeenReceipt()
         val bridges = context.mutableClassDefBy(INSTAGRAM_CHATS).methods.associateBy { it.name }
         assertBridge(bridges, "markUnread", listOf(Opcode.CHECK_CAST to USER_SESSION, Opcode.CHECK_CAST to THREAD_KEY,
             Opcode.INVOKE_STATIC to M.UNREAD_CALL.toString(), Opcode.RETURN_VOID to null))
@@ -430,7 +430,7 @@ class MarkReadHookTest {
             it += ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)
         }
         val context = PatchContexts.of(input)
-        context.readWithoutSeenReceipt()
+        readWithoutSeenReceipt()
         val bridges = context.mutableClassDefBy(INSTAGRAM_CHATS).methods.associateBy { it.name }
         assertBridge(bridges, "threadId", listOf(Opcode.CHECK_CAST to THREAD_KEY, Opcode.IGET_OBJECT to M.THREAD_ID.toString(), Opcode.RETURN_OBJECT to null))
     }
@@ -462,7 +462,7 @@ class MarkReadHookTest {
     /** 459's handler reads the details through the receipt's own getter; the bridge still reads the field. */
     @Test fun aHandlerReadingTheDetailsThroughTheReceiptsGetterIsTaken() {
         val context = PatchContexts.of(M.readingDetailsThroughGetter())
-        context.readWithoutSeenReceipt()
+        readWithoutSeenReceipt()
         val bridges = context.mutableClassDefBy(INSTAGRAM_CHATS).methods.associateBy { it.name }
         assertBridge(bridges, "receiptMessage", listOf(Opcode.CHECK_CAST to F.MUTATION, Opcode.IGET_OBJECT to F.DETAILS.toString(),
             Opcode.IGET_OBJECT to F.ITEM_ID.toString(), Opcode.RETURN_OBJECT to null))
@@ -513,7 +513,7 @@ class MarkReadHookTest {
     private fun refuses(input: List<ClassDef>, why: String) {
         val context = PatchContexts.of(input)
         val before = input.associate { it.type to snapshot(it.methods) }
-        val refusal = assertThrows(PatchException::class.java) { context.readWithoutSeenReceipt() }
+        val refusal = assertThrows(PatchException::class.java) { readWithoutSeenReceipt() }
         assertTrue(refusal.message, refusal.message!!.startsWith("$THREAD_SEEN_PATCH: "))
         assertTrue("refused for something other than \"$why\": ${refusal.message}", why in refusal.message!!)
         input.forEach { assertEquals("${it.type} was edited before refusal", before[it.type], snapshot(context.mutableClassDefBy(it.type).methods)) }

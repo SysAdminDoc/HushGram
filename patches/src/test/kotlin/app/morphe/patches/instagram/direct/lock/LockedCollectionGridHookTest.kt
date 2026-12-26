@@ -62,9 +62,9 @@ class LockedCollectionGridHookTest {
     @Test
     fun aBuildWithoutItRefusesNamingTheLockAndTheRestGoesOn() {
         val empty = PatchContexts.of(listOf(ExtensionDex.classDef(LOCKED_ITEMS)))
-        val failure = assertThrows(PatchException::class.java) { empty.findLockedGrid() }
+        val failure = assertThrows(PatchException::class.java) { findLockedGrid() }
         assertTrue(failure.message, failure.message!!.startsWith("$LOCK_PATCH: "))
-        assertNull(PatchContexts.of(listOf(ExtensionDex.classDef(LOCKED_ITEMS))).findLockedGridOrSkip())
+        assertNull(PatchContexts.of(listOf(ExtensionDex.classDef(LOCKED_ITEMS))).let { _ -> findLockedGridOrSkip() })
     }
 
     @Test fun declaredBuildsLeaveLockedPostsOutOfSaved() = fixtures { builds(it) }
@@ -102,7 +102,7 @@ class LockedCollectionGridHookTest {
         }.toSet() - sliced
         val context = PatchContexts.of(classes + FixtureDex.classes(bundle, states).values + ExtensionDex.classDef(LOCKED_ITEMS))
         val targets = try {
-            context.findLockedGrid()
+            findLockedGrid()
         } catch (failure: PatchException) {
             throw AssertionError("$label: ${failure.message}", failure)
         }
@@ -114,7 +114,7 @@ class LockedCollectionGridHookTest {
         val readerBefore = reader.method.instructions().filter { it.opcode != Opcode.NOP }.map(::text)
         val rowsBefore = rows.method.instructions().filter { it.opcode != Opcode.NOP }.map(::text)
         val reels = targets.reels
-            ?: throw AssertionError("$label: Saved's Reels: ${runCatching { context.findSavedReelsBatch() }.exceptionOrNull()?.message}")
+            ?: throw AssertionError("$label: Saved's Reels: ${runCatching { findSavedReelsBatch() }.exceptionOrNull()?.message}")
         val cast = reels.method.instructions()[reels.at - 1]
         assertEquals("$label: the hook goes just after the Reels screen is cast", Opcode.CHECK_CAST, cast.opcode)
         assertEquals("$label: into the screen register", reels.screen, (cast as OneRegisterInstruction).registerA)
@@ -122,7 +122,7 @@ class LockedCollectionGridHookTest {
         assertEquals("$label: a reel's post", SAVED_GRID_MEDIA, reels.media.type)
         val reelsBefore = reels.method.instructions().filter { it.opcode != Opcode.NOP }.map(::text)
         val search = targets.search
-            ?: throw AssertionError("$label: Saved's search: ${runCatching { context.findSavedSearchResults() }.exceptionOrNull()?.message}")
+            ?: throw AssertionError("$label: Saved's search: ${runCatching { findSavedSearchResults() }.exceptionOrNull()?.message}")
         val stored = search.method.instructions()[search.at]
         assertEquals("$label: the search screen's list", Opcode.IPUT_OBJECT, stored.opcode)
         val searchBefore = search.method.instructions().filter { it.opcode != Opcode.NOP }.map(::text)

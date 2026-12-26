@@ -61,7 +61,7 @@ class CollectionTilesHookTest {
     fun eachMakerHandsItsTileOverBeforeLookingUpItsThumbnail() {
         val classes = listOf(binder(), adapter(), elsewhere())
         val context = PatchContexts.of(classes)
-        val sites = context.findCollectionTiles().sortedBy { it.method.definingClass }
+        val sites = findCollectionTiles().sortedBy { it.method.definingClass }
         assertEquals(listOf(ADAPTER, BINDER), sites.map { it.method.definingClass })
         hookCollectionTiles(sites)
 
@@ -85,7 +85,7 @@ class CollectionTilesHookTest {
     @Test
     fun aStaticLookupHelperFindsTheTileToo() {
         val context = PatchContexts.of(listOf(adapter(helper = true)))
-        val sites = context.findCollectionTiles()
+        val sites = findCollectionTiles()
         hookCollectionTiles(sites)
         val adapted = context.mutableClassDefBy(ADAPTER).methods.single().instructions()
         assertHooked("adapter", adapted, at = 10, tile = 3)
@@ -104,13 +104,13 @@ class CollectionTilesHookTest {
     /** A build whose tiles moved refuses naming the lock, and the lock goes on without the long press. */
     @Test
     fun anEmptyBuildRefusesNamingTheLockAndTheRestGoesOn() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList<ClassDef>()).findCollectionTiles() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList<ClassDef>()).let { _ -> findCollectionTiles() } }
         assertTrue(failure.message, failure.message!!.startsWith("$LOCK_PATCH: "))
-        assertEquals(emptyList<CollectionTileSite>(), PatchContexts.of(emptyList<ClassDef>()).findCollectionTilesOrSkip())
+        assertEquals(emptyList<CollectionTileSite>(), PatchContexts.of(emptyList<ClassDef>()).let { _ -> findCollectionTilesOrSkip() })
 
         val classes = listOf(binder(loads = 2))
         val context = PatchContexts.of(classes)
-        assertEquals(emptyList<CollectionTileSite>(), context.findCollectionTilesOrSkip())
+        assertEquals(emptyList<CollectionTileSite>(), findCollectionTilesOrSkip())
         assertEquals("a refused maker stays", binder(loads = 2).methods.single().instructions().map(::text),
             context.mutableClassDefBy(BINDER).methods.single().instructions().map(::text))
     }
@@ -138,7 +138,7 @@ class CollectionTilesHookTest {
         }
         val context = PatchContexts.of(loading)
         val sites = try {
-            context.findCollectionTiles()
+            findCollectionTiles()
         } catch (failure: PatchException) {
             throw AssertionError("$label: ${failure.message}", failure)
         }
@@ -176,7 +176,7 @@ class CollectionTilesHookTest {
     private fun refuses(reason: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to it.methods.map { method -> method.instructions().map(::text) } }
-        val refusal = assertThrows(PatchException::class.java) { hookCollectionTiles(context.findCollectionTiles()) }
+        val refusal = assertThrows(PatchException::class.java) { hookCollectionTiles(findCollectionTiles()) }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         assertTrue("names the lock: ${refusal.message}", refusal.message.orEmpty().startsWith("$LOCK_PATCH: "))
         for (classDef in classes) {

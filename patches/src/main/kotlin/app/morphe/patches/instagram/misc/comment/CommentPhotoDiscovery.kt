@@ -5,7 +5,6 @@
 package app.morphe.patches.instagram.misc.comment
 
 import app.morphe.patches.instagram.misc.extension.heldGetter
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
 import app.morphe.patches.instagram.download.MEDIA
@@ -62,7 +61,7 @@ internal data class CommentPhotoPlan(
  */
 internal class CommentAuthor(val user: MethodReference, val createdAt: MethodReference, val username: () -> Unit)
 
-internal fun BytecodePatchContext.findCommentPhoto(): CommentPhotoPlan = discovering(PHOTO_PATCH) {
+internal fun findCommentPhoto(): CommentPhotoPlan = discovering(PHOTO_PATCH) {
     val classes = classPool()
     val surface = commentSurface(classes)
     val readers = mutableMapOf<String, JsonReads>()
@@ -178,7 +177,7 @@ internal fun BytecodePatchContext.findCommentPhoto(): CommentPhotoPlan = discove
  * The parsed class implements the same interface, so the same getters answer for it. Null, after
  * the patch log says why, when any of them or User's username can't be told.
  */
-private fun BytecodePatchContext.commentAuthor(raw: ClassDef, pando: ClassDef, classes: Map<String, ClassDef>): CommentAuthor? = try {
+private fun commentAuthor(raw: ClassDef, pando: ClassDef, classes: Map<String, ClassDef>): CommentAuthor? = try {
     val created = hashGetter(pando, "created_at", LONG, classes)
     CommentAuthor(commentUserGetter(raw, pando), onRaw(raw, created, "created_at"), usernameBridge(PHOTO_PATCH))
 } catch (unknown: PatchException) {
@@ -192,7 +191,7 @@ private fun BytecodePatchContext.commentAuthor(raw: ClassDef, pando: ClassDef, c
  * classes implement. Save comment photo names its saves with it and Copy comment's Copy username
  * copies its username. Refuses, naming the patch discovering, when it can't be told.
  */
-internal fun BytecodePatchContext.commentUserGetter(raw: ClassDef, pando: ClassDef): Method {
+internal fun commentUserGetter(raw: ClassDef, pando: ClassDef): Method {
     val userKey = "user".hashCode()
     val stored = pando.methods.flatMap { method ->
         val code = method.code()
@@ -215,7 +214,7 @@ private fun onRaw(raw: ClassDef, getter: Method, what: String) = raw.methods
 
 
 /** Only called after discovery and every accessibility/register/stub check succeeded. */
-internal fun BytecodePatchContext.applyCommentPhoto(plan: CommentPhotoPlan) = discovering(PHOTO_PATCH) {
+internal fun applyCommentPhoto(plan: CommentPhotoPlan) = discovering(PHOTO_PATCH) {
     val reads = PHOTO_READS.associate { (name, shape) -> name to stub(PHOTO_NATIVE, name, shape.first, shape.second) }
     val surface = plan.surface
     applyCommentHook(surface)
@@ -321,7 +320,7 @@ private fun hashGetters(type: ClassDef, field: String, returns: String?, classes
  * [hashGetter] for a model that 458 may have moved into a holder object: with no getter holding the
  * hash, the one [heldGetter] writes for the held field.
  */
-internal fun BytecodePatchContext.modelGetter(type: ClassDef, field: String, returns: String?, classes: Map<String, ClassDef>): Method {
+internal fun modelGetter(type: ClassDef, field: String, returns: String?, classes: Map<String, ClassDef>): Method {
     val found = hashGetters(type, field, returns, classes)
     if (found.isEmpty()) heldGetter(type.type, field, returns)?.let { return it }
     return found.one("$field getter on ${type.type}")

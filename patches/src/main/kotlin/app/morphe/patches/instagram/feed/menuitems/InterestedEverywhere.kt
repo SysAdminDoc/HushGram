@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.feed.menuitems
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.download.reel.OPTION
 import app.morphe.patches.instagram.misc.comment.code
 import app.morphe.patches.instagram.misc.comment.discovering
@@ -61,7 +62,7 @@ internal const val INTERESTED_KEY = "interested"
 internal const val INTERESTED = "$OPTION->INTERESTED:$OPTION"
 internal const val NOT_INTERESTED = "$OPTION->NOT_INTERESTED:$OPTION"
 private const val POST_VIEW = "Landroid/view/View;"
-private val BytecodePatchContext.POST_MEDIA: String get() = modelMedia
+private val POST_MEDIA: String get() = modelMedia
 
 private fun Method.text() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
@@ -129,7 +130,7 @@ private fun readsInterestedAfter(code: List<Instruction>, at: Int): Boolean {
  * The boolean a post menu reads and tests right before loading [INTERESTED_KEY] (457's 0Clj.A01
  * reading 0e6N.A03): the field of the menu's flags saying it offers Interested.
  */
-internal fun BytecodePatchContext.interestedFlag(): FieldReference =
+internal fun interestedFlag(): FieldReference =
     classesLoadingString(INTERESTED_KEY).flatMap { it.methods }.filter { loadsString(it, INTERESTED_KEY) }
         .flatMap { method ->
             val code = method.code()
@@ -184,7 +185,7 @@ private fun Method.branchTargets(): Set<Int> = try {
  * 386421780), so there the opener is the one method handed a view and a post first that calls the
  * method loading the name.
  */
-internal fun BytecodePatchContext.findInterested(): InterestedPlan = discovering(INTERESTED_PATCH) {
+internal fun findInterested(): InterestedPlan = discovering(INTERESTED_PATCH) {
     val flag = interestedFlag()
     val reels = mutableListOf<Method>()
     val makers = mutableListOf<Pair<Method, Int>>()
@@ -231,7 +232,7 @@ internal fun BytecodePatchContext.findInterested(): InterestedPlan = discovering
 }
 
 /** [findInterested], or null with a note, so Three-dot menu items goes in without its Interested switch. */
-internal fun BytecodePatchContext.findInterestedOrWarn(): InterestedPlan? = try {
+internal fun findInterestedOrWarn(): InterestedPlan? = try {
     findInterested()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $INTERESTED_PATCH goes in without offering Interested everywhere.")
@@ -244,7 +245,7 @@ internal fun BytecodePatchContext.findInterestedOrWarn(): InterestedPlan? = try 
  * same register. Nothing jumps onto any of them (the find makes sure), and each instruction is
  * checked again before anything changes.
  */
-internal fun BytecodePatchContext.offerInterested(plan: InterestedPlan) = discovering(INTERESTED_PATCH) {
+internal fun offerInterested(plan: InterestedPlan) = discovering(INTERESTED_PATCH) {
     val hooks = (plan.reels.map { it to REEL_FOLLOWING } + (plan.post to POST_OFFERED)).map { (hook, call) ->
         val method = mutableClassDefBy(hook.type).methods.single {
             it.name == hook.name && it.returnType == hook.returnType && it.parameterTypes.map(Any::toString) == hook.parameters

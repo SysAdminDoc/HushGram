@@ -135,13 +135,13 @@ class AskBeforeStickerHookTest {
         fun patch(bundle: File, label: String): Patched {
             val builders = FixtureDex.classesLoadingAny(bundle, setOf(QUIZ_ANSWER_PATH, SLIDER_VOTE_PATH, POLL_VOTE_PATH))
             val first = PatchContexts.of(builders)
-            val quiz = first.requestBuilder(QUIZ_ANSWER_PATH, StickerKind.QUIZ)
-            val slider = first.requestBuilder(SLIDER_VOTE_PATH, StickerKind.SLIDER)
-            val vote = first.pollVote()
+            val quiz = requestBuilder(QUIZ_ANSWER_PATH, StickerKind.QUIZ)
+            val slider = requestBuilder(SLIDER_VOTE_PATH, StickerKind.SLIDER)
+            val vote = pollVote()
 
             val senders = using(bundle, listOf(quiz, slider), vote).filter { sender -> builders.none { it.type == sender.type } }
             val second = PatchContexts.of(builders + senders)
-            val sends = second.stickerSends()
+            val sends = stickerSends()
 
             // The quiz's handler calls its builder too, so its class is in the slice already.
             val sliced = (builders + senders).map { it.type }.toSet()
@@ -150,9 +150,9 @@ class AskBeforeStickerHookTest {
             val taken = (senders + callers).flatMap { it.methods }.flatMap { it.parameterTypes.map(CharSequence::toString) }
                 .filter { it.startsWith("L") }.toSet() - slice.map { it.type }.toSet()
             val context = PatchContexts.of(slice + FixtureDex.classes(bundle, taken).values + ExtensionDex.classDef(STICKER_CONFIRM))
-            val found = context.findStickerHandlers(sends)
+            val found = findStickerHandlers(sends)
             val before = found.handlers.associate { handler -> handler.site to handler.method.instructions().map { it.opcode } }
-            context.askBeforeStickers(found)
+            askBeforeStickers(found)
             val again = context.mutableClassDefBy(STICKER_CONFIRM).methods.single { it.name == STICKER_AGAIN_STUB }.instructions()
                 .filter { it.opcode == Opcode.INVOKE_VIRTUAL_RANGE || it.opcode == Opcode.INVOKE_STATIC_RANGE }
                 .map { (it as ReferenceInstruction).reference as MethodReference }

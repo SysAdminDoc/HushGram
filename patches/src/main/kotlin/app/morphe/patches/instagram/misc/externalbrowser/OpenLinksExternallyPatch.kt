@@ -9,9 +9,9 @@ package app.morphe.patches.instagram.misc.externalbrowser
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -48,7 +48,7 @@ private const val PATCH = "Open links in external browser"
 internal const val IN_APP_BROWSER = "Lcom/instagram/inappbrowser/fragments/BrowserLiteInMainProcessIGActivity;"
 
 @Suppress("unused")
-val openLinksExternallyPatch = bytecodePatch(
+val openLinksExternallyPatch = patch(
     name = "Open links in external browser",
     description = "Opens web links you tap in your usual browser instead of Instagram's built-in one, without " +
         "Instagram's click tracker. Ads and Meta's own sites (Instagram, Facebook, Messenger, Threads) still open " +
@@ -72,7 +72,7 @@ val openLinksExternallyPatch = bytecodePatch(
 }
 
 /** Both of the browser's hooks, checked before either is written. */
-internal fun BytecodePatchContext.openLinksExternally() {
+internal fun openLinksExternally() {
     val browser = mutableClassDefByOrNull(IN_APP_BROWSER)
         ?: throw PatchException("$PATCH: no $IN_APP_BROWSER. Instagram's in-app browser has a new name.")
 

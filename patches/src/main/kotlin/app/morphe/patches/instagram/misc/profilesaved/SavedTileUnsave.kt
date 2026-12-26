@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.misc.profilesaved
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.direct.lock.requirePublic
@@ -99,7 +99,7 @@ internal class SavedTileTargets(
     val binds: List<SavedTileBind>,
 )
 
-internal fun BytecodePatchContext.findSavedTileUnsaveOrSkip(): SavedTileTargets? = try {
+internal fun findSavedTileUnsaveOrSkip(): SavedTileTargets? = try {
     findSavedTileUnsave()
 } catch (e: PatchException) {
     patchLog.info("${e.message}. The unsave button on Saved posts isn't offered, and the rest of the patch goes on.")
@@ -121,7 +121,7 @@ internal fun BytecodePatchContext.findSavedTileUnsaveOrSkip(): SavedTileTargets?
  * and holds the screen in a field of a type declaring getModuleName(). Nothing jumps to its first
  * instruction, and it has four locals for the hook.
  */
-internal fun BytecodePatchContext.findSavedTileUnsave(): SavedTileTargets {
+internal fun findSavedTileUnsave(): SavedTileTargets {
     val browsers = classesLoadingString(TEMPLATE_BROWSER).flatMap { it.methods }.filter { loadsString(it, TEMPLATE_BROWSER) }
     val calls = browsers.flatMap { method -> saveCalls(method.implementation?.instructions?.toList() ?: emptyList()) }
     val call = calls.distinctBy { it.save.signature() }.singleOrNull()
@@ -192,7 +192,7 @@ private fun holderConstructor(call: SaveCall): MethodReference = ImmutableMethod
  * arguments, (Activity, Context, UserSession, a screen, a holder, a listener, a state), on an object
  * read from a static field of its own class, whose holder was made right before from one post.
  */
-private fun BytecodePatchContext.saveCalls(code: List<Instruction>): List<SaveCall> = code.indices.mapNotNull { at ->
+private fun saveCalls(code: List<Instruction>): List<SaveCall> = code.indices.mapNotNull { at ->
     val call = (code[at] as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
     if (code[at].opcode != Opcode.INVOKE_VIRTUAL && code[at].opcode != Opcode.INVOKE_VIRTUAL_RANGE) return@mapNotNull null
     val types = call.parameterTypes.map(Any::toString)
@@ -223,7 +223,7 @@ private fun tileBinderCall(method: Method): MethodReference? = method.implementa
 }
 
 /** Reads what the hook needs from one of Saved's tile binds, refusing when any of it isn't there once. */
-private fun BytecodePatchContext.tileBind(bind: Method, media: String): SavedTileBind {
+private fun tileBind(bind: Method, media: String): SavedTileBind {
     val where = "${bind.definingClass}->${bind.name}"
     val binder = tileBinderCall(bind)!!
     if (AccessFlags.STATIC.isSet(bind.accessFlags) || bind.returnType != "V") refuseUnsave("$where isn't an instance method returning void")
@@ -287,7 +287,7 @@ private fun parameterOf(code: List<Instruction>, at: Int, register: Int, locals:
 }
 
 /** The one instance field of type [media] in [type] or its superclasses, or null. */
-private fun BytecodePatchContext.mediaFieldIn(type: String, media: String): FieldReference? {
+private fun mediaFieldIn(type: String, media: String): FieldReference? {
     val found = mutableListOf<FieldReference>()
     var at: String? = type
     var steps = 0
@@ -299,12 +299,12 @@ private fun BytecodePatchContext.mediaFieldIn(type: String, media: String): Fiel
     return found.singleOrNull()
 }
 
-private fun BytecodePatchContext.declaresModuleName(type: String): Boolean =
+private fun declaresModuleName(type: String): Boolean =
     classDefByOrNull(type)?.methods?.any { it.name == "getModuleName" && it.parameterTypes.isEmpty() && it.returnType == STRING } == true
 
 private class ModuleNameOwner(val type: String, val method: MethodReference, val isInterface: Boolean)
 
-private fun BytecodePatchContext.moduleNameOwner(type: String): ModuleNameOwner {
+private fun moduleNameOwner(type: String): ModuleNameOwner {
     val classDef = classDefByOrNull(type) ?: refuseUnsave("$type is missing")
     val method = classDef.methods.single { it.name == "getModuleName" && it.parameterTypes.isEmpty() && it.returnType == STRING }
     return ModuleNameOwner(type, method, AccessFlags.INTERFACE.isSet(classDef.accessFlags))
@@ -317,7 +317,7 @@ private fun registersOf(instruction: Instruction): List<Int> = when (instruction
     else -> emptyList()
 }
 
-private fun BytecodePatchContext.stub(name: String, parameters: List<String>, returns: String): Method =
+private fun stub(name: String, parameters: List<String>, returns: String): Method =
     classDefByOrNull(SAVED_UNSAVE)?.methods?.singleOrNull {
         it.name == name && it.parameterTypes.map(Any::toString) == parameters && it.returnType == returns &&
             AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
@@ -329,7 +329,7 @@ private fun BytecodePatchContext.stub(name: String, parameters: List<String>, re
  * by name, and asks the controller with no listener, the way the template browser does. Either answers
  * null or 0 for a screen of another type.
  */
-internal fun BytecodePatchContext.hookSavedTileUnsave(targets: SavedTileTargets) {
+internal fun hookSavedTileUnsave(targets: SavedTileTargets) {
     val owner = mutableClassDefBy(SAVED_UNSAVE)
     val name = targets.moduleName
     val module = targets.save.parameterTypes[3].toString()

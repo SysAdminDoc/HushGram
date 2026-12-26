@@ -48,11 +48,11 @@ class AudioPageSongHookTest {
             val classes = FixtureDex.withStringPools(bundle, sliced)
             val model = classes.single { it.type == MUSIC_ASSET_MODEL }
             val context = PatchContexts.of(classes + ExtensionDex.classDef(AUDIO_PAGE_SONG))
-            val parsers = context.songParsers(model)
+            val parsers = songParsers(model)
             assertEquals("$what: the song parses itself, or its one companion does", model.type, parsers.first().type)
             assertTrue("$what: ${parsers.map { it.type }}", parsers.size <= 2)
 
-            val site = context.findAudioPageSite()
+            val site = findAudioPageSite()
             assertEquals("$what: the page's song", MUSIC_ASSET_MODEL, site.song.type)
             for ((field, key) in listOf(site.url to "progressive_download_url", site.title to "title", site.artist to "display_artist")) {
                 assertEquals("$what: ${field.name} is the song's", MUSIC_ASSET_MODEL, field.definingClass)
@@ -62,7 +62,7 @@ class AudioPageSongHookTest {
 
             val stock = classes.single { it.type == site.page }.methods.single { it.isViewCreated() }.code()
             val returns = stock.count { it.opcode == Opcode.RETURN_VOID }
-            context.addSongPageDownload(site)
+            addSongPageDownload(site)
 
             val patched = context.mutableClassDefBy(site.page).methods.single { it.isViewCreated() }
             val code = patched.code()

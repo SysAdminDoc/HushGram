@@ -4,7 +4,6 @@
  */
 package app.morphe.patches.instagram.stories.headerlines
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.instagram.metaai.StoryCreditCheck
 import app.morphe.patches.instagram.metaai.findStoryCreditCheck
 import app.morphe.patches.instagram.metaai.holdStoryCredit
@@ -32,11 +31,11 @@ internal const val STORY_HEADER_LINES_PATCH = "Hide Follow on stories"
  * APP_ATTRIBUTION (0NcG.A00 builds it from the media's app attribution and its icon) and See
  * translation is TRANSLATION_ATTRIBUTION.
  */
-internal fun BytecodePatchContext.findStoryHeaderLines(): StoryCreditCheck = findStoryCreditCheck(STORY_HEADER_LINES_PATCH)
+internal fun findStoryHeaderLines(): StoryCreditCheck = findStoryCreditCheck(STORY_HEADER_LINES_PATCH)
 
 /** Puts the ask in at the start of [check], which [findStoryHeaderLines] found. */
-internal fun BytecodePatchContext.hideStoryHeaderLines(check: StoryCreditCheck) =
+internal fun hideStoryHeaderLines(check: StoryCreditCheck) =
     holdStoryCredit(check, STORY_HEADER_LINE, STORY_HEADER_LINES_PATCH)
 
 /** Finds the one check first, so a build without exactly one changes nothing, then asks first in it. */
-internal fun BytecodePatchContext.hideStoryHeaderLines() = hideStoryHeaderLines(findStoryHeaderLines())
+internal fun hideStoryHeaderLines() = hideStoryHeaderLines(findStoryHeaderLines())

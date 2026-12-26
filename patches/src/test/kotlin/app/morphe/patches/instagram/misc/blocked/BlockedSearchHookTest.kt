@@ -71,17 +71,17 @@ class BlockedSearchHookTest {
     /** A build without the blocked list, or without the extension, fails before anything changes. */
     @Test
     fun aBuildWithoutTheListFailsBeforeAnythingChanges() {
-        val bare = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(extension)).findBlockedSearch() }
+        val bare = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(extension)).let { _ -> findBlockedSearch() } }
         assertTrue(bare.message, bare.message!!.contains("expected one class naming itself $BLOCKED_FACTORY_NAME, found 0"))
 
-        val noExtension = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findBlockedSearch() }
+        val noExtension = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findBlockedSearch() } }
         assertTrue(noExtension.message, noExtension.message!!.contains("the extension has no $BLOCKED_SEARCH"))
 
         val stubless = ImmutableClassDef(
             BLOCKED_SEARCH, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(),
             extension.methods.filter { it.name != "pages" }.map(ImmutableMethod::of),
         )
-        val noPages = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(stubless)).findBlockedSearch() }
+        val noPages = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(stubless)).let { _ -> findBlockedSearch() } }
         assertTrue(noPages.message, noPages.message!!.contains("the extension has no public static pages(Ljava/lang/Object;)I"))
     }
 
@@ -101,7 +101,7 @@ class BlockedSearchHookTest {
             val name = bundle.parentFile?.name?.takeIf { bundle.name == "base.apk" } ?: bundle.name
             val context = PatchContexts.of(sliced(bundle, name) + extension)
 
-            val targets = context.findBlockedSearch()
+            val targets = findBlockedSearch()
             val build = ImmutableMethod.of(targets.build)
             val stock = build.code()
             assertEquals("$name: the list is the build's second parameter", build.parameterRegisterNumber(1), targets.list)

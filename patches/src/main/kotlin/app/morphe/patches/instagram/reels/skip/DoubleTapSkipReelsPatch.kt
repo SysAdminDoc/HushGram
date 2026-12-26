@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.reels.skip
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -89,7 +90,7 @@ internal class SkipTurns(val type: String, val name: String, val parameters: Lis
  * on a strip skips a short reel to its start or end. In the default selection with its switch off.
  */
 @Suppress("unused")
-val doubleTapSkipReelsPatch = bytecodePatch(
+val doubleTapSkipReelsPatch = patch(
     name = "Double tap to skip on Reels",
     description = "A double tap on the left side of a reel goes back 10 seconds and on the right side goes ahead " +
         "10 seconds, with Instagram's own skip. A double tap in the middle still likes it. Starts off. " +
@@ -110,7 +111,7 @@ val doubleTapSkipReelsPatch = bytecodePatch(
 }
 
 /** Finds every read with [findReelSkip] and has the extension answer each. */
-internal fun BytecodePatchContext.skipReels() {
+internal fun skipReels() {
     answerFlagLoads(findReelSkip())
 }
 
@@ -124,7 +125,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * whose other cases the flag's read never reaches. Its check of a reel's length, [lengthCheck], has
  * to be there too. Fails before anything changes when any of it isn't so.
  */
-internal fun BytecodePatchContext.findSkipTurns(): SkipTurns {
+internal fun findSkipTurns(): SkipTurns {
     val holders = classesLoading(EDGE_FLAG).flatMap { it.methods }.filter { it.edgeLoads().isNotEmpty() }
     val method = holders.singleOrNull() ?: refuse(
         "expected one method reading ${EDGE_FLAG.toString(16)}, the strip a double tap skips by, found " +
@@ -174,7 +175,7 @@ private fun lengthCheck(method: Method): Int {
 }
 
 /** The navigator method [turns] names, as the patch writes it. */
-private fun BytecodePatchContext.turnMethod(turns: SkipTurns) = mutableClassDefBy(turns.type).methods.single {
+private fun turnMethod(turns: SkipTurns) = mutableClassDefBy(turns.type).methods.single {
     it.name == turns.name && it.returnType == turns.returnType && it.parameterTypes.map(CharSequence::toString) == turns.parameters
 }
 
@@ -190,7 +191,7 @@ private fun Method.edgeLoads(): List<Int> {
  * Each read in [method], on the way on from its read of [EDGE_FLAG], of a constant of an enum
  * whose initializer names [SKIP_WAYS], as its index and field. One something jumps onto fails.
  */
-private fun BytecodePatchContext.turnReads(method: Method): List<Pair<Int, String>> {
+private fun turnReads(method: Method): List<Pair<Int, String>> {
     val code = method.implementation?.instructions?.toList() ?: refuse("${method.definingClass}->${method.name} has no body")
     val reached = reachedFromEdge(method)
     val ways = mutableMapOf<String, Boolean>()
@@ -215,7 +216,7 @@ private fun BytecodePatchContext.turnReads(method: Method): List<Pair<Int, Strin
  * reading it once more into the same register. Run after the flags are answered, which writes into
  * the same method, so the reads are found again there.
  */
-internal fun BytecodePatchContext.showSkipTurns(turns: SkipTurns) {
+internal fun showSkipTurns(turns: SkipTurns) {
     val method = turnMethod(turns)
     val reads = turnReads(method)
     if (reads.map { it.second }.toSet() != turns.fields || reads.size != 2) {
@@ -240,7 +241,7 @@ internal fun BytecodePatchContext.showSkipTurns(turns: SkipTurns) {
  * so with the switch on a double tap on a strip skips a short reel too. Found again in the method
  * the earlier steps wrote into.
  */
-internal fun BytecodePatchContext.skipShortReels(turns: SkipTurns) {
+internal fun skipShortReels(turns: SkipTurns) {
     val method = turnMethod(turns)
     val at = lengthCheck(method)
     val register = (method.implementation!!.instructions.elementAt(at) as OneRegisterInstruction).registerA
@@ -259,7 +260,7 @@ internal fun BytecodePatchContext.skipShortReels(turns: SkipTurns) {
  * where a double tap is worked out. Fails before anything changes when any of it isn't so, since
  * that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findReelSkip(): List<Pair<FlagLoad, String>> {
+internal fun findReelSkip(): List<Pair<FlagLoad, String>> {
     val skips = findFlagLoads(PATCH, SKIP_FLAG, "Z")
     val seconds = findFlagLoads(PATCH, SECONDS_FLAG, FRACTION)
     val edges = findFlagLoads(PATCH, EDGE_FLAG, FRACTION)

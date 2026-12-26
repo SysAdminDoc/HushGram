@@ -634,7 +634,7 @@ class PureBlackTest {
                     assertTrue("$code: some style sets the row's gray", rowBefore.isNotEmpty())
                     assertTrue("$code: no style sets the row's own attribute yet", attributeColors(res, ROW_ATTRIBUTE).isEmpty())
 
-                    context.blackenThemes()
+                    blackenThemes()
 
                     val launchAfter = attributeColors(res, "windowSplashScreenBackground")
                     assertEquals("$code: the dark launch screen (#410)", PURE_BLACK_COLOR, launchAfter[darkLaunch])
@@ -739,7 +739,7 @@ class PureBlackTest {
             """),
         ))
 
-        assertEquals(setOf("$first->colors", "$second->colors"), patch.blackenLiterals().toSet())
+        assertEquals(setOf("$first->colors", "$second->colors"), blackenLiterals().toSet())
 
         val code = patch.code(first)
         assertEquals(Opcode.CONST, code[0].opcode)
@@ -782,9 +782,9 @@ class PureBlackTest {
         """
         val patch = PatchContexts.of(listOf(classDef(story, body(story, true)), classDef(other, body(other, false))))
 
-        val found = patch.findStoryBackdrops()
+        val found = findStoryBackdrops()
         assertEquals(listOf(5), found.map { it.index })
-        patch.blackenStoryBackdrops(found)
+        blackenStoryBackdrops(found)
 
         val code = patch.code(story)
         assertEquals(Opcode.INVOKE_VIRTUAL, code[4].opcode)
@@ -807,7 +807,7 @@ class PureBlackTest {
             return-void
         """)))
 
-        val failure = assertThrows(PatchException::class.java) { patch.findStoryBackdrops() }
+        val failure = assertThrows(PatchException::class.java) { findStoryBackdrops() }
         assertTrue(failure.message!!, "no getColor reaches $story->backdrop" in failure.message!!)
     }
 
@@ -840,9 +840,9 @@ class PureBlackTest {
             """),
         )
 
-        val found = patch.findNewRowTintReads()
+        val found = findNewRowTintReads()
         assertEquals(listOf(avatar to 1, row to 1, row to 3), found.map { it.type to it.index })
-        patch.blackenNewRowTints(found)
+        blackenNewRowTints(found)
 
         patch.code(avatar).let { code ->
             assertEquals(5, code.size)
@@ -882,7 +882,7 @@ class PureBlackTest {
             return-void
         """))
 
-        assertEquals(listOf(avatar to 2), patch.findNewRowTintReads().map { it.type to it.index })
+        assertEquals(listOf(avatar to 2), findNewRowTintReads().map { it.type to it.index })
     }
 
     /**
@@ -917,9 +917,9 @@ class PureBlackTest {
         )
 
         val patch = newRowContext(avatar, row)
-        val found = patch.findNewRowTintReads()
+        val found = findNewRowTintReads()
         assertEquals(listOf("Lfixture/Avatar;" to "colors", lambda to "A01"), found.map { it.type to it.method.name })
-        patch.blackenNewRowTints(found)
+        blackenNewRowTints(found)
         val body = patch.classDefBy(lambda).methods.single { it.name == "A01" }.implementation!!.instructions.toList()
         assertHooked(body, 0, 1)
 
@@ -928,7 +928,7 @@ class PureBlackTest {
             return-void
         """)
         assertEquals("a body called from elsewhere keeps its tint", listOf("Lfixture/Avatar;"),
-            newRowContext(avatar, row, elsewhere).findNewRowTintReads().map { it.type })
+            newRowContext(avatar, row, elsewhere).let { _ -> findNewRowTintReads() }.map { it.type })
     }
 
     /** No avatar means no way to tell which of the theme's colors is the tint, so it fails. */
@@ -940,7 +940,7 @@ class PureBlackTest {
             return-void
         """))
 
-        val failure = assertThrows(PatchException::class.java) { patch.findNewRowTintReads() }
+        val failure = assertThrows(PatchException::class.java) { findNewRowTintReads() }
         assertTrue(failure.message!!, "Notifications avatar" in failure.message!!)
     }
 
@@ -954,7 +954,7 @@ class PureBlackTest {
             return-void
         """))
 
-        val failure = assertThrows(PatchException::class.java) { patch.findNewRowTintReads() }
+        val failure = assertThrows(PatchException::class.java) { findNewRowTintReads() }
         assertTrue(failure.message!!, "color" in failure.message!!)
     }
 
@@ -987,7 +987,7 @@ class PureBlackTest {
             """),
         )
 
-        assertEquals(listOf(avatar to 3, row to 2), patch.findNewRowTintReads().map { it.type to it.index })
+        assertEquals(listOf(avatar to 3, row to 2), findNewRowTintReads().map { it.type to it.index })
     }
 
     /** Two colors split by a flag that isn't the avatar's own still don't say which is the tint. */
@@ -1005,7 +1005,7 @@ class PureBlackTest {
             return-void
         """))
 
-        val failure = assertThrows(PatchException::class.java) { patch.findNewRowTintReads() }
+        val failure = assertThrows(PatchException::class.java) { findNewRowTintReads() }
         assertTrue(failure.message!!, "color" in failure.message!!)
     }
 
@@ -1032,7 +1032,7 @@ class PureBlackTest {
             """, name = "A04"),
         )
 
-        assertEquals(listOf("Lfixture/Avatar;" to 1), newRowContext(avatar, image).findNewRowTintReads().map { it.type to it.index })
+        assertEquals(listOf("Lfixture/Avatar;" to 1), newRowContext(avatar, image).let { _ -> findNewRowTintReads() }.map { it.type to it.index })
     }
 
     /** Two avatars reading the theme don't say which is the tint, so it fails. */
@@ -1047,7 +1047,7 @@ class PureBlackTest {
         }
         val patch = newRowContext(avatar("Lfixture/Avatar;"), avatar("Lfixture/OtherAvatar;"))
 
-        val failure = assertThrows(PatchException::class.java) { patch.findNewRowTintReads() }
+        val failure = assertThrows(PatchException::class.java) { findNewRowTintReads() }
         assertTrue(failure.message!!, "found 2" in failure.message!!)
     }
 
@@ -1078,7 +1078,7 @@ class PureBlackTest {
             """),
         )
 
-        assertEquals(listOf(avatar to 1, row to 1), patch.findNewRowTintReads().map { it.type to it.index }.sortedBy { it.first })
+        assertEquals(listOf(avatar to 1, row to 1), findNewRowTintReads().map { it.type to it.index }.sortedBy { it.first })
     }
 
     /** No class making a theme from Prism's tint means an update the patch hasn't seen. */
@@ -1089,7 +1089,7 @@ class PureBlackTest {
             return-void
         """)))
 
-        val failure = assertThrows(PatchException::class.java) { patch.findNewRowTintReads() }
+        val failure = assertThrows(PatchException::class.java) { findNewRowTintReads() }
         assertTrue(failure.message!!, "theme" in failure.message!!)
     }
 
@@ -1098,7 +1098,7 @@ class PureBlackTest {
     fun aNoteBubbleTakesItsColorThroughTheHook() {
         val patch = PatchContexts.of(listOf(noteBubbleView(NOTE_BUBBLE_SETTER)))
 
-        patch.blackenNoteBubbles()
+        blackenNoteBubbles()
 
         val code = patch.classDefBy(NOTE_BUBBLE_VIEW).methods.single { it.name == NOTE_BUBBLE_SETTER }
             .implementation!!.instructions.toList()
@@ -1118,7 +1118,7 @@ class PureBlackTest {
     fun aNoteBubbleWithoutItsSetterFails() {
         val patch = PatchContexts.of(listOf(noteBubbleView("setBubbleColor")))
 
-        val failure = assertThrows(PatchException::class.java) { patch.blackenNoteBubbles() }
+        val failure = assertThrows(PatchException::class.java) { blackenNoteBubbles() }
         assertTrue(failure.message!!, NOTE_BUBBLE_SETTER in failure.message!!)
     }
 
@@ -1126,7 +1126,7 @@ class PureBlackTest {
     fun aBuildWithoutTheNoteBubbleFails() {
         val patch = PatchContexts.of(listOf(classDef("Lfixture/Other;", "return-void")))
 
-        val failure = assertThrows(PatchException::class.java) { patch.blackenNoteBubbles() }
+        val failure = assertThrows(PatchException::class.java) { blackenNoteBubbles() }
         assertTrue(failure.message!!, "gone" in failure.message!!)
     }
 
@@ -1157,7 +1157,7 @@ class PureBlackTest {
         val stock = view.methods.single(setter).implementation!!
         val stockSize = stock.instructions.count { it.opcode != Opcode.NOP }
 
-        patch.blackenNoteBubbles()
+        blackenNoteBubbles()
 
         val code = patch.classDefBy(NOTE_BUBBLE_VIEW).methods.single(setter)
             .implementation!!.instructions.filter { it.opcode != Opcode.NOP }
@@ -1186,7 +1186,7 @@ class PureBlackTest {
         }
         val patch = PatchContexts.of(listOf(read(card, PEEK_UPSELL_TAG), read(other, "message_peek")))
 
-        patch.blackenPeekCards()
+        blackenPeekCards()
 
         val code = patch.code(card)
         assertEquals(Opcode.IGET_WIDE, code[1].opcode)
@@ -1211,7 +1211,7 @@ class PureBlackTest {
             return-void
         """)))
 
-        val failure = assertThrows(PatchException::class.java) { patch.blackenPeekCards() }
+        val failure = assertThrows(PatchException::class.java) { blackenPeekCards() }
         assertTrue(failure.message!!, "reads 2 colors" in failure.message!!)
     }
 
@@ -1219,7 +1219,7 @@ class PureBlackTest {
     fun aBuildWithoutThePlusCardFails() {
         val patch = PatchContexts.of(listOf(classDef("Lfixture/Other;", "return-void")))
 
-        val failure = assertThrows(PatchException::class.java) { patch.blackenPeekCards() }
+        val failure = assertThrows(PatchException::class.java) { blackenPeekCards() }
         assertTrue(failure.message!!, "found 0" in failure.message!!)
     }
 
@@ -1231,7 +1231,7 @@ class PureBlackTest {
         val classes = FixtureDex.classesLoading(bundle, PEEK_UPSELL_TAG)
         val patch = PatchContexts.of(classes)
 
-        patch.blackenPeekCards()
+        blackenPeekCards()
 
         val hooked = classes.flatMap { classDef ->
             patch.classDefBy(classDef.type).methods.mapNotNull { method ->
@@ -1269,7 +1269,7 @@ class PureBlackTest {
             noteCard(other, "com.instagram.direct.inbox.notes.tray.compose.bubble.NotesTrayBubbleText (NotesTrayBubbleText.kt:40)"),
         ))
 
-        patch.blackenNoteCards()
+        blackenNoteCards()
 
         val code = patch.code(NOTE_CARD_TYPE)
         val call = code[14] as Instruction3rc
@@ -1295,7 +1295,7 @@ class PureBlackTest {
     fun aNoteCardCopyingItsFillTakesTheHookedFillIntoTheCopy() {
         val patch = PatchContexts.of(listOf(noteCard(NOTE_CARD_TYPE, "${NOTE_CARD_TRACE}NotesTrayBubbleCard.kt:88)", copy = 22)))
 
-        patch.blackenNoteCards()
+        blackenNoteCards()
 
         val code = patch.code(NOTE_CARD_TYPE)
         val call = code[17] as Instruction3rc
@@ -1314,7 +1314,7 @@ class PureBlackTest {
     fun aNoteCardCopyingItsFillOnOnePathFails() {
         val patch = PatchContexts.of(listOf(noteCard(NOTE_CARD_TYPE, "${NOTE_CARD_TRACE}NotesTrayBubbleCard.kt:88)", copy = 22, copiedOnEveryPath = false)))
 
-        val failure = assertThrows(PatchException::class.java) { patch.blackenNoteCards() }
+        val failure = assertThrows(PatchException::class.java) { blackenNoteCards() }
         assertTrue(failure.message!!, "one register" in failure.message!!)
     }
 
@@ -1323,7 +1323,7 @@ class PureBlackTest {
     fun aNoteCardWithoutOneFillFails() {
         val patch = PatchContexts.of(listOf(noteCard(NOTE_CARD_TYPE, "${NOTE_CARD_TRACE}NotesTrayBubbleCard.kt:88)", themed = 18)))
 
-        val failure = assertThrows(PatchException::class.java) { patch.blackenNoteCards() }
+        val failure = assertThrows(PatchException::class.java) { blackenNoteCards() }
         assertTrue(failure.message!!, "one register" in failure.message!!)
     }
 
@@ -1364,7 +1364,7 @@ class PureBlackTest {
             listOf(ImmutableMethod.of(mutable)))
         val patch = PatchContexts.of(listOf(card))
 
-        patch.blackenNoteCards()
+        blackenNoteCards()
 
         val code = patch.code(NOTE_CARD_TYPE)
         val call = code[9] as Instruction3rc
@@ -1383,7 +1383,7 @@ class PureBlackTest {
     fun aBuildWithoutTheNoteCardFails() {
         val patch = PatchContexts.of(listOf(classDef("Lfixture/Other;", "return-void")))
 
-        val failure = assertThrows(PatchException::class.java) { patch.blackenNoteCards() }
+        val failure = assertThrows(PatchException::class.java) { blackenNoteCards() }
         assertTrue(failure.message!!, "found 0" in failure.message!!)
     }
 
@@ -1442,7 +1442,7 @@ class PureBlackTest {
         val stock = cards.single().methods.single(isCard).implementation!!.instructions.count { it.opcode != Opcode.NOP }
         val patch = PatchContexts.of(cards)
 
-        patch.blackenNoteCards()
+        blackenNoteCards()
 
         val code = patch.classDefBy(cards.single().type).methods.single(isCard).implementation!!.instructions.toList()
         val hooks = code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == NOTE_CARD }
@@ -1525,7 +1525,7 @@ class PureBlackTest {
         }
         val patch = PatchContexts.of(FixtureDex.withStringPools(bundle, readers.filter { it.type != theme.type }) + tinters + theme)
 
-        val found = patch.findNewRowTintReads()
+        val found = findNewRowTintReads()
 
         assertEquals("${label}: the tint's reads on Notifications", 4, found.size)
         assertEquals("${label}: the methods reading it", 3, found.map { it.type to it.method.name }.toSet().size)
@@ -1536,7 +1536,7 @@ class PureBlackTest {
         assertEquals("${label}: the theme's field Prism fills with white at 15 percent",
             true, tint in prismTintFields(theme, tinters))
 
-        patch.blackenNewRowTints(found)
+        blackenNewRowTints(found)
 
         for ((key, size) in before) {
             val method = patch.classDefBy(key.first).methods.single { it.name == key.second && it.parameterTypes.size == found.first { read -> read.type == key.first && read.method.name == key.second }.method.parameterTypes.size }
@@ -1649,7 +1649,7 @@ class PureBlackTest {
         plusCardsGoBlack(bundle, label)
         val patch = PatchContexts.of(classes)
 
-        val changed = patch.blackenLiterals()
+        val changed = blackenLiterals()
 
         assertEquals("${label}: the Compose palettes", COMPOSE_PALETTES.toSet(),
             changed.map { it.substringBefore("->") }.toSet())
@@ -1681,9 +1681,9 @@ class PureBlackTest {
      */
     private fun storyBackdropsGoBlack(animators: List<ClassDef>, label: String) {
         val patch = PatchContexts.of(animators)
-        val found = patch.findStoryBackdrops()
+        val found = findStoryBackdrops()
         assertEquals("${label}: the story animator's getColor backdrops", 2, found.size)
-        patch.blackenStoryBackdrops(found)
+        blackenStoryBackdrops(found)
         found.forEach { backdrop ->
             val code = patch.classDefBy(backdrop.type).methods.single {
                 it.name == backdrop.method.name && it.parameterTypes.map(Any::toString) == backdrop.method.parameterTypes.map(Any::toString)

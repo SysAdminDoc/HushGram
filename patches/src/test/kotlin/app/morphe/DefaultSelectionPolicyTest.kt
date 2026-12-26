@@ -52,7 +52,7 @@ class DefaultSelectionPolicyTest {
         val root = File("src/main/kotlin").takeIf { it.isDirectory } ?: File("patches/src/main/kotlin")
         assertTrue("could not find the patch sources from ${File(".").absolutePath}", root.isDirectory)
         val header = Regex(
-            """(?:bytecodePatch|resourcePatch|rawResourcePatch)\(\s*\n(?:\s*//[^\n]*\n)*\s*name = "([^"]+)",(.*?)\n\) \{""",
+            """(?:\bpatch|bytecodePatch|resourcePatch|rawResourcePatch)\(\s*\n(?:\s*//[^\n]*\n)*\s*name = "([^"]+)",(.*?)\n\) \{""",
             RegexOption.DOT_MATCHES_ALL,
         )
         val declared = root.walkTopDown().filter { it.extension == "kt" }
@@ -101,7 +101,7 @@ class DefaultSelectionPolicyTest {
                 Regex("""Settings\.(\w+)""").find(family.groupValues[2])?.let { family.groupValues[1] to it.groupValues[1] }
             }.toMap()
         val root = File("src/main/kotlin").takeIf { it.isDirectory } ?: File("patches/src/main/kotlin")
-        val name = Regex("""(?:bytecodePatch|resourcePatch|rawResourcePatch)\(\s*\n(?:\s*//[^\n]*\n)*\s*name = "([^"]+)",""")
+        val name = Regex("""(?:\bpatch|bytecodePatch|resourcePatch|rawResourcePatch)\(\s*\n(?:\s*//[^\n]*\n)*\s*name = "([^"]+)",""")
         val switchesOf = root.walkTopDown().filter { it.extension == "kt" }.mapNotNull { file ->
             val text = file.readText()
             name.findAll(text).map { it.groupValues[1] }.toList().singleOrNull()?.let { only ->

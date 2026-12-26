@@ -5,9 +5,11 @@
 package app.morphe.patches.instagram.media.loop
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.media.background.RESUME
 import app.morphe.patches.instagram.media.background.playInternalCallers
@@ -73,7 +75,7 @@ private const val DAY_MS = 86_400_000
  * play through another player. In the default selection with its switch off (#248, #175).
  */
 @Suppress("unused")
-val stopVideoLoopingPatch = bytecodePatch(
+val stopVideoLoopingPatch = patch(
     name = "Stop videos looping",
     description = "Feed videos and reels stop at their last frame instead of playing again. Reels still loop " +
         "while auto scroll is on, so it can move on. Loop this video in a video's menu loops that one anyway. " +
@@ -115,7 +117,7 @@ internal class LoopSites(
  * player as Tap to play and the other player patches may already have changed it, so their indices
  * hold whichever runs first.
  */
-internal fun BytecodePatchContext.findLoopSites(): LoopSites {
+internal fun findLoopSites(): LoopSites {
     val playInternal = findPlayInternal(PATCH)
     val player = playInternal.definingClass
     val cores = classesLoadingString(SET_LOOPING).flatMap { classDef ->
@@ -168,7 +170,7 @@ internal fun BytecodePatchContext.findLoopSites(): LoopSites {
  * replay button, then calls [onReplay], unless the player's end callback or view can't be found,
  * which only leaves a note. Answers why it couldn't, having changed nothing, or null.
  */
-internal fun BytecodePatchContext.stopVideoLooping(onReplay: () -> Unit = {}): String? {
+internal fun stopVideoLooping(onReplay: () -> Unit = {}): String? {
     val loop = try {
         findLoopSites()
     } catch (failure: PatchException) {
@@ -261,7 +263,7 @@ internal class ReplaySites(val ended: MutableMethod, val returns: List<Int>, val
  * Finds [ReplaySites] in the player. The callback has to keep `this` in its register to each
  * return, where the hook reads it, and not call [PLAYED_TO_END] yet.
  */
-internal fun BytecodePatchContext.findReplay(loop: LoopSites): ReplaySites {
+internal fun findReplay(loop: LoopSites): ReplaySites {
     val methods = mutableClassDefBy(loop.player).methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }
     val enders = methods.filter { it.returnType == "V" && it.parameterTypes.size == 1 && loadsString(it, PLAYBACK_COMPLETED) }
     val ended = enders.singleOrNull()
@@ -280,7 +282,7 @@ internal fun BytecodePatchContext.findReplay(loop: LoopSites): ReplaySites {
 }
 
 /** [findReplay], or null with a note in the patch log when the build isn't one it can read. */
-private fun BytecodePatchContext.findReplayOrWarn(loop: LoopSites): ReplaySites? = try {
+private fun findReplayOrWarn(loop: LoopSites): ReplaySites? = try {
     findReplay(loop)
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without its replay button.")
@@ -292,7 +294,7 @@ private fun BytecodePatchContext.findReplayOrWarn(loop: LoopSites): ReplaySites?
  * first so an earlier one keeps its index, through the return's own label so every jump to it runs
  * the call. Fills StopLooping.view with the player's own getter, null for anything else.
  */
-private fun BytecodePatchContext.fillReplay(player: String, replay: ReplaySites) {
+private fun fillReplay(player: String, replay: ReplaySites) {
     val self = replay.ended.localRegisterCount()
     // Read again: the loop hooks went in since the find, in case this callback holds a site too.
     val code = replay.ended.code()
@@ -332,7 +334,7 @@ internal class RestartSites(val position: Method, val length: Method, val seek: 
  * 386614099, the tag empty), and the play the one (String, boolean) loading [RESUME] and calling playInternal, itself or through one of
  * the player's static helpers ([playInternalCallers]).
  */
-internal fun BytecodePatchContext.findRestart(loop: LoopSites): RestartSites {
+internal fun findRestart(loop: LoopSites): RestartSites {
     val playerClass = classDefBy(loop.player)
     val methods = playerClass.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }
     val playsInternal = playInternalCallers(playerClass, loop.playInternal)
@@ -363,7 +365,7 @@ internal fun BytecodePatchContext.findRestart(loop: LoopSites): RestartSites {
 }
 
 /** [findRestart], or null with a note in the patch log when the build isn't one it can read. */
-private fun BytecodePatchContext.findRestartOrWarn(loop: LoopSites): RestartSites? = try {
+private fun findRestartOrWarn(loop: LoopSites): RestartSites? = try {
     findRestart(loop)
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without playing an ended video again when it's looped from its menu.")
@@ -375,7 +377,7 @@ private fun BytecodePatchContext.findRestartOrWarn(loop: LoopSites): RestartSite
  * StopLooping.restart with a seek to the start and a play, as Instagram resumes a video. The seek
  * neither logs nor jumps exactly, as Resume long videos seeks.
  */
-private fun BytecodePatchContext.fillRestart(player: String, restart: RestartSites) {
+private fun fillRestart(player: String, restart: RestartSites) {
     for ((name, reader) in listOf("position" to restart.position, "length" to restart.length)) {
         fillStub(
             STOP_LOOPING, name, "I", 2,
@@ -415,7 +417,7 @@ private fun BytecodePatchContext.fillRestart(player: String, restart: RestartSit
  * with the flag it already holds, so a video looped from its menu changes at once. Null when there
  * isn't exactly one.
  */
-private fun BytecodePatchContext.loopSetter(loop: LoopSites): Pair<Method, FieldReference>? {
+private fun loopSetter(loop: LoopSites): Pair<Method, FieldReference>? {
     val fields = classDefBy(loop.player).fields
     return loop.sites.mapNotNull { (method, _) ->
         if (!method.takesOneBoolean() || AccessFlags.STATIC.isSet(method.accessFlags) || !AccessFlags.PUBLIC.isSet(method.accessFlags)) {

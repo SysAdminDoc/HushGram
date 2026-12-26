@@ -106,7 +106,7 @@ class ReelFillHookTest {
         val posts = FixtureDex.classes(bundle, setOf(POST_TYPE)).values
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, (loading + posts).distinctBy { it.type }))
         val bind = loading.map { it.type }.toSet().flatMap { context.mutableClassDefBy(it).methods }.single {
-            context.loadsString(it, REEL_BIND_TRACE)
+            loadsString(it, REEL_BIND_TRACE)
         }
         val before = bind.code()
         val store = before.indices.single { before[it].referenceText() == "Landroid/view/ViewGroup\$LayoutParams;->width:I" }
@@ -134,7 +134,7 @@ class ReelFillHookTest {
         val self = bind.implementation!!.registerCount - 1 - bind.parameterTypes.size
         val native = NeutralNativePath(bind)
 
-        context.fitReelVideo()
+        fitReelVideo()
 
         val code = bind.code()
         val wide = views > 15
@@ -221,7 +221,7 @@ class ReelFillHookTest {
         val POST_TYPE = FixtureDex.models(bundle).media
         val loading = FixtureDex.classesLoading(bundle, REEL_BIND_TRACE)
         fun binderIn(context: app.morphe.patcher.patch.BytecodePatchContext) =
-            loading.map { it.type }.toSet().flatMap { context.mutableClassDefBy(it).methods }.single { context.loadsString(it, REEL_BIND_TRACE) }
+            loading.map { it.type }.toSet().flatMap { context.mutableClassDefBy(it).methods }.single { loadsString(it, REEL_BIND_TRACE) }
         fun Instruction.ordersTheCover() = opcode == Opcode.INVOKE_VIRTUAL &&
             ((this as? ReferenceInstruction)?.reference as? MethodReference)?.let {
                 it.name == "setCoverPrioritized" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Z")
@@ -244,7 +244,7 @@ class ReelFillHookTest {
         val locals = bind.implementation!!.registerCount - bind.parameterTypes.size - 1
         val native = NeutralNativePath(bind)
 
-        context.hideReelCover()
+        hideReelCover()
 
         val code = bind.code()
         assertEquals("$label: five instructions added", before.count { it.opcode != Opcode.NOP } + 5, code.count { it.opcode != Opcode.NOP })
@@ -298,7 +298,7 @@ class ReelFillHookTest {
         assertTrue("$label: the plain layout comes after the column", plain > check.constant)
         val native = NeutralNativePath(render)
 
-        context.fillWideReelScreen()
+        fillWideReelScreen()
 
         val code = render.code()
         val ask = check.constant
@@ -322,7 +322,7 @@ class ReelFillHookTest {
 
     private fun laysStoriesOut(bundle: File, label: String) {
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, STORY_ASPECT_RATIO)))
-        val layout = context.findStoryLayout()
+        val layout = findStoryLayout()
         val methods = context.mutableClassDefBy(layout.tall.definingClass).methods
         fun own(call: MethodReference) = methods.single {
             it.name == call.name && it.returnType == call.returnType &&
@@ -345,7 +345,7 @@ class ReelFillHookTest {
         val before = listOf(tall, sized).associateWith { it.code() }
         val natives = listOf(tall, sized).associateWith { NeutralNativePath(it) }
 
-        context.fillStoryScreen()
+        fillStoryScreen()
 
         for ((what, method) in listOf("$label tall-screen check" to tall, "$label sized layout's check" to sized)) {
             val stock = before.getValue(method)
@@ -425,14 +425,14 @@ class ReelFillHookTest {
         val context = PatchContexts.of(
             FixtureDex.withStringPools(bundle, (loading + models + ancestry + checks + storyAncestry).distinctBy { it.type }),
         )
-        val layout = context.findStoryLayout()
-        val found = context.findStoryBinder(layout)
-        val stickers = context.findSharedPostStickers()
+        val layout = findStoryLayout()
+        val found = findStoryBinder(layout)
+        val stickers = findSharedPostStickers()
         val listParameters = stickers.list.parameterTypes.map(CharSequence::toString)
         val storyAt = if (stickers.storyFirst) 0 else 1
         if (stickers.static) {
             assertEquals("$label: the kind and the story", 2, listParameters.size)
-            assertTrue("$label: the story is a ${listParameters[storyAt]}", context.isA(STORY_REEL_ITEM, listParameters[storyAt]))
+            assertTrue("$label: the story is a ${listParameters[storyAt]}", isA(STORY_REEL_ITEM, listParameters[storyAt]))
         } else {
             assertEquals("$label: the story's own sticker list", STORY_REEL_ITEM, stickers.list.definingClass)
             assertEquals("$label: of one kind", 1, listParameters.size)
@@ -467,7 +467,7 @@ class ReelFillHookTest {
         }
         val bindNative = NeutralNativePath(binder)
 
-        context.layStoriesOutAsTheyBind()
+        layStoriesOutAsTheyBind()
 
         val code = binder.code()
         val bind = "$label binder"
@@ -554,7 +554,7 @@ class ReelFillHookTest {
         val list = ImmutableMethodReference(STORY_REEL_ITEM, "stickers", listOf(STICKER_KIND), "Ljava/util/List;")
         fun refused(why: String, vararg check: Instruction) {
             val context = PatchContexts.of(storyModels(*check))
-            val refusal = assertThrows(PatchException::class.java) { context.findSharedPostStickers() }
+            val refusal = assertThrows(PatchException::class.java) { findSharedPostStickers() }
             assertTrue(refusal.message, refusal.message!!.contains(why))
         }
         refused("reads 0 sticker lists", ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, CLIPS_FIELD),
@@ -572,7 +572,7 @@ class ReelFillHookTest {
             ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
             ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, CLIPS_FIELD),
             ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN, 0),
-        )).findSharedPostStickers()
+        )).let { _ -> findSharedPostStickers() }
         assertEquals("the list", list.toString(), found.list.toString())
         assertEquals("of that kind", kind.toString(), found.kind.toString())
     }
@@ -613,7 +613,7 @@ class ReelFillHookTest {
         // The story's own boolean no longer reads CLIPS.
         val story = storyModels(ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN, 0), interfaces = listOf(stickered).filter { !storyFirst })
 
-        val found = PatchContexts.of(story + checks + helper(AccessFlags.PUBLIC.value)).findSharedPostStickers()
+        val found = PatchContexts.of(story + checks + helper(AccessFlags.PUBLIC.value)).let { _ -> findSharedPostStickers() }
         assertTrue("a static helper", found.static)
         assertEquals("the story first", storyFirst, found.storyFirst)
         assertEquals("called in its order", if (storyFirst) "{ v0, v1 }" else "{ v1, v0 }", found.called)
@@ -621,7 +621,7 @@ class ReelFillHookTest {
         assertEquals("of that kind", kind.toString(), found.kind.toString())
 
         val refusal = assertThrows(PatchException::class.java) {
-            PatchContexts.of(story + checks + helper(AccessFlags.FINAL.value)).findSharedPostStickers()
+            PatchContexts.of(story + checks + helper(AccessFlags.FINAL.value)).let { _ -> findSharedPostStickers() }
         }
         assertTrue(refusal.message, refusal.message!!.contains("can't be called from the story binder"))
     }
@@ -669,8 +669,8 @@ class ReelFillHookTest {
             val native = NeutralNativePath(decision)
 
             // In the patch's order: Fill after the multiply, then Fit at the start.
-            context.fillReelScreen()
-            context.fitReelScreen()
+            fillReelScreen()
+            fitReelScreen()
 
             val code = decision.code()
             assertEquals("$what: ten instructions added", before.size + 10, code.size)
@@ -707,7 +707,7 @@ class ReelFillHookTest {
             val source = decision.parameterRegisterNumber(decision.parameterTypes.indexOfFirst { it.toString() == REEL_VIEWER_SOURCE })
             val native = NeutralNativePath(decision)
 
-            context.fillReelScreen()
+            fillReelScreen()
 
             val code = decision.code()
             val fetch = multiply + 1

@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.stories.replybox
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.media.taptoplay.REEL_VIEWER_FRAGMENT
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -54,7 +55,7 @@ private const val VIEW_STUB = "(Ljava/lang/Object;)$VIEW"
  * of Instagram's changes besides those two calls.
  */
 @Suppress("unused")
-val hideStoryReplyBoxPatch = bytecodePatch(
+val hideStoryReplyBoxPatch = patch(
     name = "Hide the reply box on stories",
     description = "Takes the Send message box off the bottom of other people's stories. The like and share " +
         "buttons next to it stay where they are. Switches of their own take the Like, Comment and Share " +
@@ -79,7 +80,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * superclass's on `this` whose next instruction nothing jumps to, and the extension's stub. Answers
  * the viewer's type.
  */
-internal fun BytecodePatchContext.findStoryReplyBox(): String {
+internal fun findStoryReplyBox(): String {
     val viewer = classDefByOrNull(REEL_VIEWER_FRAGMENT) ?: refuse("this build has no $REEL_VIEWER_FRAGMENT")
     if (!AccessFlags.PUBLIC.isSet(viewer.accessFlags)) refuse("$REEL_VIEWER_FRAGMENT isn't public")
     viewer.resumeSite()
@@ -135,7 +136,7 @@ private fun ClassDef.viewCreatedSite(): Method {
 }
 
 /** Fills the stub and puts the calls in, finding the sites again on the class as it is now. */
-internal fun BytecodePatchContext.hookStoryReplyBox(viewer: String) {
+internal fun hookStoryReplyBox(viewer: String) {
     // The stub's own register is its parameter, so the code below uses that.
     mutableClassDefBy(STORY_REPLY_BOX_READER).methods.single { it.name == "view" && it.shape() == VIEW_STUB }.addInstructions(
         0,

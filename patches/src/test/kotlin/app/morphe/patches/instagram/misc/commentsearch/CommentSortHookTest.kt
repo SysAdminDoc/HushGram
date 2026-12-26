@@ -59,7 +59,7 @@ class CommentSortHookTest {
 
     private fun sorts(bundle: File, label: String) {
         val context = PatchContexts.of(sortClasses(bundle))
-        val sites = context.findCommentSort()
+        val sites = findCommentSort()
         assertEquals("$label: four getters", setOf("pk", "likes", "pinned", "parent"), sites.getters.keys)
         assertEquals("$label: the rows' key", "Ljava/lang/String;", sites.key.type)
         assertEquals("$label: the sheet's rows", "Ljava/util/List;", sites.rows.type)
@@ -75,7 +75,7 @@ class CommentSortHookTest {
         assertTrue("$label: the builder holds $COMMENT_ROW_MARK itself", builder.holds(COMMENT_ROW_MARK))
         assertTrue("$label: the writer holds ${WRITER_CONST.toString(16)}", writer.holdsWide(WRITER_CONST))
 
-        context.applyCommentSort(sites)
+        applyCommentSort(sites)
 
         val code = builder.code()
         val first = code[0]

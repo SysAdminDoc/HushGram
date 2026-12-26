@@ -5,14 +5,15 @@
 package app.morphe.patches.instagram.share
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.HeldField
 import app.morphe.patches.instagram.misc.extension.filterHeldWrite
 import app.morphe.patches.instagram.misc.extension.heldField
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.feed.FeedStateWrite
 import app.morphe.patches.instagram.feed.feedRowState
@@ -75,7 +76,7 @@ internal const val REPOST_COUNT_LABEL = ", shouldShowRepostCount="
 internal const val REPOST_ANIMATE_LABEL = ", shouldAnimateRepostButton="
 
 /** The post model, a kept name. */
-internal val BytecodePatchContext.MEDIA: String get() = modelMedia
+internal val MEDIA: String get() = modelMedia
 
 /**
  * The field that says whether a post or reel can be reposted. Its name predates reposts; 449's
@@ -111,7 +112,7 @@ private const val HASH_REACH = 4
  * reposting is one of Instagram's features, so leaving it out is the user's pick.
  */
 @Suppress("unused")
-val hideRepostButtonPatch = bytecodePatch(
+val hideRepostButtonPatch = patch(
     name = "Hide the Repost button",
     description = "Takes the Repost button and its count off posts and reels, so nothing gets reposted by " +
         "mistake. Share still works. Starts off. Turn it on in HushGram settings > Sharing.",
@@ -149,7 +150,7 @@ internal const val STATE_HOOK = "the action-row state hook"
 internal const val READ_FILTER = "the tree read filter"
 
 /** The methods each of this patch's hooks changes, by hook. */
-internal fun BytecodePatchContext.repostHookMethods(
+internal fun repostHookMethods(
     state: FeedRepostState,
     sites: RepostSites,
     feedUfi: FeedUfiSite,
@@ -235,7 +236,7 @@ internal class FeedUfiSite(
  * there's more than one, or no button reads the field, since that's an update this patch hasn't
  * seen.
  */
-internal fun BytecodePatchContext.findRepostSites(): RepostSites {
+internal fun findRepostSites(): RepostSites {
     val media = classDefByOrNull(MEDIA) ?: refuse("$MEDIA is missing")
     val getters = media.methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() && method.returnType == BOOLEAN &&
@@ -263,7 +264,7 @@ internal fun BytecodePatchContext.findRepostSites(): RepostSites {
  * before the next bouncy UFI button field. On 449 that next button is Share, so every native repost
  * icon/count update has already run and Share remains untouched.
  */
-internal fun BytecodePatchContext.findFeedUfiSite(): FeedUfiSite {
+internal fun findFeedUfiSite(): FeedUfiSite {
     val sites = mutableListOf<FeedUfiSite>()
     val loading = classesLoading(REPOSTS_UFI_ICON_ID.toLong()).mapTo(HashSet()) { it.type }
     classDefForEach { classDef ->
@@ -305,7 +306,7 @@ internal fun BytecodePatchContext.findFeedUfiSite(): FeedUfiSite {
  */
 internal class FeedRepostComponent(val method: Method, val at: Int)
 
-internal fun BytecodePatchContext.findFeedRepostComponent(): FeedRepostComponent {
+internal fun findFeedRepostComponent(): FeedRepostComponent {
     val renders = mutableListOf<Method>()
     val loading = classesLoading(REPOSTS_UFI_ICON_ID.toLong()).mapTo(HashSet()) { it.type }
     classDefForEach { classDef ->
@@ -365,10 +366,10 @@ private fun mergedParts(method: Method): List<Int> {
 }
 
 /** Native component rendering accepts null for an empty component; neither icon nor count mounts. */
-internal fun BytecodePatchContext.hideFeedComponent(found: FeedRepostComponent) = prepareFeedComponent(found)()
+internal fun hideFeedComponent(found: FeedRepostComponent) = prepareFeedComponent(found)()
 
 /** Checks the renderer for [hideFeedComponent] and answers the change, made only when called. */
-internal fun BytecodePatchContext.prepareFeedComponent(found: FeedRepostComponent): () -> Unit {
+internal fun prepareFeedComponent(found: FeedRepostComponent): () -> Unit {
     val method = mutableClassDefBy(found.method.definingClass).methods.single {
         it.name == found.method.name && it.returnType == found.method.returnType &&
             it.parameterTypes.map(CharSequence::toString) == found.method.parameterTypes.map(CharSequence::toString)
@@ -418,7 +419,7 @@ internal class FeedRepostState(val type: String, val flags: List<FieldReference>
  * the label isn't such a flag, when a method other than a constructor sets it, or when a write has
  * no register for the answer.
  */
-internal fun BytecodePatchContext.findFeedRepostState(): FeedRepostState {
+internal fun findFeedRepostState(): FeedRepostState {
     val state = feedRowState(PATCH, REPOST_ENABLED_LABEL)
     val toString = state.methods.single { it.isToString() }
     val enabled = toString.printedFlag(PATCH, state.type, REPOST_ENABLED_LABEL)
@@ -446,10 +447,10 @@ internal fun BytecodePatchContext.findFeedRepostState(): FeedRepostState {
  * however often Feed draws the row from it. A label on the write moves onto the call, so a branch
  * to the write runs the call too.
  */
-internal fun BytecodePatchContext.hideFeedState(found: FeedRepostState) = prepareFeedState(found)()
+internal fun hideFeedState(found: FeedRepostState) = prepareFeedState(found)()
 
 /** Checks every write for [hideFeedState] and answers the change, made only when called. */
-internal fun BytecodePatchContext.prepareFeedState(found: FeedRepostState) =
+internal fun prepareFeedState(found: FeedRepostState) =
     prepareFlagWrites(PATCH, found.type, "Repost", found.writes, REPOSTS_FEED_STATE)
 
 private fun Method.holdsHash() = readOnly().implementation?.instructions?.any {
@@ -562,7 +563,7 @@ private fun Method.outlinedRead(
  * call the helper's answer goes through, [REPOSTS_ELIGIBLE_TRUE] or [REPOSTS_ELIGIBLE_IS], or null
  * for any other method.
  */
-private fun BytecodePatchContext.outlinedCompare(called: MethodReference): String? {
+private fun outlinedCompare(called: MethodReference): String? {
     val parameters = called.parameterTypes.map(CharSequence::toString)
     if (called.returnType != "Z" || parameters.size !in 2..3 || !parameters[0].startsWith("L") || parameters[1] != "I") return null
     if (parameters.size == 3 && parameters[2] != "Z") return null
@@ -621,7 +622,7 @@ private fun List<Instruction>.hashLoadedInto(register: Int, at: Int): Boolean {
  * Guards the post's own answer: the getter up to 457 ([guardRepostGetter]), and from 458 on the
  * refresh's write of the held field, passed through [REPOSTS_ELIGIBLE] like the tree reads.
  */
-internal fun BytecodePatchContext.guardRepostSites(sites: RepostSites) {
+internal fun guardRepostSites(sites: RepostSites) {
     val getter = sites.getter
     if (getter != null) return guardRepostGetter(getter)
     if (!filterHeldWrite(MEDIA, REPOSTS_FIELD, REPOSTS_ELIGIBLE)) refuse("the refresh of $MEDIA no longer writes $REPOSTS_FIELD once")
@@ -631,7 +632,7 @@ internal fun BytecodePatchContext.guardRepostSites(sites: RepostSites) {
  * First thing in the getter, asks [HIDE_REPOSTS], and on a yes answers FALSE: the post can't be
  * reposted. Otherwise the getter reads the field as it did.
  */
-internal fun BytecodePatchContext.guardRepostGetter(getter: String) {
+internal fun guardRepostGetter(getter: String) {
     val method = mutableClassDefBy(MEDIA).methods.single {
         it.name == getter && it.parameterTypes.isEmpty() && it.returnType == BOOLEAN
     }
@@ -653,7 +654,7 @@ internal fun BytecodePatchContext.guardRepostGetter(getter: String) {
  * Right after each of one method's tree reads moves its answer out, passes it through
  * [REPOSTS_ELIGIBLE]. A range call, so the answer's register may be any.
  */
-internal fun BytecodePatchContext.filterRepostReads(reads: List<RepostRead>) {
+internal fun filterRepostReads(reads: List<RepostRead>) {
     val first = reads.first()
     val method = mutableClassDefBy(first.type).methods.single {
         it.name == first.name && it.parameterTypes.map(CharSequence::toString) == first.parameters
@@ -697,10 +698,10 @@ internal fun BytecodePatchContext.filterRepostReads(reads: List<RepostRead>) {
 }
 
 /** Hide the Feed UFI repost views after Instagram has rebound them for this row. */
-internal fun BytecodePatchContext.hideFeedUfi(site: FeedUfiSite) = prepareFeedUfi(site)()
+internal fun hideFeedUfi(site: FeedUfiSite) = prepareFeedUfi(site)()
 
 /** Checks the binder for [hideFeedUfi] and answers the change, made only when called. */
-internal fun BytecodePatchContext.prepareFeedUfi(site: FeedUfiSite): () -> Unit {
+internal fun prepareFeedUfi(site: FeedUfiSite): () -> Unit {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }

@@ -80,13 +80,13 @@ class HideCommentLikesTest {
     fun withoutAMakerTheFindStops() {
         val bundle = firstBundle()
         val classes = rowClasses(bundle)
-        val makers = PatchContexts.of(classes).findCommentRowLikes().map { it.type }.toSet()
+        val makers = PatchContexts.of(classes).let { _ -> findCommentRowLikes() }.map { it.type }.toSet()
         val without = classes.filter { it.type !in makers }
-        val failure = runCatching { PatchContexts.of(without).findCommentRowLikes() }.exceptionOrNull()
+        val failure = runCatching { PatchContexts.of(without).let { _ -> findCommentRowLikes() } }.exceptionOrNull()
         assertTrue("the find went on: $failure", failure is PatchException)
         assertTrue(failure!!.message!!, failure.message!!.startsWith("Hide comments: ") && failure.message!!.contains("found 0") &&
             failure.message!!.contains(COMMENT_LIKE_TAG))
-        assertNull(PatchContexts.of(without).findCommentRowLikesOrWarn())
+        assertNull(PatchContexts.of(without).let { _ -> findCommentRowLikesOrWarn() })
     }
 
     /** Without the heart components there is nothing to look for: the find stops before any row is read. */
@@ -94,12 +94,12 @@ class HideCommentLikesTest {
     fun withoutTheHeartTheFindStops() {
         val bundle = firstBundle()
         val classes = rowClasses(bundle)
-        val components = PatchContexts.of(classes).findCommentRowLikes().map { it.component }.toSet()
+        val components = PatchContexts.of(classes).let { _ -> findCommentRowLikes() }.map { it.component }.toSet()
         val without = classes.filter { it.type !in components }
-        val failure = runCatching { PatchContexts.of(without).findCommentRowLikes() }.exceptionOrNull()
+        val failure = runCatching { PatchContexts.of(without).let { _ -> findCommentRowLikes() } }.exceptionOrNull()
         assertTrue("the find went on: $failure", failure is PatchException)
         assertTrue(failure!!.message!!, failure.message!!.contains(COMMENT_LIKE_TAG) && failure.message!!.contains("found 0"))
-        assertNull(PatchContexts.of(without).findCommentRowLikesOrWarn())
+        assertNull(PatchContexts.of(without).let { _ -> findCommentRowLikesOrWarn() })
     }
 
     /**
@@ -111,10 +111,10 @@ class HideCommentLikesTest {
     fun aSharedAddIsCheckedOnTheHeartsOwnPath() {
         for (store in listOf("sput v0, $FENCE", "iput-object p0, v1, $HEART->list:Ljava/util/List;")) {
             val context = PatchContexts.of(sharedAddClasses(store))
-            val plan = context.findCommentRowLikes().single()
+            val plan = findCommentRowLikes().single()
             assertEquals(store, 5 to 6, plan.hookAt to plan.addAt)
             assertEquals(store, HEART, plan.component)
-            context.hideCommentRowLikes(plan)
+            hideCommentRowLikes(plan)
             val code = context.mutableClassDefBy(ROW).methods.single { it.name == "build" }.code()
             assertEquals(store, COMMENT_LIKES_HIDDEN, code[5].referenceText())
             val answer = (code[6] as OneRegisterInstruction).registerA
@@ -131,10 +131,10 @@ class HideCommentLikesTest {
     @Test
     fun aSharedAddBehindAnotherStoreIsRefused() {
         for (store in listOf("sput v0, Lfixture/Counter;->count:I", "iput-object p0, v2, $HEART->list:Ljava/util/List;")) {
-            val failure = runCatching { PatchContexts.of(sharedAddClasses(store)).findCommentRowLikes() }.exceptionOrNull()
+            val failure = runCatching { PatchContexts.of(sharedAddClasses(store)).let { _ -> findCommentRowLikes() } }.exceptionOrNull()
             assertTrue("$store: the find went on: $failure", failure is PatchException)
             assertTrue(failure!!.message!!, failure.message!!.contains("without one plain add to its column"))
-            assertNull(PatchContexts.of(sharedAddClasses(store)).findCommentRowLikesOrWarn())
+            assertNull(PatchContexts.of(sharedAddClasses(store)).let { _ -> findCommentRowLikesOrWarn() })
         }
     }
 
@@ -181,7 +181,7 @@ class HideCommentLikesTest {
     private fun takesTheHeartOff(bundle: File, label: String) {
         val classes = rowClasses(bundle)
         val context = PatchContexts.of(classes)
-        val plans = context.findCommentRowLikes()
+        val plans = findCommentRowLikes()
         val components = plans.map { it.component }.toSet()
         val makers = classes.flatMap { classDef -> classDef.methods.filter { method -> method.code().any { it.madeBy(components) } }.map { classDef.type to it.name } }
         // 459 also makes a heart in a merged lambda's body (LX/0C58;->A0Z on 386513489, the arm of
@@ -242,7 +242,7 @@ class HideCommentLikesTest {
             }
         }
 
-        context.hideCommentRowLikes(plans)
+        hideCommentRowLikes(plans)
 
         for ((row, stock, planned) in rows) {
             val code = row.code()
@@ -284,13 +284,13 @@ class HideCommentLikesTest {
             val holders = classes.flatMap { classDef ->
                 classDef.methods.filter { m ->
                     AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" &&
-                        context.loadsString(m, COMMENT_DISLIKE_TAG) && context.loadsString(m, COMMENT_LIKE_COUNT_TAG)
+                        loadsString(m, COMMENT_DISLIKE_TAG) && loadsString(m, COMMENT_LIKE_COUNT_TAG)
                 }
             }
             assertEquals("$label: one composable loads \"$COMMENT_DISLIKE_TAG\" and \"$COMMENT_LIKE_COUNT_TAG\"", 1, holders.size)
             val holder = holders.single()
 
-            val plan = context.findComposedRowLikes()
+            val plan = findComposedRowLikes()
             assertEquals("$label: the plan is that method", "${holder.definingClass}->${holder.name}${holder.parameterTypes}",
                 "${plan.type}->${plan.name}${plan.parameters}")
             val column = context.mutableClassDefBy(plan.type).methods.single { it.name == plan.name && it.parameterTypes.map(CharSequence::toString) == plan.parameters }
@@ -303,7 +303,7 @@ class HideCommentLikesTest {
                 listOf(call.definingClass, "(${call.parameterTypes.joinToString("")})${call.returnType}", opens.arguments()[1].toString()))
             assertEquals("$label: nothing jumps onto the start", 0, stock.jumpsInto(0))
 
-            context.hideComposedRowLikes(plan)
+            hideComposedRowLikes(plan)
 
             val code = column.code()
             assertEquals("$label: one hook", listOf(0), code.indices.filter { code[it].referenceText() == COMMENT_LIKES_HIDDEN })
@@ -329,11 +329,11 @@ class HideCommentLikesTest {
             val label = bundle.name
             val classes = (FixtureDex.classesLoading(bundle, COMMENT_MESSAGE_TAG) + FixtureDex.classesLoading(bundle, COMMENT_LIKE_TAG)).distinctBy { it.type }
             val context = PatchContexts.of(classes)
-            val plan = context.findComposedActionRowLikes()
+            val plan = findComposedActionRowLikes()
             val row = context.mutableClassDefBy(plan.type).methods.single { it.name == plan.name && it.parameterTypes.map(CharSequence::toString) == plan.parameters }
             val stock = row.code()
             assertTrue("$label: a static composable", AccessFlags.STATIC.isSet(row.accessFlags) && row.returnType == "V")
-            val tags = { tag: String -> stock.indices.filter { context.stringLoadedAt(stock, it) == tag } }
+            val tags = { tag: String -> stock.indices.filter { stringLoadedAt(stock, it) == tag } }
             val branch = stock[plan.branchAt]
             assertEquals("$label: the branch", Opcode.IF_EQZ, branch.opcode)
             val flag = (branch as OneRegisterInstruction).registerA
@@ -349,7 +349,7 @@ class HideCommentLikesTest {
             })
             assertEquals("$label: nothing jumps onto the branch", 0, stock.jumpsInto(plan.branchAt))
 
-            context.hideComposedActionRowLikes(plan)
+            hideComposedActionRowLikes(plan)
 
             val code = row.code()
             val at = plan.branchAt
@@ -372,12 +372,12 @@ class HideCommentLikesTest {
     fun withoutTheActionRowTheFindStops() {
         val bundle = Fixtures.oneBuild()
         val classes = FixtureDex.classesLoading(bundle, COMMENT_MESSAGE_TAG)
-        val plan = PatchContexts.of((classes + FixtureDex.classesLoading(bundle, COMMENT_LIKE_TAG)).distinctBy { it.type }).findComposedActionRowLikes()
+        val plan = PatchContexts.of((classes + FixtureDex.classesLoading(bundle, COMMENT_LIKE_TAG)).distinctBy { it.type }).let { _ -> findComposedActionRowLikes() }
         val without = classes.filter { it.type != plan.type }
-        val failure = runCatching { PatchContexts.of(without).findComposedActionRowLikes() }.exceptionOrNull()
+        val failure = runCatching { PatchContexts.of(without).let { _ -> findComposedActionRowLikes() } }.exceptionOrNull()
         assertTrue("the find went on: $failure", failure is PatchException)
         assertTrue(failure!!.message!!, failure.message!!.startsWith("Hide comments: ") && failure.message!!.contains(COMMENT_MESSAGE_TAG))
-        assertNull(PatchContexts.of(without).findComposedActionRowLikesOrWarn())
+        assertNull(PatchContexts.of(without).let { _ -> findComposedActionRowLikesOrWarn() })
     }
 
     private fun Instruction.stringText() = (reference() as? StringReference)?.string

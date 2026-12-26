@@ -5,11 +5,11 @@
 package app.morphe.patches.instagram.profile.threads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -116,7 +116,7 @@ private const val ITERATOR = "Ljava/util/List;->iterator()Ljava/util/Iterator;"
  * extension too, which says no on your own profile (#762).
  */
 @Suppress("unused")
-val hideThreadsButtonPatch = bytecodePatch(
+val hideThreadsButtonPatch = patch(
     name = "Hide the Threads button",
     description = "Takes the Threads button off the top of profiles, with switches for the Create button, Share " +
         "profile and the empty profile prompt on your own, and Subscribe and the arrow after the buttons on creators' " +
@@ -170,7 +170,7 @@ internal class ThreadsButtonSite(
  * the list it's handed once, casting each item to the button type, which is public with one int
  * field: the icon. Other lists it walks don't count.
  */
-internal fun BytecodePatchContext.findThreadsButton(): ThreadsButtonSite {
+internal fun findThreadsButton(): ThreadsButtonSite {
     val bar = classDefByOrNull(PROFILE_ACTION_BAR) ?: refuse("this Instagram build has no $PROFILE_ACTION_BAR")
     val calls = bar.methods.flatMap { method ->
         val code = method.code()
@@ -243,7 +243,7 @@ internal fun BytecodePatchContext.findThreadsButton(): ThreadsButtonSite {
  * after it's read, keeping the answer in the same register. Only called once [findThreadsButton]
  * found everything.
  */
-internal fun BytecodePatchContext.hideThreadsButton(site: ThreadsButtonSite) {
+internal fun hideThreadsButton(site: ThreadsButtonSite) {
     replace(mutableClassDefBy(THREADS_BUTTON).methods.single { it.isIconStub() }, 1, """
         check-cast p0, ${site.button}
         iget p0, p0, ${site.icon}
@@ -274,7 +274,7 @@ internal class ThreadsBannerSite(val type: String, val name: String, val paramet
  * method of the builder taking the other three (`0CjA.A0C(UserSession, 0Cjb, List)` on 386421780).
  * Both the View and the Compose headers build from that list.
  */
-internal fun BytecodePatchContext.findThreadsBanner(): ThreadsBannerSite {
+internal fun findThreadsBanner(): ThreadsBannerSite {
     val banners = classesLoadingString(BANNER_TAP).filter { candidate ->
         candidate.methods.any { it.name == "<init>" && loadsString(it, BANNER_TAP) && loadsString(it, BANNER_IMPRESSION) }
     }
@@ -300,7 +300,7 @@ internal fun BytecodePatchContext.findThreadsBanner(): ThreadsBannerSite {
  * is made when it says so. The other chips close up, and a profile whose only chip was Threads gets
  * Instagram's own header with no banners. Only called once [findThreadsBanner] found everything.
  */
-internal fun BytecodePatchContext.hideThreadsBanner(site: ThreadsBannerSite) {
+internal fun hideThreadsBanner(site: ThreadsBannerSite) {
     val adder = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameters() == site.parameters && it.returnType == "V"
     }
@@ -339,7 +339,7 @@ internal class CreateInBarSite(
  * own profile, jumping past the store when it's false. Nothing else may jump in between the guard
  * and the id, so every way to the button goes past the hook.
  */
-internal fun BytecodePatchContext.findCreateInBar(): CreateInBarSite {
+internal fun findCreateInBar(): CreateInBarSite {
     val stores = classesLoading(CREATE_BUTTON_ID.toLong()).flatMap { owner ->
         owner.methods.flatMap { method ->
             val code = method.code()
@@ -384,7 +384,7 @@ internal fun BytecodePatchContext.findCreateInBar(): CreateInBarSite {
  * jumps for someone else's when it says so. Otherwise the flag goes back to true and the button is
  * built as before. Only called once [findCreateInBar] found everything.
  */
-internal fun BytecodePatchContext.hideCreateInBar(site: CreateInBarSite) {
+internal fun hideCreateInBar(site: CreateInBarSite) {
     val adder = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameters() == site.parameters && it.returnType == site.returnType
     }
@@ -424,7 +424,7 @@ internal class ShareBuilder(val type: String, val name: String, val parameters: 
  * the arrow's model first (#248). Each keeps its model in one register up to its returns (some
  * builds copy it out first and reuse the parameter's), and hands back its button from one register.
  */
-internal fun BytecodePatchContext.findShareButton(): ShareButtonSite {
+internal fun findShareButton(): ShareButtonSite {
     val models = classesLoadingString(SHARE_URL).filter { candidate ->
         candidate.methods.any {
             it.name == "onClick" && it.parameters() == listOf(VIEW) && it.returnType == "V" &&
@@ -471,7 +471,7 @@ internal fun BytecodePatchContext.findShareButton(): ShareButtonSite {
 }
 
 /** The one public action button of [kind] whose onClick loads [tap] and [PROFILE_HEADER]: the model of [what]'s button. */
-private fun BytecodePatchContext.rowModel(kind: String, tap: String, what: String): String {
+private fun rowModel(kind: String, tap: String, what: String): String {
     val models = classesLoadingString(tap).filter { candidate ->
         kind in candidate.interfaces && candidate.methods.any {
             it.name == "onClick" && it.parameters() == listOf(VIEW) && it.returnType == "V" &&
@@ -542,7 +542,7 @@ private val MOVE_OBJECTS = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, 
  * button and its model to [SHARE_HOOK] right before its builder gives it back, on each return's own
  * label so every branch there runs it. Only called once [findShareButton] found everything.
  */
-internal fun BytecodePatchContext.hideShareButton(site: ShareButtonSite) {
+internal fun hideShareButton(site: ShareButtonSite) {
     for ((stub, model) in listOf(SHARE_STUB to site.model, SUBSCRIBE_STUB to site.subscribe, OVERFLOW_STUB to site.overflow)) {
         replace(mutableClassDefBy(SHARE_BUTTON).methods.single { it.isRowStub(stub) }, 1, """
             instance-of p0, p0, $model
@@ -567,7 +567,7 @@ internal fun BytecodePatchContext.hideShareButton(site: ShareButtonSite) {
     }
 }
 
-private fun BytecodePatchContext.replace(method: MutableMethod, registers: Int, body: String) {
+private fun replace(method: MutableMethod, registers: Int, body: String) {
     val replacement = ImmutableMethod(method.definingClass, method.name, method.parameters, method.returnType,
         method.accessFlags, method.annotations, method.hiddenApiRestrictions,
         ImmutableMethodImplementation(registers, emptyList(), null, null)).toMutable().apply {

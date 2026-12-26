@@ -70,7 +70,7 @@ class HighlightReadsHookTest {
     @Test
     fun eachStubReadsThroughWhatInstagramDeclares() {
         val context = PatchContexts.of(standIns())
-        context.highlightReads(REEL)()
+        highlightReads(REEL)()
 
         assertWalk(context, "stand-ins", REEL, listOf("$REEL->A0b:$HELD_REEL", "$HELD_REEL->A0T:$HIGHLIGHT_RESPONSE"))
         assertCall(context, "stand-ins", "cover", HIGHLIGHT_RESPONSE, "$HIGHLIGHT_RESPONSE->Bh8()$HIGHLIGHT_COVER")
@@ -87,9 +87,9 @@ class HighlightReadsHookTest {
     @Test
     fun aSecondWriteLeavesTheStubsAsTheyAre() {
         val context = PatchContexts.of(standIns())
-        context.highlightReads(REEL)()
+        highlightReads(REEL)()
         val sizes = STUBS.keys.associateWith { stub(context, it).code().size }
-        context.highlightReads(REEL)()
+        highlightReads(REEL)()
         assertEquals(sizes, STUBS.keys.associateWith { stub(context, it).code().size })
     }
 
@@ -97,7 +97,7 @@ class HighlightReadsHookTest {
     @Test
     fun theStoryMenuReadsTheModelItOpenedOn() {
         val context = PatchContexts.of(standIns(menu = true))
-        context.highlightReads(REEL, MENU)()
+        highlightReads(REEL, MENU)()
         val code = stub(context, "menuReel").code()
         assertEquals(Opcode.CHECK_CAST, code[0].opcode)
         assertEquals(MENU, (code[0] as ReferenceInstruction).reference.toString())
@@ -110,7 +110,7 @@ class HighlightReadsHookTest {
     @Test
     fun aMenuWithoutTheModelLeavesOnlyItsRowOut() {
         val context = PatchContexts.of(standIns(menu = true, menuField = false))
-        context.highlightReads(REEL, MENU)()
+        highlightReads(REEL, MENU)()
         assertTrue("menuReel was written", stub(context, "menuReel").code().none { it.opcode == Opcode.CHECK_CAST })
         assertEquals(Opcode.CHECK_CAST, stub(context, "cover").code().first().opcode)
     }
@@ -119,14 +119,14 @@ class HighlightReadsHookTest {
     @Test
     fun aModelHoldingTheResponseItselfIsReadInOneField() {
         val context = PatchContexts.of(standIns(direct = true))
-        context.highlightReads(REEL)()
+        highlightReads(REEL)()
         assertWalk(context, "direct", REEL, listOf("$REEL->A0U:$HIGHLIGHT_RESPONSE"))
     }
 
     /** The story's own response field is that story's, so the walk never goes through the story. */
     @Test
     fun theStorysOwnResponseIsNeverTheReels() {
-        val path = PatchContexts.of(standIns()).highlightResponsePath(REEL)
+        val path = PatchContexts.of(standIns()).let { _ -> highlightResponsePath(REEL) }
         assertEquals(listOf(REEL, HELD_REEL), path.map { it.definingClass })
         assertTrue(path.none { it.type == REEL_ITEM || it.definingClass == REEL_ITEM })
         assertSoftlyRefused(standIns(field = false), "found 0 such reels")
@@ -199,7 +199,7 @@ class HighlightReadsHookTest {
             return build.distinctBy { it.type } + extension.map { ImmutableClassDef.of(ExtensionDex.classDef(it)) }
         }
         // The model's own classes come with the story binder. What it holds is read from the build too.
-        val model = PatchContexts.of(slice(emptyList())).findStoryButton("$REEL_ITEM->media:Lfixture/Media;").reelClass
+        val model = PatchContexts.of(slice(emptyList())).let { _ -> findStoryButton("$REEL_ITEM->media:Lfixture/Media;") }.reelClass
         val heldTypes = seen.single { it.type == model }.fields.map { it.type }.filter { it.startsWith("L") }.toSet()
         // The story menu's class, by the name its build keeps, holds the model a highlight's menu reads (#1035).
         val menu = FixtureDex.classesHolding(bundle, "story_highlight_action_sheet").single { found ->
@@ -208,9 +208,9 @@ class HighlightReadsHookTest {
             }
         }
         val context = PatchContexts.of(slice(FixtureDex.classes(bundle, heldTypes).values + menu))
-        val reel = context.findStoryButton("$REEL_ITEM->media:Lfixture/Media;").reelClass
+        val reel = findStoryButton("$REEL_ITEM->media:Lfixture/Media;").reelClass
         assertEquals(label, model, reel)
-        val write = context.findHighlightReads(reel, menu.type)
+        val write = findHighlightReads(reel, menu.type)
         assertNotNull("$label: Highlight cover and details was left out", write)
         write!!()
         val fromMenu = stub(context, "menuReel").code()
@@ -220,7 +220,7 @@ class HighlightReadsHookTest {
         assertEquals("$label: the menu holds the model the button reads", reel, held.type)
         assertEquals(label, Opcode.RETURN_OBJECT, fromMenu[2].opcode)
 
-        val path = context.highlightResponsePath(reel)
+        val path = highlightResponsePath(reel)
         assertEquals("$label: the model holds the reel, and the reel what Instagram sent", 2, path.size)
         assertEquals("$label: the walk starts at the model", reel, path.first().definingClass)
         assertEquals("$label: the reel is read off the model", path[0].type, path[1].definingClass)
@@ -242,10 +242,10 @@ class HighlightReadsHookTest {
     }
 
     private fun assertSoftlyRefused(classes: List<ClassDef>, reason: String) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).highlightReads(REEL) }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> highlightReads(REEL) } }
         assertTrue(failure.message, failure.message!!.contains(reason))
         val context = PatchContexts.of(classes)
-        assertNull(context.findHighlightReads(REEL))
+        assertNull(findHighlightReads(REEL))
         for (name in STUBS.keys) {
             assertTrue("$name was written", stub(context, name).code().none { it.opcode == Opcode.CHECK_CAST })
         }

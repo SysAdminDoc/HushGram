@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -53,7 +54,7 @@ internal class HideChannelJoinBar(
     val parameters: List<String>,
     val row: String,
 ) {
-    fun write(context: BytecodePatchContext) = with(context) {
+    fun write() = run {
         val bind = mutableClassDefBy(owner).methods.single {
             it.name == binder && it.parameterTypes.map(CharSequence::toString) == parameters
         }
@@ -89,7 +90,7 @@ internal class HideChannelJoinBar(
  * armeabi-v7a build 386014704 moves one requireViewById into a shared helper. Anything else is an
  * update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findHideChannelJoinBar(): HideChannelJoinBar {
+internal fun findHideChannelJoinBar(): HideChannelJoinBar {
     val found = mutableListOf<Triple<ClassDef, Method, FieldReference>>()
     classesCalling(VIEW, "addOnAttachStateChangeListener").forEach { classDef ->
         if (classDef.superclass != OBJECT || !AccessFlags.FINAL.isSet(classDef.accessFlags)) return@forEach
@@ -117,7 +118,7 @@ internal fun BytecodePatchContext.findHideChannelJoinBar(): HideChannelJoinBar {
 }
 
 /** [findHideChannelJoinBar], or null after the patch log says why, and the switch does nothing. */
-internal fun BytecodePatchContext.hideChannelJoinBarOrWarn(): HideChannelJoinBar? = try {
+internal fun hideChannelJoinBarOrWarn(): HideChannelJoinBar? = try {
     findHideChannelJoinBar()
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. Hide the Join bar on channel posts does nothing in this build.")

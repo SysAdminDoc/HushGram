@@ -56,12 +56,12 @@ class HideCommentFacebookRowTest {
     @Test
     fun everyAddOfTheRowGoesToTheExtension() {
         val context = context()
-        val plan = context.findCommentFacebookRow()
+        val plan = findCommentFacebookRow()
         assertEquals("build", plan.name)
         assertEquals(row, plan.row)
         assertEquals(listOf(listOf(0, 1), listOf(0, 2)), plan.adds.map { listOf(it.list, it.row) })
         val stock = context.modelCode(plan)
-        context.hideCommentFacebookRow(plan)
+        hideCommentFacebookRow(plan)
         val code = context.modelCode(plan)
         assertAddsThroughTheExtension("fixture", code, stock, plan)
         assertEquals("the branch past the first row still lands right after its hook", plan.adds[0].addAt + 1,
@@ -82,20 +82,20 @@ class HideCommentFacebookRowTest {
         refuses("something jumps onto the add", context(jumpOntoTheAdd = true))
         refuses("reads what the add of the $row", context(resultRead = true))
         val empty = PatchContexts.of(emptyList<ClassDef>())
-        assertThrows(PatchException::class.java) { empty.findCommentFacebookRow() }
-        assertNull(empty.findCommentFacebookRowOrWarn())
+        assertThrows(PatchException::class.java) { findCommentFacebookRow() }
+        assertNull(findCommentFacebookRowOrWarn())
     }
 
     /** A view model changed between the find and the hook refuses rather than replacing another call, and changes nothing. */
     @Test
     fun aListThatMovedRefusesTheHook() {
-        val plan = context().findCommentFacebookRow()
+        val plan = context().let { _ -> findCommentFacebookRow() }
         val second = plan.adds[1]
         val moved = CommentFacebookRowPlan(plan.name, plan.parameters, plan.returnType, plan.row,
             listOf(plan.adds[0], CommentFacebookRowAdd(second.addAt - 1, second.add, second.list, second.row)))
         val context = context()
         val stock = context.modelCode(plan)
-        val failure = assertThrows(PatchException::class.java) { context.hideCommentFacebookRow(moved) }
+        val failure = assertThrows(PatchException::class.java) { hideCommentFacebookRow(moved) }
         assertTrue(failure.message, failure.message!!.startsWith("Hide comments: ") && "changed before its" in failure.message!!)
         assertEquals("nothing changed", stock.shape(), context.modelCode(plan).shape())
     }
@@ -123,13 +123,13 @@ class HideCommentFacebookRowTest {
         val model = FixtureDex.classes(bundle, setOf(COMMENT_LIST_VIEW_MODEL)).values
         val context = PatchContexts.of((loading + model).distinctBy { it.type })
         val plan = try {
-            context.findCommentFacebookRow()
+            findCommentFacebookRow()
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
         if (expectedAdds != null) assertEquals("$name: the list's adds of the row", expectedAdds, plan.adds.size)
         val stock = context.modelCode(plan)
-        context.hideCommentFacebookRow(plan)
+        hideCommentFacebookRow(plan)
         assertAddsThroughTheExtension(name, context.modelCode(plan), stock, plan)
     }
 
@@ -155,10 +155,10 @@ class HideCommentFacebookRowTest {
     }
 
     private fun refuses(reason: String, context: BytecodePatchContext) {
-        val failure = assertThrows(PatchException::class.java) { context.findCommentFacebookRow() }
+        val failure = assertThrows(PatchException::class.java) { findCommentFacebookRow() }
         assertTrue(failure.message, failure.message!!.startsWith("Hide comments: "))
         assertTrue(failure.message, reason in failure.message!!)
-        assertNull(context.findCommentFacebookRowOrWarn())
+        assertNull(findCommentFacebookRowOrWarn())
     }
 
     private fun BytecodePatchContext.modelCode(plan: CommentFacebookRowPlan): List<Instruction> =

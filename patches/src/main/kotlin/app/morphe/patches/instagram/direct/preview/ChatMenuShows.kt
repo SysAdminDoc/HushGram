@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.direct.preview
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.direct.keep.USER_SESSION
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -43,7 +44,7 @@ private fun Method.parameterNames() = parameterTypes.map(Any::toString)
 internal class MenuShows(val owner: ClassDef, val method: Method)
 
 /** Whether a type is Instagram's long press menu: a PopupWindow built from a context, the account, a style and a flag. */
-private fun BytecodePatchContext.menuTypes(): (String) -> Boolean {
+private fun menuTypes(): (String) -> Boolean {
     val known = HashMap<String, Boolean>()
     return { type ->
         known.getOrPut(type) {
@@ -59,7 +60,7 @@ private fun BytecodePatchContext.menuTypes(): (String) -> Boolean {
  * its height. Instagram's builds inline one helper for that into each list with a long press menu,
  * your messages' among them. Refuses when there's none, or when the extension has no hook.
  */
-internal fun BytecodePatchContext.findMenuShows(): List<MenuShows> {
+internal fun findMenuShows(): List<MenuShows> {
     val hook = classDefByOrNull(CHAT_MENU_PLACEMENT)?.methods?.any {
         it.name == "show" && it.parameterNames() == MENU_SHOW_PARAMETERS && it.returnType == "V"
     } == true
@@ -101,7 +102,7 @@ internal fun menuShowsIn(code: List<Instruction>, isMenu: (String) -> Boolean): 
  * anchor and offsets, so it can open the menu above what was pressed when it wouldn't fit below.
  * Only the call changes, so whatever jumps onto it lands on the hook.
  */
-internal fun BytecodePatchContext.placeMenus(found: List<MenuShows>) {
+internal fun placeMenus(found: List<MenuShows>) {
     val isMenu = menuTypes()
     for (each in found) {
         val method = mutableClassDefBy(each.owner.type).methods.single {

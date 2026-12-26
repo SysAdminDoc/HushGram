@@ -112,11 +112,11 @@ class FullScreenBarsHookTest {
     @Test
     fun eachDeclaredBuildCanPutTheHeightsBack() {
         forEachDeclaredBundle { bundle, types ->
-            val stores = PatchContexts.of(FixtureDex.classes(bundle, types).values).findBarHeights().barHeightStores()
+            val stores = PatchContexts.of(FixtureDex.classes(bundle, types).values).let { _ -> findBarHeights() }.barHeightStores()
             val holders = stores.map { it.field.definingClass }.toSet()
             val context = PatchContexts.of(FixtureDex.classes(bundle, types + holders).values + ExtensionDex.classDef(FULL_SCREEN_BARS))
 
-            context.fillKeptHeights(context.findBarHeights().barHeightStores())
+            fillKeptHeights(findBarHeights().barHeightStores())
 
             val bars = context.mutableClassDefBy(FULL_SCREEN_BARS)
             for ((store, stub) in stores.zip(listOf(KEEP_STATUS_BAR_HEIGHT, KEEP_NAV_BAR_HEIGHT))) {
@@ -139,7 +139,7 @@ class FullScreenBarsHookTest {
     @Test
     fun eachDeclaredBuildFollowsTheHeightListeners() {
         forEachDeclaredBundle { bundle, types ->
-            val found = PatchContexts.of(FixtureDex.classes(bundle, types).values).findBarHeights()
+            val found = PatchContexts.of(FixtureDex.classes(bundle, types).values).let { _ -> findBarHeights() }
             val holder = found.barHeightStores().map { it.field.definingClass }.distinct().single()
             val call = found.heightsListenerCall()
             val kept = FixtureDex.classes(bundle, setOf(holder)).getValue(holder).fields
@@ -147,10 +147,10 @@ class FullScreenBarsHookTest {
             val context = PatchContexts.of(
                 FixtureDex.classes(bundle, types + holder + call.definingClass + kept).values + ExtensionDex.classDef(FULL_SCREEN_BARS),
             )
-            val homes = context.heightListenerHomes(holder)
+            val homes = heightListenerHomes(holder)
             assertTrue("${bundle.name}: the holder is a home of its listeners", holder in homes)
 
-            context.followHeightListeners(holder, call)
+            followHeightListeners(holder, call)
 
             val what = bundle.name
             for ((parameters, hook) in listOf(
@@ -194,7 +194,7 @@ class FullScreenBarsHookTest {
             val types = FixtureDex.classesLoading(bundle, TAB_BAR_MIGRATION).map { it.type }.toSet()
             assertTrue("$label: the main activity loads $TAB_BAR_MIGRATION", MAIN_ACTIVITY in types)
             val context = PatchContexts.of(FixtureDex.classes(bundle, types).values)
-            val method = context.tabBarVisibilityMethod()
+            val method = tabBarVisibilityMethod()
             val what = "$label: ${method.name}"
             val visibility = method.implementation!!.registerCount - method.parameterTypes.size
             assertEquals("$what: the visibility first", TAB_BAR_VISIBILITY_PARAMETERS, method.parameterTypes.map(Any::toString))
@@ -204,7 +204,7 @@ class FullScreenBarsHookTest {
             })
             val native = NeutralNativePath(method)
 
-            context.keepTabBarThroughTells()
+            keepTabBarThroughTells()
 
             val code = method.code()
             assertEquals("$what asks first", TAB_BAR_KEPT_HOOK, code[0].referenceText())
@@ -248,7 +248,7 @@ class FullScreenBarsHookTest {
             }
         }
         val context = PatchContexts.of(classes + ImmutableClassDef.of(ExtensionDex.classDef(FULL_SCREEN_BARS)))
-        val site = context.findChatThemeStrip()
+        val site = findChatThemeStrip()
         assertNotNull("$label: the themed chat's strip", site)
         val stock = site!!.method
         val before = stock.code()
@@ -263,7 +263,7 @@ class FullScreenBarsHookTest {
         assertEquals("$label: an int", "I", (before[read!!].reference() as FieldReference).type)
         val native = NeutralNativePath(stock)
 
-        context.closeChatThemeStrip()
+        closeChatThemeStrip()
 
         val method = context.mutableClassDefBy(stock.definingClass).methods.single {
             it.name == stock.name && it.parameterTypes.map(Any::toString) == stock.parameterTypes.map(Any::toString)
@@ -288,11 +288,11 @@ class FullScreenBarsHookTest {
     @Test
     fun bothWaysToTheStripAsk() {
         val context = PatchContexts.of(listOf(themedChat(), ImmutableClassDef.of(ExtensionDex.classDef(FULL_SCREEN_BARS))))
-        val site = context.findChatThemeStrip()
+        val site = findChatThemeStrip()
         assertNotNull(site)
         assertEquals(listOf("paint", 5, 2), listOf(site!!.method.name, site.at, site.height))
 
-        context.closeChatThemeStrip()
+        closeChatThemeStrip()
 
         val methods = context.mutableClassDefBy(CHAT).methods.associateBy { it.name }
         val code = methods.getValue("paint").code()
@@ -302,11 +302,11 @@ class FullScreenBarsHookTest {
         assertEquals("then the inset", Opcode.SUB_INT, code[7].opcode)
         assertTrue("added: no ask", methods.getValue("added").code().none { it.referenceText() == CHAT_THEME_STRIP })
 
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(themedChat())).findChatThemeStrip() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(themedChat())).let { _ -> findChatThemeStrip() } }
         assertTrue(failure.message, failure.message!!.startsWith(FULL_SCREEN_BARS_PATCH))
         val none = PatchContexts.of(listOf(ImmutableClassDef.of(ExtensionDex.classDef(FULL_SCREEN_BARS))))
-        assertNull(none.findChatThemeStrip())
-        none.closeChatThemeStrip()
+        assertNull(findChatThemeStrip())
+        closeChatThemeStrip()
     }
 
     /**
@@ -360,7 +360,7 @@ class FullScreenBarsHookTest {
     private fun asksAboutTheKeyboard(bundle: File, label: String) {
         val classes = FixtureDex.classesLoading(bundle, KEYBOARD_WATCHER_START).map { ImmutableClassDef.of(it) }
         val context = PatchContexts.of(classes + ImmutableClassDef.of(ExtensionDex.classDef(FULL_SCREEN_BARS)))
-        val tell = context.findKeyboardHeightTell()
+        val tell = findKeyboardHeightTell()
         assertNotNull("$label: the keyboard watcher's tell", tell)
         val stock = tell!!
         val height = stock.implementation!!.registerCount - 1
@@ -369,7 +369,7 @@ class FullScreenBarsHookTest {
         assertEquals("$label: each screen is told the height as it came", height, (screens.single() as FiveRegisterInstruction).registerD)
         val native = NeutralNativePath(stock)
 
-        context.keepHiddenBarsFromTheKeyboardWatcher()
+        keepHiddenBarsFromTheKeyboardWatcher()
 
         val method = context.mutableClassDefBy(stock.definingClass).methods.single { it.descriptor() == stock.descriptor() }
         val code = method.code()
@@ -385,8 +385,8 @@ class FullScreenBarsHookTest {
     fun aTellThatCantTakeTheAskIsLeftAlone() {
         val extension = ImmutableClassDef.of(ExtensionDex.classDef(FULL_SCREEN_BARS))
         val context = PatchContexts.of(listOf(keyboardWatcher(loops = false), extension))
-        assertEquals("tell", context.findKeyboardHeightTell()?.name)
-        context.keepHiddenBarsFromTheKeyboardWatcher()
+        assertEquals("tell", findKeyboardHeightTell()?.name)
+        keepHiddenBarsFromTheKeyboardWatcher()
         val code = context.mutableClassDefBy(WATCHER).methods.single { it.name == "tell" }.code()
         assertEquals("the ask", KEYBOARD_HEIGHT_HOOK, code[0].referenceText())
         assertEquals("on the height", 4, (code[0] as RegisterRangeInstruction).startRegister)
@@ -394,13 +394,13 @@ class FullScreenBarsHookTest {
         assertEquals("then the tell", Opcode.CONST_4, code[2].opcode)
 
         val looping = PatchContexts.of(listOf(keyboardWatcher(loops = true), extension))
-        assertNull("a jump to the start would skip the ask", looping.findKeyboardHeightTell())
-        looping.keepHiddenBarsFromTheKeyboardWatcher()
+        assertNull("a jump to the start would skip the ask", findKeyboardHeightTell())
+        keepHiddenBarsFromTheKeyboardWatcher()
         assertTrue(looping.mutableClassDefBy(WATCHER).methods.single { it.name == "tell" }.code().none { it.referenceText() == KEYBOARD_HEIGHT_HOOK })
 
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(keyboardWatcher(loops = false))).findKeyboardHeightTell() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(keyboardWatcher(loops = false))).let { _ -> findKeyboardHeightTell() } }
         assertTrue(failure.message, failure.message!!.startsWith(FULL_SCREEN_BARS_PATCH))
-        assertNull(PatchContexts.of(listOf(extension)).findKeyboardHeightTell())
+        assertNull(PatchContexts.of(listOf(extension)).let { _ -> findKeyboardHeightTell() })
     }
 
     /**
@@ -462,7 +462,7 @@ class FullScreenBarsHookTest {
             val classes = classesOf(bundle, types).values
             assertEquals("$what: the listener's class", types, classes.map { it.type }.toSet())
             val context = PatchContexts.of(classes)
-            val listener = context.findBarHeights()
+            val listener = findBarHeights()
             val before = listener.code()
             val native = NeutralNativePath(listener)
             val stores = listener.barHeightStores()

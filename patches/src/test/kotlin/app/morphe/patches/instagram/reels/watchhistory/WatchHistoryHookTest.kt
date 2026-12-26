@@ -51,7 +51,7 @@ class WatchHistoryHookTest {
     fun bothRecordsAskBeforeTheReelGoesIn() {
         val context = PatchContexts.of(listOf(batch()))
 
-        context.holdBackWatchedReels()
+        holdBackWatchedReels()
 
         val patched = context.mutableClassDefBy(batchType)
         for ((parameters, what) in RECORDS) {
@@ -67,14 +67,14 @@ class WatchHistoryHookTest {
     @Test
     fun withoutTheRequestThePatchFails() {
         val context = PatchContexts.of(listOf(batch(request = false)))
-        assertThrows(PatchException::class.java) { context.holdBackWatchedReels() }
+        assertThrows(PatchException::class.java) { holdBackWatchedReels() }
     }
 
     @Test
     fun aBatchMissingARecordFailsThePatch() {
         for ((parameters, _) in RECORDS) {
             val context = PatchContexts.of(listOf(batch(leaveOut = parameters)))
-            val failure = assertThrows(PatchException::class.java) { context.holdBackWatchedReels() }
+            val failure = assertThrows(PatchException::class.java) { holdBackWatchedReels() }
             assertTrue(failure.message!!, failure.message!!.contains(parameters))
         }
     }
@@ -82,7 +82,7 @@ class WatchHistoryHookTest {
     @Test
     fun aSecondRecordOfTheSameShapeFailsThePatch() {
         val context = PatchContexts.of(listOf(batch(twice = RECORDS.first().first)))
-        assertThrows(PatchException::class.java) { context.holdBackWatchedReels() }
+        assertThrows(PatchException::class.java) { holdBackWatchedReels() }
     }
 
     /**
@@ -119,7 +119,7 @@ class WatchHistoryHookTest {
         }
         val context = PatchContexts.of(holders)
 
-        context.holdBackWatchedReels()
+        holdBackWatchedReels()
 
         val batch = holders.single { holder ->
             holder.methods.any { method -> method.instructions().any { it.string() == WATCHED_REELS_ERROR } }

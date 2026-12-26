@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.feed.captions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
@@ -75,8 +76,8 @@ internal class CaptionTrim(
      * onto the question, or else in front of the cut: the surface and Instagram's count go in, and the
      * answer replaces the count. Two low locals nothing reads after the question carry them.
      */
-    fun write(context: BytecodePatchContext) {
-        val method = context.mutableClassDefBy(type).methods.single {
+    fun write() {
+        val method = mutableClassDefBy(type).methods.single {
             it.name == name && it.returnType == returnType && it.parameterTypes.map(CharSequence::toString) == parameters
         }
         val at = settle ?: call
@@ -104,7 +105,7 @@ internal class CaptionTrim(
  * there. The props have one field of the surface enum, the one whose constants include
  * [SURFACE_NAMES]. Anything else is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findCaptionTrim(): CaptionTrim {
+internal fun findCaptionTrim(): CaptionTrim {
     val view = classDefByOrNull(EXPANDING_TEXT_VIEW) ?: refuseTrim("$EXPANDING_TEXT_VIEW isn't in the app")
     val measure = view.methods.singleOrNull { it.name == "onMeasure" && it.parameterTypes.map(CharSequence::toString) == listOf("I", "I") }
         ?: refuseTrim("$EXPANDING_TEXT_VIEW has no onMeasure")
@@ -242,7 +243,7 @@ private fun Instruction.reads(register: Int): Boolean {
 }
 
 /** Whether [type] is an enum whose static initializer loads every one of [SURFACE_NAMES]. */
-private fun BytecodePatchContext.isSurfaceEnum(type: String): Boolean {
+private fun isSurfaceEnum(type: String): Boolean {
     val enum = classDefByOrNull(type)?.takeIf { it.superclass == ENUM } ?: return false
     val initializer = enum.methods.singleOrNull { it.name == "<clinit>" } ?: return false
     val code = initializer.trimCode()

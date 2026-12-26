@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.extension
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -43,7 +43,7 @@ internal fun Method.firstQuestionOf(state: String): String? {
  * look. Where the name is kept, that first question is isLoading (LX/01Wk;->A00 on 386513489,
  * LX/01Qy;->A00 on 386614099). Null when [type] declares neither, or is no load more state.
  */
-internal fun BytecodePatchContext.loadingQuestion(type: ClassDef): String? {
+internal fun loadingQuestion(type: ClassDef): String? {
     if (type.declaresQuestion(IS_LOADING)) return IS_LOADING
     val setViewType = classDefByOrNull(LOAD_MORE_BUTTON)?.methods?.singleOrNull { it.name == SET_VIEW_TYPE && it.parameterTypes.size == 2 }
         ?: return null

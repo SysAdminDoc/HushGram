@@ -63,7 +63,7 @@ class StoryAdvanceHookTest {
     fun theFinishedItemHandlerAsksBeforeMovingOn() {
         val context = PatchContexts.of(listOf(viewer()))
 
-        context.holdFinishedStories()
+        holdFinishedStories()
 
         val patched = context.mutableClassDefBy(STORY_VIEWER)
         assertGuardFirst("finished", patched.methods.single { it.name == "FrS" }, check)
@@ -113,14 +113,14 @@ class StoryAdvanceHookTest {
     @Test
     fun aHandlerThatDoesNotCastToAStoryItemFailsThePatch() {
         val context = PatchContexts.of(listOf(viewer(firstCast = "Ljava/lang/String;")))
-        val failure = assertThrows(PatchException::class.java) { context.holdFinishedStories() }
+        val failure = assertThrows(PatchException::class.java) { holdFinishedStories() }
         assertTrue(failure.message!!, failure.message!!.contains(reelItem))
     }
 
     @Test
     fun withoutTheViewerThePatchFails() {
         val context = PatchContexts.of(listOf(viewer(type = "Lfixture/SomeOtherFragment;")))
-        assertThrows(PatchException::class.java) { context.holdFinishedStories() }
+        assertThrows(PatchException::class.java) { holdFinishedStories() }
     }
 
     /** A handler without exactly one private yes-or-no check of the item fails before anything is written. */
@@ -137,7 +137,7 @@ class StoryAdvanceHookTest {
         )
         for ((viewer, expected) in cases) {
             val context = PatchContexts.of(listOf(viewer))
-            val failure = assertThrows(expected, PatchException::class.java) { context.holdFinishedStories() }
+            val failure = assertThrows(expected, PatchException::class.java) { holdFinishedStories() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = context.mutableClassDefBy(STORY_VIEWER).methods.filter { m -> m.instructions().any { it.reference() == HOLD } }
             assertTrue("$expected: something was written to $written", written.isEmpty())
@@ -149,7 +149,7 @@ class StoryAdvanceHookTest {
     fun aDifferentPrivatePredicateIsRefusedBeforeTheGuardIsWritten() {
         val original = viewer(loopFlag = STORY_LOOP_FLAG + 1)
         val context = PatchContexts.of(listOf(original))
-        assertThrows(PatchException::class.java) { context.holdFinishedStories() }
+        assertThrows(PatchException::class.java) { holdFinishedStories() }
         for (method in original.methods) {
             val after = context.mutableClassDefBy(STORY_VIEWER).methods.single { it.name == method.name }
             assertEquals(method.implementation!!.registerCount, after.implementation!!.registerCount)
@@ -185,7 +185,7 @@ class StoryAdvanceHookTest {
             ?: error("${label}: no $STORY_VIEWER")
         val context = PatchContexts.of(listOf(viewer))
 
-        context.holdFinishedStories()
+        holdFinishedStories()
 
         val bridges = viewer.methods.filter {
             AccessFlags.BRIDGE.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;")
@@ -199,7 +199,7 @@ class StoryAdvanceHookTest {
             it.name == handler.name && it.parameterTypes.map(Any::toString) == handler.parameterTypes.map(Any::toString)
         }
         assertEquals("${label}: handler size", handler.instructions().size + GUARD, after.instructions().size)
-        val read = context.findStoryLoop()
+        val read = findStoryLoop()
         val loopCheck = "$STORY_VIEWER->${read.name}($reelItem)Z"
         assertGuardFirst(label, after, loopCheck, original = handler.instructions().first())
         assertEquals(
@@ -316,7 +316,7 @@ class StoryAdvanceHookTest {
 
     private fun patchedHandler(): Method {
         val context = PatchContexts.of(listOf(viewer()))
-        context.holdFinishedStories()
+        holdFinishedStories()
         return context.mutableClassDefBy(STORY_VIEWER).methods.single { it.name == "FrS" }
     }
 

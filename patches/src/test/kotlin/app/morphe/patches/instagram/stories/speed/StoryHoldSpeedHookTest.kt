@@ -107,13 +107,13 @@ class StoryHoldSpeedHookTest {
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }
         assertTrue("no declared build has a fixture", bundles.isNotEmpty())
         for (bundle in bundles) {
-            val found = PatchContexts.of(classes(bundle)).findHoldSpeed()
+            val found = PatchContexts.of(classes(bundle)).let { _ -> findHoldSpeed() }
             val holders = FixtureDex.classesLoading(bundle, SCRUBBER_MARK)
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders))
             fun picked(parameters: List<String>, mark: String) = holders.flatMap { classDef ->
                 classDef.methods.filter { method ->
                     !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameters() == parameters &&
-                        context.loadsString(method, mark) && context.loadsString(method, SCRUBBER_MARK)
+                        loadsString(method, mark) && loadsString(method, SCRUBBER_MARK)
                 }
             }.map { "${it.definingClass}->${it.name}" }
             assertEquals("${bundle.name}: the hold's rule", listOf("${found.pressClass}->${found.press}"), picked(listOf("F", "F"), HOLD_PAUSE_REASON))
@@ -126,10 +126,10 @@ class StoryHoldSpeedHookTest {
     fun aSecondRunRefuses() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle))
-        context.hookHoldSpeed(context.findHoldSpeed())
-        val failure = assertThrows(PatchException::class.java) { context.findHoldSpeed() }
+        hookHoldSpeed(findHoldSpeed())
+        val failure = assertThrows(PatchException::class.java) { findHoldSpeed() }
         assertTrue(failure.message, failure.message!!.contains("already calls $HOLD_SPEED"))
-        assertNull(context.findHoldSpeedOrWarn())
+        assertNull(findHoldSpeedOrWarn())
     }
 
     /** A build the hold can't be read on fails before anything is written, and the patch goes on without it. */
@@ -145,9 +145,9 @@ class StoryHoldSpeedHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val before = classes.associate { c -> c.type to c.methods.sumOf { it.code().size } }
-            val failure = assertThrows(expected, PatchException::class.java) { context.findHoldSpeed() }
+            val failure = assertThrows(expected, PatchException::class.java) { findHoldSpeed() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
-            assertNull(expected, context.findHoldSpeedOrWarn())
+            assertNull(expected, findHoldSpeedOrWarn())
             val after = classes.associate { c -> c.type to context.classDefBy(c.type).methods.sumOf { it.code().size } }
             assertEquals("$expected: something was written", before, after)
         }
@@ -156,11 +156,11 @@ class StoryHoldSpeedHookTest {
     private fun builds(bundle: File, label: String): HoldSpeedSites {
         val classes = classes(bundle)
         val context = PatchContexts.of(classes)
-        val sites = context.findHoldSpeed()
+        val sites = findHoldSpeed()
         val delegate = classes.single { it.type == sites.pressClass }
         val stockPress = delegate.methods.single { it.name == sites.press && it.parameters() == sites.pressParameters }
         val stockRelease = delegate.methods.single { it.name == sites.release && it.parameters() == RELEASE }
-        context.hookHoldSpeed(sites)
+        hookHoldSpeed(sites)
 
         val hookedClass = context.mutableClassDefBy(sites.pressClass)
         val press = hookedClass.methods.single { it.name == sites.press && it.parameters() == sites.pressParameters }

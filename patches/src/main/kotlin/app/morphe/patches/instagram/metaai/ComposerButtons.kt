@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.metaai
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.direct.messagebox.BUTTON_HOOK as MESSAGE_BOX_BUTTON_HOOK
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -47,7 +47,7 @@ internal class ComposerVisibilitySite(val type: String, val name: String, val pa
  * absent view, branches on the incoming show flag, and sends 0 or 8 to the same visibility call.
  * Its callback receives that same flag. No instruction changes until every check has passed.
  */
-internal fun BytecodePatchContext.findComposerButtonVisibility(): ComposerVisibilitySite {
+internal fun findComposerButtonVisibility(): ComposerVisibilitySite {
     val enums = classesHolding(*COMPOSER_BUTTON_NAMES.toTypedArray()).filter { candidate ->
         candidate.superclass == "Ljava/lang/Enum;" && candidate.methods.any { method ->
             method.name == "<clinit>" && method.code().mapNotNull { it.string() }.containsAll(COMPOSER_BUTTON_NAMES)
@@ -81,7 +81,7 @@ internal fun BytecodePatchContext.findComposerButtonVisibility(): ComposerVisibi
  * One hook, first in the method, so it stays ahead of Message box buttons' hook on the same method
  * whichever patch runs first. The app keeps its own hiding, inflation and spacing logic.
  */
-internal fun BytecodePatchContext.holdComposerButtons(site: ComposerVisibilitySite) {
+internal fun holdComposerButtons(site: ComposerVisibilitySite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }

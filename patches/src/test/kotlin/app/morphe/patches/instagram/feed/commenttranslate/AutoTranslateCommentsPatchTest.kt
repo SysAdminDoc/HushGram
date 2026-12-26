@@ -105,8 +105,8 @@ class AutoTranslateCommentsPatchTest {
             val classes = FixtureDex.withStringPools(bundle, (base + composeClasses(bundle, base)).distinctBy { it.type }) +
                 ExtensionDex.classDef(AUTO_TRANSLATE_NATIVE) + ExtensionDex.classDef(SETTINGS_STATUS)
             val context = PatchContexts.of(classes)
-            val rows = context.translateRows("test")
-            assertSame("${bundle.name}: read once", rows, context.translateRows("again"))
+            val rows = translateRows("test")
+            assertSame("${bundle.name}: read once", rows, translateRows("again"))
             assertEquals("${bundle.name}: one comment row", 1, rows.size)
             val row = rows.single()
             val where = "${bundle.name} ${row.row}"
@@ -138,16 +138,16 @@ class AutoTranslateCommentsPatchTest {
                     stock[at + 1].opcode == Opcode.IF_EQZ
             })
 
-            val captions = context.captionRows("test")
-            assertSame("${bundle.name}: captions read once", captions, context.captionRows("again"))
+            val captions = captionRows("test")
+            assertSame("${bundle.name}: captions read once", captions, captionRows("again"))
             assertEquals("${bundle.name}: both caption headers", 2, captions.size)
             assertEquals("${bundle.name}: one asks whether to show See translation in a method of its own", 1, captions.count { it.offers != null })
             assertTrue("${bundle.name}: each hands its caption over whole", captions.all { it.whole })
             val captionStock = captions.associate { it.row to context.classDefBy(it.row).methods.single { m -> m.sameSignature(it.render) }.code() }
             assertTrue("${bundle.name}: a header shows its first string as the caption as written", captions.any { shows(context.classDefBy(it.row), it) })
 
-            context.fillTranslateBridges(rows, captions, emptyList())
-            context.noteShownComments(rows, captions)
+            fillTranslateBridges(rows, captions, emptyList())
+            noteShownComments(rows, captions)
 
             val render = context.classDefBy(row.row).methods.single { it.sameSignature(row.render) }
             val code = render.code()
@@ -238,10 +238,10 @@ class AutoTranslateCommentsPatchTest {
      * Answers each hooked composable's descriptor with its Compose group key.
      */
     private fun checkCompose(label: String, context: app.morphe.patcher.patch.BytecodePatchContext): Map<String, Long> {
-        val rows = context.translateRows("test")
-        val captions = context.captionRows("test")
-        val compose = context.composeActions("test")
-        assertSame("$label: read once", compose, context.composeActions("again"))
+        val rows = translateRows("test")
+        val captions = captionRows("test")
+        val compose = composeActions("test")
+        assertSame("$label: read once", compose, composeActions("again"))
         assertEquals("$label: one Compose list's actions", 1, compose.size)
         val actions = compose.single()
         val row = rows.single()
@@ -272,9 +272,9 @@ class AutoTranslateCommentsPatchTest {
             "${hook.method}" to context.classDefBy(hook.method.definingClass).methods.single { it.isHook(hook) }.code()
         }
 
-        context.fillTranslateBridges(rows, captions, emptyList(), compose)
-        context.noteShownComments(rows, captions)
-        context.noteShownComposeRows(compose)
+        fillTranslateBridges(rows, captions, emptyList(), compose)
+        noteShownComments(rows, captions)
+        noteShownComposeRows(compose)
 
         val keys = LinkedHashMap<String, Long>()
         for (hook in actions.hooks) {
@@ -415,8 +415,8 @@ class AutoTranslateCommentsPatchTest {
                 superclasses(bundle, holders.mapNotNull { it.superclass }.toSet())) +
                 ExtensionDex.classDef(AUTO_TRANSLATE_NATIVE) + ExtensionDex.classDef(SETTINGS_STATUS)
             val context = PatchContexts.of(classes)
-            val footers = context.captionFooters("test")
-            assertSame("${bundle.name}: read once", footers, context.captionFooters("again"))
+            val footers = captionFooters("test")
+            assertSame("${bundle.name}: read once", footers, captionFooters("again"))
             val footer = footers.single()
             val where = "${bundle.name} ${footer.span}"
 
@@ -430,7 +430,7 @@ class AutoTranslateCommentsPatchTest {
             assertEquals(where, media, footer.id.definingClass)
             assertTrue(where, footer.id.parameterTypes.isEmpty())
             assertEquals(where, "Ljava/lang/String;", footer.id.returnType)
-            assertEquals("$where: the post's own id getter", context.mediaIdGetter()?.name, footer.id.name)
+            assertEquals("$where: the post's own id getter", mediaIdGetter()?.name, footer.id.name)
             assertEquals(where, media, footer.caption.definingClass)
             assertTrue(where, footer.caption.parameterTypes.isEmpty())
             assertEquals(where, footer.caption.returnType, footer.text.definingClass)
@@ -445,8 +445,8 @@ class AutoTranslateCommentsPatchTest {
             val stock = span.methods.associate { "${it.name}${it.parameterTypes.joinToString("")}" to it.code().unpadded() }
             assertTrue("$where: no draw of its own", span.methods.none { it.name == "updateDrawState" })
 
-            context.fillTranslateBridges(emptyList(), emptyList(), footers)
-            context.noteShownFooters(footers)
+            fillTranslateBridges(emptyList(), emptyList(), footers)
+            noteShownFooters(footers)
 
             val patched = context.classDefBy(footer.span).methods
             assertEquals("$where: the rest as it was", stock, patched.filter { it.name != "updateDrawState" }

@@ -75,12 +75,12 @@ class HideCommentReplyTest {
         val version = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.first()
         val bundle = Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }.first()
         val classes = lineClasses(bundle)
-        val line = PatchContexts.of(classes).findCommentReply().type
+        val line = PatchContexts.of(classes).let { _ -> findCommentReply() }.type
         val without = classes.filter { it.type != line }
-        val failure = runCatching { PatchContexts.of(without).findCommentReply() }.exceptionOrNull()
+        val failure = runCatching { PatchContexts.of(without).let { _ -> findCommentReply() } }.exceptionOrNull()
         assertTrue("the find went on: $failure", failure is PatchException)
         assertTrue(failure!!.message!!, failure.message!!.startsWith("Hide comments: ") && failure.message!!.contains("found 0"))
-        assertNull(PatchContexts.of(without).findCommentReplyOrWarn())
+        assertNull(PatchContexts.of(without).let { _ -> findCommentReplyOrWarn() })
     }
 
     @Test
@@ -102,12 +102,12 @@ class HideCommentReplyTest {
         val version = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.first()
         val bundle = Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }.first()
         val classes = lineClasses(bundle)
-        val row = PatchContexts.of(classes).findCommentRowReply().type
+        val row = PatchContexts.of(classes).let { _ -> findCommentRowReply() }.type
         val without = classes.filter { it.type != row }
-        val failure = runCatching { PatchContexts.of(without).findCommentRowReply() }.exceptionOrNull()
+        val failure = runCatching { PatchContexts.of(without).let { _ -> findCommentRowReply() } }.exceptionOrNull()
         assertTrue("the find went on: $failure", failure is PatchException)
         assertTrue(failure!!.message!!, failure.message!!.startsWith("Hide comments: ") && failure.message!!.contains("found 0"))
-        assertNull(PatchContexts.of(without).findCommentRowReplyOrWarn())
+        assertNull(PatchContexts.of(without).let { _ -> findCommentRowReplyOrWarn() })
     }
 
     /**
@@ -118,7 +118,7 @@ class HideCommentReplyTest {
      */
     private fun takesReplyOffTheRow(bundle: File, label: String) {
         val context = PatchContexts.of(lineClasses(bundle))
-        val plan = context.findCommentRowReply()
+        val plan = findCommentRowReply()
         val row = context.mutableClassDefBy(plan.type).methods.single {
             it.name == plan.name && it.parameterTypes.map(CharSequence::toString) == plan.parameters
         }
@@ -129,7 +129,7 @@ class HideCommentReplyTest {
         val jumpsIn = stock.jumpsInto(plan.addAt)
         assertTrue("$label: the text button's goto lands on the add", jumpsIn > 0)
 
-        context.hideCommentRowReply(plan)
+        hideCommentRowReply(plan)
 
         val code = row.code()
         val hooks = code.indices.filter { code[it].referenceText() == COMMENT_REPLY_HIDDEN }
@@ -162,7 +162,7 @@ class HideCommentReplyTest {
      */
     private fun takesReplyOff(bundle: File, label: String) {
         val context = PatchContexts.of(lineClasses(bundle))
-        val plan = context.findCommentReply()
+        val plan = findCommentReply()
         val line = context.mutableClassDefBy(plan.type).methods.single {
             it.name == plan.name && it.parameterTypes.map(CharSequence::toString) == plan.parameters
         }
@@ -176,7 +176,7 @@ class HideCommentReplyTest {
         val icon = stock[plan.iconAt].reference() as MethodReference
         assertEquals("$label: the icon draws and answers nothing", "V", icon.returnType)
 
-        context.hideCommentReply(plan)
+        hideCommentReply(plan)
 
         val code = line.code()
         val asks = setOf(COMMENT_REPLY_HIDDEN, COMMENT_REPLY_ICON_HIDDEN)

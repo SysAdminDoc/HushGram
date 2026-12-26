@@ -35,7 +35,7 @@ class FeedSuggestionsHookTest {
     fun theParseHelperAnswersThroughTheFilter() {
         val context = PatchContexts.of(classes())
 
-        context.filterSuggestedFeedItems()
+        filterSuggestedFeedItems()
 
         val patched = context.mutableClassDefBy(FeedItemStandIns.ITEM)
         assertFilteredBeforeReturn("helper", patched.methods.single { it.name == "A02" }, SUGGESTIONS_FILTER)
@@ -47,8 +47,8 @@ class FeedSuggestionsHookTest {
     fun afterHideReelsInTheFeedBothFiltersAnswer() {
         val context = PatchContexts.of(classes())
 
-        context.filterParsedFeedItems()
-        context.filterSuggestedFeedItems()
+        filterParsedFeedItems()
+        filterSuggestedFeedItems()
 
         val helper = context.mutableClassDefBy(FeedItemStandIns.ITEM).methods.single { it.name == "A02" }
         assertFilteredBeforeReturn("helper", helper, FILTER, SUGGESTIONS_FILTER)
@@ -58,8 +58,8 @@ class FeedSuggestionsHookTest {
     fun appliedBeforeHideReelsInTheFeedBothFiltersAnswer() {
         val context = PatchContexts.of(classes())
 
-        context.filterSuggestedFeedItems()
-        context.filterParsedFeedItems()
+        filterSuggestedFeedItems()
+        filterParsedFeedItems()
 
         val helper = context.mutableClassDefBy(FeedItemStandIns.ITEM).methods.single { it.name == "A02" }
         assertFilteredBeforeReturn("helper", helper, SUGGESTIONS_FILTER, FILTER)
@@ -70,13 +70,13 @@ class FeedSuggestionsHookTest {
         val context = PatchContexts.of(
             classes(kindNames = listOf("MEDIA", "AD", SUGGESTED_POST) + ACCOUNT_UNITS.drop(1) + THREADS_UNITS + SURVEY_UNITS + STORY_UNITS + SHOPPING_UNITS),
         )
-        assertThrows(PatchException::class.java) { context.filterSuggestedFeedItems() }
+        assertThrows(PatchException::class.java) { filterSuggestedFeedItems() }
     }
 
     @Test
     fun aKindEnumMissingTheSuggestedPostFailsThePatch() {
         val context = PatchContexts.of(classes(kindNames = listOf("MEDIA", "AD") + ACCOUNT_UNITS + THREADS_UNITS + SURVEY_UNITS + STORY_UNITS + SHOPPING_UNITS))
-        assertThrows(PatchException::class.java) { context.filterSuggestedFeedItems() }
+        assertThrows(PatchException::class.java) { filterSuggestedFeedItems() }
     }
 
     @Test
@@ -84,7 +84,7 @@ class FeedSuggestionsHookTest {
         val context = PatchContexts.of(
             classes(kindNames = listOf("MEDIA", "AD", SUGGESTED_POST) + ACCOUNT_UNITS + THREADS_UNITS.dropLast(1) + SURVEY_UNITS + STORY_UNITS + SHOPPING_UNITS),
         )
-        assertThrows(PatchException::class.java) { context.filterSuggestedFeedItems() }
+        assertThrows(PatchException::class.java) { filterSuggestedFeedItems() }
     }
 
     @Test
@@ -92,7 +92,7 @@ class FeedSuggestionsHookTest {
         val context = PatchContexts.of(
             classes(kindNames = listOf("MEDIA", "AD", SUGGESTED_POST) + ACCOUNT_UNITS + THREADS_UNITS + STORY_UNITS + SHOPPING_UNITS),
         )
-        assertThrows(PatchException::class.java) { context.filterSuggestedFeedItems() }
+        assertThrows(PatchException::class.java) { filterSuggestedFeedItems() }
     }
 
     /** A build whose kind enum lost the story row (#557) fails instead of leaving the switch doing nothing. */
@@ -101,7 +101,7 @@ class FeedSuggestionsHookTest {
         val context = PatchContexts.of(
             classes(kindNames = listOf("MEDIA", "AD", SUGGESTED_POST) + ACCOUNT_UNITS + THREADS_UNITS + SURVEY_UNITS + SHOPPING_UNITS),
         )
-        assertThrows(PatchException::class.java) { context.filterSuggestedFeedItems() }
+        assertThrows(PatchException::class.java) { filterSuggestedFeedItems() }
     }
 
     @Test
@@ -110,13 +110,13 @@ class FeedSuggestionsHookTest {
             classes(kindNames = listOf("MEDIA", "AD", SUGGESTED_POST) + ACCOUNT_UNITS + THREADS_UNITS + SURVEY_UNITS +
                 STORY_UNITS + SHOPPING_UNITS.drop(1)),
         )
-        assertThrows(PatchException::class.java) { context.filterSuggestedFeedItems() }
+        assertThrows(PatchException::class.java) { filterSuggestedFeedItems() }
     }
 
     @Test
     fun anotherEnumNamingASuggestionUnitFailsThePatch() {
         val context = PatchContexts.of(classes(fetchNames = listOf("COLD_START", "SUGGESTED_USERS")))
-        assertThrows(PatchException::class.java) { context.filterSuggestedFeedItems() }
+        assertThrows(PatchException::class.java) { filterSuggestedFeedItems() }
     }
 
     /**
@@ -128,8 +128,8 @@ class FeedSuggestionsHookTest {
         for (fixture in FeedItemStandIns.fixtures()) {
             val context = PatchContexts.of(fixture.classes)
 
-            context.filterParsedFeedItems()
-            context.filterSuggestedFeedItems()
+            filterParsedFeedItems()
+            filterSuggestedFeedItems()
 
             val before = fixture.helper
             val after = context.mutableClassDefBy(fixture.itemType).methods.single {

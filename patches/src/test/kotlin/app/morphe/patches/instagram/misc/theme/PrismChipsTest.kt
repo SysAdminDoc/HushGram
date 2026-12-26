@@ -54,7 +54,7 @@ class PrismChipsTest {
     @Test
     fun theChipsBackgroundHandsItsFillAndOutlineOn() {
         val context = PatchContexts.of(listOf(prismChip(), background(), ExtensionDex.classDef(ACCENT_THEME)))
-        context.tintPrismBackgrounds()
+        tintPrismBackgrounds()
         val code = context.mutableClassDefBy(BACKGROUND).methods.single { it.name == "<init>" }.code()
 
         val fill = code.indices.single { code[it].calls(PRISM_FILL) }
@@ -84,13 +84,13 @@ class PrismChipsTest {
             "a jump past the read" to listOf(prismChip(), background(jumps = true)),
         )) {
             val untouched = PatchContexts.of(classes + ExtensionDex.classDef(ACCENT_THEME))
-            assertNull("$case: not found", untouched.findPrismBackground())
-            untouched.tintPrismBackgrounds()
+            assertNull("$case: not found", findPrismBackground())
+            tintPrismBackgrounds()
             assertTrue("$case: no hook", classes.map { it.type }.filter { it != IGDS_PRISM_CHIP }.all { type ->
                 untouched.mutableClassDefBy(type).methods.none { method -> method.code().any { it.calls(PRISM_FILL) || it.calls(PRISM_STROKE) } }
             })
         }
-        refuses { PatchContexts.of(listOf(prismChip(), background(), noHooks())).tintPrismBackgrounds() }
+        refuses { PatchContexts.of(listOf(prismChip(), background(), noHooks())).let { _ -> tintPrismBackgrounds() } }
     }
 
     /**
@@ -102,7 +102,7 @@ class PrismChipsTest {
     @Test
     fun theChipHandsItselfOnAsItsBuiltAndSelected() {
         val context = PatchContexts.of(listOf(prismChip(), background(), ExtensionDex.classDef(ACCENT_THEME)))
-        context.tintPrismChipLabels()
+        tintPrismChipLabels()
         val methods = context.mutableClassDefBy(IGDS_PRISM_CHIP).methods
 
         val builder = methods.single { it.name == "<init>" && it.parameterTypes.map(Any::toString) == listOf(CONTEXT, STYLE) }.code()
@@ -127,9 +127,9 @@ class PrismChipsTest {
 
         for ((case, classes) in listOf("no setSelected" to listOf(prismChip(selectable = false)), "no chip" to listOf(background()))) {
             val untouched = PatchContexts.of(classes + ExtensionDex.classDef(ACCENT_THEME))
-            assertTrue("$case: none", untouched.findPrismChipLabels().isEmpty())
+            assertTrue("$case: none", findPrismChipLabels().isEmpty())
         }
-        refuses { PatchContexts.of(listOf(prismChip(), noHooks())).tintPrismChipLabels() }
+        refuses { PatchContexts.of(listOf(prismChip(), noHooks())).let { _ -> tintPrismChipLabels() } }
     }
 
     /**
@@ -151,7 +151,7 @@ class PrismChipsTest {
             val drawable = drawables.single()
             val context = PatchContexts.of(listOf(chip, drawable, ExtensionDex.classDef(ACCENT_THEME)))
 
-            context.tintPrismChips()
+            tintPrismChips()
 
             val constructor = context.mutableClassDefBy(drawable.type).methods.single { it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == CONTEXT }
             val code = constructor.code()
@@ -209,7 +209,7 @@ class PrismChipsTest {
     @Test
     fun exploresIconChipHandsItsOutlineOn() {
         val context = PatchContexts.of(listOf(chipList(), ExtensionDex.classDef(ACCENT_THEME)))
-        context.tintExplorePill()
+        tintExplorePill()
         val code = context.mutableClassDefBy(CHIP_LIST).methods.single().code()
         val hook = code.indices.single { code[it].calls(EXPLORE_PILL) }
         assertEquals("the range form", Opcode.INVOKE_STATIC_RANGE, code[hook].opcode)
@@ -226,11 +226,11 @@ class PrismChipsTest {
             "another answer" to chipList(answers = "Ljava/lang/Object;"),
         )) {
             val untouched = PatchContexts.of(listOf(list, ExtensionDex.classDef(ACCENT_THEME)))
-            assertNull("$case: not found", untouched.findExplorePill())
-            untouched.tintExplorePill()
+            assertNull("$case: not found", findExplorePill())
+            tintExplorePill()
             assertTrue("$case: no hook", untouched.mutableClassDefBy(CHIP_LIST).methods.none { method -> method.code().any { it.calls(EXPLORE_PILL) } })
         }
-        refuses { PatchContexts.of(listOf(chipList(), noHooks())).tintExplorePill() }
+        refuses { PatchContexts.of(listOf(chipList(), noHooks())).let { _ -> tintExplorePill() } }
     }
 
     /**
@@ -251,7 +251,7 @@ class PrismChipsTest {
             assertTrue("$build: something loads the icon chip's id", lists.isNotEmpty())
             val context = PatchContexts.of(lists + ExtensionDex.classDef(ACCENT_THEME))
 
-            context.tintExplorePill()
+            tintExplorePill()
 
             val hooked = lists.flatMap { owner -> context.mutableClassDefBy(owner.type).methods.filter { method -> method.code().any { it.calls(EXPLORE_PILL) } } }
             assertEquals("$build: one place hands the outline on, ${hooked.map { "${it.definingClass}->${it.name}" }}", 1, hooked.size)

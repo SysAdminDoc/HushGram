@@ -78,7 +78,7 @@ class ResumeLongVideosHookTest {
     fun eachHookGoesFirstAndEachStubIsFilled() {
         val context = PatchContexts.of(classes())
 
-        context.resumeLongVideos()
+        resumeLongVideos()
 
         for ((name, hook) in listOf("GMo" to STARTED, "A0b" to REBOUND, "F9i" to ENDED, "FcE" to ENDED)) {
             val first = context.method(player, name).code()[0]
@@ -128,7 +128,7 @@ class ResumeLongVideosHookTest {
     fun noReelsLoggerStillHooksAndLeavesTheReelsStubAlone() {
         val context = PatchContexts.of(classes(reelsLogger = false))
 
-        context.resumeLongVideos()
+        resumeLongVideos()
 
         assertEquals(STARTED, context.method(player, "GMo").code()[0].referenceText())
         assertEquals(listOf(player, "$player->BrK()I"), context.stub("position"))
@@ -140,7 +140,7 @@ class ResumeLongVideosHookTest {
     fun aHiddenLoggerFieldLeavesTheReelsStubAlone() {
         val context = PatchContexts.of(classes(privateLogger = true))
 
-        context.resumeLongVideos()
+        resumeLongVideos()
 
         assertEquals(STARTED, context.method(player, "GMo").code()[0].referenceText())
         assertEquals("the stub's own answer", emptyList<String>(), context.stub("reelsViewer"))
@@ -190,7 +190,7 @@ class ResumeLongVideosHookTest {
     fun anInlinedSessionEndIsHookedWhereItStarts() {
         val context = PatchContexts.of(classes(sessionEnd = false, inlinedEnd = true))
 
-        context.resumeLongVideos()
+        resumeLongVideos()
 
         val ending = context.method(manager, "A02").code()
         val hook = ending[4] as RegisterRangeInstruction
@@ -275,7 +275,7 @@ class ResumeLongVideosHookTest {
             (players + dumps + prefetch + builders + extra + madeWithConfig.map(ImmutableClassDef::of) +
                 enders.map(ImmutableClassDef::of) + ExtensionDex.classDef(RESUME_PLAYBACK)).distinctBy { it.type },
         )
-        val found = context.findResumePlayer()
+        val found = findResumePlayer()
         assertEquals("$label: the holder is the player's", found.player.type, found.holder.definingClass)
         assertEquals("$label: the source is the holder's", found.holder.type, found.source.definingClass)
         assertEquals("$label: the product type", PRODUCT_TYPE, found.productType.type)
@@ -296,7 +296,7 @@ class ResumeLongVideosHookTest {
         assertTrue("$label: the Reels viewer's video logger", reels != null)
         assertEquals("$label: the logger field is the player's", found.player.type, reels!!.field.definingClass)
 
-        context.resumeLongVideos()
+        resumeLongVideos()
 
         fun after(method: Method) = context.classDefBy(method.definingClass).methods.first {
             it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)
@@ -317,7 +317,7 @@ class ResumeLongVideosHookTest {
 
     private fun assertFailsUntouched(classes: List<ClassDef>, message: String) {
         val context = PatchContexts.of(classes)
-        val failure = assertThrows(PatchException::class.java) { context.resumeLongVideos() }
+        val failure = assertThrows(PatchException::class.java) { resumeLongVideos() }
         assertTrue(failure.message!!, failure.message!!.contains(message))
         for (method in context.classDefBy(player).methods + context.classDefBy(RESUME_SESSION).methods) {
             assertTrue("${method.name} changed", method.code().none { it.referenceText() in hooks })

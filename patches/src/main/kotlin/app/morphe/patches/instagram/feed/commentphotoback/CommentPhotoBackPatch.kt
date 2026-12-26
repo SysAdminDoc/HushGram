@@ -6,9 +6,10 @@ package app.morphe.patches.instagram.feed.commentphotoback
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -87,7 +88,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * `LX/0Txp;->A01` on 386314286). The comment composer's own photo opens through it too. Fails with
  * [patch]'s name when there isn't exactly one such call or the viewer isn't public.
  */
-internal fun BytecodePatchContext.findPhotoOpen(patch: String): Pair<ClassDef, MethodReference> {
+internal fun findPhotoOpen(patch: String): Pair<ClassDef, MethodReference> {
     fun no(detail: String): Nothing = throw PatchException("$patch: $detail")
     val handler = classDefByOrNull(EFFECT_HANDLER) ?: no("no $EFFECT_HANDLER")
     val opens = handler.methods.flatMap { it.code() }.mapNotNull { it.call() }.filter { call ->
@@ -115,7 +116,7 @@ internal fun BytecodePatchContext.findPhotoOpen(patch: String): Pair<ClassDef, M
  * close back off the dispatcher and clears it (`LX/0TRo;->A00`), the one the close itself calls.
  * Fails before anything changes when any of that isn't so.
  */
-internal fun BytecodePatchContext.findPhotoBack(): PhotoBackSite {
+internal fun findPhotoBack(): PhotoBackSite {
     val activity = classDefByOrNull(IG_ACTIVITY) ?: refuse("no $IG_ACTIVITY")
     val back = activity.methods.filter { it.implementation != null && loadsString(it, BACK_TRACE) }
     val backHandling = back.singleOrNull() ?: refuse("expected one $IG_ACTIVITY method loading \"$BACK_TRACE\", found ${back.size}")
@@ -205,7 +206,7 @@ internal fun BytecodePatchContext.findPhotoBack(): PhotoBackSite {
  * patch closes it the way its own Back does and answers true, Back taken. Otherwise the controller
  * goes on as before.
  */
-internal fun BytecodePatchContext.closePhotoFirst(site: PhotoBackSite) {
+internal fun closePhotoFirst(site: PhotoBackSite) {
     val open = mutableClassDefBy(site.viewer).methods.single { it.matches(site.open) && it.implementation != null }
     val code = open.code()
     val getter = code.getOrNull(site.getter)?.call()
@@ -261,7 +262,7 @@ internal fun BytecodePatchContext.closePhotoFirst(site: PhotoBackSite) {
  * photo first. In the default selection with its switch on.
  */
 @Suppress("unused")
-val commentPhotoBackPatch = bytecodePatch(
+val commentPhotoBackPatch = patch(
     name = "Back closes the comment photo",
     description = "Back on a photo you opened from a comment closes the photo and leaves the comments where they " +
         "were, instead of closing the comments under it. Starts on. Turn it off in HushGram settings > Comments.",

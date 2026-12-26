@@ -82,8 +82,8 @@ class KeepHdrOnPhotoUploadsHookTest {
     fun aSecondRunRefuses() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle) + ExtensionDex.classDef(HDR_PHOTOS))
-        context.keepHdrOnPhotoUploads(context.findHdrPhotos())
-        val failure = assertThrows(PatchException::class.java) { context.findHdrPhotos() }
+        keepHdrOnPhotoUploads(findHdrPhotos())
+        val failure = assertThrows(PatchException::class.java) { findHdrPhotos() }
         assertTrue(failure.message, failure.message!!.contains("already calls $HDR_PHOTOS"))
     }
 
@@ -92,30 +92,30 @@ class KeepHdrOnPhotoUploadsHookTest {
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val all = classes(bundle)
-        val sites = PatchContexts.of(all + ExtensionDex.classDef(HDR_PHOTOS)).findHdrPhotos()
+        val sites = PatchContexts.of(all + ExtensionDex.classDef(HDR_PHOTOS)).let { _ -> findHdrPhotos() }
 
         val withoutExtension = PatchContexts.of(all)
-        val missing = assertThrows(PatchException::class.java) { withoutExtension.findHdrPhotos() }
+        val missing = assertThrows(PatchException::class.java) { findHdrPhotos() }
         assertTrue(missing.message, missing.message!!.contains("the extension has no $HDR_PHOTOS"))
 
         val withoutPreview = PatchContexts.of(all.filter { it.type != THUMBNAIL_PREVIEW } + ExtensionDex.classDef(HDR_PHOTOS))
-        val noPreview = assertThrows(PatchException::class.java) { withoutPreview.findHdrPhotos() }
+        val noPreview = assertThrows(PatchException::class.java) { findHdrPhotos() }
         assertTrue(noPreview.message, noPreview.message!!.contains("there's no $THUMBNAIL_PREVIEW"))
 
         val stockGate = all.single { it.type == sites.gate.type }.methods.single { it.name == sites.gate.name }.implementation!!.instructions.map { it.opcode }
         val withoutRenderer = PatchContexts.of(all.filter { it.type != sites.renderer.type } + ExtensionDex.classDef(HDR_PHOTOS))
-        val noRenderer = assertThrows(PatchException::class.java) { withoutRenderer.findHdrPhotos() }
+        val noRenderer = assertThrows(PatchException::class.java) { findHdrPhotos() }
         assertTrue(noRenderer.message, noRenderer.message!!.contains("expected one method loading \"$FINAL_RENDERER_MARKER\""))
         assertEquals("the check is left as it was", stockGate, withoutRenderer.code(sites.gate).map { it.opcode })
     }
 
     private fun hooks(bundle: File, label: String): PhotoHdrSites {
         val context = PatchContexts.of(classes(bundle) + ExtensionDex.classDef(HDR_PHOTOS))
-        val sites = context.findHdrPhotos()
+        val sites = findHdrPhotos()
         val gate = context.code(sites.gate)
         val renderer = context.code(sites.renderer)
         val save = context.code(sites.save)
-        context.keepHdrOnPhotoUploads(sites)
+        keepHdrOnPhotoUploads(sites)
 
         // The check: the answer goes through the extension and back into its register right before the return, and every branch to the return lands on the hook.
         val hookedGate = context.code(sites.gate)

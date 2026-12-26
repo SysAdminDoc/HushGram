@@ -63,8 +63,8 @@ class QuickSendTraceHookTest {
             val label = "${build.parentFile.name}/${build.name}"
             val holders = testHolders(build)
             val context = PatchContexts.of(holders)
-            val reads = context.findQuickSendTest()
-            val checks = runCatching { context.findQuickSendChecks(reads) }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+            val reads = findQuickSendTest()
+            val checks = runCatching { findQuickSendChecks(reads) }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
             val where = "$label: ${checks.method.type}->${checks.method.name}"
             val stock = holders.single { it.type == checks.method.type }.methods
                 .single { it.name == checks.method.name && it.parameterTypes.map(CharSequence::toString) == checks.method.parameters }.code()
@@ -74,12 +74,12 @@ class QuickSendTraceHookTest {
                 listOf(stock[checks.update].opcode, stock[checks.update + 1].opcode))
             assertEquals("$where: the feed's flag and branch", listOf(Opcode.IGET_BOOLEAN, Opcode.IF_NEZ),
                 listOf(stock[checks.away].opcode, stock[checks.away + 1].opcode))
-            assertTrue("$where: both before the row test", checks.away < reads.single { it.parameters == context.QUICK_SEND_PRESS }.moveResult)
+            assertTrue("$where: both before the row test", checks.away < reads.single { it.parameters == QUICK_SEND_PRESS }.moveResult)
             val updateLands = stock[stock.targetOf(checks.update + 1)].shape()
             val awayLands = stock[stock.targetOf(checks.away + 1)].shape()
 
-            context.answerFlagReads(reads, QUICK_SEND_ON)
-            context.tellQuickSendChecks(checks)
+            answerFlagReads(reads, QUICK_SEND_ON)
+            tellQuickSendChecks(checks)
             val hooked = context.mutable(checks.method).code()
             assertTold(hooked, checks.update, checks.updateRegister, QUICK_SEND_UPDATE, where)
             assertEquals("$where: its branch still lands where it did", updateLands, hooked[hooked.targetOf(checks.update + 3)].shape())
@@ -106,9 +106,9 @@ class QuickSendTraceHookTest {
             val label = "${build.parentFile.name}/${build.name}"
             val classes = noteHolders(build)
             val context = PatchContexts.of(classes)
-            val sites = runCatching { context.findQuickSend() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
-            val fetch = runCatching { context.findQuickSendFetch() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
-            val kept = context.findQuickSendKept()
+            val sites = runCatching { findQuickSend() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+            val fetch = runCatching { findQuickSendFetch() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+            val kept = findQuickSendKept()
             val site = SheetMethod(fetch.type, fetch.name, fetch.parameters)
             val where = "$label: ${fetch.type}->${fetch.name}"
             assertEquals("$where: the method keeping the row", listOf(kept.method.type, kept.method.name), listOf(fetch.type, fetch.name))
@@ -119,9 +119,9 @@ class QuickSendTraceHookTest {
             assertEquals("$where: loads the test once", 1, stock.count { it.isFetchTest() })
             val next = stock[fetch.moveResult + 1].shape()
 
-            context.askQuickSendPeople(sites)
-            context.answerFlagReads(listOf(fetch), QUICK_SEND_FETCHED)
-            context.askAboutKeptRow(kept)
+            askQuickSendPeople(sites)
+            answerFlagReads(listOf(fetch), QUICK_SEND_FETCHED)
+            askAboutKeptRow(kept)
             val hooked = context.mutable(site).code()
             assertEquals("$where: the kept row's hook stays right after its read", QUICK_SEND_KEPT, hooked[kept.read + 1].reference())
             val told = hooked.indices.filter { hooked[it].reference() == QUICK_SEND_FETCHED }
@@ -146,17 +146,17 @@ class QuickSendTraceHookTest {
         for (build in builds()) {
             val label = "${build.parentFile.name}/${build.name}"
             val context = PatchContexts.of(noteHolders(build))
-            val sites = context.findQuickSend()
-            val fetch = context.findQuickSendFetch()
-            val touch = runCatching { context.findQuickSendTouch() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
-            val layout = runCatching { context.findQuickSendLayout(fetch) }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+            val sites = findQuickSend()
+            val fetch = findQuickSendFetch()
+            val touch = runCatching { findQuickSendTouch() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+            val layout = runCatching { findQuickSendLayout(fetch) }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
             assertEquals("$label: the layout and the place are the same constructor's", listOf(touch.build.type, "<init>"), listOf(layout.type, layout.name))
             val stock = context.mutable(touch.touch).code()
 
-            context.askQuickSendPeople(sites)
-            context.answerFlagReads(listOf(fetch), QUICK_SEND_FETCHED)
-            context.answerFlagReads(listOf(context.findQuickSendLayout(fetch)), QUICK_SEND_LAYOUT)
-            context.placeQuickSendTouch(touch)
+            askQuickSendPeople(sites)
+            answerFlagReads(listOf(fetch), QUICK_SEND_FETCHED)
+            answerFlagReads(listOf(findQuickSendLayout(fetch)), QUICK_SEND_LAYOUT)
+            placeQuickSendTouch(touch)
 
             val built = context.mutable(touch.build).code()
             val answered = built.indices.single { built[it].reference() == QUICK_SEND_LAYOUT }
@@ -179,12 +179,12 @@ class QuickSendTraceHookTest {
     fun theBuilderIsOtherwiseInstagrams() {
         val build = builds().first()
         val context = PatchContexts.of(noteHolders(build))
-        val fetch = context.findQuickSendFetch()
-        val kept = context.findQuickSendKept()
+        val fetch = findQuickSendFetch()
+        val kept = findQuickSendKept()
         val site = SheetMethod(fetch.type, fetch.name, fetch.parameters)
         val stock = context.mutable(site).code()
-        context.answerFlagReads(listOf(fetch), QUICK_SEND_FETCHED)
-        context.askAboutKeptRow(kept)
+        answerFlagReads(listOf(fetch), QUICK_SEND_FETCHED)
+        askAboutKeptRow(kept)
         val hooked = context.mutable(site).code()
         val ours = (kept.read + 1..kept.read + 3) + (fetch.moveResult + 4..fetch.moveResult + 5)
         assertEquals(QUICK_SEND_FETCHED, hooked[fetch.moveResult + 4].reference())
@@ -196,13 +196,13 @@ class QuickSendTraceHookTest {
     fun aSecondRunRefuses() {
         val build = builds().first()
         val checksContext = PatchContexts.of(testHolders(build))
-        val reads = checksContext.findQuickSendTest()
-        checksContext.tellQuickSendChecks(checksContext.findQuickSendChecks(reads))
-        refuses("already tells $QUICK_SEND_UPDATE") { checksContext.findQuickSendChecks(checksContext.findQuickSendTest()) }
+        val reads = findQuickSendTest()
+        tellQuickSendChecks(findQuickSendChecks(reads))
+        refuses("already tells $QUICK_SEND_UPDATE") { findQuickSendChecks(findQuickSendTest()) }
 
         val fetchContext = PatchContexts.of(noteHolders(build))
-        fetchContext.answerFlagReads(listOf(fetchContext.findQuickSendFetch()), QUICK_SEND_FETCHED)
-        refuses("already tells $QUICK_SEND_FETCHED") { fetchContext.findQuickSendFetch() }
+        answerFlagReads(listOf(findQuickSendFetch()), QUICK_SEND_FETCHED)
+        refuses("already tells $QUICK_SEND_FETCHED") { findQuickSendFetch() }
     }
 
     /** A long press that no longer reads the feed's flag, or doesn't branch on the update answer, leaves the checks out and the rest in. */
@@ -210,23 +210,23 @@ class QuickSendTraceHookTest {
     fun aLongPressOfAnotherShapeLeavesTheChecksOut() {
         val build = builds().first()
         val noFlag = PatchContexts.of(testHolders(build))
-        val checks = noFlag.findQuickSendChecks(noFlag.findQuickSendTest())
+        val checks = findQuickSendChecks(findQuickSendTest())
         noFlag.mutable(checks.method).replaceInstruction(checks.away, "const/4 v${checks.awayRegister}, 0x0")
-        refuses("reads 0 flags") { noFlag.findQuickSendChecks(noFlag.findQuickSendTest()) }
-        assertNull(noFlag.findQuickSendChecksOrWarn(noFlag.findQuickSendTest()))
+        refuses("reads 0 flags") { findQuickSendChecks(findQuickSendTest()) }
+        assertNull(findQuickSendChecksOrWarn(findQuickSendTest()))
 
         val noBranch = PatchContexts.of(testHolders(build))
-        val again = noBranch.findQuickSendChecks(noBranch.findQuickSendTest())
+        val again = findQuickSendChecks(findQuickSendTest())
         noBranch.mutable(again.method).replaceInstruction(again.update + 1, "nop")
-        refuses("doesn't branch on the answer about the update prompt") { noBranch.findQuickSendChecks(noBranch.findQuickSendTest()) }
+        refuses("doesn't branch on the answer about the update prompt") { findQuickSendChecks(findQuickSendTest()) }
     }
 
     /** A build without the row's builder goes in without the hook. */
     @Test
     fun aBuildWithoutTheBuilderGoesInWithoutTheHook() {
         val context = PatchContexts.of(emptyList())
-        refuses("found 0") { context.findQuickSendFetch() }
-        assertNull(context.findQuickSendFetchOrWarn())
+        refuses("found 0") { findQuickSendFetch() }
+        assertNull(findQuickSendFetchOrWarn())
     }
 
     private fun assertTold(code: List<Instruction>, at: Int, register: Int, hook: String, where: String) {

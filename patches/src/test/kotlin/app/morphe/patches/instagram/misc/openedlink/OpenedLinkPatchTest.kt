@@ -56,9 +56,9 @@ class OpenedLinkPatchTest {
         var checked = 0
         for (bundle in bundles()) {
             val context = context(bundle)
-            val create = context.findLinkLauncher()
+            val create = findLinkLauncher()
             assertEquals("${bundle.name}: the start-call rule picks the launcher's onCreate alone", listOf(create.key()), context.labelHolders())
-            context.hookLinkLauncher(create)
+            hookLinkLauncher(create)
 
             val method = context.mutableClassDefBy(URL_LAUNCHER).methods.single { it.key() == create.key() }
             val code = method.code()
@@ -76,11 +76,11 @@ class OpenedLinkPatchTest {
         var checked = 0
         for (bundle in bundles()) {
             val context = context(bundle)
-            val read = context.findLinkTabRead()
+            val read = findLinkTabRead()
             assertEquals("${bundle.name}: the once-call rule picks the handler alone", listOf(read.method.key()), context.handlers())
             val stock = read.method.code()
             assertEquals("${bundle.name}: the answer is kept right before the hook", Opcode.MOVE_RESULT, stock[read.hookAt - 1].opcode)
-            context.hookLinkTabRead(read)
+            hookLinkTabRead(read)
 
             val code = context.mutableClassDefBy(read.method.definingClass).methods.single { it.key() == read.method.key() }.code()
             val call = code[read.hookAt] as FiveRegisterInstruction

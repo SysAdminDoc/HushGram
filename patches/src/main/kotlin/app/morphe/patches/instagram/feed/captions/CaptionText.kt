@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.feed.captions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.util.readOnly
@@ -71,9 +72,9 @@ internal class CaptionText(
      * after carries the surface. The reads are found again here, so a hook another part of the patch
      * put in the same builder first doesn't move them.
      */
-    fun write(context: BytecodePatchContext) {
+    fun write() {
         for (builder in builders) {
-            val method = context.mutableClassDefBy(type).methods.single {
+            val method = mutableClassDefBy(type).methods.single {
                 it.name == builder.name && it.returnType == builder.returnType &&
                     it.parameterTypes.map(CharSequence::toString) == builder.parameters
             }
@@ -107,7 +108,7 @@ internal class CaptionText(
  * calling that A01 gets one on its one read of the text field, and one on its read of the translation
  * when it has one. Anything else is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findCaptionText(trim: CaptionTrim): CaptionText {
+internal fun findCaptionText(trim: CaptionTrim): CaptionText {
     val props = trim.parameters.getOrNull(1) ?: refuseText("the caption builder ${trim.type}->${trim.name} takes no props")
     val owner = classDefByOrNull(trim.type) ?: refuseText("${trim.type} isn't in the app")
     val builder = owner.methods.singleOrNull {

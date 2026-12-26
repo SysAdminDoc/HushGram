@@ -6,7 +6,9 @@ package app.morphe.patches.instagram.reels.tapvolume
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -37,7 +39,7 @@ private const val HOLD_EDGE_PATCH = "Control taps and volume on Reels"
  * to its start. Null with a note otherwise: the rest of the patch still goes in, and a hold Instagram
  * calls an edge stays 2x.
  */
-internal fun BytecodePatchContext.findReelHoldEdge(): Method? {
+internal fun findReelHoldEdge(): Method? {
     val edges = classesLoadingString(LONG_PRESS_EDGE).sortedBy { it.type }.flatMap { it.methods }.filter { loadsString(it, LONG_PRESS_EDGE) }
     val refusal: String
     val edge = edges.singleOrNull()
@@ -75,7 +77,7 @@ internal fun BytecodePatchContext.findReelHoldEdge(): Method? {
  * Instagram measures, so the hold goes to the long press sheet; a no goes on to Instagram's own test.
  * The answer borrows the first local, which holds nothing yet.
  */
-internal fun BytecodePatchContext.applyReelHoldEdge(test: Method) {
+internal fun applyReelHoldEdge(test: Method) {
     val method = mutableClassDefBy(test.definingClass).methods.single {
         it.name == test.name && it.returnType == "Z" && it.parameterTypes.map(Any::toString) == test.parameterTypes.map(Any::toString) &&
             AccessFlags.STATIC.isSet(it.accessFlags)

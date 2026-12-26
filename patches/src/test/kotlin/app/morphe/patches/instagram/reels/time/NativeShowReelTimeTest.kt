@@ -54,8 +54,8 @@ class NativeShowReelTimeTest {
             val pick = pickOf(classes.getValue(maker.returnType), stateOf(maker))
             val iconText = iconTextOf(pick, classes)
 
-            val sites = context.findReelTime()
-            context.showReelTime(sites)
+            val sites = findReelTime()
+            showReelTime(sites)
 
             assertEquals("$name: the title", render.definingClass, sites.title)
             assertEquals("$name: the maker is the title's", sites.title, maker.definingClass)
@@ -93,10 +93,10 @@ class NativeShowReelTimeTest {
             val name = bundle.absolutePath
             val classes = load(bundle) { types -> FixtureDex.classesAsRead(bundle, types) }
             val context = PatchContexts.of(classes.values + ExtensionDex.classDef(REEL_POST_TIME) + ExtensionDex.classDef(REEL_TIME_LINE))
-            val sites = context.findReelTime()
+            val sites = findReelTime()
             val render = sites.render.code()
             val pick = sites.pick.code()
-            context.showReelTime(sites)
+            showReelTime(sites)
 
             val titleMethods = context.mutableClassDefBy(sites.title).methods
             assertRenderHook(name, titleMethods.single { it.toString() == sites.render.toString() }, render, sites)

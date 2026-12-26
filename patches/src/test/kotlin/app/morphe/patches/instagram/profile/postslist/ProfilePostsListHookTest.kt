@@ -43,7 +43,7 @@ class ProfilePostsListHookTest {
         val context = PatchContexts.of(input)
         val before = input.associate { it.type to snapshot(it.methods) }
         val original = PostsTabFixture.onResume().code()
-        context.tellOnResume()
+        tellOnResume()
         val methods = context.mutableClassDefBy(PROFILE_MEDIA_TAB).methods
         assertResumeHook(methods.single { it.name == "onResume" }, original)
         assertEquals("the tab's other methods stay as they were",
@@ -84,7 +84,7 @@ class ProfilePostsListHookTest {
     private fun refuses(reason: String, input: List<ClassDef>) {
         val context = PatchContexts.of(input)
         val before = input.associate { it.type to snapshot(it.methods) }
-        val refusal = assertThrows(PatchException::class.java) { context.tellOnResume() }
+        val refusal = assertThrows(PatchException::class.java) { tellOnResume() }
         assertTrue(refusal.message, refusal.message!!.startsWith("$POSTS_LIST_PATCH: ") && reason in refusal.message!!)
         input.forEach { assertEquals("${it.type} was edited before refusal", before[it.type], snapshot(context.mutableClassDefBy(it.type).methods)) }
     }

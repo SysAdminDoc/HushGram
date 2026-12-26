@@ -5,8 +5,11 @@
 package app.morphe.patches.instagram.download.video
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -82,7 +85,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * state the one parameter of the type [page] reads the carousel page from, and the activity the
  * binder's one Activity field. Fails naming what it didn't find exactly once.
  */
-internal fun BytecodePatchContext.findFeedButtonSite(page: PageIndex): FeedButtonSite {
+internal fun findFeedButtonSite(page: PageIndex): FeedButtonSite {
     val ufi = try {
         findFeedUfiSite()
     } catch (failure: PatchException) {
@@ -134,7 +137,7 @@ internal fun BytecodePatchContext.findFeedButtonSite(page: PageIndex): FeedButto
  * each parameter is copied with a 16-bit move since its register can be past what a field read
  * reaches.
  */
-internal fun BytecodePatchContext.addFeedDownloadButton(site: FeedButtonSite) {
+internal fun addFeedDownloadButton(site: FeedButtonSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
@@ -255,7 +258,7 @@ private fun Instruction.writes(register: Int): Boolean =
  * What differs in a build is found by that shape, and the registers the hook reads are checked to
  * keep their value up to the hook. Fails naming what it didn't find.
  */
-internal fun BytecodePatchContext.findLithoSaveSite(button: FeedButtonSite, page: PageIndex): LithoSaveSite {
+internal fun findLithoSaveSite(button: FeedButtonSite, page: PageIndex): LithoSaveSite {
     val stateType = button.media.definingClass
     val saveBuilders = saveCandidates(stateType).filter { !it.type.startsWith(EXTENSION_ROOT) }.flatMap { classDef ->
         classDef.methods.filter { method ->
@@ -424,7 +427,7 @@ private fun wholeHook(
  * composes the row. The list is the ArrayList made before that call and added to after it, and the
  * row state is the argument handed to [builder] as its [stateType].
  */
-private fun BytecodePatchContext.splitHook(builder: Method, stateType: String): HookPoint {
+private fun splitHook(builder: Method, stateType: String): HookPoint {
     val parameters = builder.parameterTypes.map(CharSequence::toString)
     val callers = (listOf(classDefBy(builder.definingClass)) + classesCalling(builder.definingClass, builder.name)).distinctBy { it.type }.flatMap { classDef ->
         classDef.methods.filter { method ->
@@ -492,7 +495,7 @@ private fun MethodReference.parameters() = parameterTypes.map(CharSequence::toSt
  * one call that takes nothing and answers a type both kinds implement is the kind. Fails naming
  * what it didn't find exactly once.
  */
-internal fun BytecodePatchContext.findModifierParts(modifierType: String, idStyle: MethodReference, binder: MethodReference): ModifierParts {
+internal fun findModifierParts(modifierType: String, idStyle: MethodReference, binder: MethodReference): ModifierParts {
     val modifier = classDefByOrNull(modifierType) ?: refuse("$modifierType is missing")
     fun instance(flags: Int) = !AccessFlags.STATIC.isSet(flags)
     val partTypes = modifier.fields.filter { instance(it.accessFlags) && it.type != modifierType && it.type.startsWith("L") }.map { it.type }.distinct()
@@ -561,7 +564,7 @@ internal fun BytecodePatchContext.findModifierParts(modifierType: String, idStyl
  * of Save's two kinds and joins the rest (its size, padding and placement) into a new one, and the
  * icon bridge gives that its own id, tap, long press and description.
  */
-internal fun BytecodePatchContext.addLithoDownloadButton(site: LithoSaveSite) {
+internal fun addLithoDownloadButton(site: LithoSaveSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
@@ -714,7 +717,7 @@ internal class RowIconBounds(val iconType: String, val wrapperType: String)
  * superclass passes the bounds on some other way: the patch goes in all the same, and the icons
  * are drawn as Instagram draws them.
  */
-internal fun BytecodePatchContext.findRowIconBounds(specType: String): RowIconBounds? {
+internal fun findRowIconBounds(specType: String): RowIconBounds? {
     fun skip(detail: String): RowIconBounds? {
         patchLog.info("$PATCH: $detail. Download button on feed posts goes in, but Instagram's row icons can stretch to fill their boxes.")
         return null
@@ -754,7 +757,7 @@ internal fun BytecodePatchContext.findRowIconBounds(specType: String): RowIconBo
  * that class. The glyph then gets the box the extension answers. Nothing branches: the call takes
  * the instance-of answer as an int, and its answer replaces the bounds parameter.
  */
-internal fun BytecodePatchContext.keepRowIconsAtTheirSize(icons: RowIconBounds) {
+internal fun keepRowIconsAtTheirSize(icons: RowIconBounds) {
     val method = mutableClassDefBy(icons.wrapperType).methods.single {
         it.name == "onBoundsChange" && it.parameters() == listOf(RECT) && it.returnType == "V"
     }
@@ -787,7 +790,7 @@ internal class RowIconMount(val method: Method, val at: Int, val drawable: Int, 
  * modifier and a flag, made and returned with nothing between. Null, with a note, when it can't
  * be told: the patch goes in all the same, and the Download icon on Home shows no saved dot.
  */
-internal fun BytecodePatchContext.findRowIconMount(site: LithoSaveSite): RowIconMount? {
+internal fun findRowIconMount(site: LithoSaveSite): RowIconMount? {
     fun skip(detail: String): RowIconMount? {
         patchLog.info("$PATCH: $detail. Download button on feed posts goes in, but its icon on Home shows no saved dot.")
         return null
@@ -829,7 +832,7 @@ internal fun BytecodePatchContext.findRowIconMount(site: LithoSaveSite): RowIcon
  * and the mount takes the drawable it answers. Nothing branches, and the drawable's register is
  * read only by the mount's constructor after.
  */
-internal fun BytecodePatchContext.markRowIcons(mount: RowIconMount) {
+internal fun markRowIcons(mount: RowIconMount) {
     val method = mutableClassDefBy(mount.method.definingClass).methods.single {
         it.name == mount.method.name && it.parameters() == mount.method.parameters() && it.returnType == mount.method.returnType
     }
@@ -852,7 +855,7 @@ internal const val SAVED_TILE = "$SAVED_TILES->tileBound(Ljava/lang/Object;Ljava
  * dot on each tile. Null, with a note, when it can't be told: the patch goes in all the same,
  * and the grid's tiles show no dot.
  */
-internal fun BytecodePatchContext.findSavedTiles(): TileBind? = try {
+internal fun findSavedTiles(): TileBind? = try {
     findTileBind(PATCH, SAVED_TILES, "tileBound")
 } catch (unknown: PatchException) {
     patchLog.info("${unknown.message}. $PATCH goes in, but posts in a profile's grid show no saved dot.")
@@ -864,7 +867,7 @@ internal fun BytecodePatchContext.findSavedTiles(): TileBind? = try {
  * the ones with a method taking the row state. The index misses 452's builder, a private method
  * of many registers, so the classes are read by their method signatures too.
  */
-private fun BytecodePatchContext.saveCandidates(stateType: String): List<ClassDef> {
+private fun saveCandidates(stateType: String): List<ClassDef> {
     val taking = ArrayList<ClassDef>()
     classDefForEach { classDef ->
         if (!classDef.type.startsWith(EXTENSION_ROOT) &&

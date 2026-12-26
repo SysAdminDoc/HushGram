@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.explore
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -127,7 +127,7 @@ private val STORES = setOf(
  * is public, and the extension carries the stub. Fails before anything changes when any of it isn't
  * so, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findSearchDates(): SearchDateSites {
+internal fun findSearchDates(): SearchDateSites {
     val builders = classesLoadingString(END_OF_SERP_RECOMMENDATION).flatMap { classDef ->
         classDef.methods.filter { method ->
             val parameters = method.parameterTypes.map(CharSequence::toString)
@@ -194,7 +194,7 @@ internal fun BytecodePatchContext.findSearchDates(): SearchDateSites {
  * before it walks it, which takes out the posts dated outside the From and To days while the
  * switch is on.
  */
-internal fun BytecodePatchContext.filterSearchDates(sites: SearchDateSites) {
+internal fun filterSearchDates(sites: SearchDateSites) {
     val builder = mutableClassDefBy(sites.builderType).methods.single {
         it.name == sites.builderName && it.parameterTypes.map(CharSequence::toString) == sites.builderParameters
     }
@@ -284,7 +284,7 @@ internal class SearchTileSites(
  * and fourth numbers are the rows it's tall and the columns it's wide. Fails before anything
  * changes when any of it isn't so.
  */
-internal fun BytecodePatchContext.findSearchTiles(post: String): SearchTileSites {
+internal fun findSearchTiles(post: String): SearchTileSites {
     val setters = classesLoadingString(TOP_SERP).flatMap { classDef ->
         classDef.methods.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
@@ -424,7 +424,7 @@ internal fun BytecodePatchContext.findSearchTiles(post: String): SearchTileSites
  * section builder hand the sections it answers to [KEEP_SECTIONS] and answer what that keeps
  * instead.
  */
-internal fun BytecodePatchContext.filterSearchTiles(sites: SearchTileSites) {
+internal fun filterSearchTiles(sites: SearchTileSites) {
     val builder = mutableClassDefBy(sites.builderType).methods.single {
         it.name == sites.builderName && it.parameterTypes.map(CharSequence::toString) == sites.builderParameters
     }
@@ -534,7 +534,7 @@ internal fun BytecodePatchContext.filterSearchTiles(sites: SearchTileSites) {
  * Swaps [SEARCH_DATE_READER]'s stub [name] of [shape] for a copy [registers] registers big (D8
  * compiles a stub's `return null` into its parameters alone) that runs [code] first.
  */
-private fun BytecodePatchContext.fillStub(name: String, shape: String, registers: Int, code: String) {
+private fun fillStub(name: String, shape: String, registers: Int, code: String) {
     val methods = mutableClassDefBy(SEARCH_DATE_READER).methods
     val original = methods.single { it.name == name && it.dateShape() == shape }
     val stub = original.cloneMutable(additionalRegisters = (registers - original.implementation!!.registerCount).coerceAtLeast(0))
@@ -572,7 +572,7 @@ private fun Method.tilePostReads(post: String): List<FieldReference> {
  * loop's iterator ([outlinedPostRead]), then the post's move into a register and its add to the
  * list. Answers the step's index, the post's class and the list's register.
  */
-private fun BytecodePatchContext.copiedPost(code: List<Instruction>, at: Int): Triple<Int, String, Int>? {
+private fun copiedPost(code: List<Instruction>, at: Int): Triple<Int, String, Int>? {
     val (readAt, postType) = code.castPostRead(at) ?: outlinedPostRead(code, at) ?: return null
     val moved = code.getOrNull(readAt + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } ?: return null
     val post = (moved as OneRegisterInstruction).registerA
@@ -604,7 +604,7 @@ private fun List<Instruction>.castPostRead(at: Int): Pair<Int, String>? {
  * cast to the item's class, that item's getter for its post and the post's return. Answers the
  * call's index and the post's class.
  */
-private fun BytecodePatchContext.outlinedPostRead(code: List<Instruction>, at: Int): Pair<Int, String>? {
+private fun outlinedPostRead(code: List<Instruction>, at: Int): Pair<Int, String>? {
     val called = code.getOrNull(at)?.takeIf { it.opcode == Opcode.INVOKE_STATIC }?.calledMethod() ?: return null
     if (called.parameterTypes.map(CharSequence::toString) != listOf(ITERATOR) || !called.returnType.isModelClass()) return null
     val helper = classDefByOrNull(called.definingClass)?.methods?.singleOrNull {

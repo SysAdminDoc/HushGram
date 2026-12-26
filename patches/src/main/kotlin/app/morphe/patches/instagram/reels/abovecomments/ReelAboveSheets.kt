@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.reels.abovecomments
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -267,7 +267,7 @@ internal class ReelAboveSheetsSites(
  * viewer's one static call taking itself and answering a type with one public no-argument call
  * answering each of the listener's and the tap handler's types gives its media-pinned helper.
  */
-internal fun BytecodePatchContext.findReelAboveSheets(): ReelAboveSheetsSites {
+internal fun findReelAboveSheets(): ReelAboveSheetsSites {
     val none = ReelAboveSheetsSites(null, null, null, null)
     val opener = soft("any sheet") { shareOpener() } ?: return none
     val pins = soft("any sheet") { sheetPins(opener) } ?: return none
@@ -278,7 +278,7 @@ internal fun BytecodePatchContext.findReelAboveSheets(): ReelAboveSheetsSites {
 }
 
 /** Puts in every hook [findReelAboveSheets] found, and fills the stubs the sheets it found need. */
-internal fun BytecodePatchContext.reelAboveSheets(sites: ReelAboveSheetsSites) {
+internal fun reelAboveSheets(sites: ReelAboveSheetsSites) {
     val pins = sites.pins ?: return
     // Each site is checked again first: a site something moved since it was found is left out with a
     // note, and a hook missing its partner does nothing (a sheet hook with no hide before it, a
@@ -307,7 +307,7 @@ internal fun BytecodePatchContext.reelAboveSheets(sites: ReelAboveSheetsSites) {
 }
 
 /** The menu and the share through the extension right before each call moving the More menu's sheet, the share taking the answer. */
-private fun BytecodePatchContext.moreGrowthHooks(growth: List<MoreGrowth>) {
+private fun moreGrowthHooks(growth: List<MoreGrowth>) {
     growth.groupBy { it.call.method.text() }.forEach { (_, inMethod) ->
         val owner = inMethod.first().call.method
         val method = mutable(owner)
@@ -329,7 +329,7 @@ private fun BytecodePatchContext.moreGrowthHooks(growth: List<MoreGrowth>) {
 }
 
 /** The sheet's top through the extension right before the More listener's pause check, which takes its answer. */
-private fun BytecodePatchContext.morePauseHook(pause: MorePause) {
+private fun morePauseHook(pause: MorePause) {
     val check = pause.check
     val method = mutable(check.method)
     if (method.code().getOrNull(check.at)?.methodReference()?.text() != check.called) {
@@ -350,7 +350,7 @@ private fun BytecodePatchContext.morePauseHook(pause: MorePause) {
  * writes it, and a true answer returns at once, so the reel keeps playing. At the top no local is live yet,
  * so v0 takes the answer.
  */
-private fun BytecodePatchContext.morePlayerHook(player: Method) {
+private fun morePlayerHook(player: Method) {
     val method = mutable(player)
     if (0 in method.jumpTargets()) {
         return patchLog.info("$SHEETS_SWITCH: something jumps back to the start of ${player.text()}, so a More menu's sheet pauses the reel as Instagram has it")
@@ -368,7 +368,7 @@ private fun BytecodePatchContext.morePlayerHook(player: Method) {
 }
 
 /** The share opener's three hooks, all or none: the show's, the route's and the first, in that order so each index still holds. */
-private fun BytecodePatchContext.shareHooks(share: ShareSites) {
+private fun shareHooks(share: ShareSites) {
     val method = mutable(share.opener)
     val code = method.code()
     val routed = code.getOrNull(share.route)?.opcode == Opcode.MOVE_RESULT && code[share.route - 1].methodReference()?.text() == share.routeCall
@@ -399,7 +399,7 @@ private fun stop(detail: String): Nothing = throw PatchException("$SHEETS_SWITCH
 
 // ---------------------------------------------------------------------------------------- the Share sheet
 
-private fun BytecodePatchContext.shareOpener(): Method {
+private fun shareOpener(): Method {
     val found = classesLoadingString(SHARE_ARGUMENT).flatMap { it.methods }
         .filter { it.implementation != null && loadsString(it, SHARE_ARGUMENT) }
         // The string pool and the lambdas asking it for the string answer something; the opener takes the button.
@@ -460,7 +460,7 @@ private fun Method.listenerAdd(block: PinnedBlock): ListenerAdd {
     stop("${text()} puts the viewer's sheet listener on no sheet container")
 }
 
-private fun BytecodePatchContext.shareSites(opener: Method, pins: SheetPins): ShareSites {
+private fun shareSites(opener: Method, pins: SheetPins): ShareSites {
     val code = opener.code()
     val shows = code.indices.filter { at ->
         val called = code[at].methodReference()
@@ -492,7 +492,7 @@ private fun BytecodePatchContext.shareSites(opener: Method, pins: SheetPins): Sh
 
 // ---------------------------------------------------------------------------------------- what the stubs reach
 
-private fun BytecodePatchContext.sheetPins(opener: Method): SheetPins {
+private fun sheetPins(opener: Method): SheetPins {
     val block = opener.pinnedBlock()
     val found = opener.listenerAdd(block)
     val add = opener.code()[found.at].methodReference()!!
@@ -556,7 +556,7 @@ private class CommentsRecipe(
 )
 
 /** The comments builder's media-pinned set up, right after its Math.max of the height. */
-private fun BytecodePatchContext.commentsRecipe(): CommentsRecipe {
+private fun commentsRecipe(): CommentsRecipe {
     val recipes = classesLoadingString(COMMENTS_FACTORY).filter { classDef -> classDef.methods.any { loadsString(it, COMMENTS_FACTORY) } }
         .flatMap { it.methods }
         .filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType.startsWith("L") && it.implementation != null }
@@ -612,7 +612,7 @@ private fun constantBefore(code: List<Instruction>, at: Int, register: Int): Int
 }
 
 /** The clips viewer's sheet presenter: the one method of [PRESENTER]'s shape the Likes and plays openers call. */
-private fun BytecodePatchContext.presenter(): Method {
+private fun presenter(): Method {
     val called = likesOpeners().flatMap { opener ->
         opener.code().mapNotNull { it.methodReference() }.filter { it.returnType == "V" && it.parameterTypes.map(Any::toString) == PRESENTER }
     }.map { it.text() }.distinct()
@@ -622,7 +622,7 @@ private fun BytecodePatchContext.presenter(): Method {
     } ?: stop("the sheet presenter $reference isn't an instance method with a body")
 }
 
-private fun BytecodePatchContext.likesOpeners(): List<Method> =
+private fun likesOpeners(): List<Method> =
     classesLoadingString(LIKES_ARGUMENT).flatMap { it.methods }.filter { method ->
         method.implementation != null && loadsString(method, LIKES_ARGUMENT) &&
             method.code().any { it.methodReference()?.parameterTypes?.map(Any::toString) == PRESENTER }
@@ -668,7 +668,7 @@ private fun Method.call(at: Int, count: Int): SheetCall {
 
 // ---------------------------------------------------------------------------------------- the Likes and plays list
 
-private fun BytecodePatchContext.likesSites(pins: SheetPins): LikesSites {
+private fun likesSites(pins: SheetPins): LikesSites {
     // The list each opener hands the presenter: a factory's answer on 386314341 and 386314286, made
     // in the opener itself on 386314340.
     val fragments = likesOpeners().flatMap { opener ->
@@ -708,7 +708,7 @@ private fun madeType(code: List<Instruction>, at: Int, register: Int): String? {
 
 // ---------------------------------------------------------------------------------------- the More menu
 
-private fun BytecodePatchContext.moreSites(pins: SheetPins): MoreSites {
+private fun moreSites(pins: SheetPins): MoreSites {
     val loaders = classesLoadingString(LONG_PRESS_MENU).filter { classDef ->
         classDef.methods.any { it.implementation != null && loadsString(it, LONG_PRESS_MENU) }
     }
@@ -738,7 +738,7 @@ private fun BytecodePatchContext.moreSites(pins: SheetPins): MoreSites {
  * the viewer's sheet listener makes when a sheet over the reel is all the way open (0Bia.Feb on 386614099,
  * "bottom_sheet") among them.
  */
-private fun BytecodePatchContext.morePlayer(): Method {
+private fun morePlayer(): Method {
     val pause = reelsPlayerPause { stop(it) }
     if (AccessFlags.STATIC.isSet(pause.accessFlags) || pause.returnType != "V" || pause.parameterTypes.map(Any::toString) != listOf(STRING, "Z", "Z")) {
         stop("${pause.text()}, the Reels player's pause, isn't an instance (String, boolean, boolean) void method")
@@ -753,7 +753,7 @@ private fun BytecodePatchContext.morePlayer(): Method {
  * The calls moving the More menu's sheet: each virtual (D)V call on the sheet container in the
  * classes extending [menu] that [show] gets the menu from, and in the classes reading a field of one.
  */
-private fun BytecodePatchContext.moreGrowth(pins: SheetPins, menu: String, show: Method): List<MoreGrowth> {
+private fun moreGrowth(pins: SheetPins, menu: String, show: Method): List<MoreGrowth> {
     val container = pins.containerOf.returnType
     val kinds = show.code().mapNotNull { it.methodReference()?.returnType }.distinct()
         .filter { type -> classDefByOrNull(type)?.superclass == menu }
@@ -835,7 +835,7 @@ private fun Method.loadedOnEveryWay(register: Int, at: Int, kinds: List<String>)
  * type, a class keeping the bottom sheet builder. The helper shows other sheets the same way, but
  * only the More menu from the method answering it.
  */
-private fun BytecodePatchContext.menuShows(helper: ClassDef, pins: SheetPins): List<Pair<Method, Int>> =
+private fun menuShows(helper: ClassDef, pins: SheetPins): List<Pair<Method, Int>> =
     helper.methods.filter { it.implementation != null }.flatMap { method ->
         val code = method.code()
         code.indices.filter { at ->
@@ -850,7 +850,7 @@ private fun BytecodePatchContext.menuShows(helper: ClassDef, pins: SheetPins): L
  * its methods loading the tag call that keeps the viewer's buttons in one field and shows a menu it
  * answers. The viewer keeps the buttons too and is called there, but shows no menu.
  */
-private fun BytecodePatchContext.moreHelperCalledBy(loader: ClassDef, pins: SheetPins): ClassDef {
+private fun moreHelperCalledBy(loader: ClassDef, pins: SheetPins): ClassDef {
     val called = loader.methods.filter { it.implementation != null && loadsString(it, LONG_PRESS_MENU) }
         .flatMap { it.code() }.mapNotNull { it.methodReference()?.definingClass }.distinct()
         .filter { it != loader.type && keeps(it, pins.chrome) != null }
@@ -861,7 +861,7 @@ private fun BytecodePatchContext.moreHelperCalledBy(loader: ClassDef, pins: Shee
 }
 
 /** The builder's fields the bottom sheet fragment the built sheet keeps sizes the sheet by. */
-private fun BytecodePatchContext.sheetCap(pins: SheetPins): SheetCap {
+private fun sheetCap(pins: SheetPins): SheetCap {
     val sheetClass = classDefByOrNull(pins.sheet) ?: stop("the built sheet ${pins.sheet} isn't in the app")
     // The fragment keeps a builder in two fields, the one it was given and its own.
     val fragments = sheetClass.fields.filter { field ->
@@ -908,7 +908,7 @@ private fun Method.sheetCap(pins: SheetPins, fragment: ClassDef): SheetCap? {
 }
 
 /** The More menu's sheet listener's pause check, made in the helper's method calling the menu's [show] method. */
-private fun BytecodePatchContext.morePause(pins: SheetPins, helper: String, show: Method): MorePause {
+private fun morePause(pins: SheetPins, helper: String, show: Method): MorePause {
     val helperClass = classDefByOrNull(helper) ?: stop("the More helper $helper isn't in the app")
     val made = helperClass.methods.filter { it.implementation != null }
         .filter { method -> method.code().any { it.methodReference()?.text() == show.text() } }
@@ -989,7 +989,7 @@ private fun Instruction.writesRegister(register: Int): Boolean {
 }
 
 /** The one instance field of [type]'s holding a [held], or null. */
-private fun BytecodePatchContext.keeps(type: String, held: String): FieldReference? =
+private fun keeps(type: String, held: String): FieldReference? =
     classDefByOrNull(type)?.fields?.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == held }?.singleOrNull()
 
 /** The register holding this method's `this` when it's an instance method of [type], else its one parameter of [type], as the method starts. */
@@ -1024,7 +1024,7 @@ private fun Method.hookCall(at: Int, registers: List<Int>): SheetCall {
 
 // ---------------------------------------------------------------------------------------- the stubs
 
-private fun BytecodePatchContext.fillSheetStubs(pins: SheetPins, likesFragment: String?, share: ShareSites?, more: MoreSites?) {
+private fun fillSheetStubs(pins: SheetPins, likesFragment: String?, share: ShareSites?, more: MoreSites?) {
     val extension = mutableClassDefBy(REEL_ABOVE_SHEETS)
     fun stub(name: String, parameters: List<String>, returns: String): MutableMethod = extension.methods.singleOrNull {
         it.name == name && it.returnType == returns && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == parameters
@@ -1150,7 +1150,7 @@ private fun Instruction.registers(): List<Int> = when (this) {
     else -> emptyList()
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

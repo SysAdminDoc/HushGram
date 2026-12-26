@@ -55,13 +55,13 @@ class SplitNotesRowHookTest {
                 for (classDef in dex.classes) if (classDef.methods.any { it.loadsAFlag() }) holders += ImmutableClassDef.of(classDef)
             }
             val context = PatchContexts.of(holders)
-            val reads = context.findSplitNotesRow()
+            val reads = findSplitNotesRow()
             assertEquals("$label: reads of the flag", 4, reads.size)
             val launches = reads.filter { it.isNoteTapLaunch() }
             assertEquals("$label: reads in the note tap launch", 1, launches.size)
-            val storiesReads = context.findSplitNotesStories()
+            val storiesReads = findSplitNotesStories()
             assertEquals("$label: reads of the Stories stack's flag", 2, storiesReads.size)
-            context.splitNotesRow()
+            splitNotesRow()
             assertEquals("$label: reads answered", 3, context.answered(label, reads - launches.toSet(), SPLIT_NOTES_ROW_FLAG, SPLIT_NOTES_ROW))
             assertEquals("$label: hooks in the note tap launch", 0, context.hookCalls(launches.single(), SPLIT_NOTES_ROW))
             assertEquals("$label: Stories reads answered", 2, context.answered(label, storiesReads, SPLIT_NOTES_STORIES_OFF_FLAG, SPLIT_NOTES_STORIES))
@@ -85,7 +85,7 @@ class SplitNotesRowHookTest {
 
     @Test
     fun noReadFailsThePatch() {
-        assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findSplitNotesRow() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findSplitNotesRow() } }
     }
 
     /** How many loads of [flag] in [reads]' methods have their answer go through [expected] right after the move-result. */

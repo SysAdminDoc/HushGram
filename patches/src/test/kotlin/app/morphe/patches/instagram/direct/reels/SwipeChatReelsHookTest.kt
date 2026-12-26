@@ -85,10 +85,10 @@ class SwipeChatReelsHookTest {
     @Test
     fun theStockSideOfAChatAsksFirst() {
         val context = PatchContexts.of(pagingClasses())
-        val found = context.findChatReelsEnd()
+        val found = findChatReelsEnd()
         val before = found.paging.implementation!!.instructions.count()
 
-        context.stopAfterChatReels(found)
+        stopAfterChatReels(found)
 
         assertEquals(chatSource, found.chat)
         assertStops("stand-in", context.mutableClassDefBy(fetcher).methods.single { it.name == "page" }, chatSource, before)
@@ -103,10 +103,10 @@ class SwipeChatReelsHookTest {
     @Test
     fun aChatsSourceAskingThroughABuilderIsTheOneStopped() {
         val context = PatchContexts.of(pagingClasses(built = true))
-        val found = context.findChatReelsEnd()
+        val found = findChatReelsEnd()
         val before = found.paging.implementation!!.instructions.count()
 
-        context.stopAfterChatReels(found)
+        stopAfterChatReels(found)
 
         assertEquals(chatSource, found.chat)
         assertStops("stand-in", context.mutableClassDefBy(fetcher).methods.single { it.name == "page" }, chatSource, before)
@@ -136,7 +136,7 @@ class SwipeChatReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.stopAfterChatReels() }
+            val failure = assertThrows(expected, PatchException::class.java) { stopAfterChatReels() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == STOP } }
@@ -169,9 +169,9 @@ class SwipeChatReelsHookTest {
         val pooled = FixtureDex.withStringPools(bundle, loading)
         val context = PatchContexts.of((pooled + builderCallers(bundle, pooled)).distinctBy { it.type })
 
-        val found = context.findChatReelsEnd()
+        val found = findChatReelsEnd()
         val before = found.paging.implementation!!.instructions.count()
-        context.stopAfterChatReels(found)
+        stopAfterChatReels(found)
 
         val takes = found.paging.parameterTypes.map(CharSequence::toString)
         val paging = context.mutableClassDefBy(found.paging.definingClass).methods
@@ -317,10 +317,10 @@ class SwipeChatReelsHookTest {
     @Test
     fun aViewerFromAChatAsksFirstForMore() {
         val context = PatchContexts.of(viewerClasses())
-        val found = context.findMoreReels()
+        val found = findMoreReels()
         val before = found.request.implementation!!.instructions.count()
 
-        context.stopMoreReels(found)
+        stopMoreReels(found)
 
         assertEquals("$viewer->config:$VIEWER_CONFIG", found.config)
         assertEquals("$VIEWER_CONFIG->chat:$DIRECT_DATA", found.direct)
@@ -336,10 +336,10 @@ class SwipeChatReelsHookTest {
     @Test
     fun aRangeCallOfTheFetcherAsksFirstToo() {
         val context = PatchContexts.of(viewerClasses(range = true))
-        val found = context.findMoreReels()
+        val found = findMoreReels()
         val before = found.request.implementation!!.instructions.count()
 
-        context.stopMoreReels(found)
+        stopMoreReels(found)
 
         assertEquals("$viewer->fetcher:$fetcher", found.fetcher)
         assertAsksForMore("range", context.mutableClassDefBy(viewer).methods.single { it.name == "more" }, found, before)
@@ -369,7 +369,7 @@ class SwipeChatReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.stopMoreReels() }
+            val failure = assertThrows(expected, PatchException::class.java) { stopMoreReels() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == STOP } }
@@ -401,13 +401,13 @@ class SwipeChatReelsHookTest {
             FixtureDex.classesLoading(bundle, CHAT_REELS_PATH)).distinctBy { it.type }
         val pooled = FixtureDex.withStringPools(bundle, loading).let { (it + builderCallers(bundle, it)).distinctBy { c -> c.type } }
         // The source the dual paging request takes, whose interfaces the fetcher's source field may be typed as.
-        val paged = PatchContexts.of(pooled).findChatReelsEnd().paging.parameterTypes.first().toString()
+        val paged = PatchContexts.of(pooled).let { _ -> findChatReelsEnd() }.paging.parameterTypes.first().toString()
         val config = FixtureDex.classes(bundle, setOf(VIEWER_CONFIG, paged)).values
         val context = PatchContexts.of((pooled + config).distinctBy { it.type })
 
-        val found = context.findMoreReels()
+        val found = findMoreReels()
         val before = found.request.implementation!!.instructions.count()
-        context.stopMoreReels(found)
+        stopMoreReels(found)
 
         val takes = found.request.parameterTypes.map(CharSequence::toString)
         val request = context.mutableClassDefBy(found.request.definingClass).methods
@@ -515,9 +515,9 @@ class SwipeChatReelsHookTest {
     @Test
     fun eachReadOfThePermissionToRefreshAsks() {
         val context = PatchContexts.of(refreshClasses())
-        val found = context.findRefreshReads()
+        val found = findRefreshReads()
 
-        context.refreshFromChats(found)
+        refreshFromChats(found)
 
         assertEquals("$VIEWER_CONFIG->refresh:Z", found.flag)
         assertEquals(setOf("$refresher->handle", "$puller->enable"), found.readers.map { "${it.definingClass}->${it.name}" }.toSet())
@@ -539,7 +539,7 @@ class SwipeChatReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.refreshFromChats() }
+            val failure = assertThrows(expected, PatchException::class.java) { refreshFromChats() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == REFRESH } }
@@ -569,7 +569,7 @@ class SwipeChatReelsHookTest {
     private fun asksBeforeRefreshing(bundle: File, label: String) {
         val refreshing = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, REFRESH_NOT_ALLOWED))
         val config = FixtureDex.classes(bundle, setOf(VIEWER_CONFIG)).values
-        val flag = PatchContexts.of((refreshing + config).distinctBy { it.type }).findRefreshReads().flag
+        val flag = PatchContexts.of((refreshing + config).distinctBy { it.type }).let { _ -> findRefreshReads() }.flag
         fun reads(method: Method) = method.code().count { it.opcode == Opcode.IGET_BOOLEAN && it.referenceText() == flag }
         val readers = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
@@ -579,11 +579,11 @@ class SwipeChatReelsHookTest {
             }
         }
         val context = PatchContexts.of((refreshing + config + readers).distinctBy { it.type })
-        val found = context.findRefreshReads()
+        val found = findRefreshReads()
         val counts = readers.flatMap { it.methods }.filter { reads(it) > 0 }
             .associate { "${it.definingClass}->${it.name}${it.parameterTypes.joinToString("", "(", ")")}" to reads(it) }
 
-        context.refreshFromChats(found)
+        refreshFromChats(found)
 
         assertTrue("${label}: only ${counts.size} methods read $flag", counts.size >= 2)
         val hooked = readers.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -670,9 +670,9 @@ class SwipeChatReelsHookTest {
     @Test
     fun theSetupHandsOverEachViewersPager() {
         val context = PatchContexts.of(pagerClasses())
-        val found = context.findChatViewers()
+        val found = findChatViewers()
 
-        context.watchChatViewers(found)
+        watchChatViewers(found)
 
         assertEquals("$holder->pager:$VIEW_PAGER", found.field)
         assertEquals("$holder->config:$VIEWER_CONFIG", found.config)
@@ -686,10 +686,10 @@ class SwipeChatReelsHookTest {
     @Test
     fun codePutAheadOfThePagersStoreSinceDoesntMoveTheHook() {
         val context = PatchContexts.of(pagerClasses())
-        val found = context.findChatViewers()
+        val found = findChatViewers()
         found.setup.addInstructions(0, "const/4 v0, 0x0\nconst/4 v0, 0x1")
 
-        context.watchChatViewers(found)
+        watchChatViewers(found)
 
         assertWatches("moved", found.setup, found)
     }
@@ -712,7 +712,7 @@ class SwipeChatReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.watchChatViewers() }
+            val failure = assertThrows(expected, PatchException::class.java) { watchChatViewers() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == VIEWER } }
@@ -742,9 +742,9 @@ class SwipeChatReelsHookTest {
     private fun watches(bundle: File, label: String) {
         val loading = FixtureDex.classes(bundle, reelsPagerHolders(bundle)).values
         val context = PatchContexts.of((loading + FixtureDex.classes(bundle, setOf(VIEWER_CONFIG)).values).distinctBy { it.type })
-        val found = context.findChatViewers()
+        val found = findChatViewers()
 
-        context.watchChatViewers(found)
+        watchChatViewers(found)
 
         assertWatches(label, found.setup, found)
         val hooked = loading.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -833,10 +833,10 @@ class SwipeChatReelsHookTest {
     @Test
     fun aCachedReelAsksFirst() {
         val context = PatchContexts.of(cachedClasses())
-        val found = context.findCachedReels()
+        val found = findCachedReels()
         val before = found.insert.implementation!!.instructions.count()
 
-        context.stopCachedReels(found)
+        stopCachedReels(found)
 
         assertEquals(1, found.controller)
         assertEquals(listOf("$controller->viewer:$adapter", "$adapter->config:$VIEWER_CONFIG"), found.config)
@@ -865,7 +865,7 @@ class SwipeChatReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.stopCachedReels() }
+            val failure = assertThrows(expected, PatchException::class.java) { stopCachedReels() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == STOP_CACHED } }
@@ -897,9 +897,9 @@ class SwipeChatReelsHookTest {
         val loading = (FixtureDex.classesLoading(bundle, CACHED_REEL) + FixtureDex.classesLoading(bundle, ADD_REELS)).distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, loading))
 
-        val found = context.findCachedReels()
+        val found = findCachedReels()
         val before = found.insert.implementation!!.instructions.count()
-        context.stopCachedReels(found)
+        stopCachedReels(found)
 
         val takes = found.insert.parameterTypes.map(CharSequence::toString)
         val insert = context.mutableClassDefBy(found.insert.definingClass).methods
@@ -993,11 +993,11 @@ class SwipeChatReelsHookTest {
     @Test
     fun thePlaceholdersAskFirst() {
         val context = PatchContexts.of(adapterClasses())
-        val found = context.findPlaceholders()
+        val found = findPlaceholders()
         val add = found.add.implementation!!.instructions.count()
         val shimmer = found.shimmer.implementation!!.instructions.count()
 
-        context.skipPlaceholders(found)
+        skipPlaceholders(found)
 
         assertEquals("$adapter->config:$VIEWER_CONFIG", found.config)
         val methods = context.mutableClassDefBy(adapter).methods
@@ -1035,7 +1035,7 @@ class SwipeChatReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.skipPlaceholders() }
+            val failure = assertThrows(expected, PatchException::class.java) { skipPlaceholders() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() in setOf<String?>(PLACEHOLDER, STOP_CACHED) } }
@@ -1066,10 +1066,10 @@ class SwipeChatReelsHookTest {
         val loading = FixtureDex.classesLoading(bundle, ADD_REELS)
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, loading))
 
-        val found = context.findPlaceholders()
+        val found = findPlaceholders()
         val add = found.add.implementation!!.instructions.count()
         val shimmer = found.shimmer.implementation!!.instructions.count()
-        context.skipPlaceholders(found)
+        skipPlaceholders(found)
 
         val methods = context.mutableClassDefBy(found.add.definingClass).methods
         fun patched(method: Method) = methods.single { m ->
@@ -1090,11 +1090,11 @@ class SwipeChatReelsHookTest {
     @Test
     fun theAddLeavesOutSentReelsFirst() {
         val context = PatchContexts.of(adapterClasses())
-        val found = context.findPlaceholders()
+        val found = findPlaceholders()
         val before = found.add.implementation!!.instructions.count()
         val ways = listOf(found.update, found.insert).associate { it.name to it.implementation!!.instructions.count() }
         assertEquals("the update and the insert", setOf("update", "insert"), ways.keys)
-        context.leaveOutSentReels(found)
+        leaveOutSentReels(found)
         val methods = context.mutableClassDefBy(adapter).methods
         val add = methods.single { it.name == "add" }
         assertLeavesOutSent("stand-in", add, found, before)
@@ -1104,7 +1104,7 @@ class SwipeChatReelsHookTest {
         }
 
         // The placeholder's ask goes in front, and with no config it lands on the page's.
-        context.skipPlaceholders(found)
+        skipPlaceholders(found)
         val code = add.code()
         assertEquals("both added", before + 14, code.size)
         assertEquals("the placeholder's ask first", PLACEHOLDER, code[4].referenceText())
@@ -1136,10 +1136,10 @@ class SwipeChatReelsHookTest {
     private fun leavesOutSent(bundle: File, label: String) {
         val loading = FixtureDex.classesLoading(bundle, ADD_REELS)
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, loading))
-        val found = context.findPlaceholders()
+        val found = findPlaceholders()
         val ways = listOf(found.add, found.update, found.insert)
         val before = ways.map { way -> way.implementation!!.instructions.count { it.opcode != Opcode.NOP } }
-        context.leaveOutSentReels(found)
+        leaveOutSentReels(found)
         ways.forEachIndexed { index, way -> assertLeavesOutSent("$label ${way.name}", way, found, before[index]) }
         val hooked = loading.map { it.type }.flatMap { type -> context.mutableClassDefBy(type).methods }
         assertEquals("$label: ways in hooked", 3, hooked.count { method -> method.code().any { it.referenceText() == LEAVE_OUT_SENT } })
@@ -1182,12 +1182,12 @@ class SwipeChatReelsHookTest {
     @Test
     fun theSingleInsertsAskForEachReelFirst() {
         val context = PatchContexts.of(adapterClasses(singles = REELS_SINGLE_INSERT_TRACES))
-        val found = context.findPlaceholders()
-        val inserts = context.findSingleReelInserts(found)
+        val found = findPlaceholders()
+        val inserts = findSingleReelInserts(found)
         assertEquals("both inserts", listOf("single0", "single1"), inserts.map { it.name })
         val stock = inserts.map { insert -> insert.code().map { it.opcode } }
 
-        context.leaveOutSingleReels(found, inserts)
+        leaveOutSingleReels(found, inserts)
 
         val methods = context.mutableClassDefBy(adapter).methods
         inserts.forEachIndexed { index, insert ->
@@ -1218,7 +1218,7 @@ class SwipeChatReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.leaveOutSingleReels() }
+            val failure = assertThrows(expected, PatchException::class.java) { leaveOutSingleReels() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == INSERTS_REEL } }
@@ -1236,11 +1236,11 @@ class SwipeChatReelsHookTest {
         for (bundle in bundles) {
             val loading = (listOf(ADD_REELS) + REELS_SINGLE_INSERT_TRACES).flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, loading))
-            val found = context.findPlaceholders()
-            val inserts = context.findSingleReelInserts(found)
+            val found = findPlaceholders()
+            val inserts = findSingleReelInserts(found)
             val stock = inserts.map { insert -> insert.code().map { it.opcode } }
 
-            context.leaveOutSingleReels(found, inserts)
+            leaveOutSingleReels(found, inserts)
 
             assertEquals("${bundle.name}: on the adapter", setOf(found.add.definingClass), inserts.map { it.definingClass }.toSet())
             inserts.forEachIndexed { index, insert -> assertAsksForTheReel("${bundle.name} ${insert.name}", insert, found, stock[index]) }
@@ -1416,7 +1416,7 @@ class SwipeChatReelsHookTest {
     fun theTestIsAnswered() {
         val context = PatchContexts.of(classes())
 
-        context.chainChatReels()
+        chainChatReels()
 
         assertAnswered("stand-in", context.mutableClassDefBy(gates).methods.single { it.name == "chain" })
         val asks = context.mutableClassDefBy(opener).methods.single { it.name == "open" }.code()
@@ -1438,7 +1438,7 @@ class SwipeChatReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.chainChatReels() }
+            val failure = assertThrows(expected, PatchException::class.java) { chainChatReels() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == CHAIN } }
@@ -1483,16 +1483,16 @@ class SwipeChatReelsHookTest {
         assertEquals("${label}: classes loading $flagHex", 1, loading.size)
         val context = PatchContexts.of(holders)
 
-        val read = context.findChatReels()
-        context.chainChatReels()
+        val read = findChatReels()
+        chainChatReels()
 
         val patched = context.mutableClassDefBy(read.type).methods
         assertAnswered(label, patched.single { it.name == read.name && it.parameterTypes.map(CharSequence::toString) == listOf(session) })
         assertEquals("${label}: methods hooked", 1, patched.count { m -> m.code().any { it.referenceText() == CHAIN } })
 
-        val tap = context.findChatMediaTap(read)
+        val tap = findChatMediaTap(read)
         val before = tap.tap.implementation!!.instructions.count()
-        context.guardChatMediaTaps(tap)
+        guardChatMediaTaps(tap)
         assertGuarded(label, tap.tap, tap, before)
         val guarded = holders.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
             .count { method -> method.code().any { it.referenceText() == OPEN } }
@@ -1503,10 +1503,10 @@ class SwipeChatReelsHookTest {
     @Test
     fun aTapOnAChatsMediaAsksFirst() {
         val context = PatchContexts.of(classes())
-        val found = context.findChatMediaTap()
+        val found = findChatMediaTap()
         val before = found.tap.implementation!!.instructions.count()
 
-        context.guardChatMediaTaps(found)
+        guardChatMediaTaps(found)
 
         assertEquals("the view after the bounds", 2, found.view)
         assertEquals("the message after a wide word", 5, found.message)
@@ -1528,7 +1528,7 @@ class SwipeChatReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.guardChatMediaTaps() }
+            val failure = assertThrows(expected, PatchException::class.java) { guardChatMediaTaps() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == OPEN } }

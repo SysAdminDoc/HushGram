@@ -61,7 +61,7 @@ class FollowListSuggestionsHookTest {
         val context = PatchContexts.of(classes())
         val before = classes().single { it.type == list }.methods.single().code().size
 
-        context.hideFollowListSuggestions(context.findFollowListSuggestions())
+        hideFollowListSuggestions(findFollowListSuggestions())
 
         val patched = context.mutableClassDefBy(list).methods.single()
         assertAnswered("stand-in", patched)
@@ -82,7 +82,7 @@ class FollowListSuggestionsHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.hideFollowListSuggestions(context.findFollowListSuggestions())
+                hideFollowListSuggestions(findFollowListSuggestions())
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -97,11 +97,11 @@ class FollowListSuggestionsHookTest {
         fun followedBy(type: String) = classes(list = type, others = FOLLOWED_BY_CONFIG).first { it.type == type }
         val context = PatchContexts.of(classes() + followedBy("Lfixture/FollowedBy;"))
 
-        context.hideFollowListSuggestions(context.findFollowListSuggestions())
+        hideFollowListSuggestions(findFollowListSuggestions())
 
         for (type in listOf(list, "Lfixture/FollowedBy;")) assertAnswered(type, context.mutableClassDefBy(type).methods.single())
         val third = PatchContexts.of(classes() + followedBy("Lfixture/FollowedBy;") + followedBy("Lfixture/Third;"))
-        val failure = assertThrows(PatchException::class.java) { third.findFollowListSuggestions() }
+        val failure = assertThrows(PatchException::class.java) { findFollowListSuggestions() }
         assertTrue("$failure", failure.message!!.contains("found 3"))
     }
 
@@ -109,12 +109,12 @@ class FollowListSuggestionsHookTest {
     @Test
     fun aBuildWithoutTheTabsReadStillHidesTheSection() {
         val context = PatchContexts.of(classes())
-        val failure = assertThrows(PatchException::class.java) { context.findSuggestedTab() }
+        val failure = assertThrows(PatchException::class.java) { findSuggestedTab() }
         val expected = "expected one read of the follow list's $HAS_SIMILAR_ACCOUNTS, found 0"
         assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
-        assertNull(context.findSuggestedTabOrWarn())
+        assertNull(findSuggestedTabOrWarn())
 
-        context.hideFollowListSuggestions(context.findFollowListSuggestions())
+        hideFollowListSuggestions(findFollowListSuggestions())
 
         val patched = context.mutableClassDefBy(list).methods.single()
         assertAnswered("stand-in", patched)
@@ -137,18 +137,18 @@ class FollowListSuggestionsHookTest {
             val holders = FixtureDex.classesLoading(bundle, FETCH_SUGGESTED)
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders))
 
-            val sites = context.findFollowListSuggestions()
-            context.hideFollowListSuggestions(sites)
+            val sites = findFollowListSuggestions()
+            hideFollowListSuggestions(sites)
 
             for (site in sites) {
                 assertEquals("${bundle.name}: the read", "onCreate($arguments)V", "${site.name}(${site.parameters.joinToString("")})V")
                 val patched = context.mutableClassDefBy(site.type).methods.single { it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters }
-                assertAnswered("${bundle.name} ${site.type}", patched, loaded = { code, at -> context.stringLoadedAt(code, at) == FETCH_SUGGESTED })
+                assertAnswered("${bundle.name} ${site.type}", patched, loaded = { code, at -> stringLoadedAt(code, at) == FETCH_SUGGESTED })
             }
             val lists = sites.map { site -> holders.single { it.type == site.type } }
-            assertTrue("${bundle.name}: the first is the followers list", lists.first().methods.any { m -> context.loadsString(m, SHOW_ACTION_BAR) })
+            assertTrue("${bundle.name}: the first is the followers list", lists.first().methods.any { m -> loadsString(m, SHOW_ACTION_BAR) })
             for (list in lists.drop(1)) {
-                assertTrue("${bundle.name}: the other is the one Followed by opens", list.methods.any { m -> context.loadsString(m, FOLLOWED_BY_CONFIG) })
+                assertTrue("${bundle.name}: the other is the one Followed by opens", list.methods.any { m -> loadsString(m, FOLLOWED_BY_CONFIG) })
             }
             assertEquals(
                 "${bundle.name}: methods hooked", sites.size,
@@ -177,8 +177,8 @@ class FollowListSuggestionsHookTest {
             }
             val context = PatchContexts.of(holders)
 
-            val site = context.findSuggestedTab()
-            context.hideSuggestedTab(site)
+            val site = findSuggestedTab()
+            hideSuggestedTab(site)
 
             assertEquals("${bundle.name}: the read", "onCreate($arguments)V", "${site.name}(${site.parameters.joinToString("")})V")
             assertTrue("${bundle.name}: the pager ${site.type}", site.type.endsWith("/UnifiedFollowFragment;"))
@@ -211,10 +211,10 @@ class FollowListSuggestionsHookTest {
             }
             val context = PatchContexts.of(holders)
 
-            val suggested = context.findSuggestedTab()
-            val sites = context.findSubscribedTab(suggested)
-            context.hideSuggestedTab(suggested)
-            context.hideEmptySubscribedTab(sites)
+            val suggested = findSuggestedTab()
+            val sites = findSubscribedTab(suggested)
+            hideSuggestedTab(suggested)
+            hideEmptySubscribedTab(sites)
 
             assertEquals("${bundle.name}: the pager", suggested.type, sites.tab.type)
             assertEquals("${bundle.name}: the read", "onCreate($arguments)V", "${sites.tab.name}(${sites.tab.parameters.joinToString("")})V")
@@ -242,26 +242,26 @@ class FollowListSuggestionsHookTest {
             return listOf(classDef(list, "Ljava/lang/Object;", listOf(method(list, "onCreate", listOf(arguments), "V", 2, AccessFlags.PUBLIC.value, body))))
         }
         val good = PatchContexts.of(pager(SUBSCRIBED_COUNT_KEY, SHOW_SUBSCRIBED_TAB, HAS_SIMILAR_ACCOUNTS))
-        val found = good.findSubscribedTab(good.findSuggestedTab())
+        val found = findSubscribedTab(findSuggestedTab())
         assertTrue(found.count.result < found.tab.result)
 
         val tabFirst = PatchContexts.of(pager(SHOW_SUBSCRIBED_TAB, SUBSCRIBED_COUNT_KEY))
-        assertThrows(PatchException::class.java) { tabFirst.findSubscribedTab(null) }
-        assertNull(tabFirst.findSubscribedTabOrWarn(null))
+        assertThrows(PatchException::class.java) { findSubscribedTab(null) }
+        assertNull(findSubscribedTabOrWarn(null))
 
         val afterSuggested = PatchContexts.of(pager(SUBSCRIBED_COUNT_KEY, HAS_SIMILAR_ACCOUNTS, SHOW_SUBSCRIBED_TAB))
-        assertNull(afterSuggested.findSubscribedTabOrWarn(afterSuggested.findSuggestedTab()))
-        assertTrue("found alone, it goes in", afterSuggested.findSubscribedTabOrWarn(null) != null)
+        assertNull(findSubscribedTabOrWarn(findSuggestedTab()))
+        assertTrue("found alone, it goes in", findSubscribedTabOrWarn(null) != null)
     }
 
     /** #539: both Subscriptions tab replies have their creators answered, and the paged one its next page, each once. */
     @Test
     fun theSubscriptionTabsRepliesAreAnswered() {
         val context = PatchContexts.of(subscriptionClasses())
-        val sites = context.findSuggestedSubscriptionsOrWarn()
+        val sites = findSuggestedSubscriptionsOrWarn()
         assertEquals("both requests", listOf("A00", "A02"), sites.map { it.name })
 
-        sites.forEach { context.hideSuggestedSubscriptions(it) }
+        sites.forEach { hideSuggestedSubscriptions(it) }
 
         val methods = context.mutableClassDefBy(repository).methods
         val paged = sites.single { it.name == "A00" }
@@ -291,7 +291,7 @@ class FollowListSuggestionsHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.hideSuggestedSubscriptions(context.findSuggestedSubscriptions(path, pages = true))
+                hideSuggestedSubscriptions(findSuggestedSubscriptions(path, pages = true))
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = context.mutableClassDefBy(repository).methods.filter { method ->
@@ -300,16 +300,16 @@ class FollowListSuggestionsHookTest {
             assertTrue("$expected: something was written to $written", written.isEmpty())
         }
         val context = PatchContexts.of(subscriptionClasses(kept = false))
-        assertEquals("the other request", listOf("A02"), context.findSuggestedSubscriptionsOrWarn().map { it.name })
+        assertEquals("the other request", listOf("A02"), findSuggestedSubscriptionsOrWarn().map { it.name })
     }
 
     /** #539: the pager's own-lists check before the Discover people button is answered; the click handler loading the same strings stays. */
     @Test
     fun theDiscoverButtonsCheckIsAnswered() {
         val context = PatchContexts.of(pagerClasses())
-        val site = context.findFriendingButton()
+        val site = findFriendingButton()
 
-        context.hideFriendingButton(site)
+        hideFriendingButton(site)
 
         assertEquals("the bar", "$pager->Aez", "${site.type}->${site.name}")
         val patched = context.mutableClassDefBy(pager).methods.single { it.name == "Aez" }
@@ -332,10 +332,10 @@ class FollowListSuggestionsHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.hideFriendingButton(context.findFriendingButton())
+                hideFriendingButton(findFriendingButton())
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
-            assertNull(context.findFriendingButtonOrWarn())
+            assertNull(findFriendingButtonOrWarn())
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == FRIENDING_BUTTON } }
             assertTrue("$expected: something was written to $written", written.isEmpty())
@@ -354,11 +354,11 @@ class FollowListSuggestionsHookTest {
                 .distinctBy { it.type }
             val context = PatchContexts.of(holders)
 
-            val followed = context.findSuggestedSubscriptions(FOLLOWED_CREATORS_TO_SUBSCRIBE, pages = true)
-            val unconnected = context.findSuggestedSubscriptions(UNCONNECTED_CREATORS_TO_SUBSCRIBE, pages = false)
+            val followed = findSuggestedSubscriptions(FOLLOWED_CREATORS_TO_SUBSCRIBE, pages = true)
+            val unconnected = findSuggestedSubscriptions(UNCONNECTED_CREATORS_TO_SUBSCRIBE, pages = false)
             assertTrue("${bundle.name}: two methods", followed.type != unconnected.type || followed.name != unconnected.name)
-            context.hideSuggestedSubscriptions(followed)
-            context.hideSuggestedSubscriptions(unconnected)
+            hideSuggestedSubscriptions(followed)
+            hideSuggestedSubscriptions(unconnected)
 
             val paged = methodAt(context, followed.type, followed.name, followed.parameters)
             assertHooked("${bundle.name} followed", paged, followed.result, SUGGESTED_SUBSCRIPTIONS, Opcode.MOVE_RESULT_OBJECT, null)
@@ -388,8 +388,8 @@ class FollowListSuggestionsHookTest {
             )
             val context = PatchContexts.of(holders)
 
-            val site = context.findFriendingButton()
-            context.hideFriendingButton(site)
+            val site = findFriendingButton()
+            hideFriendingButton(site)
 
             assertTrue("${bundle.name}: the pager ${site.type}", site.type.endsWith("/UnifiedFollowFragment;"))
             assertHooked(bundle.name, methodAt(context, site.type, site.name, site.parameters), site.result, FRIENDING_BUTTON, Opcode.MOVE_RESULT, Opcode.IF_EQZ)

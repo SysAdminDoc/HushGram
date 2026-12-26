@@ -107,14 +107,14 @@ class StorySideTapsHookTest {
         val static = handler("A03", TAP_FORWARD, flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
         val primitive = handler("A04", TAP_FORWARD, parameters = listOf("F", "F"))
         val context = PatchContexts.of(listOf(viewer(handler("A00", TAP_FORWARD), handler("A01", TAP_BACK), static, primitive), reader()))
-        assertEquals(TapHandlers("A00", "A01"), context.findTapHandlers())
+        assertEquals(TapHandlers("A00", "A01"), findTapHandlers())
     }
 
     /** The guard hands the handler's own this, x and y on, and the stubs call each handler with the null they're given. */
     @Test
     fun theGuardAndTheStubsCarryTheRightRegisters() {
         val context = PatchContexts.of(listOf(viewer(handler("A00", TAP_FORWARD), handler("A01", TAP_BACK)), reader()))
-        context.stopSideTaps(context.findTapHandlers())
+        stopSideTaps(findTapHandlers())
         val viewer = context.mutableClassDefBy(STORY_VIEWER)
         for (name in listOf("A00", "A01")) {
             val method = viewer.methods.single { it.name == name }
@@ -128,7 +128,7 @@ class StorySideTapsHookTest {
     private fun guards(bundle: File, label: String) {
         val classes = listOf(TAP_FORWARD, TAP_BACK).flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes) + reader())
-        val found = context.findTapHandlers()
+        val found = findTapHandlers()
         val stockViewer = classes.single { it.type == STORY_VIEWER }
 
         // What scripts/injected-mutation-contracts.txt picks each guarded method by is that one method's alone.
@@ -142,7 +142,7 @@ class StorySideTapsHookTest {
             assertEquals("$label: the \"$mark\" rule's method", listOf("$STORY_VIEWER->$name"), shaped.map { "${it.definingClass}->${it.name}" })
         }
 
-        context.stopSideTaps(found)
+        stopSideTaps(found)
 
         val viewer = context.mutableClassDefBy(STORY_VIEWER)
         for ((name, hook) in listOf(found.forward to KEEPS_FORWARD_TAP, found.back to KEEPS_BACK_TAP)) {
@@ -181,7 +181,7 @@ class StorySideTapsHookTest {
     /** The patch refuses for the reason given, and nothing has changed. */
     private fun refuses(reason: String, classes: List<ClassDef>, reader: Boolean = true) {
         val context = PatchContexts.of(if (reader) classes + reader() else classes)
-        val refusal = assertThrows(PatchException::class.java) { context.stopSideTaps(context.findTapHandlers()) }
+        val refusal = assertThrows(PatchException::class.java) { stopSideTaps(findTapHandlers()) }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         for (classDef in classes) {
             val after = context.mutableClassDefBy(classDef.type).methods.map { m -> m.code().map(::kind) }

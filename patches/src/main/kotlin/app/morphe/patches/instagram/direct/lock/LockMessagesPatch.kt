@@ -6,12 +6,11 @@ package app.morphe.patches.instagram.direct.lock
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -73,7 +72,7 @@ internal object BannerFingerprint : Fingerprint(
 )
 
 @Suppress("unused")
-val lockMessagesPatch = bytecodePatch(
+val lockMessagesPatch = patch(
     name = "Lock your messages",
     description = "Covers your inbox and chats, all of Instagram, or just the single chats you pick under Locked chats, " +
         "until your fingerprint, face or screen lock says it's you. Message notifications only say that a message " +
@@ -126,7 +125,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$LOCK_PATCH: $w
  * Both methods, proved before either changes: each must have no jump back to its first
  * instruction, where the hook goes, and the banner needs a local for its answer.
  */
-internal fun BytecodePatchContext.findLockTargets(): LockTargets {
+internal fun findLockTargets(): LockTargets {
     val notify = uniqueMethod(LOCK_PATCH, "notification poster", NotifyFingerprint)
     val banner = uniqueMethod(LOCK_PATCH, "in-app banner", BannerFingerprint)
     if (0 in notify.jumpTargets()) refuse("something jumps back to the notification poster's first instruction")
@@ -224,7 +223,7 @@ private fun Method.sameAs(other: Method) = definingClass == other.definingClass 
  * runs only when the post returns, so a handler of the post that reads the register fails the patch.
  * On 450 nothing reads the register after any direct post, so none needs a spare.
  */
-internal fun BytecodePatchContext.findDirectPosts(poster: Method): List<DirectPosts> {
+internal fun findDirectPosts(poster: Method): List<DirectPosts> {
     val types = (classesCalling(NOTIFICATION_MANAGER, "notify") + classesCalling(NOTIFICATION_GROUPS, "notify"))
         .map { it.type }.distinct()
     val posts = types.flatMap { type ->

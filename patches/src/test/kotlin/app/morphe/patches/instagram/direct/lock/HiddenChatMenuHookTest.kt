@@ -57,7 +57,7 @@ class HiddenChatMenuHookTest {
         val name = bundle.parentFile.name
         val context = PatchContexts.of(menuClasses(bundle).values)
         val found = try {
-            context.findHiddenChatMenu()
+            findHiddenChatMenu()
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
@@ -152,10 +152,10 @@ class HiddenChatMenuHookTest {
         for (previewFirst in listOf(true, false)) {
             val order = "${bundle.parentFile.name}, " + if (previewFirst) "Preview chats first" else "Hide chat first"
             val context = PatchContexts.of(menuClasses(bundle).values)
-            if (previewFirst) writePreview(context.findPreview())
-            val found = context.findHiddenChatMenu()
+            if (previewFirst) writePreview(findPreview())
+            val found = findHiddenChatMenu()
             hookHiddenChatMenu(found)
-            if (!previewFirst) writePreview(context.findPreview())
+            if (!previewFirst) writePreview(findPreview())
 
             val built = found.builder.visualCode()
             val calls = built.indices.filter { built[it].visualReference() is MethodReference }
@@ -183,9 +183,9 @@ class HiddenChatMenuHookTest {
 
     /** A build whose menu has moved refuses naming the lock, and the lock goes on without the row. */
     @Test fun anEmptyBuildRefusesNamingTheLockAndTheRestGoesOn() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList<ClassDef>()).findHiddenChatMenu() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList<ClassDef>()).let { _ -> findHiddenChatMenu() } }
         assertTrue(failure.message, failure.message!!.startsWith("$LOCK_PATCH: "))
-        assertNull(PatchContexts.of(emptyList<ClassDef>()).findHiddenChatMenuOrSkip())
+        assertNull(PatchContexts.of(emptyList<ClassDef>()).let { _ -> findHiddenChatMenuOrSkip() })
     }
 
     /** What an instruction does, a goto widened by the insert reading as the goto it was. */
@@ -242,7 +242,7 @@ class HiddenChatMenuHookTest {
             classes[SHORTCUT_CHAT] = ImmutableClassDef.of(ExtensionDex.classDef(SHORTCUT_CHAT))
 
             // The builder's callers, which add rows after it and hand the menu the finished list (#988).
-            val builder = PatchContexts.of(classes.values).findHiddenChatMenu().builder
+            val builder = PatchContexts.of(classes.values).let { _ -> findHiddenChatMenu() }.builder
             val built = "${builder.definingClass}->${builder.name}(${builder.parameterTypes.joinToString("")})${builder.returnType}"
             val callers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == builder.definingClass } }) { method ->
                 method.implementation?.instructions?.any { instruction ->

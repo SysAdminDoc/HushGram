@@ -42,7 +42,7 @@ class FeedPlayerSiteTest {
             val classes = slice(bundle, media)
             val context = PatchContexts.of(classes)
 
-            val player = context.findFeedPlayer()
+            val player = findFeedPlayer()
             assertTrue("$label: the feed's player isn't found", player != null)
             player!!
 

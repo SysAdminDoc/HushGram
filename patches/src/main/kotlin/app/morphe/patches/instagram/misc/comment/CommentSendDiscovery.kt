@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.misc.comment
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.methodsCalling
@@ -59,14 +59,14 @@ internal class SendPlan(
 )
 
 /** Send in a chat's boundaries, or null after the patch log says why, so the rest of Copy comment still goes in. */
-internal fun BytecodePatchContext.sendOrNull(surface: CommentSurface, classes: Map<String, ClassDef>): SendPlan? = try {
+internal fun sendOrNull(surface: CommentSurface, classes: Map<String, ClassDef>): SendPlan? = try {
     findSend(surface, classes)
 } catch (unknown: PatchException) {
     patchLog.info("${unknown.message}. Copy comment goes in without Send in a chat.")
     null
 }
 
-private fun BytecodePatchContext.findSend(surface: CommentSurface, classes: Map<String, ClassDef>): SendPlan {
+private fun findSend(surface: CommentSurface, classes: Map<String, ClassDef>): SendPlan {
     for (type in listOf(COMMENT_SEND, SEND_NATIVE)) {
         if (type !in classes) refuse("missing extension boundary $type")
     }
@@ -165,7 +165,7 @@ internal fun prefillAt(method: Method): Pair<Int, Int> {
 }
 
 /** Only called once [sendOrNull] found every boundary, after Copy username's row is written. */
-internal fun BytecodePatchContext.applySend(surface: CommentSurface, plan: SendPlan) {
+internal fun applySend(surface: CommentSurface, plan: SendPlan) {
     keepRawComment(surface)
     replace(stub(SEND_NATIVE, "id", listOf(OBJECT), STRING), 2, """
         instance-of v0, p0, ${surface.selectedType}

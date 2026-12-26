@@ -6,9 +6,9 @@ package app.morphe.patches.instagram.reels.sleep
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.media.background.FRAGMENT_PAUSED
 import app.morphe.patches.instagram.media.background.SINGLE_TAP_PAUSED
 import app.morphe.patches.instagram.media.background.UI_THREAD
@@ -106,7 +106,7 @@ internal class ReelScreenSleepSites(
  * nothing plays. In the default selection with its switch off.
  */
 @Suppress("unused")
-val reelScreenSleepPatch = bytecodePatch(
+val reelScreenSleepPatch = patch(
     name = "Let the screen sleep when a reel stops",
     description = "Instagram keeps the screen on while Reels is open, even with a reel paused. With this on, " +
         "a paused reel lets your phone's screen timeout run, and a playing one keeps the screen on. Starts off. " +
@@ -137,7 +137,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$REEL_SCREEN_SL
  * both its pause (String, loading [FRAGMENT_PAUSED] and [SINGLE_TAP_PAUSED]) and its stop (String,
  * boolean, loading [UI_THREAD] and [FRAGMENT_PAUSED]) ask. Anything else fails the patch.
  */
-internal fun BytecodePatchContext.findReelScreenSleep(): ReelScreenSleepSites {
+internal fun findReelScreenSleep(): ReelScreenSleepSites {
     val extension = classDefByOrNull(REEL_SCREEN_SLEEP) ?: refuse("the extension has no $REEL_SCREEN_SLEEP")
     val declared = extension.methods
         .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -184,7 +184,7 @@ internal fun BytecodePatchContext.findReelScreenSleep(): ReelScreenSleepSites {
  * 460's IgVideoPlayerImpl makes no lock of its own: nothing in the app loads the tag, and [player]
  * has no wake lock field, where 459's has one (`LX/05k3;->A0A`). Only the manager's is left there.
  */
-private fun BytecodePatchContext.findPlayerWakeLocks(player: String): List<Method> {
+private fun findPlayerWakeLocks(player: String): List<Method> {
     val own = classesLoadingString(PLAYER_LOCK_TAG).flatMap { it.methods }
         .filter { method -> method.makesWakeLocks() && loadsString(method, PLAYER_LOCK_TAG) }
     if (own.isEmpty()) {
@@ -218,7 +218,7 @@ private fun Method.makesWakeLocks() = code().any { it.methodKey() == NEW_WAKE_LO
  * engine each time. Without it the patch goes in and a reel stopped at its end keeps the screen on,
  * as before.
  */
-private fun BytecodePatchContext.findPosition(player: String): String? {
+private fun findPosition(player: String): String? {
     val playerClass = classDefByOrNull(player) ?: return null
     val readers = playerClass.methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "I" && method.parameterTypes.isEmpty() &&
@@ -243,7 +243,7 @@ private fun Method.isKeepAwakeHelper(): Boolean {
 }
 
 /** The no-argument boolean of [player] both its pause and its stop ask, which has to be public. */
-private fun BytecodePatchContext.findIsPlaying(player: String): String {
+private fun findIsPlaying(player: String): String {
     val playerClass = classDefByOrNull(player) ?: refuse("this build has no $player")
     val instance = playerClass.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }
     val pauses = instance.filter {
@@ -276,7 +276,7 @@ private fun BytecodePatchContext.findIsPlaying(player: String): String {
  * [WAKE_LOCK_HOOK] in place of newWakeLock, and the extension's playing and position stubs ask the
  * player.
  */
-internal fun BytecodePatchContext.letTheScreenSleep(sites: ReelScreenSleepSites) {
+internal fun letTheScreenSleep(sites: ReelScreenSleepSites) {
     val site = sites.keepAwake
     mutable(site.method).addInstructions(site.index, "invoke-static { v${site.window}, v${site.keep} }, $KEEP_AWAKE")
     mutable(sites.playInternal).addAfterLeadingHooks("invoke-static/range { p0 .. p0 }, $SLEEP_STARTED")

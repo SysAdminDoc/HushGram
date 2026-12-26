@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -51,8 +51,8 @@ internal class InterestQuestion(
     val endAt: Int,
     val rowType: String,
 ) {
-    fun write(context: BytecodePatchContext) {
-        val method = context.mutableClassDefBy(type).methods.single {
+    fun write() {
+        val method = mutableClassDefBy(type).methods.single {
             it.name == name && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == parameters
         }
         // Taken before the insert, so the label lands on that instruction itself.
@@ -81,7 +81,7 @@ internal class InterestQuestion(
  * row that was about to be added. On 451's 385713073 that's LX/05sE->buildRowViewTypes, Media.A2I()
  * and the add at instruction 442. Anything else is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findInterestQuestion(): InterestQuestion {
+internal fun findInterestQuestion(): InterestQuestion {
     val found = mutableListOf<Pair<Method, List<Instruction>>>()
     classesHolding(HOME_MODULE, OLDER_MODULE).forEach { classDef ->
         classDef.methods.forEach { method ->
@@ -221,7 +221,7 @@ private fun Instruction.questionRegisters(): List<Int> = (this as? FiveRegisterI
  * the load, and a yes goes on to the instruction after the add. On 451's 385713073 that's
  * LX/05rL->A06 and the load at instruction 779. Anything else stops the patch.
  */
-internal fun BytecodePatchContext.findGroupedInterestQuestion(home: InterestQuestion): InterestQuestion {
+internal fun findGroupedInterestQuestion(home: InterestQuestion): InterestQuestion {
     val found = mutableListOf<Triple<Method, List<Instruction>, Int>>()
     val older = classesLoadingString(OLDER_MODULE).mapTo(HashSet()) { it.type }
     classesLoadingString(HOME_MODULE).filter { it.type in older }.forEach { classDef ->

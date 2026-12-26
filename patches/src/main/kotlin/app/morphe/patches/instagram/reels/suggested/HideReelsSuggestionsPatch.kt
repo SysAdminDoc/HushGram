@@ -6,9 +6,11 @@ package app.morphe.patches.instagram.reels.suggested
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.feed.back.enumConstantName
@@ -89,7 +91,7 @@ private const val STRING = "Ljava/lang/String;"
  * for in #15 and #20.
  */
 @Suppress("unused")
-val hideReelsSuggestionsPatch = bytecodePatch(
+val hideReelsSuggestionsPatch = patch(
     name = "Hide suggested accounts in Reels",
     description = "Leaves out the cards of accounts to follow that Instagram puts between reels, and on switches of " +
         "their own its Catch up with friends pages of stories and its Threads cards. Every reel still plays. " +
@@ -120,7 +122,7 @@ internal const val LIVE_BROADCAST = "Lcom/instagram/api/schemas/BroadcastIntf;"
  * converter is the one static method calling it that answers the same item and takes no broadcast
  * itself. None or more than one of either stops [patch] before anything changes.
  */
-internal fun BytecodePatchContext.reelsItemConverter(patch: String): MutableMethod {
+internal fun reelsItemConverter(patch: String): MutableMethod {
     // A pool's own getter holds every string it pools, so it's left out.
     val found = classesLoadingString(TO_CLIPS_ITEM).sortedBy { it.type }.flatMap { it.methods }.filter { method ->
         !(method.parameterTypes.map(Any::toString) == listOf("I") && method.returnType == "Ljava/lang/String;") &&
@@ -141,7 +143,7 @@ internal fun BytecodePatchContext.reelsItemConverter(patch: String): MutableMeth
  * The converter calling [live], the static helper 459 makes of its live branch: the one static
  * method of the app calling it that answers the same item and takes no [LIVE_BROADCAST].
  */
-private fun BytecodePatchContext.liveItemConverter(patch: String, live: Method): Method {
+private fun liveItemConverter(patch: String, live: Method): Method {
     val parameters = live.parameterTypes.map(Any::toString)
     val where = "${live.definingClass}->${live.name}"
     if (!AccessFlags.STATIC.isSet(live.accessFlags)) {
@@ -168,7 +170,7 @@ private fun BytecodePatchContext.liveItemConverter(patch: String, live: Method):
  * static method of [converter]'s class taking one value that reads the [TO_FRIENDS_TAB_PAGE] constant
  * of an enum. What it answers is checked after, so a maker answering something else is named.
  */
-private fun BytecodePatchContext.friendsTabPageMaker(converter: Method): Method {
+private fun friendsTabPageMaker(converter: Method): Method {
     val makers = classDefBy(converter.definingClass).methods.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 1 &&
             method.instructions().any { instruction ->
@@ -227,7 +229,7 @@ internal class ReelsSuggestionSites(
  * before anything changes when any of it isn't there exactly once, since that's an update this
  * patch hasn't seen.
  */
-internal fun BytecodePatchContext.findReelsSuggestions(): ReelsSuggestionSites {
+internal fun findReelsSuggestions(): ReelsSuggestionSites {
     val converter = reelsItemConverter(PATCH)
     val where = "${converter.definingClass}->${converter.name}"
     val itemType = converter.returnType
@@ -292,7 +294,7 @@ internal fun BytecodePatchContext.findReelsSuggestions(): ReelsSuggestionSites {
  * same way. That method answers null itself when the server sent no page, and the friends tab
  * then shows Instagram's own empty state.
  */
-internal fun BytecodePatchContext.hideReelsSuggestions(sites: ReelsSuggestionSites) {
+internal fun hideReelsSuggestions(sites: ReelsSuggestionSites) {
     val converter = mutableClassDefBy(sites.converter).methods.single {
         it.name == sites.name && it.parameterTypes.map(CharSequence::toString) == sites.parameters
     }

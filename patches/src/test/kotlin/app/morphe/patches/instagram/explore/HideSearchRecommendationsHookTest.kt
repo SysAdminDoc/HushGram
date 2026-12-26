@@ -91,8 +91,8 @@ class HideSearchRecommendationsHookTest {
         val reducerBefore = stock.single { it.type == reducer }.methods.single().code()
         val moreBefore = stock.single { it.type == feedPage }.methods.single { it.name == "EIF" }.code()
 
-        val sites = context.findSearchRecommendations()
-        context.hideSearchRecommendations(sites)
+        val sites = findSearchRecommendations()
+        hideSearchRecommendations(sites)
 
         assertEquals("the check", predicate, sites.predicate)
         assertEquals("the unit", unit, sites.unitType)
@@ -127,9 +127,9 @@ class HideSearchRecommendationsHookTest {
         val stock = classes(lambdaShape = "merged")
         val context = PatchContexts.of(stock)
         val lambdaBefore = stock.single { it.type == lambda }.methods.single().code()
-        val sites = context.findSearchRecommendations()
+        val sites = findSearchRecommendations()
         assertEquals("both bodies' casts, on the copy", listOf(2 to 0, 10 to 0), sites.lambdaCasts)
-        context.hideSearchRecommendations(sites)
+        hideSearchRecommendations(sites)
         val hooked = context.mutableClassDefBy(lambda).methods.single()
         assertLambdaFiltered("merged lambda", lambdaBefore, hooked, sites)
         val code = hooked.code()
@@ -152,8 +152,8 @@ class HideSearchRecommendationsHookTest {
         val helperBefore = stock.single { it.type == check }.methods.single { it.name == "A04" }.code()
         assertTrue("the stand-in lambda only asks through the helper", lambdaBefore.none { it.referenceText() == predicate })
 
-        val sites = context.findSearchRecommendations()
-        context.hideSearchRecommendations(sites)
+        val sites = findSearchRecommendations()
+        hideSearchRecommendations(sites)
 
         assertEquals("the check", predicate, sites.predicate)
         assertEquals("the lambda", lambda, sites.lambdaType)
@@ -196,7 +196,7 @@ class HideSearchRecommendationsHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.hideSearchRecommendations(context.findSearchRecommendations())
+                hideSearchRecommendations(findSearchRecommendations())
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -221,8 +221,8 @@ class HideSearchRecommendationsHookTest {
             val classes = realClasses(bundle)
             val context = PatchContexts.of(classes)
 
-            val sites = context.findSearchRecommendations()
-            context.hideSearchRecommendations(sites)
+            val sites = findSearchRecommendations()
+            hideSearchRecommendations(sites)
 
             val hookedLambda = context.mutableClassDefBy(sites.lambdaType).methods.single {
                 it.name == LAMBDA_INVOKE && "(${it.parameterTypes.joinToString("")})${it.returnType}" == LAMBDA_SHAPE

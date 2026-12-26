@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.reels.cleanup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.direct.reels.ViewerConfigPath
 import app.morphe.patches.instagram.direct.reels.viewerChatPatch
@@ -116,7 +117,7 @@ private const val PATCH = "Clean up Reels"
  * the patch with what's wrong, rather than shipping a switch that quietly does nothing.
  */
 @Suppress("unused")
-val cleanUpReelsPatch = bytecodePatch(
+val cleanUpReelsPatch = patch(
     name = "Clean up Reels",
     description = "Hides extra buttons and prompts on reels, such as Follow, Edits, templates, Meta AI, Ray-Ban " +
         "Meta glasses, friends' activity, the Add a comment bar, the reply bar on reels from chats, the Like, Comment, Save and More buttons, the " +
@@ -203,8 +204,8 @@ internal class ReelPartSites(
  * Finds the method behind each part, by its marker or, on a build that dropped the marker, by the
  * anchor [ReelPartFinder] keeps for it, and checks each has the shape its kind has.
  */
-internal fun BytecodePatchContext.findReelParts(): ReelPartSites {
-    val finder = ReelPartFinder(this)
+internal fun findReelParts(): ReelPartSites {
+    val finder = ReelPartFinder()
     fun holding(marker: String): Method = finder.holding(marker)
 
     val methods = REEL_PARTS.associateWith { holding(it.marker) }
@@ -264,7 +265,7 @@ internal fun BytecodePatchContext.findReelParts(): ReelPartSites {
  * to draw. The check returns false. The floating bubbles and the social context line are then taken
  * out where Instagram decides on them, see [hideFloatingBubbles] and [hideFriendsSocialContext].
  */
-internal fun BytecodePatchContext.hideReelParts(sites: ReelPartSites = findReelParts()) {
+internal fun hideReelParts(sites: ReelPartSites = findReelParts()) {
     (sites.renders + sites.saves + sites.ufiParts + sites.pauses + (PRODUCT_CTA to sites.productCta)).forEach { (part, found) ->
         val method = mutable(found)
         method.requireLocals(PATCH, 1)
@@ -324,7 +325,7 @@ internal class UnVanish(val method: Method, val at: Int, val controller: Int, va
  * in one field. A hook put right after that store has to find `this` intact and a local free, and
  * nothing may jump there past it.
  */
-private fun BytecodePatchContext.commentBar(show: Method, hide: Method, created: Method, unVanish: Method): CommentBar {
+private fun commentBar(show: Method, hide: Method, created: Method, unVanish: Method): CommentBar {
     val type = show.definingClass
     val what = "$PATCH: the comment bar's controller $type"
     if (hide.definingClass != type || created.definingClass != type) {
@@ -456,7 +457,7 @@ private val INSTANCE_READS = setOf(
  * returns, the bar and the source go to a second hook, which can leave the bar's room empty instead
  * of gone so the reel doesn't drop down into it (#523).
  */
-private fun BytecodePatchContext.hideCommentBar(bar: CommentBar) {
+private fun hideCommentBar(bar: CommentBar) {
     val hide = "${bar.hide.definingClass}->${bar.hide.name}()V"
     val hidden = mutable(bar.hide)
     bar.ends.sortedByDescending { it.first }.forEach { (at, free) ->
@@ -547,7 +548,7 @@ internal class FlagRead(val at: Int, val flag: Int, val controller: Int, val kep
  * the extension reads it off the controller, so the controller's class has to be public too; a build
  * without that one way gets a note, and the bar goes by the source alone.
  */
-private fun BytecodePatchContext.directReplyBar(show: Method, hide: Method, created: Method): DirectReplyBar {
+private fun directReplyBar(show: Method, hide: Method, created: Method): DirectReplyBar {
     val type = created.definingClass
     val what = "$PATCH: the direct reply bar's controller $type"
     if (created.name != "onViewCreated" || AccessFlags.STATIC.isSet(created.accessFlags) || created.implementation == null) {
@@ -618,7 +619,7 @@ private fun BytecodePatchContext.directReplyBar(show: Method, hide: Method, crea
  * [type] up through its superclasses declaring a method of that name and shape with a body is
  * [target]'s.
  */
-private fun BytecodePatchContext.resolvesTo(type: String, called: MethodReference, target: Method): Boolean {
+private fun resolvesTo(type: String, called: MethodReference, target: Method): Boolean {
     val shape = called.parameterTypes.map(Any::toString)
     val declaring = generateSequence(classDefByOrNull(type)) { it.superclass?.let(::classDefByOrNull) }.firstOrNull { owner ->
         owner.methods.any {
@@ -654,7 +655,7 @@ private fun flagRead(method: Method, at: Int, what: String): FlagRead {
  * the viewer's config off it, so nothing in Instagram's code branches on the config or holds it. A
  * build without one way to the config keeps the stub, which answers none.
  */
-private fun BytecodePatchContext.hideDirectReplyBar(bar: DirectReplyBar) {
+private fun hideDirectReplyBar(bar: DirectReplyBar) {
     bar.config?.let { path ->
         // A controller without its state answers no config. No register reaches a label holding two types.
         fillStub(
@@ -690,7 +691,7 @@ private fun BytecodePatchContext.hideDirectReplyBar(bar: DirectReplyBar) {
 
 private const val VIEW = "Landroid/view/View;"
 
-private fun BytecodePatchContext.mutable(found: Method) = mutableClassDefBy(found.definingClass).methods.single {
+private fun mutable(found: Method) = mutableClassDefBy(found.definingClass).methods.single {
     it.name == found.name && it.parameterTypes.map(Any::toString) == found.parameterTypes.map(Any::toString) &&
         it.returnType == found.returnType
 }
@@ -708,7 +709,7 @@ private fun noBubbles(method: Method): String {
 }
 
 /** Has the floating bubbles use case answer its no-bubbles state when friends' activity is hidden. */
-private fun BytecodePatchContext.hideFloatingBubbles(found: Method, none: String) {
+private fun hideFloatingBubbles(found: Method, none: String) {
     val method = mutable(found)
     method.requireLocals(PATCH, 1)
     method.addInstructions(
@@ -741,7 +742,7 @@ internal class SocialContextRead(val method: Method, val at: Int, val type: Int,
  * naming [SOCIAL_CONTEXT_TYPES], whose ordinal it asks later. That read has to be there once, and
  * nothing may jump to just past it.
  */
-private fun BytecodePatchContext.socialContextRead(method: Method): SocialContextRead {
+private fun socialContextRead(method: Method): SocialContextRead {
     val what = "$PATCH: ${method.definingClass}->${method.name}, holding the $SOCIAL_CONTEXT_CHECK marker,"
     if (method.implementation == null || method.returnType != "Z") throw PatchException("$what is not a check answering a boolean")
     val code = method.implementation!!.instructions.toList()
@@ -776,7 +777,7 @@ private fun Instruction.asksOrdinalOf(register: Int): Boolean {
         (this as FiveRegisterInstruction).registerC == register
 }
 
-private fun BytecodePatchContext.namesSocialContextTypes(type: String): Boolean {
+private fun namesSocialContextTypes(type: String): Boolean {
     val named = classDefByOrNull(type)?.methods?.filter { it.name == "<clinit>" }.orEmpty().flatMap { initializer ->
         initializer.implementation?.instructions?.toList().orEmpty().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
     }.toSet()
@@ -789,7 +790,7 @@ private fun BytecodePatchContext.namesSocialContextTypes(type: String): Boolean 
  * type. The type comes off the line the method has just read it from, so the hook adds no failure of
  * its own.
  */
-private fun BytecodePatchContext.hideFriendsSocialContext(line: SocialContextRead) {
+private fun hideFriendsSocialContext(line: SocialContextRead) {
     val method = mutable(line.method)
     method.addInstructions(
         line.at,
@@ -903,7 +904,7 @@ private fun repostCountBuilder(ufi: ClassDef, saves: Collection<Method>): Method
  * [MORE_BUTTON_NAME], a static builder answering the button, and the one loading [PAGED_MORE], a
  * paged card's, an instance builder calling it and answering the same.
  */
-private fun BytecodePatchContext.moreBuilders(ufi: ClassDef): Pair<Method, Method> {
+private fun moreBuilders(ufi: ClassDef): Pair<Method, Method> {
     fun one(name: String): Method {
         val found = ufi.methods.filter { it.implementation != null && loadsString(it, name) }
         return found.singleOrNull() ?: throw PatchException(
@@ -982,7 +983,7 @@ private fun shareCountAdd(render: Method, ufi: String, text: String): ShareCount
  * Hands the share count to the extension right before its add, at the add's label, so the count
  * built there and every branch that jumps to the add with another count or none all ask (#719).
  */
-private fun BytecodePatchContext.hideShareCount(add: ShareCountAdd) {
+private fun hideShareCount(add: ShareCountAdd) {
     val count = add.count
     mutable(add.render).addInstructionsAtControlFlowLabel(
         add.at,

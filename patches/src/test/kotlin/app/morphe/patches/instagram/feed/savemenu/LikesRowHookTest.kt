@@ -46,8 +46,8 @@ class LikesRowHookTest {
     fun theRenderOfEachRowDrawnFromTheStateIsFound() {
         val context = PatchContexts.of(fixture())
 
-        assertEquals(LIKES_STATE, context.likesRowState())
-        val found = context.findLikesRows()
+        assertEquals(LIKES_STATE, likesRowState())
+        val found = findLikesRows()
         assertEquals(listOf("$ROW->render"), found.methods.map { "${it.definingClass}->${it.name}" })
         assertTrue("before the write, nothing is changed", found.methods.single().code().none { it.calls(LIKES_ROW) })
 
@@ -72,8 +72,8 @@ class LikesRowHookTest {
             "no row drawn from the state" to fixture().filter { it.type != ROW },
         )) {
             val context = PatchContexts.of(classes)
-            assertThrows(case, PatchException::class.java) { context.findLikesRows() }
-            assertNull(case, context.findLikesRowsOrWarn())
+            assertThrows(case, PatchException::class.java) { findLikesRows() }
+            assertNull(case, findLikesRowsOrWarn())
         }
     }
 
@@ -96,7 +96,7 @@ class LikesRowHookTest {
 
     private fun builds(bundle: File, label: String) {
         val holders = FixtureDex.classesHolding(bundle, LIKES_ROW_LABEL)
-        val state = PatchContexts.of(holders).likesRowState()
+        val state = PatchContexts.of(holders).let { _ -> likesRowState() }
         val readers = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
             if (dex.typeSection.none { it == state }) return@forEach
@@ -122,7 +122,7 @@ class LikesRowHookTest {
         val holderTypes = holders.mapTo(HashSet()) { it.type }
         val context = PatchContexts.of(holders + readers.filter { it.type !in holderTypes } + supers)
 
-        val found = context.findLikesRows()
+        val found = findLikesRows()
         assertTrue("$label: a likes row is found", found.methods.isNotEmpty())
         // On 458 the row's render hands its text to a static method of its own class, which holds the tag.
         assertTrue("$label: the likes row with Instagram's test tag is among ${found.methods.map { it.definingClass }}",

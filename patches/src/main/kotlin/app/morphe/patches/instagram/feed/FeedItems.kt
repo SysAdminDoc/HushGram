@@ -5,8 +5,10 @@
 package app.morphe.patches.instagram.feed
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.loadsConstStringContaining
@@ -45,7 +47,7 @@ internal object FeedItemParserFingerprint : Fingerprint(
  * [kinds] are the item kinds [filter] drops, which one of the item's enum types has to name; see
  * [requireOneKindField]. A filter that drops every item, whatever its kind, passes none.
  */
-internal fun BytecodePatchContext.filterParsedFeedItems(patch: String, filter: String, kinds: List<String>) {
+internal fun filterParsedFeedItems(patch: String, filter: String, kinds: List<String>) {
     val (itemType, helper) = findFeedItemHelper(patch, kinds)
     val returns = helper.implementation!!.instructions.withIndex()
         .filter { it.value.opcode == Opcode.RETURN_OBJECT }
@@ -70,7 +72,7 @@ internal fun BytecodePatchContext.filterParsedFeedItems(patch: String, filter: S
  * feed item parser, the one class it makes with a [CLIPS_NETEGO] field. [kinds], when there are
  * any, have to be named by one of the item's enum types; see [requireOneKindField].
  */
-internal fun BytecodePatchContext.findFeedItemHelper(patch: String, kinds: List<String>): Pair<String, MutableMethod> {
+internal fun findFeedItemHelper(patch: String, kinds: List<String>): Pair<String, MutableMethod> {
     val parser = uniqueMethod(patch, "feed item parser", FeedItemParserFingerprint)
     val itemTypes = parser.implementation!!.instructions
         .filter { it.opcode == Opcode.NEW_INSTANCE }
@@ -100,7 +102,7 @@ internal fun BytecodePatchContext.findFeedItemHelper(patch: String, kinds: List<
  * constant's name with [kinds]. That holds only while one of the item's enum types names them all,
  * and none of the others names any; fail here when an update changes it.
  */
-internal fun BytecodePatchContext.requireOneKindField(patch: String, itemType: String, kinds: List<String>) {
+internal fun requireOneKindField(patch: String, itemType: String, kinds: List<String>) {
     val enumFields = classDefBy(itemType).fields
         .filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
         .mapNotNull { field -> classDefByOrNull(field.type)?.takeIf { it.superclass == "Ljava/lang/Enum;" } }

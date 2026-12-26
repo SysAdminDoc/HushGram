@@ -66,8 +66,8 @@ class AboutThisReelHookTest {
     fun everyAskForTheSummaryAnswersThroughTheExtension() {
         val context = PatchContexts.of(listOf(factory(), menu(REELS_MENU, marked = true, results = listOf(5, 18)), menu(FEED_MENU, results = listOf(5))))
 
-        val summary = context.findAboutSummaryCalls()
-        context.dropAboutSummary(summary)
+        val summary = findAboutSummaryCalls()
+        dropAboutSummary(summary)
 
         assertEquals(FACTORY, summary.factory)
         assertEquals(3, summary.calls.size)
@@ -79,26 +79,26 @@ class AboutThisReelHookTest {
     @Test
     fun aFactoryTheReelsMenuNeverAsksFailsThePatch() {
         val context = PatchContexts.of(listOf(factory(), menu(FEED_MENU, results = listOf(5))))
-        refuses("the Reels More menu never asks the summary factory") { context.findAboutSummaryCalls() }
+        refuses("the Reels More menu never asks the summary factory") { findAboutSummaryCalls() }
     }
 
     @Test
     fun twoFactoriesFailThePatch() {
         val context = PatchContexts.of(listOf(factory(), factory("Lfixture/OtherSummary;"), menu(REELS_MENU, marked = true, results = listOf(5))))
-        refuses("2 About this reel summary factories") { context.findAboutSummaryCalls() }
+        refuses("2 About this reel summary factories") { findAboutSummaryCalls() }
     }
 
     /** The flag in a method of another shape (here answering Object) is no factory, so there is none. */
     @Test
     fun aFactoryOfAnotherShapeFailsThePatch() {
         val context = PatchContexts.of(listOf(factory(returns = "Ljava/lang/Object;"), menu(REELS_MENU, marked = true, results = listOf(5))))
-        refuses("0 About this reel summary factories") { context.findAboutSummaryCalls() }
+        refuses("0 About this reel summary factories") { findAboutSummaryCalls() }
     }
 
     @Test
     fun aCallThatDropsTheAnswerFailsThePatch() {
         val context = PatchContexts.of(listOf(factory(), menu(REELS_MENU, marked = true, results = listOf(null))))
-        refuses("drops the summary factory's answer") { context.findAboutSummaryCalls() }
+        refuses("drops the summary factory's answer") { findAboutSummaryCalls() }
     }
 
     /** The box the composer lambda gets, copied through a move, is the view the row's addView hands the extension. */
@@ -106,8 +106,8 @@ class AboutThisReelHookTest {
     fun theSummaryRowsAskBoxGoesThroughTheExtension() {
         val context = PatchContexts.of(listOf(summaryRow(SUMMARY_ROW)))
 
-        val site = context.findAskMetaAiBox()
-        context.holdAskMetaAiBox(site)
+        val site = findAskMetaAiBox()
+        holdAskMetaAiBox(site)
 
         assertEquals(SUMMARY_ROW, site.type)
         assertBoxHeld(SUMMARY_ROW, context.mutableClassDefBy(SUMMARY_ROW).methods.single { it.name == "A04" }, BOX)
@@ -121,8 +121,8 @@ class AboutThisReelHookTest {
     fun aMoveIntoTheBoxOnAnotherPathIsLookedPast() {
         val context = PatchContexts.of(listOf(summaryRow(SUMMARY_ROW, movedElsewhere = true)))
 
-        val site = context.findAskMetaAiBox()
-        context.holdAskMetaAiBox(site)
+        val site = findAskMetaAiBox()
+        holdAskMetaAiBox(site)
 
         assertBoxHeld(SUMMARY_ROW, context.mutableClassDefBy(SUMMARY_ROW).methods.single { it.name == "A04" }, BOX)
     }
@@ -132,8 +132,8 @@ class AboutThisReelHookTest {
     fun otherViewsTheRowAddsKeepTheirAdd() {
         val context = PatchContexts.of(listOf(summaryRow(SUMMARY_ROW, adds = listOf(BOX + 1, BOX, BOX + 2))))
 
-        val site = context.findAskMetaAiBox()
-        context.holdAskMetaAiBox(site)
+        val site = findAskMetaAiBox()
+        holdAskMetaAiBox(site)
 
         assertBoxHeld(SUMMARY_ROW, context.mutableClassDefBy(SUMMARY_ROW).methods.single { it.name == "A04" }, BOX, othersLeft = 2)
     }
@@ -142,33 +142,33 @@ class AboutThisReelHookTest {
     @Test
     fun twoAddViewsFailThePatch() {
         val context = PatchContexts.of(listOf(summaryRow(SUMMARY_ROW, adds = listOf(BOX, BOX))))
-        refuses("adds 2 views without layout params") { context.findAskMetaAiBox() }
+        refuses("adds 2 views without layout params") { findAskMetaAiBox() }
     }
 
     @Test
     fun addingAnotherViewFailsThePatch() {
         val context = PatchContexts.of(listOf(summaryRow(SUMMARY_ROW, adds = listOf(BOX + 1))))
-        refuses("adds some other view than the Ask Meta AI box") { context.findAskMetaAiBox() }
+        refuses("adds some other view than the Ask Meta AI box") { findAskMetaAiBox() }
     }
 
     /** The same register number holding something else by the time it's added isn't the box. */
     @Test
     fun aBoxRegisterWrittenBeforeTheAddFailsThePatch() {
         val context = PatchContexts.of(listOf(summaryRow(SUMMARY_ROW, overwrite = true)))
-        refuses("puts something else in the Ask Meta AI box's register") { context.findAskMetaAiBox() }
+        refuses("puts something else in the Ask Meta AI box's register") { findAskMetaAiBox() }
     }
 
     /** Without the composer lambda the method is no summary row, so there is none. */
     @Test
     fun aRowWithoutTheComposerLambdaFailsThePatch() {
         val context = PatchContexts.of(listOf(summaryRow(SUMMARY_ROW, lambda = false)))
-        refuses("0 About this reel summary rows") { context.findAskMetaAiBox() }
+        refuses("0 About this reel summary rows") { findAskMetaAiBox() }
     }
 
     @Test
     fun twoSummaryRowsFailThePatch() {
         val context = PatchContexts.of(listOf(summaryRow(SUMMARY_ROW), summaryRow("Lfixture/OtherRow;")))
-        refuses("2 About this reel summary rows") { context.findAskMetaAiBox() }
+        refuses("2 About this reel summary rows") { findAskMetaAiBox() }
     }
 
     /**
@@ -211,8 +211,8 @@ class AboutThisReelHookTest {
         }
         val context = PatchContexts.of(kept)
 
-        val summary = context.findAboutSummaryCalls()
-        val site = context.findAskMetaAiBox()
+        val summary = findAboutSummaryCalls()
+        val site = findAskMetaAiBox()
         // Every call of the factory in the kept classes, counted apart from the patch's own search.
         val asks = kept.sumOf { classDef ->
             classDef.methods.sumOf { method ->
@@ -233,8 +233,8 @@ class AboutThisReelHookTest {
         val box = (row.instructions()[site.addView] as FiveRegisterInstruction).registerD
         val others = row.instructions().count { (it as? ReferenceInstruction)?.reference?.toString() == ADD_VIEW_REFERENCE } - 1
 
-        context.dropAboutSummary(summary)
-        context.holdAskMetaAiBox(site)
+        dropAboutSummary(summary)
+        holdAskMetaAiBox(site)
 
         for (call in callers) {
             val method = context.mutableClassDefBy(call.first).methods.single {

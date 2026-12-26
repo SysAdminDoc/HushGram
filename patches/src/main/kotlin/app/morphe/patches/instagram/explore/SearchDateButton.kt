@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.explore
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.comment.replace
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -60,7 +61,7 @@ internal class SearchDateBar(val method: Method, val bar: String, val add: Metho
  * call it for a single icon. Fails naming what's missing when any of it isn't there exactly once, or
  * the extension has no hook or stub for it.
  */
-internal fun BytecodePatchContext.findSearchDateBar(): SearchDateBar {
+internal fun findSearchDateBar(): SearchDateBar {
     val extension = classDefByOrNull(SEARCH_DATE_BUTTON) ?: refuse("the extension has no $SEARCH_DATE_BUTTON")
     for (hook in listOf(SEARCH_BAR_CONFIGURE, SEARCH_BAR_CONFIGURED, "$SEARCH_DATE_BUTTON->$ADD_BUTTON_STUB$ADD_BUTTON_SHAPE")) {
         val shape = hook.substringAfter("->")
@@ -83,7 +84,7 @@ internal fun BytecodePatchContext.findSearchDateBar(): SearchDateBar {
 }
 
 /** The bar [type]'s icon button setter, or null when it isn't a public class with exactly one. */
-private fun BytecodePatchContext.barAdder(type: String): Method? {
+private fun barAdder(type: String): Method? {
     val bar = classDefByOrNull(type) ?: return null
     if (!AccessFlags.PUBLIC.isSet(bar.accessFlags) || AccessFlags.INTERFACE.isSet(bar.accessFlags)) return null
     val adders = bar.methods.filter { method ->
@@ -108,7 +109,7 @@ private fun Instruction.handsOnTo(bar: ClassDef): Boolean {
  * return goes through the call too, and writes the [ADD_BUTTON_STUB] stub to call the bar's icon
  * button setter. Only called once [findSearchDateBar] found everything.
  */
-internal fun BytecodePatchContext.addSearchDateButton(found: SearchDateBar) {
+internal fun addSearchDateButton(found: SearchDateBar) {
     val method = mutableClassDefBy(found.method.definingClass).methods.single {
         it.name == found.method.name && it.parameterTypes.map(Any::toString) == listOf(found.bar) && it.returnType == "V"
     }
@@ -136,7 +137,7 @@ internal fun BytecodePatchContext.addSearchDateButton(found: SearchDateBar) {
  * Finds and writes the date button, and answers whether it went in. A build whose bar of search
  * results has moved goes in without it, after the patch log says why, and the switch isn't offered.
  */
-internal fun BytecodePatchContext.searchDateButton(): (() -> Unit)? = try {
+internal fun searchDateButton(): (() -> Unit)? = try {
     val found = findSearchDateBar()
     val write: () -> Unit = {
         addSearchDateButton(found)

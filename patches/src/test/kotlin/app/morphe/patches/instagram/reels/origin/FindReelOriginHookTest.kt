@@ -68,7 +68,7 @@ class FindReelOriginHookTest {
         val before = input.associate { it.type to snapshot(it.methods) }
         val open = ReelOriginFixture.opener().methods.single { it.name == "A03" }.code()
         val resume = ReelOriginFixture.tab().methods.single { it.name == "onResume" }.code()
-        context.hookReelOrigin()
+        hookReelOrigin()
 
         val opener = context.mutableClassDefBy(ReelOriginFixture.OPENER).methods
         assertOpenHook(opener.single { it.name == "A03" }, open, "${ReelOriginFixture.DESTINATION}->A03:$MEDIA")
@@ -101,7 +101,7 @@ class FindReelOriginHookTest {
         val input = ReelOriginFixture.throughItem()
         val context = PatchContexts.of(input)
         val open = input.single { it.type == ReelOriginFixture.OPENER }.methods.single { it.name == "A03" }.code()
-        context.hookReelOrigin()
+        hookReelOrigin()
 
         assertOpenHook(context.mutableClassDefBy(ReelOriginFixture.OPENER).methods.single { it.name == "A03" }, open,
             "${ReelOriginFixture.REEL_ITEM}->A0g:$MEDIA", "${ReelOriginFixture.DESTINATION}->A01:${ReelOriginFixture.REEL_ITEM}")
@@ -135,7 +135,7 @@ class FindReelOriginHookTest {
         val input = ReelOriginFixture.withPhotos(ReelOriginFixture.trialMedia()) + ReelOriginFixture.trialClasses()
         val context = PatchContexts.of(input)
         val before = snapshot(input.single { it.type == MEDIA }.methods)
-        val warnings = PatchLogCapture.notes { context.hookReelOrigin() }
+        val warnings = PatchLogCapture.notes { hookReelOrigin() }
 
         assertTrue(warnings.toString(), warnings.none { "trial" in it })
         val bridge = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods.single { it.name == "activeTrial" }.code()
@@ -177,7 +177,7 @@ class FindReelOriginHookTest {
         val before = input.associate { it.type to snapshot(it.methods) }
         val gridResume = ReelOriginFixture.postsGrid().methods.single { it.name == "onResume" }.code()
         val tabResume = ReelOriginFixture.tab().methods.single { it.name == "onResume" }.code()
-        val warnings = PatchLogCapture.notes { context.hookReelOrigin() }
+        val warnings = PatchLogCapture.notes { hookReelOrigin() }
 
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings.single(), warnings.single().startsWith("$REEL_ORIGIN_PATCH: ") && reason in warnings.single() &&
@@ -258,7 +258,7 @@ class FindReelOriginHookTest {
         val gridResume = ReelOriginFixture.postsGrid().methods.single { it.name == "onResume" }.code()
         val tabResume = ReelOriginFixture.tab().methods.single { it.name == "onResume" }.code()
         val bind = ReelOriginFixture.cell().methods.single { it.name == "A01" }.code()
-        context.hookReelOrigin()
+        hookReelOrigin()
 
         val grid = context.mutableClassDefBy(POSTS_GRID).methods
         assertGridHook(grid.single { it.name == "onResume" }, gridResume)
@@ -300,9 +300,9 @@ class FindReelOriginHookTest {
         val input = ReelOriginFixture.withPhotos() + ExtensionDex.classDef(SAVED_TILES)
         val context = PatchContexts.of(input)
         val bind = ReelOriginFixture.cell().methods.single { it.name == "A01" }.code()
-        context.hookReelOrigin()
-        val tiles = requireNotNull(context.findSavedTiles()) { "no tile binder for the saved dot" }
-        context.hookTileBind(tiles, SAVED_TILE)
+        hookReelOrigin()
+        val tiles = requireNotNull(findSavedTiles()) { "no tile binder for the saved dot" }
+        hookTileBind(tiles, SAVED_TILE)
 
         val method = context.mutableClassDefBy(ReelOriginFixture.CELL).methods.single { it.name == "A01" }
         val media = "${ReelOriginFixture.ITEM}->A01:$MEDIA"
@@ -321,7 +321,7 @@ class FindReelOriginHookTest {
         val postsList = "Lapp/hushgram/extension/instagram/profile/PostsList;->resumed(Ljava/lang/Object;)V"
         val grid = context.mutableClassDefBy(POSTS_GRID).methods.single { it.name == "onResume" }
         grid.addInstructions(0, "invoke-static/range { p0 .. p0 }, $postsList")
-        context.hookReelOrigin()
+        hookReelOrigin()
 
         val code = grid.code()
         assertEquals("Profile posts as a list stays first", postsList, code[0].reference())
@@ -391,7 +391,7 @@ class FindReelOriginHookTest {
         val context = PatchContexts.of(input)
         val before = input.associate { it.type to snapshot(it.methods) }
         val tabResume = ReelOriginFixture.tab().methods.single { it.name == "onResume" }.code()
-        val warnings = PatchLogCapture.notes { context.hookReelOrigin() }
+        val warnings = PatchLogCapture.notes { hookReelOrigin() }
 
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings.single(), warnings.single().startsWith("$REEL_ORIGIN_PATCH: ") && reason in warnings.single() &&
@@ -414,7 +414,7 @@ class FindReelOriginHookTest {
     private fun refuses(reason: String, input: List<ClassDef>) {
         val context = PatchContexts.of(input)
         val before = input.associate { it.type to snapshot(it.methods) }
-        val refusal = assertThrows(PatchException::class.java) { context.hookReelOrigin() }
+        val refusal = assertThrows(PatchException::class.java) { hookReelOrigin() }
         assertTrue(refusal.message, refusal.message!!.startsWith("$REEL_ORIGIN_PATCH: ") && reason in refusal.message!!)
         input.forEach { assertEquals("${it.type} was edited before refusal", before[it.type], snapshot(context.mutableClassDefBy(it.type).methods)) }
     }

@@ -78,10 +78,10 @@ class CommentPhotoBackPatchTest {
             val rest = FixtureDex.classes(bundle, (sheetTypes + viewerTypes).toSet()).values
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, anchors.values + rest))
 
-            val site = context.findPhotoBack()
+            val site = findPhotoBack()
             val stockOpen = context.classDefBy(site.viewer).methods.single { it.named(site.open) }.code()
             val stockBack = context.classDefBy(site.sheetsBack.definingClass).methods.single { it.named(site.sheetsBack) }.code()
-            context.closePhotoFirst(site)
+            closePhotoFirst(site)
 
             // The open method: a null controller, the activity's own when it's Instagram's, then the call, then the getter as it was.
             val open = context.mutableClassDefBy(site.viewer).methods.single { it.named(site.open) }

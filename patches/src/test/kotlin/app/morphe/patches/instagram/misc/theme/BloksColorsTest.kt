@@ -61,12 +61,12 @@ class BloksColorsTest {
     fun withoutTheHooksItRefuses() {
         val bundle = Fixtures.oneBuild()
         val failure = assertThrows(PatchException::class.java) {
-            PatchContexts.of(FixtureDex.classesLoading(bundle, BLOKS_COLOR_FAILURE)).swapBloksColors()
+            PatchContexts.of(FixtureDex.classesLoading(bundle, BLOKS_COLOR_FAILURE)).let { _ -> swapBloksColors() }
         }
         assertTrue(failure.message, failure.message!!.startsWith("Accent color"))
         val none = PatchContexts.of(listOf(ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME))))
-        assertNull(none.findBloksThemedColor())
-        none.swapBloksColors()
+        assertNull(findBloksThemedColor())
+        swapBloksColors()
     }
 
     /**
@@ -76,12 +76,12 @@ class BloksColorsTest {
      */
     private fun handsOn(bundle: File, label: String) {
         val context = PatchContexts.of(FixtureDex.classesLoading(bundle, BLOKS_COLOR_FAILURE) + ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME)))
-        val found = context.findBloksThemedColor()
+        val found = findBloksThemedColor()
         assertNotNull("$label: no Bloks themed color resolver", found)
         val before = found!!.method.code()
         val types = found.method.parameterTypes.map(Any::toString)
 
-        context.swapBloksColors()
+        swapBloksColors()
 
         val code = context.mutableClassDefBy(found.method.definingClass).methods.single {
             it.name == found.method.name && it.parameterTypes.map(Any::toString) == types

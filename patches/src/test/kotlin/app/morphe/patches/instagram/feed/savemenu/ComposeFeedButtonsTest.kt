@@ -55,7 +55,7 @@ class ComposeFeedButtonsTest {
     @Test
     fun theLikeAndSaveButtonsGoThroughTheHooksRightBeforeTheRow() {
         val context = PatchContexts.of(fixture())
-        val found = context.findComposeFeedButtons()
+        val found = findComposeFeedButtons()
 
         assertEquals("$RENDER->render", "${found.method.definingClass}->${found.method.name}")
         assertEquals("the row's layout call", ROW_CALL, found.at)
@@ -71,8 +71,8 @@ class ComposeFeedButtonsTest {
     @Test
     fun aRowOfFourButtonsIsNotTheComposeRow() {
         val context = PatchContexts.of(fixture(buttons = 4))
-        assertThrows(PatchException::class.java) { context.findComposeFeedButtons() }
-        assertNull(context.findComposeFeedButtonsOrWarn())
+        assertThrows(PatchException::class.java) { findComposeFeedButtons() }
+        assertNull(findComposeFeedButtonsOrWarn())
     }
 
     /** On each build the Compose render is found and both buttons are filtered right before its row. */
@@ -106,7 +106,7 @@ class ComposeFeedButtonsTest {
         }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, states) + FixtureDex.classes(bundle, readers).values)
 
-        val found = context.findComposeFeedButtons()
+        val found = findComposeFeedButtons()
         val row = (found.method.code()[found.at] as ReferenceInstruction).reference as MethodReference
         assertEquals("$label: Like through Save", COMPOSE_ROW_BUTTONS, row.parameterTypes.count { it.toString() == found.type })
 

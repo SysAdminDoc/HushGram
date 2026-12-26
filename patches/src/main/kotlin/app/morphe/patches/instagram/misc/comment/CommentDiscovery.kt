@@ -4,8 +4,10 @@
  */
 package app.morphe.patches.instagram.misc.comment
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesHolding
@@ -78,7 +80,7 @@ internal data class CommentMenu(val surface: CommentSurface, val text: FieldRefe
                                 /** #1243: Save comment's reads, found only with Copy username's. */
                                 val facts: SavedCommentFacts? = null)
 
-private val surfaces = java.util.WeakHashMap<BytecodePatchContext, CommentSurface>()
+private val surfaces = java.util.WeakHashMap<Any, CommentSurface>()
 private val discoveringPatch = ThreadLocal.withInitial { COPY_PATCH }
 
 /** Runs [block] with refusals naming [patch]. */
@@ -93,7 +95,7 @@ internal fun <T> discovering(patch: String, block: () -> T): T {
 }
 
 /** Every class as it stands now, by type. */
-internal fun BytecodePatchContext.classPool(): Map<String, ClassDef> {
+internal fun classPool(): Map<String, ClassDef> {
     val classes = linkedMapOf<String, ClassDef>()
     classDefForEach { classes[it.type] = it }
     return classes
@@ -105,14 +107,14 @@ internal fun BytecodePatchContext.classPool(): Map<String, ClassDef> {
  * rather than every method in the app (#173). The index holds the extension's classes too, as the
  * walk over [classes] did.
  */
-internal fun BytecodePatchContext.methodsBesideString(string: String, classes: Map<String, ClassDef>): Sequence<Method> =
+internal fun methodsBesideString(string: String, classes: Map<String, ClassDef>): Sequence<Method> =
     classDefByStrings(string).asSequence().map { it.type }.distinct().mapNotNull { classes[it] }.flatMap { it.methods.asSequence() }
 
 /**
  * The methods of the classes calling [name] on [definingClass], by the patcher's index of the types
  * each class refers to, each class as it stands in [classes].
  */
-internal fun BytecodePatchContext.methodsBesideCall(definingClass: String, name: String, classes: Map<String, ClassDef>): Sequence<Method> =
+internal fun methodsBesideCall(definingClass: String, name: String, classes: Map<String, ClassDef>): Sequence<Method> =
     methodsCalling(definingClass, name).asSequence().map { it.definingClass }.distinct().mapNotNull { classes[it] }
         .flatMap { it.methods.asSequence() }
 
@@ -120,10 +122,10 @@ internal fun BytecodePatchContext.methodsBesideCall(definingClass: String, name:
  * The surface as the first comment family in this patch run found it. The second family can't
  * read the renderer again once the shared call is in, so it reuses what was found before that.
  */
-internal fun BytecodePatchContext.commentSurface(classes: Map<String, ClassDef>): CommentSurface {
-    synchronized(surfaces) { surfaces[this] }?.let { return it }
+internal fun commentSurface(classes: Map<String, ClassDef>): CommentSurface {
+    synchronized(surfaces) { surfaces[packageMetadata] }?.let { return it }
     val surface = findCommentSurface(classes)
-    synchronized(surfaces) { surfaces[this] = surface }
+    synchronized(surfaces) { surfaces[packageMetadata] = surface }
     return surface
 }
 
@@ -137,7 +139,7 @@ internal fun treeBacked(type: ClassDef, classes: Map<String, ClassDef>): Boolean
     return false
 }
 
-internal fun BytecodePatchContext.findCommentMenu(): CommentMenu = discovering(COPY_PATCH) {
+internal fun findCommentMenu(): CommentMenu = discovering(COPY_PATCH) {
     val classes = classPool()
     val surface = commentSurface(classes)
     for (type in listOf(COMMENT_NATIVE, COPY_ROW, COMMENT_COPY)) {
@@ -184,7 +186,7 @@ internal fun BytecodePatchContext.findCommentMenu(): CommentMenu = discovering(C
 }
 
 /** Everything both families need from the selection, the row builder and the renderer. */
-private fun BytecodePatchContext.findCommentSurface(classes: Map<String, ClassDef>): CommentSurface {
+private fun findCommentSurface(classes: Map<String, ClassDef>): CommentSurface {
     if (COMMENT_ACTIONS !in classes) refuse("missing extension boundary $COMMENT_ACTIONS")
     fun clazz(type: String) = classes[type] ?: refuse("missing native class $type")
     fun methods() = classes.values.asSequence().flatMap { it.methods.asSequence() }
@@ -352,7 +354,7 @@ private fun BytecodePatchContext.findCommentSurface(classes: Map<String, ClassDe
  * other. Each is static, so the patch can call its stock body under another name and keep the raw
  * comment on its answer.
  */
-private fun BytecodePatchContext.rawKeeping(model: ClassDef, classes: Map<String, ClassDef>, rawShaped: (String) -> Boolean): RawKeeping {
+private fun rawKeeping(model: ClassDef, classes: Map<String, ClassDef>, rawShaped: (String) -> Boolean): RawKeeping {
     val type = model.type
     fun makes(method: Method) = method.code().any { it.opcode == Opcode.NEW_INSTANCE && (it.reference() as? TypeReference)?.type == type }
     val makers = methodsBesideCall(type, "<init>", classes).filter(::makes).toList()
@@ -437,7 +439,7 @@ internal fun actionResources(action: ClassDef, classes: Map<String, ClassDef>): 
 }
 
 /** The comment screen's long press on a comment, handed the two IDs it resolves the comment from. */
-internal fun BytecodePatchContext.commentSelect(): Method =
+internal fun commentSelect(): Method =
     classesHolding(COMMENT_SELECT).asSequence().flatMap { it.methods.asSequence() }.filter {
         COMMENT_SELECT in it.strings() && it.publicInstance() &&
             it.returnType == "V" && it.parameters() == listOf(STRING, STRING, "F", "Z")
@@ -699,7 +701,7 @@ private val staticInvokes = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RAN
 private val helperReturns = setOf(Opcode.RETURN_OBJECT, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_VOID)
 
 /** Jackson's retained root-unwrapping errors distinguish a current name from a string value. */
-internal fun BytecodePatchContext.jsonReads(input: String, classes: Map<String, ClassDef>): JsonReads {
+internal fun jsonReads(input: String, classes: Map<String, ClassDef>): JsonReads {
     val root = classesHolding(JSON_ROOT_FIELD, JSON_ROOT_MISMATCH).flatMap { it.methods.toList() }.filter {
         JSON_ROOT_FIELD in it.strings() && JSON_ROOT_MISMATCH in it.strings()
     }.one("JSON root-name semantics anchor")

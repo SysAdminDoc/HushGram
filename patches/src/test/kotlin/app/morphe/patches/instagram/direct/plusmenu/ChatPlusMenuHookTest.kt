@@ -45,7 +45,7 @@ class ChatPlusMenuHookTest {
     @Test
     fun withoutTheComposerThePatchRefuses() {
         val refusal = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(ExtensionDex.classDef(PLUS_MENU))).findPlusMenu()
+            PatchContexts.of(listOf(ExtensionDex.classDef(PLUS_MENU))).let { _ -> findPlusMenu() }
         }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("composer button enums"))
     }
@@ -93,12 +93,12 @@ class ChatPlusMenuHookTest {
     private fun builds(bundle: File, label: String) {
         val kept = holders(bundle)
         val context = PatchContexts.of(kept + ExtensionDex.classDef(PLUS_MENU))
-        val site = context.findPlusMenu()
+        val site = findPlusMenu()
         val holder = kept.single { it.type == site.type }
         val own = holder.methods.single {
             it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
         }.code()
-        context.handPlusMenu(site)
+        handPlusMenu(site)
 
         val patched = context.mutableClassDefBy(site.type).methods.single {
             it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters

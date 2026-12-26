@@ -5,7 +5,8 @@
 package app.morphe.patches.instagram.download.profile
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.download.USER
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -32,7 +33,7 @@ internal class AboutAccountSite(val owner: String, val name: String, val idGette
  * one string getter its hashCode() asks, or whose code it runs on a 454 build that inlined it, the
  * way Show if a profile follows you finds it.
  */
-internal fun BytecodePatchContext.findAboutAccount(): AboutAccountSite? {
+internal fun findAboutAccount(): AboutAccountSite? {
     fun skip(why: String): AboutAccountSite? {
         patchLog.info("$ABOUT_PATCH: $why. The patch goes in without it.")
         return null
@@ -67,7 +68,7 @@ internal fun BytecodePatchContext.findAboutAccount(): AboutAccountSite? {
  * has the call, read an account's id and open the screen through Instagram's own call, with the
  * referer the extension hands it (a null one would make it its feed-ads entry).
  */
-internal fun BytecodePatchContext.applyAboutAccount(site: AboutAccountSite) {
+internal fun applyAboutAccount(site: AboutAccountSite) {
     val methods = mutableClassDefBy(PROFILE_EXTRAS).methods
     methods.single { it.name == "aboutAvailable" }.returnEarly(true)
     methods.single { it.name == "userId" }.addInstructions(

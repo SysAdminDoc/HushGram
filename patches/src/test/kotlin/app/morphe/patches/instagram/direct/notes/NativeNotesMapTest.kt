@@ -36,7 +36,7 @@ class NativeNotesMapTest {
         for (bundle in bundles()) {
             val name = bundle.absolutePath
             val context = PatchContexts.of(slice(bundle) + ExtensionDex.classDef(NOTES_ROW))
-            val sites = context.findNotesMapSites()
+            val sites = findNotesMapSites()
             assertEquals("$name: three different places ask", 3, sites.map { it.type to it.name }.toSet().size)
             for (site in sites) {
                 val builder = context.mutableClassDefBy(site.type).methods.single {
@@ -47,7 +47,7 @@ class NativeNotesMapTest {
                 val test = before[site.test].opcode
                 assertEquals("$name: the answer is read right before the test", Opcode.IGET_BOOLEAN, before[site.test - 1].opcode)
 
-                context.hideNotesMap(site)
+                hideNotesMap(site)
 
                 val hooked = context.mutableClassDefBy(site.type).methods.single {
                     it.name == site.name && it.parameterTypes.map(Any::toString) == site.parameters
@@ -71,7 +71,7 @@ class NativeNotesMapTest {
     @Test fun aBuildWithoutTheBubblesContentRefuses() {
         val bundle = bundles().first()
         val classes = loadingKeys(bundle, NOTES_TRAY_KEY)
-        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findNotesMap() }
+        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findNotesMap() } }
         assertTrue(refused.message, refused.message!!.startsWith("Hide the notes row: "))
     }
 
@@ -80,7 +80,7 @@ class NativeNotesMapTest {
 
         fun slice(bundle: File): List<ClassDef> {
             val markers = (loadingKeys(bundle, NOTES_TRAY_KEY, NOTES_MAP_KEY) + FixtureDex.classesLoading(bundle, NOTES_MAP_ROW)).distinctBy { it.type }
-            val answer = PatchContexts.of(FixtureDex.withStringPools(bundle, markers)).findNotesMap().answer
+            val answer = PatchContexts.of(FixtureDex.withStringPools(bundle, markers)).let { _ -> findNotesMap() }.answer
             val readers = FixtureDex.methodsWhere(bundle, { true }) { method ->
                 method.implementation?.instructions?.any {
                     val field = (it as? ReferenceInstruction)?.reference as? FieldReference

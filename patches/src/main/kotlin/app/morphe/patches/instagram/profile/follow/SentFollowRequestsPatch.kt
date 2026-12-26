@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.profile.follow
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.download.accountBridges
 import app.morphe.patches.instagram.feed.confirm.publicStatic
@@ -61,7 +62,7 @@ internal const val SESSION_USER_ID = "userId"
  * later. Included in the default selection with its switch off, so keeping the list is the user's pick.
  */
 @Suppress("unused")
-val sentFollowRequestsPatch = bytecodePatch(
+val sentFollowRequestsPatch = patch(
     name = "Sent follow requests",
     description = "Keeps a list of the accounts you've asked to follow that haven't let you in yet, with their " +
         "pictures and names. A tap opens the profile, where Instagram's own Requested button cancels the " +
@@ -130,7 +131,7 @@ private fun staticFlag(flags: Int) = AccessFlags.STATIC.isSet(flags)
  * header's button skips the status read and asks its resolver itself ([findHeaderStatus]), and on
  * 456 it skips both, so the status is handed over where every button is shown it ([findShownStatus]).
  */
-internal fun BytecodePatchContext.findSentRequests(): SentRequestTargets {
+internal fun findSentRequests(): SentRequestTargets {
     val base = classDefByOrNull(FOLLOW_BUTTON_BASE) ?: refuseSent("the app has no $FOLLOW_BUTTON_BASE")
     val getHelper = base.methods.singleOrNull { it.name == "getHelper" && it.parameterTypes.isEmpty() }
         ?: refuseSent("$FOLLOW_BUTTON_BASE has no getHelper()")
@@ -215,7 +216,7 @@ internal fun BytecodePatchContext.findSentRequests(): SentRequestTargets {
  * past v15 there, so they're copied into two registers below v16 that nothing reads again before
  * writing. Nothing there may sit in a try block, where a handler could read what the copies took.
  */
-private fun BytecodePatchContext.findShownStatus(helperType: String, user: String, statusType: String): ShownStatus {
+private fun findShownStatus(helperType: String, user: String, statusType: String): ShownStatus {
     fun Instruction.shows(): Boolean {
         val call = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
         return opcode == Opcode.INVOKE_INTERFACE && call.returnType == "V" && call.parameterTypes.map(Any::toString) == listOf(statusType)
@@ -260,7 +261,7 @@ private fun BytecodePatchContext.findShownStatus(helperType: String, user: Strin
  * 456 the resolver is the helper's static (status, session, account) method answering a pair of
  * statuses (04Hj.A00 and 0GL0 on 386214574), and the answer is the follow status read off it.
  */
-private fun BytecodePatchContext.findHeaderStatus(
+private fun findHeaderStatus(
     helperType: String,
     user: String,
     statusType: String,

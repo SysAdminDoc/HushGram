@@ -6,11 +6,12 @@ package app.morphe.patches.instagram.feed.confirm
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -57,7 +58,7 @@ internal const val COMMENT_LIST_REPOSITORY = "Lcom/instagram/comments/mvvm/data/
  */
 internal const val REEL_LIKE_HANDLER = "LikeActionHandler"
 
-internal val BytecodePatchContext.MEDIA: String get() = modelMedia
+internal val MEDIA: String get() = modelMedia
 internal const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
 internal const val GET_CONTEXT = "$FRAGMENT->getContext()Landroid/content/Context;"
 private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
@@ -72,7 +73,7 @@ private const val VIEW = "Landroid/view/View;"
  * callback and an index, which likes or unlikes the post and files "like_media" for a like. A
  * double tap goes through other code.
  */
-private fun BytecodePatchContext.likeButtonFingerprint(): Fingerprint = object : Fingerprint(
+private fun likeButtonFingerprint(): Fingerprint = object : Fingerprint(
     returnType = "V",
     parameters = listOf(MEDIA, "L", "Ljava/lang/String;", FUNCTION0, "I"),
     strings = listOf("like_media"),
@@ -84,7 +85,7 @@ private fun BytecodePatchContext.likeButtonFingerprint(): Fingerprint = object :
  * is on. Included in the default selection with its switch off, so asking is the user's pick.
  */
 @Suppress("unused")
-val askBeforeLikePatch = bytecodePatch(
+val askBeforeLikePatch = patch(
     name = "Ask before a like",
     description = "Asks you to confirm before the Like button under a post, on a reel or on a comment likes or " +
         "unlikes it, so a stray tap doesn't do it for you, and, with a switch of its own, before your answer on a " +
@@ -135,7 +136,7 @@ internal class LikeButtonTargets(
  * keeps one public fragment, the app's Fragment has getContext, it has a local for the hook's answer
  * and nothing jumps to its first instruction.
  */
-internal fun BytecodePatchContext.findLikeButton(): LikeButtonTargets {
+internal fun findLikeButton(): LikeButtonTargets {
     val handler = uniqueMethod(LIKE_PATCH, "Like button handler filing like_media", likeButtonFingerprint())
     val owner = classDefByOrNull(handler.definingClass) ?: refuse("${handler.definingClass} isn't in the app")
     if (!AccessFlags.PUBLIC.isSet(owner.accessFlags) || !AccessFlags.PUBLIC.isSet(handler.accessFlags)) {
@@ -174,7 +175,7 @@ internal fun BytecodePatchContext.findLikeButton(): LikeButtonTargets {
  * before Instagram does anything. The context stub works in its parameter's register alone, since a
  * compiled `return null` with an unused parameter may have no other.
  */
-internal fun BytecodePatchContext.askBeforeLike() {
+internal fun askBeforeLike() {
     val found = findLikeButton()
     val handler = found.handler
     val owner = handler.definingClass
@@ -225,7 +226,7 @@ internal class ReelLikeTargets(val handler: MutableMethod, val likeAgain: Mutabl
  * classes, four strings, a callback and two booleans and returns nothing, an instance method public
  * in a public class, with a local for the hook's answer and nothing jumping to its first instruction.
  */
-internal fun BytecodePatchContext.findReelLikeButton(): ReelLikeTargets {
+internal fun findReelLikeButton(): ReelLikeTargets {
     val found = classesLoadingString(REEL_LIKE_HANDLER).sortedBy { it.type }.flatMap { it.methods }.filter { it.reelLikeShaped() }
     val tap = found.singleOrNull() ?: refuse(
         "expected one (button, three objects, four strings, callback, two booleans) method in a class loading " +
@@ -304,7 +305,7 @@ internal class CommentLikeTargets(val handler: MutableMethod, val likeAgain: Mut
  * hook's answer and nothing jumping to its first instruction. The heart beside a comment hands it
  * TRUE, a double tap FALSE.
  */
-internal fun BytecodePatchContext.findCommentLikeButton(): CommentLikeTargets {
+internal fun findCommentLikeButton(): CommentLikeTargets {
     val found = mutableListOf<Method>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach

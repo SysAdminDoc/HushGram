@@ -65,9 +65,9 @@ class SaveProfilePictureHookTest {
     @Test
     fun eachMenuOffersTheRowBeforeItShows() {
         val context = context()
-        val menus = context.findProfileMenus()
+        val menus = findProfileMenus()
         assertEquals(PROFILE_MENUS, menus.sites.map { it.name })
-        context.applyProfileMenus(menus)
+        applyProfileMenus(menus)
 
         val code = context.method(HOST, "open").instructions()
         val offers = code.indices.filter { code[it].referenceText() == OFFER_PICTURE }
@@ -110,27 +110,27 @@ class SaveProfilePictureHookTest {
 
     @Test
     fun anItemArgumentNotStoredFailsThePatch() = refuses("doesn't store argument(s) 3") {
-        context(itemStores = { at -> at != 3 }).findProfileMenus()
+        context(itemStores = { at -> at != 3 }).let { _ -> findProfileMenus() }
     }
 
     @Test
     fun anItemArgumentStoredInAFieldOfAnotherTypeFailsThePatch() = refuses("doesn't have argument 9's type") {
-        context(itemFieldType = { at -> if (at == 9) "Ljava/lang/Object;" else null }).findProfileMenus()
+        context(itemFieldType = { at -> if (at == 9) "Ljava/lang/Object;" else null }).let { _ -> findProfileMenus() }
     }
 
     @Test
     fun anItemConstructorThatBranchesFailsThePatch() = refuses("constructor branches") {
-        context(itemBranches = true).findProfileMenus()
+        context(itemBranches = true).let { _ -> findProfileMenus() }
     }
 
     @Test
     fun aHelperNamedOtherwiseFailsThePatch() = refuses("isn't the helper named \"UserOptionsOverflowHelper\"") {
-        context(newer = helper(NEWER, "SomethingElseOverflowHelper")).findProfileMenus()
+        context(newer = helper(NEWER, "SomethingElseOverflowHelper")).let { _ -> findProfileMenus() }
     }
 
     @Test
     fun aHelperWithTwoAccountsFailsThePatch() = refuses("expected one account field") {
-        context(newer = helper(NEWER, PROFILE_MENUS[1], users = 2)).findProfileMenus()
+        context(newer = helper(NEWER, PROFILE_MENUS[1], users = 2)).let { _ -> findProfileMenus() }
     }
 
     /**
@@ -141,8 +141,8 @@ class SaveProfilePictureHookTest {
     @Test
     fun aHelperThatReadsItsAccountInlineGetsItsGetterBack() {
         val context = context(bottom = inlineHelper(BOTTOM, PROFILE_MENUS[0]), newer = inlineHelper(NEWER, PROFILE_MENUS[1]))
-        val menus = context.findProfileMenus()
-        context.applyProfileMenus(menus)
+        val menus = findProfileMenus()
+        applyProfileMenus(menus)
 
         for (helper in listOf(BOTTOM, NEWER)) {
             val getter = context.mutableClassDefBy(helper).methods.single { it.name == ACCOUNT_GETTER }
@@ -198,74 +198,74 @@ class SaveProfilePictureHookTest {
 
     @Test
     fun aHelperReadingAccountsOffTwoHoldersFailsThePatch() = refuses("reads an account 2 ways") {
-        context(newer = inlineHelper(NEWER, PROFILE_MENUS[1], ways = 2)).findProfileMenus()
+        context(newer = inlineHelper(NEWER, PROFILE_MENUS[1], ways = 2)).let { _ -> findProfileMenus() }
     }
 
     @Test
     fun aHelperThatKeepsNoAccountAndReadsNoneFailsThePatch() = refuses("found 0 fields and 0 getters") {
-        context(newer = inlineHelper(NEWER, PROFILE_MENUS[1], ways = 0)).findProfileMenus()
+        context(newer = inlineHelper(NEWER, PROFILE_MENUS[1], ways = 0)).let { _ -> findProfileMenus() }
     }
 
     /** A jump landing between the reads and the call means the registers may hold something else there. */
     @Test
     fun anInlineAccountSomethingJumpsIntoIsNotTaken() = refuses("found 0 fields and 0 getters") {
-        context(newer = inlineHelper(NEWER, PROFILE_MENUS[1], jumpsIn = true)).findProfileMenus()
+        context(newer = inlineHelper(NEWER, PROFILE_MENUS[1], jumpsIn = true)).let { _ -> findProfileMenus() }
     }
 
     @Test
     fun aSheetWithTwoAddersFailsThePatch() = refuses("expected one adder of a plain row") {
-        context(sheet = sheet(adders = 2)).findProfileMenus()
+        context(sheet = sheet(adders = 2)).let { _ -> findProfileMenus() }
     }
 
     @Test
     fun aMethodWithOneMenuFailsThePatch() = refuses("expected one method loading") {
-        context(host = host(newerName = "SomeOtherHelper")).findProfileMenus()
+        context(host = host(newerName = "SomeOtherHelper")).let { _ -> findProfileMenus() }
     }
 
     @Test
     fun aSheetShownWithoutItsHelpersContextFailsThePatch() = refuses("isn't shown with a context read off its helper") {
-        context(host = host(readsContext = false)).findProfileMenus()
+        context(host = host(readsContext = false)).let { _ -> findProfileMenus() }
     }
 
     @Test
     fun aJumpToTheShowerFailsThePatch() = refuses("something jumps to") {
-        context(host = host(jumpToShower = true)).findProfileMenus()
+        context(host = host(jumpToShower = true)).let { _ -> findProfileMenus() }
     }
 
     @Test
     fun aPopupItemOfAnotherSizeFailsThePatch() = refuses("expected one item class built with $POPUP_ITEM_ARGUMENTS arguments") {
-        context(popupItemArguments = 24).findProfileMenus()
+        context(popupItemArguments = 24).let { _ -> findProfileMenus() }
     }
 
     @Test
     fun twoPopupsFailThePatch() = refuses("expected one PopupWindow") {
-        context(host = host(twoPopups = true)).findProfileMenus()
+        context(host = host(twoPopups = true)).let { _ -> findProfileMenus() }
     }
 
     @Test
     fun aPopupNotHandedItsListRightAwayFailsThePatch() = refuses("isn't handed its list right after it's built") {
-        context(host = host(popupGap = true)).findProfileMenus()
+        context(host = host(popupGap = true)).let { _ -> findProfileMenus() }
     }
 
     @Test
     fun aPopupWhoseContextIsNotTheHelpersFailsThePatch() = refuses("context isn't read off the newer helper") {
-        context(host = host(popupContextFromElsewhere = true)).findProfileMenus()
+        context(host = host(popupContextFromElsewhere = true)).let { _ -> findProfileMenus() }
     }
 
     @Test
     fun aBlockLaidOutAfterTheReadThatRunsBeforeItIsFine() {
-        val menus = context(host = host(earlyTail = true)).findProfileMenus()
+        val menus = context(host = host(earlyTail = true)).let { _ -> findProfileMenus() }
         assertEquals(8, menus.popup.context)
     }
 
     @Test
     fun aContextRewrittenOnTheWayToThePopupFailsThePatch() = refuses("the popup's context before the pop-up list gets its items can be replaced") {
-        context(host = host(contextRewritten = true)).findProfileMenus()
+        context(host = host(contextRewritten = true)).let { _ -> findProfileMenus() }
     }
 
     @Test
     fun aSheetShownTwiceFailsThePatch() = refuses("shown once, found 2") {
-        context(host = host(showTwice = true)).findProfileMenus()
+        context(host = host(showTwice = true)).let { _ -> findProfileMenus() }
     }
 
     /**
@@ -303,9 +303,9 @@ class SaveProfilePictureHookTest {
                     FixtureDex.withStringPools(bundle, kept.distinctBy { it.type }) + ExtensionDex.classDef(PROFILE_PICTURE) + ExtensionDex.classDef(INSTAGRAM_MEDIA),
                 )
 
-                val menus = context.findProfileMenus()
-                val bridges = context.profilePictureBridges(PROFILE_PICTURE_PATCH)
-                context.applyProfileMenus(menus)
+                val menus = findProfileMenus()
+                val bridges = profilePictureBridges(PROFILE_PICTURE_PATCH)
+                applyProfileMenus(menus)
                 bridges()
 
                 val host = context.mutableClassDefBy(menus.method.definingClass).methods.single {
@@ -373,7 +373,7 @@ class SaveProfilePictureHookTest {
                 val context = PatchContexts.of(models.values.filter { it.type != USER } + user + ExtensionDex.classDef(INSTAGRAM_MEDIA))
                 val stubBefore = context.method(INSTAGRAM_MEDIA, bridgeName).instructions().map { it.opcode }
 
-                context.profilePictureBridges(PROFILE_PICTURE_PATCH)()
+                profilePictureBridges(PROFILE_PICTURE_PATCH)()
 
                 for (bridge in PICTURE_BRIDGES - bridgeName) {
                     assertEquals("${bundle.name}: $bridge", Opcode.CHECK_CAST, context.method(INSTAGRAM_MEDIA, bridge).instructions().first().opcode)

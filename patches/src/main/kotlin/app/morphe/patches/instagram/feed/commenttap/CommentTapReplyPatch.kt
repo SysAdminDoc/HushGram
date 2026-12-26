@@ -6,9 +6,9 @@ package app.morphe.patches.instagram.feed.commenttap
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -32,7 +32,7 @@ internal const val SKIP_REPLY = "$TAP_REPLY->skipReply()I"
  * it has started one: the tap is taken, and nothing opens. Everything the tap does before that,
  * cancelling a reply already open among it, goes on as before.
  */
-internal fun BytecodePatchContext.keepTapFromReplying(sites: List<CommentTapSite>) {
+internal fun keepTapFromReplying(sites: List<CommentTapSite>) {
     for (site in sites) {
         val tap = mutableClassDefBy(site.listener).methods.single(::isSingleTap)
         val code = tap.code()
@@ -61,7 +61,7 @@ internal fun BytecodePatchContext.keepTapFromReplying(sites: List<CommentTapSite
  * default selection with its switch off.
  */
 @Suppress("unused")
-val commentTapReplyPatch = bytecodePatch(
+val commentTapReplyPatch = patch(
     name = "Don't reply on comment tap",
     description = "Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still " +
         "does. Starts off. Turn it on in HushGram settings > Comments.",

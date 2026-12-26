@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.download.voice
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.direct.DirectSaver
@@ -72,7 +72,7 @@ private const val PLAYER_REACH = 40
  * Included in the default selection with its switch off.
  */
 @Suppress("unused")
-val downloadVoiceMessagesPatch = bytecodePatch(
+val downloadVoiceMessagesPatch = patch(
     name = "Download voice messages",
     description = "Adds Save to the menu you get when you hold a voice message in a chat. It saves the recording " +
         "as an audio file. Starts off. Turn it on in HushGram settings > Downloads.",
@@ -121,7 +121,7 @@ internal class TreeRead(val schema: String, val type: Int, val call: MethodRefer
 internal class VoiceMessages(val saver: DirectSaver, val reads: VoiceReads)
 
 /** Finds every place the patch changes, and every read its bridges make, before anything changes. */
-internal fun BytecodePatchContext.findVoiceMessages(): VoiceMessages {
+internal fun findVoiceMessages(): VoiceMessages {
     stubs()
     val (message, _) = findSaveFlag()
     val reads = findVoiceReads(message)
@@ -146,7 +146,7 @@ internal fun BytecodePatchContext.findVoiceMessages(): VoiceMessages {
  * The voice media's view mode is what its parser, the one method making the voice media while
  * holding [VIEW_MODE_KEY] and [WAVEFORM_KEY], stores the string read for [VIEW_MODE_KEY] in.
  */
-internal fun BytecodePatchContext.findVoiceReads(message: String): VoiceReads {
+internal fun findVoiceReads(message: String): VoiceReads {
     val players = classesHolding(AUDIO_SOURCE).flatMap { host -> host.methods.filter { AUDIO_SOURCE in it.strings() } }
     val player = players.singleOrNull() ?: refuse("expected one method loading \"$AUDIO_SOURCE\", found ${players.size}")
     val code = player.code()
@@ -281,7 +281,7 @@ private fun treeRead(code: List<Instruction>, after: Int, at: Int): TreeRead {
  * read with the type id the player loaded, then throws on a null answer. The bridge makes that read
  * itself, so its own null check answers instead.
  */
-private fun BytecodePatchContext.helperTreeRead(code: List<Instruction>, after: Int, at: Int): TreeRead {
+private fun helperTreeRead(code: List<Instruction>, after: Int, at: Int): TreeRead {
     val called = code[at].call()!!
     val where = "the player's model helper ${called.definingClass}->${called.name}"
     val helper = classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
@@ -313,7 +313,7 @@ private fun List<Instruction>.lastWrite(after: Int, at: Int, register: Int): Ins
 }?.let(this::get)
 
 /** Only called once [findVoiceMessages] found everything. */
-internal fun BytecodePatchContext.applyVoiceMessages(found: VoiceMessages) {
+internal fun applyVoiceMessages(found: VoiceMessages) {
     applyDirectSaver(found.saver)
 
     val reads = found.reads
@@ -376,7 +376,7 @@ internal fun BytecodePatchContext.applyVoiceMessages(found: VoiceMessages) {
 private fun invoke(call: Instruction) = if (call.opcode == Opcode.INVOKE_INTERFACE) "invoke-interface" else "invoke-virtual"
 
 /** Throws unless the extension has both hooks and both bridges to fill. */
-private fun BytecodePatchContext.stubs() {
+private fun stubs() {
     val extension = classDefByOrNull(VOICE_MESSAGE) ?: refuse("the extension has no $VOICE_MESSAGE")
     for (hook in listOf(OFFER_VOICE, SAVE_VOICE)) {
         if (extension.methods.none { it.signature() == hook && AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }) {
@@ -390,7 +390,7 @@ private fun BytecodePatchContext.stubs() {
     }
 }
 
-private fun BytecodePatchContext.replace(name: String, registers: Int, body: String) {
+private fun replace(name: String, registers: Int, body: String) {
     val owner = mutableClassDefBy(VOICE_MESSAGE)
     val stub = owner.methods.single { it.name == name && it.parameters() == listOf(OBJECT) && it.returnType == STRING }
     val replacement = ImmutableMethod(stub.definingClass, stub.name, stub.parameters, stub.returnType,

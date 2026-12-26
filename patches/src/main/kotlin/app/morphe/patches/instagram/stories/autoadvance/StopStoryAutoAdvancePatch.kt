@@ -6,9 +6,9 @@ package app.morphe.patches.instagram.stories.autoadvance
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -31,7 +31,7 @@ internal const val HOLD_UNLESS_IT_LOOPS = "$EXTENSION_PACKAGE/stories/StoryAdvan
 private const val REEL_ITEM = "Lcom/instagram/model/reels/ReelItem;"
 
 @Suppress("unused")
-val stopStoryAutoAdvancePatch = bytecodePatch(
+val stopStoryAutoAdvancePatch = patch(
     name = "Stop Story auto-advance",
     description = "Keeps each story on screen until you tap or swipe. Starts off. Turn it on in HushGram settings " +
         "> Stories.",
@@ -58,7 +58,7 @@ val stopStoryAutoAdvancePatch = bytecodePatch(
  * handler, where Instagram starts the item over, and no is held. The check's answer is used on the
  * spot for the item in hand.
  */
-internal fun BytecodePatchContext.holdFinishedStories() {
+internal fun holdFinishedStories() {
     uniqueMethod(PATCH, "finished story handler", StoryItemDoneFingerprint).apply {
         // A bridge handler's first act is to cast the item it was handed to a story item. Anything
         // else there means the fingerprint found some other bridge. On 452 the handler takes the
@@ -100,7 +100,7 @@ internal fun BytecodePatchContext.holdFinishedStories() {
  * method. Its flag read is proved even when Loop isn't selected. Fails before anything changes
  * when there isn't exactly one such call or it isn't the actual loop check.
  */
-internal fun BytecodePatchContext.loopCheck(handler: Method): String {
+internal fun loopCheck(handler: Method): String {
     val calls = instagramCode(handler).mapNotNull { instruction ->
         val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference
         called?.takeIf {

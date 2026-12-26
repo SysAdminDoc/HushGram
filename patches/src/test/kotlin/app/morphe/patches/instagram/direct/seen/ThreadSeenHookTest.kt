@@ -45,12 +45,12 @@ class ThreadSeenHookTest {
     @Test fun aHeldChatReceiptCompletesOnceAndNothingElseChanges() {
         val input = F.classes()
         val context = PatchContexts.of(input)
-        val found = context.findThreadSeen()
+        val found = findThreadSeen()
         assertEquals(F.MUTATION, found.mutation)
         assertEquals(F.CREATOR, found.creator.definingClass)
         val before = input.associate { it.type to snapshot(it.methods) }
         val first = input.single { it.type == F.HANDLER }.methods.single { it.name == "send" }.visualCode().first()
-        context.holdBackThreadSeen()
+        holdBackThreadSeen()
         val patched = context.mutableClassDefBy(F.HANDLER).methods.single { it.name == "send" }
         assertEquals(F.ACCOUNT.toString(), found.account.toString())
         assertThreadGuard(patched, found.complete.toString(), first, F.ACCOUNT.toString())
@@ -70,8 +70,8 @@ class ThreadSeenHookTest {
             it[1] = ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 1, 5)
         }
         val context = PatchContexts.of(input)
-        val found = context.findThreadSeen()
-        context.holdBackThreadSeen()
+        val found = findThreadSeen()
+        holdBackThreadSeen()
         assertThreadGuard(context.mutableClassDefBy(F.HANDLER).methods.single { it.name == "send" }, found.complete.toString(),
             typed(Opcode.CHECK_CAST, 5, F.MUTATION), F.ACCOUNT.toString())
     }
@@ -102,9 +102,9 @@ class ThreadSeenHookTest {
     @Test fun aCallbackWhoseHelperLivesOnAnotherClassIsAccepted() {
         val input = F.helperElsewhere()
         val context = PatchContexts.of(input)
-        val found = context.findThreadSeen()
+        val found = findThreadSeen()
         val first = input.single { it.type == F.HANDLER }.methods.single { it.name == "send" }.visualCode().first()
-        context.holdBackThreadSeen()
+        holdBackThreadSeen()
         val patched = context.mutableClassDefBy(F.HANDLER).methods.single { it.name == "send" }
         assertThreadGuard(patched, found.complete.toString(), first, F.ACCOUNT.toString())
         assertEquals(ThreadTrace(completed = 1, sent = 0), traceThreadGuard(patched, true))
@@ -121,9 +121,9 @@ class ThreadSeenHookTest {
     @Test fun anotherHandlerFinishingWithTwoNullsIsAccepted() {
         val input = F.otherHandlerFinishing()
         val context = PatchContexts.of(input)
-        val found = context.findThreadSeen()
+        val found = findThreadSeen()
         val first = input.single { it.type == F.HANDLER }.methods.single { it.name == "send" }.visualCode().first()
-        context.holdBackThreadSeen()
+        holdBackThreadSeen()
         val patched = context.mutableClassDefBy(F.HANDLER).methods.single { it.name == "send" }
         assertThreadGuard(patched, found.complete.toString(), first, F.ACCOUNT.toString())
         assertEquals(ThreadTrace(completed = 1, sent = 0), traceThreadGuard(patched, true))
@@ -174,7 +174,7 @@ class ThreadSeenHookTest {
     private fun refuses(input: List<ClassDef>, why: String? = null) {
         val context = PatchContexts.of(input)
         val before = input.associate { it.type to snapshot(it.methods) }
-        val refusal = assertThrows(PatchException::class.java) { context.holdBackThreadSeen() }
+        val refusal = assertThrows(PatchException::class.java) { holdBackThreadSeen() }
         assertTrue(refusal.message, refusal.message!!.startsWith("$THREAD_SEEN_PATCH: "))
         if (why != null) assertTrue("refused for something other than \"$why\": ${refusal.message}", why in refusal.message!!)
         input.forEach { assertEquals("${it.type} was edited before refusal", before[it.type], snapshot(context.mutableClassDefBy(it.type).methods)) }

@@ -73,8 +73,8 @@ class HoldFeedVideoLockHookTest {
         for (inlined in listOf(false, true)) for (high in listOf(false, true)) {
             val what = (if (high) "registers above v15" else "low registers") + if (inlined) ", the setter inlined" else ""
             val context = PatchContexts.of(classes(high = high, inlinedSetter = inlined))
-            val press = context.feedPressEntry()
-            val found = context.findFeedLock(press)
+            val press = feedPressEntry()
+            val found = findFeedLock(press)
             assertEquals("$what: the press entry", "press", found.press.name)
             assertEquals("$what: the release", "release", found.release.name)
             assertEquals("$what: the reset", reset, found.reset)
@@ -86,7 +86,7 @@ class HoldFeedVideoLockHookTest {
             val stockRelease = FeedLockWrites.code(context, found.release)
             val stockReset = FeedLockWrites.resetCode(context, found)
 
-            context.lockFast(found)
+            lockFast(found)
 
             FeedLockWrites.assertWritten(what, context, found)
             val release = FeedLockWrites.code(context, found.release)
@@ -110,9 +110,9 @@ class HoldFeedVideoLockHookTest {
         for (views in listOf(0, 2)) {
             val what = "$views video views"
             val context = PatchContexts.of(classes(views = views))
-            val found = context.findFeedLock(context.feedPressEntry())
+            val found = findFeedLock(feedPressEntry())
             assertEquals(what, null, found.view)
-            context.lockFast(found)
+            lockFast(found)
             FeedLockWrites.assertWritten(what, context, found)
         }
     }
@@ -126,11 +126,11 @@ class HoldFeedVideoLockHookTest {
     fun aResetWithNoOneLookToRestOnlySkips() {
         for ((looks, views) in listOf(0 to 1, 2 to 1, 0 to 0)) {
             val context = PatchContexts.of(classes(looks = looks, views = views))
-            val found = context.findFeedLock(context.feedPressEntry())
+            val found = findFeedLock(feedPressEntry())
             assertEquals("$looks looks", null, found.look)
             assertEquals("$looks looks, $views views: the video the lift ends on", if (views == 1) videoView else null, found.look?.item ?: found.view)
             assertEquals("$looks looks: no hold state to swap", null, found.held)
-            context.lockFast(found)
+            lockFast(found)
             FeedLockWrites.assertWritten("$looks looks", context, found)
             val release = FeedLockWrites.code(context, found.release)
             assertTrue("$looks looks: nothing put to rest", release.none { it.text() == look.show })
@@ -153,11 +153,11 @@ class HoldFeedVideoLockHookTest {
         )
         for ((what, classes) in cases) {
             val context = PatchContexts.of(classes)
-            val found = context.findFeedLock(context.feedPressEntry())
+            val found = findFeedLock(feedPressEntry())
             assertEquals("$what: the look the reset puts to rest", if ("inlined" in what) inlinedLook else look, found.look)
             assertEquals(what, null, found.held)
             val stockPress = FeedLockWrites.code(context, found.press)
-            context.lockFast(found)
+            lockFast(found)
             FeedLockWrites.assertWritten(what, context, found)
             val press = FeedLockWrites.code(context, found.press)
             assertTrue("$what: the press isn't asked about its look", press.none { it.text() == LOOK_KEPT })
@@ -180,7 +180,7 @@ class HoldFeedVideoLockHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.lockFast(context.findFeedLock(context.feedPressEntry()))
+                lockFast(findFeedLock(feedPressEntry()))
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.flatMap { type -> context.mutableClassDefBy(type).methods }

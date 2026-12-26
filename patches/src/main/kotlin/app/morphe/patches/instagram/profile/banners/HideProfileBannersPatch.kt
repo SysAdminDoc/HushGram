@@ -5,10 +5,11 @@
 package app.morphe.patches.instagram.profile.banners
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.metaai.MuseBannerBuilder
 import app.morphe.patches.instagram.metaai.findMuseBannerBuilder
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -115,7 +116,7 @@ internal class BannerRow(
  * in with the banner switches only, and settings don't offer Hide links.
  */
 @Suppress("unused")
-val hideProfileBannersPatch = bytecodePatch(
+val hideProfileBannersPatch = patch(
     name = "Hide profile banners",
     description = "Adds switches that take the Threads badge, Facebook and WhatsApp links, the profile song, interests, " +
         "channel invites, the row of links and other banners from under the bio on other people's profiles. Each " +
@@ -144,7 +145,7 @@ val hideProfileBannersPatch = bytecodePatch(
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
-private fun BytecodePatchContext.museBuilder(): MuseBannerBuilder =
+private fun museBuilder(): MuseBannerBuilder =
     try {
         findMuseBannerBuilder()
     } catch (missing: PatchException) {
@@ -162,7 +163,7 @@ private fun BytecodePatchContext.museBuilder(): MuseBannerBuilder =
  * Fails unless exactly one field of the common class takes the kind, and it and the class are public,
  * since the extension's stub reads it from outside Instagram's packages.
  */
-internal fun BytecodePatchContext.findBannerKind(muse: MuseBannerBuilder): BannerKind {
+internal fun findBannerKind(muse: MuseBannerBuilder): BannerKind {
     val banner = classDefByOrNull(muse.returnType) ?: refuse("${muse.returnType}, the Muse banner, isn't in this build")
     val base = banner.superclass?.takeIf { it != OBJECT }
         ?: refuse("${muse.returnType}, the Muse banner, extends no banner class")
@@ -221,7 +222,7 @@ private fun holdsEnumName(code: List<Instruction>, at: Int, register: Int): Bool
  * The string field the constructor [owner]<init>([parameters]) keeps its parameter [index] in,
  * following it up the constructors it hands it to, at most three deep. Null when it isn't kept.
  */
-private fun BytecodePatchContext.fieldTaking(owner: String, parameters: List<String>, index: Int, depth: Int): FieldReference? {
+private fun fieldTaking(owner: String, parameters: List<String>, index: Int, depth: Int): FieldReference? {
     if (depth > 3) return null
     val constructor = classDefByOrNull(owner)?.methods?.singleOrNull {
         it.name == INIT && it.parameterTypes.map(CharSequence::toString) == parameters
@@ -271,7 +272,7 @@ private fun BytecodePatchContext.fieldTaking(owner: String, parameters: List<Str
  * Fails unless exactly one such method exists and its registers fit the hook, since that's an
  * update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findBannerRow(muse: MuseBannerBuilder): BannerRow {
+internal fun findBannerRow(muse: MuseBannerBuilder): BannerRow {
     val rows = classesCalling(muse.type, muse.name, muse.parameters, muse.returnType).flatMap { classDef ->
         classDef.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.code().any { it.calls(muse) }
@@ -368,7 +369,7 @@ private fun rowEnding(method: Method): Triple<Int, Int, Int>? {
  * into when the method has put something else where it came from. The list the extension answers is
  * the one wrapped. One free local below v16 carries a session read again.
  */
-internal fun BytecodePatchContext.hideProfileBanners(kind: BannerKind, row: BannerRow) {
+internal fun hideProfileBanners(kind: BannerKind, row: BannerRow) {
     stub(BANNER_TYPE_STUB).addInstructions(
         0,
         """
@@ -413,7 +414,7 @@ internal fun BytecodePatchContext.hideProfileBanners(kind: BannerKind, row: Bann
 }
 
 /** The extension's static [name](Object)String stub, to be filled. */
-private fun BytecodePatchContext.stub(name: String) = mutableClassDefBy(PROFILE_BANNERS).methods.singleOrNull {
+private fun stub(name: String) = mutableClassDefBy(PROFILE_BANNERS).methods.singleOrNull {
     it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == STRING &&
         it.parameterTypes.map(CharSequence::toString) == listOf(OBJECT)
 } ?: refuse("$PROFILE_BANNERS has no static $name(Object)String")
@@ -459,7 +460,7 @@ internal class ProfileLinks(
  * Fails when any of it isn't there, isn't one, or doesn't fit the hook, since that's an update this
  * patch hasn't seen.
  */
-internal fun BytecodePatchContext.findProfileLinks(): ProfileLinks {
+internal fun findProfileLinks(): ProfileLinks {
     val (field, model) = findLinksField()
 
     // The binder itself asks the same question, and is never the Compose row.
@@ -472,7 +473,7 @@ internal fun BytecodePatchContext.findProfileLinks(): ProfileLinks {
 }
 
 /** The field of the header's data keeping its links, and the kind of links the binder asks it for. */
-internal fun BytecodePatchContext.findLinksField(): Pair<FieldReference, String> {
+internal fun findLinksField(): Pair<FieldReference, String> {
     val reads = classesLoadingString(BIND_LINKS).flatMap { classDef ->
         classDef.methods.filter { loadsString(it, BIND_LINKS) }.mapNotNull { binder ->
             val code = binder.code()
@@ -501,7 +502,7 @@ internal fun linksReadsIn(method: Method, field: FieldReference, model: String):
 }
 
 /** The hook's place in [method] at the instance-of [at] asking about [field]'s links, checked against everything it needs. */
-private fun BytecodePatchContext.profileLinksAt(method: Method, at: Int, field: FieldReference): ProfileLinks {
+private fun profileLinksAt(method: Method, at: Int, field: FieldReference): ProfileLinks {
     val where = "${method.definingClass}->${method.name}"
     val code = method.code()
     val links = (code[at] as TwoRegisterInstruction).registerB
@@ -556,7 +557,7 @@ private fun BytecodePatchContext.profileLinksAt(method: Method, at: Int, field: 
  * [findProfileLinks], or null with a note when the links row has moved. Hide profile banners then
  * goes in with its banner switches only, and settings don't offer Hide links.
  */
-internal fun BytecodePatchContext.profileLinksOrWarn(): ProfileLinks? = try {
+internal fun profileLinksOrWarn(): ProfileLinks? = try {
     findProfileLinks()
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. $PATCH goes in without Hide links.")
@@ -569,7 +570,7 @@ internal fun BytecodePatchContext.profileLinksOrWarn(): ProfileLinks? = try {
  * about them. What the extension answers is cast back to the field's type and asked instead, so a
  * null draws no row. One free local below v16 carries the header.
  */
-internal fun BytecodePatchContext.hideProfileLinks(found: ProfileLinks) {
+internal fun hideProfileLinks(found: ProfileLinks) {
     // Each way out returns on its own, as FriendshipStatusPatch's stubs do: joined at one return, what
     // p0 held on each path merges, and ART can reject the class for it.
     stub(LINKS_PROFILE_ID_STUB).addInstructions(

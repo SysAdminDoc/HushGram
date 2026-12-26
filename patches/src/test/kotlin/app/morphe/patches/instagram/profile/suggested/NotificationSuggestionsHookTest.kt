@@ -90,23 +90,23 @@ class NotificationSuggestionsHookTest {
             val badgeClasses = repository + FixtureDex.classes(bundle, called).values
             val context = PatchContexts.of((holders + badgeClasses.map { ImmutableClassDef.of(it) }).distinctBy { it.type })
 
-            val rows = context.findNotificationRows()
-            val reply = context.findNotificationLists(rows)
-            val featured = context.findFeaturedSectionOrWarn(reply)
+            val rows = findNotificationRows()
+            val reply = findNotificationLists(rows)
+            val featured = findFeaturedSectionOrWarn(reply)
             assertNotNull("${bundle.name}: the Featured section", featured)
-            context.noteNotificationRows(rows)
-            context.keepNotificationRows(reply)
-            context.hideFeaturedSection(reply)
-            val builder = context.findFeaturedRowSkip()
+            noteNotificationRows(rows)
+            keepNotificationRows(reply)
+            hideFeaturedSection(reply)
+            val builder = findFeaturedRowSkip()
             val before = builder.method.code().size
-            context.skipFeaturedRows(builder)
+            skipFeaturedRows(builder)
             val built = context.mutableClassDefBy(builder.type).methods.single { it.name == builder.method.name && it.parameterTypes == builder.method.parameterTypes }
             assertEquals("${bundle.name}: the skip is four instructions", before + 4, built.code().size)
             assertEquals("${bundle.name}: one skip call", 1, built.code().count { it.referenceText() == SKIPS_FEATURED_ROW })
 
-            val badge = context.findBadgeCounts()
+            val badge = findBadgeCounts()
             val badgeBefore = badge.method.code().size
-            context.keepFeaturedOffTheDot(badge)
+            keepFeaturedOffTheDot(badge)
             val counted = context.mutableClassDefBy(badge.type).methods.single { it.name == badge.method.name && it.parameterTypes == badge.method.parameterTypes }
             val countedCode = counted.code()
             assertEquals("${bundle.name}: the counts hook is one instruction", badgeBefore + 1, countedCode.size)
@@ -143,10 +143,10 @@ class NotificationSuggestionsHookTest {
         val rowsBefore = context.parser(rowParser, listOf(json)).code().size
         val repliesBefore = context.parser(reply, listOf(json)).code().size
 
-        val rows = context.findNotificationRows()
-        val lists = context.findNotificationLists(rows)
-        context.noteNotificationRows(rows)
-        context.keepNotificationRows(lists)
+        val rows = findNotificationRows()
+        val lists = findNotificationLists(rows)
+        noteNotificationRows(rows)
+        keepNotificationRows(lists)
 
         assertEquals("the row's register", 1, rows.row)
         assertEquals("the name's register", 2, rows.name)
@@ -162,7 +162,7 @@ class NotificationSuggestionsHookTest {
         assertDropped("stand-in", replies, rowParser, 2)
         assertEquals("what else went in the reply", repliesBefore + 4, replies.code().size)
         // The stand-in has no Featured section, so that switch alone stays out and nothing more is written.
-        assertNull("no Featured section", context.findFeaturedSectionOrWarn(lists))
+        assertNull("no Featured section", findFeaturedSectionOrWarn(lists))
         assertFalse(replies.code().any { it.referenceText() == FEATURED_ROWS || it.referenceText() == FEATURED_HEADER })
     }
 
@@ -173,13 +173,13 @@ class NotificationSuggestionsHookTest {
     @Test
     fun aListParsedInAKeyReaderIsDroppedThere() {
         val context = PatchContexts.of(classes(keyReader = "I"))
-        val rows = context.findNotificationRows()
-        val lists = context.findNotificationLists(rows)
+        val rows = findNotificationRows()
+        val lists = findNotificationLists(rows)
         val reader = lists.keyReaders.single()
         assertEquals("the key reader", "readKey", reader.name)
         assertEquals("its one list", 1, reader.checks.size)
         val before = context.keyReader(reply, reader).code().size
-        context.keepNotificationRows(lists)
+        keepNotificationRows(lists)
 
         assertDropped("stand-in reply", context.parser(reply, listOf(json)), rowParser, 2)
         val read = context.keyReader(reply, reader)
@@ -191,9 +191,9 @@ class NotificationSuggestionsHookTest {
     @Test
     fun aBuildWithNoBadgeRepositoryLeavesOutTheDotAlone() {
         val context = PatchContexts.of(emptyList())
-        val failure = assertThrows(PatchException::class.java) { context.findBadgeCounts() }
+        val failure = assertThrows(PatchException::class.java) { findBadgeCounts() }
         assertTrue(failure.message, failure.message!!.contains(BADGE_REPOSITORY))
-        assertNull(context.findBadgeCountsOrWarn())
+        assertNull(findBadgeCountsOrWarn())
     }
 
     /** A build the patch can't read fails at patch time, saying what it found, before anything is written. */
@@ -219,16 +219,16 @@ class NotificationSuggestionsHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                val rows = context.findNotificationRows()
-                context.findNotificationLists(rows)
+                val rows = findNotificationRows()
+                findNotificationLists(rows)
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
-            assertNull("$expected: the patch goes on without the switch", context.findNotificationSuggestionsOrWarn())
+            assertNull("$expected: the patch goes on without the switch", findNotificationSuggestionsOrWarn())
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == NOTIFICATION_PARSED || it.referenceText() == KEEP_NOTIFICATION } }
             assertTrue("$expected: something was written to $written", written.isEmpty())
         }
-        assertNotNull("the stand-in itself is read", PatchContexts.of(classes()).findNotificationSuggestionsOrWarn())
+        assertNotNull("the stand-in itself is read", PatchContexts.of(classes()).let { _ -> findNotificationSuggestionsOrWarn() })
     }
 
     /** The read of the name off the row, the range call with the row and the name, then the parser's own return of the row. */

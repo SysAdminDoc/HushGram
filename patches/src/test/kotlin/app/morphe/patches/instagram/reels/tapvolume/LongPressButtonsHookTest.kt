@@ -93,7 +93,7 @@ class LongPressButtonsHookTest {
                 val what = "$name ($read)"
                 val classes = FixtureDex.withStringPools(bundle, classesOf(bundle, wanted).values)
                 val patch = PatchContexts.of(classes + ExtensionDex.classDef(LONG_PRESS_BUTTONS))
-                val site = patch.findLongPressButtons()
+                val site = findLongPressButtons()
                 assertNotNull("$what: the long press sheet", site)
                 site!!
 
@@ -133,7 +133,7 @@ class LongPressButtonsHookTest {
                 assertEquals("$what: three kinds of row", 3, setOf(site.click.type, site.speed.type, site.toggle.type).size)
 
                 val stock = site.presenter.code()
-                patch.applyLongPressButtons(site)
+                applyLongPressButtons(site)
                 val show = patch.mutableClassDefBy(site.presenterType).methods.single { it.key() == site.presenter.key() }
                 show.assertAsksFirst(what, stock)
                 assertStubsFilled(what, patch.mutableClassDefBy(LONG_PRESS_BUTTONS).methods, site)
@@ -156,7 +156,7 @@ class LongPressButtonsHookTest {
                 val what = "$name ($read)"
                 val classes = FixtureDex.withStringPools(bundle, classesOf(bundle, holders).values)
                 val patch = PatchContexts.of(classes + ExtensionDex.classDef(LONG_PRESS_BUTTONS))
-                val site = patch.findLongPressPause()
+                val site = findLongPressPause()
                 assertNotNull("$what: the Reels controller's pause and resume", site)
                 site!!
                 assertTrue("$what: the controller is public", AccessFlags.PUBLIC.isSet(patch.classDefByOrNull(site.controller)!!.accessFlags))
@@ -170,7 +170,7 @@ class LongPressButtonsHookTest {
                 assertEquals("$what: the current player takes nothing", 0, site.current.parameterTypes.size)
                 assertEquals("$what: the playing check takes the current player", listOf(site.current.returnType, "Z"), site.isPlaying.parameterTypes.map(Any::toString) + site.isPlaying.returnType)
 
-                patch.applyLongPressPause(site)
+                applyLongPressPause(site)
                 assertPauseFilled(what, patch.mutableClassDefBy(LONG_PRESS_BUTTONS).methods, site)
             }
         }
@@ -180,7 +180,7 @@ class LongPressButtonsHookTest {
     @Test
     fun aControllerThePatchCantReadLeavesTheReelPlaying() {
         val patch = PatchContexts.of(controller())
-        val found = patch.findLongPressPause()
+        val found = findLongPressPause()
         assertNotNull("the stand-in controller", found)
         assertEquals(controllerType, found!!.controller)
         assertEquals("the four calls", listOf("pause", "resume1", "current1", "isPlaying1"), listOf(found.pause, found.resume, found.current, found.isPlaying).map { it.name })
@@ -194,9 +194,9 @@ class LongPressButtonsHookTest {
             "two playing checks" to controller(checks = 2),
             "no stubs" to controller(stubs = false),
         )
-        for ((what, classes) in cases) assertNull("$what: left out", PatchContexts.of(classes).findLongPressPause())
+        for ((what, classes) in cases) assertNull("$what: left out", PatchContexts.of(classes).let { _ -> findLongPressPause() })
 
-        patch.applyLongPressPause(found)
+        applyLongPressPause(found)
         assertPauseFilled("the stand-in", patch.mutableClassDefBy(LONG_PRESS_BUTTONS).methods, found)
     }
 
@@ -221,7 +221,7 @@ class LongPressButtonsHookTest {
     /** A sheet shaped like 457's is found, and each way a build can differ leaves the sheet alone with nothing changed. */
     @Test
     fun aSheetThePatchCantReadIsLeftAloneUnchanged() {
-        val found = PatchContexts.of(sheet()).findLongPressButtons()
+        val found = PatchContexts.of(sheet()).let { _ -> findLongPressButtons() }
         assertNotNull("the stand-in sheet", found)
         assertEquals(presenter, found!!.presenterType)
         assertEquals("the plain row's icon is the int handed getIconDrawable()", "icon", found.click.icon.name)
@@ -245,7 +245,7 @@ class LongPressButtonsHookTest {
         )
         for ((what, classes) in cases) {
             val patch = PatchContexts.of(classes)
-            assertNull("$what: left out", patch.findLongPressButtons())
+            assertNull("$what: left out", findLongPressButtons())
             val stock = classes.single { it.type == presenter }.methods.single { it.name == "show" }.code()
             val show = patch.classDefByOrNull(presenter)!!.methods.single { it.name == "show" }
             assertStockKept("$what: the show is unchanged", stock, show.code())
@@ -253,9 +253,9 @@ class LongPressButtonsHookTest {
         }
 
         val patch = PatchContexts.of(sheet())
-        val site = patch.findLongPressButtons()!!
+        val site = findLongPressButtons()!!
         val stock = site.presenter.code()
-        patch.applyLongPressButtons(site)
+        applyLongPressButtons(site)
         patch.mutableClassDefBy(presenter).methods.single { it.name == "show" }.assertAsksFirst("the stand-in", stock)
         assertStubsFilled("the stand-in", patch.mutableClassDefBy(LONG_PRESS_BUTTONS).methods, site)
     }

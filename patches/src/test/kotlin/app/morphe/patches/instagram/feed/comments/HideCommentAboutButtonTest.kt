@@ -60,12 +60,12 @@ class HideCommentAboutButtonTest {
     @Test
     fun theRowAsksBeforeItTestsWhatItExplains() {
         val context = context()
-        val plan = context.findCommentAbout()
+        val plan = findCommentAbout()
         assertEquals(row, plan.type)
         assertEquals("$row->explanation:$explanation", plan.field)
         assertEquals(explanation, plan.explanation)
         val stock = context.rowCode(plan)
-        context.hideCommentAbout(plan)
+        hideCommentAbout(plan)
         assertAsks("fixture", context.rowCode(plan), stock, plan)
     }
 
@@ -81,8 +81,8 @@ class HideCommentAboutButtonTest {
         refuses("found 0", context(writeBetween = true))
         refuses("jumps to right after its read", context(jumpOntoTheHook = true))
         val empty = PatchContexts.of(emptyList<ClassDef>())
-        assertThrows(PatchException::class.java) { empty.findCommentAbout() }
-        assertNull(empty.findCommentAboutOrWarn())
+        assertThrows(PatchException::class.java) { findCommentAbout() }
+        assertNull(findCommentAboutOrWarn())
     }
 
     /**
@@ -93,11 +93,11 @@ class HideCommentAboutButtonTest {
     @Test
     fun aRowSettingTheRoleThroughAHelperIsFound() {
         val context = context(throughHelper = true)
-        val plan = context.findCommentAbout()
+        val plan = findCommentAbout()
         assertEquals(row, plan.type)
         assertEquals("$row->explanation:$explanation", plan.field)
         val stock = context.rowCode(plan)
-        context.hideCommentAbout(plan)
+        hideCommentAbout(plan)
         assertAsks("through a helper", context.rowCode(plan), stock, plan)
         refuses("found 0", context(throughHelper = true, buttonRole = false))
         refuses("found 0", context(throughHelper = true, staticHelper = false))
@@ -107,16 +107,16 @@ class HideCommentAboutButtonTest {
     /** 458's data classes extend Object, so one of those is the explanation too. */
     @Test
     fun aDataClassExtendingObjectIsTheExplanationToo() {
-        assertEquals(explanation, context(superclass = "Ljava/lang/Object;").findCommentAbout().explanation)
+        assertEquals(explanation, context(superclass = "Ljava/lang/Object;").let { _ -> findCommentAbout() }.explanation)
     }
 
     /** A row changed between the find and the hook refuses rather than hooking something else. */
     @Test
     fun aRowThatChangedRefusesTheHook() {
-        val plan = context().findCommentAbout()
+        val plan = context().let { _ -> findCommentAbout() }
         val moved = CommentAboutPlan(plan.type, plan.name, plan.parameters, plan.returnType, plan.readAt + 1, plan.field,
             plan.explanation, plan.register)
-        val failure = assertThrows(PatchException::class.java) { context().hideCommentAbout(moved) }
+        val failure = assertThrows(PatchException::class.java) { context().let { _ -> hideCommentAbout(moved) } }
         assertTrue(failure.message, failure.message!!.startsWith("Hide comments: ") && "changed before its (i)" in failure.message!!)
     }
 
@@ -164,12 +164,12 @@ class HideCommentAboutButtonTest {
         val classes = (loading + model + FixtureDex.classes(bundle, answered).values + callers.values).distinctBy { it.type }
         val context = PatchContexts.of(classes)
         val plan = try {
-            context.findCommentAbout()
+            findCommentAbout()
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
         val stock = context.rowCode(plan)
-        context.hideCommentAbout(plan)
+        hideCommentAbout(plan)
         assertAsks(name, context.rowCode(plan), stock, plan)
     }
 
@@ -212,11 +212,11 @@ class HideCommentAboutButtonTest {
     @Test
     fun theReelRowsAddGoesToTheExtension() {
         val context = rowContext()
-        val plan = context.findCommentAboutRow()
+        val plan = findCommentAboutRow()
         assertEquals("build", plan.name)
         assertEquals(listOf(0, 1), listOf(plan.list, plan.row))
         val stock = context.modelCode(plan)
-        context.hideCommentAboutRow(plan)
+        hideCommentAboutRow(plan)
         assertAddsThroughTheExtension("fixture", context.modelCode(plan), stock, plan)
         assertEquals("the branch past the row still lands right after the hook", plan.addAt + 1,
             context.modelCode(plan).firstNotNullOf { (it as? BuilderOffsetInstruction)?.target?.location?.index })
@@ -235,16 +235,16 @@ class HideCommentAboutButtonTest {
         refusesRow("something jumps between", rowContext(jumpOntoTheAdd = true))
         refusesRow("reads what the add of the row answered", rowContext(resultRead = true))
         val empty = PatchContexts.of(emptyList<ClassDef>())
-        assertThrows(PatchException::class.java) { empty.findCommentAboutRow() }
-        assertNull(empty.findCommentAboutRowOrWarn())
+        assertThrows(PatchException::class.java) { findCommentAboutRow() }
+        assertNull(findCommentAboutRowOrWarn())
     }
 
     /** A view model changed between the find and the hook refuses rather than replacing another call. */
     @Test
     fun aReelRowThatMovedRefusesTheHook() {
-        val plan = rowContext().findCommentAboutRow()
+        val plan = rowContext().let { _ -> findCommentAboutRow() }
         val moved = CommentAboutRowPlan(plan.name, plan.parameters, plan.returnType, plan.addAt - 1, plan.add, plan.list, plan.row)
-        val failure = assertThrows(PatchException::class.java) { rowContext().hideCommentAboutRow(moved) }
+        val failure = assertThrows(PatchException::class.java) { rowContext().let { _ -> hideCommentAboutRow(moved) } }
         assertTrue(failure.message, failure.message!!.startsWith("Hide comments: ") && "changed before its" in failure.message!!)
     }
 
@@ -271,12 +271,12 @@ class HideCommentAboutButtonTest {
         val model = FixtureDex.classes(bundle, setOf(COMMENT_LIST_VIEW_MODEL)).values
         val context = PatchContexts.of((loading + model).distinctBy { it.type })
         val plan = try {
-            context.findCommentAboutRow()
+            findCommentAboutRow()
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
         val stock = context.modelCode(plan)
-        context.hideCommentAboutRow(plan)
+        hideCommentAboutRow(plan)
         assertAddsThroughTheExtension(name, context.modelCode(plan), stock, plan)
     }
 
@@ -301,10 +301,10 @@ class HideCommentAboutButtonTest {
     }
 
     private fun refusesRow(reason: String, context: BytecodePatchContext) {
-        val failure = assertThrows(PatchException::class.java) { context.findCommentAboutRow() }
+        val failure = assertThrows(PatchException::class.java) { findCommentAboutRow() }
         assertTrue(failure.message, failure.message!!.startsWith("Hide comments: "))
         assertTrue(failure.message, reason in failure.message!!)
-        assertNull(context.findCommentAboutRowOrWarn())
+        assertNull(findCommentAboutRowOrWarn())
     }
 
     private fun BytecodePatchContext.modelCode(plan: CommentAboutRowPlan): List<Instruction> =
@@ -374,10 +374,10 @@ class HideCommentAboutButtonTest {
     }
 
     private fun refuses(reason: String, context: BytecodePatchContext) {
-        val failure = assertThrows(PatchException::class.java) { context.findCommentAbout() }
+        val failure = assertThrows(PatchException::class.java) { findCommentAbout() }
         assertTrue(failure.message, failure.message!!.startsWith("Hide comments: "))
         assertTrue(failure.message, reason in failure.message!!)
-        assertNull(context.findCommentAboutOrWarn())
+        assertNull(findCommentAboutOrWarn())
     }
 
     private fun BytecodePatchContext.rowCode(plan: CommentAboutPlan): List<Instruction> =

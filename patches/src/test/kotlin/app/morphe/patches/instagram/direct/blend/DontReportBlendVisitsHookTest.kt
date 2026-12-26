@@ -65,7 +65,7 @@ class DontReportBlendVisitsHookTest {
     @Test
     fun theVisitTimeAsksBeforeItGoesOut() {
         val context = PatchContexts.of(listOf(visit()))
-        val site = context.findBlendVisitTime()
+        val site = findBlendVisitTime()
         assertEquals("the name's load", 1, site.at)
         assertEquals("the name's register", 2, site.register)
         assertEquals("what it answers when done", UNIT.toString(), site.done.toString())
@@ -93,7 +93,7 @@ class DontReportBlendVisitsHookTest {
     @Test
     fun theRequestAsksForItsFlagFirst() {
         val context = PatchContexts.of(listOf(api()))
-        val request = context.findBlendRequest()
+        val request = findBlendRequest()
         assertEquals("the flag's register", 4, request.flag)
         quietBlendVisit(request)
         assertHooked("stand-in", request.method, 4)
@@ -146,14 +146,14 @@ class DontReportBlendVisitsHookTest {
 
     private fun builds(bundle: File, label: String) {
         val context = PatchContexts.of(FixtureDex.classesLoading(bundle, BLEND_MEDIAS))
-        val request = context.findBlendRequest()
+        val request = findBlendRequest()
         val before = request.method.code().filter { it.opcode != Opcode.NOP }
         assertEquals("$label: the flag is the last parameter", request.method.implementation!!.registerCount - 1, request.flag)
         quietBlendVisit(request)
         assertHooked(label, request.method, request.flag)
         assertEquals("$label: the rest stays", before.map(::text), request.method.code().drop(2).filter { it.opcode != Opcode.NOP }.map(::text))
 
-        val site = PatchContexts.of(FixtureDex.classesLoading(bundle, BLEND_LAST_VISIT)).findBlendVisitTime()
+        val site = PatchContexts.of(FixtureDex.classesLoading(bundle, BLEND_LAST_VISIT)).let { _ -> findBlendVisitTime() }
         assertEquals("$label: what it answers when done", UNIT.toString(), site.done.toString())
         val stock = site.method.code().filter { it.opcode != Opcode.NOP }.map(::text)
         skipBlendVisitTime(site)
@@ -164,11 +164,11 @@ class DontReportBlendVisitsHookTest {
     private fun refuses(
         reason: String,
         classes: List<ClassDef>,
-        patch: BytecodePatchContext.() -> Unit = { quietBlendVisit(findBlendRequest()) },
+        patch: () -> Unit = { quietBlendVisit(findBlendRequest()) },
     ) {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to it.methods.map { method -> method.code().map(::text) } }
-        val refusal = assertThrows(PatchException::class.java) { context.patch() }
+        val refusal = assertThrows(PatchException::class.java) { patch() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         for (classDef in classes) {
             val after = context.mutableClassDefBy(classDef.type).methods.map { method -> method.code().map(::text) }

@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.direct.seen
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -83,7 +83,7 @@ private fun MethodReference.key() = "$definingClass->$name(${parameterTypes.join
 private fun Method.public() = AccessFlags.PUBLIC.isSet(accessFlags)
 
 /** Resolve the visual-only handler and every API the early completion will call before editing. */
-internal fun BytecodePatchContext.findVisualSeen(): VisualSeenTargets {
+internal fun findVisualSeen(): VisualSeenTargets {
     val handler = uniqueMethod(PATCH, "visual receipt handler", VisualSeenFingerprint)
     if (!handler.public() || handler.localRegisterCount() < 2) refuse("visual handler needs public access and two locals")
     handler.requireFreeAt(PATCH, 0, listOf(0, 1))
@@ -246,7 +246,7 @@ internal fun BytecodePatchContext.findVisualSeen(): VisualSeenTargets {
 }
 
 /** The registry's visual descriptor must use the provider that actually returns this handler. */
-private fun BytecodePatchContext.requireRegistration(registry: Method, handler: String, classes: (String) -> ClassDef?) {
+private fun requireRegistration(registry: Method, handler: String, classes: (String) -> ClassDef?) {
     val code = registry.visualCode()
     val marker = code.indices.filter { stringLoadedAt(code, it) == VISUAL_MUTATION }.one("registry's visual name")
     val providerAt = marker - 5

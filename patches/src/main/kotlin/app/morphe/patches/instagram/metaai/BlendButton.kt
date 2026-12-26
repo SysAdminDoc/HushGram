@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.metaai
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
@@ -41,7 +42,7 @@ internal class BlendVisibilityCheck(val type: String, val name: String, val para
  * on every build; it isn't static. Fails when there isn't exactly one, or when its answer's class
  * has no public constructor of two booleans, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findBlendVisibilityCheck(): BlendVisibilityCheck {
+internal fun findBlendVisibilityCheck(): BlendVisibilityCheck {
     val checks = classesLoading(BLEND_SURFACE.toLong()).flatMap { classDef ->
         classDef.methods.filter { it.isBlendVisibilityCheck() }
             .map { BlendVisibilityCheck(classDef.type, it.name, it.parameterTypes.map(CharSequence::toString), it.returnType) }
@@ -76,7 +77,7 @@ internal fun Method.isBlendVisibilityCheck(): Boolean =
  * The switch is read on every call, so off and Pause take Instagram's own path. The method's first
  * two locals are free at its start, and nothing jumps back there.
  */
-internal fun BytecodePatchContext.holdBlendButton(check: BlendVisibilityCheck) {
+internal fun holdBlendButton(check: BlendVisibilityCheck) {
     val method = mutableClassDefBy(check.type).methods.single {
         it.name == check.name && it.returnType == check.returnType &&
             it.parameterTypes.map(CharSequence::toString) == check.parameters

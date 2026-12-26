@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.reels.scrolling
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.direct.reels.ViewerConfigPath
 import app.morphe.patches.instagram.direct.reels.viewerConfigPath
@@ -55,7 +56,7 @@ private fun refuseCheck(detail: String): Nothing = throw PatchException("Stop Re
  * ([viewerConfigPath]), which the extension reads off it, so a chat's reel opened as its Blend's is
  * told (#804); a build without that one public way gets a note, and the check goes by the source.
  */
-internal fun BytecodePatchContext.findAutoScrollCheck(): AutoScrollCheck {
+internal fun findAutoScrollCheck(): AutoScrollCheck {
     val flag = "0x${SCROLLER_SHOULD_SCROLL_FLAG.toString(16)}"
     val loading = methodsLoadingScrollFlag()
     val check = loading.singleOrNull()
@@ -94,7 +95,7 @@ internal fun BytecodePatchContext.findAutoScrollCheck(): AutoScrollCheck {
  * scroller, and writes the [SCROLLER_CONFIG] bridge reading the viewer's config off it. On a 0 the
  * check answers false, don't move on, and on anything else it runs as Instagram wrote it.
  */
-internal fun BytecodePatchContext.holdAutoScroll(check: AutoScrollCheck) {
+internal fun holdAutoScroll(check: AutoScrollCheck) {
     val method = mutableClassDefBy(check.scroller).methods.single {
         it.name == check.name && it.checkParameters() == listOf(check.scroller)
     }

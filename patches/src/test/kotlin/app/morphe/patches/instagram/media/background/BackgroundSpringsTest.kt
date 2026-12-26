@@ -49,13 +49,13 @@ class BackgroundSpringsTest {
     @Test
     fun theActivateTellsTheExtensionFirst() {
         val context = PatchContexts.of(classes())
-        val springs = context.findSpringActivate("test")
+        val springs = findSpringActivate("test")
         assertEquals("A03", springs.activate.name)
         assertEquals("$system->A01:$looper", springs.looper.toString())
         assertEquals("$looper->A03:$frameCallback", springs.frames.toString())
 
         val stock = context.method(system, "A03").code()
-        context.keepSpringsMoving("test", springs)
+        keepSpringsMoving("test", springs)
         val code = context.method(system, "A03").code()
 
         assertEquals(Opcode.MOVE_OBJECT_FROM16, code[0].opcode)
@@ -83,7 +83,7 @@ class BackgroundSpringsTest {
             "two activates" to classes(secondActivate = true),
         )) {
             try {
-                PatchContexts.of(classes).findSpringActivate("test")
+                PatchContexts.of(classes).let { _ -> findSpringActivate("test") }
                 fail("$what was taken")
             } catch (expected: PatchException) {
             }
@@ -115,7 +115,7 @@ class BackgroundSpringsTest {
         // 458 keeps its looper as the abstract class, so the loopers extending what the holders keep come too.
         val loopers = FixtureDex.subclasses(bundle, holders.flatMap { it.fields }.map { it.type }.filter { it.startsWith("LX/") }.toSet())
         val context = PatchContexts.of((holders + loopers + ExtensionDex.classDef(BACKGROUND_PLAY)).distinctBy { it.type })
-        val springs = context.findSpringActivate("test")
+        val springs = findSpringActivate("test")
         if ("386614099" in label) {
             assertEquals(
                 "$label: Instagram's names",
@@ -124,7 +124,7 @@ class BackgroundSpringsTest {
             )
         }
         val stock = context.method(springs.activate.definingClass, springs.activate.name, listOf(string)).code()
-        context.keepSpringsMoving("test", springs)
+        keepSpringsMoving("test", springs)
         val code = context.method(springs.activate.definingClass, springs.activate.name, listOf(string)).code()
         // A looper kept as its abstract class is checked and cast before its callback is read.
         val cast = springs.frames.definingClass != springs.looper.type
@@ -150,12 +150,12 @@ class BackgroundSpringsTest {
     @Test
     fun aLooperKeptAsItsAbstractClassIsCheckedAndCast() {
         val context = PatchContexts.of(classes(startsLooper = true))
-        val springs = context.findSpringActivate("test")
+        val springs = findSpringActivate("test")
         assertEquals("$system->A01:$looper", springs.looper.toString())
         assertEquals("$frameLooper->A02:$frameCallback", springs.frames.toString())
 
         val stock = context.method(system, "A03").code()
-        context.keepSpringsMoving("test", springs)
+        keepSpringsMoving("test", springs)
         val code = context.method(system, "A03").code()
 
         assertEquals("this into v0", listOf(0, 3), (code[0] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
@@ -181,7 +181,7 @@ class BackgroundSpringsTest {
             "is private" to classes(startsLooper = true, privateFrames = true),
         )) {
             try {
-                PatchContexts.of(classes).findSpringActivate("test")
+                PatchContexts.of(classes).let { _ -> findSpringActivate("test") }
                 fail("$what was taken")
             } catch (expected: PatchException) {
                 assertTrue(expected.message, expected.message.orEmpty().contains(what))

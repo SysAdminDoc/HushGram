@@ -60,10 +60,10 @@ class DoubleTapSkipReelsHookTest {
     fun eachWayASkipGoesIsHandedToTheArrows() {
         val context = PatchContexts.of(classes().filter { it.type == useCase } + turnClasses())
 
-        val turns = context.findSkipTurns()
-        context.skipReels()
-        context.showSkipTurns(turns)
-        context.skipShortReels(turns)
+        val turns = findSkipTurns()
+        skipReels()
+        showSkipTurns(turns)
+        skipShortReels(turns)
 
         assertEquals(listOf(EDGE, SECONDS), context.hooksIn(turner, "turn"))
         assertEquals(setOf("$way->A02:$way", "$way->A03:$way"), assertHandsTheWays("synthetic", context.method(turner, "turn")))
@@ -110,7 +110,7 @@ class DoubleTapSkipReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findSkipTurns() }
+            val failure = assertThrows(expected, PatchException::class.java) { findSkipTurns() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -143,7 +143,7 @@ class DoubleTapSkipReelsHookTest {
     fun floatReadsGetTheFloatHooks() {
         val context = PatchContexts.of(classes(fraction = "F"))
 
-        context.skipReels()
+        skipReels()
 
         assertEquals(listOf(SKIP, SECONDS_DOUBLE), context.hooksIn(useCase, "state"))
         assertEquals(listOf(EDGE, SECONDS), context.hooksIn(navigator, "go"))
@@ -156,7 +156,7 @@ class DoubleTapSkipReelsHookTest {
     fun doubleReadsGetTheDoubleHooks() {
         val context = PatchContexts.of(classes(fraction = "D"))
 
-        context.skipReels()
+        skipReels()
 
         assertEquals(listOf(SKIP, SECONDS_DOUBLE), context.hooksIn(useCase, "state"))
         assertEquals(listOf(EDGE_DOUBLE, SECONDS_DOUBLE), context.hooksIn(navigator, "go"))
@@ -178,7 +178,7 @@ class DoubleTapSkipReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.skipReels() }
+            val failure = assertThrows(expected, PatchException::class.java) { skipReels() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText()?.startsWith(REEL_SKIP) == true } }
@@ -216,11 +216,11 @@ class DoubleTapSkipReelsHookTest {
         }
         val context = PatchContexts.of(holders)
 
-        val reads = context.findReelSkip()
-        val turns = context.findSkipTurns()
-        context.skipReels()
-        context.showSkipTurns(turns)
-        context.skipShortReels(turns)
+        val reads = findReelSkip()
+        val turns = findSkipTurns()
+        skipReels()
+        showSkipTurns(turns)
+        skipShortReels(turns)
 
         val turned = context.mutableClassDefBy(turns.type).methods
             .single { it.name == turns.name && it.parameterTypes.map(CharSequence::toString) == turns.parameters }

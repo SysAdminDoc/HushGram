@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.tapvolume
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -30,7 +30,7 @@ private val ON_VIEW_CREATED = listOf("Landroid/view/View;", "Landroid/os/Bundle;
  * it has no onViewCreated. Null with a note when there isn't exactly one, or something jumps to its
  * start: the rest of the patch still goes in, and a slide over the sheet picks nothing.
  */
-internal fun BytecodePatchContext.findLongPressSheetView(): Method? {
+internal fun findLongPressSheetView(): Method? {
     val found = classesLoadingString(LONG_PRESS_SHEET_MODULE).filter { holder ->
         holder.methods.any { it.name == "getModuleName" && it.parameterTypes.isEmpty() && loadsString(it, LONG_PRESS_SHEET_MODULE) }
     }.flatMap { holder ->
@@ -53,7 +53,7 @@ internal fun BytecodePatchContext.findLongPressSheetView(): Method? {
 }
 
 /** Hands the sheet's view to the extension first thing in its onViewCreated; the range form reaches the view wherever it sits. */
-internal fun BytecodePatchContext.applyLongPressSheetSlide(sheet: Method) {
+internal fun applyLongPressSheetSlide(sheet: Method) {
     mutableClassDefBy(sheet.definingClass).methods.single {
         it.name == sheet.name && it.parameterTypes.map(Any::toString) == ON_VIEW_CREATED && !AccessFlags.STATIC.isSet(it.accessFlags)
     }.addInstructions(0, "invoke-static/range { p1 .. p1 }, $LONG_PRESS_SHEET_SHOWN")

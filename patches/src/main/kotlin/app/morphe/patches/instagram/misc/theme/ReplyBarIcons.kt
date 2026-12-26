@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -43,7 +44,7 @@ internal class ReplyBarIconSite(val method: Method, val factory: Int, val color:
  * exactly one such place or something jumps onto the filter maker's call, and refuses without the extension's
  * hook.
  */
-internal fun BytecodePatchContext.findReplyBarIcons(): ReplyBarIconSite? {
+internal fun findReplyBarIcons(): ReplyBarIconSite? {
     fun skip(why: String): ReplyBarIconSite? {
         patchLog.info("$PATCH: $why, so a reply bar over media in a chat keeps Instagram's white icons")
         return null
@@ -105,7 +106,7 @@ private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.calls(
  * buttons under a reel you open in a chat take the picked color's light shade (#187). The text and the bar keep
  * Instagram's colors, so they stay readable over the media. A range call, so the register may be any.
  */
-internal fun BytecodePatchContext.tintReplyBarIcons() {
+internal fun tintReplyBarIcons() {
     val site = findReplyBarIcons() ?: return
     val method = mutableClassDefBy(site.method.definingClass).methods.single {
         it.name == site.method.name && it.parameterTypes.map(Any::toString) == site.method.parameterTypes.map(Any::toString) &&

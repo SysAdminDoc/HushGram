@@ -48,7 +48,7 @@ class CommentGifInstagramHookTest {
             val classes = fixture(bundle)
             val patch = PatchContexts.of(classes.values + ExtensionDex.classDef(GIF_INSTAGRAM_NATIVE))
             var found: GifInstagramPlan? = null
-            val warnings = PatchLogCapture.notes { found = discovering(PHOTO_PATCH) { patch.gifInstagramOrNull(patch.classPool()) } }
+            val warnings = PatchLogCapture.notes { found = discovering(PHOTO_PATCH) { gifInstagramOrNull(classPool()) } }
             assertEquals(label, emptyList<String>(), warnings)
             val plan = found ?: error("$label: Instagram's GIF favorite save wasn't found")
 
@@ -87,7 +87,7 @@ class CommentGifInstagramHookTest {
             assertEquals(label, plan.scheduler.definingClass, plan.scheduler.returnType)
             assertTrue(label, save.parameters()[3] in classes.getValue(plan.scheduler.definingClass).interfaces)
 
-            discovering(PHOTO_PATCH) { patch.applyGifInstagram(plan) }
+            discovering(PHOTO_PATCH) { applyGifInstagram(plan) }
             assertBridges(patch, plan, label)
 
             // Without the save, the bridges stay as the extension wrote them, so nothing is sent.
@@ -96,7 +96,7 @@ class CommentGifInstagramHookTest {
                 val without = PatchContexts.of(classes.values.filter { it.type != helper.type } + ExtensionDex.classDef(GIF_INSTAGRAM_NATIVE))
                 val stubs = CommentWorld.snapshot(without, listOf(GIF_INSTAGRAM_NATIVE))
                 var none: GifInstagramPlan? = null
-                val refused = PatchLogCapture.notes { none = discovering(PHOTO_PATCH) { without.gifInstagramOrNull(without.classPool()) } }
+                val refused = PatchLogCapture.notes { none = discovering(PHOTO_PATCH) { gifInstagramOrNull(classPool()) } }
                 assertNull(label, none)
                 assertTrue("$label: $refused", refused.single().startsWith("Save comment photo: ") &&
                     refused.single().endsWith("favorite GIFs stay in HushGram's list only."))

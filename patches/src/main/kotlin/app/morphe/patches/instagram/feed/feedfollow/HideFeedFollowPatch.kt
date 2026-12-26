@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.instagram.feed.feedfollow
 
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -53,7 +54,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("Hide Follow 
  * state gates it: false assigns null to that button and rejoins immediately after its constructor.
  * Filter that answer without changing the state or any generic button renderer.
  */
-internal fun BytecodePatchContext.findFeedSubscribe(): FeedSubscribeSite? {
+internal fun findFeedSubscribe(): FeedSubscribeSite? {
     val headers = classesLoadingString(FEED_HEADER_STATE).flatMap { owner ->
         owner.methods.filter { loadsString(it, FEED_HEADER_STATE) }
     }
@@ -234,7 +235,7 @@ internal fun BytecodePatchContext.findFeedSubscribe(): FeedSubscribeSite? {
     return site
 }
 
-internal fun BytecodePatchContext.hideFeedSubscribe(site: FeedSubscribeSite) {
+internal fun hideFeedSubscribe(site: FeedSubscribeSite) {
     val method = mutableClassDefBy(site.method.definingClass).methods.single {
         it.name == site.method.name && it.parameterTypes == site.method.parameterTypes && it.returnType == site.method.returnType
     }
@@ -259,7 +260,7 @@ private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
  * a story, a reel or a profile stay. In the default selection with its switch off.
  */
 @Suppress("unused")
-val hideFeedFollowPatch = bytecodePatch(
+val hideFeedFollowPatch = patch(
     name = "Hide Follow on feed posts",
     description = "Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu " +
         "stay. Starts off. Turn it on in HushGram settings > Feed.",

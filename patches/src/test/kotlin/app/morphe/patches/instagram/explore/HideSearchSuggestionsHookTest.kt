@@ -62,8 +62,8 @@ class HideSearchSuggestionsHookTest {
         val sectionBefore = classes().single { it.type == oldSearch }.methods.single().code()
         val builderBefore = classes().single { it.type == newSearch }.methods.single().code()
 
-        val sites = context.findSearchSuggestions()
-        context.hideSearchSuggestions(sites)
+        val sites = findSearchSuggestions()
+        hideSearchSuggestions(sites)
 
         assertEquals("the items", item, sites.itemType)
         val section = context.mutableClassDefBy(oldSearch).methods.single()
@@ -85,8 +85,8 @@ class HideSearchSuggestionsHookTest {
         val classes = classes(sections = 0)
         val context = PatchContexts.of(classes)
 
-        val sites = context.findSearchSuggestions()
-        context.hideSearchSuggestions(sites)
+        val sites = findSearchSuggestions()
+        hideSearchSuggestions(sites)
 
         assertNull("no section", sites.section)
         val builder = context.mutableClassDefBy(newSearch).methods.single()
@@ -110,7 +110,7 @@ class HideSearchSuggestionsHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.hideSearchSuggestions(context.findSearchSuggestions())
+                hideSearchSuggestions(findSearchSuggestions())
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -146,8 +146,8 @@ class HideSearchSuggestionsHookTest {
             }
             val context = PatchContexts.of(holders)
 
-            val sites = context.findSearchSuggestions()
-            context.hideSearchSuggestions(sites)
+            val sites = findSearchSuggestions()
+            hideSearchSuggestions(sites)
 
             sites.section?.let { found ->
                 val section = context.mutableClassDefBy(found.type).methods.single { it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters }

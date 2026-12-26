@@ -6,9 +6,9 @@ package app.morphe.patches.instagram.direct.presence
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -55,7 +55,7 @@ internal val PRESENCE_TEXT_PARAMETERS = listOf("Landroid/content/res/Resources;"
  * has them, and nothing is requested or sent.
  */
 @Suppress("unused")
-val showLastActivePatch = bytecodePatch(
+val showLastActivePatch = patch(
     name = "Show when someone was last active",
     description = "Shows the exact time someone was last on, like Active at 3:42 PM, in your messages and in a " +
         "chat, instead of Active 3h ago. Active now stays. Starts off. Turn it on in HushGram settings > Messages.",
@@ -93,7 +93,7 @@ internal class PresenceTextSite(val type: String, val name: String, val index: I
  * the same place is the second Active now check, on how long ago that was. The hook goes right
  * after both, so Active now stays Instagram's and everything past it counts minutes and hours.
  */
-internal fun BytecodePatchContext.findPresenceText(): PresenceTextSite {
+internal fun findPresenceText(): PresenceTextSite {
     val methods = classesLoading(WEEK_IN_MINUTES).flatMap { classDef ->
         classDef.methods.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Ljava/lang/String;" &&
@@ -169,7 +169,7 @@ internal fun BytecodePatchContext.findPresenceText(): PresenceTextSite {
  * the second Active now check, and returns what it answers unless that's null, when Instagram's
  * own counting goes on. The answer borrows a local nothing reads past the hook.
  */
-internal fun BytecodePatchContext.showLastActive(site: PresenceTextSite) {
+internal fun showLastActive(site: PresenceTextSite) {
     val method: MutableMethod = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.returnType == "Ljava/lang/String;" && it.parameterTypes.map(CharSequence::toString) == PRESENCE_TEXT_PARAMETERS
     }

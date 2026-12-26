@@ -6,9 +6,10 @@ package app.morphe.patches.instagram.feed.home
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.feed.emptiedPageHeaderPatch
@@ -55,7 +56,7 @@ internal object HomeFeedResponseFingerprint : Fingerprint(
 internal const val FEED_MEDIA_CACHE = "Lcom/instagram/mainfeed/network/FeedMediaCache;"
 
 @Suppress("unused")
-val hideHomeFeedPatch = bytecodePatch(
+val hideHomeFeedPatch = patch(
     name = "Hide the home feed",
     description = "Empties your home feed on purpose, so Home shows only the stories row. Profiles, Explore and " +
         "Reels still show posts. Starts off. Turn it on in HushGram settings > Feed.",
@@ -83,7 +84,7 @@ private fun refuse(patch: String, detail: String): Nothing = throw PatchExceptio
  * feed end hook has Instagram draw its own empty feed card in place of a loading row that would
  * never finish. Answers how many reads it filtered, and finds every one before changing any.
  */
-internal fun BytecodePatchContext.filterHomeFeedItems(): Int = findHomeFeedReads(PATCH).filterWith(HOME_FEED_FILTER)
+internal fun filterHomeFeedItems(): Int = findHomeFeedReads(PATCH).filterWith(HOME_FEED_FILTER)
 
 /**
  * Home's reads of its items, found before anything changes: the feed item's type, and each reader
@@ -141,7 +142,7 @@ private fun Method.returnsOfObjects(): List<Int> {
 }
 
 /** Finds Home's feed response parser and the read of Home's store, and each item they read, for [patch]. */
-internal fun BytecodePatchContext.findHomeFeedReads(patch: String): HomeFeedReads {
+internal fun findHomeFeedReads(patch: String): HomeFeedReads {
     val (itemType, helper) = findFeedItemHelper(patch, emptyList())
     val response = uniqueMethod(patch, "Home's feed response parser", HomeFeedResponseFingerprint)
     val (store, parses) = homeFeedStoreRead(patch, itemType, helper)
@@ -157,7 +158,7 @@ internal fun BytecodePatchContext.findHomeFeedReads(patch: String): HomeFeedRead
  * reading it through [helper], or from 459 on through a parse of the store's own ([storeParses]),
  * which it answers with.
  */
-internal fun BytecodePatchContext.homeFeedStoreRead(patch: String, itemType: String, helper: Method): Pair<MutableMethod, List<Method>> {
+internal fun homeFeedStoreRead(patch: String, itemType: String, helper: Method): Pair<MutableMethod, List<Method>> {
     val cache = classDefByOrNull(FEED_MEDIA_CACHE) ?: refuse(patch, "Instagram has no $FEED_MEDIA_CACHE")
     val made = cache.methods.flatMap { it.implementation?.instructions?.toList().orEmpty() }
         .filter { it.opcode == Opcode.NEW_INSTANCE }

@@ -52,8 +52,8 @@ class NativeMarkReadTest {
     private fun declaredBuildsOfferMarkAsReadOnOneChatAndHandleItsTapFirstOn(bundle: File) {
         val classes = markReadClasses(bundle)
         val context = PatchContexts.of(classes.values)
-        val seen = context.findThreadSeen()
-        val found = context.findMarkRead(seen)
+        val seen = findThreadSeen()
+        val found = findMarkRead(seen)
         val menu = found.markAsRead.definingClass
         assertEquals("Mark as read is a constant of the menu's own enum", menu, found.markAsRead.type)
         assertEquals(menu, found.action.parameterTypes[found.chosen].toString())
@@ -63,11 +63,11 @@ class NativeMarkReadTest {
         assertEquals(USER_SESSION, found.session.type)
         assertEquals(found.action.definingClass, found.session.definingClass)
         assertEquals("the account id bridge is written on its own, so either patch can write it", 8, found.bridges.size)
-        val unread = context.findKeepUnread(seen)
+        val unread = findKeepUnread(seen)
         assertTrue(AccessFlags.STATIC.isSet(unread.lifecycle.accessFlags))
         assertEquals("the receipt's own states", seen.mutation, unread.lifecycle.parameterTypes[0].toString())
 
-        val read = context.findReadHere(found.chat)
+        val read = findReadHere(found.chat)
         assertTrue("the summary's answer isn't static", !AccessFlags.STATIC.isSet(read.unread.accessFlags))
         assertEquals("Mark as unread and the two flags for a pending or unseen item: ${read.flags}", 3, read.flags.size)
 
@@ -80,13 +80,13 @@ class NativeMarkReadTest {
         val check = read.seen.visualCode()
         assertEquals("the summary's own check, taking the account's id, the item's and its sender's", read.unread.definingClass, read.seen.definingClass)
         // The reaction sender sits in this slice on some builds; NativeReactSeenTest checks its hook.
-        val react = context.findReactSeen(found)?.send
+        val react = findReactSeen(found)?.send
         // So may the mutation queue's dispatch; NativeReplySeenTest checks the hook there.
-        val sent = context.findSentSeen(seen)?.dispatch
+        val sent = findSentSeen(seen)?.dispatch
         val hooked = listOfNotNull(seen.handler, found.builder, found.action, found.together, unread.lifecycle, read.unread, read.seen, react, sent)
             .map { "${it.definingClass}->${it.name}(" }
         val before = classes.mapValues { snapshot(it.value.methods) }
-        context.readWithoutSeenReceipt()
+        readWithoutSeenReceipt()
 
         assertThreadGuard(seen.handler, seen.complete.toString(), first, seen.account.toString())
         assertRowOffer(found.builder, found.rows, found.markAsRead.toString(), rows, found.offerAt)
@@ -123,17 +123,17 @@ class NativeMarkReadTest {
         val types = markReadClasses(bundle).keys - THREAD_SEEN - VISUAL_SEEN - INSTAGRAM_CHATS
         val context = PatchContexts.of(FixtureDex.classesAsRead(bundle, types).values +
             ExtensionDex.classDef(THREAD_SEEN) + ExtensionDex.classDef(INSTAGRAM_CHATS))
-        val seen = context.findThreadSeen()
-        val found = context.findMarkRead(seen)
+        val seen = findThreadSeen()
+        val found = findMarkRead(seen)
         val rows = found.builder.visualCode()
         val act = found.action.visualCode()
         val picked = found.together.visualCode()
-        val unread = context.findKeepUnread(seen)
+        val unread = findKeepUnread(seen)
         val report = unread.lifecycle.visualCode()
-        val read = context.findReadHere(found.chat)
+        val read = findReadHere(found.chat)
         val answer = read.unread.visualCode()
         val check = read.seen.visualCode()
-        context.readWithoutSeenReceipt()
+        readWithoutSeenReceipt()
         assertRowOffer(found.builder, found.rows, found.markAsRead.toString(), rows, found.offerAt)
         assertTapGuard(found.action, found.markAsRead.toString(), found.session.toString(), act, found.tapAt)
         assertTogetherHook(found.together, picked, found.togetherAt)
@@ -176,7 +176,7 @@ class NativeMarkReadTest {
                     }
                 }
             }
-            val seen = PatchContexts.of(classes.values).findThreadSeen()
+            val seen = PatchContexts.of(classes.values).let { _ -> findThreadSeen() }
             val named = mutableSetOf(seen.mutation, THREAD_KEY)
             // Where the queue reports the receipt's states to the chat store, the store's interface it
             // names, and the store's class.
@@ -215,7 +215,7 @@ class NativeMarkReadTest {
             // The chat summary the inbox draws its rows from: what implements the chat interface the
             // handler picks its message from, through the interfaces extending it, and the classes
             // whose fields its answer whether the chat shows unread reads.
-            val kinds = mutableSetOf(PatchContexts.of(classes.values).findMarkRead(seen).chat)
+            val kinds = mutableSetOf(PatchContexts.of(classes.values).let { _ -> findMarkRead(seen) }.chat)
             while (true) {
                 val more = implemented.filter { (type, interfaces) -> type !in kinds && interfaces.any(kinds::contains) }.keys
                 if (more.isEmpty()) break

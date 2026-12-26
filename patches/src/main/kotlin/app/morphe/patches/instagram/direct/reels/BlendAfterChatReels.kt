@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.direct.reels
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.comment.arguments
 import app.morphe.patches.instagram.misc.comment.call
@@ -85,7 +86,7 @@ internal class BlendSites(
  * the one class whose constructor loads [BLEND_FEED], and the picker the one method building both it
  * and [chat] from a [VIEWER_CONFIG] parameter. Fails when any of it isn't so.
  */
-internal fun BytecodePatchContext.findBlendAfterChat(chat: String): BlendSites {
+internal fun findBlendAfterChat(chat: String): BlendSites {
     val blends = classesLoadingString(BLEND_FEED).filter { holder ->
         holder.methods.any { it.name == "<init>" && loadsString(it, BLEND_FEED) }
     }
@@ -184,7 +185,7 @@ internal fun BytecodePatchContext.findBlendAfterChat(chat: String): BlendSites {
  * picker would without a Blend, with the Blend's source as its second side, so the chat's shared reels
  * come first and the Blend's after them. Anything else keeps Instagram's Blend source.
  */
-internal fun BytecodePatchContext.keepChatReelsBeforeBlend(found: BlendSites) {
+internal fun keepChatReelsBeforeBlend(found: BlendSites) {
     val (a, b, c, d) = found.scratch
     found.picker.addInstructions(
         found.after,

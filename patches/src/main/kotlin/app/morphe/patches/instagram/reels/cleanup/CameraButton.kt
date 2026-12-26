@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.reels.cleanup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
@@ -54,7 +55,7 @@ internal class CameraButtonSite(
  * own View field. The class holds the viewer's setup in one field, whose class carries the viewer's
  * source.
  */
-internal fun BytecodePatchContext.findCameraButton(): CameraButtonSite {
+internal fun findCameraButton(): CameraButtonSite {
     val sites = classesLoading(CAMERA_BUTTON_ID.toLong()).flatMap { classDef ->
         val builders = classDef.methods.filter { it.loadsCameraButtonId() && it.buildsOwnView(classDef.type) }
         if (builders.isEmpty()) return@flatMap emptyList()
@@ -92,7 +93,7 @@ private fun Method.buildsOwnView(owner: String): Boolean {
  * reads the button's field already copes with it unset. The first local is free at the start, and
  * nothing jumps back there. A setup not made yet keeps the button.
  */
-internal fun BytecodePatchContext.hideCameraButton(site: CameraButtonSite) {
+internal fun hideCameraButton(site: CameraButtonSite) {
     val found = site.method
     val method = mutableClassDefBy(found.definingClass).methods.single {
         it.name == found.name && it.parameterTypes.isEmpty() && it.returnType == found.returnType

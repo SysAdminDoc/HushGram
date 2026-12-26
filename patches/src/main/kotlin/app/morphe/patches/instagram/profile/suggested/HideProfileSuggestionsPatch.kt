@@ -6,12 +6,13 @@ package app.morphe.patches.instagram.profile.suggested
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -78,7 +79,7 @@ private const val INTEGER = "Ljava/lang/Integer;"
  * Featured in notifications switch in #259, and its heart's badge switch in #908.
  */
 @Suppress("unused")
-val hideProfileSuggestionsPatch = bytecodePatch(
+val hideProfileSuggestionsPatch = patch(
     name = "Hide suggested people on profiles",
     description = "Takes Suggested for you and the Discover people button off profiles. Bios, counts and posts stay. " +
         "More switches take Suggested for you off the follow lists, their Suggested tab and the Follow requests screen, " +
@@ -194,7 +195,7 @@ internal class ProfileSuggestionSites(
  *   its int type, or sent there by a goto when the list's last rows share that call (458). Nothing
  *   after that call may read the register the type was read into.
  */
-internal fun BytecodePatchContext.findProfileSuggestions(): ProfileSuggestionSites {
+internal fun findProfileSuggestions(): ProfileSuggestionSites {
     val actions = uniqueMethod(PATCH, "profile action row holding \"$NO_SUGGESTED_BINDER\"", ProfileActionsFingerprint)
     val code = actions.instructions()
     val where = "${actions.definingClass}->${actions.name}"
@@ -303,7 +304,7 @@ private fun standaloneField(setup: Method): String {
  *   and otherwise reads the type as before. The rows that join the add further down never pass
  *   the question.
  */
-internal fun BytecodePatchContext.hideProfileSuggestions(sites: ProfileSuggestionSites) {
+internal fun hideProfileSuggestions(sites: ProfileSuggestionSites) {
     val actions = mutable(sites.actions)
     // The later index first, so the earlier one stays where it was found.
     listOf(
@@ -329,7 +330,7 @@ internal fun BytecodePatchContext.hideProfileSuggestions(sites: ProfileSuggestio
 private fun invoke(register: Int, hook: String) =
     if (register > 15) "invoke-static/range { v$register .. v$register }, $hook" else "invoke-static { v$register }, $hook"
 
-private fun BytecodePatchContext.mutable(key: MethodKey): MutableMethod =
+private fun mutable(key: MethodKey): MutableMethod =
     mutableClassDefBy(key.type).methods.single { it.name == key.name && it.parameterTypes.map(CharSequence::toString) == key.parameters }
 
 private val LITERALS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)

@@ -6,8 +6,10 @@ package app.morphe.patches.instagram.download.reel
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.feed.requireOneKindField
@@ -159,7 +161,7 @@ private val RANGE_CALLS = setOf(Opcode.INVOKE_DIRECT_RANGE, Opcode.INVOKE_VIRTUA
  * Adds the Download button beside a reel (#178) when the column is as this patch knows it. A build
  * whose column differs gets a note and keeps Download in the reel's menu without the button.
  */
-internal fun BytecodePatchContext.addReelDownloadButtonWhereItFits() {
+internal fun addReelDownloadButtonWhereItFits() {
     val site = try {
         findReelButtonSite()
     } catch (unknown: PatchException) {
@@ -182,7 +184,7 @@ internal fun BytecodePatchContext.addReelDownloadButtonWhereItFits() {
  * over, the reel's item and Media, Save's styles in Save's own render and the margin More takes over
  * itself. Fails naming what it didn't find exactly once, before anything changes.
  */
-internal fun BytecodePatchContext.findReelButtonSite(): ReelButtonSite {
+internal fun findReelButtonSite(): ReelButtonSite {
     fun one(what: String, methods: List<Method>): Method = methods.distinctBy { "${it.definingClass}->${it.name}${it.types()}" }
         .singleOrNull() ?: refuse("expected one $what, found ${methods.joinToString { "${it.definingClass}->${it.name}" }.ifEmpty { "none" }}")
     val render = one("render loading the column's id", classesLoading(UFI_ID).flatMap { classDef ->
@@ -322,7 +324,7 @@ private class MoreTop(val shareCount: MethodReference, val countType: String, va
  * set with. (Ads of three kinds get zero too, before this, but the button is never on an ad.) The
  * count's class has to be public for the extension to check it.
  */
-private fun BytecodePatchContext.moreTop(more: Method, state: FieldReference, icon: IconStyles): MoreTop {
+private fun moreTop(more: Method, state: FieldReference, icon: IconStyles): MoreTop {
     val where = "${more.definingClass}->${more.name}"
     val code = more.implementation?.instructions?.toList() ?: refuse("$where has no body")
     val flow = ControlFlow.of(more)
@@ -411,7 +413,7 @@ private fun comesFrom(code: List<Instruction>, at: Int, register: Int, source: I
  * field of [column] typed by a public interface with one getter taking nothing that answers a public
  * class holding exactly one instance Media field, itself public.
  */
-private fun BytecodePatchContext.reelItem(column: ClassDef): Triple<FieldReference, MethodReference, FieldReference> {
+private fun reelItem(column: ClassDef): Triple<FieldReference, MethodReference, FieldReference> {
     class Found(val state: FieldReference, val getter: MethodReference, val media: FieldReference)
     val found = column.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.mapNotNull { field ->
         val type = classDefByOrNull(field.type) ?: return@mapNotNull null
@@ -469,7 +471,7 @@ private class IconStyles(
  * uses for its collections (#792). The icon has to reach [addType], what the
  * column's add takes, and everything the extension calls has to be public.
  */
-private fun BytecodePatchContext.saveIconStyles(saveIcon: Method, more: Method, addType: String): IconStyles {
+private fun saveIconStyles(saveIcon: Method, more: Method, addType: String): IconStyles {
     val where = "${saveIcon.definingClass}->${saveIcon.name}"
     val code = saveIcon.implementation?.instructions?.toList() ?: refuse("$where has no body")
     val images = code.mapNotNull { instruction ->
@@ -579,7 +581,7 @@ private fun isMarginStyle(called: MethodReference, style: String): Boolean {
 /** Where [code] builds a margin side: the constructor taking a side enum and a long, the side loaded just before. */
 private class SideBuild(val at: Int, val side: FieldReference, val value: Int)
 
-private fun BytecodePatchContext.sideBuilds(code: List<Instruction>): List<SideBuild> = code.indices.mapNotNull { at ->
+private fun sideBuilds(code: List<Instruction>): List<SideBuild> = code.indices.mapNotNull { at ->
     val made = code[at].called()?.takeIf { code[at].opcode == Opcode.INVOKE_DIRECT && it.name == "<init>" } ?: return@mapNotNull null
     val types = made.types()
     if (types.size != 2 || types[1] != "J" || classDefByOrNull(types[0])?.superclass != ENUM) return@mapNotNull null
@@ -594,7 +596,7 @@ private fun BytecodePatchContext.sideBuilds(code: List<Instruction>): List<SideB
  * side enum and the margin's long, wrapped onto the style. The margin style is then the one More's
  * builder [more] calls, and Save's slot is the one whose dimension that style makes the same side of.
  */
-private fun BytecodePatchContext.inlinedMargin(code: List<Instruction>, where: String, style: String, more: Method): Pair<MethodReference, Int> {
+private fun inlinedMargin(code: List<Instruction>, where: String, style: String, more: Method): Pair<MethodReference, Int> {
     val moreWhere = "${more.definingClass}->${more.name}"
     val margins = more.implementation?.instructions?.mapNotNull { instruction ->
         instruction.called()?.takeIf {
@@ -626,7 +628,7 @@ private fun BytecodePatchContext.inlinedMargin(code: List<Instruction>, where: S
 }
 
 /** Throws unless [method] and its class are public, so the extension may call it. */
-private fun BytecodePatchContext.requirePublic(method: MethodReference) {
+private fun requirePublic(method: MethodReference) {
     val owner = classDefByOrNull(method.definingClass) ?: refuse("${method.definingClass} is missing")
     val declared = owner.methods.singleOrNull { it.name == method.name && it.types() == method.types() && it.returnType == method.returnType }
     if (!AccessFlags.PUBLIC.isSet(owner.accessFlags) || declared == null || !AccessFlags.PUBLIC.isSet(declared.accessFlags)) {
@@ -657,7 +659,7 @@ private fun holdsNull(code: List<Instruction>, at: Int, register: Int): Boolean 
  * after the count's add skips it, as it skips Save. Then writes the bridges the extension reads the
  * reel and More's top margin and makes the icon through.
  */
-internal fun BytecodePatchContext.addReelDownloadButton(site: ReelButtonSite) {
+internal fun addReelDownloadButton(site: ReelButtonSite) {
     val render = mutableClassDefBy(site.column).methods.single {
         it.name == site.render.name && it.types() == site.render.types() && it.returnType == site.render.returnType
     }

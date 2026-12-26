@@ -93,9 +93,9 @@ class StopHeartbeatFixtureTest {
             val classes = (FixtureDex.classesHolding(build, NO_ALARM_MANAGER) + FixtureDex.classesHolding(build, UPLOAD_ACTION))
                 .distinctBy { it.type }
             val context = PatchContexts.of(classes)
-            val heartbeat = context.uniqueMethod("Stop background wake-ups", "heartbeat alarm", HeartbeatAlarmFingerprint)
+            val heartbeat = uniqueMethod("Stop background wake-ups", "heartbeat alarm", HeartbeatAlarmFingerprint)
             assertEquals("$label: the heartbeat alarm", heartbeatsIn(build).single().signature(), heartbeat.signature())
-            val upload = context.uniqueMethod("Stop background wake-ups", "analytics upload alarm", UploadAlarmFingerprint)
+            val upload = uniqueMethod("Stop background wake-ups", "analytics upload alarm", UploadAlarmFingerprint)
             assertEquals("$label: the upload scheduler", uploadsIn(build).single().signature(), upload.signature())
         }
     }
@@ -115,11 +115,11 @@ class StopHeartbeatFixtureTest {
                 FixtureDex.classes(build, setOf(BG_FETCH_SERVICE)).values
             val context = PatchContexts.of(classes.distinctBy { it.type })
 
-            val scheduler = context.findBgFetchScheduler()
+            val scheduler = findBgFetchScheduler()
             assertTrue("$label: the scheduler isn't static", scheduler.isStatic())
             val schedulerInputs = scheduler.parameterTypes.size
             assertTrue("$label: no register free in the scheduler", scheduler.implementation!!.registerCount - schedulerInputs >= 1)
-            val start = context.uniqueMethod("Stop background wake-ups", "background prefetch job", BgFetchJobStartFingerprint)
+            val start = uniqueMethod("Stop background wake-ups", "background prefetch job", BgFetchJobStartFingerprint)
             assertTrue("$label: no register free in onStartJob", start.implementation!!.registerCount - 2 >= 1)
             val service = scheduler.implementation!!.registerCount - 2
             val stockScheduler = scheduler.implementation!!.instructions.toList()
@@ -169,7 +169,7 @@ class StopHeartbeatFixtureTest {
                 FixtureDex.classes(build, setOf(GALLERY_SCAN_SERVICE)).values
             val context = PatchContexts.of(classes.distinctBy { it.type })
 
-            val scheduler = context.findGalleryScanScheduler()
+            val scheduler = findGalleryScanScheduler()
             assertTrue("$label: the scheduler is static", !scheduler.isStatic())
             assertTrue("$label: no register free in the scheduler", scheduler.implementation!!.registerCount - 1 >= 1)
             val stockScheduler = scheduler.implementation!!.instructions.toList()
@@ -179,7 +179,7 @@ class StopHeartbeatFixtureTest {
             assertEquals("$label: the scheduler dispatches on type or case, so it may be merged", listOf<Opcode>(), dispatch.map { it.opcode })
             assertEquals("$label: something branches onto the scheduler's first instruction", 0,
                 stockScheduler.count { (it as? BuilderOffsetInstruction)?.target?.location?.index == 0 })
-            val start = context.uniqueMethod("Stop background wake-ups", "photo scan job", GalleryScanJobStartFingerprint)
+            val start = uniqueMethod("Stop background wake-ups", "photo scan job", GalleryScanJobStartFingerprint)
             assertTrue("$label: no register free in onStartJob", start.implementation!!.registerCount - 2 >= 1)
             val stockStart = start.implementation!!.instructions.toList()
 
@@ -230,7 +230,7 @@ class StopHeartbeatFixtureTest {
                 FixtureDex.classes(build, setOf(LEAVE_PREFETCH_SERVICE)).values
             val context = PatchContexts.of(classes.distinctBy { it.type })
 
-            val scheduler = context.findLeavePrefetchScheduler()
+            val scheduler = findLeavePrefetchScheduler()
             assertTrue("$label: the scheduler isn't static", scheduler.isStatic())
             assertEquals("$label: the scheduler takes its own class and the delay",
                 listOf(scheduler.definingClass, "J"), scheduler.parameterTypes.map(Any::toString))
@@ -242,7 +242,7 @@ class StopHeartbeatFixtureTest {
             assertEquals("$label: the scheduler dispatches on type or case, so it may be merged", listOf<Opcode>(), dispatch.map { it.opcode })
             assertEquals("$label: something branches onto the scheduler's first instruction", 0,
                 stockScheduler.count { (it as? BuilderOffsetInstruction)?.target?.location?.index == 0 })
-            val start = context.uniqueMethod("Stop background wake-ups", "feed download job", LeavePrefetchJobStartFingerprint)
+            val start = uniqueMethod("Stop background wake-ups", "feed download job", LeavePrefetchJobStartFingerprint)
             assertTrue("$label: no register free in onStartJob", start.implementation!!.registerCount - 2 >= 1)
             val stockStart = start.implementation!!.instructions.toList()
             assertEquals("$label: something branches onto onStartJob's first instruction", 0,
@@ -293,7 +293,7 @@ class StopHeartbeatFixtureTest {
             val authenticators = FixtureDex.subclasses(build, setOf(ACCOUNT_AUTHENTICATOR))
             assertEquals("$label: account authenticators", 1, authenticators.size)
             val context = PatchContexts.of(authenticators)
-            val hasFeatures = context.uniqueMethod("Stop background wake-ups", "account feature check", AccountFeaturesFingerprint)
+            val hasFeatures = uniqueMethod("Stop background wake-ups", "account feature check", AccountFeaturesFingerprint)
             assertEquals("$label: the authenticator's own hasFeatures", authenticators.single().type, hasFeatures.definingClass)
             val stock = hasFeatures.implementation!!.instructions.toList()
             // Through 457 it returned null and never answered; 458 answers with a booleanResult of its own, and

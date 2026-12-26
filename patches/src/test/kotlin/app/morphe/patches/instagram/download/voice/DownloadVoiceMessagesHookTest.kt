@@ -72,8 +72,8 @@ class DownloadVoiceMessagesHookTest {
     @Test
     fun theBuilderAsksTheExtensionWithTheAnswerAndTheMessage() {
         val context = context()
-        applyDirectSaveOffer(context.findDirectSaveOffer())
-        context.applyVoiceMessages(context.findVoiceMessages())
+        applyDirectSaveOffer(findDirectSaveOffer())
+        applyVoiceMessages(findVoiceMessages())
 
         val code = context.method(BUILDER, "build").instructions()
         val at = code.indexOfFirst { it.referenceText() == OFFER_DIRECT_SAVE }
@@ -92,7 +92,7 @@ class DownloadVoiceMessagesHookTest {
     @Test
     fun theSaverAsksTheExtensionFirst() {
         val context = context()
-        context.applyVoiceMessages(context.findVoiceMessages())
+        applyVoiceMessages(findVoiceMessages())
 
         val code = context.method(SAVER, "save").instructions()
         val message = code[0] as TwoRegisterInstruction
@@ -111,7 +111,7 @@ class DownloadVoiceMessagesHookTest {
     @Test
     fun theBridgesReadWhatInstagramReads() {
         val context = context()
-        context.applyVoiceMessages(context.findVoiceMessages())
+        applyVoiceMessages(findVoiceMessages())
 
         val audio = context.method(VOICE_MESSAGE, AUDIO_BRIDGE).instructions()
         assertEquals(
@@ -135,10 +135,10 @@ class DownloadVoiceMessagesHookTest {
     @Test
     fun aMediaReadingItselfAsTheModelIsReadTheSameWay() {
         val context = context(player = player(tree = true))
-        val found = context.findVoiceMessages()
+        val found = findVoiceMessages()
         assertEquals("the schema", "itas-android", found.reads.tree!!.schema)
         assertEquals("the type id", 0x1ce524e1, found.reads.tree!!.type)
-        context.applyVoiceMessages(found)
+        applyVoiceMessages(found)
 
         val audio = context.method(VOICE_MESSAGE, AUDIO_BRIDGE).instructions()
         assertEquals(
@@ -157,7 +157,7 @@ class DownloadVoiceMessagesHookTest {
 
     @Test
     fun aModelReadWithoutItsSchemaFailsThePatch() = refuses("doesn't load the schema") {
-        context(player = player(tree = true, schema = false)).findVoiceMessages()
+        context(player = player(tree = true, schema = false)).let { _ -> findVoiceMessages() }
     }
 
     /**
@@ -167,10 +167,10 @@ class DownloadVoiceMessagesHookTest {
     @Test
     fun aModelHandedOnInsideANewObjectIsReadTheSameWay() {
         val context = context(player = player(tree = true, wrapped = true))
-        val found = context.findVoiceMessages()
+        val found = findVoiceMessages()
         assertEquals("the schema", "itas-android", found.reads.tree!!.schema)
         assertEquals("the type id", 0x1ce524e1, found.reads.tree!!.type)
-        context.applyVoiceMessages(found)
+        applyVoiceMessages(found)
 
         val audio = context.method(VOICE_MESSAGE, AUDIO_BRIDGE).instructions()
         assertEquals(
@@ -196,7 +196,7 @@ class DownloadVoiceMessagesHookTest {
 
     @Test
     fun anObjectMadeSomewhereElseFailsThePatch() = refuses("without making that object right before") {
-        context(player = player(tree = true, wrapped = true, madeBefore = false)).findVoiceMessages()
+        context(player = player(tree = true, wrapped = true, madeBefore = false)).let { _ -> findVoiceMessages() }
     }
 
     /**
@@ -207,10 +207,10 @@ class DownloadVoiceMessagesHookTest {
     @Test
     fun aModelReadThroughAHelperIsReadTheSameWay() {
         val context = context(player = player(helper = true), extra = listOf(modelHelper()))
-        val found = context.findVoiceMessages()
+        val found = findVoiceMessages()
         assertEquals("the schema", "itas-android", found.reads.tree!!.schema)
         assertEquals("the type id", 0x1ce524e1, found.reads.tree!!.type)
-        context.applyVoiceMessages(found)
+        applyVoiceMessages(found)
 
         val audio = context.method(VOICE_MESSAGE, AUDIO_BRIDGE).instructions()
         assertEquals(
@@ -228,12 +228,12 @@ class DownloadVoiceMessagesHookTest {
 
     @Test
     fun aHelperWithoutTheSchemaFailsThePatch() = refuses("doesn't load the schema") {
-        context(player = player(helper = true), extra = listOf(modelHelper(schema = false))).findVoiceMessages()
+        context(player = player(helper = true), extra = listOf(modelHelper(schema = false))).let { _ -> findVoiceMessages() }
     }
 
     @Test
     fun aHelperReadingTheModelTwiceFailsThePatch() = refuses("reads the media's audio model 2 times") {
-        context(player = player(helper = true), extra = listOf(modelHelper(twice = true))).findVoiceMessages()
+        context(player = player(helper = true), extra = listOf(modelHelper(twice = true))).let { _ -> findVoiceMessages() }
     }
 
     /**
@@ -243,7 +243,7 @@ class DownloadVoiceMessagesHookTest {
     @Test
     fun aLookupWithACopyBeforeItIsFound() {
         val context = context(menu = menu(lookup = OUTLINED_LOOKUP))
-        val (message, flag) = context.findSaveFlag()
+        val (message, flag) = findSaveFlag()
         assertEquals(MESSAGE, message)
         assertEquals("$MODEL->canSave:Z", flag.toString())
     }
@@ -251,52 +251,52 @@ class DownloadVoiceMessagesHookTest {
     /** A copy over the name's register means the call isn't handed the name. */
     @Test
     fun aNameCopiedOverBeforeTheLookupFailsThePatch() = refuses("isn't handed to the call that looks the message up") {
-        context(menu = menu(lookup = "move-object v1, v2\n$OUTLINED_CALL")).findVoiceMessages()
+        context(menu = menu(lookup = "move-object v1, v2\n$OUTLINED_CALL")).let { _ -> findVoiceMessages() }
     }
 
     @Test
     fun twoFlagsGuardingSaveFailThePatch() = refuses("expected one boolean of the menu's model guarding Save, found 2") {
-        context(menu = menu(secondFlag = "other")).findVoiceMessages()
+        context(menu = menu(secondFlag = "other")).let { _ -> findVoiceMessages() }
     }
 
     @Test
     fun aSaveWithoutTheFlagFailsThePatch() = refuses("isn't added only when") {
-        context(menu = menu(secondGuard = false)).findVoiceMessages()
+        context(menu = menu(secondGuard = false)).let { _ -> findVoiceMessages() }
     }
 
     @Test
     fun aFlagStoredFromSomethingElseFailsThePatch() = refuses("doesn't store the flag straight from a parameter") {
-        context(model = model(computed = true)).findDirectSaveOffer()
+        context(model = model(computed = true)).let { _ -> findDirectSaveOffer() }
     }
 
     @Test
     fun aBuilderWhoseNoGoesElsewhereFailsThePatch() = refuses("expected one place the model's builder asks") {
-        context(builder = builder(noSetsZero = false)).findDirectSaveOffer()
+        context(builder = builder(noSetsZero = false)).let { _ -> findDirectSaveOffer() }
     }
 
     @Test
     fun aJumpToTheBuildersCheckFailsThePatch() = refuses("something jumps to the builder's check") {
-        context(builder = builder(jumpToCheck = true)).findDirectSaveOffer()
+        context(builder = builder(jumpToCheck = true)).let { _ -> findDirectSaveOffer() }
     }
 
     @Test
     fun aViewModeKeptTwiceFailsThePatch() = refuses("expected the view mode kept in one field") {
-        context(parser = parser(keptTwice = true)).findVoiceMessages()
+        context(parser = parser(keptTwice = true)).let { _ -> findVoiceMessages() }
     }
 
     @Test
     fun aPlayerReadingSomethingElseFailsThePatch() = refuses("the player doesn't read the recording's address") {
-        context(player = player(address = "I")).findVoiceMessages()
+        context(player = player(address = "I")).let { _ -> findVoiceMessages() }
     }
 
     @Test
     fun aSaverWithoutAnEntryFailsThePatch() = refuses("expected one entry calling") {
-        context(saver = saver(entry = false)).findVoiceMessages()
+        context(saver = saver(entry = false)).let { _ -> findVoiceMessages() }
     }
 
     @Test
     fun aSaverWithTwoActivitiesFailsThePatch() = refuses("expected one activity") {
-        context(saver = saver(activities = 2)).findVoiceMessages()
+        context(saver = saver(activities = 2)).let { _ -> findVoiceMessages() }
     }
 
     /**
@@ -349,7 +349,7 @@ class DownloadVoiceMessagesHookTest {
         val held = FixtureDex.withStringPools(bundle, holding + FixtureDex.classes(bundle, actions).values).distinctBy { it.type }
         val extension = ExtensionDex.classDef(VOICE_MESSAGE)
         val menuExtension = ExtensionDex.classDef(DIRECT_SAVE_MENU)
-        val (_, flag) = PatchContexts.of(held + extension + menuExtension).findSaveFlag()
+        val (_, flag) = PatchContexts.of(held + extension + menuExtension).let { _ -> findSaveFlag() }
         val model = flag.definingClass
         val builders = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == model } }) { method ->
             method.instructions().any { it.opcode == Opcode.NEW_INSTANCE && (it.reference() as TypeReference).type == model }
@@ -363,10 +363,10 @@ class DownloadVoiceMessagesHookTest {
         val extra = FixtureDex.classes(bundle, (builders + entryTypes + model + helpers).toSet()).values
         val context = PatchContexts.of((held + extra).distinctBy { it.type } + extension + menuExtension)
 
-        val offer = context.findDirectSaveOffer()
+        val offer = findDirectSaveOffer()
         applyDirectSaveOffer(offer)
-        val found = context.findVoiceMessages()
-        context.applyVoiceMessages(found)
+        val found = findVoiceMessages()
+        applyVoiceMessages(found)
 
         val builder = context.mutableClassDefBy(offer.method.definingClass).methods.single {
             it.name == offer.method.name && it.parameterTypes == offer.method.parameterTypes
@@ -377,7 +377,7 @@ class DownloadVoiceMessagesHookTest {
         }
         assertEquals("$label: the saver asks first", SAVE_DIRECT, saver.instructions()[2].referenceText())
         // Save chat photos and videos asks for the same hook, which goes in once (#1264).
-        applyDirectSaver(context.findDirectSaver(found.reads.message))
+        applyDirectSaver(findDirectSaver(found.reads.message))
         assertEquals("$label: one saver hook", 1, saver.instructions().count { it.referenceText() == SAVE_DIRECT })
         for (bridge in listOf(AUDIO_BRIDGE, VIEW_MODE_BRIDGE)) {
             assertTrue("$label: $bridge reads the message",

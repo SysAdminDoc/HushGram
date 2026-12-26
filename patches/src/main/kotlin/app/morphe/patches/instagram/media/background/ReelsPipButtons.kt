@@ -6,7 +6,6 @@ package app.morphe.patches.instagram.media.background
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
@@ -69,7 +68,7 @@ internal class ReelsPipButtonSites(val builder: Method, val setActions: Int)
  * calls the params builder's setActions once. Fails naming [patch] when it isn't found once, when
  * the call can be jumped onto, or when the list isn't in a register a plain call can read.
  */
-internal fun BytecodePatchContext.findReelsPipButtons(patch: String): ReelsPipButtonSites {
+internal fun findReelsPipButtons(patch: String): ReelsPipButtonSites {
     val builders = classesLoadingString(PIP_UTIL_TAG).flatMap { it.methods }.filter { method ->
         val parameters = method.parameterTypes.map(Any::toString)
         method.returnType == PIP_PARAMS && parameters.firstOrNull() == PIP_ACTIVITY && parameters.lastOrNull() == "Z" &&
@@ -91,7 +90,7 @@ internal fun BytecodePatchContext.findReelsPipButtons(patch: String): ReelsPipBu
  * on, and hand the list to [PIP_ACTIONS] right before it's set. Nothing holds a local before a
  * method's first instruction, so the first two carry the arguments into a plain call.
  */
-internal fun BytecodePatchContext.addReelsPipButtons(patch: String, sites: ReelsPipButtonSites) {
+internal fun addReelsPipButtons(patch: String, sites: ReelsPipButtonSites) {
     val builder = mutable(sites.builder)
     builder.requireLocals(patch, 2)
     val list = builder.getInstruction<FiveRegisterInstruction>(sites.setActions).registerD
@@ -129,7 +128,7 @@ internal class ReelsPipSkipSites(val create: Method, val flagRead: Int)
  * into the fragment's own field. Fails naming [patch] when it isn't found once, when the code there
  * isn't that shape, or when something can jump onto the iput-boolean.
  */
-internal fun BytecodePatchContext.findReelsPipSkips(patch: String): ReelsPipSkipSites {
+internal fun findReelsPipSkips(patch: String): ReelsPipSkipSites {
     val creates = classesLoading(PIP_SKIP_FLAG).flatMap { it.methods }.filter { method ->
         method.name == "onCreate" && method.returnType == "V" &&
             method.parameterTypes.map(Any::toString) == listOf("Landroid/os/Bundle;") &&
@@ -156,7 +155,7 @@ internal fun BytecodePatchContext.findReelsPipSkips(patch: String): ReelsPipSkip
  * Hands the flag's answer in the fragment's onCreate to [PIP_SKIP_BUTTONS] before the fragment keeps
  * it, and keeps the extension's answer instead, in the same register.
  */
-internal fun BytecodePatchContext.addReelsPipSkips(patch: String, sites: ReelsPipSkipSites) {
+internal fun addReelsPipSkips(patch: String, sites: ReelsPipSkipSites) {
     val create = mutable(sites.create)
     val answer = create.getInstruction<OneRegisterInstruction>(sites.flagRead).registerA
     if (answer > 255) throw PatchException("$patch: the fragment keeps the flag's answer in v$answer")

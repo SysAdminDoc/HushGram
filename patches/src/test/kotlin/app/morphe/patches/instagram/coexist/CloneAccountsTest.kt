@@ -81,7 +81,7 @@ class CloneAccountsTest {
     private fun checkCode(build: String, file: File) {
         val classes = CloneFixtures.classesLoading(file) { it == INSTAGRAM_ACCOUNT_TYPE }
         val context = PatchContexts.of(classes)
-        val plan = context.planCloneAccounts(clone)
+        val plan = planCloneAccounts(clone)
         println("[$build] ${plan.summary()}")
         plan.sites.forEach { println("[$build]   $it") }
         plan.requireComplete()
@@ -90,9 +90,9 @@ class CloneAccountsTest {
         assertTrue("[$build] the tables are enums", plan.sites.filter { it.use == AccountUse.APP_TABLE }
             .all { site -> classes.single { it.type == site.type }.superclass == "Ljava/lang/Enum;" && site.method == "<clinit>()V" })
 
-        context.applyCloneAccounts(plan)
+        applyCloneAccounts(plan)
 
-        val after = context.planCloneAccounts(clone)
+        val after = planCloneAccounts(clone)
         assertEquals("[$build] no use is left", emptyList<String>(), after.moves.map { "$it" })
         assertEquals("[$build] the links are untouched", plan.sites.filter { it.use == null }.map { "$it" }, after.sites.map { "$it" })
         val classesAfter = classes.map { context.classDefBy(it.type) }
@@ -117,7 +117,7 @@ class CloneAccountsTest {
      * was last set, a few instructions before and through moves, to Instagram's type, loaded or a pool's answer.
      */
     private fun accountCallsOnInstagram(context: BytecodePatchContext, classes: List<ClassDef>): List<String> {
-        val pools = Pools(context)
+        val pools = Pools()
         val found = mutableListOf<String>()
         for (classDef in classes) for (method in classDef.methods) {
             val code = method.implementation?.instructions?.toList() ?: continue
@@ -222,12 +222,12 @@ class CloneAccountsTest {
      */
     @Test fun onlyTheAccountUsesMove() {
         val context = PatchContexts.of(listOf(holder("Lx/Accounts;", 4, accounts), holder("Lx/Link;", 4, link), table()))
-        val plan = context.planCloneAccounts(clone)
+        val plan = planCloneAccounts(clone)
         plan.requireComplete()
         assertEquals(mapOf(AccountUse.ACCOUNT_CALL to 2, AccountUse.APP_TABLE to 1), AccountUse.entries.associateWith(plan::count))
         assertEquals(listOf("Lx/Link;", "Lx/Link;"), plan.sites.filter { it.use == null }.map { it.type })
-        context.applyCloneAccounts(plan)
-        val after = context.planCloneAccounts(clone)
+        applyCloneAccounts(plan)
+        val after = planCloneAccounts(clone)
         assertEquals(0, after.moves.size)
         assertEquals(2, after.sites.size)
         val strings = context.classDefBy("Lx/Accounts;").methods.single().implementation!!.instructions.mapNotNull { it.text() }
@@ -242,17 +242,17 @@ class CloneAccountsTest {
             listOf(holder("Lx/Link;", 4, link), table()) to "AccountManager",
             listOf(holder("Lx/Accounts;", 4, accounts), holder("Lx/Link;", 4, link)) to "table",
         )) {
-            val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(classes).planCloneAccounts(clone).requireComplete() }
+            val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> planCloneAccounts(clone) }.requireComplete() }
             assertTrue(refusal.message, refusal.message!!.contains(missing))
         }
     }
 
     @Test fun theChangedCodeIsRefusedWithoutChangingAnything() {
         val context = PatchContexts.of(listOf(holder("Lx/Accounts;", 4, accounts), table()))
-        val plan = context.planCloneAccounts(clone)
+        val plan = planCloneAccounts(clone)
         val stale = AccountPlan(plan.accountType, plan.sites.map { AccountSite(it.type, it.method, it.index + 1, it.register, it.pooled, it.use, it.why) })
-        assertThrows(PatchException::class.java) { context.applyCloneAccounts(stale) }
-        assertEquals(plan.sites.map { "$it" }, context.planCloneAccounts(clone).sites.map { "$it" })
+        assertThrows(PatchException::class.java) { applyCloneAccounts(stale) }
+        assertEquals(plan.sites.map { "$it" }, planCloneAccounts(clone).sites.map { "$it" })
     }
 
     private fun parse(xml: String): Document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml.trimIndent().byteInputStream())
@@ -331,14 +331,14 @@ class CloneAccountsTest {
         onRequest(apk, File(work, "patch")) { context ->
             val authenticators = context.document("AndroidManifest.xml").use { manifestAuthenticators(it) }
             assertEquals(listOf("xml/authenticator"), authenticators)
-            context.decodeAuthenticators(authenticators)
+            decodeAuthenticators(authenticators)
             val files = readAuthenticators(context.get("res"), authenticators)
             assertEquals(listOf("res/xml/authenticator.xml"), files)
             for (path in files) context.document(path).use { moveAuthenticator(it, clone) }
             encoded(context).copyTo(patched)
         }
         onRequest(patched, File(work, "check")) { context ->
-            context.decodeAuthenticators(listOf("xml/authenticator"))
+            decodeAuthenticators(listOf("xml/authenticator"))
             val moved = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(context.get("res"), "xml/authenticator.xml"))
             assertEquals(type, moved.documentElement.getAttribute("android:accountType"))
         }

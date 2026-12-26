@@ -85,10 +85,10 @@ class SearchTabsHookTest {
             val classes = slice(bundle)
             val context = PatchContexts.of(classes)
 
-            val found = context.findSearchTabs()
+            val found = findSearchTabs()
             val stock = classes.first { it.type == found.type }.methods.single { it.isSetUp(found) }.code()
             val stockBranches = branches(stock)
-            context.openAccountsFirst(found)
+            openAccountsFirst(found)
 
             assertEquals("$name: two reads, one per branch of the set-up", 2, found.sites.size)
             assertEquals("$name: the set-up's view first", "Landroid/view/View;", found.parameters.first())
@@ -169,13 +169,13 @@ class SearchTabsHookTest {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundle = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }.first()
         val classes = slice(bundle)
-        val kind = PatchContexts.of(classes).findSearchTabs().index.parameterTypes.single().toString()
+        val kind = PatchContexts.of(classes).let { _ -> findSearchTabs() }.index.parameterTypes.single().toString()
 
         val without = classes.filter { it.type != kind }
         val context = PatchContexts.of(without)
-        val refused = assertThrows(PatchException::class.java) { context.findSearchTabs() }
+        val refused = assertThrows(PatchException::class.java) { findSearchTabs() }
         assertTrue(refused.message, refused.message!!.contains("turning a tab kind into a number"))
-        assertNull(context.searchTabsStep())
+        assertNull(searchTabsStep())
         val written = without.map { it.type }.distinct().filter { type ->
             context.mutableClassDefBy(type).methods.any { m -> m.code().any { it.reference()?.toString() == START_TAB } }
         }
@@ -192,9 +192,9 @@ class SearchTabsHookTest {
         val bundle = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }.first()
         val without = slice(bundle).filter { it.type != VIEW_PAGER }
         val context = PatchContexts.of(without)
-        val refused = assertThrows(PatchException::class.java) { context.findSearchTabs() }
+        val refused = assertThrows(PatchException::class.java) { findSearchTabs() }
         assertTrue(refused.message, refused.message!!.contains(VIEW_PAGER))
-        assertNull(context.searchTabsStep())
+        assertNull(searchTabsStep())
         val stubs = context.mutableClassDefBy(SEARCH_TAB_READER).methods.filter { it.name in STUBS }
         assertTrue("the stubs stay stubs", stubs.all { stub -> stub.code().none { it.opcode == Opcode.CHECK_CAST } })
     }

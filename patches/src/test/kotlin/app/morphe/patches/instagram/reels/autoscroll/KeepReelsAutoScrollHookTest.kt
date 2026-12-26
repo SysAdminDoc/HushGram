@@ -439,7 +439,7 @@ class KeepReelsAutoScrollHookTest {
         assertTrue("${label}: the check reads the timer or the preference", checkMethod.text() in stateReaders)
         assertTrue("${label}: at most one copy of the check reads them too: $stateCopies", stateCopies.size <= 1)
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, found.values) + ExtensionDex.classDef(SETTINGS_STATUS))
-        val sites = context.findReelAutoScroll()
+        val sites = findReelAutoScroll()
         assertEquals("${label}: the getter", "${getter.definingClass}->${getter.name}", "${sites.getter.definingClass}->${sites.getter.name}")
 
         keepReelsAutoScrollPatch.execute(context)
@@ -451,7 +451,7 @@ class KeepReelsAutoScrollHookTest {
             checkCode.indices.filter { checkCode[it].opcode == Opcode.RETURN }.any { it - 2 in check.jumpTargets() })
         assertTrue("${label}: the check still reads the getter", checkCode.any { it.calls(getter) })
         assertEveryReturnAnswered("${label}: the getter", context.method(getter), returns = 1, filter = AUTO_SCROLL_SAVED)
-        val click = context.mutableClassDefBy(plugin.type).methods.single { context.loadsString(it, AUTOSCROLL_TAP) }
+        val click = context.mutableClassDefBy(plugin.type).methods.single { loadsString(it, AUTOSCROLL_TAP) }
         assertChoiceFirst(label, click)
         assertChoiceKept(label, click, setter.text(), memoryText)
         val callback = found.values.flatMap { it.methods.toList() }.single {
@@ -511,7 +511,7 @@ class KeepReelsAutoScrollHookTest {
         val methods = found.values.flatMap { it.methods.toList() }
         val gate = methods.single { it.loadsFlag(OPT_IN_AUTOSCROLL_FLAG) }
         val builder = methods.single { m -> m.code().any { it.opcode == Opcode.NEW_INSTANCE && it.referenceText() == scrollerClass.type } }
-        assertTrue("${label}: the scroller's builder traces the Reels viewer's", context.loadsString(builder, SCROLLER_TRACE))
+        assertTrue("${label}: the scroller's builder traces the Reels viewer's", loadsString(builder, SCROLLER_TRACE))
         assertEquals("${label}: the builder", sites.install.builder.toString(), "${builder.definingClass}->${builder.name}(${builder.parameterTypes.joinToString("")})")
         val built = context.mutableClassDefBy(builder.definingClass).methods.single { it.text() == builder.text() }
         assertInstallAnswered(label, built, gate.text(), scrollerClass.type)
@@ -529,7 +529,7 @@ class KeepReelsAutoScrollHookTest {
                 after.getValue(stock.text()).code().map { Triple(it.opcode, it.referenceText(), it.arguments()) })
         }
         assertEquals("${label}: the move to the next reel is the scroller's", scrollerClass.type,
-            methods.single { context.loadsString(it, SCROLLER_SCROLL_EVENT) }.definingClass)
+            methods.single { loadsString(it, SCROLLER_SCROLL_EVENT) }.definingClass)
     }
 
     private fun Method.loadsFlag(flag: Long): Boolean = code().any {

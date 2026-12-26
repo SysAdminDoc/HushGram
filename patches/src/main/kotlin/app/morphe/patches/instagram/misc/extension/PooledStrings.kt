@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.extension
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -19,7 +19,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /** The string the static pool method [pool] answers for [number], read off its switch, or null. */
-internal fun BytecodePatchContext.pooledString(pool: MethodReference, number: Int): String? {
+internal fun pooledString(pool: MethodReference, number: Int): String? {
     val method = classDefByOrNull(pool.definingClass)?.methods?.singleOrNull {
         it.name == pool.name && it.parameterTypes.map(Any::toString) == listOf("I") && it.returnType == pool.returnType
     } ?: return null
@@ -42,7 +42,7 @@ internal fun BytecodePatchContext.pooledString(pool: MethodReference, number: In
  * Whether [method] loads [value] itself or, as 450's Redex has it, asks a static pool of shared
  * strings for it by a constant number ([poolAsks]).
  */
-internal fun BytecodePatchContext.loadsString(method: Method, value: String): Boolean {
+internal fun loadsString(method: Method, value: String): Boolean {
     if (value in method.strings()) return true
     val code = method.implementation?.instructions?.toList() ?: return false
     return poolAsks(code).any { (at, number) -> pooledString((code[at] as ReferenceInstruction).reference as MethodReference, number) == value }
@@ -83,7 +83,7 @@ internal fun poolAsks(code: List<Instruction>): List<Pair<Int, Int>> {
  * asked for it by a constant number loaded right before the call. Null for anything else. Which
  * strings Redex pools differs from build to build of one version (#77).
  */
-internal fun BytecodePatchContext.stringLoadedAt(code: List<Instruction>, at: Int): String? {
+internal fun stringLoadedAt(code: List<Instruction>, at: Int): String? {
     val load = code[at]
     if (load.opcode == Opcode.CONST_STRING || load.opcode == Opcode.CONST_STRING_JUMBO) {
         return ((load as ReferenceInstruction).reference as StringReference).string

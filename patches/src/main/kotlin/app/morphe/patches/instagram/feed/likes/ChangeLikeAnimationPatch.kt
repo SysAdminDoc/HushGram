@@ -7,9 +7,11 @@ package app.morphe.patches.instagram.feed.likes
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -105,7 +107,7 @@ private const val PLAY_REACH = 3
  * switch off, so nothing changes until it's turned on and an animation is picked.
  */
 @Suppress("unused")
-val changeLikeAnimationPatch = bytecodePatch(
+val changeLikeAnimationPatch = patch(
     name = "Change the like animation",
     description = "Lets you pick the animation that plays when you double tap a post to like it. The choices are " +
         "animations Instagram made for its Rings creators, or a picture or GIF from your phone. Starts off. " +
@@ -177,7 +179,7 @@ private class Hearts(
  * the check's answer is something a branch lands on. Also fails when the extension lacks the hooks
  * or the stubs the patch fills.
  */
-internal fun BytecodePatchContext.findLikeAnimation(): LikeAnimationAnchors {
+internal fun findLikeAnimation(): LikeAnimationAnchors {
     val view = classDefByOrNull(LIKE_ACTION_VIEW) ?: refuse("no $LIKE_ACTION_VIEW")
     val setUp = view.methods.singleOrNull {
         it.name == SET_UP_CUSTOM_LIKES && it.returnType == "V" && it.parameterTypes.size == 1 &&
@@ -276,7 +278,7 @@ internal fun BytecodePatchContext.findLikeAnimation(): LikeAnimationAnchors {
  * branch to the first instruction of either or to the draw's return, so both hooks run on every path. Null when any
  * of it isn't so, which only takes the growing away.
  */
-private fun BytecodePatchContext.findGrowth(heart: String, play: String?): HeartGrowth? {
+private fun findGrowth(heart: String, play: String?): HeartGrowth? {
     if (play == null) return null
     val heartClass = classDefByOrNull(heart) ?: return null
     val owner = classDefByOrNull(play.substringBefore("->")) ?: return null
@@ -299,7 +301,7 @@ private fun BytecodePatchContext.findGrowth(heart: String, play: String?): Heart
  * after reading it out of one of its fields. Null when it makes none or more than one, or when that
  * method isn't public, so the extension couldn't make the call.
  */
-private fun BytecodePatchContext.findPlay(view: ClassDef, heart: String): String? {
+private fun findPlay(view: ClassDef, heart: String): String? {
     val plays = view.methods.flatMap { method ->
         val code = method.code()
         code.indices.mapNotNull { at ->
@@ -340,7 +342,7 @@ private fun BytecodePatchContext.findPlay(view: ClassDef, heart: String): String
  * plain heart, when one's answer isn't kept, or when a branch, switch or catch lands right after a
  * check's answer from anywhere but right after another check's answer, which has its own hook.
  */
-private fun BytecodePatchContext.findHearts(setUp: Method, animation: String, none: FieldReference, checks: String): Hearts {
+private fun findHearts(setUp: Method, animation: String, none: FieldReference, checks: String): Hearts {
     val factories = setUp.code().filter { it.isStaticCall() }.map { it.reference() as MethodReference }
         .filter { it.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT, animation) }
         .map { it.text() }.distinct()
@@ -430,7 +432,7 @@ private fun BytecodePatchContext.findHearts(setUp: Method, animation: String, no
  * check's answer goes in as an int, since ART may type the register holding it as one.
  * A branch that lands on the check's test would skip the first, so one fails the patch first.
  */
-internal fun BytecodePatchContext.applyLikeAnimation(anchors: LikeAnimationAnchors) {
+internal fun applyLikeAnimation(anchors: LikeAnimationAnchors) {
     val method = mutable(anchors.configure)
     val answer = (method.getInstruction(anchors.gate) as OneRegisterInstruction).registerA
     val instructions = method.implementation!!.instructions
@@ -509,7 +511,7 @@ internal fun BytecodePatchContext.applyLikeAnimation(anchors: LikeAnimationAncho
  * [ALLOW_LIKE_ANIMATION] right after it's kept. A method's sites go in from its last up, so each
  * index still points where it did.
  */
-private fun BytecodePatchContext.applyHearts(anchors: LikeAnimationAnchors) {
+private fun applyHearts(anchors: LikeAnimationAnchors) {
     val sites = (anchors.kept + anchors.returned).map { it to true } + anchors.checks.map { it to false }
     for (group in sites.groupBy { it.first.method.text() }.values) {
         val method = mutable(group.first().first.method)
@@ -548,7 +550,7 @@ private fun BytecodePatchContext.applyHearts(anchors: LikeAnimationAnchors) {
  * #461: the call that starts the drawable playing tells the extension first thing, and the heart's draw is wrapped:
  * the extension scales the canvas first thing and gives it back right before the one return.
  */
-private fun BytecodePatchContext.applyGrowth(growth: HeartGrowth) {
+private fun applyGrowth(growth: HeartGrowth) {
     val player = mutable(growth.play)
     val self = player.implementation!!.registerCount - 1
     player.addInstructions(0, "invoke-static/range { v$self .. v$self }, $HEART_PLAYED")
@@ -564,7 +566,7 @@ private fun BytecodePatchContext.applyGrowth(growth: HeartGrowth) {
  * nothing the call throws can land in a handler. Its returns go in from the last up, so each index still points where
  * it did.
  */
-private fun BytecodePatchContext.applyMade(factory: Method) {
+private fun applyMade(factory: Method) {
     val method = mutable(factory)
     val returns = method.implementation!!.instructions.withIndex()
         .filter { (_, it) -> it.opcode == Opcode.RETURN_OBJECT }.map { it.index }
@@ -641,7 +643,7 @@ private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 
 private fun Instruction.calls(reference: String) = (this as? ReferenceInstruction)?.reference?.toString() == reference
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

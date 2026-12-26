@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.misc.glass
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.media.surface.videoSurfacePatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -76,7 +77,7 @@ internal const val CAMERA_LAYOUT =
  * default selection with its switch off.
  */
 @Suppress("unused")
-val glassTabBarPatch = bytecodePatch(
+val glassTabBarPatch = patch(
     name = "Glass tab bar",
     description = "Draws the tab bar as a floating, rounded pill of frosted glass that blurs what's behind it " +
         "(Android 12 and newer), with a highlight on the tab you're on. Content can optionally run down behind it. " +
@@ -111,7 +112,7 @@ val glassTabBarPatch = bytecodePatch(
  * under the navigation bar (#646). That constructor asks [CAMERA_NAV_BAR_HEIGHT_HOOK] about the height
  * right before it hands it to the layout's own constructor, which nothing jumps to.
  */
-internal fun BytecodePatchContext.giveTheCameraTheNavBar(nav: FieldReference) =
+internal fun giveTheCameraTheNavBar(nav: FieldReference) =
     askTheCamera(nav, CAMERA_NAV_BAR_HEIGHT_HOOK, "navigation bar", "Glass tab bar")
 
 /**
@@ -121,7 +122,7 @@ internal fun BytecodePatchContext.giveTheCameraTheNavBar(nav: FieldReference) =
  * status bar's height too high (#1087). The constructor asks [CAMERA_STATUS_BAR_HEIGHT_HOOK] about
  * that height the same way. Part of [barHeightsPatch], which answers the 0.
  */
-internal fun BytecodePatchContext.giveTheCameraTheStatusBar(status: FieldReference) =
+internal fun giveTheCameraTheStatusBar(status: FieldReference) =
     askTheCamera(status, CAMERA_STATUS_BAR_HEIGHT_HOOK, "status bar", FULL_SCREEN_BARS_PATCH)
 
 /**
@@ -129,7 +130,7 @@ internal fun BytecodePatchContext.giveTheCameraTheStatusBar(status: FieldReferen
  * from where Instagram keeps it ([kept]), right before it hands it to the layout's own constructor.
  * Refuses in [patch]'s name.
  */
-private fun BytecodePatchContext.askTheCamera(kept: FieldReference, hook: String, bar: String, patch: String) {
+private fun askTheCamera(kept: FieldReference, hook: String, bar: String, patch: String) {
     fun refuse(why: String): Nothing = throw PatchException("$patch: $why")
     classDefByOrNull(CAMERA_LAYOUT) ?: refuse("$CAMERA_LAYOUT isn't in the app")
     val holder = classDefByOrNull(kept.definingClass) ?: refuse("${kept.definingClass} isn't in the app")
@@ -182,7 +183,7 @@ private fun BytecodePatchContext.askTheCamera(kept: FieldReference, hook: String
  * names the setup keeps. The place is the one in the class loading [DARK_WINDOW_THEME] where an if-eqz on
  * a method's last parameter, a boolean, guards nothing but reading FIXED and handing it to that switch.
  */
-internal fun BytecodePatchContext.askBeforeTheSolidBar() {
+internal fun askBeforeTheSolidBar() {
     fun refuse(why: String): Nothing = throw PatchException("Glass tab bar: $why")
     val switches = classesLoadingString(APPLY_TAB_BAR_STYLE).flatMap { owner -> owner.methods.filter { loadsString(it, APPLY_TAB_BAR_STYLE) } }
     val switch = switches.singleOrNull() ?: refuse("expected one method loading \"$APPLY_TAB_BAR_STYLE\", found ${switches.size}")
@@ -232,7 +233,7 @@ internal fun BytecodePatchContext.askBeforeTheSolidBar() {
  * and the stub lists a host's screens the way the check does. A build where the hosts aren't as expected
  * keeps the rest of the glass and logs why. Answers whether it's in.
  */
-internal fun BytecodePatchContext.keepThePillOnHomeReelsOrWarn(): Boolean = try {
+internal fun keepThePillOnHomeReelsOrWarn(): Boolean = try {
     val check = findTabRootCheck()
     val hosts = findTabHosts(check.method)
     val manager = hosts.map { it.manager }.distinctBy { it.toString() }.singleOrNull()

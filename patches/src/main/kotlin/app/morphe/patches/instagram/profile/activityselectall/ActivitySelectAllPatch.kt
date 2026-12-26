@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.profile.activityselectall
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -22,7 +22,7 @@ internal const val ACTIVITY_SELECT_ALL_STATUS = "activitySelectAll"
  * Interface is full and Your activity is a page of Instagram's own Settings and activity.
  */
 @Suppress("unused")
-val activitySelectAllPatch = bytecodePatch(
+val activitySelectAllPatch = patch(
     name = "Select all in Your activity",
     description = "Adds Select all beside Select on the photo and video grids in Your activity, so you can tick " +
         "every post, reel or like at once. Starts off. Turn it on in HushGram settings > Profiles.",

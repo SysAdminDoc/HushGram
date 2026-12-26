@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.notifications
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -79,7 +80,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * what the hook may swap. The answer that a push stays out is the static method of the answer's
  * class taking a reason and a number, as the reason [CHANNEL_OFF] makes it.
  */
-internal fun BytecodePatchContext.findReactionPushes(): ReactionPushSites {
+internal fun findReactionPushes(): ReactionPushSites {
     requireExtension()
 
     val categories = classesLoadingString(PUSH_CATEGORY_LABEL).flatMap { holder ->
@@ -152,7 +153,7 @@ internal fun BytecodePatchContext.findReactionPushes(): ReactionPushSites {
 }
 
 /** [findReactionPushes], or null with a note, so the patch goes in without Mute reaction notifications. */
-internal fun BytecodePatchContext.findReactionPushesOrWarn(): ReactionPushSites? = try {
+internal fun findReactionPushesOrWarn(): ReactionPushSites? = try {
     findReactionPushes()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without Mute reaction notifications.")
@@ -164,7 +165,7 @@ internal fun BytecodePatchContext.findReactionPushesOrWarn(): ReactionPushSites?
  * to [REACTION_PUSHES_RESULT] right after Instagram takes it, putting what comes back in its place.
  * The extension answers the same answer unless the switch is on and the push is a reaction's.
  */
-internal fun BytecodePatchContext.applyReactionPushes(sites: ReactionPushSites) {
+internal fun applyReactionPushes(sites: ReactionPushSites) {
     fillStub(REACTION_PUSHES_NATIVE, "category", STRING, 2, """
         instance-of v0, p0, ${sites.check}
         if-eqz v0, :none
@@ -207,7 +208,7 @@ internal fun BytecodePatchContext.applyReactionPushes(sites: ReactionPushSites) 
  * [CHANNEL_OFF]: the call taking a reason and a number and answering [answer], in a method of
  * [answer]'s that loads [CHANNEL_OFF], with the number loaded as a constant right before.
  */
-private fun BytecodePatchContext.channelOffAnswer(answer: String): Pair<MethodReference, Int> {
+private fun channelOffAnswer(answer: String): Pair<MethodReference, Int> {
     val found = classesLoadingString(CHANNEL_OFF).flatMap { holder ->
         holder.methods.filter { it.returnType == answer }.flatMap { method ->
             val code = method.code()
@@ -234,7 +235,7 @@ private fun BytecodePatchContext.channelOffAnswer(answer: String): Pair<MethodRe
     return answerFound
 }
 
-private fun BytecodePatchContext.requireExtension() {
+private fun requireExtension() {
     val native = classDefByOrNull(REACTION_PUSHES_NATIVE) ?: refuse("$REACTION_PUSHES_NATIVE isn't in the extension")
     for ((name, parameters, returns) in listOf(Triple("category", listOf(OBJECT), STRING), Triple("suppressed", emptyList(), OBJECT))) {
         if (native.methods.none { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == returns &&
@@ -250,7 +251,7 @@ private fun BytecodePatchContext.requireExtension() {
 }
 
 /** Refuses unless [type], and [field] when given, can be read from the extension's package. */
-private fun BytecodePatchContext.requirePublic(type: String, field: FieldReference?) {
+private fun requirePublic(type: String, field: FieldReference?) {
     val classDef = classDefByOrNull(type) ?: refuse("$type isn't in this build")
     if (!AccessFlags.PUBLIC.isSet(classDef.accessFlags)) refuse("$type isn't public")
     if (field == null) return

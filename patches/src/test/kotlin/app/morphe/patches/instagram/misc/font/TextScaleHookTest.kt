@@ -49,9 +49,9 @@ class TextScaleHookTest {
     fun everyConfigurationInstagramsResourcesTakeIsSizedFirst() {
         val stock = overriding()
         val context = PatchContexts.of(listOf(activity(), screenResources(), stock, extension()))
-        val update = context.findTextScaleSite()
+        val update = findTextScaleSite()
         assertEquals(OVERRIDING, update.definingClass)
-        context.keepTextScale(update)
+        keepTextScale(update)
         assertSizedFirst("stand-in", context.mutableClassDefBy(OVERRIDING), stock)
     }
 
@@ -60,7 +60,7 @@ class TextScaleHookTest {
     fun theClassItselfOrTwoFieldsOfOneKindAreFoundToo() {
         for (fields in listOf(listOf(OVERRIDING), listOf(SCREEN, SCREEN), listOf(SCREEN, OVERRIDING))) {
             val context = PatchContexts.of(listOf(activity(fields), screenResources(), overriding(), extension()))
-            assertEquals("$fields", OVERRIDING, context.findTextScaleSite().definingClass)
+            assertEquals("$fields", OVERRIDING, findTextScaleSite().definingClass)
         }
     }
 
@@ -81,7 +81,7 @@ class TextScaleHookTest {
             "a jump to the first instruction" to listOf(activity(), screenResources(), overriding(jumpToStart = true), extension()),
             "no hook in the extension" to listOf(activity(), screenResources(), overriding()),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findTextScaleSite() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findTextScaleSite() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Font:"))
         }
     }
@@ -141,9 +141,9 @@ class TextScaleHookTest {
         val top = tops.single()
         val slice = FixtureDex.classes(bundle, chains.flatten().toSet())
         val context = PatchContexts.of(slice.values + screen + extension())
-        val update = context.findTextScaleSite()
+        val update = findTextScaleSite()
         assertEquals("$label: the hook's class", top, update.definingClass)
-        context.keepTextScale(update)
+        keepTextScale(update)
         assertSizedFirst(label, context.mutableClassDefBy(top), slice.getValue(top))
     }
 

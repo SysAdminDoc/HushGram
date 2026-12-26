@@ -63,10 +63,10 @@ class SeekShapeSitesTest {
     fun aSecondRunLeavesTheHooksAlone() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle))
-        context.hookStoryBarShape(context.findStoryBarShape()!!)
-        context.hookChatVideoShape(context.findChatVideoShape()!!)
-        assertNull(context.findStoryBarShape())
-        assertNull(context.findChatVideoShape())
+        hookStoryBarShape(findStoryBarShape()!!)
+        hookChatVideoShape(findChatVideoShape()!!)
+        assertNull(findStoryBarShape())
+        assertNull(findChatVideoShape())
     }
 
     /** A build without the bar or without the viewer goes in without that one and keeps the other. */
@@ -75,21 +75,21 @@ class SeekShapeSitesTest {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val all = classes(bundle)
         val noBar = PatchContexts.of(all.filter { it.type != SEGMENTED_PROGRESS_BAR })
-        assertNull(noBar.findStoryBarShape())
-        assertNotNull("the viewer is still found without the bar", noBar.findChatVideoShape())
-        val viewer = PatchContexts.of(all).findChatVideoShape()!!.method.definingClass
+        assertNull(findStoryBarShape())
+        assertNotNull("the viewer is still found without the bar", findChatVideoShape())
+        val viewer = PatchContexts.of(all).let { _ -> findChatVideoShape() }!!.method.definingClass
         val noViewer = PatchContexts.of(all.filter { it.type != viewer })
-        assertNull(noViewer.findChatVideoShape())
-        assertNotNull("the bar is still found without the viewer", noViewer.findStoryBarShape())
+        assertNull(findChatVideoShape())
+        assertNotNull("the bar is still found without the viewer", findStoryBarShape())
     }
 
     private fun hooks(bundle: File, label: String) {
         val classes = classes(bundle)
         val context = PatchContexts.of(classes)
-        val story = context.findStoryBarShape() ?: throw AssertionError("$label: no story progress bar sites")
-        val chat = context.findChatVideoShape() ?: throw AssertionError("$label: no chat video seek bar")
-        context.hookStoryBarShape(story)
-        context.hookChatVideoShape(chat)
+        val story = findStoryBarShape() ?: throw AssertionError("$label: no story progress bar sites")
+        val chat = findChatVideoShape() ?: throw AssertionError("$label: no chat video seek bar")
+        hookStoryBarShape(story)
+        hookChatVideoShape(chat)
 
         val stock = classes.single { it.type == SEGMENTED_PROGRESS_BAR }
         val patched = context.mutableClassDefBy(SEGMENTED_PROGRESS_BAR)
@@ -144,9 +144,9 @@ class SeekShapeSitesTest {
     fun aBranchOntoAReturnRunsTheEndCall() {
         val stock = bar(writesCanvas = false)
         val context = PatchContexts.of(listOf(stock))
-        val sites = context.findStoryBarShape()!!
+        val sites = findStoryBarShape()!!
         assertTrue(sites.ends)
-        context.hookStoryBarShape(sites)
+        hookStoryBarShape(sites)
         val onDraw = context.mutableClassDefBy(SEGMENTED_PROGRESS_BAR).methods.single()
         endsBeforeEachReturn(stock.methods.single(), onDraw, "synthetic")
         assertEquals(1, onDraw.code().count { it.called() == STORY_SEGMENT_HOOK })
@@ -157,9 +157,9 @@ class SeekShapeSitesTest {
     fun anOnDrawWritingOverItsCanvasGoesInWithoutTheEndCall() {
         val context = PatchContexts.of(listOf(bar(writesCanvas = true)))
         val warnings = PatchLogCapture.notes {
-            val sites = context.findStoryBarShape()!!
+            val sites = findStoryBarShape()!!
             assertTrue("the end call was going in", !sites.ends)
-            context.hookStoryBarShape(sites)
+            hookStoryBarShape(sites)
         }
         assertEquals("$warnings", 1, warnings.size)
         assertTrue(warnings.single(), warnings.single().contains("writes over its canvas"))

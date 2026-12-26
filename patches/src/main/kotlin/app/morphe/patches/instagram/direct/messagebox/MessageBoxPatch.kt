@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.direct.messagebox
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.metaai.COMPOSER_BUTTON
 import app.morphe.patches.instagram.metaai.leadingHookPair
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -66,7 +67,7 @@ internal val BOX_BUTTON_IDS = listOf(0x7f0b387e, 0x7f0b3888, 0x7f0b38a2)
  * the same checked way.
  */
 @Suppress("unused")
-val messageBoxPatch = bytecodePatch(
+val messageBoxPatch = patch(
     name = "Message box buttons",
     description = "Lets you take the gallery, sticker and voice message buttons off the message box of a chat, and " +
         "keep the text box and Send. Starts with every button showing. Pick which to hide in HushGram settings > Messages.",
@@ -105,7 +106,7 @@ internal class MessageBoxSite(
  * until all of it holds: one holder, one such method, one return in the constructor with nothing
  * jumping onto it, and room for the three views in registers the constructor no longer needs.
  */
-internal fun BytecodePatchContext.findMessageBox(): MessageBoxSite {
+internal fun findMessageBox(): MessageBoxSite {
     val enums = classesHolding(*BOX_BUTTON_NAMES.toTypedArray()).filter { candidate ->
         candidate.superclass == "Ljava/lang/Enum;" && candidate.methods.any { method ->
             method.name == "<clinit>" && boxCode(method).mapNotNull { boxString(it) }.containsAll(BOX_BUTTON_NAMES)
@@ -147,7 +148,7 @@ internal fun BytecodePatchContext.findMessageBox(): MessageBoxSite {
  * three views to [CREATED_HOOK] right before the constructor returns. The constructor's last
  * register is its first parameter, an Activity nothing reads after the return.
  */
-internal fun BytecodePatchContext.hideMessageBoxButtons(site: MessageBoxSite) {
+internal fun hideMessageBoxButtons(site: MessageBoxSite) {
     val holder = mutableClassDefBy(site.type)
     val dispatcher = holder.methods.single {
         it.name == site.dispatcher && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == site.dispatcherParameters
@@ -204,7 +205,7 @@ private fun boxLookups(owner: String, constructor: Method): Triple<FieldReferenc
  * getter asks a `getView()`. 454's Redex makes the getter static and hands it the holder too
  * (05TH.A01 on 386014758), so a static getter taking the holder once besides those counts as well.
  */
-private fun BytecodePatchContext.boxAsksOwnGetter(owner: String, method: Method, parameters: List<String>): Boolean {
+private fun boxAsksOwnGetter(owner: String, method: Method, parameters: List<String>): Boolean {
     fun takes(types: List<String>, static: Boolean) = types == parameters ||
         static && types.count { it == owner } == 1 && types.filter { it != owner } == parameters
     val call = boxCode(method).take(6).mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }

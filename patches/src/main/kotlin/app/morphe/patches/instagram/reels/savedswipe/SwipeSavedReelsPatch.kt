@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.reels.savedswipe
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.direct.reels.VIEWER_CONFIG
 import app.morphe.patches.instagram.direct.reels.VIEWER_SOURCE
 import app.morphe.patches.instagram.download.reel.rewriteStub
@@ -106,7 +107,7 @@ private val FIELD_WRITES = setOf(Opcode.IPUT, Opcode.IPUT_OBJECT, Opcode.IPUT_BO
  * user's pick.
  */
 @Suppress("unused")
-val swipeSavedReelsPatch = bytecodePatch(
+val swipeSavedReelsPatch = patch(
     name = "Swipe through saved reels",
     description = "A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, " +
         "swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one. " +
@@ -168,7 +169,7 @@ private fun isStatic(flags: Int) = AccessFlags.STATIC.isSet(flags)
  * [PULL_TO_REFRESH_LABEL]. Everything the extension's bridges touch is public. Fails when any of it
  * isn't so.
  */
-internal fun BytecodePatchContext.findSavedReelsOpen(): SavedReelsOpen {
+internal fun findSavedReelsOpen(): SavedReelsOpen {
     val factories = classesLoadingString(FACTORY_MODULE).flatMap { it.methods }.filter { method ->
         method.implementation != null &&
             method.parameterTypes.firstOrNull()?.toString() == FRAGMENT &&
@@ -208,7 +209,7 @@ internal fun BytecodePatchContext.findSavedReelsOpen(): SavedReelsOpen {
         refuse("$builder->${module.name}, the viewer's module name, isn't public")
     }
 
-    val reads = ConfigReads(this, builder)
+    val reads = ConfigReads(builder)
     val mediaId = reads.builderField(MEDIA_ID_LABEL, TEXT)
     val assetId = reads.builderField(ASSET_ID_LABEL, TEXT)
     val assetEnabled = reads.builderField(ASSET_ENABLED_LABEL, BOXED_BOOLEAN)
@@ -288,7 +289,7 @@ internal fun BytecodePatchContext.findSavedReelsOpen(): SavedReelsOpen {
 }
 
 /** Whether [type] is a Reels viewer's builder: made from a source and a session, it builds a [VIEWER_CONFIG]. */
-private fun BytecodePatchContext.isViewerBuilder(type: String): Boolean {
+private fun isViewerBuilder(type: String): Boolean {
     val kept = classDefByOrNull(type) ?: return false
     return kept.methods.any { it.name == "<init>" && it.parameterTypes.map(Any::toString) == listOf(VIEWER_SOURCE, SESSION) } &&
         kept.methods.any { it.parameterTypes.isEmpty() && it.returnType == VIEWER_CONFIG && !isStatic(it.accessFlags) && it.implementation != null }
@@ -299,7 +300,7 @@ private fun BytecodePatchContext.isViewerBuilder(type: String): Boolean {
  * the type, an enum, and two texts keeps the first text as the id and the enum as the type (All posts
  * is made with ALL_MEDIA_AUTO_COLLECTION as both). Both public.
  */
-private fun BytecodePatchContext.collectionFields(): Pair<String, String> {
+private fun collectionFields(): Pair<String, String> {
     val collection = classDefByOrNull(SAVED_COLLECTION) ?: refuse("$SAVED_COLLECTION isn't in this build")
     if (!isPublic(collection.accessFlags)) refuse("$SAVED_COLLECTION isn't public")
     val makers = collection.methods.filter { method ->
@@ -353,12 +354,11 @@ internal fun origin(code: List<Instruction>, at: Int, register: Int): Pair<Int, 
  * caller names its own (Swipe through liked reels reads the same builder).
  */
 internal class ConfigReads(
-    private val context: BytecodePatchContext,
     private val builder: String,
     private val fail: (String) -> Nothing = ::refuse,
 ) {
-    private val config = context.classDefByOrNull(VIEWER_CONFIG) ?: fail("$VIEWER_CONFIG isn't in this build")
-    private val build = context.classDefByOrNull(builder)!!.methods.filter {
+    private val config = classDefByOrNull(VIEWER_CONFIG) ?: fail("$VIEWER_CONFIG isn't in this build")
+    private val build = classDefByOrNull(builder)!!.methods.filter {
         it.parameterTypes.isEmpty() && it.returnType == VIEWER_CONFIG && !isStatic(it.accessFlags) && it.implementation != null
     }.singleOrNull() ?: fail("$builder doesn't have one method building a $VIEWER_CONFIG")
     private val buildCode = build.code()
@@ -405,7 +405,7 @@ internal class ConfigReads(
     /** The config field its toString appends right after appending [label]. */
     private fun printedField(label: String): String {
         val pooled = poolAsks(textCode).filter { (at, number) ->
-            context.pooledString((textCode[at] as ReferenceInstruction).reference as MethodReference, number) == label
+            pooledString((textCode[at] as ReferenceInstruction).reference as MethodReference, number) == label
         }.mapNotNull { (at, _) -> (at + 1).takeIf { textCode.getOrNull(it)?.opcode == Opcode.MOVE_RESULT_OBJECT } }
         val loads = textCode.indices.filter { ((textCode[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == label } + pooled
         val load = loads.singleOrNull() ?: fail("$VIEWER_CONFIG->toString names \"$label\" ${loads.size} times, not once")
@@ -433,7 +433,7 @@ internal class ConfigReads(
  * in place of each builder it returns, cast back to the builder's class. Every jump onto a return lands
  * on the hook in front of it. Then writes the extension's bridges.
  */
-internal fun BytecodePatchContext.hookSavedReelsOpen(found: SavedReelsOpen) {
+internal fun hookSavedReelsOpen(found: SavedReelsOpen) {
     val factory = mutableClassDefBy(found.factory.definingClass).methods.single {
         it.name == found.factory.name && it.returnType == found.factory.returnType &&
             it.parameterTypes.map(Any::toString) == found.factory.parameterTypes.map(Any::toString)
@@ -455,7 +455,7 @@ internal fun BytecodePatchContext.hookSavedReelsOpen(found: SavedReelsOpen) {
 }
 
 /** Writes [SAVED_REELS]'s bridges reading the builder, the fragment's saved feed and building the saved viewer. */
-private fun BytecodePatchContext.writeSavedReelsBridges(found: SavedReelsOpen) {
+private fun writeSavedReelsBridges(found: SavedReelsOpen) {
     val bridges = mutableClassDefBy(SAVED_REELS)
     fun stub(name: String, parameters: List<String>, returns: String) = bridges.methods.singleOrNull {
         it.name == name && it.parameterTypes.map(Any::toString) == parameters && it.returnType == returns &&

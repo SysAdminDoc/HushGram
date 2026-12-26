@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.profile.friendship
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
@@ -66,7 +66,7 @@ internal class FollowOrder(
  * hasn't seen, when `this` might be written over before the hook, and when the builder keeps `this`
  * past v15 with no two locals side by side free at the hook to copy it and the accounts into.
  */
-internal fun BytecodePatchContext.findFollowOrder(row: FollowRow): FollowOrder {
+internal fun findFollowOrder(row: FollowRow): FollowOrder {
     val builders = mutableListOf<Pair<ClassDef, Method>>()
     val holders = classesHolding(FOLLOW_LIST_ADDED).mapTo(HashSet()) { it.type }
     classDefForEach { classDef ->
@@ -129,7 +129,7 @@ private fun Instruction.callsList(name: String): Boolean {
  * Right where the builder asks its loaded accounts for an iterator, hands them and `this` to
  * [ORDERED] and walks what it answers instead, typed back to a `List`.
  */
-internal fun BytecodePatchContext.orderFollowRows(found: FollowOrder) {
+internal fun orderFollowRows(found: FollowOrder) {
     val method = mutableClassDefBy(found.type).methods.single {
         it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
     }

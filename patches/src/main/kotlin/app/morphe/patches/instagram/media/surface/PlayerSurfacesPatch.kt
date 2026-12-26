@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.media.surface
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -47,7 +47,7 @@ internal class PlayerSurfaceStore(val method: Method, val store: Int, val view: 
  * its single SurfaceView field, and in that method the single iput-object of a Surface into a field
  * its superclass declares. Null, saying why in the log, unless there's exactly one of each.
  */
-internal fun BytecodePatchContext.findPlayerSurfaceStore(): PlayerSurfaceStore? {
+internal fun findPlayerSurfaceStore(): PlayerSurfaceStore? {
     val listeners = classesLoadingString(GROOT_SURFACE_CREATED).filter { classDef -> surfaceCreatedOf(classDef) != null }
     val listener = listeners.singleOrNull() ?: return skip("found ${listeners.size} classes with a surfaceCreated loading \"$GROOT_SURFACE_CREATED\"")
     val method = surfaceCreatedOf(listener)!!
@@ -62,7 +62,7 @@ internal fun BytecodePatchContext.findPlayerSurfaceStore(): PlayerSurfaceStore? 
     return PlayerSurfaceStore(method, store, view)
 }
 
-private fun BytecodePatchContext.surfaceCreatedOf(classDef: ClassDef): Method? = classDef.methods.singleOrNull { method ->
+private fun surfaceCreatedOf(classDef: ClassDef): Method? = classDef.methods.singleOrNull { method ->
     method.name == "surfaceCreated" && method.returnType == "V" && method.parameterTypes.map { it.toString() } == listOf(SURFACE_HOLDER) &&
         loadsString(method, GROOT_SURFACE_CREATED)
 }
@@ -78,7 +78,7 @@ private fun <T> skip(why: String): T? {
  * when the store can't be found or can't take the hook: the copies then read the SurfaceView's own
  * surface, as they did.
  */
-internal fun BytecodePatchContext.tellPlayerSurfaces(): MutableMethod? {
+internal fun tellPlayerSurfaces(): MutableMethod? {
     val found = findPlayerSurfaceStore() ?: return null
     val method = mutableClassDefBy(found.method.definingClass).methods.first {
         it.name == found.method.name && it.parameterTypes.map { type -> type.toString() } == listOf(SURFACE_HOLDER)
@@ -109,7 +109,7 @@ internal fun BytecodePatchContext.tellPlayerSurfaces(): MutableMethod? {
  * patches that copy a video's frame: the glass, ambient light, the reel bars' blur and the Lens
  * buttons. It has no switch: it only remembers, and the copies read it while their own switches are on.
  */
-internal val playerSurfacesPatch = bytecodePatch {
+internal val playerSurfacesPatch = patch {
     dependsOn(instagramExtensionPatch)
 
     execute {

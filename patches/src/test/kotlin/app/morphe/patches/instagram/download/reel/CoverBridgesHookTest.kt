@@ -55,7 +55,7 @@ class CoverBridgesHookTest {
             assertEquals("$what: classes found", chain, pool.keys)
             val context = PatchContexts.of(pool.values + ExtensionDex.classDef(INSTAGRAM_MEDIA))
 
-            val write = context.coverBridges("test")
+            val write = coverBridges("test")
             assertNotNull("$what: the stills can be read", write)
             write!!()
 
@@ -89,7 +89,7 @@ class CoverBridgesHookTest {
     fun aBuildWithoutTheStillsGoesInWithoutThem() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(INSTAGRAM_MEDIA)))
 
-        assertNull(context.coverBridges("test"))
+        assertNull(coverBridges("test"))
 
         val first = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods.single { it.name == "firstFrame" }
         assertEquals("the stub is untouched", Opcode.CONST_4, first.code().first().opcode)

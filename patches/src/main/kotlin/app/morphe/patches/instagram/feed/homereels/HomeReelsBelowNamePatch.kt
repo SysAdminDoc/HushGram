@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.feed.homereels
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -47,7 +48,7 @@ internal const val WHOLE_REEL = "$EXTENSION_PACKAGE/feed/HomeReelHeader;->wholeR
 internal const val NARROWEST_POST = 0x3f4ccccdL
 
 /** The post the media state builder works on, Instagram's own class name. */
-internal val BytecodePatchContext.MEDIA: String get() = modelMedia
+internal val MEDIA: String get() = modelMedia
 
 /** What the feed's full-height test compares a post's kind with before anything else: a live video Instagram recommends. */
 internal const val LIVE_IN_FEED = "recommended_live_in_feed"
@@ -88,7 +89,7 @@ internal class HomeReelSites(
  * module name it reads with [MODULE_NAME] from a field of its row maker, then asks the row maker's
  * own (object) boolean method, the tall test, with the same row maker.
  */
-internal fun BytecodePatchContext.findHomeReels(): HomeReelSites {
+internal fun findHomeReels(): HomeReelSites {
     val rowKinds = classesLoadingString(FULL_HEIGHT_ROW).filter { it.superclass == "Ljava/lang/Enum;" }
         .singleOrNull()?.type ?: refuse("expected one row kind enum loading $FULL_HEIGHT_ROW")
     val tests = classesLoadingString(LIVE_IN_FEED).flatMap { owner ->
@@ -173,7 +174,7 @@ private fun hostRead(code: List<Instruction>, at: Int, owner: String): Pair<Stri
  * compares it with equals, and on no jumps past the code that answers yes for a live video. That
  * jump's target, after a return.
  */
-internal fun BytecodePatchContext.afterLiveBranch(code: List<Instruction>): Int? {
+internal fun afterLiveBranch(code: List<Instruction>): Int? {
     val live = code.indices.firstOrNull { stringLoadedAt(code, it) == LIVE_IN_FEED } ?: return null
     val equals = (live + 1 until minOf(code.size, live + 4)).firstOrNull { at ->
         code[at].call()?.let { it.name == "equals" && it.returnType == "Z" } == true
@@ -207,7 +208,7 @@ internal fun targetOf(code: List<Instruction>, from: Int): Int? {
  * Instagram's own jumps land on: with the switch on and Home's module name, each answers no, so
  * the row picker gives the reel the layout of every other post.
  */
-internal fun BytecodePatchContext.keepHomeReelsBelowName(sites: HomeReelSites) {
+internal fun keepHomeReelsBelowName(sites: HomeReelSites) {
     val feedTest = mutableClassDefBy(sites.feed).methods.singleOrNull { it.signature() == sites.feedTest }
         ?: refuse("${sites.feed}->${sites.feedTest} is gone")
     val f = "v${sites.feedScratch}"
@@ -271,7 +272,7 @@ internal class PostShapeSite(
  * two in either order, read once and moved on to the register the constructor takes it from, right
  * after the read or later from the register it was read into. It asks the analytics host one module name.
  */
-internal fun BytecodePatchContext.findPostShape(): PostShapeSite {
+internal fun findPostShape(): PostShapeSite {
     val found = classesLoading(NARROWEST_POST).flatMap { it.methods }.filter { method ->
         !method.isStatic() && method.returnType.startsWith("L") &&
             method.parameterTypes.firstOrNull()?.toString() == MEDIA && method.loadsLiteral(NARROWEST_POST) &&
@@ -352,7 +353,7 @@ private fun Instruction.writesRegister(register: Int): Boolean =
  * Right after the builder reads the shape shown, it goes through the extension with the media's own
  * shape and the feed's module name, so a reel laid out below the name on Home keeps its own shape.
  */
-internal fun BytecodePatchContext.keepHomeReelsWhole(site: PostShapeSite) {
+internal fun keepHomeReelsWhole(site: PostShapeSite) {
     val builder = mutableClassDefBy(site.owner).methods.singleOrNull { it.signature() == site.method }
         ?: refuse("${site.owner}->${site.method} is gone")
     val (module, own) = site.scratch.map { "v$it" }
@@ -383,7 +384,7 @@ private fun CharSequence.width() = if (toString() == "J" || toString() == "D") 2
  * extension. Off to start.
  */
 @Suppress("unused")
-val homeReelsBelowNamePatch = bytecodePatch(
+val homeReelsBelowNamePatch = patch(
     name = "Reels on Home below the name",
     description = "Shows reels on Home like other posts, with the name and the three-dot menu above the " +
         "whole video instead of on top of it. Starts off. Turn it on in HushGram settings > Feed and Reels.",

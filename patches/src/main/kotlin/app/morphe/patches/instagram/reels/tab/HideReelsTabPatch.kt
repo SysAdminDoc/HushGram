@@ -6,9 +6,11 @@ package app.morphe.patches.instagram.reels.tab
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesHolding
@@ -80,7 +82,7 @@ internal const val SESSION = "Lcom/instagram/common/session/UserSession;"
  * on.
  */
 @Suppress("unused")
-val hideReelsTabPatch = bytecodePatch(
+val hideReelsTabPatch = patch(
     name = "Hide the Reels tab",
     description = "Takes the Reels tab off the tab bar and brings Tab order, which puts your tabs in the order you pick. " +
         "It also brings Show the Activity tab, which puts Activity on the bar, and the buttons for Home's header. " +
@@ -120,7 +122,7 @@ val hideReelsTabPatch = bytecodePatch(
 }
 
 /** Checks the three hooks [found], then writes them. A build that fails any check is left as it was. */
-internal fun BytecodePatchContext.hideReelsTab(found: ReelsTabHooks = findReelsTab()) {
+internal fun hideReelsTab(found: ReelsTabHooks = findReelsTab()) {
     val builder = mutable(found.builder)
     val home = mutable(found.home)
     val switch = mutable(found.switch)
@@ -154,7 +156,7 @@ internal class ReelsTabHooks(
     val pagerStart: FlagLoad,
 )
 
-internal fun BytecodePatchContext.findReelsTab(): ReelsTabHooks {
+internal fun findReelsTab(): ReelsTabHooks {
     val enums = mutableListOf<ClassDef>()
     val hosts = mutableListOf<Method>()
     val holders = (classesHolding(REELS, REELS_MODULE) + classesHolding(TAB_HOST_STATE)).mapTo(HashSet()) { it.type }
@@ -266,7 +268,7 @@ private fun askBefore(method: MutableMethod, index: Int, register: Int, tabType:
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single { it.sameAs(method) }
 
 private fun MutableMethod.labelled(index: Int): Boolean =

@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.feed
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -35,7 +35,7 @@ private val LIST_TYPES = setOf("Ljava/util/AbstractList;", "Ljava/util/ArrayList
  * For every patch that can take posts out of Home: a page can come down to nothing, and Instagram
  * then adds its header at index 1 of the empty list and crashes.
  */
-internal val emptiedPageHeaderPatch = bytecodePatch {
+internal val emptiedPageHeaderPatch = patch {
     dependsOn(instagramExtensionPatch)
 
     execute {
@@ -49,7 +49,7 @@ internal val emptiedPageHeaderPatch = bytecodePatch {
  * call changes, so whatever jumps onto it lands on the hook. A build without one still patches: the
  * filters it serves matter more than this guard.
  */
-internal fun BytecodePatchContext.guardNewPostsHeader() {
+internal fun guardNewPostsHeader() {
     var guarded = 0
     val owners = classesLoadingString(NEW_POSTS_HEADER).distinctBy { it.type }
     // 457 moved the title into the header's own constructor (0C2n on 386314341), so the page names

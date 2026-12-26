@@ -6,8 +6,8 @@ package app.morphe.patches.instagram.feed.comments
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.feed.commenttap.call
 import app.morphe.patches.instagram.feed.commenttap.code
@@ -69,7 +69,7 @@ internal class ReplyTapSite(
  * REPLY_BUTTON too (a list row's parts, an assistant's composer), so only the one also building
  * [TAP_TO_REPLY] counts.
  */
-private fun BytecodePatchContext.replyButtonConstant(): FieldReference {
+private fun replyButtonConstant(): FieldReference {
     val found = classesLoadingString(REPLY_BUTTON).flatMap { classDef ->
         classDef.methods.filter { it.name == "<clinit>" }.mapNotNull { clinit ->
             val code = clinit.code()
@@ -121,7 +121,7 @@ private fun replyTapAt(code: List<Instruction>, constant: FieldReference): Int? 
  * comment list, then return or go to where the lambda's cases end. The check borrows a local nothing
  * reads after it, and nothing may jump onto the read. Every refusal happens here, before anything changes.
  */
-internal fun BytecodePatchContext.findReplyTaps(): List<ReplyTapSite> = discovering(TAP_PATCH) {
+internal fun findReplyTaps(): List<ReplyTapSite> = discovering(TAP_PATCH) {
     val constant = replyButtonConstant()
     val sites = classesAccessing(constant.definingClass, constant.name, Opcode.SGET_OBJECT)
         .flatMap { it.methods }
@@ -142,7 +142,7 @@ private fun site(method: Method, at: Int): ReplyTapSite {
 }
 
 /** [findReplyTaps], or null with a note, so Hide comments goes in leaving the Reply button's tap alone. */
-internal fun BytecodePatchContext.findReplyTapsOrWarn(): List<ReplyTapSite>? = try {
+internal fun findReplyTapsOrWarn(): List<ReplyTapSite>? = try {
     findReplyTaps()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $TAP_PATCH goes in leaving a tap on a comment's Reply as it is.")
@@ -154,7 +154,7 @@ internal fun BytecodePatchContext.findReplyTapsOrWarn(): List<ReplyTapSite>? = t
  * on past the call to the return or goto after it, so no reply starts, and a no reads the reason and
  * starts it as before.
  */
-internal fun BytecodePatchContext.leaveReplyTapsOut(sites: List<ReplyTapSite>) = discovering(TAP_PATCH) {
+internal fun leaveReplyTapsOut(sites: List<ReplyTapSite>) = discovering(TAP_PATCH) {
     for (site in sites) {
         val method = mutableClassDefBy(site.type).methods.single {
             it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(Any::toString) == site.parameters

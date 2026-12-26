@@ -6,12 +6,12 @@ package app.morphe.patches.instagram.reels.tablayout
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
@@ -94,7 +94,7 @@ internal const val NEW_TAB_BAR_FLAG = 0x2081077d001028ccL
  * floating one (#1134). See [hookFloatingGate].
  */
 @Suppress("unused")
-val tabBarLayoutPatch = bytecodePatch(
+val tabBarLayoutPatch = patch(
     name = "Tab bar layout",
     description = "Lets you keep the newer tab bar, where you swipe between every tab, or the classic one, " +
         "instead of the one Instagram picks for your account. Starts on Instagram's choice. Pick one in " +
@@ -118,7 +118,7 @@ val tabBarLayoutPatch = bytecodePatch(
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /** Puts [NEW_TAB_BAR] before every return of the gate [findTabBarGate] finds. */
-internal fun BytecodePatchContext.hookTabBarGate() {
+internal fun hookTabBarGate() {
     val gate = findTabBarGate()
     val method = mutableClassDefBy(gate.definingClass).methods.single {
         it.name == gate.name && it.parameterTypes.map(CharSequence::toString) == listOf(SESSION) && it.returnType == "Z"
@@ -146,7 +146,7 @@ internal fun BytecodePatchContext.hookTabBarGate() {
  * through [CONFIGS]. Fails before anything changes when there isn't exactly one, or it doesn't
  * return a register, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findTabBarGate(): Method {
+internal fun findTabBarGate(): Method {
     val flag = NEW_TAB_BAR_FLAG.toString(16)
     val gates = classesLoading(NEW_TAB_BAR_FLAG).flatMap { it.methods }.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
@@ -168,7 +168,7 @@ internal fun BytecodePatchContext.findTabBarGate(): Method {
  * answer Instagram's floating tab bar docked (#1134). That one answer sets the bar's style and the screens'
  * bottom margin, so they agree. Nothing is written to Instagram's config.
  */
-internal fun BytecodePatchContext.hookFloatingGate() {
+internal fun hookFloatingGate() {
     val (owner, name) = findFloatingGate()
     val method = mutableClassDefBy(owner).methods.singleOrNull {
         it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
@@ -196,7 +196,7 @@ internal fun BytecodePatchContext.hookFloatingGate() {
  * parameter the style enum): a yes reads FLOATING, a no goes on to FIXED. Fails before anything changes when
  * there isn't exactly one.
  */
-internal fun BytecodePatchContext.findFloatingGate(): Pair<String, String> {
+internal fun findFloatingGate(): Pair<String, String> {
     val switches = classesLoadingString(APPLY_TAB_BAR_STYLE).flatMap { owner -> owner.methods.filter { loadsString(it, APPLY_TAB_BAR_STYLE) } }
     val switch = switches.singleOrNull() ?: refuse("expected one method loading \"$APPLY_TAB_BAR_STYLE\", found ${switches.size}")
     val style = switch.parameterTypes.lastOrNull()?.toString() ?: refuse("${switch.definingClass}->${switch.name} takes no style")
@@ -231,7 +231,7 @@ internal class QuickSearchWait(val method: Method, val index: Int, val register:
  * with no pager off the tab host's tab list, which no page ever reaches on the classic bar, so the
  * press stops at Explore. The extension answers 0 there, and the wait ends at once.
  */
-internal fun BytecodePatchContext.hookQuickSearchWait() {
+internal fun hookQuickSearchWait() {
     val site = findQuickSearchWait()
     val parameters = site.method.parameterTypes.map(CharSequence::toString)
     val method = mutableClassDefBy(site.method.definingClass).methods.single {
@@ -253,7 +253,7 @@ internal fun BytecodePatchContext.hookQuickSearchWait() {
  * (getItemCount), and reads the size of the same host's tab list into a register. Fails before
  * anything changes when there isn't exactly one such read.
  */
-internal fun BytecodePatchContext.findQuickSearchWait(): QuickSearchWait {
+internal fun findQuickSearchWait(): QuickSearchWait {
     val readers = Fingerprint(
         filters = listOf(fieldAccess(definingClass = VIEW_PAGER, type = RECYCLER_VIEW, opcode = Opcode.IGET_OBJECT)),
     ).matchAllOrNull().orEmpty().map { it.originalMethod }.filterNot { it.definingClass.startsWith(EXTENSION_ROOT) }
@@ -306,7 +306,7 @@ internal class TabLoader(
  * finder finds nothing asks the extension and, on yes, runs its own loader, which marks it loaded
  * and builds the page.
  */
-internal fun BytecodePatchContext.hookEmptyTabReload() {
+internal fun hookEmptyTabReload() {
     val tab = findTabLoader()
     val owner = tab.loader.definingClass
     val resume = mutableClassDefBy(owner).methods.filter {
@@ -348,7 +348,7 @@ internal fun BytecodePatchContext.hookEmptyTabReload() {
  * wrapper's onAttachFragment writes into the same field is the attached one. Fails before
  * anything changes when there isn't exactly one loader or any part is missing.
  */
-internal fun BytecodePatchContext.findTabLoader(): TabLoader {
+internal fun findTabLoader(): TabLoader {
     val wrappers = classesLoadingString(TAB_LOAD_MARK)
     val loaders = wrappers.flatMap { it.methods }.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == "V" && loadsString(it, TAB_LOAD_MARK)

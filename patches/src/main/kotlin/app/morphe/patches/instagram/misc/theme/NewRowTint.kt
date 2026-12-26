@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesReadingWide
@@ -67,7 +68,7 @@ internal class NewRowTintRead(val type: String, val method: Method, val index: I
  * dark mode, so a black palette never reaches them (#374). Other screens read the same color for
  * their own highlights, like a comment's flash, and keep it.
  */
-internal fun BytecodePatchContext.findNewRowTintReads(): List<NewRowTintRead> {
+internal fun findNewRowTintReads(): List<NewRowTintRead> {
     val theme = newRowTheme()
     val pages = classesReadingWide(theme).flatMap { classDef ->
         classDef.methods.mapNotNull { method ->
@@ -101,7 +102,7 @@ internal fun BytecodePatchContext.findNewRowTintReads(): List<NewRowTintRead> {
 }
 
 /** Sends each read through the hook. Light mode's blue comes back as it went in. */
-internal fun BytecodePatchContext.blackenNewRowTints(reads: List<NewRowTintRead>) {
+internal fun blackenNewRowTints(reads: List<NewRowTintRead>) {
     for (read in reads.sortedByDescending { it.index }) {
         val method = mutableClassDefBy(read.type).methods.single {
             it.name == read.method.name && it.returnType == read.method.returnType &&
@@ -148,7 +149,7 @@ private fun Instruction.readsFlagOf(type: String): Boolean =
     opcode == Opcode.IGET_BOOLEAN && ((this as ReferenceInstruction).reference as FieldReference).definingClass == type
 
 /** Each Notifications label [code] loads, or the trace key standing in for it, with the index of its load. */
-private fun BytecodePatchContext.notificationLabels(code: List<Instruction>): List<Pair<Int, String>> =
+private fun notificationLabels(code: List<Instruction>): List<Pair<Int, String>> =
     code.indices.mapNotNull { at ->
         val label = stringLoadedAt(code, at)?.takeIf { it.startsWith(NOTIFICATIONS_LABEL) }
             ?: code[at].takeIf { it.opcode in TRACE_KEY_LOADS }?.let { NOTIFICATIONS_TRACE_KEYS[(it as NarrowLiteralInstruction).narrowLiteral] }
@@ -162,7 +163,7 @@ private fun BytecodePatchContext.notificationLabels(code: List<Instruction>): Li
  * takes the labels only when nothing outside its class calls it and a Notifications label reaches
  * every call, so a body the switch's other arms call keeps its colors.
  */
-private fun BytecodePatchContext.outlinedLabels(classDef: ClassDef, body: Method): List<String> {
+private fun outlinedLabels(classDef: ClassDef, body: Method): List<String> {
     if (!AccessFlags.STATIC.isSet(body.accessFlags)) return emptyList()
     val parameters = body.parameterTypes.map(Any::toString)
     val labels = mutableListOf<String>()
@@ -205,7 +206,7 @@ private fun ControlFlow.reaches(from: Int, to: Int): Boolean {
 }
 
 /** The class of the Compose themes: a class made by those reading Prism's tint, holding a theme's worth of colors. */
-private fun BytecodePatchContext.newRowTheme(): String {
+private fun newRowTheme(): String {
     val themes = classesTouching(NEW_ROW_PALETTE, NEW_ROW_PRISM_TINT).flatMap { classDef ->
         classDef.methods.flatMap { method ->
             method.implementation?.instructions?.toList().orEmpty().filter { it.opcode == Opcode.NEW_INSTANCE }

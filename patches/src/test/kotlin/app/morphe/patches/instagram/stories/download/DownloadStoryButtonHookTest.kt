@@ -95,8 +95,8 @@ class DownloadStoryButtonHookTest {
     fun theViewerIsHeldThroughItsOwnPauseAndResume() {
         val context = PatchContexts.of(listHoldClasses())
 
-        val found = context.findStoryListHold()
-        context.hookStoryListHold(found)
+        val found = findStoryListHold()
+        hookStoryListHold(found)
 
         assertEquals("$STORY_VIEWER->A18($STORY_VIEWER$STRING)V", found.playback.pause.reference())
         assertEquals("$STORY_VIEWER->A19($STORY_VIEWER${STRING}Z)V", found.playback.resume.reference())
@@ -106,9 +106,9 @@ class DownloadStoryButtonHookTest {
     @Test
     fun aSecondRunRefusesTheListHold() {
         val context = PatchContexts.of(listHoldClasses())
-        context.hookStoryListHold(context.findStoryListHold())
+        hookStoryListHold(findStoryListHold())
 
-        val refusal = assertThrows(PatchException::class.java) { context.findStoryListHold() }
+        val refusal = assertThrows(PatchException::class.java) { findStoryListHold() }
 
         assertTrue(refusal.message, "already calls $STORY_LIST_HOLD" in refusal.message!!)
         assertEquals(1, resumeOf(context).code().count { it.referenceText() == LIST_VIEWER_SHOWN })
@@ -140,7 +140,7 @@ class DownloadStoryButtonHookTest {
         val classes = standIns()
         val context = PatchContexts.of(classes)
 
-        context.hookStoryButton(context.findStoryButton(media))
+        hookStoryButton(findStoryButton(media))
 
         val binder = binderOf(context)
         assertHooked("stand-in", binder, 0)
@@ -154,9 +154,9 @@ class DownloadStoryButtonHookTest {
     fun theHookSitsAfterTheOtherHooksInAnyOrder() {
         val classes = standIns() + ImmutableClassDef.of(ExtensionDex.classDef(STORY_FOLLOW_BUTTON))
         val orders = listOf<(BytecodePatchContext) -> Unit>(
-            { it.holdBackStoryViews(); it.hideStoryFollow(); it.hookStoryButton(it.findStoryButton(media)) },
-            { it.hookStoryButton(it.findStoryButton(media)); it.holdBackStoryViews(); it.hideStoryFollow() },
-            { it.holdBackStoryViews(); it.hookStoryButton(it.findStoryButton(media)); it.hideStoryFollow() },
+            { holdBackStoryViews(); hideStoryFollow(); hookStoryButton(findStoryButton(media)) },
+            { hookStoryButton(findStoryButton(media)); holdBackStoryViews(); hideStoryFollow() },
+            { holdBackStoryViews(); hookStoryButton(findStoryButton(media)); hideStoryFollow() },
         )
         for ((n, order) in orders.withIndex()) {
             val context = PatchContexts.of(classes)
@@ -173,9 +173,9 @@ class DownloadStoryButtonHookTest {
     @Test
     fun aSecondRunRefusesAndLeavesOneHook() {
         val context = PatchContexts.of(standIns())
-        context.hookStoryButton(context.findStoryButton(media))
+        hookStoryButton(findStoryButton(media))
 
-        val refusal = assertThrows(PatchException::class.java) { context.hookStoryButton(context.findStoryButton(media)) }
+        val refusal = assertThrows(PatchException::class.java) { hookStoryButton(findStoryButton(media)) }
 
         assertTrue(refusal.message, "already calls $BIND_DOWNLOAD" in refusal.message!!)
         assertEquals(1, calls(context))
@@ -233,8 +233,8 @@ class DownloadStoryButtonHookTest {
         val classes = StorySeenHookTest().fixtureClasses(bundle) + ImmutableClassDef.of(ExtensionDex.classDef(BUTTON)) +
             ImmutableClassDef.of(ExtensionDex.classDef(STORY_REEL_READER))
         val context = PatchContexts.of(classes)
-        val found = context.findStoryButton(media)
-        context.hookStoryButton(found)
+        val found = findStoryButton(media)
+        hookStoryButton(found)
         val binder = context.mutableClassDefBy(found.binder).methods.single {
             it.name == found.binderName && it.parameterTypes.map(Any::toString) == found.binderParameters
         }
@@ -249,8 +249,8 @@ class DownloadStoryButtonHookTest {
             bundle, listOf(PAUSE_MARK, RESUME_MARK).flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type },
         )
         val context = PatchContexts.of(viewers + extensionListHold())
-        val found = context.findStoryListHold()
-        context.hookStoryListHold(found)
+        val found = findStoryListHold()
+        hookStoryListHold(found)
         assertListHold(label, context, found.playback.pause, found.playback.resume)
         val stock = viewers.single { it.type == STORY_VIEWER }.methods.single { it.name == "onResume" && it.parameterTypes.isEmpty() }
         assertEquals(
@@ -290,7 +290,7 @@ class DownloadStoryButtonHookTest {
 
     private fun assertListHoldRefused(classes: List<ClassDef>, why: String) {
         val context = PatchContexts.of(classes)
-        val refusal = assertThrows(why, PatchException::class.java) { context.hookStoryListHold(context.findStoryListHold()) }
+        val refusal = assertThrows(why, PatchException::class.java) { hookStoryListHold(findStoryListHold()) }
         assertTrue(refusal.message, refusal.message!!.startsWith("Download any story: ") && why in refusal.message!!)
         val viewer = context.mutableClassDefBy(STORY_VIEWER)
         assertTrue("$why: something was written", viewer.methods.none { method -> method.code().any { it.referenceText() == LIST_VIEWER_SHOWN } })
@@ -346,7 +346,7 @@ class DownloadStoryButtonHookTest {
 
     private fun assertRefused(classes: List<ClassDef>, why: String) {
         val context = PatchContexts.of(classes)
-        val refusal = assertThrows(PatchException::class.java) { context.findStoryButton(media).also { context.hookStoryButton(it) } }
+        val refusal = assertThrows(PatchException::class.java) { findStoryButton(media).also { hookStoryButton(it) } }
         assertTrue(refusal.message, refusal.message!!.startsWith("Download any story: ") && why in refusal.message!!)
         assertEquals("a refused build calls the hook", 0, calls(context))
     }

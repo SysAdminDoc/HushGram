@@ -58,12 +58,12 @@ class FriendingRequestsHookTest {
         val context = PatchContexts.of(listOf(list(), namer(), rowModel()))
         val before = list().methods.single().code()
 
-        val site = context.findFriendingRequests()
+        val site = findFriendingRequests()
         assertEquals("the page's read", 0, site.mode)
         assertEquals("its register", 0, site.modeRegister)
         assertEquals("the unit lookup", LOOKUP, site.lookup)
         assertEquals("the unit's register", 3, site.unitRegister)
-        context.hideFriendingRequests(site)
+        hideFriendingRequests(site)
 
         assertHooked("stand-in", before, context.mutableClassDefBy(LIST).methods.single().code(), site)
     }
@@ -83,9 +83,9 @@ class FriendingRequestsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findFriendingRequests() }
+            val failure = assertThrows(expected, PatchException::class.java) { findFriendingRequests() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
-            assertNull("$expected: warned and went on", context.findFriendingRequestsOrWarn())
+            assertNull("$expected: warned and went on", findFriendingRequestsOrWarn())
             for (type in classes.map { it.type }) {
                 assertTrue(
                     "$expected: something was written",
@@ -113,12 +113,12 @@ class FriendingRequestsHookTest {
         val holders = (FixtureDex.classesLoading(bundle, EMPTY_REQUESTS_HEADER) + FixtureDex.classesLoading(bundle, FOLLOW_REQUESTS_PAGE))
             .distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders))
-        val site = context.findFriendingRequests()
+        val site = findFriendingRequests()
         val method = context.mutableClassDefBy(site.type).methods.single { it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters }
         val before = method.code()
         assertTrue("$label: the page is read before its units are looked up", site.mode < site.lookup)
 
-        context.hideFriendingRequests(site)
+        hideFriendingRequests(site)
 
         assertHooked(label, before, method.code(), site)
         for (hook in HOOKS) {

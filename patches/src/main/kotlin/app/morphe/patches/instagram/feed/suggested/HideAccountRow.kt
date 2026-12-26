@@ -5,10 +5,9 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -65,7 +64,6 @@ private const val OBJECT = "Ljava/lang/Object;"
  * made by the option's own constructor with Download's ordinal and icon.
  */
 internal class HideAccountRow(
-    private val context: BytecodePatchContext,
     private val menu: FeedMenu,
     private val tap: MenuHandler,
     private val kept: Method,
@@ -75,7 +73,7 @@ internal class HideAccountRow(
     private val adder: MutableMethod,
     private val optionOf: MutableMethod,
 ) {
-    fun write() = with(context) {
+    fun write() = run {
         val others = menu.others
         // The short list's last return first, so the ones before it stay where they were.
         val short = mutable(kept)
@@ -130,7 +128,7 @@ internal class HideAccountRow(
  * Finds the row's hooks, or answers null after the patch log says why, and Hide suggested posts goes
  * in without the row. Nothing is changed here.
  */
-internal fun BytecodePatchContext.hideAccountRowOrWarn(): HideAccountRow? = try {
+internal fun hideAccountRowOrWarn(): HideAccountRow? = try {
     val menu = try {
         findFeedMenu().also { it.helperAt(mutable(it.builder), it.others.at, listOf(it.others.rows)) }
     } catch (moved: PatchException) {
@@ -158,7 +156,7 @@ internal fun BytecodePatchContext.hideAccountRowOrWarn(): HideAccountRow? = try 
             it.parameterTypes.map(Any::toString) == parameters.toList()
     } ?: throw PatchException("$ROW_PATCH: $HIDE_ROW has no static $returns $name(${parameters.joinToString()})")
     HideAccountRow(
-        this, menu, tap, shortList, icon, row,
+        menu, tap, shortList, icon, row,
         stub("menuMedia", OBJECT, OBJECT),
         stub("addRow", "V", OBJECT, ARRAY_LIST, OBJECT, CHAR_SEQUENCE),
         stub("newOption", OBJECT, "Ljava/lang/String;"),

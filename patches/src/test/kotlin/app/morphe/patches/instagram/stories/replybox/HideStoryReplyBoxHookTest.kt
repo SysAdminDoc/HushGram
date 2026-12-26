@@ -65,8 +65,8 @@ class HideStoryReplyBoxHookTest {
     fun aSecondRunRefuses() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle))
-        context.hookStoryReplyBox(context.findStoryReplyBox())
-        val failure = assertThrows(PatchException::class.java) { context.findStoryReplyBox() }
+        hookStoryReplyBox(findStoryReplyBox())
+        val failure = assertThrows(PatchException::class.java) { findStoryReplyBox() }
         assertTrue(failure.message, failure.message!!.contains("already calls $STORY_REPLY_BOX"))
     }
 
@@ -83,7 +83,7 @@ class HideStoryReplyBoxHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findStoryReplyBox() }
+            val failure = assertThrows(expected, PatchException::class.java) { findStoryReplyBox() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             if (classes.any { it.type == REEL_VIEWER_FRAGMENT }) {
                 val viewer = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).methods
@@ -95,7 +95,7 @@ class HideStoryReplyBoxHookTest {
     private fun builds(bundle: File, label: String) {
         val classes = classes(bundle)
         val context = PatchContexts.of(classes)
-        context.hookStoryReplyBox(context.findStoryReplyBox())
+        hookStoryReplyBox(findStoryReplyBox())
 
         val stock = classes.single { it.type == REEL_VIEWER_FRAGMENT }.resume().code()
         val hooked = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).resume().code()

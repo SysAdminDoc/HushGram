@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.misc.emoji
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -107,7 +108,7 @@ internal const val LAYOUT_TEXT = "$EMOJI_FONTS->layoutText(Ljava/lang/CharSequen
 /** What the params IgTextLayoutView's layouts are built from say when one can't be built, in their own build only. */
 internal const val INVALID_LAYOUT = "InvalidTextLayoutCreation"
 
-internal val BytecodePatchContext.FEED_MEDIA: String get() = modelMedia
+internal val FEED_MEDIA: String get() = modelMedia
 private const val STATIC_LAYOUT = "Landroid/text/StaticLayout;"
 private const val TEXT_PAINT = "Landroid/text/TextPaint;"
 
@@ -135,7 +136,7 @@ internal val CAPTION_INIT = "$STATIC_LAYOUT-><init>(${CAPTION_LAYOUT.joinToStrin
  * after Compose's paragraph keeps its text (a profile's bio).
  */
 @Suppress("unused")
-val emojiStylePatch = bytecodePatch(
+val emojiStylePatch = patch(
     name = "Emoji style",
     description = "Shows every emoji in Google's style instead of your phone's own, or in a free emoji pack " +
         "(Twemoji, OpenMoji, Blobmoji) or a color emoji font file you pick. The full change shows after you " +
@@ -158,7 +159,7 @@ val emojiStylePatch = bytecodePatch(
  * views, caption layouts, Litho and rendercore text layouts and Compose's paragraph hand their text
  * to it. All are found and checked before any changes.
  */
-internal fun BytecodePatchContext.styleEmoji() {
+internal fun styleEmoji() {
     val process = findEmojiProcess().method
     val draw = findEmojiSpanDraw(process.definingClass)
     val views = findViewTexts()
@@ -186,7 +187,7 @@ internal class EmojiProcess(val method: MutableMethod, val strategy: String)
  * the numbers process checks for being negative. The strategy is the one it doesn't, and process
  * compares it, or a copy of it, for equality with a strategy. Nothing jumps to process's start.
  */
-internal fun BytecodePatchContext.findEmojiProcess(): EmojiProcess {
+internal fun findEmojiProcess(): EmojiProcess {
     // Only classes holding both strings are read, which the patcher's index names. Reading every method
     // in the app was a measured share of patching (#173).
     val found = classesHolding(RANGE_CHECK, LENGTH_CHECK).flatMap { it.methods }.filter { it.holds(RANGE_CHECK) && it.holds(LENGTH_CHECK) }
@@ -230,7 +231,7 @@ internal fun BytecodePatchContext.findEmojiProcess(): EmojiProcess {
  * First thing in process, hands the strategy Instagram asked for to the extension and keeps the
  * one it answers. The range form names a register past v15, and move-result can write it.
  */
-internal fun BytecodePatchContext.askReplaceStrategy() {
+internal fun askReplaceStrategy() {
     val found = findEmojiProcess()
     found.method.addInstructions(
         0,
@@ -254,7 +255,7 @@ internal class EmojiSpanDraw(val method: MutableMethod, val at: Int, val paint: 
  * and never names the paint parameter, which the hook takes over. `this` and every other parameter
  * still hold what draw was handed when the hook reads them.
  */
-internal fun BytecodePatchContext.findEmojiSpanDraw(compat: String): EmojiSpanDraw {
+internal fun findEmojiSpanDraw(compat: String): EmojiSpanDraw {
     val gets = classDefBy(compat).methods.filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == compat
     }
@@ -328,7 +329,7 @@ internal fun drawEmojiSpans(found: EmojiSpanDraw) {
  * place, and the text's register fits move-result-object. A view this build doesn't have, or one
  * that doesn't declare its own setText, is left out, as every view is in a build without them.
  */
-internal fun BytecodePatchContext.findViewTexts(): List<MutableMethod> {
+internal fun findViewTexts(): List<MutableMethod> {
     val found = PLAIN_TEXT_VIEWS.mapNotNull { type ->
         classDefByOrNull(type)?.methods?.singleOrNull {
             it.name == "setText" && it.returnType == "V" && it.parameterTypes.map(Any::toString) == SET_TEXT
@@ -384,7 +385,7 @@ internal class ComposeParagraph(val method: MutableMethod, val at: Int, val text
  * what Compose measures, lays out and keeps is the hook's answer. A build without one, as one without
  * Compose would be, is left out like a text view it lacks; every declared build has it.
  */
-internal fun BytecodePatchContext.findComposeParagraph(process: Method): ComposeParagraph? {
+internal fun findComposeParagraph(process: Method): ComposeParagraph? {
     val asked = "${process.definingClass}->${process.name}(${process.parameterTypes.joinToString("")})${process.returnType}"
     val found = classesCalling(process.definingClass, process.name).flatMap { it.methods }.filter {
         it.name == "<init>" && it.calls(asked) && it.textKept().isNotEmpty()
@@ -465,7 +466,7 @@ internal class BuilderText(val method: MutableMethod, val text: Int, val hook: S
  * landing on them, so the hook goes at the start, where the text is still the parameter. A build
  * without the builder is left out like a text view it lacks; every declared build has it.
  */
-internal fun BytecodePatchContext.findBuilderTexts(): List<BuilderText> {
+internal fun findBuilderTexts(): List<BuilderText> {
     val setters = classesLoadingString(NULL_SPAN).flatMap { it.methods }.filter { loadsString(it, NULL_SPAN) }
     if (setters.isEmpty()) return emptyList()
     val setText = setters.singleOrNull() ?: refuse("expected one method loading \"$NULL_SPAN\", found ${setters.size}")
@@ -488,7 +489,7 @@ internal fun BytecodePatchContext.findBuilderTexts(): List<BuilderText> {
 }
 
 /** Checks [layout] hands its one CharSequence parameter to [set] untouched and that [hook] is there to take it. */
-private fun BytecodePatchContext.builderText(layout: Method, set: String, hook: String): BuilderText {
+private fun builderText(layout: Method, set: String, hook: String): BuilderText {
     val parameters = layout.parameterTypes.map(Any::toString)
     val where = "${layout.definingClass}->${layout.name}"
     val text = parameters.indexOf(CHAR_SEQUENCE)
@@ -547,7 +548,7 @@ internal class CaptionText(val method: MutableMethod, val at: Int, val text: Int
  * nothing reads the register after the constructor, so only the layout gets the hook's answer. A
  * build without the params is left out like a text view it lacks.
  */
-internal fun BytecodePatchContext.findCaptionTexts(): List<CaptionText> {
+internal fun findCaptionTexts(): List<CaptionText> {
     val builds = classesLoadingString(INVALID_LAYOUT).flatMap { it.methods }.filter { loadsString(it, INVALID_LAYOUT) }
     if (builds.isEmpty()) return emptyList()
     val build = builds.singleOrNull() ?: refuse("expected one method loading \"$INVALID_LAYOUT\", found ${builds.size}")

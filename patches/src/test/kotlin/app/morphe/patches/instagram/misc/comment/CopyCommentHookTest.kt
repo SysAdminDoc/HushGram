@@ -38,7 +38,7 @@ class CopyCommentHookTest {
         for (salt in listOf("First", "Renamed")) {
             val native = CommentWorld.nativeClasses(salt)
             val patch = PatchContexts.of(native + extension())
-            val menu = patch.findCommentMenu()
+            val menu = findCommentMenu()
             val unchangedTypes = native.map { it.type }.filter { it != menu.surface.renderer.definingClass }
             val unchanged = CommentWorld.snapshot(patch, unchangedTypes)
             assertEquals("original$salt", menu.text.name)
@@ -46,7 +46,7 @@ class CopyCommentHookTest {
             assertEquals(0x7f130456, menu.label)
             assertEquals("#1114: the row's icon and its drawable id", listOf("icon", "id"),
                 listOfNotNull(menu.surface.icon?.labelField?.name, menu.surface.icon?.idField?.name))
-            patch.applyCommentMenu(menu)
+            applyCommentMenu(menu)
             assertWiring(patch, menu)
             assertEquals("stock model, builder and dismissal methods stay intact", unchanged, CommentWorld.snapshot(patch, unchangedTypes))
         }
@@ -56,8 +56,8 @@ class CopyCommentHookTest {
     @Test fun aMergedCallbackThatDismissesForTheStockRowsTagIsAccepted() {
         val native = CommentWorld.nativeClasses("First", mergedTagKept = 2)
         val patch = PatchContexts.of(native + extension())
-        val menu = patch.findCommentMenu()
-        patch.applyCommentMenu(menu)
+        val menu = findCommentMenu()
+        applyCommentMenu(menu)
         assertWiring(patch, menu)
     }
 
@@ -90,7 +90,7 @@ class CopyCommentHookTest {
             val actual = if (case == "missing bridge") native else classes
             val patch = PatchContexts.of(actual)
             val before = CommentWorld.snapshot(patch, actual.map { it.type })
-            val failure = runCatching { patch.applyCommentMenu(patch.findCommentMenu()) }.exceptionOrNull()
+            val failure = runCatching { applyCommentMenu(findCommentMenu()) }.exceptionOrNull()
             assertTrue("$case: $failure", failure?.message?.startsWith("Copy comment: ") == true)
             assertEquals(case, before, CommentWorld.snapshot(patch, actual.map { it.type }))
         }
@@ -100,10 +100,10 @@ class CopyCommentHookTest {
     @Test fun aSelectedCommentKeepingNoRawCommentStillCopiesItsText() {
         val native = CommentWorld.nativeClasses("Flat", keepsRaw = false)
         val patch = PatchContexts.of(native + extension())
-        val menu = patch.findCommentMenu()
+        val menu = findCommentMenu()
         assertNotNull("the patch keeps the raw comment", menu.surface.keeping)
         assertEquals("originalFlat", menu.text.name)
-        patch.applyCommentMenu(menu)
+        applyCommentMenu(menu)
         assertWiring(patch, menu)
     }
 
@@ -125,9 +125,9 @@ class CopyCommentHookTest {
 
     @Test fun validObjectAliasesAndConvergingBranchesKeepTheOriginalText() {
         val patch = PatchContexts.of(CommentWorld.nativeClasses("Alias", constructorFlow = "joined", converterFlow = "alias") + extension())
-        val menu = patch.findCommentMenu()
+        val menu = findCommentMenu()
         assertEquals("originalAlias", menu.text.name)
-        patch.applyCommentMenu(menu)
+        applyCommentMenu(menu)
         assertWiring(patch, menu)
     }
 
@@ -150,9 +150,9 @@ class CopyCommentHookTest {
     @Test fun nativeEqualsDiscriminatorAndReturnedObjectAliasesStaySupported() {
         for (flow in listOf("return-alias", "return-joined", "early-null")) {
             val patch = PatchContexts.of(CommentWorld.nativeClasses("NativeParser", parserFlow = "equals", converterFlow = flow) + extension())
-            val menu = patch.findCommentMenu()
+            val menu = findCommentMenu()
             assertEquals("originalNativeParser", menu.text.name)
-            patch.applyCommentMenu(menu)
+            applyCommentMenu(menu)
             assertWiring(patch, menu)
         }
     }
@@ -204,7 +204,7 @@ class CopyCommentHookTest {
         val classes = native + extension()
         val patch = PatchContexts.of(classes)
         val before = CommentWorld.snapshot(patch, classes.map { it.type })
-        val failure = runCatching { patch.applyCommentMenu(patch.findCommentMenu()) }.exceptionOrNull()
+        val failure = runCatching { applyCommentMenu(findCommentMenu()) }.exceptionOrNull()
         assertTrue("unsafe original-text flow: $failure", failure?.message?.startsWith("Copy comment: ") == true)
         assertEquals("unsafe flow refuses before mutation", before, CommentWorld.snapshot(patch, classes.map { it.type }))
     }
@@ -239,7 +239,7 @@ class CopyCommentHookTest {
                         method.returnType == SHARE_SHEET_FRAGMENT
                 }
             }
-            val picked = shaped.filter { context.loadsString(it, "fragmentBuilder") && context.loadsString(it, "direct_forwarding_sheet") }
+            val picked = shaped.filter { loadsString(it, "fragmentBuilder") && loadsString(it, "direct_forwarding_sheet") }
             val makers = shaped.filter { method ->
                 method.code().any { it.call()?.let { call -> call.name == "<init>" && call.definingClass == SHARE_SHEET_FRAGMENT } == true }
             }
@@ -325,7 +325,7 @@ class CopyCommentHookTest {
         val legacy = classes.filter { type -> type.methods.any { COMMENT_LEGACY in it.strings() } }.map { it.type }
         assertTrue("fixture lost the separate legacy surface", legacy.isNotEmpty())
         val unchanged = CommentWorld.snapshot(patch, legacy)
-        val menu = patch.findCommentMenu()
+        val menu = findCommentMenu()
         val renderer = patch.mutableClassDefBy(menu.surface.renderer.definingClass).methods.single { it.matches(menu.surface.renderer) }
         val original = NeutralNativePath(renderer)
         // #35: who wrote the comment, read through the raw comment like Save comment photo's
@@ -439,7 +439,7 @@ class CopyCommentHookTest {
      */
     @Test fun aBuildWithoutCopyUsernameStampsOnlyCopysStatus() {
         val patch = PatchContexts.of(CommentWorld.nativeClasses("First") + extension().filter { it.type != AUTHOR_ROW })
-        val renderer = patch.findCommentMenu().surface.renderer
+        val renderer = findCommentMenu().surface.renderer
         val warnings = PatchLogCapture.notes { copyCommentPatch.execute(patch) }
 
         // The stand-ins' own author boundaries can't be told either, so the warning has to name the

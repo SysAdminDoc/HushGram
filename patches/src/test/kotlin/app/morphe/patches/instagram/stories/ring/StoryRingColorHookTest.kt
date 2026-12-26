@@ -72,14 +72,14 @@ class StoryRingColorHookTest {
     fun theBuilderAsksForItsColorsFirst() {
         val context = PatchContexts.of(listOf(spinner(), defaultRing()))
 
-        assertEquals(listOf("$RING_SPEC->invoke"), context.findDefaultRingStops())
-        val gradients = context.findRingGradients()
+        assertEquals(listOf("$RING_SPEC->invoke"), findDefaultRingStops())
+        val gradients = findRingGradients()
         val gradient = gradients.single()
         assertEquals("build", gradient.name)
         assertEquals(12, gradient.colors)
         assertEquals(9, gradient.stops)
         val original = NeutralNativePath(context.builder(gradient))
-        context.colorRingGradients(gradients)
+        colorRingGradients(gradients)
 
         val builder = context.builder(gradient)
         assertColored("stand-in", builder)
@@ -98,14 +98,14 @@ class StoryRingColorHookTest {
     fun theSetterThatMakesItsOwnGradientAsksToo() {
         val context = PatchContexts.of(listOf(spinner(setters = 1), defaultRing()))
 
-        val gradients = context.findRingGradients()
+        val gradients = findRingGradients()
         assertEquals(listOf("build", "keep"), gradients.map { it.name })
         val setter = gradients.single { it.name == "keep" }
         assertEquals(SETTER_PARAMETERS, setter.parameters)
         assertEquals(12, setter.colors)
         assertEquals(9, setter.stops)
         val originals = gradients.associate { it.name to NeutralNativePath(context.builder(it)) }
-        context.colorRingGradients(gradients)
+        colorRingGradients(gradients)
 
         for (gradient in gradients) {
             val method = context.builder(gradient)
@@ -119,9 +119,9 @@ class StoryRingColorHookTest {
     fun aSetterThatCallsTheBuilderIsLeftAlone() {
         val context = PatchContexts.of(listOf(spinner(setters = 1, setterMakesItsOwn = false), defaultRing()))
 
-        val gradients = context.findRingGradients()
+        val gradients = findRingGradients()
         assertEquals(listOf("build"), gradients.map { it.name })
-        context.colorRingGradients(gradients)
+        colorRingGradients(gradients)
         val setter = context.mutableClassDefBy(GRADIENT_SPINNER).methods.single { it.name == "keep" }
         assertTrue(setter.implementation!!.instructions.none { (it as? ReferenceInstruction)?.reference?.toString() == RING_COLORS })
     }
@@ -190,7 +190,7 @@ class StoryRingColorHookTest {
     @Test
     fun aRefusalLeavesTheBuilderAlone() {
         val context = PatchContexts.of(listOf(spinner(setters = 1), defaultRing(stops = emptyList())))
-        assertThrows(PatchException::class.java) { context.findRingGradients() }
+        assertThrows(PatchException::class.java) { findRingGradients() }
         for (name in listOf("build", "keep")) {
             val code = context.mutableClassDefBy(GRADIENT_SPINNER).methods.single { it.name == name }
                 .implementation!!.instructions.toList()
@@ -234,15 +234,15 @@ class StoryRingColorHookTest {
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders.distinctBy { it.type }).distinctBy { it.type })
 
         // 455's armeabi-v7a builds put the default ring together in one lambda class, the others in two.
-        assertTrue("$label: no method puts the default ring together", context.findDefaultRingStops().isNotEmpty())
+        assertTrue("$label: no method puts the default ring together", findDefaultRingStops().isNotEmpty())
         val makers = context.classDefBy(GRADIENT_SPINNER).methods
             .filter { method -> method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == GRADIENT_FROM_ARRAYS } == true }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})" }.sorted()
-        val gradients = context.findRingGradients()
+        val gradients = findRingGradients()
         assertEquals("$label: every place the ring makes a gradient from colors and stops", makers,
             gradients.map { "${it.name}(${it.parameters.joinToString("")})" }.sorted())
         val originals = gradients.map { NeutralNativePath(context.builder(it)) }
-        context.colorRingGradients(gradients)
+        colorRingGradients(gradients)
         gradients.zip(originals).forEach { (gradient, original) ->
             val method = context.builder(gradient)
             assertColored("$label ${gradient.name}", method)
@@ -283,7 +283,7 @@ class StoryRingColorHookTest {
     }
 
     private fun refuses(why: String, classes: List<ClassDef>) {
-        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findRingGradients() }
+        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findRingGradients() } }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(why))
     }
 

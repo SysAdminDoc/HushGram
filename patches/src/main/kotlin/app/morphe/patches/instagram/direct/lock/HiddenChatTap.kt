@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.direct.lock
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
@@ -27,7 +28,7 @@ private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
  * through before any of its views, the Messages buttons on the tab bar and at the top of Home
  * included. The hook's answer goes in the method's first local, which is written before it's read.
  */
-internal fun BytecodePatchContext.findHiddenChatsTouch(): MutableMethod {
+internal fun findHiddenChatsTouch(): MutableMethod {
     val activity = classDefByOrNull(FRAGMENT_ACTIVITY) ?: refuseTap("this build has no $FRAGMENT_ACTIVITY")
     val touches = activity.methods.filter {
         it.name == "dispatchTouchEvent" && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf(MOTION_EVENT) &&

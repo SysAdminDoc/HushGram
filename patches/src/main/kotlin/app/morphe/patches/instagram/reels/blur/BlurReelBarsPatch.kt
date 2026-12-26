@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.reels.blur
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.media.surface.videoSurfacePatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -48,7 +48,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * couldn't find.
  */
 @Suppress("unused")
-val blurReelBarsPatch = bytecodePatch(
+val blurReelBarsPatch = patch(
     name = "Blur the bars around Reels",
     description = "Shows a blurred copy of a reel above and below it, or beside it, where Instagram would leave " +
         "black bars. Starts off. Turn it on in HushGram settings > Reels.",
@@ -76,7 +76,7 @@ internal class ReelPagerStore(val viewer: String, val name: String, val paramete
  * instruction after the store, so the hook sits in the straight line behind it with the pager still
  * in its register.
  */
-internal fun BytecodePatchContext.findReelPagerStore(): ReelPagerStore {
+internal fun findReelPagerStore(): ReelPagerStore {
     val found = reelsPager(::refuse)
     val field = found.field
     val viewer = reelsPagerSetup(found, ::refuse)
@@ -94,7 +94,7 @@ internal fun BytecodePatchContext.findReelPagerStore(): ReelPagerStore {
  * Hands the pager to [BLUR_PAGER_HOOK] right after the viewer stores it. The store is found again
  * here, since another patch may have put code ahead of it in the same method since.
  */
-internal fun BytecodePatchContext.applyBlurReelBars(site: ReelPagerStore) {
+internal fun applyBlurReelBars(site: ReelPagerStore) {
     val viewer = mutableClassDefBy(site.viewer).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }

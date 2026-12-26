@@ -5,10 +5,9 @@
 package app.morphe.patches.instagram.direct.lock
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -62,7 +61,7 @@ private fun refusePages(why: String): Nothing = throw PatchException("$LOCK_PATC
  * hidden chats a double tap shows are then the ones the inbox has loaded, and the rest of the lock
  * goes on.
  */
-internal fun BytecodePatchContext.findInboxPagerOrSkip(): InboxPager? = try {
+internal fun findInboxPagerOrSkip(): InboxPager? = try {
     findInboxPager()
 } catch (e: PatchException) {
     patchLog.info("${e.message}. Shown hidden chats stay the ones the inbox has loaded, and the rest of the lock goes on.")
@@ -81,7 +80,7 @@ internal fun BytecodePatchContext.findInboxPagerOrSkip(): InboxPager? = try {
  * 386421780). 460's page (0CUd.AMg, asking 07Dn.A0q) has no isLoading()Z and is one of four in a
  * merged class ([mergedHolder]). Fails when any of it isn't so.
  */
-internal fun BytecodePatchContext.findInboxPager(): InboxPager {
+internal fun findInboxPager(): InboxPager {
     val candidates = classesLoadingString(INBOX_COORDINATOR).flatMap { owner ->
         owner.methods.filter { method ->
             !method.static() && method.returnType == "Z" && method.implementation != null &&

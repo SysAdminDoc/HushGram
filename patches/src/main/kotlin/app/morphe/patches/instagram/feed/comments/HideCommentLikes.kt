@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.feed.comments
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.comment.arguments
 import app.morphe.patches.instagram.misc.comment.call
@@ -140,7 +141,7 @@ private const val REDEX_FENCE = "Lredex/"
  * helper ([lambdaLikesPlans], 459), so the switch takes every heart off or goes in for none. Every
  * refusal happens here, before anything changes.
  */
-internal fun BytecodePatchContext.findCommentRowLikes(): List<CommentRowLikesPlan> = discovering(LIKES_PATCH) {
+internal fun findCommentRowLikes(): List<CommentRowLikesPlan> = discovering(LIKES_PATCH) {
     // A static pool of shared strings answers both too, and it answers them as strings.
     val components = classesLoadingString(COMMENT_LIKE_TAG)
         .filter { type ->
@@ -188,7 +189,7 @@ private const val FUNCTION1_INVOKE = "$FUNCTION1->invoke(Ljava/lang/Object;)Ljav
  * field read and a yes lands past the add. Null when [row] isn't such a body; refuses when the
  * lambda is made or read some other way, or the field holds anything else.
  */
-private fun BytecodePatchContext.lambdaLikesPlans(row: Method, component: String): List<CommentRowLikesPlan>? {
+private fun lambdaLikesPlans(row: Method, component: String): List<CommentRowLikesPlan>? {
     val lambda = row.definingClass
     val invoke = classDefByOrNull(lambda)?.methods?.singleOrNull {
         it.name == "invoke" && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;") &&
@@ -298,7 +299,7 @@ private fun BytecodePatchContext.lambdaLikesPlans(row: Method, component: String
  * whose own answer is dropped. The add's index, or null when the read is followed by anything else.
  * Refuses when the skipped read or answer is still read after the add, which a yes would leave unset.
  */
-private fun BytecodePatchContext.inlinedLambdaAdd(reader: Method, at: Int, function: Int): Int? {
+private fun inlinedLambdaAdd(reader: Method, at: Int, function: Int): Int? {
     val code = reader.code()
     if (at + 5 >= code.size) return null
     val (invoked, result, branch, add) = code.subList(at + 1, at + 5)
@@ -369,7 +370,7 @@ private fun constantIn(instruction: Instruction): Int? =
  * one argument and adds a non-null answer to a collection: `invoke-interface`, `move-result-object`,
  * `if-eqz` on it past the add, the add, `return-void`.
  */
-private fun BytecodePatchContext.addsWhatItAnswers(helper: MethodReference, arguments: List<Int>, function: Int): Boolean {
+private fun addsWhatItAnswers(helper: MethodReference, arguments: List<Int>, function: Int): Boolean {
     if (helper.returnType != "V") return false
     val method = classDefByOrNull(helper.definingClass)?.methods?.singleOrNull {
         it.name == helper.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == helper.parameters()
@@ -391,7 +392,7 @@ private fun BytecodePatchContext.addsWhatItAnswers(helper: MethodReference, argu
 }
 
 /** [findCommentRowLikes], or null with a note, so Hide comments goes in leaving the hearts on comments alone. */
-internal fun BytecodePatchContext.findCommentRowLikesOrWarn(): List<CommentRowLikesPlan>? = try {
+internal fun findCommentRowLikesOrWarn(): List<CommentRowLikesPlan>? = try {
     findCommentRowLikes()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $LIKES_PATCH goes in leaving the heart and like count on comments alone.")
@@ -402,7 +403,7 @@ internal fun BytecodePatchContext.findCommentRowLikesOrWarn(): List<CommentRowLi
  * Hooks every add [findCommentRowLikes] planned, the last one in a method first, so a hook going in
  * never moves an add still waiting for its own.
  */
-internal fun BytecodePatchContext.hideCommentRowLikes(plans: List<CommentRowLikesPlan>) =
+internal fun hideCommentRowLikes(plans: List<CommentRowLikesPlan>) =
     plans.sortedByDescending { it.addAt }.forEach { hideCommentRowLikes(it) }
 
 /**
@@ -410,7 +411,7 @@ internal fun BytecodePatchContext.hideCommentRowLikes(plans: List<CommentRowLike
  * add: on a yes the column goes on without the heart and its count, and the row is built as before.
  * Nothing jumps onto where the check goes (the find makes sure), so it goes in on its own.
  */
-internal fun BytecodePatchContext.hideCommentRowLikes(plan: CommentRowLikesPlan) = discovering(LIKES_PATCH) {
+internal fun hideCommentRowLikes(plan: CommentRowLikesPlan) = discovering(LIKES_PATCH) {
     val method = mutableClassDefBy(plan.type).methods.single {
         it.name == plan.name && it.returnType == plan.returnType && it.parameterTypes.map(Any::toString) == plan.parameters
     }
@@ -452,7 +453,7 @@ internal class ComposedRowLikesPlan(
  * of the key into a local and then its first parameter, the composer, taking that key, with nothing
  * jumping back to its start.
  */
-internal fun BytecodePatchContext.findComposedRowLikes(): ComposedRowLikesPlan = discovering(LIKES_PATCH) {
+internal fun findComposedRowLikes(): ComposedRowLikesPlan = discovering(LIKES_PATCH) {
     val columns = classesLoadingString(COMMENT_DISLIKE_TAG).flatMap { it.methods }.filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
             loadsString(it, COMMENT_LIKE_COUNT_TAG) && loadsString(it, COMMENT_DISLIKE_TAG)
@@ -474,7 +475,7 @@ internal fun BytecodePatchContext.findComposedRowLikes(): ComposedRowLikesPlan =
 }
 
 /** [findComposedRowLikes], or null with a note, so Hide comments goes in leaving a Compose row's heart alone. */
-internal fun BytecodePatchContext.findComposedRowLikesOrWarn(): ComposedRowLikesPlan? = try {
+internal fun findComposedRowLikesOrWarn(): ComposedRowLikesPlan? = try {
     findComposedRowLikes()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $LIKES_PATCH goes in leaving the heart and like count on a Compose comment row alone.")
@@ -486,7 +487,7 @@ internal fun BytecodePatchContext.findComposedRowLikesOrWarn(): ComposedRowLikes
  * its group, so the row is drawn without the column. The key's local is written right after, so
  * the check may use it.
  */
-internal fun BytecodePatchContext.hideComposedRowLikes(plan: ComposedRowLikesPlan) = discovering(LIKES_PATCH) {
+internal fun hideComposedRowLikes(plan: ComposedRowLikesPlan) = discovering(LIKES_PATCH) {
     val method = mutableClassDefBy(plan.type).methods.single {
         it.name == plan.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == plan.parameters
     }
@@ -541,7 +542,7 @@ private fun heartBranchTarget(code: List<Instruction>, at: Int): Int {
  * `if-eqz` on a local copied from a boolean parameter with the message tag before it and the like
  * tag between it and its target, and nothing may jump onto it.
  */
-internal fun BytecodePatchContext.findComposedActionRowLikes(): ComposedActionRowLikesPlan = discovering(LIKES_PATCH) {
+internal fun findComposedActionRowLikes(): ComposedActionRowLikesPlan = discovering(LIKES_PATCH) {
     val rows = classesLoadingString(COMMENT_MESSAGE_TAG).flatMap { it.methods }.filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
             loadsString(it, COMMENT_MESSAGE_TAG) && loadsString(it, COMMENT_LIKE_TAG)
@@ -575,7 +576,7 @@ internal fun BytecodePatchContext.findComposedActionRowLikes(): ComposedActionRo
 }
 
 /** [findComposedActionRowLikes], or null with a note, so Hide comments goes in leaving the action row's heart alone. */
-internal fun BytecodePatchContext.findComposedActionRowLikesOrWarn(): ComposedActionRowLikesPlan? = try {
+internal fun findComposedActionRowLikesOrWarn(): ComposedActionRowLikesPlan? = try {
     findComposedActionRowLikes()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $LIKES_PATCH goes in leaving the heart on a Compose comment's action row alone.")
@@ -587,7 +588,7 @@ internal fun BytecodePatchContext.findComposedActionRowLikesOrWarn(): ComposedAc
  * goes where a false flag goes, so the heart isn't drawn and every group the row opens is still
  * closed, as for a row Instagram draws without one.
  */
-internal fun BytecodePatchContext.hideComposedActionRowLikes(plan: ComposedActionRowLikesPlan) = discovering(LIKES_PATCH) {
+internal fun hideComposedActionRowLikes(plan: ComposedActionRowLikesPlan) = discovering(LIKES_PATCH) {
     val method = mutableClassDefBy(plan.type).methods.single {
         it.name == plan.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == plan.parameters
     }

@@ -111,7 +111,7 @@ class CommentGifPickHookTest {
         val untouched = listOf(screen, COMMENT_GIF_PICK)
         val before = CommentWorld.snapshot(patch, untouched)
         var plan: GifPickPlan? = null
-        val warnings = PatchLogCapture.notes { plan = discovering(PHOTO_PATCH) { patch.gifPickOrNull(reply(), patch.classPool()) } }
+        val warnings = PatchLogCapture.notes { plan = discovering(PHOTO_PATCH) { gifPickOrNull(reply(), classPool()) } }
         assertEquals(emptyList<String>(), warnings)
         val found = plan ?: error("the gallery pick wasn't found")
         val readAt = stock.indexOfFirst { it.opcode == Opcode.IGET_OBJECT && it.field()?.name == "path" }
@@ -123,7 +123,7 @@ class CommentGifPickHookTest {
         assertFalse("${found.spares}: the handler still attaches v3", 3 in found.spares)
         assertTrue("${found.spares}: 4-bit, and dead at the hook", found.spares.all { it in 4..7 })
 
-        discovering(PHOTO_PATCH) { patch.applyGifPick(found) }
+        discovering(PHOTO_PATCH) { applyGifPick(found) }
         val method = invoke(patch)
         val code = method.code()
         val hook = code.subList(found.hookAt, found.hookAt + 5)
@@ -156,11 +156,11 @@ class CommentGifPickHookTest {
         val renamed = "sget-object v4, LX/00h7;->A00:LX/00h7;"
         val patch = PatchContexts.of(world(pick.replace(unitExit, renamed)))
         var plan: GifPickPlan? = null
-        val warnings = PatchLogCapture.notes { plan = discovering(PHOTO_PATCH) { patch.gifPickOrNull(reply(), patch.classPool()) } }
+        val warnings = PatchLogCapture.notes { plan = discovering(PHOTO_PATCH) { gifPickOrNull(reply(), classPool()) } }
         assertEquals(emptyList<String>(), warnings)
         val found = plan ?: error("the gallery pick wasn't found")
         assertEquals(1, found.exit)
-        discovering(PHOTO_PATCH) { patch.applyGifPick(found) }
+        discovering(PHOTO_PATCH) { applyGifPick(found) }
         val code = invoke(patch).code()
         val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
         assertEquals("a sent GIF leaves through the renamed Unit", addresses[found.exit],
@@ -200,7 +200,7 @@ class CommentGifPickHookTest {
             val types = classes.map { it.type }
             val before = CommentWorld.snapshot(patch, types)
             var plan: GifPickPlan? = null
-            val warnings = PatchLogCapture.notes { plan = discovering(PHOTO_PATCH) { patch.gifPickOrNull(reply(), patch.classPool()) } }
+            val warnings = PatchLogCapture.notes { plan = discovering(PHOTO_PATCH) { gifPickOrNull(reply(), classPool()) } }
             assertNull(case, plan)
             assertEquals(case, listOf("$PHOTO_PATCH: $why. Save comment photo goes in without Send saved GIFs as GIFs."), warnings)
             assertEquals(case, before, CommentWorld.snapshot(patch, types))

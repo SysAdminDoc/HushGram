@@ -6,9 +6,9 @@ package app.morphe.patches.instagram.direct.instants
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -42,7 +42,7 @@ internal const val INSTANTS_SECOND_FLAG = 0x810bd600004406L
 internal val GATE_PARAMETERS = listOf("Lcom/instagram/common/session/UserSession;", "Z")
 
 @Suppress("unused")
-val hideInstantsPatch = bytecodePatch(
+val hideInstantsPatch = patch(
     name = "Hide Instants",
     description = "Takes the stack of Instants out of your messages. Instants is Instagram's no-edit camera for " +
         "sharing quick photos with friends. Starts off. Turn it on in HushGram settings > Messages.",
@@ -68,7 +68,7 @@ internal class InstantsGate(val type: String, val name: String)
  * goes by its answer. It's the one `(UserSession, boolean)` method answering a boolean that loads
  * both [INSTANTS_FLAG] and [INSTANTS_SECOND_FLAG]; anything else fails the patch.
  */
-internal fun BytecodePatchContext.findInstantsGate(): InstantsGate {
+internal fun findInstantsGate(): InstantsGate {
     val gates = classesLoading(INSTANTS_FLAG).flatMap { classDef ->
         classDef.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
@@ -84,7 +84,7 @@ internal fun BytecodePatchContext.findInstantsGate(): InstantsGate {
  * account without Instants gets. The switch is read on every ask, so off and Pause take Instagram's
  * own path. The method has no live local at its start, so v0 is free.
  */
-internal fun BytecodePatchContext.holdInstantsGate(gate: InstantsGate) {
+internal fun holdInstantsGate(gate: InstantsGate) {
     val method: MutableMethod = mutableClassDefBy(gate.type).methods.single {
         it.name == gate.name && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == GATE_PARAMETERS
     }

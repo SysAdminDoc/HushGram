@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.stories.tray
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -115,7 +116,7 @@ private fun List<Instruction>.handsOn(result: Int): Boolean {
  * only to log). Each read's list goes past the extension right after its move-result-object,
  * where nothing jumps, with the viewer still in its parameter's register.
  */
-internal fun BytecodePatchContext.findWatchedTray(): WatchedTraySites {
+internal fun findWatchedTray(): WatchedTraySites {
     val tray = findStoryTray(findStoryRings().reelClass, WATCHED_STORIES, WATCHED_HIDE)
 
     val refreshes = classesLoadingString(WATCHED_TRAY_REFRESH).flatMap { classDef ->
@@ -210,7 +211,7 @@ internal fun BytecodePatchContext.findWatchedTray(): WatchedTraySites {
 }
 
 /** The public getSession() the story viewer inherits from [start] or a class above it, answering the account. */
-private fun BytecodePatchContext.watchedViewerSession(start: String?): MethodReference {
+private fun watchedViewerSession(start: String?): MethodReference {
     var at = start
     while (at != null) {
         val classDef = classDefByOrNull(at) ?: break
@@ -230,7 +231,7 @@ private fun BytecodePatchContext.watchedViewerSession(start: String?): MethodRef
 }
 
 /** [findWatchedTray], or null with a note: the patch goes in, and Hide stories you've watched keeps every account. */
-internal fun BytecodePatchContext.findWatchedTrayOrWarn(): WatchedTraySites? = try {
+internal fun findWatchedTrayOrWarn(): WatchedTraySites? = try {
     findWatchedTray()
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. Hide suggested stories goes in without Hide stories you've watched.")
@@ -242,7 +243,7 @@ internal fun BytecodePatchContext.findWatchedTrayOrWarn(): WatchedTraySites? = t
  * viewer get to [WATCHED_HIDE]: first thing in the controller's push, and right after each of the
  * viewer's reads of the tray.
  */
-internal fun BytecodePatchContext.hideWatchedStories(found: WatchedTraySites) {
+internal fun hideWatchedStories(found: WatchedTraySites) {
     val tray = found.tray
     val identity = tray.identity
     // Checked before anything is written, so a viewer another hook moved leaves everything as it was.

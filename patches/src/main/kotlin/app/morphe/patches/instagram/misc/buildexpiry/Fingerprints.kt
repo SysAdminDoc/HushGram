@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.instagram.misc.buildexpiry
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -27,7 +27,7 @@ private const val ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
  * one other method of the lockout's class naming the flag stores it and takes a boolean, so the
  * activity parameter tells them apart. Refuses unless exactly one method has that shape.
  */
-internal fun BytecodePatchContext.findLockout(): MutableMethod {
+internal fun findLockout(): MutableMethod {
     val holders = classesLoadingString(LOCKOUT_FLAG)
     val readers = holders.mapTo(HashSet()) { it.type }
     val found = holders.flatMap { holder ->

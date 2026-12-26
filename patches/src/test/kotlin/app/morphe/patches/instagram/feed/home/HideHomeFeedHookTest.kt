@@ -113,7 +113,7 @@ class HideHomeFeedHookTest {
     fun onlyHomesReadsAnswerThroughTheFilter() {
         val context = PatchContexts.of(classes())
 
-        assertEquals(2, context.filterHomeFeedItems())
+        assertEquals(2, filterHomeFeedItems())
 
         assertFilteredAfterRead("response", context.mutableClassDefBy(response).methods.single())
         assertFilteredAfterRead("store", context.mutableClassDefBy(store).methods.single())
@@ -130,8 +130,8 @@ class HideHomeFeedHookTest {
         val context = PatchContexts.of(classes(kinds = listOf("MEDIA", "AD", "CLIPS_NETEGO",
             "IMMERSIVE_SEGUE_ITEM", "VIBES_IN_FEED_UNIT", "HATCH_IMMERSIVE_IN_FEED_UNIT")))
 
-        context.filterParsedFeedItems()
-        context.filterHomeFeedItems()
+        filterParsedFeedItems()
+        filterHomeFeedItems()
 
         val helper = context.mutableClassDefBy(FeedItemStandIns.ITEM).methods.single { it.name == "A02" }
         assertFilteredBeforeReturn("helper", helper, FILTER)
@@ -161,7 +161,7 @@ class HideHomeFeedHookTest {
         )
         val context = PatchContexts.of(classes().filter { it.type != store } + twoPaths)
 
-        assertEquals(3, context.filterHomeFeedItems())
+        assertEquals(3, filterHomeFeedItems())
 
         val code = context.mutableClassDefBy(store).methods.single().instructions()
         assertFilteredAfterRead("store", context.mutableClassDefBy(store).methods.single())
@@ -205,7 +205,7 @@ class HideHomeFeedHookTest {
         )
         val context = PatchContexts.of(classes().filter { it.type != store } + twoPaths)
 
-        assertEquals(3, context.filterHomeFeedItems())
+        assertEquals(3, filterHomeFeedItems())
 
         val patched = context.mutableClassDefBy(store).methods.single()
         assertEquals("the store's two reads", 2, itemsKept(patched, helper.toString(), FeedItemStandIns.ITEM).size)
@@ -243,7 +243,7 @@ class HideHomeFeedHookTest {
         )
         val context = PatchContexts.of(classes().filter { it.type != store } + twoPaths)
 
-        assertEquals(3, context.filterHomeFeedItems())
+        assertEquals(3, filterHomeFeedItems())
 
         val patched = context.mutableClassDefBy(store).methods.single { it.name == "A01" }
         assertEquals("the store's two reads", 2, itemsKept(patched, helper.toString(), FeedItemStandIns.ITEM, setOf(parse.toString())).size)
@@ -281,7 +281,7 @@ class HideHomeFeedHookTest {
             val context = PatchContexts.of(built)
             val before = built.associate { it.type to it.methods.sumOf { m -> m.instructions().size } }
 
-            assertThrows(PatchException::class.java) { context.filterHomeFeedItems() }
+            assertThrows(PatchException::class.java) { filterHomeFeedItems() }
 
             val after = built.associate { c -> c.type to context.classDefBy(c.type).methods.sumOf { it.instructions().size } }
             assertEquals(before, after)
@@ -362,9 +362,9 @@ class HideHomeFeedHookTest {
         assertEquals("$name: the store's two reads", 2, itemsKept(storeRead, helperRef, fixture.itemType, via).size)
         val homeReads = home.sumOf { itemsKept(it, helperRef, fixture.itemType, via).size }
 
-        assertEquals(name, homeReads, context.filterHomeFeedItems())
+        assertEquals(name, homeReads, filterHomeFeedItems())
         // Hide suggested posts' type switches filter the same reads, ahead of Hide the home feed's.
-        assertEquals(name, homeReads, context.findHomeFeedReads("test").filterWith(HOME_TYPES_FILTER))
+        assertEquals(name, homeReads, findHomeFeedReads("test").filterWith(HOME_TYPES_FILTER))
 
         for (caller in (callers + storeReads + parses).distinct()) {
             val after = context.mutableClassDefBy(caller.definingClass).methods.single {
@@ -386,7 +386,7 @@ class HideHomeFeedHookTest {
         for (other in listOf("chain_pagination_token", "XDTContextualAdMediaResponse", "XDTShopEverythingAdMediaResponse")) {
             assertTrue(
                 "$name: no reader holding $other among ${callers.map { it.definingClass }}",
-                callers.any { context.loadsString(it, other) && it !in home },
+                callers.any { loadsString(it, other) && it !in home },
             )
         }
         val helperAfter = context.mutableClassDefBy(fixture.itemType).methods.single {

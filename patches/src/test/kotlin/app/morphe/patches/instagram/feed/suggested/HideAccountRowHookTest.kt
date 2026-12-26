@@ -59,7 +59,7 @@ class HideAccountRowHookTest {
         val context = PatchContexts.of(listOf(row))
         val before = row.methods.associate { it.name to it.code().size }
 
-        assertNull(context.hideAccountRowOrWarn())
+        assertNull(hideAccountRowOrWarn())
 
         val after = context.classDefBy(HIDE_ROW).methods.associate { it.name to it.code().size }
         assertEquals(before, after)
@@ -111,7 +111,7 @@ class HideAccountRowHookTest {
         HideRowAsserts.loadMenuClasses(bundle, classes)
         val context = PatchContexts.of(classes)
 
-        val row = context.hideAccountRowOrWarn()
+        val row = hideAccountRowOrWarn()
         assertNotNull("$label: the row was not found", row)
         row!!.write()
 

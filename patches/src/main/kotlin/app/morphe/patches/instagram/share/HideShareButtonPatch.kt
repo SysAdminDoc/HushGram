@@ -6,9 +6,9 @@ package app.morphe.patches.instagram.share
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.feed.FeedStateWrite
 import app.morphe.patches.instagram.feed.feedRowState
@@ -59,7 +59,7 @@ private const val REELS_VIEWER_CONFIG = "Lcom/instagram/clips/intf/ClipsViewerCo
  * simple mode with its switch off, so nothing changes until it's turned on.
  */
 @Suppress("unused")
-val hideShareButtonPatch = bytecodePatch(
+val hideShareButtonPatch = patch(
     name = "Hide the Share button",
     description = "Takes the Share button and its count off posts in your feed and off reels. Starts off. Turn it " +
         "on in HushGram settings > Sharing.",
@@ -97,7 +97,7 @@ internal class FeedShareState(val type: String, val flags: List<FieldReference>,
  * isn't followed by such a flag, when both name the same one, when a method other than a
  * constructor sets one or none sets it, or when a write has no register for the answer.
  */
-internal fun BytecodePatchContext.findFeedShareState(): FeedShareState {
+internal fun findFeedShareState(): FeedShareState {
     val state = feedRowState(PATCH, SHARE_ENABLED_LABEL)
     val toString = state.methods.single { it.isToString() }
     val labels = listOf(SHARE_ENABLED_LABEL, SHARE_COUNT_LABEL)
@@ -117,7 +117,7 @@ internal fun BytecodePatchContext.findFeedShareState(): FeedShareState {
  * write of a Share flag, the value goes through [SHARE_FEED_STATE], so a state built while the
  * switch is on keeps the button and its count off however often Feed draws the row from it.
  */
-internal fun BytecodePatchContext.prepareFeedShare(found: FeedShareState) =
+internal fun prepareFeedShare(found: FeedShareState) =
     prepareFlagWrites(PATCH, found.type, "Share", found.writes, SHARE_FEED_STATE)
 
 /**
@@ -125,7 +125,7 @@ internal fun BytecodePatchContext.prepareFeedShare(found: FeedShareState) =
  * answering a boolean (`LX/07Xo;->A01` on 386214574), with a local register for the guard to
  * borrow. Fails when none loads the id, more than one does, or the one that does has another shape.
  */
-internal fun BytecodePatchContext.findReelsShareCheck(): Method {
+internal fun findReelsShareCheck(): Method {
     val holders = classesLoading(REELS_SHARE_OFF.toLong()).sortedBy { it.type }.flatMap { it.methods }.filter { method ->
         method.parameterTypes.any { it.toString() == REELS_VIEWER_CONFIG } &&
             method.implementation?.instructions?.any { it.loadsShareOff() } == true
@@ -150,7 +150,7 @@ private fun Instruction.loadsShareOff(): Boolean =
  * Asks [HIDE_SHARE_IN_REELS] first thing in the Reels Share check, and answers no when it says to
  * hide, the answer Instagram itself gives for a reel that can't be shared.
  */
-internal fun BytecodePatchContext.guardReelsShareCheck(found: Method) {
+internal fun guardReelsShareCheck(found: Method) {
     val method = mutableClassDefBy(found.definingClass).methods.single {
         it.name == found.name && it.parameterTypes.map(Any::toString) == found.parameterTypes.map(Any::toString) &&
             it.returnType == found.returnType

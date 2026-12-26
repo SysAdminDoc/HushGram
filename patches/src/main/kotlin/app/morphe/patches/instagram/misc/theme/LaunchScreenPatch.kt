@@ -5,11 +5,13 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -185,11 +187,11 @@ internal fun namesSplashIcon(styles: Document): Boolean =
  * isn't patched blind. Those versions are only read: document() writes its file back, and the
  * patcher re-encodes every file written.
  */
-internal fun ResourcePatchContext.addLaunchScreen() {
+internal fun addLaunchScreen() {
     // Patcher 2.0 decodes only the files a patch asks for. The mark is asked for so one already in
     // the APK shows up and is refused.
     decode("res/values*/styles.xml", "res/drawable*/$LAUNCH_MARK.xml")
-    val res = get("res")
+    val res = resourceFile("res")
     val v31 = res.listFiles { file -> file.isDirectory && file.name.startsWith("values") && file.name.endsWith("-v31") }
         .orEmpty().map { File(it, "styles.xml") }.filter { it.isFile }
     val builder = DocumentBuilderFactory.newInstance().newDocumentBuilder()
@@ -199,7 +201,7 @@ internal fun ResourcePatchContext.addLaunchScreen() {
     val mark = File(res, "drawable/$LAUNCH_MARK.xml")
     if (mark.exists()) refuse("res/drawable already has a $LAUNCH_MARK")
     // Instagram 460 has no values-v34 styles; Accent color makes its values-v34 colors the same way.
-    get(STYLES_V34, false).takeIf { !it.exists() }?.let { file ->
+    resourceFile(STYLES_V34, false).takeIf { !it.exists() }?.let { file ->
         file.parentFile.mkdirs()
         file.writeText(EMPTY_STYLES)
     }
@@ -213,7 +215,7 @@ internal fun ResourcePatchContext.addLaunchScreen() {
 /**
  * The theme and the mark. Only the styles files are decoded, and it touches no color.
  */
-private val launchThemePatch = resourcePatch {
+private val launchThemePatch = patch {
     execute {
         addLaunchScreen()
     }
@@ -245,7 +247,7 @@ internal class LogoAnswers(val method: MutableMethod, val extra: Int, val gate: 
  * answering an enum constant (`LX/05jg;->A02` on 386614099, tested for null right after). Each answer
  * is taken in by a move-result right after its call.
  */
-internal fun BytecodePatchContext.findLogoAnswers(): LogoAnswers {
+internal fun findLogoAnswers(): LogoAnswers {
     // Only methods calling Intent.getBooleanExtra are read, which the patcher's index names. Reading
     // every method in the app was a measured share of patching (#173).
     val holders = methodsCalling(INTENT, "getBooleanExtra").filter { method -> loadsString(method, POST_SPLASH_EXTRA) }
@@ -307,7 +309,7 @@ internal fun BytecodePatchContext.findLogoAnswers(): LogoAnswers {
  * move-result writes the answer back where Instagram reads it. An object goes back as the type the
  * check answered with.
  */
-internal fun BytecodePatchContext.skipInstagramLogo() {
+internal fun skipInstagramLogo() {
     val found = findLogoAnswers()
     for (at in listOf(found.extra, found.gate).sortedDescending()) {
         val register = (found.method.code()[at] as OneRegisterInstruction).registerA
@@ -351,7 +353,7 @@ private fun Method.where(): String = "$definingClass->$name"
  * the switch is on, so HushGram's screen goes straight to Instagram's first frame.
  */
 @Suppress("unused")
-val launchScreenPatch = bytecodePatch(
+val launchScreenPatch = patch(
     name = "HushGram launch screen",
     description = "Shows HushGram's logo instead of Instagram's on the screen you see while Instagram starts, on " +
         "Android 13 and newer, and can fill that screen with your accent color. Starts off. Turn it on in " +

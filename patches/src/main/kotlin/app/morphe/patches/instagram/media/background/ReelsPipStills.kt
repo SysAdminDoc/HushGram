@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.media.background
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.reel.rewriteStub
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -90,7 +90,7 @@ internal class ReelsPipStillSites(
  * reads the media_type of its tree's child. Every name and key comes from there, so the extension's
  * read is Instagram's own. Fails naming [patch] when any of it isn't that shape.
  */
-internal fun BytecodePatchContext.findReelsPipStills(patch: String, builder: Method): ReelsPipStillSites {
+internal fun findReelsPipStills(patch: String, builder: Method): ReelsPipStillSites {
     fun refuse(why: String): Nothing = throw PatchException("$patch: $why")
     val owner = builder.definingClass
     val checks = builder.stillsCode().filter { it.opcode == Opcode.INVOKE_VIRTUAL }.mapNotNull { it.stillsCall() }.filter { call ->
@@ -197,7 +197,7 @@ internal fun BytecodePatchContext.findReelsPipStills(patch: String, builder: Met
  * the check's own comparison, so a still the extension lets in still meets the check's ad and size
  * questions.
  */
-internal fun BytecodePatchContext.addReelsPipStills(patch: String, sites: ReelsPipStillSites) {
+internal fun addReelsPipStills(patch: String, sites: ReelsPipStillSites) {
     val stills = mutableClassDefBy(REELS_PIP_STILLS)
     val stub = stills.methods.singleOrNull {
         it.name == PIP_STILLS_TYPE && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == STILLS_INTEGER &&
@@ -268,7 +268,7 @@ internal val PIP_NEXT_HASH = "instagram.features.clips.pip.ACTION_NEXT".hashCode
 internal val PIP_PREVIOUS_HASH = "instagram.features.clips.pip.ACTION_PREVIOUS".hashCode()
 
 private const val SIMPLE_VIDEO_LAYOUT = "Lcom/instagram/ui/simplevideolayout/SimpleVideoLayout;"
-private val BytecodePatchContext.FEED_MEDIA: String get() = modelMedia
+private val FEED_MEDIA: String get() = modelMedia
 private const val STILLS_OBJECT = "Ljava/lang/Object;"
 
 /**
@@ -300,7 +300,7 @@ internal class ReelsPipBindSites(
  * Nothing may write those three registers between the site and the call, nor `this` and the two
  * arguments before the site. Fails naming [patch] when any of it isn't that shape.
  */
-internal fun BytecodePatchContext.findReelsPipBind(patch: String): ReelsPipBindSites {
+internal fun findReelsPipBind(patch: String): ReelsPipBindSites {
     fun refuse(why: String): Nothing = throw PatchException("$patch: $why")
     val binds = classesLoadingString(PIP_BIND_TAG).flatMap { it.methods }.filter { method ->
         method.name == "invoke" && method.returnType == STILLS_OBJECT &&
@@ -353,7 +353,7 @@ internal fun BytecodePatchContext.findReelsPipBind(patch: String): ReelsPipBindS
  * answer the bind goes on with, null being Instagram's own answer for no reel, and
  * [PIP_STILLS_PAGE] that reel, whose answer is the page the video source call reads.
  */
-internal fun BytecodePatchContext.addReelsPipBind(patch: String, sites: ReelsPipBindSites) {
+internal fun addReelsPipBind(patch: String, sites: ReelsPipBindSites) {
     val stills = mutableClassDefBy(REELS_PIP_STILLS)
     val stub = stills.methods.singleOrNull {
         it.name == PIP_STILLS_MEDIA && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == STILLS_OBJECT &&
@@ -401,7 +401,7 @@ internal fun BytecodePatchContext.addReelsPipBind(patch: String, sites: ReelsPip
  * on [PIP_NEXT_HASH] and [PIP_PREVIOUS_HASH], the hashes of their actions. Fails naming [patch]
  * when there isn't exactly one.
  */
-internal fun BytecodePatchContext.findReelsPipTurns(patch: String): Method {
+internal fun findReelsPipTurns(patch: String): Method {
     val receivers = classesLoading(PIP_NEXT_HASH.toLong()).flatMap { it.methods }.filter { method ->
         val parameters = method.parameterTypes.map(Any::toString)
         val literals = method.stillsCode().mapNotNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }
@@ -417,7 +417,7 @@ internal fun BytecodePatchContext.findReelsPipTurns(patch: String): Method {
  * Has the receiver ask [PIP_STILLS_SKIP] first, with the button's intent, and return right away when
  * the extension turned a carousel's page, before Instagram goes to another reel.
  */
-internal fun BytecodePatchContext.addReelsPipTurns(patch: String, receiver: Method) {
+internal fun addReelsPipTurns(patch: String, receiver: Method) {
     val method = mutable(receiver)
     method.requireLocals(patch, 1)
     method.addInstructions(

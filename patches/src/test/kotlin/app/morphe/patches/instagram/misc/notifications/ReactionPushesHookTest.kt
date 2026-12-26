@@ -57,7 +57,7 @@ class ReactionPushesHookTest {
 
     private fun mutes(bundle: File, label: String) {
         val context = PatchContexts.of(pushClasses(bundle))
-        val sites = context.findReactionPushes()
+        val sites = findReactionPushes()
         assertEquals("$label: the category is a String", "Ljava/lang/String;", sites.category.type)
         assertEquals("$label: the check holds the push", sites.category.definingClass, sites.push.type)
         assertEquals("$label: the answer that a push shows takes nothing", 0, sites.shown.parameterTypes.size)
@@ -73,7 +73,7 @@ class ReactionPushesHookTest {
         val asked = stock.indices.single { stock[it].opcode == Opcode.INVOKE_VIRTUAL && stock[it].calls()?.returnType == sites.answer }
         val check = (stock[asked] as FiveRegisterInstruction).registerD
 
-        context.applyReactionPushes(sites)
+        applyReactionPushes(sites)
 
         val code = dispatch.code()
         val hooks = code.indices.filter { code[it].referenceText() == REACTION_PUSHES_RESULT }

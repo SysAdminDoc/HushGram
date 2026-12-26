@@ -4,8 +4,7 @@
  */
 package app.morphe.patches.instagram.stories.seen
 
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.direct.ghost.ghostModeEntryPatch
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -30,7 +29,7 @@ internal const val PATCH = "View stories anonymously"
  * stories you've watched on too, Home's tray lists the unseen reels first ([orderStoryTray], #241).
  */
 @Suppress("unused")
-val viewStoriesAnonymouslyPatch = bytecodePatch(
+val viewStoriesAnonymouslyPatch = patch(
     // The README table check reads this literal; PATCH carries the same text for the messages.
     name = "View stories anonymously",
     description = "Keeps you off the viewer list of the stories you watch. Replying or reacting still shows you. " +
@@ -76,7 +75,7 @@ val viewStoriesAnonymouslyPatch = bytecodePatch(
  * Everything is found and checked first ([findStorySeen], [findStoryAnswers]); nothing is written
  * unless all of it is there.
  */
-internal fun BytecodePatchContext.holdBackStoryViews() {
+internal fun holdBackStoryViews() {
     val found = findStorySeen()
     val answers = findStoryAnswers(found)
     hookStorySend(found)

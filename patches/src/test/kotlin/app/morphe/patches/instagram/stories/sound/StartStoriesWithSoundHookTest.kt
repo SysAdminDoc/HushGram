@@ -110,7 +110,7 @@ class StartStoriesWithSoundHookTest {
     @Test
     fun aViewerWithoutItsOwnPauseOrResumeFails() {
         for (missing in listOf("onPause", "onResume")) {
-            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(without = missing)).findStorySoundSite() }
+            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(without = missing)).let { _ -> findStorySoundSite() } }
             assertTrue(failure.message!!, failure.message!!.contains("no $missing()"))
         }
     }
@@ -159,7 +159,7 @@ class StartStoriesWithSoundHookTest {
     @Test
     fun withoutTheViewerThePatchFails() {
         val context = PatchContexts.of(classes(viewerType = "Lfixture/SomeOtherFragment;"))
-        val failure = assertThrows(PatchException::class.java) { context.findStorySoundSite() }
+        val failure = assertThrows(PatchException::class.java) { findStorySoundSite() }
         assertTrue(failure.message!!, failure.message!!.contains(STORY_VIEWER))
     }
 
@@ -167,7 +167,7 @@ class StartStoriesWithSoundHookTest {
     fun anOnCreateThatDoesNotCallSuperOnceFailsBeforeAnythingChanges() {
         for ((supers, expected) in listOf(0 to "found 0", 2 to "found 2")) {
             val context = PatchContexts.of(classes(supers = supers))
-            val failure = assertThrows(PatchException::class.java) { context.findStorySoundSite() }
+            val failure = assertThrows(PatchException::class.java) { findStorySoundSite() }
             assertTrue(failure.message!!, failure.message!!.contains(expected))
             assertTrue("something was written", context.onCreate().code().none { it.referenceText() == START_WITH_SOUND })
         }
@@ -175,16 +175,16 @@ class StartStoriesWithSoundHookTest {
 
     @Test
     fun aJumpIntoThePointOrAnOverwrittenViewerFails() {
-        val jump = assertThrows(PatchException::class.java) { PatchContexts.of(classes(jumpsToPoint = true)).findStorySoundSite() }
+        val jump = assertThrows(PatchException::class.java) { PatchContexts.of(classes(jumpsToPoint = true)).let { _ -> findStorySoundSite() } }
         assertTrue(jump.message!!, jump.message!!.contains("jumps to just past its super call"))
-        val overwritten = assertThrows(PatchException::class.java) { PatchContexts.of(classes(thisOverwritten = true)).findStorySoundSite() }
+        val overwritten = assertThrows(PatchException::class.java) { PatchContexts.of(classes(thisOverwritten = true)).let { _ -> findStorySoundSite() } }
         assertTrue(overwritten.message!!, overwritten.message!!.isNotEmpty())
     }
 
     @Test
     fun aViewerWithoutOneSessionGetterFails() {
         for (getters in listOf(0, 2)) {
-            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(getters = getters)).findStorySoundSite() }
+            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(getters = getters)).let { _ -> findStorySoundSite() } }
             assertTrue(failure.message!!, failure.message!!.contains("found $getters"))
         }
     }
@@ -192,22 +192,22 @@ class StartStoriesWithSoundHookTest {
     @Test
     fun anAudioToggleThatDoesNotFlipTheStateOnceFails() {
         for ((toggles, flip) in listOf(0 to 1, 2 to 1, 1 to 2)) {
-            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(toggles = toggles, flip = flip)).findStorySoundSite() }
+            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(toggles = toggles, flip = flip)).let { _ -> findStorySoundSite() } }
             assertTrue("$toggles toggles, flip $flip: ${failure.message}", failure.message!!.contains("audio"))
         }
     }
 
     @Test
     fun aViewerThatDoesNotReadTheStateThroughItsSoundCheckFails() {
-        val noCheck = assertThrows(PatchException::class.java) { PatchContexts.of(classes(viewerChecks = false)).findStorySoundSite() }
+        val noCheck = assertThrows(PatchException::class.java) { PatchContexts.of(classes(viewerChecks = false)).let { _ -> findStorySoundSite() } }
         assertTrue(noCheck.message!!, noCheck.message!!.contains("sound check"))
-        val otherState = assertThrows(PatchException::class.java) { PatchContexts.of(classes(checkReadsOtherState = true)).findStorySoundSite() }
+        val otherState = assertThrows(PatchException::class.java) { PatchContexts.of(classes(checkReadsOtherState = true)).let { _ -> findStorySoundSite() } }
         assertTrue(otherState.message!!, otherState.message!!.contains("doesn't read the audio state"))
     }
 
     @Test
     fun anAudioStateTheViewerCantReachFails() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(statePublic = false)).findStorySoundSite() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(statePublic = false)).let { _ -> findStorySoundSite() } }
         assertTrue(failure.message!!, failure.message!!.contains("can't reach the audio state"))
     }
 
@@ -236,7 +236,7 @@ class StartStoriesWithSoundHookTest {
                     .filter { it.implementation != null && it.definingClass == STORY_VIEWER && it.name in hooked && it.parameterTypes.size <= 1 }
                     .associateWith(::NeutralNativePath)
 
-                val site = context.findStorySoundSite()
+                val site = findStorySoundSite()
                 assertEquals("$what: four borrowed locals", 4, site.scratch.distinct().size)
                 assertEquals("$what: four borrowed in onPause", 4, site.pauseScratch.distinct().size)
                 assertEquals("$what: three borrowed in onResume", 3, site.resumeScratch.distinct().size)

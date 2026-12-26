@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -53,7 +54,7 @@ internal class FilterBackground(val method: MutableMethod, val at: Int, val draw
  * a note, when there's no such place, so the filters keep Instagram's colors. Refuses when the
  * extension lacks [SAVED_FILTER].
  */
-internal fun BytecodePatchContext.findSavedFilterBackgrounds(): List<FilterBackground> {
+internal fun findSavedFilterBackgrounds(): List<FilterBackground> {
     val sites = mutableListOf<Pair<String, Pair<Method, IntArray>>>()
     for (classDef in classesLoading(SAVED_TAB_BUTTON.toLong()).distinctBy { it.type }) {
         for (method in classDef.methods) {
@@ -104,7 +105,7 @@ internal fun BytecodePatchContext.findSavedFilterBackgrounds(): List<FilterBackg
  * kept Instagram's gray border: their background reads Instagram's stroke and secondary button
  * colors, which other borders and buttons share.
  */
-internal fun BytecodePatchContext.tintSavedFilters() {
+internal fun tintSavedFilters() {
     for (site in findSavedFilterBackgrounds().sortedByDescending { it.at }) {
         site.method.addInstructions(
             site.at,

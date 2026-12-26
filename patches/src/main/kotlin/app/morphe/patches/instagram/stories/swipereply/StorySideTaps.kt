@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.stories.swipereply
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -69,7 +69,7 @@ internal data class TapHandlers(val forward: String, val back: String)
  * when a branch lands on a handler's first instruction, where the guard goes, or when the
  * extension lacks the stubs.
  */
-internal fun BytecodePatchContext.findTapHandlers(): TapHandlers {
+internal fun findTapHandlers(): TapHandlers {
     val viewer = classDefByOrNull(STORY_VIEWER) ?: throw PatchException("$SIDE_TAPS: no $STORY_VIEWER")
     fun handler(mark: String): Method {
         val found = viewer.methods.filter { method ->
@@ -99,7 +99,7 @@ internal fun BytecodePatchContext.findTapHandlers(): TapHandlers {
  * or moves anything, a yes goes on into Instagram's code as it was. Each borrows one local, free at
  * the top of the method, for the answer. Then fills the extension's stubs to call the handlers.
  */
-internal fun BytecodePatchContext.stopSideTaps(handlers: TapHandlers) {
+internal fun stopSideTaps(handlers: TapHandlers) {
     val viewer = mutableClassDefBy(STORY_VIEWER)
     for ((name, hook) in listOf(handlers.forward to KEEPS_FORWARD_TAP, handlers.back to KEEPS_BACK_TAP)) {
         viewer.methods.single { it.name == name && it.parameterTypes.map(CharSequence::toString) == TAP_PARAMETERS }.apply {

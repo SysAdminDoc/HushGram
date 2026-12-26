@@ -6,9 +6,9 @@ package app.morphe.patches.instagram.feed.commenttap
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.comment.saveCommentPhotoPatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -33,7 +33,7 @@ internal const val GIF_TAPPED = "$GIF_FULL_SCREEN->tapped(Ljava/lang/Object;Ljav
  * tap. On a yes the GIF opened full screen, and the tap answers true, taken, without going on to the
  * reply; otherwise the tap runs as it was. The three registers it borrows hold nothing yet.
  */
-internal fun BytecodePatchContext.openGifsFullScreen(sites: List<CommentTapSite>) {
+internal fun openGifsFullScreen(sites: List<CommentTapSite>) {
     for (site in sites) {
         val tap = mutableClassDefBy(site.listener).methods.single(::isSingleTap)
         if (0 in tap.jumpTargets()) throw PatchException("$PATCH: ${site.listener}->$SINGLE_TAP jumps back to its start")
@@ -68,7 +68,7 @@ internal fun BytecodePatchContext.openGifsFullScreen(sites: List<CommentTapSite>
  * does, so it takes that patch. In the default selection with its switch off.
  */
 @Suppress("unused")
-val commentGifFullScreenPatch = bytecodePatch(
+val commentGifFullScreenPatch = patch(
     name = "Open comment GIFs full screen",
     description = "Tapping a GIF in a comment opens it full screen instead of starting a reply. " +
         "It can show the GIF's name there, with a button to copy it. " +

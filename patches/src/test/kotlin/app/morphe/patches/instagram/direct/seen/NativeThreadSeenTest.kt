@@ -36,8 +36,8 @@ class NativeThreadSeenTest {
     @Test fun declaredBuildsHoldTheChatReceiptInItsOwnHandlerOnly() = fixtures { bundle ->
         val classes = threadClasses(bundle)
         val context = PatchContexts.of(classes.values)
-        val found = context.findThreadSeen()
-        val visual = context.findVisualSeen()
+        val found = findThreadSeen()
+        val visual = findVisualSeen()
         assertEquals("both receipts finish through the queue's one callback", visual.complete.toString(), found.complete.toString())
         assertEquals("the receipt goes out for the account its handler keeps", found.handler.definingClass, found.account.definingClass)
         assertEquals(USER_SESSION, found.account.type)
@@ -46,7 +46,7 @@ class NativeThreadSeenTest {
         val first = found.handler.visualCode().first()
         val hooked = "${found.handler.definingClass}->${found.handler.name}("
         val before = classes.mapValues { snapshot(it.value.methods) }
-        context.holdBackThreadSeen()
+        holdBackThreadSeen()
         assertThreadGuard(found.handler, found.complete.toString(), first, found.account.toString())
         assertEquals(ThreadTrace(completed = 1, sent = 0), traceThreadGuard(found.handler, true))
         assertEquals(ThreadTrace(completed = 0, sent = 1), traceThreadGuard(found.handler, false))
@@ -63,9 +63,9 @@ class NativeThreadSeenTest {
     @Test fun eachOtherBuildHoldsTheChatReceiptInItsOwnHandler() {
         for (bundle in Fixtures.otherBuilds()) {
             val context = PatchContexts.of(threadClasses(bundle).values)
-            val found = context.findThreadSeen()
+            val found = findThreadSeen()
             val first = found.handler.visualCode().first()
-            context.holdBackThreadSeen()
+            holdBackThreadSeen()
             assertThreadGuard(found.handler, found.complete.toString(), first, found.account.toString())
             assertEquals("${bundle.parentFile.name} held", ThreadTrace(completed = 1, sent = 0), traceThreadGuard(found.handler, true))
             assertEquals("${bundle.parentFile.name} let through", ThreadTrace(completed = 0, sent = 1), traceThreadGuard(found.handler, false))
@@ -78,11 +78,11 @@ class NativeThreadSeenTest {
         val first = threadHandler(classes).visualCode().first()
         for (visualFirst in listOf(true, false)) {
             val context = PatchContexts.of(classes.values)
-            val visual = context.findVisualSeen()
-            val found = context.findThreadSeen()
-            if (visualFirst) context.holdBackVisualSeen()
-            context.holdBackThreadSeen()
-            if (!visualFirst) context.holdBackVisualSeen()
+            val visual = findVisualSeen()
+            val found = findThreadSeen()
+            if (visualFirst) holdBackVisualSeen()
+            holdBackThreadSeen()
+            if (!visualFirst) holdBackVisualSeen()
             assertVisualGuard(visual.handler, visual.complete.toString())
             assertThreadGuard(found.handler, found.complete.toString(), first, found.account.toString())
         }
@@ -91,9 +91,9 @@ class NativeThreadSeenTest {
     @Test fun dexBackedInstructionReReadsResolveTheSameTargets() = fixtures { bundle ->
         val types = threadClasses(bundle).keys - THREAD_SEEN - VISUAL_SEEN
         val context = PatchContexts.of(FixtureDex.classesAsRead(bundle, types).values + ExtensionDex.classDef(THREAD_SEEN))
-        val found = context.findThreadSeen()
+        val found = findThreadSeen()
         val first = found.handler.visualCode().first()
-        context.holdBackThreadSeen()
+        holdBackThreadSeen()
         assertThreadGuard(found.handler, found.complete.toString(), first, found.account.toString())
     }
 
@@ -104,7 +104,7 @@ class NativeThreadSeenTest {
      */
     @Test fun aFinishedChatReceiptIsNotKeptInTheQueue() = fixtures { bundle ->
         val classes = threadClasses(bundle)
-        val found = PatchContexts.of(classes.values).findThreadSeen()
+        val found = PatchContexts.of(classes.values).let { _ -> findThreadSeen() }
         val completion = classes.values.flatMap { it.methods }.single {
             it.name == found.complete.name && it.parameterTypes.map(Any::toString) == found.complete.parameterTypes.map(Any::toString) &&
                 FixtureDex.loads(it, "uploaded", classes)

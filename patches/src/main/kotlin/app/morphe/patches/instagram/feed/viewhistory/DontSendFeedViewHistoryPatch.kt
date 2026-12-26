@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.feed.viewhistory
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -38,7 +38,7 @@ internal const val HELD = "$EXTENSION_PACKAGE/feed/FeedViewInfo;->held(Ljava/lan
 private const val STRING = "Ljava/lang/String;"
 
 @Suppress("unused")
-val dontSendFeedViewHistoryPatch = bytecodePatch(
+val dontSendFeedViewHistoryPatch = patch(
     name = "Don't send feed view history",
     description = "Stops Instagram from learning which posts in Home you looked at and for how long. Posts " +
         "you've already seen may come back. Ghost mode, at the top of Ads and privacy, turns it on with the " +
@@ -70,13 +70,13 @@ internal data class FeedViewInfoSite(val method: Method, val test: Int, val regi
  * a `(String, String)V` call taking the name and that string. On 455 both builders of the
  * feed/timeline/ request have it, the cold start's and the one for each page after.
  */
-internal fun BytecodePatchContext.feedViewInfoSites(): List<FeedViewInfoSite> =
+internal fun feedViewInfoSites(): List<FeedViewInfoSite> =
     classesLoadingString(FEED_VIEW_INFO).flatMap { it.methods }.flatMap { method ->
         val code = method.implementation?.instructions?.toList() ?: emptyList()
         code.indices.mapNotNull { at -> siteAt(method, code, at) }
     }
 
-private fun BytecodePatchContext.siteAt(method: Method, code: List<Instruction>, at: Int): FeedViewInfoSite? {
+private fun siteAt(method: Method, code: List<Instruction>, at: Int): FeedViewInfoSite? {
     if (stringLoadedAt(code, at) != FEED_VIEW_INFO) return null
     // A constant holds the name in its own register; a string pool hands it over in the move-result after the call.
     val (name, read) = if (code[at].opcode == Opcode.INVOKE_STATIC) {
@@ -115,7 +115,7 @@ private fun BytecodePatchContext.siteAt(method: Method, code: List<Instruction>,
  * a 4-bit register, so the call takes it as is. Fails before anything changes when no site is found,
  * or when something jumps straight to a null test and would go around the hook.
  */
-internal fun BytecodePatchContext.holdBackFeedViewInfo() {
+internal fun holdBackFeedViewInfo() {
     val sites = feedViewInfoSites()
     if (sites.isEmpty()) {
         throw PatchException(

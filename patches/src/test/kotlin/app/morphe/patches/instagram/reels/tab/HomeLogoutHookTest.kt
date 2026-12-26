@@ -46,13 +46,13 @@ class HomeLogoutHookTest {
 
     @Test
     fun anExtensionWithoutTheBridgeFailsThePatch() {
-        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findHomeLogout() }
+        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findHomeLogout() } }
         assertTrue(missing.message, missing.message!!.contains("the extension has no $HOME_LOGOUT"))
     }
 
     @Test
     fun aBuildWithoutTheControllerLeavesTheRestOfThePatchIn() {
-        assertNull(PatchContexts.of(listOf(ExtensionDex.classDef(HOME_LOGOUT))).findHomeLogout())
+        assertNull(PatchContexts.of(listOf(ExtensionDex.classDef(HOME_LOGOUT))).let { _ -> findHomeLogout() })
     }
 
     @Test
@@ -92,9 +92,9 @@ class HomeLogoutHookTest {
         assertTrue("$label: the main screen is a $FRAGMENT_ACTIVITY", FRAGMENT_ACTIVITY in screens)
 
         val context = PatchContexts.of(classes + ExtensionDex.classDef(HOME_LOGOUT))
-        val hook = context.findHomeLogout() ?: throw AssertionError("$label: the patch found no Log out")
+        val hook = findHomeLogout() ?: throw AssertionError("$label: the patch found no Log out")
         assertEquals(label, controller.type, hook.controller)
-        context.writeHomeLogout(hook)
+        writeHomeLogout(hook)
 
         val written = context.mutableClassDefBy(HOME_LOGOUT).methods
         val wired = written.single { it.signature() == LOGOUT_WIRED }.code()

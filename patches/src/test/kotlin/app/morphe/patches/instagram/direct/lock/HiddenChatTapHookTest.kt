@@ -68,7 +68,7 @@ class HiddenChatTapHookTest {
      */
     @Test
     fun everyTouchReachesTheDoubleTapFirstThingInTheActivity() {
-        val touch = PatchContexts.of(listOf(activity())).findHiddenChatsTouch()
+        val touch = PatchContexts.of(listOf(activity())).let { _ -> findHiddenChatsTouch() }
         hookHiddenChatsTouch(touch)
 
         val code = touch.implementation!!.instructions.toList()
@@ -88,8 +88,8 @@ class HiddenChatTapHookTest {
     @Test
     fun withTapToPlayAndThePillTheHooksChain() {
         val context = PatchContexts.of(listOf(activity(tapClock = true)))
-        hookPillTouch(context.findPillTouch())
-        val touch = context.findHiddenChatsTouch()
+        hookPillTouch(findPillTouch())
+        val touch = findHiddenChatsTouch()
         hookHiddenChatsTouch(touch)
 
         val code = touch.implementation!!.instructions.toList()
@@ -103,12 +103,12 @@ class HiddenChatTapHookTest {
 
     @Test
     fun anActivityWithNoLocalFailsThePatch() = refuses("no local register") {
-        PatchContexts.of(listOf(activity(locals = 0))).findHiddenChatsTouch()
+        PatchContexts.of(listOf(activity(locals = 0))).let { _ -> findHiddenChatsTouch() }
     }
 
     @Test
     fun noActivityFailsThePatch() = refuses("this build has no") {
-        PatchContexts.of(emptyList()).findHiddenChatsTouch()
+        PatchContexts.of(emptyList()).let { _ -> findHiddenChatsTouch() }
     }
 
     private fun refuses(detail: String, run: () -> Unit) {

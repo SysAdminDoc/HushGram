@@ -4,9 +4,9 @@
  */
 package app.morphe.patches.instagram.misc.notifications
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -48,7 +48,7 @@ internal fun cancelStandIn(shape: String): String = "$NOTIFICATION_GROUPS->cance
 internal data class Sent(val posts: Int, val cancels: Int)
 
 @Suppress("unused")
-val groupNotificationsPatch = bytecodePatch(
+val groupNotificationsPatch = patch(
     name = "Group Instagram's notifications",
     description = "Puts Instagram's notifications in one group, or in a group for each type, so they don't fill " +
         "your notification shade. Tapping one still opens it. You can also mute the types you pick, like promo " +
@@ -96,7 +96,7 @@ private fun Instruction.managerCall(name: String, shapes: List<String>): String?
  * the next post. The extension's own calls are the real ones the stand-ins make, so they stay, or
  * each stand-in would call itself.
  */
-internal fun BytecodePatchContext.groupNotifications(): Sent {
+internal fun groupNotifications(): Sent {
     val posts = send("notify") { it.notifyCall()?.let(::notifyStandIn) }
     if (posts == 0) throw PatchException("$PATCH: Instagram posts no notification through NotificationManager.notify")
     val cancels = send("cancel") { it.cancelCall()?.let(::cancelStandIn) }
@@ -107,7 +107,7 @@ internal fun BytecodePatchContext.groupNotifications(): Sent {
 }
 
 /** Sends each call [standIn] names a stand-in for, in the classes calling the manager's [name]. */
-private fun BytecodePatchContext.send(name: String, standIn: (Instruction) -> String?): Int =
+private fun send(name: String, standIn: (Instruction) -> String?): Int =
     classesCalling(NOTIFICATION_MANAGER, name).sumOf { found ->
         mutableClassDefBy(found.type).methods.sumOf { method ->
             val sites = method.implementation?.instructions?.withIndex()?.mapNotNull { (index, instruction) ->

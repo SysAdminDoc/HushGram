@@ -7,9 +7,10 @@ package app.morphe.patches.instagram.feed.time
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
@@ -127,7 +128,7 @@ private fun styleBesideFormatter(parameters: List<CharSequence>, formatter: Stri
  * ago" is its own design, so the date is the user's pick.
  */
 @Suppress("unused")
-val showPostTimePatch = bytecodePatch(
+val showPostTimePatch = patch(
     name = "Show a post's exact time",
     description = "Shows the date and time a post went up, like Oct 2, 3:45 PM, instead of how long ago. It does " +
         "the same for comments. Starts off. Turn it on in HushGram settings > Feed.",
@@ -192,7 +193,7 @@ internal class PostTimes(
  * or from the resources, a unit, the formatter beside the core's own style and the time as a double.
  * Each shape must reach one formatting of Instagram's, which its stub is filled with.
  */
-internal fun BytecodePatchContext.findPostTimes(): PostTimes {
+internal fun findPostTimes(): PostTimes {
     val core = uniqueMethod(POST_TIME_PATCH, "relative time formatter holding \"$LONG_AGO_PATTERN\"", RelativeTimeFingerprint)
     val formatter = core.definingClass
     val style = styleBesideFormatter(core.parameterTypes, formatter)!!
@@ -301,7 +302,7 @@ private val TimeShape.hook get() = when (this) {
  * place of every call, on the same registers: the formatter, the context and the time, or the
  * static call's resources, unit, formatter and style in Instagram's order, and time.
  */
-internal fun BytecodePatchContext.showPostTime(found: PostTimes) {
+internal fun showPostTime(found: PostTimes) {
     for ((shape, sites) in found.sites.groupBy { it.shape }) {
         val called = sites.first().called
         when (shape) {
@@ -396,7 +397,7 @@ private fun lastWrite(code: List<Instruction>, before: Int, register: Int, pair:
  * The class [call] answers when it's a static method doing nothing but make one, construct it and
  * return it, a constructor Redex moved out of its caller; otherwise null.
  */
-private fun BytecodePatchContext.madeBy(call: MethodReference): String? {
+private fun madeBy(call: MethodReference): String? {
     val shape = call.parameterTypes.map(CharSequence::toString)
     val method = classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
         it.name == call.name && it.returnType == call.returnType && it.parameterTypes.map(CharSequence::toString) == shape

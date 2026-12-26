@@ -4,7 +4,6 @@
  */
 package app.morphe.patches.instagram.metaai
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
@@ -45,7 +44,7 @@ private const val HOLDER_INIT = "<init>(Landroid/view/View;)V"
  * server sent, so the extension only folds them away. Fails unless each layout has one maker that
  * loads it once, and nothing jumps past the hook.
  */
-internal fun BytecodePatchContext.findSummaryRows(): List<HookSite> = SUMMARY_LAYOUTS.map { layout ->
+internal fun findSummaryRows(): List<HookSite> = SUMMARY_LAYOUTS.map { layout ->
     val name = "0x${layout.toString(16)}"
     val makers = classesLoading(layout.toLong()).flatMap { owner ->
         owner.methods.filter { it.makesRow() && it.code().any { instruction -> instruction.literal() == layout } }.map { owner to it }
@@ -82,7 +81,7 @@ internal fun BytecodePatchContext.findSummaryRows(): List<HookSite> = SUMMARY_LA
 }
 
 /** Passes each summary row's view through MetaAi.summaryCard, right after it's inflated. */
-internal fun BytecodePatchContext.foldSummaryRows(rows: List<HookSite>) = rows.forEach { passThrough(it, SUMMARY_CARD) }
+internal fun foldSummaryRows(rows: List<HookSite>) = rows.forEach { passThrough(it, SUMMARY_CARD) }
 
 private fun Method.makesRow(): Boolean =
     parameterTypes.map(CharSequence::toString) == listOf(INFLATER, GROUP) && returnType.startsWith("L") && returnType != ROW_VIEW

@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -58,7 +59,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$PATCH: $why")
  * stacks the chat theme's color under its own layers). Answers none with a note when there isn't
  * exactly one, and refuses without the extension's hook.
  */
-internal fun BytecodePatchContext.findChatBackground(): ChatBackgroundSite? {
+internal fun findChatBackground(): ChatBackgroundSite? {
     val sites = chatBackgroundSites()
     val site = sites.singleOrNull() ?: run {
         patchLog.info("$PATCH: found ${sites.size} methods painting a chat's background, so chats keep Instagram's black")
@@ -78,7 +79,7 @@ internal fun BytecodePatchContext.findChatBackground(): ChatBackgroundSite? {
  * Every method [findChatBackground] picks among, the one painting an opened chat's background (07CM.A0D on
  * 386314286), once each. Full screen Messages looks in it for the strip under the status bar (#187).
  */
-internal fun BytecodePatchContext.chatBackgroundSites(): List<ChatBackgroundSite> = THREAD_BACKGROUND_IDS.flatMap { id ->
+internal fun chatBackgroundSites(): List<ChatBackgroundSite> = THREAD_BACKGROUND_IDS.flatMap { id ->
     classesLoading(id).flatMap { classDef -> classDef.methods.mapNotNull { site(it, id) } }
 }.distinctBy { "${it.method.definingClass}->${it.method.name}(${it.method.parameterTypes.joinToString("")})" }
 
@@ -112,7 +113,7 @@ private fun site(method: Method, id: Long): ChatBackgroundSite? {
  * accent color give the rest of Instagram (#528). Every path onto that call goes through the hook.
  * Leaves chats as they are when there's no such method.
  */
-internal fun BytecodePatchContext.paintChatBackground() {
+internal fun paintChatBackground() {
     val site = findChatBackground() ?: return
     val method = mutableClassDefBy(site.method.definingClass).methods.single {
         it.name == site.method.name && it.parameterTypes.map(Any::toString) == site.method.parameterTypes.map(Any::toString) &&
@@ -142,7 +143,7 @@ internal class ChatHeaderSite(val method: Method, val call: Int, val header: Int
  * with nothing jumping onto the instruction after that call. Answers none with a note otherwise, and
  * refuses without the extension's hook.
  */
-internal fun BytecodePatchContext.findChatHeader(): ChatHeaderSite? {
+internal fun findChatHeader(): ChatHeaderSite? {
     val sites = classesLoading(CHAT_HEADER_TRACE).flatMap { classDef -> classDef.methods.mapNotNull(::headerSite) }
         .distinctBy { "${it.method.definingClass}->${it.method.name}(${it.method.parameterTypes.joinToString("")})" }
     val site = sites.singleOrNull() ?: run {
@@ -160,7 +161,7 @@ internal fun BytecodePatchContext.findChatHeader(): ChatHeaderSite? {
 }
 
 /** The classes of the methods [findChatHeader] picks among, the one coloring an opened chat's header (`LX/08Cr` on 386314286). */
-internal fun BytecodePatchContext.chatHeaderClasses(): List<String> =
+internal fun chatHeaderClasses(): List<String> =
     classesLoading(CHAT_HEADER_TRACE).flatMap { classDef -> classDef.methods.mapNotNull(::headerSite) }.map { it.method.definingClass }.distinct()
 
 /** [method]'s chat header site, when it loads [CHAT_HEADER_TRACE] into the last argument of a later [COLORS_VIEW] call. */
@@ -184,7 +185,7 @@ private fun headerSite(method: Method): ChatHeaderSite? {
  * opened chat's black header takes the page shade the strip above it and the page below it take (#528).
  * Leaves the header as it is when there's no such method.
  */
-internal fun BytecodePatchContext.paintChatHeader() {
+internal fun paintChatHeader() {
     val site = findChatHeader() ?: return
     val method = mutableClassDefBy(site.method.definingClass).methods.single {
         it.name == site.method.name && it.parameterTypes.map(Any::toString) == site.method.parameterTypes.map(Any::toString) &&

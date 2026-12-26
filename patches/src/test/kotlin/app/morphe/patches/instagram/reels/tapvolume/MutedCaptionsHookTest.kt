@@ -59,11 +59,11 @@ class MutedCaptionsHookTest {
     fun theReadAsksTheExtensionFirst() {
         val classes = classes()
         val patch = PatchContexts.of(classes)
-        val found = patch.findCaptionsRead()
+        val found = findCaptionsRead()
         assertNotNull("the stand-in read", found)
         assertEquals("$reader->read", "${found!!.definingClass}->${found.name}")
         val stock = classes.associate { it.type to it.methods.associate { method -> method.name to method.code() } }
-        patch.applyMutedCaptions(found)
+        applyMutedCaptions(found)
         for (owner in classes) {
             for (method in patch.mutableClassDefBy(owner.type).methods) {
                 val before = stock.getValue(owner.type).getValue(method.name)
@@ -79,13 +79,13 @@ class MutedCaptionsHookTest {
     /** A read whose start something jumps back to isn't hooked: no hook at a branch target. */
     @Test
     fun aJumpToTheStartLeavesTheReadAlone() {
-        assertNull(PatchContexts.of(classes(jumpToStart = true)).findCaptionsRead())
+        assertNull(PatchContexts.of(classes(jumpToStart = true)).let { _ -> findCaptionsRead() })
     }
 
     /** With only the writer and other numbers' reads, nothing is found and nothing changes. */
     @Test
     fun noReadFindsNothing() {
-        assertNull(PatchContexts.of(classes(read = false)).findCaptionsRead())
+        assertNull(PatchContexts.of(classes(read = false)).let { _ -> findCaptionsRead() })
     }
 
     /**
@@ -106,11 +106,11 @@ class MutedCaptionsHookTest {
             assertEquals("$name: the rule picks the read alone", reads.map { it.id() }, holding.map { it.id() })
             val read = reads.single()
             val patch = PatchContexts.of(FixtureDex.classes(bundle, setOf(read.definingClass)).values)
-            val found = patch.findCaptionsRead()
+            val found = findCaptionsRead()
             assertNotNull("$name: the read", found)
             assertEquals(name, read.id(), found!!.id())
             val stock = found.code()
-            patch.applyMutedCaptions(found)
+            applyMutedCaptions(found)
             patch.mutableClassDefBy(found.definingClass).methods.single { it.name == found.name && it.returnType == "Z" &&
                 it.parameterTypes.map(Any::toString) == listOf(session) }.assertAnswersFirst("$name: ${read.id()}", stock)
         }
@@ -134,11 +134,11 @@ class MutedCaptionsHookTest {
             val farther = near.values.flatMap { c -> c.fields.map { it.type } }.filter { it.startsWith("L") }.toSet() - near.keys
             val slice = controllers + near.values + FixtureDex.classes(bundle, farther).values
             val patch = PatchContexts.of(FixtureDex.withStringPools(bundle, slice) + ExtensionDex.classDef(MUTED_CAPTIONS) + classes())
-            val site = patch.findFeedCaptionsSite()
+            val site = findFeedCaptionsSite()
             assertNotNull("$name: the feed sound setter", site)
             val audio = site!!.setter.definingClass
             val stock = site.setter.code()
-            patch.applyFeedCaptions(site, read)
+            applyFeedCaptions(site, read)
             val setter = patch.mutableClassDefBy(audio).methods.single {
                 it.name == site.setter.name && it.parameterTypes.map(Any::toString) == listOf("Z", "I")
             }

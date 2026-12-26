@@ -33,13 +33,13 @@ class NativeTypingTest {
     private fun declaredBuildsHoldTypingInTheServiceAndLeaveEverythingElseOn(bundle: File) {
         val classes = typingClasses(bundle)
         val context = PatchContexts.of(classes.values)
-        val found = context.findTyping()
+        val found = findTyping()
         assertTrue(found.service.code().map { it.text() }.containsAll(listOf(TYPING_SERVICE, TYPING_ENABLED)))
         assertTrue(found.sender.code().any { it.text() == TYPING_COMMAND })
         val first = found.service.code().first()
         val hooked = "${found.service.definingClass}->${found.service.name}("
         val before = classes.mapValues { snapshot(it.value.methods) }
-        context.holdBackTyping()
+        holdBackTyping()
         assertTypingGuard(found.service, first)
         for ((type, original) in before) {
             val now = snapshot(context.mutableClassDefBy(type).methods)
@@ -63,9 +63,9 @@ class NativeTypingTest {
     private fun dexBackedInstructionReReadsResolveTheSameServiceOn(bundle: File) {
         val types = typingClasses(bundle).keys - TYPING_STATUS
         val context = PatchContexts.of(FixtureDex.classesAsRead(bundle, types).values + ExtensionDex.classDef(TYPING_STATUS))
-        val found = context.findTyping()
+        val found = findTyping()
         val first = found.service.code().first()
-        context.holdBackTyping()
+        holdBackTyping()
         assertTypingGuard(found.service, first)
     }
 

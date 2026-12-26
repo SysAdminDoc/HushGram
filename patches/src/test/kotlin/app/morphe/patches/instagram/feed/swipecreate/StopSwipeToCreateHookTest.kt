@@ -273,7 +273,7 @@ class StopSwipeToCreateHookTest {
     private fun flingBuilds(bundle: File, label: String) {
         val what = label
         val classes = FixtureDex.classes(bundle, setOf(container, config)).values
-        val site = PatchContexts.of(classes).findSwipeToCreate()
+        val site = PatchContexts.of(classes).let { _ -> findSwipeToCreate() }
         val methods = classes.single { it.type == container }.methods
         val slot = classes.single { it.type == config }.methods.single { it.name == "<init>" }.parameterStoredIn(site.reasonField)
 

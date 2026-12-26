@@ -52,7 +52,7 @@ class QuickPromotionHookTest {
     @Test
     fun theBuilderAnswersNullWhenTheExtensionSaysDrop() {
         val patch = PatchContexts.of(classes())
-        val found = patch.findQuickPromotionBuilder()
+        val found = findQuickPromotionBuilder()
         assertEquals(owner, found.type)
         assertEquals("controller", found.name)
         assertEquals(promotion, found.promotion)
@@ -62,7 +62,7 @@ class QuickPromotionHookTest {
         assertEquals("value", found.text.name)
         val before = patch.mutableClassDefBy(owner).methods.single { it.name == "controller" }.code()
 
-        patch.holdQuickPromotion(found)
+        holdQuickPromotion(found)
 
         val after = patch.mutableClassDefBy(owner).methods.single { it.name == "controller" }.code()
         assertAsked("synthetic", before, after)
@@ -88,7 +88,7 @@ class QuickPromotionHookTest {
             classes(strings = 2) to "string fields, not one",
         )
         for ((case, why) in odd) {
-            val refused = assertThrows(PatchException::class.java) { PatchContexts.of(case).findQuickPromotionBuilder() }
+            val refused = assertThrows(PatchException::class.java) { PatchContexts.of(case).let { _ -> findQuickPromotionBuilder() } }
             assertTrue("${refused.message} names $why", refused.message.orEmpty().contains(why))
         }
     }
@@ -96,8 +96,8 @@ class QuickPromotionHookTest {
     @Test
     fun aBuilderWithNoLocalsFailsThePatch() {
         val patch = PatchContexts.of(classes(registers = 3))
-        val found = patch.findQuickPromotionBuilder()
-        assertThrows(PatchException::class.java) { patch.holdQuickPromotion(found) }
+        val found = findQuickPromotionBuilder()
+        assertThrows(PatchException::class.java) { holdQuickPromotion(found) }
     }
 
     /**
@@ -137,12 +137,12 @@ class QuickPromotionHookTest {
         val patch = PatchContexts.of(
             (FixtureDex.withStringPools(bundle, holders + staged) + ExtensionDex.classDef("L$assets;")).distinctBy { it.type },
         )
-        val found = patch.findQuickPromotionBuilder()
+        val found = findQuickPromotionBuilder()
         val before = holders.single { it.type == found.type }.methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }.code()
 
-        patch.holdQuickPromotion(found)
+        holdQuickPromotion(found)
 
         val after = patch.mutableClassDefBy(found.type).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters

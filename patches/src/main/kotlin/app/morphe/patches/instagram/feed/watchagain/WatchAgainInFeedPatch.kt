@@ -5,11 +5,11 @@
 package app.morphe.patches.instagram.feed.watchagain
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -76,7 +76,7 @@ internal class WatchAgainSite(
  * in-place replay only where a `move-object` copies that listener in under an `if-eqz` on one of
  * those flags. That flag is the one.
  */
-internal fun BytecodePatchContext.findWatchAgain(): WatchAgainSite {
+internal fun findWatchAgain(): WatchAgainSite {
     val controllers = classesLoadingString(CONTINUE_WATCHING).filter { owner ->
         owner.methods.any { loadsString(it, CONTINUE_WATCHING) } && owner.methods.any { it.isController() }
     }
@@ -137,7 +137,7 @@ private fun Instruction.writes(register: Int): Boolean = when {
  * still pick a listener that opens the reel in another viewer: in Saved, on a profile's posts and in
  * the other lists of posts, where the card shows Watch again alone.
  */
-internal fun BytecodePatchContext.replayWatchAgainHere(site: WatchAgainSite) {
+internal fun replayWatchAgainHere(site: WatchAgainSite) {
     val bind = mutableClassDefBy(site.controller).methods.single { methodText(it) == site.bind }
     val code = bind.code()
     val reads = code.indices.mapNotNull { at -> watchAgainListener(code, at)?.let { at to it } }
@@ -164,7 +164,7 @@ internal fun BytecodePatchContext.replayWatchAgainHere(site: WatchAgainSite) {
 }
 
 /** Every constructor storing the flag hands it to the extension first, so the controller keeps the answer. */
-internal fun BytecodePatchContext.replayWatchAgainInFeed(site: WatchAgainSite) {
+internal fun replayWatchAgainInFeed(site: WatchAgainSite) {
     var hooked = 0
     for (constructor in mutableClassDefBy(site.controller).methods.filter { it.name == "<init>" }) {
         val code = constructor.code()
@@ -189,7 +189,7 @@ internal class WatchMoreReelsSite(val controller: String, val bind: String, val 
  * with [KEEP_WATCHING_BUTTON]. The controller method that hands what it returns to the click setter
  * is where the card has shown the button and wired its tap.
  */
-internal fun BytecodePatchContext.findWatchMoreReels(controller: String): WatchMoreReelsSite {
+internal fun findWatchMoreReels(controller: String): WatchMoreReelsSite {
     val getters = classesLoadingString(KEEP_WATCHING_BUTTON).flatMap { owner ->
         owner.methods.filter { it.parameterTypes.isEmpty() && isViewGroup(it.returnType) && loadsString(it, KEEP_WATCHING_BUTTON) }
     }
@@ -206,7 +206,7 @@ internal fun BytecodePatchContext.findWatchMoreReels(controller: String): WatchM
  * A ViewGroup, or an app class whose superclasses reach one: 459 types the button as its media button
  * (IgdsMediaButton, a FrameLayout, from LX/05dM;->A01 on 386513489).
  */
-private fun BytecodePatchContext.isViewGroup(type: String): Boolean {
+private fun isViewGroup(type: String): Boolean {
     var current: String? = type
     repeat(16) {
         val name = current ?: return false
@@ -220,7 +220,7 @@ private val FRAMEWORK_VIEW_GROUPS = setOf(VIEW_GROUP, "Landroid/widget/FrameLayo
     "Landroid/widget/RelativeLayout;")
 
 /** Before each return of that method, the button goes to the extension, which hides it while the switch is on. */
-internal fun BytecodePatchContext.hideWatchMoreReels(site: WatchMoreReelsSite) {
+internal fun hideWatchMoreReels(site: WatchMoreReelsSite) {
     val bind = mutableClassDefBy(site.controller).methods.single { methodText(it) == site.bind }
     val code = bind.code()
     val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }
@@ -291,7 +291,7 @@ private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
  * WatchAgain in the extension. In the default selection with both switches off.
  */
 @Suppress("unused")
-val watchAgainInFeedPatch = bytecodePatch(
+val watchAgainInFeedPatch = patch(
     name = "Watch again in the feed",
     description = "When a reel in your feed ends, Watch again plays it over right there instead of opening it in " +
         "Reels, and Hide Watch more reels takes the other button off that card. Both start off. Turn them on in " +

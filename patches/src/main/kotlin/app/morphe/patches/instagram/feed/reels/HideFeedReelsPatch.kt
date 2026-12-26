@@ -4,8 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.reels
 
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.feed.emptiedPageHeaderPatch
 import app.morphe.patches.instagram.feed.filterParsedFeedItems
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -21,7 +20,7 @@ internal const val FILTER = "$EXTENSION_PACKAGE/reels/FeedReels;->filter(Ljava/l
 internal val REEL_UNITS = listOf("CLIPS_NETEGO", "IMMERSIVE_SEGUE_ITEM", "VIBES_IN_FEED_UNIT", "HATCH_IMMERSIVE_IN_FEED_UNIT")
 
 @Suppress("unused")
-val hideFeedReelsPatch = bytecodePatch(
+val hideFeedReelsPatch = patch(
     name = "Hide Reels in the feed",
     description = "Removes the rows of suggested reels from your home feed. A reel posted by someone you follow " +
         "stays. Starts off. Turn it on in HushGram settings > Reels.",
@@ -41,4 +40,4 @@ val hideFeedReelsPatch = bytecodePatch(
  * Passes each feed item Instagram's static parse helper answers through the extension, which
  * answers null for a row of suggested reels and the like.
  */
-internal fun BytecodePatchContext.filterParsedFeedItems() = filterParsedFeedItems(PATCH, FILTER, REEL_UNITS)
+internal fun filterParsedFeedItems() = filterParsedFeedItems(PATCH, FILTER, REEL_UNITS)

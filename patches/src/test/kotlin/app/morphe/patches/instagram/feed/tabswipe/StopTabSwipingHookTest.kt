@@ -61,8 +61,8 @@ class StopTabSwipingHookTest {
     fun theStoreAndBothTouchChecksAskTheExtension() {
         val context = PatchContexts.of(classes())
 
-        val site = context.findTabSwiping()
-        context.stopTabSwiping(site)
+        val site = findTabSwiping()
+        stopTabSwiping(site)
 
         assertEquals(TABS, site.owner)
         assertEquals(LIST, site.list)
@@ -120,8 +120,8 @@ class StopTabSwipingHookTest {
         val kept = (holders + pager + FixtureDex.classes(bundle, made).values).distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, kept))
 
-        val site = context.findTabSwiping()
-        context.stopTabSwiping(site)
+        val site = findTabSwiping()
+        stopTabSwiping(site)
 
         val setup = context.mutableClassDefBy(site.owner).methods.single {
             it.name == site.setup && it.parameterTypes.joinToString("", "(", ")") + it.returnType == site.setupShape
@@ -138,7 +138,7 @@ class StopTabSwipingHookTest {
         val before = listOf(TABS, LIST).associateWith { type ->
             context.classDefByOrNull(type)?.methods?.associate { it.name to it.instructions().size }
         }
-        val refusal = assertThrows(PatchException::class.java) { context.stopTabSwiping(context.findTabSwiping()) }
+        val refusal = assertThrows(PatchException::class.java) { stopTabSwiping(findTabSwiping()) }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         val after = listOf(TABS, LIST).associateWith { type ->
             context.classDefByOrNull(type)?.methods?.associate { it.name to it.instructions().size }

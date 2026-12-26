@@ -71,18 +71,18 @@ class PhoneLayoutHookTest {
     @Test
     fun bothChecksHandTheirAnswersOn() {
         val context = PatchContexts.of(listOf(widthClass(), decoyEnum(), helper(), camera()))
-        val width = context.findWidthClass()
+        val width = findWidthClass()
         assertEquals("the width class", WIDTH to "A00", width.type to width.factory)
-        val hinge = context.findHingeCheck(width)
+        val hinge = findHingeCheck(width)
         assertEquals("the hinge check", HELPER to "hinge", hinge.type to hinge.name)
         assertEquals("its answer", 4 to 0, hinge.at to hinge.register)
-        val widthCheck = requireNotNull(context.findWidthCheck(width, hinge)) { "no width check" }
+        val widthCheck = requireNotNull(findWidthCheck(width, hinge)) { "no width check" }
         assertEquals("the width check", HELPER to "notCompact", widthCheck.type to widthCheck.name)
         val factoryBefore = context.method(WIDTH, "A00").code().map(::text)
         val checkBefore = context.method(HELPER, "notCompact").code().map(::text)
         val hingeBefore = context.method(HELPER, "hinge").code().map(::text)
 
-        context.keepPhoneLayout(width, widthCheck, hinge)
+        keepPhoneLayout(width, widthCheck, hinge)
 
         val inlined = context.method(HELPER, "notCompact").code()
         assertEquals("width check: the hook comes first", PHONE_WIDTH, inlined[0].referenceText())
@@ -149,12 +149,12 @@ class PhoneLayoutHookTest {
     @Test
     fun aCheckCallingTheFactoryNeedsNoHookOfItsOwn() {
         val context = PatchContexts.of(listOf(widthClass(), helper(widthChecks = 0)))
-        val width = context.findWidthClass()
-        val hinge = context.findHingeCheck(width)
-        assertEquals("no copy", null, context.findWidthCheck(width, hinge))
+        val width = findWidthClass()
+        val hinge = findHingeCheck(width)
+        assertEquals("no copy", null, findWidthCheck(width, hinge))
         val sortsBefore = context.method(HELPER, "sorts").code().map(::text)
 
-        context.keepPhoneLayout(width, null, hinge)
+        keepPhoneLayout(width, null, hinge)
 
         assertEquals("the factory's hook", PHONE_WIDTH, context.method(WIDTH, "A00").code()[0].referenceText())
         assertEquals("the check stays as it was", sortsBefore, context.method(HELPER, "sorts").code().map(::text))
@@ -167,14 +167,14 @@ class PhoneLayoutHookTest {
     @Test
     fun aSizeSortingWithItsOwnCopyHandsItsWidthOn() {
         val context = PatchContexts.of(listOf(widthClass(), helper(sizeCopies = 1)))
-        val width = context.findWidthClass()
-        val hinge = context.findHingeCheck(width)
-        val sizes = requireNotNull(context.findSizeSorting(hinge)) { "no size sorting" }
+        val width = findWidthClass()
+        val hinge = findHingeCheck(width)
+        val sizes = requireNotNull(findSizeSorting(hinge)) { "no size sorting" }
         assertEquals("the size sorting", HELPER to "sizeCopy", sizes.type to sizes.name)
         val before = context.method(HELPER, "sizeCopy").code().map(::text)
         val otherBefore = context.method(HELPER, "sizes").code().map(::text)
 
-        context.keepPhoneLayout(width, context.findWidthCheck(width, hinge), hinge, sizes)
+        keepPhoneLayout(width, findWidthCheck(width, hinge), hinge, sizes)
 
         val code = context.method(HELPER, "sizeCopy").code()
         assertEquals("the hook comes first", PHONE_WIDTH_PIXELS, code[0].referenceText())
@@ -192,7 +192,7 @@ class PhoneLayoutHookTest {
         refusesSizes("found 2", listOf(widthClass(), helper(sizeCopies = 2)))
         refusesSizes("jumps to its first instruction", listOf(widthClass(), helper(sizeCopies = 1, sizeJump = true)))
         val context = PatchContexts.of(listOf(widthClass(), helper()))
-        assertEquals("no copy", null, context.findSizeSorting(context.findHingeCheck(context.findWidthClass())))
+        assertEquals("no copy", null, findSizeSorting(findHingeCheck(findWidthClass())))
     }
 
     /** In each declared build: the width class factory, the helper's own width check and its hinge check. */
@@ -230,16 +230,16 @@ class PhoneLayoutHookTest {
         val hinges = FixtureDex.classesLoading(bundle, HINGE_FEATURE)
         turns(bundle, label, enums, hinges)
         val context = PatchContexts.of((enums + hinges).distinctBy { it.type })
-        val width = context.findWidthClass()
-        val hinge = context.findHingeCheck(width)
-        val widthCheck = context.findWidthCheck(width, hinge)
-        val sizes = context.findSizeSorting(hinge)
+        val width = findWidthClass()
+        val hinge = findHingeCheck(width)
+        val widthCheck = findWidthCheck(width, hinge)
+        val sizes = findSizeSorting(hinge)
         val factoryBefore = context.method(width.type, width.factory).code().map(::text)
         val checkBefore = widthCheck?.let { context.method(it.type, it.name).code().map(::text) }
         val sizesBefore = sizes?.let { context.method(it.type, it.name).code().map(::text) }
         val hingeBefore = context.method(hinge.type, hinge.name).code().map(::text)
 
-        context.keepPhoneLayout(width, widthCheck, hinge, sizes)
+        keepPhoneLayout(width, widthCheck, hinge, sizes)
 
         // Every sorting of a window's size in pixels either hands its width to the hook first or asks a hooked
         // sorting: one comparing the width itself kept the reel item layout's 9:16 column on (#1266).
@@ -288,9 +288,9 @@ class PhoneLayoutHookTest {
     @Test
     fun theScreenCheckHandsItsAnswerOnWhereItPicksAnOrientation() {
         val context = PatchContexts.of(turning())
-        val check = context.findScreenCheck(context.findHingeCheck(context.findWidthClass()))
+        val check = findScreenCheck(findHingeCheck(findWidthClass()))
         assertEquals("the screen check", HELPER to "screen", check.type to check.name)
-        val sites = context.findOrientationSites(check)
+        val sites = findOrientationSites(check)
         assertEquals("the sites", setOf(CHOOSER to 1, MODAL to 1),
             sites.mapTo(HashSet()) { it.type to it.at })
         assertEquals("the answers' registers", mapOf(CHOOSER to 0, MODAL to 1), sites.associate { it.type to it.register })
@@ -299,7 +299,7 @@ class PhoneLayoutHookTest {
         val chooserBefore = context.method(CHOOSER, "choose").code().map(::text)
         val modalBefore = context.method(MODAL, "onCreate").code().map(::text)
 
-        context.letBigScreensTurn(sites)
+        letBigScreensTurn(sites)
 
         val chooser = context.method(CHOOSER, "choose").code()
         assertEquals("chooser: the hook after the move-result", ROTATES, chooser[2].referenceText())
@@ -332,11 +332,11 @@ class PhoneLayoutHookTest {
     @Test
     fun theOrientationSitesHoldAfterTheLayoutHooks() {
         val context = PatchContexts.of(turning())
-        val width = context.findWidthClass()
-        val hinge = context.findHingeCheck(width)
-        val sites = context.findOrientationSites(context.findScreenCheck(hinge))
-        context.keepPhoneLayout(width, context.findWidthCheck(width, hinge), hinge)
-        context.letBigScreensTurn(sites)
+        val width = findWidthClass()
+        val hinge = findHingeCheck(width)
+        val sites = findOrientationSites(findScreenCheck(hinge))
+        keepPhoneLayout(width, findWidthCheck(width, hinge), hinge)
+        letBigScreensTurn(sites)
         assertEquals(ROTATES, context.method(CHOOSER, "choose").code()[2].referenceText())
         assertEquals(PHONE_WIDTH, context.method(WIDTH, "A00").code()[0].referenceText())
     }
@@ -347,7 +347,7 @@ class PhoneLayoutHookTest {
      */
     private fun turns(bundle: File, label: String, enums: List<ClassDef>, hinges: List<ClassDef>) {
         val sorting = PatchContexts.of((enums + hinges).distinctBy { it.type })
-        val check = sorting.findScreenCheck(sorting.findHingeCheck(sorting.findWidthClass()))
+        val check = findScreenCheck(findHingeCheck(findWidthClass()))
         val callers = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
             if (dex.methodSection.none { it.name == SET_ORIENTATION || (it.definingClass == check.type && it.name == check.name) ||
@@ -365,7 +365,7 @@ class PhoneLayoutHookTest {
             }
         }
         val context = PatchContexts.of((enums + hinges + callers).distinctBy { it.type })
-        val sites = context.findOrientationSites(context.findScreenCheck(context.findHingeCheck(context.findWidthClass())))
+        val sites = findOrientationSites(findScreenCheck(findHingeCheck(findWidthClass())))
         assertTrue("$label: the main activity's chooser picks an orientation",
             sites.any { it.parameters == listOf(ACTIVITY, "I", "I", "Z") && it.returnType == "V" })
         assertTrue("$label: a screen picking its own orientation, found ${sites.size} sites", sites.size >= 2)
@@ -377,7 +377,7 @@ class PhoneLayoutHookTest {
         }.filter { it !in methods }
         assertTrue("$label: a layout asks the screen check too", layouts.isNotEmpty())
 
-        context.letBigScreensTurn(sites)
+        letBigScreensTurn(sites)
 
         for ((where, stock) in before) {
             val mine = sites.filter { Triple(it.type, it.name, it.parameters) == where }.sortedBy { it.at }
@@ -412,7 +412,7 @@ class PhoneLayoutHookTest {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to it.methods.map { method -> method.code().map(::text) } }
         val refusal = assertThrows(PatchException::class.java) {
-            context.letBigScreensTurn(context.findOrientationSites(context.findScreenCheck(context.findHingeCheck(context.findWidthClass()))))
+            letBigScreensTurn(findOrientationSites(findScreenCheck(findHingeCheck(findWidthClass()))))
         }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         for (classDef in classes) {
@@ -426,9 +426,9 @@ class PhoneLayoutHookTest {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to it.methods.map { method -> method.code().map(::text) } }
         val refusal = assertThrows(PatchException::class.java) {
-            val width = context.findWidthClass()
-            val hinge = context.findHingeCheck(width)
-            context.keepPhoneLayout(width, context.findWidthCheck(width, hinge), hinge, context.findSizeSorting(hinge))
+            val width = findWidthClass()
+            val hinge = findHingeCheck(width)
+            keepPhoneLayout(width, findWidthCheck(width, hinge), hinge, findSizeSorting(hinge))
         }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         for (classDef in classes) {
@@ -442,9 +442,9 @@ class PhoneLayoutHookTest {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to it.methods.map { method -> method.code().map(::text) } }
         val refusal = assertThrows(PatchException::class.java) {
-            val width = context.findWidthClass()
-            val hinge = context.findHingeCheck(width)
-            context.keepPhoneLayout(width, context.findWidthCheck(width, hinge), hinge)
+            val width = findWidthClass()
+            val hinge = findHingeCheck(width)
+            keepPhoneLayout(width, findWidthCheck(width, hinge), hinge)
         }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         for (classDef in classes) {

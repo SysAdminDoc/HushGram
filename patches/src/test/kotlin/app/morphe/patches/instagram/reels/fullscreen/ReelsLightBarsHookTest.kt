@@ -57,11 +57,11 @@ class ReelsLightBarsHookTest {
             val context = PatchContexts.of(classes)
             val stock = classes.flatMap { it.methods }.associate { it.key() to it.code().size }
 
-            val found = context.findReelsDarkLook()
+            val found = findReelsDarkLook()
             assertTrue("$label: the tab is one of the classes read", classes.any { it.type == found.tab })
             assertTrue("$label: the tab isn't the helper", found.tab != found.look.definingClass)
-            context.keepReelsLight(found)
-            context.askBeforeTheSolidBar()
+            keepReelsLight(found)
+            askBeforeTheSolidBar()
 
             val changed = classes.flatMap { context.mutableClassDefBy(it.type).methods }.filter { it.code().size != stock[it.key()] }
             assertEquals("$label: the dark look and the blend, both in the helper", 2, changed.size)
@@ -100,15 +100,15 @@ class ReelsLightBarsHookTest {
     fun aMovedDarkLookRefuses() {
         val classes = lightClasses(declaredBundles().first())
         val jumped = PatchContexts.of(classes)
-        val found = jumped.findReelsDarkLook()
+        val found = findReelsDarkLook()
         val look = jumped.mutableClassDefBy(found.look.definingClass).methods.single { it.key() == found.look.key() }
         look.addInstructions(1, "goto :start", ExternalLabel("start", look.getInstruction(0)))
-        refuses("jumps to its first instruction") { jumped.keepReelsLight(jumped.findReelsDarkLook()) }
+        refuses("jumps to its first instruction") { keepReelsLight(findReelsDarkLook()) }
         val noTab = PatchContexts.of(classes.filter { it.type != found.tab })
-        refuses("loading \"$REELS_TAB_RESUME\"") { noTab.findReelsDarkLook() }
+        refuses("loading \"$REELS_TAB_RESUME\"") { findReelsDarkLook() }
         val noHelper = PatchContexts.of(classes.filter { it.type != found.look.definingClass })
-        refuses("loading \"$DARK_WINDOW_THEME\"") { noHelper.findReelsDarkLook() }
-        assertFalse("a build that refuses goes in without the hooks", PatchContexts.of(classes.filter { it.type != found.tab }).addReelsLightBars())
+        refuses("loading \"$DARK_WINDOW_THEME\"") { findReelsDarkLook() }
+        assertFalse("a build that refuses goes in without the hooks", PatchContexts.of(classes.filter { it.type != found.tab }).let { _ -> addReelsLightBars() })
     }
 
     private fun refuses(why: String, run: () -> Unit) {

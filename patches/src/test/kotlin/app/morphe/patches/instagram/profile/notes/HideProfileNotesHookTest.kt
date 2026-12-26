@@ -64,7 +64,7 @@ class HideProfileNotesHookTest {
         val context = PatchContexts.of(classes())
         val before = classes().sumOf { c -> c.methods.sumOf { it.code().size } }
 
-        context.hideProfileNotes()
+        hideProfileNotes()
 
         val patched = listOf(PROFILE_FRAGMENT, header).map { type -> context.mutableClassDefBy(type).methods.single { it.name == "A00" } }
         patched.forEach { assertAnswered("stand-in", it, CONSUMPTION_DISABLED_FLAG, NOTES_OFF) }
@@ -93,7 +93,7 @@ class HideProfileNotesHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.hideProfileNotes() }
+            val failure = assertThrows(expected, PatchException::class.java) { hideProfileNotes() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == NOTES_OFF || it.referenceText() == PROMPT_OFF } }
@@ -112,9 +112,9 @@ class HideProfileNotesHookTest {
         val context = PatchContexts.of(classes)
         val before = classes.sumOf { c -> c.methods.sumOf { it.code().size } }
 
-        val reads = context.findProfileNotes()
+        val reads = findProfileNotes()
         assertEquals(listOf(PROFILE_FRAGMENT, header, lambda), reads.map { it.type })
-        context.hideProfileNotes()
+        hideProfileNotes()
 
         val patched = listOf(PROFILE_FRAGMENT, header).map { type -> context.mutableClassDefBy(type).methods.single { it.name == "A00" } } +
             context.mutableClassDefBy(lambda).methods.single { it.name == "invoke" }
@@ -129,7 +129,7 @@ class HideProfileNotesHookTest {
     fun theCreationFlagElsewhereStaysAsItIs() {
         val context = PatchContexts.of(classes(screenCreationRead = true))
 
-        context.hideProfileNotes()
+        hideProfileNotes()
 
         val screen = context.mutableClassDefBy(PROFILE_FRAGMENT).methods.single { it.name == "A00" }
         val builder = context.mutableClassDefBy(header).methods.single { it.name == "A00" }
@@ -167,9 +167,9 @@ class HideProfileNotesHookTest {
             }.toSet() - holders.map { it.type }.toSet()
             val context = PatchContexts.of(holders + FixtureDex.classes(bundle, casts).values)
 
-            val reads = context.findProfileNotes()
-            val prompt = context.findNotesPrompt(reads)
-            context.hideProfileNotes()
+            val reads = findProfileNotes()
+            val prompt = findNotesPrompt(reads)
+            hideProfileNotes()
 
             assertEquals("${bundle.name}: reads", holders.size, reads.size)
             assertTrue("${bundle.name}: the profile screen", reads.any { it.type == PROFILE_FRAGMENT })

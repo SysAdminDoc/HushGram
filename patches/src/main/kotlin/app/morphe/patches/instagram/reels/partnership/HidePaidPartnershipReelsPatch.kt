@@ -5,9 +5,11 @@
 package app.morphe.patches.instagram.reels.partnership
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.direct.reels.chatViewerModulesPatch
@@ -83,7 +85,7 @@ private const val STRING = "Ljava/lang/String;"
  * Asked for in #12.
  */
 @Suppress("unused")
-val hidePaidPartnershipReelsPatch = bytecodePatch(
+val hidePaidPartnershipReelsPatch = patch(
     name = "Hide paid partnership Reels",
     description = "Leaves out reels with a Paid partnership label, and reels Instagram marks as boosted. Ads have " +
         "their own switch. Starts off. Turn it on in HushGram settings > Reels.",
@@ -134,7 +136,7 @@ internal class PaidPartnershipSites(
 )
 
 /** Finds where the Reels viewer takes each page of items, with this patch's stubs. See [findReelsPage]. */
-internal fun BytecodePatchContext.findPaidPartnershipReels(): PaidPartnershipSites {
+internal fun findPaidPartnershipReels(): PaidPartnershipSites {
     val page = findReelsPage(PATCH)
     val partnership = publicGetter(PAID_PARTNERSHIP_FIELD, "Ljava/lang/Boolean;")
     val boosted = publicGetter(BOOSTED_STATUS_FIELD, STRING)
@@ -166,7 +168,7 @@ internal fun BytecodePatchContext.findPaidPartnershipReels(): PaidPartnershipSit
  * Fails before anything changes when any of it isn't there or isn't shaped that way, since that's
  * an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findReelsPage(patch: String): ReelsPageSites {
+internal fun findReelsPage(patch: String): ReelsPageSites {
     fun refuse(detail: String): Nothing = refuseFor(patch, detail)
     val converter = reelsItemConverter(patch)
     val itemType = converter.returnType
@@ -270,7 +272,7 @@ private fun pageJoin(patch: String, success: Method, pageInterface: String, page
  * fetcher asks a provider for the callback instead (`LX/07Yr;->A00` and `A01` on 386113969),
  * handing it that answer, and the provider makes the callback with it ([providedSlots]).
  */
-private fun BytecodePatchContext.moduleField(patch: String, callback: String): String {
+private fun moduleField(patch: String, callback: String): String {
     fun refuse(detail: String): Nothing = refuseFor(patch, detail)
     val fetch = methodsLoading(REELS_FETCH).singleOrNull()
         ?: refuse("expected one method loading \"$REELS_FETCH\", found ${methodsLoading(REELS_FETCH).map { it.describe() }}")
@@ -358,7 +360,7 @@ private fun answeredBy(code: List<Instruction>, targets: Set<Int>, at: Int, regi
  * for each constructor call, the constructor's parameters and the one String it takes that
  * parameter in, moved there along straight code (455's `LX/07Yr;->A00` and `A01` on 386113969).
  */
-private fun BytecodePatchContext.providedSlots(
+private fun providedSlots(
     patch: String,
     provider: MethodReference,
     slot: Int,
@@ -417,7 +419,7 @@ private fun movedFrom(code: List<Instruction>, targets: Set<Int>, at: Int, regis
  * passes through it too. The filter answers the list it was handed unless it leaves something out,
  * and a List either way, so nothing is cast.
  */
-internal fun BytecodePatchContext.hidePaidPartnershipReels(sites: PaidPartnershipSites) {
+internal fun hidePaidPartnershipReels(sites: PaidPartnershipSites) {
     fillReelsItemMedia(PAID_PARTNERSHIP_REELS, sites)
     fillStub(PAID_PARTNERSHIP_REELS, "paidPartnership", "Ljava/lang/Boolean;", 1, getterBody(sites.partnershipGetter))
     fillStub(PAID_PARTNERSHIP_REELS, "boostedStatus", STRING, 1, getterBody(sites.boostedGetter))
@@ -428,7 +430,7 @@ internal fun BytecodePatchContext.hidePaidPartnershipReels(sites: PaidPartnershi
  * Replaces the body of [extension]'s static [name] taking [parameters] (one Object unless given)
  * and answering [returns] with [body], in [registers] registers.
  */
-internal fun BytecodePatchContext.fillStub(
+internal fun fillStub(
     extension: String,
     name: String,
     returns: String,
@@ -443,7 +445,7 @@ internal fun BytecodePatchContext.fillStub(
 }
 
 /** Fills [extension]'s media(Object)Object stub, which reads a Reels item's post. */
-internal fun BytecodePatchContext.fillReelsItemMedia(extension: String, sites: ReelsPageSites) {
+internal fun fillReelsItemMedia(extension: String, sites: ReelsPageSites) {
     // Answers an Object: null for anything that isn't a Reels item, else the item's post, which can be null.
     fillStub(
         extension, "media", OBJECT, 2,
@@ -466,7 +468,7 @@ internal fun BytecodePatchContext.fillReelsItemMedia(extension: String, sites: R
  * branch from the page's check passes through it too. Another patch's filter put there before
  * runs after this one.
  */
-internal fun BytecodePatchContext.filterReelsPage(sites: ReelsPageSites, filter: String) {
+internal fun filterReelsPage(sites: ReelsPageSites, filter: String) {
     val success = mutableClassDefBy(sites.callback).methods.single {
         it.name == sites.success && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(sites.pageInterface)
     }
@@ -483,7 +485,7 @@ internal fun BytecodePatchContext.filterReelsPage(sites: ReelsPageSites, filter:
 }
 
 /** A stub's body that hands its argument, a Media, to [getter] and answers what it reads. */
-private fun BytecodePatchContext.getterBody(getter: Method) = """
+private fun getterBody(getter: Method) = """
     check-cast p0, $MEDIA
     invoke-virtual { p0 }, $MEDIA->${getter.name}()${getter.returnType}
     move-result-object p0
@@ -491,7 +493,7 @@ private fun BytecodePatchContext.getterBody(getter: Method) = """
 """
 
 /** Media's getter for [field], which the extension calls, so it and Media have to be public. */
-private fun BytecodePatchContext.publicGetter(field: String, returns: String): Method {
+private fun publicGetter(field: String, returns: String): Method {
     val getter = pandoGetter(PATCH, MEDIA, field, returns)
     if (!AccessFlags.PUBLIC.isSet(classDefBy(MEDIA).accessFlags) || !AccessFlags.PUBLIC.isSet(getter.accessFlags)) {
         refuse("$MEDIA->${getter.name} isn't public, so the extension can't reach it")
@@ -503,14 +505,14 @@ private fun BytecodePatchContext.publicGetter(field: String, returns: String): M
  * The app's methods loading [name], however Redex pooled it, in a stable order. A pool's own getter
  * holds every string it pools, so it's left out.
  */
-private fun BytecodePatchContext.methodsLoading(name: String): List<Method> =
+private fun methodsLoading(name: String): List<Method> =
     classesLoadingString(name).sortedBy { it.type }.flatMap { it.methods }.filter { method ->
         !(method.parameterTypes.map(Any::toString) == listOf("I") && method.returnType == "Ljava/lang/String;") &&
             loadsString(method, name)
     }
 
 /** The methods of the app that call [target] by its class, name and parameters. */
-private fun BytecodePatchContext.callersOf(target: Method): List<Method> {
+private fun callersOf(target: Method): List<Method> {
     val parameters = target.parameterTypes.map(Any::toString)
     return classesCalling(target.definingClass, target.name).flatMap { classDef ->
         classDef.methods.filter { method ->
@@ -563,7 +565,7 @@ private fun Instruction.registers(): List<Int> = when (this) {
 private fun String.width() = if (this == "J" || this == "D") 2 else 1
 
 /** The app's interfaces, over [method]'s class and its superclasses, that declare [method]. */
-private fun BytecodePatchContext.declaringInterfaces(method: Method): Set<String> {
+private fun declaringInterfaces(method: Method): Set<String> {
     val found = sortedSetOf<String>()
     val parameters = method.parameterTypes.map(Any::toString)
     val seen = mutableSetOf<String>()

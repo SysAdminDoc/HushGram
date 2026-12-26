@@ -60,12 +60,12 @@ class MessagesBadgeHookTest {
     @Test
     fun theHookTakesTheWritesLabel() {
         val context = PatchContexts.of(listOf(button(), controller(STOCK), ExtensionDex.classDef(extensionType)))
-        val hook = context.findMessagesBadge()
+        val hook = findMessagesBadge()
         assertEquals(CONTROLLER, hook.controller.definingClass)
         assertEquals("the write", 4, hook.store)
         assertEquals("the count's register", 1, hook.count)
 
-        context.hideMessagesBadge(hook)
+        hideMessagesBadge(hook)
 
         val patched = context.mutableClassDefBy(CONTROLLER).methods.single { it.name == "A03" }
         val code = patched.code()
@@ -86,24 +86,24 @@ class MessagesBadgeHookTest {
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
         val none = PatchContexts.of(listOf(ExtensionDex.classDef(extensionType)))
-        val missing = assertThrows(PatchException::class.java) { none.findMessagesBadge() }
+        val missing = assertThrows(PatchException::class.java) { findMessagesBadge() }
         assertTrue(missing.message, missing.message!!.contains("expected one tab button method making $BADGE_UPDATE from a count, found 0"))
 
         val uncalled = PatchContexts.of(listOf(button(), ExtensionDex.classDef(extensionType)))
-        val noCall = assertThrows(PatchException::class.java) { uncalled.findMessagesBadge() }
+        val noCall = assertThrows(PatchException::class.java) { findMessagesBadge() }
         assertTrue(noCall.message, noCall.message!!.contains("found 0"))
 
         val jumpedPast = STOCK.replace("goto :store", "goto :test").replace("if-lez v1, :hide", ":test\nif-lez v1, :hide")
         val jumped = PatchContexts.of(listOf(button(), controller(jumpedPast), ExtensionDex.classDef(extensionType)))
-        val past = assertThrows(PatchException::class.java) { jumped.findMessagesBadge() }
+        val past = assertThrows(PatchException::class.java) { findMessagesBadge() }
         assertTrue(past.message, past.message!!.contains("something jumps to the test of the badge count"))
 
         val elsewhere = PatchContexts.of(listOf(button(), controller(STOCK.replace("iput v1, p0,", "iput v1, v3,")), ExtensionDex.classDef(extensionType)))
-        val other = assertThrows(PatchException::class.java) { elsewhere.findMessagesBadge() }
+        val other = assertThrows(PatchException::class.java) { findMessagesBadge() }
         assertTrue(other.message, other.message!!.contains("doesn't keep the count in v1 in its own int field"))
 
         val untested = PatchContexts.of(listOf(button(), controller(STOCK.replace("if-lez v1, :hide", "if-eqz v1, :hide")), ExtensionDex.classDef(extensionType)))
-        val noTest = assertThrows(PatchException::class.java) { untested.findMessagesBadge() }
+        val noTest = assertThrows(PatchException::class.java) { findMessagesBadge() }
         assertTrue(noTest.message, noTest.message!!.contains("expected one test of the count in v1"))
     }
 
@@ -138,7 +138,7 @@ class MessagesBadgeHookTest {
             val controllerClass = FixtureDex.classes(bundle, setOf(controllerType)).values.single()
             val context = PatchContexts.of((buttons + controllerClass + ExtensionDex.classDef(extensionType)).distinctBy { it.type })
 
-            val hook = context.findMessagesBadge()
+            val hook = findMessagesBadge()
             assertEquals("$name: the controller", controllerType, hook.controller.definingClass)
             val stock = hook.controller.code()
             val write = stock[hook.store]
@@ -156,7 +156,7 @@ class MessagesBadgeHookTest {
             val stockTargets = hook.controller.jumpTargets()
             assertTrue("$name: the stored count's path jumps to the write", hook.store in stockTargets)
 
-            context.hideMessagesBadge(hook)
+            hideMessagesBadge(hook)
 
             val patched = context.mutableClassDefBy(controllerType).methods.single {
                 it.name == hook.controller.name &&

@@ -69,7 +69,7 @@ class StoryAnswerSeenHookTest {
         val classes = standIns()
         val context = PatchContexts.of(classes)
 
-        context.holdBackStoryViews()
+        holdBackStoryViews()
 
         fun stock(type: String, name: String) = classes.single { it.type == type }.methods.single { it.name == name }
         fun patched(type: String, name: String) = context.mutableClassDefBy(type).methods.single { it.name == name }
@@ -86,7 +86,7 @@ class StoryAnswerSeenHookTest {
     @Test
     fun theStubsReachTheFlushTheAccountAndTheStorysId() {
         val context = PatchContexts.of(standIns())
-        context.holdBackStoryViews()
+        holdBackStoryViews()
 
         assertStubsFilled(context, FLUSHER, "$FLUSHER->A00()V", "$LIKE_STORE->A0J()$USER_SESSION", "$MEDIA_TYPE->getId()Ljava/lang/String;")
     }
@@ -158,7 +158,7 @@ class StoryAnswerSeenHookTest {
     private fun builds(bundle: File, label: String) {
         val classes = StorySeenHookTest().keptFixtureClasses(bundle)
         val byType = classes.associateBy { it.type }
-        val found = PatchContexts.of(classes).let { it.findStoryAnswers(it.findStorySeen()) }
+        val found = PatchContexts.of(classes).let { findStoryAnswers(findStorySeen()) }
         assertFalse("$label: the like builder is static", AccessFlags.STATIC.isSet(found.like.accessFlags))
         assertEquals("$label: the story's id", "Ljava/lang/String;", found.like.parameterTypes[found.likeId].toString())
         assertTrue("$label: the like builder names an unlike too", FixtureDex.loads(found.like, STORY_UNLIKE_SEND, byType))
@@ -179,7 +179,7 @@ class StoryAnswerSeenHookTest {
         assertEquals("$label: the flush by count", listOf(USER_SESSION, found.flusher), found.viewer.parameterTypes.map(Any::toString))
 
         val context = PatchContexts.of(classes)
-        context.holdBackStoryViews()
+        holdBackStoryViews()
         fun stock(method: Method) = byType.getValue(method.definingClass).methods.single { it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) }
         fun patched(method: Method) = context.mutableClassDefBy(method.definingClass).methods.single { it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) }
         assertLikeHooked(label, stock(found.like), patched(found.like), found.likeId)
@@ -287,7 +287,7 @@ class StoryAnswerSeenHookTest {
     /** The patch refuses [classes] saying [why], and nothing calls a hook of either side or has a filled stub. */
     private fun assertRefused(classes: List<ClassDef>, why: String) {
         val context = PatchContexts.of(classes)
-        val refusal = assertThrows(PatchException::class.java) { context.holdBackStoryViews() }
+        val refusal = assertThrows(PatchException::class.java) { holdBackStoryViews() }
         assertTrue(refusal.message, refusal.message!!.startsWith("$PATCH: ") && why in refusal.message!!)
         context.classDefForEach { classDef ->
             classDef.methods.forEach { method ->

@@ -6,11 +6,11 @@ package app.morphe.patches.instagram.direct.calls
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -79,7 +79,7 @@ private val HEADER_KINDS = listOf("VIDEO_CALL", "AUDIO_CALL")
  * #688). Included in the default selection with every switch off, so each is the user's pick.
  */
 @Suppress("unused")
-val askBeforeCallPatch = bytecodePatch(
+val askBeforeCallPatch = patch(
     name = "Ask before a call",
     description = "Asks you to confirm before a call starts from a chat, so a stray tap on the call button " +
         "doesn't ring anyone, and, with a switch of its own, before a voice message you've recorded goes to the chat. " +
@@ -122,7 +122,7 @@ internal class ChatCallTargets(
  * has a local for the hook's answer and nothing jumps to its first instruction, and it reads its
  * chat screen from one field of its own class right before asking that screen for its context.
  */
-internal fun BytecodePatchContext.findChatCall(): ChatCallTargets {
+internal fun findChatCall(): ChatCallTargets {
     val start = uniqueMethod(CALL_PATCH, "chat call start", ChatCallStartFingerprint)
     val starter = start.definingClass
     val delegates = classesHolding(CALL_DELEGATE_TEXT).map { it.type }.toSet()
@@ -167,7 +167,7 @@ internal fun BytecodePatchContext.findChatCall(): ChatCallTargets {
  * extension first in the call start, with its own arguments. A yes returns before Instagram does
  * anything.
  */
-internal fun BytecodePatchContext.askBeforeCall(found: ChatCallTargets = findChatCall()) {
+internal fun askBeforeCall(found: ChatCallTargets = findChatCall()) {
     val start = found.start
     val starter = start.definingClass
     val parameters = start.parameterTypes.map(Any::toString)
@@ -232,7 +232,7 @@ internal class CallButtonTargets(
  * constructor taking that model once, and the constructor keeps it in that field, with nothing
  * jumping to its first instruction. Fails when any of it isn't so.
  */
-internal fun BytecodePatchContext.findCallButtons(): CallButtonTargets {
+internal fun findCallButtons(): CallButtonTargets {
     val binders = classesCalling(PILL, "setButtonText").flatMap { holder ->
         holder.methods.filter { method ->
             method.returnType == "V" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
@@ -335,7 +335,7 @@ internal fun BytecodePatchContext.findCallButtons(): CallButtonTargets {
  * answer, cast back to the model's type, in the same parameter register. Nothing before the call
  * touches the model being made.
  */
-internal fun BytecodePatchContext.hideCallButtons(found: CallButtonTargets = findCallButtons()) {
+internal fun hideCallButtons(found: CallButtonTargets = findCallButtons()) {
     found.kindOf.addInstructions(
         0,
         """

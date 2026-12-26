@@ -57,9 +57,9 @@ class InboxTabsHookTest {
             val loads = holders.sumOf { classDef -> classDef.methods.sumOf { method -> method.code().count { it.isFlag() } } }
             assertEquals("$label: loads of the flag", 12, loads)
             val context = PatchContexts.of(holders)
-            val reads = context.findInboxTabs()
+            val reads = findInboxTabs()
             assertEquals("$label: one read for each load", loads, reads.size)
-            context.inboxTabs()
+            inboxTabs()
 
             val calls = context.flagCalls(holders)
             val answered = calls.filter { it.hooked }
@@ -91,13 +91,13 @@ class InboxTabsHookTest {
                     method.parameterTypes.map(CharSequence::toString) == listOf(USER_SESSION) && method.returnsTheFlag()
             }
         }
-        val thrown = assertThrows(PatchException::class.java) { PatchContexts.of(holders - gate).findInboxTabs() }
+        val thrown = assertThrows(PatchException::class.java) { PatchContexts.of(holders - gate).let { _ -> findInboxTabs() } }
         assertTrue(thrown.message.orEmpty(), "expected one class with a static (UserSession)Z" in thrown.message.orEmpty())
     }
 
     @Test
     fun noReadFailsThePatch() {
-        assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findInboxTabs() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findInboxTabs() } }
     }
 
     /** A boolean read of the flag in a patched method: where its call is and whether the hook follows it. */

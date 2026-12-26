@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.misc.proxy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -32,7 +33,7 @@ internal const val PROXY_HOST_PROPERTY = "https.proxyHost"
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 @Suppress("unused")
-val appProxyPatch = bytecodePatch(
+val appProxyPatch = patch(
     name = "App-only proxy",
     description = "Sends Instagram through an HTTP proxy you set, without changing the proxy for other apps or " +
         "the phone. You need to set a server too. Starts off. Turn it on in HushGram settings > Ads and privacy.",
@@ -54,7 +55,7 @@ val appProxyPatch = bytecodePatch(
  * changing anything when the method is gone, no longer reads [PROXY_HOST_PROPERTY], or something
  * jumps back to its first instruction, where the call goes.
  */
-internal fun BytecodePatchContext.routeProxyRead() {
+internal fun routeProxyRead() {
     val layer = classDefByOrNull(TIGON_SERVICE_LAYER) ?: refuse("the build has no $TIGON_SERVICE_LAYER")
     val reads = layer.methods.filter { it.readsProxy() }
     val read = reads.singleOrNull() ?: refuse("expected one $PROXY_READ() in $TIGON_SERVICE_LAYER, found ${reads.size}")

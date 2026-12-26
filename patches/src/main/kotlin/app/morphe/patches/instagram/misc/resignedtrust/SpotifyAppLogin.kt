@@ -5,7 +5,6 @@
 package app.morphe.patches.instagram.misc.resignedtrust
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesCreating
@@ -63,7 +62,7 @@ internal fun Method.opensSpotifyWebAuth(): Boolean = refersTo(SPOTIFY_WEB_AUTH, 
  * which otherwise opens its own sign-in page, and Meta's third party sign-in helper (0sn4.A01),
  * which otherwise uses the in-app browser. The Notes one must be there, or the patch stops.
  */
-internal fun BytecodePatchContext.spotifyAppLogins(): List<Method> {
+internal fun spotifyAppLogins(): List<Method> {
     val found = classesCreating(SPOTIFY_AUTH_REQUEST).flatMap { owner ->
         owner.methods.filter { method ->
             method.refersTo(SPOTIFY_AUTH_REQUEST, Opcode.NEW_INSTANCE) && method.appInstalledChecks().isNotEmpty() &&

@@ -60,7 +60,7 @@ class FullReelMenuHookTest {
     @Test
     fun anExtensionWithoutTheStubFailsThePatch() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(STORY_FULL_REEL)))
-        val refusal = assertThrows(PatchException::class.java) { context.findFullReelLines() }
+        val refusal = assertThrows(PatchException::class.java) { findFullReelLines() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("the extension has no $STORY_FULL_REEL_READER"))
     }
 
@@ -76,7 +76,7 @@ class FullReelMenuHookTest {
         }.toSet()
         val classes = components + FixtureDex.classes(bundle, named).values
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes) + extension())
-        val found = context.findFullReelLines()
+        val found = findFullReelLines()
         assertNotNull("$label: no Watch full reel lines found", found)
         found!!
         assertEquals("$label: two kinds open the full reel", 2, found.lines.size)
@@ -88,13 +88,13 @@ class FullReelMenuHookTest {
         assertTrue("$label: the story is a ReelItem", found.item.endsWith(":Lcom/instagram/model/reels/ReelItem;"))
 
         // What scripts/injected-mutation-contracts.txt picks the bind by is that one method's alone.
-        val shaped = components.filter { c -> c.methods.any { context.loadsString(it, FULL_REEL_MARK) } }.flatMap { c ->
+        val shaped = components.filter { c -> c.methods.any { loadsString(it, FULL_REEL_MARK) } }.flatMap { c ->
             c.methods.filter { m -> !AccessFlags.STATIC.isSet(m.accessFlags) && BIND_SHAPE.matches(m.shape()) }
         }
         assertEquals("$label: the rule's bind", listOf("${found.component}->${found.bind}"), shaped.map { "${it.definingClass}->${it.name}" })
 
         val stockBind = classes.single { it.type == found.component }.methods.single { it.name == found.bind && it.parameters() == found.bindParameters }.instructions()
-        context.moveFullReelLines(found)
+        moveFullReelLines(found)
 
         val constructor = context.mutableClassDefBy(found.listener).methods
             .single { it.name == "<init>" && it.parameters() == found.constructorParameters }.instructions()

@@ -137,8 +137,8 @@ class ShowStoryTimeHookTest {
         }
         val context = PatchContexts.of(holders)
 
-        val sites = context.findStoryTime()
-        context.showStoryTime(sites)
+        val sites = findStoryTime()
+        showStoryTime(sites)
 
         assertLabelAsks(label, context.mutableClassDefBy(STORY_ITEM).methods.single { it.name == sites.name && it.returnType == STRING }, sites.seconds)
         val builder = context.mutableClassDefBy(sites.header.type).methods.single {

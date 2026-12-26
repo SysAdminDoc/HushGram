@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -32,7 +33,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$PATCH: $why")
  * dark gray (#187). Answers null with a note when the class or that one constructor isn't there or
  * something jumps onto its start, and refuses without the extension's hooks.
  */
-internal fun BytecodePatchContext.findDspColor(): MutableMethod? {
+internal fun findDspColor(): MutableMethod? {
     val constructors = classDefByOrNull(DSP_COLOR)?.methods?.filter { it.name == "<init>" }.orEmpty()
     val constructor = constructors.singleOrNull()?.takeIf { it.parameterTypes.map(Any::toString) == DSP_COLOR_PARAMETERS && it.implementation != null }
     if (constructor == null) {
@@ -61,7 +62,7 @@ internal fun BytecodePatchContext.findDspColor(): MutableMethod? {
  * (#187). Neither touches `this`, which is fine before the super call. Leaves the colors as they are
  * when there's no such constructor.
  */
-internal fun BytecodePatchContext.swapDspColors() {
+internal fun swapDspColors() {
     findDspColor()?.addInstructions(
         0,
         """

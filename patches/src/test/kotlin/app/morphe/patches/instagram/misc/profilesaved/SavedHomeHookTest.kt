@@ -89,7 +89,7 @@ class SavedHomeHookTest {
     @Test
     fun aBuildWithoutTheSavedScreensKeepsTheBookmarkOnly() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)))
-        val hooked = context.hookSavedHome()
+        val hooked = hookSavedHome()
         assertFalse(hooked.opensOnAll)
         assertEquals(0, hooked.newCollectionScreens)
         assertFalse(hooked.backArrow)
@@ -107,13 +107,13 @@ class SavedHomeHookTest {
     @Test
     fun theSearchTabsSavedGoesInOnItsOwn() {
         val all = slice(declaredBundles().first())
-        val exploreOnly = PatchContexts.of(all.filter { it.type == EXPLORE_ACTION_BAR }).hookSavedHome()
+        val exploreOnly = PatchContexts.of(all.filter { it.type == EXPLORE_ACTION_BAR }).let { _ -> hookSavedHome() }
         assertTrue(exploreOnly.exploreSaved)
         assertFalse(exploreOnly.reelsTab)
         assertFalse(exploreOnly.opensOnAll)
         assertEquals(0, exploreOnly.newCollectionScreens)
 
-        val withoutExplore = PatchContexts.of(all.filter { it.type != EXPLORE_ACTION_BAR }).hookSavedHome()
+        val withoutExplore = PatchContexts.of(all.filter { it.type != EXPLORE_ACTION_BAR }).let { _ -> hookSavedHome() }
         assertFalse(withoutExplore.exploreSaved)
         assertTrue(withoutExplore.reelsTab)
         assertTrue(withoutExplore.opensOnAll)
@@ -127,7 +127,7 @@ class SavedHomeHookTest {
         val bundle = declaredBundles().first()
         val all = slice(bundle)
         val withoutLink = PatchContexts.of(all.filter { it.type != SAVED_LINK_SCREEN })
-        val buttonsOnly = withoutLink.hookSavedHome()
+        val buttonsOnly = hookSavedHome()
         assertFalse(buttonsOnly.opensOnAll)
         assertEquals(2, buttonsOnly.newCollectionScreens)
         // The arrow only matters on the screen the link's hook hands the bookmark.
@@ -135,10 +135,10 @@ class SavedHomeHookTest {
         assertTrue(buttonsOnly.reelsTab)
         assertTrue(buttonsOnly.exploreSaved)
 
-        val screens = PatchContexts.of(all).findSavedScreens()
+        val screens = PatchContexts.of(all).let { _ -> findSavedScreens() }
         // The maker names both screens in its own code, so it's still found without their classes.
         val withoutBars = PatchContexts.of(all.filter { it.type != screens.tabbed && it.type != screens.grid })
-        val linkOnly = withoutBars.hookSavedHome()
+        val linkOnly = hookSavedHome()
         assertTrue(linkOnly.opensOnAll)
         assertEquals(0, linkOnly.newCollectionScreens)
         assertFalse(linkOnly.backArrow)
@@ -155,13 +155,13 @@ class SavedHomeHookTest {
         val maker = "LX/0XBd;->A00(Lcom/instagram/common/session/UserSession;LX/0UKE;)LX/08h3;"
         val screens = PatchContexts.of(
             listOf(menuMaker(), abstractType("LX/08h3;", "LX/08An;"), abstractType("LX/08An;", "Landroidx/fragment/app/Fragment;")),
-        ).findSavedScreens()
+        ).let { _ -> findSavedScreens() }
         assertEquals("the menu's maker", maker, screens.menuMaker)
         assertEquals("the tabbed screen", "LX/0SBl;", screens.tabbed)
         assertEquals("the grid", "LX/0SCg;", screens.grid)
 
         val refusal = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(menuMaker(), abstractType("LX/08h3;", "Ljava/lang/Object;"))).findSavedScreens()
+            PatchContexts.of(listOf(menuMaker(), abstractType("LX/08h3;", "Ljava/lang/Object;"))).let { _ -> findSavedScreens() }
         }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("expected one maker of the tabbed Saved screen, found 0"))
     }
@@ -171,15 +171,15 @@ class SavedHomeHookTest {
         val where = "${bundle.parentFile.name}/${bundle.name}"
         val classes = slice(bundle)
         val context = PatchContexts.of(classes)
-        val screens = context.findSavedScreens()
+        val screens = findSavedScreens()
         assertNotEquals("$where: two Saved screens", screens.tabbed, screens.grid)
-        val link = context.findLinkScreen(screens)
-        val buttons = context.findNewCollectionButtons(screens)
+        val link = findLinkScreen(screens)
+        val buttons = findNewCollectionButtons(screens)
         assertEquals("$where: both Saved screens' +", setOf(screens.tabbed, screens.grid), buttons.map { it.screen }.toSet())
         assertTrue("$where: the + loads its label", buttons.all { it.label != null })
-        val back = context.findBackArrow(screens.tabbed)
-        val tabs = context.findSavedTabs(screens)
-        val explore = context.findExploreSaved()
+        val back = findBackArrow(screens.tabbed)
+        val tabs = findSavedTabs(screens)
+        val explore = findExploreSaved()
         val tabsSignature = signature(screens.tabbed, tabs.method)
         val exploreSignature = signature(EXPLORE_ACTION_BAR, explore.method)
         assertNotEquals("$where: the tabs aren't made in the top bar", signature(screens.tabbed, back.method), tabsSignature)
@@ -199,7 +199,7 @@ class SavedHomeHookTest {
         assertEquals("$where: the arrow and the + share the tabbed bar", backSignature, signature(tabbedButton.screen, tabbedButton.method))
         val backAt = back.at + if (tabbedButton.from < back.at) 3 else 0
 
-        val hooked = context.hookSavedHome()
+        val hooked = hookSavedHome()
         assertTrue("$where: opens on All", hooked.opensOnAll)
         assertEquals("$where: both +", 2, hooked.newCollectionScreens)
         assertTrue("$where: the back arrow", hooked.backArrow)
@@ -349,7 +349,7 @@ class SavedHomeHookTest {
                 val read = FixtureDex.classes(bundle, returned).values.filter { kept.putIfAbsent(it.type, it) == null }
                 returned = read.mapNotNull { it.superclass }.filter { it.startsWith("LX/") && it !in kept }.toSet()
             }
-            val screens = PatchContexts.of(kept.values.toList()).findSavedScreens()
+            val screens = PatchContexts.of(kept.values.toList()).let { _ -> findSavedScreens() }
             val more = setOf(screens.tabbed, screens.grid, SAVED_LINK_SCREEN, EXPLORE_ACTION_BAR)
             for (classDef in FixtureDex.classes(bundle, more).values) kept.putIfAbsent(classDef.type, classDef)
             // 456.1's armeabi-v7a build counts the tabbed screen's fragment stack in a static (Fragment)I elsewhere.

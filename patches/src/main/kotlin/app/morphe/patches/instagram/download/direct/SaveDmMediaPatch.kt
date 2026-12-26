@@ -8,9 +8,10 @@
 package app.morphe.patches.instagram.download.direct
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.direct.keep.MEDIA_ITEM_KEY
 import app.morphe.patches.instagram.direct.keep.VISUAL_MEDIA_KEY
@@ -46,7 +47,7 @@ private const val OBJECT = "Ljava/lang/Object;"
  * videos (#1264). Included in the default selection with its switch off.
  */
 @Suppress("unused")
-val saveDmMediaPatch = bytecodePatch(
+val saveDmMediaPatch = patch(
     name = "Save chat photos and videos",
     description = "Adds Save to the menu you get when you hold a photo or video in a chat. One sent to be " +
         "viewed once or replayed never gets it. Starts off. Turn it on in HushGram settings > Downloads.",
@@ -81,7 +82,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$DM_MEDIA_PATCH
  * anything. The visual media class is the one whose view mode Keep in chat's parser stores; the
  * message's visual media and item fields have to hold it.
  */
-internal fun BytecodePatchContext.findDmMediaReads(): DmMediaReads {
+internal fun findDmMediaReads(): DmMediaReads {
     stubs()
     val (messageClass, _) = findSaveFlag()
     val (mediaParse, viewModeStore) = findViewModeStore()
@@ -113,7 +114,7 @@ internal fun BytecodePatchContext.findDmMediaReads(): DmMediaReads {
     return DmMediaReads(messageClass, visualMediaClass, plainMedia, visual, item)
 }
 
-internal fun BytecodePatchContext.applyDmMediaReads(found: DmMediaReads) {
+internal fun applyDmMediaReads(found: DmMediaReads) {
     replace(
         "hasPlainMedia",
         listOf(OBJECT),
@@ -170,7 +171,7 @@ internal fun BytecodePatchContext.applyDmMediaReads(found: DmMediaReads) {
     )
 }
 
-private fun BytecodePatchContext.stubs() {
+private fun stubs() {
     val extension = classDefByOrNull(DM_MEDIA_SAVE) ?: refuse("the extension has no $DM_MEDIA_SAVE")
     if (extension.methods.none {
             "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == OFFER_DM_MEDIA &&
@@ -188,7 +189,7 @@ private fun BytecodePatchContext.stubs() {
     }
 }
 
-private fun BytecodePatchContext.replace(
+private fun replace(
     name: String,
     parameters: List<String>,
     returnType: String,

@@ -7,8 +7,9 @@ package app.morphe.patches.instagram.feed.comments
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.comment.STRING
 import app.morphe.patches.instagram.misc.comment.arguments
 import app.morphe.patches.instagram.misc.comment.call
@@ -85,7 +86,7 @@ internal class CommentAboutPlan(
  * (458) and declares its own equals, hashCode and toString. Empty when the view model is missing or
  * makes no such thing.
  */
-internal fun BytecodePatchContext.commentExplanationTypes(): Set<String> {
+internal fun commentExplanationTypes(): Set<String> {
     val model = classDefByOrNull(COMMENT_LIST_VIEW_MODEL) ?: return emptySet()
     return model.methods.mapNotNullTo(linkedSetOf()) { method ->
         val type = method.returnType
@@ -122,7 +123,7 @@ private fun explanationReadsIn(method: Method, types: Set<String>): List<Int> {
  * moves a button's description and role into shared static helpers (`LX/0C34;->A0y` on 386513489,
  * which the (i) row `LX/0Xb6;->A0o` calls), so a row can set the role without loading it.
  */
-private fun BytecodePatchContext.settingRoleThroughHelpers(loading: List<Method>): List<Method> =
+private fun settingRoleThroughHelpers(loading: List<Method>): List<Method> =
     loading.filter { AccessFlags.STATIC.isSet(it.accessFlags) }.flatMap { helper ->
         val parameters = helper.parameterTypes.map(Any::toString)
         classesCalling(helper.definingClass, helper.name, parameters, helper.returnType).flatMap { it.methods }.filter { method ->
@@ -142,7 +143,7 @@ private fun BytecodePatchContext.settingRoleThroughHelpers(loading: List<Method>
  * helper that loads it ([settingRoleThroughHelpers]). The read's next instruction mustn't be a jump
  * target, since the hook goes in right there. Every refusal happens here, before anything changes.
  */
-internal fun BytecodePatchContext.findCommentAbout(): CommentAboutPlan = discovering(ABOUT_PATCH) {
+internal fun findCommentAbout(): CommentAboutPlan = discovering(ABOUT_PATCH) {
     val types = commentExplanationTypes()
     if (types.isEmpty()) refuse("$COMMENT_LIST_VIEW_MODEL makes no data class of two strings for its (i)")
     val loading = classesLoadingString(BUTTON_ROLE).flatMap { it.methods }.filter { loadsString(it, BUTTON_ROLE) }
@@ -159,7 +160,7 @@ internal fun BytecodePatchContext.findCommentAbout(): CommentAboutPlan = discove
 }
 
 /** [findCommentAbout], or null with a note, so Hide comments goes in leaving the (i) alone. */
-internal fun BytecodePatchContext.findCommentAboutOrWarn(): CommentAboutPlan? = try {
+internal fun findCommentAboutOrWarn(): CommentAboutPlan? = try {
     findCommentAbout()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $ABOUT_PATCH goes in leaving the (i) on comment sheets alone.")
@@ -172,7 +173,7 @@ internal fun BytecodePatchContext.findCommentAboutOrWarn(): CommentAboutPlan? = 
  * test skips the (i) and the rest of the row is built as before. Nothing jumps onto the hook (the
  * find makes sure).
  */
-internal fun BytecodePatchContext.hideCommentAbout(plan: CommentAboutPlan) = discovering(ABOUT_PATCH) {
+internal fun hideCommentAbout(plan: CommentAboutPlan) = discovering(ABOUT_PATCH) {
     val method = mutableClassDefBy(plan.type).methods.single {
         it.name == plan.name && it.returnType == plan.returnType && it.parameterTypes.map(Any::toString) == plan.parameters
     }
@@ -229,7 +230,7 @@ private fun Instruction.isCollectionAdd(): Boolean {
  * nothing writes the row's register again and nothing reads what the add answered, so the hook can
  * take the add's place. Every refusal happens here, before anything changes.
  */
-internal fun BytecodePatchContext.findCommentAboutRow(): CommentAboutRowPlan = discovering(ABOUT_PATCH) {
+internal fun findCommentAboutRow(): CommentAboutRowPlan = discovering(ABOUT_PATCH) {
     val model = classDefByOrNull(COMMENT_LIST_VIEW_MODEL) ?: refuse("$COMMENT_LIST_VIEW_MODEL is missing")
     val builder = model.methods.filter { loadsString(it, XAR_INFO_ROW) }
         .one("$COMMENT_LIST_VIEW_MODEL method loading \"$XAR_INFO_ROW\"")
@@ -260,7 +261,7 @@ internal fun BytecodePatchContext.findCommentAboutRow(): CommentAboutRowPlan = d
 }
 
 /** [findCommentAboutRow], or null with a note, so Hide comments goes in leaving the reel row alone. */
-internal fun BytecodePatchContext.findCommentAboutRowOrWarn(): CommentAboutRowPlan? = try {
+internal fun findCommentAboutRowOrWarn(): CommentAboutRowPlan? = try {
     findCommentAboutRow()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $ABOUT_PATCH goes in leaving the row with an (i) in reels' comments alone.")
@@ -272,7 +273,7 @@ internal fun BytecodePatchContext.findCommentAboutRowOrWarn(): CommentAboutRowPl
  * takes that one instruction's place, so anything jumping onto it would still land there (the find
  * makes sure nothing does), and the add's answer was never read.
  */
-internal fun BytecodePatchContext.hideCommentAboutRow(plan: CommentAboutRowPlan) = discovering(ABOUT_PATCH) {
+internal fun hideCommentAboutRow(plan: CommentAboutRowPlan) = discovering(ABOUT_PATCH) {
     val method = mutableClassDefBy(COMMENT_LIST_VIEW_MODEL).methods.single {
         it.name == plan.name && it.returnType == plan.returnType && it.parameterTypes.map(Any::toString) == plan.parameters
     }

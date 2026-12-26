@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.direct.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -57,7 +58,7 @@ internal class AccountIdBridge(val stub: MutableMethod, val getter: String) {
  * changes. Refuses, in [patch]'s name, a build whose session class is missing or an interface, or
  * doesn't answer one public account id, and an extension without the stub.
  */
-internal fun BytecodePatchContext.findAccountId(patch: String): AccountIdBridge {
+internal fun findAccountId(patch: String): AccountIdBridge {
     fun refuse(why: String): Nothing = throw PatchException("$patch: $why")
     val account = classDefByOrNull(USER_SESSION) ?: refuse("$USER_SESSION is missing")
     if (AccessFlags.INTERFACE.isSet(account.accessFlags)) refuse("$USER_SESSION is an interface")

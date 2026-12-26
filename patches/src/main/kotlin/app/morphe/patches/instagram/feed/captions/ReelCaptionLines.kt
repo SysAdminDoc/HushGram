@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.feed.captions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -46,11 +46,11 @@ internal class ReelCaptionLines(
      * the hook, and writes the answer back over it. The place is found again in the method as it is now,
      * since Hide captions writes its own question at the top of the same render.
      */
-    fun write(context: BytecodePatchContext) {
-        val method = context.mutableClassDefBy(type).methods.single {
+    fun write() {
+        val method = mutableClassDefBy(type).methods.single {
             it.name == name && it.returnType == returnType && it.parameterTypes.map(CharSequence::toString) == parameters
         }
-        val now = context.reelCaptionLines(method)
+        val now = reelCaptionLines(method)
         method.addInstructionsAtControlFlowLabel(
             now.merge,
             """
@@ -71,7 +71,7 @@ internal class ReelCaptionLines(
  * where it lands is where every path to the count meets, which is where the hook goes. Each render must
  * have exactly one such read; anything else is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findReelCaptionLines(): List<ReelCaptionLines> = reelCaptionRenders().map { reelCaptionLines(it) }
+internal fun findReelCaptionLines(): List<ReelCaptionLines> = reelCaptionRenders().map { reelCaptionLines(it) }
 
 /**
  * A reel caption render's class and its caption-open flag (#821), whose every read in the class's methods goes
@@ -83,9 +83,9 @@ internal class ReelCaptionOpen(val type: String, val flag: String) {
      * back over the flag's register. A branch onto the instruction after a read still lands there, past the hook,
      * as it never carried this read's value. Returns how many reads it hooked.
      */
-    fun write(context: BytecodePatchContext): Int {
+    fun write(): Int {
         var hooked = 0
-        for (method in context.mutableClassDefBy(type).methods) {
+        for (method in mutableClassDefBy(type).methods) {
             val code = method.implementation?.instructions?.toList() ?: continue
             for (at in code.indices.reversed()) {
                 val read = code[at]
@@ -113,11 +113,11 @@ internal class ReelCaptionOpen(val type: String, val flag: String) {
  * the box it sits in. The render's class reads the same flag in its helpers too (the date under an open caption,
  * the text with its "more"), so every read in the class goes through the question. One entry per class.
  */
-internal fun BytecodePatchContext.findReelCaptionOpens(): List<ReelCaptionOpen> =
+internal fun findReelCaptionOpens(): List<ReelCaptionOpen> =
     reelCaptionRenders().map { ReelCaptionOpen(it.definingClass, reelCaptionFlag(it)) }.distinctBy { it.type }
 
 /** The reel caption renders: each method loading [REEL_CAPTION_EXPANDED]. */
-private fun BytecodePatchContext.reelCaptionRenders(): List<Method> {
+private fun reelCaptionRenders(): List<Method> {
     val renders = classesLoadingString(REEL_CAPTION_EXPANDED).flatMap { classDef ->
         classDef.methods.filter { method ->
             val code = method.implementation?.instructions?.toList() ?: return@filter false
@@ -129,7 +129,7 @@ private fun BytecodePatchContext.reelCaptionRenders(): List<Method> {
 }
 
 /** The render's caption-open flag: the boolean field it hands to String.valueOf right before [REEL_CAPTION_EXPANDED]. */
-private fun BytecodePatchContext.reelCaptionFlag(method: Method): String = with(method) {
+private fun reelCaptionFlag(method: Method): String = with(method) {
     val code = implementation!!.instructions.toList()
     val key = code.indices.first { stringLoadedAt(code, it) == REEL_CAPTION_EXPANDED }
     val flagRead = (maxOf(0, key - 6) until key).lastOrNull { at ->
@@ -138,7 +138,7 @@ private fun BytecodePatchContext.reelCaptionFlag(method: Method): String = with(
     (code[flagRead] as ReferenceInstruction).reference.toString()
 }
 
-private fun BytecodePatchContext.reelCaptionLines(method: Method): ReelCaptionLines = with(method) {
+private fun reelCaptionLines(method: Method): ReelCaptionLines = with(method) {
     val where = "$definingClass->$name"
     val code = implementation!!.instructions.toList()
     val flag = reelCaptionFlag(method)

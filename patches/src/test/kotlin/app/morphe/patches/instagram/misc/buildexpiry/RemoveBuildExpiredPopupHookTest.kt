@@ -72,7 +72,7 @@ class RemoveBuildExpiredPopupHookTest {
     @Test
     fun aBuildWithoutTheLockoutFailsThePatch() {
         val refusal = assertThrows(PatchException::class.java) {
-            PatchContexts.of(emptyList()).findLockout()
+            PatchContexts.of(emptyList()).let { _ -> findLockout() }
         }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("expected exactly one $LOCKOUT"))
     }
@@ -80,21 +80,21 @@ class RemoveBuildExpiredPopupHookTest {
     @Test
     fun aLockoutReadingTheFlagItselfIsFound() {
         // 458: the lockout reads the flag itself; the class's store takes a boolean.
-        val found = PatchContexts.of(listOf(lockoutClass(readsFlag = true))).findLockout()
+        val found = PatchContexts.of(listOf(lockoutClass(readsFlag = true))).let { _ -> findLockout() }
         assertEquals("show", found.name)
     }
 
     @Test
     fun aLockoutStartingTheCoroutineThatReadsTheFlagIsFound() {
         // 459: the lockout starts a coroutine of its own class that reads the flag.
-        val found = PatchContexts.of(listOf(lockoutClass(readsFlag = false), reader())).findLockout()
+        val found = PatchContexts.of(listOf(lockoutClass(readsFlag = false), reader())).let { _ -> findLockout() }
         assertEquals("show", found.name)
     }
 
     @Test
     fun anActivityMethodNeitherReadingNorStartingTheReaderIsLeftAlone() {
         val refusal = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(lockoutClass(readsFlag = false))).findLockout()
+            PatchContexts.of(listOf(lockoutClass(readsFlag = false))).let { _ -> findLockout() }
         }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("expected exactly one $LOCKOUT in this Instagram build, found none"))
     }
@@ -102,8 +102,7 @@ class RemoveBuildExpiredPopupHookTest {
     @Test
     fun twoLockoutsFailThePatch() {
         val refusal = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(lockoutClass(readsFlag = true), lockoutClass(readsFlag = false, type = "Lfixture/OtherLockout;"), reader()))
-                .findLockout()
+            PatchContexts.of(listOf(lockoutClass(readsFlag = true), lockoutClass(readsFlag = false, type = "Lfixture/OtherLockout;"), reader())).let { _ -> findLockout() }
         }
         val message = refusal.message.orEmpty()
         assertTrue(message, "Lfixture/Lockout;->show" in message && "Lfixture/OtherLockout;->show" in message)
@@ -136,7 +135,7 @@ class RemoveBuildExpiredPopupHookTest {
         // 460's lockout class asks a string pool for the flag (LX/0821 on arm64) where 459's held it.
         val holders = FixtureDex.classesLoading(bundle, LOCKOUT_FLAG).distinctBy { it.type }
         val patch = PatchContexts.of(FixtureDex.withStringPools(bundle, holders))
-        val found = patch.findLockout()
+        val found = findLockout()
         assertEquals("$label: (activity, lockout config)", 2, found.parameterTypes.size)
         assertEquals("$label: the activity first", "Landroidx/fragment/app/FragmentActivity;", found.parameterTypes[0].toString())
         val before = found.implementation!!.instructions.toList().map { it.opcode }

@@ -9,10 +9,10 @@
 package app.morphe.patches.instagram.download.direct
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.voice.MEDIA_SAVER
@@ -82,7 +82,7 @@ internal class SaveOffer(
  * Hooks the chat message long-press menu's savability check once and delegates to
  * [DirectSaveMenu.offer]. Safe to call from multiple patches in any order.
  */
-internal fun BytecodePatchContext.hookDirectSaveMenu() {
+internal fun hookDirectSaveMenu() {
     requireDirectSaveMenuStub()
     val (message, flag) = findSaveFlag()
     val alreadyHooked = classesCreating(flag.definingClass).any { builder ->
@@ -98,7 +98,7 @@ internal fun BytecodePatchContext.hookDirectSaveMenu() {
 
 private fun refuse(why: String): Nothing = throw PatchException("$DIRECT_SAVE_MENU_PATCH: $why")
 
-internal fun BytecodePatchContext.requireDirectSaveMenuStub() {
+internal fun requireDirectSaveMenuStub() {
     val extension = classDefByOrNull(DIRECT_SAVE_MENU) ?: refuse("the extension has no $DIRECT_SAVE_MENU")
     for (hook in listOf(OFFER_DIRECT_SAVE, SAVE_DIRECT)) {
         if (extension.methods.none {
@@ -134,7 +134,7 @@ internal class DirectSaver(
  * name; 458's asks a string pool for it, so there the name is read off the class's kept-name field.
  * Download voice messages and Save chat photos and videos share it (#1264).
  */
-internal fun BytecodePatchContext.findDirectSaver(message: String): DirectSaver {
+internal fun findDirectSaver(message: String): DirectSaver {
     requireDirectSaveMenuStub()
     val savers = classesHolding(SAVER_CHECK).filter { holder ->
         holder.originalName() == MEDIA_SAVER || holder.methods.any { MEDIA_SAVER in it.strings() }
@@ -184,7 +184,7 @@ internal fun applyDirectSaver(found: DirectSaver) {
     )
 }
 
-internal fun BytecodePatchContext.findDirectSaveOffer(): SaveOffer {
+internal fun findDirectSaveOffer(): SaveOffer {
     val (message, flag) = findSaveFlag()
     return findSaveOffer(message, flag)
 }
@@ -209,7 +209,7 @@ internal fun applyDirectSaveOffer(offer: SaveOffer) {
  * declared build, called a static copy of it taking one more argument, and copied that argument
  * into place in between, so copies of other registers before the call are passed over.
  */
-internal fun BytecodePatchContext.findSaveFlag(): Pair<String, FieldReference> {
+internal fun findSaveFlag(): Pair<String, FieldReference> {
     val menus = classesHolding(MESSAGE_MENU).flatMap { host -> host.methods.filter { MESSAGE_MENU in it.strings() } }
     val menu = menus.singleOrNull() ?: refuse("expected one method loading \"$MESSAGE_MENU\", found ${menus.size}")
     val code = menu.code()
@@ -271,7 +271,7 @@ internal fun BytecodePatchContext.findSaveFlag(): Pair<String, FieldReference> {
  * can be saved, with the account and the message, and a no goes straight to setting it to 0. That
  * `if-eqz` is where the hook goes.
  */
-internal fun BytecodePatchContext.findSaveOffer(message: String, flag: FieldReference): SaveOffer {
+internal fun findSaveOffer(message: String, flag: FieldReference): SaveOffer {
     val model = classDefByOrNull(flag.definingClass) ?: refuse("the menu's model ${flag.definingClass} isn't in the app")
     val stores = model.methods.filter { it.name == "<init>" }.flatMap { init ->
         val code = init.code()

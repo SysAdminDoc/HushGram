@@ -5,10 +5,11 @@
 package app.morphe.patches.instagram.metaai
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -74,7 +75,7 @@ internal class QuickPromotionBuilder(
  * ([PROMOTION_TEXT_TYPE]), the creative's, which a container holds a single string of. Anything else
  * is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findQuickPromotionBuilder(): QuickPromotionBuilder {
+internal fun findQuickPromotionBuilder(): QuickPromotionBuilder {
     val builders = classesLoadingString(PROMOTION_TEMPLATES.first()).flatMap { classDef ->
         classDef.methods.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") &&
@@ -136,7 +137,7 @@ private fun Field.asField() = PromotionField(definingClass, name, type)
  * handed null, so no card is built. The switch and Pause are read on every call, so off takes
  * Instagram's own path. The method has locals at its start, none live, so v0 is free.
  */
-internal fun BytecodePatchContext.holdQuickPromotion(builder: QuickPromotionBuilder) {
+internal fun holdQuickPromotion(builder: QuickPromotionBuilder) {
     val method = mutableClassDefBy(builder.type).methods.single {
         it.name == builder.name && it.returnType == builder.returnType &&
             it.parameterTypes.map(CharSequence::toString) == builder.parameters

@@ -5,7 +5,6 @@
 package app.morphe.patches.instagram.misc.resignedtrust
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -55,7 +54,7 @@ private fun Method.buildsService(service: ClassDef): Boolean {
  * into it and checks the Play Store with one PackageManager.getApplicationInfo. Redex inlines the
  * check into the builder on every 457 build. Exactly one, or the patch stops.
  */
-internal fun BytecodePatchContext.splitInstallServiceBuilder(): Method {
+internal fun splitInstallServiceBuilder(): Method {
     val services = classesLoadingString(SPLIT_INSTALL_BIND).filter { owner ->
         owner.methods.any { it.name == "<clinit>" && loadsString(it, SPLIT_INSTALL_BIND) }
     }

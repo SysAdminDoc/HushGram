@@ -62,11 +62,11 @@ class FeedReelHeaderHookTest {
         val context = PatchContexts.of(listOf(tap(), tap(type = OTHER, lookup = false), extension()))
         val before = tap().methods.single().code()
 
-        val taps = context.findFeedHeaderTaps()
+        val taps = findFeedHeaderTaps()
         assertEquals("one tap", listOf(TAP), taps.map { it.type })
         assertEquals("the read", READ, taps.single().read)
         assertEquals("its register", 0, taps.single().register)
-        context.hookFeedHeaderTap(taps.single())
+        hookFeedHeaderTap(taps.single())
 
         assertHooked("stand-in", before, context.mutableClassDefBy(TAP).methods.single().code(), taps.single())
         assertTrue("the other method was written", context.mutableClassDefBy(OTHER).methods.single().code().none { it.referenceText() == FEED_OPENING })
@@ -81,7 +81,7 @@ class FeedReelHeaderHookTest {
     fun aTapBuildingItsMediaIsLeftAlone() {
         val context = PatchContexts.of(listOf(tap(), tap(type = OTHER, built = true), extension()))
 
-        assertEquals("one tap", listOf(TAP), context.findFeedHeaderTaps().map { it.type })
+        assertEquals("one tap", listOf(TAP), findFeedHeaderTaps().map { it.type })
     }
 
     /**
@@ -99,9 +99,9 @@ class FeedReelHeaderHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findFeedHeaderTaps() }
+            val failure = assertThrows(expected, PatchException::class.java) { findFeedHeaderTaps() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
-            val warnings = PatchLogCapture.notes { assertTrue("$expected: found some", context.findFeedHeaderTapsOrWarn().isEmpty()) }
+            val warnings = PatchLogCapture.notes { assertTrue("$expected: found some", findFeedHeaderTapsOrWarn().isEmpty()) }
             assertEquals("$expected: $warnings", 1, warnings.size)
             assertTrue(warnings.single(), warnings.single().endsWith("$REEL_ORIGIN_PATCH goes in for reels opened from Reels alone."))
             assertTrue("$expected: something was written", context.mutableClassDefBy(TAP).methods.single().code().none { it.referenceText() == FEED_OPENING })
@@ -136,11 +136,11 @@ class FeedReelHeaderHookTest {
         val context = PatchContexts.of(listOf(opens(), extension()))
         val before = opens().methods.associate { it.name to it.code() }
 
-        val found = context.findFeedProfileOpens()
+        val found = findFeedProfileOpens()
         assertEquals("both opens", setOf("A06", "A04"), found.map { it.name }.toSet())
         assertEquals("the instance one's media", 1, found.single { it.name == "A06" }.media)
         assertEquals("the static one's media, past a long", 2, found.single { it.name == "A04" }.media)
-        for (open in found) context.hookFeedProfileOpen(open)
+        for (open in found) hookFeedProfileOpen(open)
 
         for (open in found) {
             val method = context.mutableClassDefBy(OPENS).methods.single { it.name == open.name }
@@ -158,9 +158,9 @@ class FeedReelHeaderHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findFeedProfileOpens() }
+            val failure = assertThrows(expected, PatchException::class.java) { findFeedProfileOpens() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
-            val warnings = PatchLogCapture.notes { assertTrue("$expected: found some", context.findFeedProfileOpensOrWarn().isEmpty()) }
+            val warnings = PatchLogCapture.notes { assertTrue("$expected: found some", findFeedProfileOpensOrWarn().isEmpty()) }
             assertEquals("$expected: $warnings", 1, warnings.size)
             assertTrue(warnings.single(), warnings.single().endsWith("$REEL_ORIGIN_PATCH goes in without the feed's name taps."))
             assertTrue("$expected: something was written", context.mutableClassDefBy(OPENS).methods.all { m -> m.code().none { it.referenceText() == FEED_OPENING } })
@@ -177,7 +177,7 @@ class FeedReelHeaderHookTest {
         val context = PatchContexts.of(handOffs() + extension())
         val before = handOffs().flatMap { it.methods }.associate { "${it.definingClass}->${it.name}" to it.code() }
 
-        val found = context.findFeedProfileOpens()
+        val found = findFeedProfileOpens()
         val byCaller = found.associateBy { "${it.type}->${it.name}" }
         assertEquals("both callers", setOf("$OPENS->FAU", "$ROW->A0E"), byCaller.keys)
         assertEquals("two opens", 2, found.size)
@@ -187,7 +187,7 @@ class FeedReelHeaderHookTest {
         assertEquals("what the tap calls", "$OPENS->A07(${FEED_ITEM}Ljava/lang/String;IZ)V", tapOpen.before)
         assertEquals("the row's Media field, read into v0", 0, rowOpen.media)
         assertEquals("what the row calls", "$OPENS->A01(${FEED_ITEM}Ljava/lang/String;)V", rowOpen.before)
-        for (open in found) context.hookFeedProfileOpen(open)
+        for (open in found) hookFeedProfileOpen(open)
 
         for (open in found) {
             val method = context.mutableClassDefBy(open.type).methods.single { it.name == open.name }
@@ -210,13 +210,13 @@ class FeedReelHeaderHookTest {
         val context = PatchContexts.of(classes + extension())
         val before = classes.flatMap { it.methods }.single { it.definingClass == ROW }.code()
 
-        val found = context.findFeedProfileOpens()
+        val found = findFeedProfileOpens()
         assertEquals("the sponsor tap is passed over", setOf("$OPENS->FAU", "$ROW->A0E"), found.map { "${it.type}->${it.name}" }.toSet())
         val row = found.single { it.type == ROW }
         assertTrue("hooked at the read", row.atRead)
         assertEquals("the register it reads into", 0, row.media)
         assertTrue("the tap still holds its media at the call", !found.single { it.type == OPENS }.atRead)
-        context.hookFeedProfileOpen(row)
+        hookFeedProfileOpen(row)
         assertReadHooked("the row", before, context.mutableClassDefBy(ROW).methods.single(), row, MEDIA)
     }
 
@@ -231,9 +231,9 @@ class FeedReelHeaderHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes + extension())
-            val failure = assertThrows(expected, PatchException::class.java) { context.findFeedProfileOpens() }
+            val failure = assertThrows(expected, PatchException::class.java) { findFeedProfileOpens() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
-            val warnings = PatchLogCapture.notes { assertTrue("$expected: found some", context.findFeedProfileOpensOrWarn().isEmpty()) }
+            val warnings = PatchLogCapture.notes { assertTrue("$expected: found some", findFeedProfileOpensOrWarn().isEmpty()) }
             assertEquals("$expected: $warnings", 1, warnings.size)
             assertTrue(warnings.single(), warnings.single().endsWith("$REEL_ORIGIN_PATCH goes in without the feed's name taps."))
             val written = classes.map { it.type }.flatMap { context.mutableClassDefBy(it).methods }.filter { m -> m.code().any { it.referenceText() == FEED_OPENING } }
@@ -267,13 +267,13 @@ class FeedReelHeaderHookTest {
                 assertTrue("${bundle.name}: at most the sponsor's tap has no Media", callers.size - holding.size <= 1)
                 val callerClasses = FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet() - byType.keys).values
                 val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders + callerClasses) + ExtensionDex.classDef(REEL_ORIGIN))
-                val found = context.findFeedProfileOpens()
+                val found = findFeedProfileOpens()
                 assertTrue("${bundle.name}: profile opens $found", found.size >= 2)
                 assertEquals("${bundle.name}: calls of a labelled open taking no Media", holding.sumOf { m -> m.code().count { it.referenceText() in handOffs } }, found.count { it.before != null })
                 for (open in found.filter { it.before == null }) {
                     val method = context.mutableClassDefBy(open.type).methods.single { it.name == open.name && it.parameterTypes.map(Any::toString) == open.parameters }
                     val before = method.code()
-                    context.hookFeedProfileOpen(open)
+                    hookFeedProfileOpen(open)
                     assertOpenHooked("${bundle.name}: ${open.type}->${open.name}", before, method, media)
                 }
                 for ((key, group) in found.filter { it.before != null }.groupBy { Triple(it.type, it.name, it.parameters) }) {
@@ -282,12 +282,12 @@ class FeedReelHeaderHookTest {
                     val before = method.code()
                     if (group.any { it.atRead }) {
                         val open = group.single()
-                        context.hookFeedProfileOpen(open)
+                        hookFeedProfileOpen(open)
                         assertReadHooked(label, before, method, open, media)
                         continue
                     }
                     for (open in group) assertHoldsMedia(label, method, before, open, media)
-                    for (open in group) context.hookFeedProfileOpen(open)
+                    for (open in group) hookFeedProfileOpen(open)
                     assertCallsHooked(label, before, method, group)
                 }
                 checked += version
@@ -464,13 +464,13 @@ class FeedReelHeaderHookTest {
         val MEDIA = FixtureDex.models(bundle).media
         val holders = FixtureDex.classesLoading(bundle, FEED_HEADER)
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders) + ExtensionDex.classDef(REEL_ORIGIN))
-        val taps = context.findFeedHeaderTaps()
+        val taps = findFeedHeaderTaps()
         for (tap in taps) {
             val method = context.mutableClassDefBy(tap.type).methods.single { it.name == tap.name && it.parameterTypes.map(Any::toString) == tap.parameters }
             val before = method.code()
             val field = (before[tap.read] as ReferenceInstruction).reference as FieldReference
             assertEquals("$label: ${tap.type} reads the post's media", MEDIA, field.type)
-            context.hookFeedHeaderTap(tap)
+            hookFeedHeaderTap(tap)
             assertHooked(label, before, method.code(), tap)
         }
         assertEquals(

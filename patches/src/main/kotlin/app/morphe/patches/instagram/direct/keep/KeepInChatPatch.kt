@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.direct.keep
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -58,7 +59,7 @@ internal const val PICTURE_KEY = "media"
 internal const val EXPIRY_KEY = "url_expire_at_secs"
 /** The message parser's key for the message a reply quotes. */
 internal const val QUOTE_KEY = "replied_to_message"
-private val BytecodePatchContext.PICTURE_TYPE: String get() = modelMedia
+private val PICTURE_TYPE: String get() = modelMedia
 
 /** The account a reader parses for, and the field that holds its user id: both keep their names. */
 internal const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
@@ -74,7 +75,7 @@ internal val VISUAL_MEDIA_KEYS = listOf(VIEW_MODE, "seen_count", "url_expire_at_
  * The parser of a photo or video message's media: the one (reader) parse returning an object and
  * loading its keys, held or asked of a string pool (458 pools expiring_media_action_summary there).
  */
-internal fun BytecodePatchContext.findVisualMediaParse(): MutableMethod {
+internal fun findVisualMediaParse(): MutableMethod {
     val parses = classesLoadingString(VISUAL_MEDIA_KEYS.last()).flatMap { classDef ->
         classDef.methods.filter { method ->
             method.returnType == OBJECT && method.parameterTypes.size == 1 && VISUAL_MEDIA_KEYS.all { loadsString(method, it) }
@@ -118,7 +119,7 @@ private fun Method.isMessageFieldReader() = AccessFlags.STATIC.isSet(accessFlags
  * fields of the message's superclass. The call hands it the builder's own reader and the message
  * the builder makes. Null for a builder making no such call, and for any other method.
  */
-internal fun BytecodePatchContext.messageKeyReader(builder: Method): Pair<Int, Method>? {
+internal fun messageKeyReader(builder: Method): Pair<Int, Method>? {
     if (!builder.isMessageBuilder()) return null
     val code = builder.implementation?.instructions?.toList() ?: return null
     val message = (code.firstOrNull { it.opcode == Opcode.NEW_INSTANCE } as? OneRegisterInstruction)?.registerA ?: return null
@@ -142,7 +143,7 @@ internal fun BytecodePatchContext.messageKeyReader(builder: Method): Pair<Int, M
  * asked of a pool, among the classes loading message_item_dict. From 458 the builder loads some of
  * them itself and its [messageKeyReader] the rest.
  */
-internal fun BytecodePatchContext.findMessageParser(): MutableMethod {
+internal fun findMessageParser(): MutableMethod {
     val parsers = classesLoadingString(MEDIA_ITEM_KEY).flatMap { classDef ->
         classDef.methods.filter { it.isMessageParserShape() }.filter { method ->
             val missing = MESSAGE_KEYS.filterNot { loadsString(method, it) }
@@ -159,7 +160,7 @@ internal fun BytecodePatchContext.findMessageParser(): MutableMethod {
 }
 
 @Suppress("unused")
-val keepInChatPatch = bytecodePatch(
+val keepInChatPatch = patch(
     name = "Keep in chat",
     description = "Keeps view once and replayable photos and videos in your chats after you open them, so they " +
         "don't disappear. A photo or video you send stays Instagram's own sent bubble. Starts off. Turn it on " +
@@ -203,7 +204,7 @@ private fun Instruction.string(): String? =
  * the parser's one store into that field. Nothing may jump straight to the store, which would skip
  * the hook put in front of it.
  */
-internal fun BytecodePatchContext.findViewModeStore(): Pair<MutableMethod, Int> {
+internal fun findViewModeStore(): Pair<MutableMethod, Int> {
     val parse = findVisualMediaParse()
     val code = parse.implementation!!.instructions.toList()
     val key = code.indices.filter { code[it].string() == VIEW_MODE }.singleOrNull()
@@ -242,7 +243,7 @@ internal fun keepViewModeInChat(parse: MutableMethod, store: Int) {
  * that reads the view mode field [findViewModeStore] found, and its one read of it. [parse] and
  * [store] are that parser and its store.
  */
-internal fun BytecodePatchContext.findViewModeWrite(parse: MutableMethod, store: Int): Pair<MutableMethod, Int> {
+internal fun findViewModeWrite(parse: MutableMethod, store: Int): Pair<MutableMethod, Int> {
     val field = (parse.implementation!!.instructions.toList()[store] as ReferenceInstruction).reference as FieldReference
     fun reads(instruction: Instruction) =
         instruction.opcode == Opcode.IGET_OBJECT && (instruction as ReferenceInstruction).reference == field
@@ -325,7 +326,7 @@ internal class SentMessage(
  * and user_id to its [messageKeyReader], which stores them into the message it's handed. The call
  * after the builder's call to that reader runs once either key is in.
  */
-internal fun BytecodePatchContext.findSentMessage(mediaParse: MutableMethod, viewModeStore: Int): SentMessage {
+internal fun findSentMessage(mediaParse: MutableMethod, viewModeStore: Int): SentMessage {
     val viewMode = (mediaParse.implementation!!.instructions.toList()[viewModeStore] as ReferenceInstruction).reference as FieldReference
     val mediaClass = viewMode.definingClass
     val parse = findMessageParser()
@@ -490,7 +491,7 @@ private const val STRING = "Ljava/lang/String;"
  * other paths jump (a skipped null), and those keep their label on it, so only a path that went
  * through the store gets the call.
  */
-internal fun BytecodePatchContext.keepSentMediaAsSent(found: SentMessage) {
+internal fun keepSentMediaAsSent(found: SentMessage) {
     val extension = mutableClassDefBy(KEEP_IN_CHAT)
     for (hook in listOf(MESSAGE_HOOK, SAVE_HOOK)) extension.requireHook(hook)
     val sentByYou = extension.stub("sentByYou", listOf(OBJECT), "Z")
@@ -586,7 +587,7 @@ internal class KeptPicture(val mediaClass: String, val picture: FieldReference, 
 
 private const val CLOCK = "Ljava/lang/System;->currentTimeMillis()J"
 
-internal fun BytecodePatchContext.findKeptPicture(mediaParse: MutableMethod, mediaClass: String): KeptPicture {
+internal fun findKeptPicture(mediaParse: MutableMethod, mediaClass: String): KeptPicture {
     val code = mediaParse.implementation!!.instructions.toList()
     fun storeAfter(key: String): FieldReference {
         val at = code.indices.filter { stringLoadedAt(code, it) == key }.singleOrNull()
@@ -622,7 +623,7 @@ internal fun BytecodePatchContext.findKeptPicture(mediaParse: MutableMethod, med
 internal class QuoteReader(val reader: MutableMethod, val quoteClass: String, val media: List<FieldReference>)
 
 /** The message parser's store of a reply's quote and the static call that reads it. */
-private fun BytecodePatchContext.quoteRead(messageParse: Method): Pair<FieldReference, MethodReference> {
+private fun quoteRead(messageParse: Method): Pair<FieldReference, MethodReference> {
     val code = messageParse.implementation!!.instructions.toList()
     val key = code.indices.filter { stringLoadedAt(code, it) == QUOTE_KEY }.singleOrNull()
         ?: refuse("the message parser doesn't load \"$QUOTE_KEY\" once")
@@ -638,9 +639,9 @@ private fun BytecodePatchContext.quoteRead(messageParse: Method): Pair<FieldRefe
 }
 
 /** The message field a reply's quote goes into, whose class [findQuoteReader] reads. */
-internal fun BytecodePatchContext.findQuoteField(messageParse: Method): FieldReference = quoteRead(messageParse).first
+internal fun findQuoteField(messageParse: Method): FieldReference = quoteRead(messageParse).first
 
-internal fun BytecodePatchContext.findQuoteReader(messageParse: Method, mediaClass: String): QuoteReader {
+internal fun findQuoteReader(messageParse: Method, mediaClass: String): QuoteReader {
     val (field, read) = quoteRead(messageParse)
     val quote = classDefByOrNull(field.type) ?: refuse("can't read the quote ${field.type}")
     val media = quote.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == mediaClass }.map { ImmutableFieldReference.of(it) }
@@ -657,7 +658,7 @@ internal fun BytecodePatchContext.findQuoteReader(messageParse: Method, mediaCla
  * Fills the extension's picture and quote stubs, then passes every quote the reader returns
  * through the extension, which gives the photo or video it quotes the view mode it came with.
  */
-internal fun BytecodePatchContext.giveBackWhatCantShow(picture: KeptPicture, quote: QuoteReader) {
+internal fun giveBackWhatCantShow(picture: KeptPicture, quote: QuoteReader) {
     val extension = mutableClassDefBy(KEEP_IN_CHAT)
     extension.requireHook(QUOTE_HOOK)
     extension.stub("linkExpired", listOf(OBJECT), "Z").addInstructions(
@@ -720,7 +721,7 @@ internal class MigratedMedia(
     val message: Int,
 )
 
-internal fun BytecodePatchContext.findMigratedMedia(sent: SentMessage): MigratedMedia {
+internal fun findMigratedMedia(sent: SentMessage): MigratedMedia {
     val makers = classesLoadingString(MIGRATE_TRACE).flatMap { classDef ->
         classDef.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == sent.mediaClass && loadsString(method, MIGRATE_TRACE)
@@ -773,7 +774,7 @@ internal fun BytecodePatchContext.findMigratedMedia(sent: SentMessage): Migrated
  * post-processing pass starts and the message right after the pass stores a media made from the
  * older format into it. The extension keeps that media in the chat as [VIEW_MODE_HOOK] would have.
  */
-internal fun BytecodePatchContext.keepMigratedMediaInChat(sent: SentMessage, found: MigratedMedia) {
+internal fun keepMigratedMediaInChat(sent: SentMessage, found: MigratedMedia) {
     val extension = mutableClassDefBy(KEEP_IN_CHAT)
     for (hook in listOf(PROCESSING_HOOK, MIGRATED_HOOK)) extension.requireHook(hook)
     val viewModeOf = extension.stub("viewModeOf", listOf(OBJECT), STRING)

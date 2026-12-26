@@ -48,10 +48,10 @@ class NativeChatHistoryTest {
 
         // The classes the parser's stores name join the slice, as the patcher has the whole APK.
         val sliced = PatchContexts.of(classes.values)
-        val parse = sliced.findMessageParser()
+        val parse = findMessageParser()
         val named = mutableSetOf<String>()
         // From 458 the keys the history reads are stored by the key reader the builder calls.
-        for (instruction in listOfNotNull(parse, sliced.messageKeyReader(parse)?.second).flatMap { it.visualCode() }) {
+        for (instruction in listOfNotNull(parse, messageKeyReader(parse)?.second).flatMap { it.visualCode() }) {
             val field = instruction.visualReference() as? FieldReference ?: continue
             if (instruction.opcode == Opcode.IPUT_OBJECT || instruction.opcode == Opcode.IPUT_BOOLEAN) {
                 named += field.definingClass
@@ -66,7 +66,7 @@ class NativeChatHistoryTest {
 
         val context = PatchContexts.of(classes.values)
         val found = try {
-            context.findChatHistory()
+            findChatHistory()
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
@@ -124,7 +124,7 @@ class NativeChatHistoryTest {
     /** A parser with no "text" key fails at patch time, naming the key, before any code changes. */
     @Test fun aParserWithoutTheKeyFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(emptyList<ClassDef>())
-        val failure = assertThrows(PatchException::class.java) { context.findChatHistory() }
+        val failure = assertThrows(PatchException::class.java) { findChatHistory() }
         assertTrue(failure.message, failure.message!!.startsWith(CHAT_HISTORY_PATCH))
     }
 }

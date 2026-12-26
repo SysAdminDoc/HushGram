@@ -71,7 +71,7 @@ class HomeNextPageTest {
     @Test
     fun theBuilderHandsItsAdapterOverAndTheStubsReachThePolicy() {
         val context = PatchContexts.of(world())
-        val targets = context.findHomeNextPage()
+        val targets = findHomeNextPage()
         assertEquals(adapter, targets.adapter)
         assertEquals("buildModels", targets.builder)
         assertEquals(listOf("I", "Ljava/lang/Integer;"), targets.builderParameters)
@@ -83,7 +83,7 @@ class HomeNextPageTest {
         assertEquals("$policy->hasMore()Z", targets.more.toString())
         assertEquals("$feed->source:Ljava/lang/String;", targets.source.toString())
 
-        targets.write(context)
+        targets.write()
 
         val builder = context.classDefBy(adapter).methods.single { it.name == "buildModels" }
         val code = builder.implementation!!.instructions.toList()
@@ -141,10 +141,10 @@ class HomeNextPageTest {
             "a private host" to world(publicHost = false),
         )) {
             val context = PatchContexts.of(classes)
-            val targets = context.findHomeNextPage()
+            val targets = findHomeNextPage()
             assertNull(what, targets.list)
             val before = stubs(context).getValue("listOf")
-            targets.write(context)
+            targets.write()
             assertEquals("$what: listOf is left", before, stubs(context).getValue("listOf"))
             assertTrue("$what: the rest is written", stubBody(context, "askNextPage", 4)[2].calls("$policy->ask(Ljava/util/Map;)V"))
         }
@@ -157,11 +157,11 @@ class HomeNextPageTest {
     @Test
     fun aStaticBuilderHandsOverTheAdapterItTakes() {
         val context = PatchContexts.of(world(staticBuilder = true))
-        val targets = context.findHomeNextPage()
+        val targets = findHomeNextPage()
         assertEquals(listOf("Lfixture/FeedState;", adapter, "Z"), targets.builderParameters)
         assertEquals("p1", targets.adapterRegister)
 
-        targets.write(context)
+        targets.write()
 
         val builder = context.classDefBy(adapter).methods.single { it.name == "buildModels" }
         val code = builder.implementation!!.instructions.toList()
@@ -180,9 +180,9 @@ class HomeNextPageTest {
             "no visible spinner" to world(spinnerString = "triggered_by_scroll"),
         )) {
             val context = PatchContexts.of(classes)
-            assertThrows(what, PatchException::class.java) { context.findHomeNextPage() }
+            assertThrows(what, PatchException::class.java) { findHomeNextPage() }
             val before = stubs(context)
-            assertNull(what, context.homeNextPageOrWarn())
+            assertNull(what, homeNextPageOrWarn())
             val builder = context.classDefBy(adapter).methods.single { it.name == "buildModels" }.implementation!!.instructions
             assertTrue("$what: the builder is left", builder.none { it.calls(HOME_BUILD_STARTS) })
             assertEquals("$what: the stubs are left", before, stubs(context))
@@ -210,7 +210,7 @@ class HomeNextPageTest {
             // Some 454 builds ask a string pool for the feed's name and the spinner's, so those come with their pools.
             val holders = (FixtureDex.classesHolding(bundle, BUILD_MODELS) + FixtureDex.classesLoading(bundle, FOLLOWING_FEED) +
                 FixtureDex.classesLoading(bundle, VISIBLE_SPINNER)).map { ImmutableClassDef.of(it) }
-            val policyClass = PatchContexts.of(holders.distinctBy { it.type }).findLoadMoreRow().first
+            val policyClass = PatchContexts.of(holders.distinctBy { it.type }).let { _ -> findLoadMoreRow() }.first
             val policyTypes = setOf(policyClass.type) + policyClass.interfaces
             val callers = mutableListOf<ClassDef>()
             FixtureDex.forEach(bundle) { dex ->
@@ -236,7 +236,7 @@ class HomeNextPageTest {
             val sliced = (holders + callers + reachedClasses + handedClasses).distinctBy { it.type }
             val context = PatchContexts.of((FixtureDex.withStringPools(bundle, sliced) + FixtureDex.loadMoreState(bundle) + ExtensionDex.classDef(HOME_NEXT_PAGE)).distinctBy { it.type })
 
-            val targets = context.findHomeNextPage()
+            val targets = findHomeNextPage()
             assertEquals("$where: the builder takes the adapter once", 1, targets.builderParameters.count { it == targets.adapter })
             assertEquals("$where: the adapter", adapterClass.type, targets.adapter)
             assertEquals("$where: the policy", policyClass.type, targets.policy)
@@ -252,7 +252,7 @@ class HomeNextPageTest {
             assertEquals("$where: from the adapter's host", targets.adapter, list!!.host.definingClass)
             assertEquals("$where: the list's view", "Landroid/view/ViewGroup;", list.view.returnType)
 
-            targets.write(context)
+            targets.write()
 
             val builder = context.classDefBy(targets.adapter).methods
                 .single { it.name == targets.builder && it.parameterTypes.map(CharSequence::toString) == targets.builderParameters }

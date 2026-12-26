@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.profile.followcounts
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -22,7 +22,7 @@ internal const val PROFILE_FOLLOW_COUNTS_STATUS = "profileFollowCounts"
  * the ids Instagram's layout gives them. In the default selection with both switches off.
  */
 @Suppress("unused")
-val hideProfileFollowCountsPatch = bytecodePatch(
+val hideProfileFollowCountsPatch = patch(
     name = "Hide Followers and Following on profiles",
     description = "Takes the Followers and Following buttons, or just their numbers, off the top of profiles. " +
         "Starts off. Turn it on in HushGram settings > Profiles.",

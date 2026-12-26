@@ -5,9 +5,11 @@
 package app.morphe.patches.instagram.feed.emojirow
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -75,7 +77,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * branch, since the hook goes right in front of it. Fails before anything changes when any of that
  * isn't so.
  */
-internal fun BytecodePatchContext.findEmojiStrip(): EmojiStripSite {
+internal fun findEmojiStrip(): EmojiStripSite {
     val methods = classesLoadingString(REPLYING_TO_BAR).flatMap { classDef ->
         classDef.methods.filter { method ->
             val code = method.implementation?.instructions?.toList().orEmpty()
@@ -106,7 +108,7 @@ internal fun BytecodePatchContext.findEmojiStrip(): EmojiStripSite {
 }
 
 /** [findEmojiStrip], or null with a note in the patch log when the build isn't one it can read. */
-internal fun BytecodePatchContext.findEmojiStripOrWarn(): EmojiStripSite? = try {
+internal fun findEmojiStripOrWarn(): EmojiStripSite? = try {
     findEmojiStrip()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without taking the strip out of the comment sheet.")
@@ -117,7 +119,7 @@ internal fun BytecodePatchContext.findEmojiStripOrWarn(): EmojiStripSite? = try 
  * The List field the component's emoji check in [component] reads its emoji from: the last write to
  * the checked register before the check has to be that field's read.
  */
-internal fun BytecodePatchContext.emojiListField(component: EmojiStripSite): FieldReference {
+internal fun emojiListField(component: EmojiStripSite): FieldReference {
     val method = classDefBy(component.type).methods.single {
         it.name == component.name && it.returnType == component.returnType && it.parameterTypes.map(CharSequence::toString) == component.parameters
     }
@@ -142,7 +144,7 @@ internal fun BytecodePatchContext.emojiListField(component: EmojiStripSite): Fie
  * check, in the readers or the static methods they call, and nothing may jump to its branch. Fails
  * before anything changes.
  */
-internal fun BytecodePatchContext.findComposedEmojiStrip(component: EmojiStripSite): EmojiStripSite {
+internal fun findComposedEmojiStrip(component: EmojiStripSite): EmojiStripSite {
     val field = emojiListField(component)
     val readers = classesAccessing(field.definingClass, field.name, Opcode.IGET_OBJECT)
         .filter { it.type != component.type && it.type != field.definingClass }
@@ -200,7 +202,7 @@ internal fun BytecodePatchContext.findComposedEmojiStrip(component: EmojiStripSi
  * before, is tested by an if-eqz whose way on calls the strip with the wrapper (`LX/0Dwv;->A00`).
  * The branch index on the answer, or null when any of that isn't so.
  */
-private fun BytecodePatchContext.flagCheckAt(code: List<Instruction>, at: Int): Int? {
+private fun flagCheckAt(code: List<Instruction>, at: Int): Int? {
     if (code[at].methodText() != IS_EMPTY) return null
     val list = code[at].listRegister() ?: return null
     val answer = (code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT } as? OneRegisterInstruction)?.registerA ?: return null
@@ -249,7 +251,7 @@ private fun BytecodePatchContext.flagCheckAt(code: List<Instruction>, at: Int): 
  * writes it, and on its way on (before the if-eqz's target) makes a static void call taking one of
  * [wrappers]: the strip drawn on the flag.
  */
-private fun BytecodePatchContext.drawsStripOn(called: MethodReference, count: Int, slot: Int, wrappers: Set<String>): Boolean {
+private fun drawsStripOn(called: MethodReference, count: Int, slot: Int, wrappers: Set<String>): Boolean {
     val callee = classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
         it.name == called.name && it.returnType == called.returnType &&
             it.parameterTypes.map(CharSequence::toString) == called.parameterTypes.map(CharSequence::toString)
@@ -298,7 +300,7 @@ private fun List<Instruction>.indexAtOffset(offset: Int): Int? {
 }
 
 /** [findComposedEmojiStrip], or null with a note, so the component's strip still goes. */
-internal fun BytecodePatchContext.findComposedEmojiStripOrWarn(component: EmojiStripSite): EmojiStripSite? = try {
+internal fun findComposedEmojiStripOrWarn(component: EmojiStripSite): EmojiStripSite? = try {
     findComposedEmojiStrip(component)
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in leaving the strip a Compose comment sheet draws.")
@@ -311,7 +313,7 @@ internal fun BytecodePatchContext.findComposedEmojiStripOrWarn(component: EmojiS
  * or on 459's composable the if-eqz's fall into the "no strip" flag. The "Replying to" bar, the
  * group mention banner and the box are other parts and stay.
  */
-internal fun BytecodePatchContext.hideEmojiStrip(site: EmojiStripSite) {
+internal fun hideEmojiStrip(site: EmojiStripSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
@@ -343,7 +345,7 @@ internal fun BytecodePatchContext.hideEmojiStrip(site: EmojiStripSite) {
  * In the default selection with its switch off.
  */
 @Suppress("unused")
-val hideCommentEmojiRowPatch = bytecodePatch(
+val hideCommentEmojiRowPatch = patch(
     name = "Hide the comment emoji row",
     description = "Takes the row of quick emoji off above the comment box. The box itself stays. Starts off. " +
         "Turn it on in HushGram settings > Comments.",

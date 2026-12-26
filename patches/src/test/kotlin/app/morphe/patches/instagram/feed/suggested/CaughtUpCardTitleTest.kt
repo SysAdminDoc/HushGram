@@ -68,7 +68,7 @@ class CaughtUpCardTitleTest {
 
     @Test
     fun theTitleAndTheWalkAreFound() {
-        val found = PatchContexts.of(classes()).findCaughtUpCardTitle()
+        val found = PatchContexts.of(classes()).let { _ -> findCaughtUpCardTitle() }
 
         assertEquals(BINDER, found.binder)
         assertEquals(TITLE_AT, found.titleAt)
@@ -96,10 +96,10 @@ class CaughtUpCardTitleTest {
     @Test
     fun theTitleGoesPastTheExtension() {
         val context = PatchContexts.of(classes())
-        val found = context.findCaughtUpCardTitle()
+        val found = findCaughtUpCardTitle()
         val stock = context.stock(found)
 
-        found.write(context, itemsFilled = false)
+        found.write(itemsFilled = false)
 
         assertHooked("stand-in", context, found, stock, itemsFilled = false)
     }
@@ -108,10 +108,10 @@ class CaughtUpCardTitleTest {
     @Test
     fun theItemsStubIsFilledOnce() {
         val context = PatchContexts.of(classes())
-        val found = context.findCaughtUpCardTitle()
+        val found = findCaughtUpCardTitle()
         val stock = context.stock(found)
 
-        found.write(context, itemsFilled = true)
+        found.write(itemsFilled = true)
 
         assertHooked("stand-in", context, found, stock, itemsFilled = true)
     }
@@ -123,7 +123,7 @@ class CaughtUpCardTitleTest {
         val context = PatchContexts.of(listOf(extension))
         val before = extension.methods.associate { it.name to it.code().size }
 
-        assertNull(context.caughtUpCardTitleOrWarn(null))
+        assertNull(caughtUpCardTitleOrWarn(null))
 
         val after = context.classDefBy(FEED_SUGGESTIONS).methods.associate { it.name to it.code().size }
         assertEquals(before, after)
@@ -162,11 +162,11 @@ class CaughtUpCardTitleTest {
     @Test
     fun aRegisterReadAfterTheLinkIsntBorrowed() {
         val context = PatchContexts.of(classes(titleReadAfter = true))
-        val found = context.findCaughtUpCardTitle()
+        val found = findCaughtUpCardTitle()
 
         assertEquals(listOf(0, 2), found.scratch)
         val stock = context.stock(found)
-        found.write(context, itemsFilled = false)
+        found.write(itemsFilled = false)
         assertHooked("v1 read after the link", context, found, stock, itemsFilled = false)
     }
 
@@ -179,7 +179,7 @@ class CaughtUpCardTitleTest {
     @Test
     fun aListenerMadeForTheLinkTakesTheHook() {
         val context = PatchContexts.of(classes(listener = true, jumpTo = LINK_AT + 4))
-        val found = context.findCaughtUpCardTitle()
+        val found = findCaughtUpCardTitle()
 
         assertEquals(LINK_AT, found.linkAt)
         assertEquals(LINK_AT + 4, found.callAt)
@@ -187,7 +187,7 @@ class CaughtUpCardTitleTest {
         val stock = context.stock(found)
         assertTrue("the stand-in branches where the listener is made", found.hookAt in stock.targets)
         assertTrue("the stand-in jumps onto the link's call", found.callAt in stock.targets)
-        found.write(context, itemsFilled = false)
+        found.write(itemsFilled = false)
         assertHooked("listener", context, found, stock, itemsFilled = false)
     }
 
@@ -236,9 +236,9 @@ class CaughtUpCardTitleTest {
         val walked = FixtureDex.classes(bundle, named.typesNamed()).values
         val context = PatchContexts.of((binders + named + walked).distinctBy { it.type } + ExtensionDex.classDef(FEED_SUGGESTIONS))
 
-        val found = context.findCaughtUpCardTitle()
+        val found = findCaughtUpCardTitle()
         val stock = context.stock(found)
-        found.write(context, itemsFilled = false)
+        found.write(itemsFilled = false)
 
         assertHooked("$label ${found.binder}", context, found, stock, itemsFilled = false)
     }
@@ -327,7 +327,7 @@ class CaughtUpCardTitleTest {
     }
 
     private fun refused(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findCaughtUpCardTitle() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findCaughtUpCardTitle() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 

@@ -42,7 +42,7 @@ class AskBeforeLikeHookTest {
     @Test
     fun theLikeButtonAsksFirstAndItsStubsReachTheHandler() {
         val context = PatchContexts.of(listOf(handler(), position(), fragment(), extension()))
-        context.askBeforeLike()
+        askBeforeLike()
 
         val code = context.handlerCode()!!
         assertEquals(listOf(HOLD_LIKE, "move-result", "if-eqz", "return-void", "const-string"), code.take(5).map(::shape))
@@ -70,7 +70,7 @@ class AskBeforeLikeHookTest {
     @Test
     fun theLikeButtonOnAReelAsksFirstAndItsStubCallsItAgain() {
         val context = PatchContexts.of(listOf(reelHandler(), reelClass(ITEM), reelClass(STATE), reelClass(SOURCE), extension()))
-        askBeforeReelLike(context.findReelLikeButton())
+        askBeforeReelLike(findReelLikeButton())
 
         val code = context.reelCode()!!
         assertTrue("hold first", code[0].calls(HOLD_REEL_LIKE))
@@ -96,7 +96,7 @@ class AskBeforeLikeHookTest {
     @Test
     fun aCommentsLikeAsksFirstAndItsStubCallsItAgain() {
         val context = PatchContexts.of(listOf(commentHandler(), reelClass(COMMENT_STATE), repository(), extension()))
-        askBeforeCommentLike(context.findCommentLikeButton())
+        askBeforeCommentLike(findCommentLikeButton())
 
         val code = context.commentCode()!!
         assertTrue("hold first", code[0].calls(HOLD_COMMENT_LIKE))
@@ -209,7 +209,7 @@ class AskBeforeLikeHookTest {
         }
         val others = FixtureDex.classes(bundle, setOf(handler.parameterTypes[1].toString(), FRAGMENT)).values
         val context = PatchContexts.of((holding + others).distinctBy { it.type } + extension())
-        context.askBeforeLike()
+        askBeforeLike()
 
         val code = context.mutableClassDefBy(handler.definingClass).methods.single {
             it.name == handler.name && it.parameterTypes.map(Any::toString) == handler.parameterTypes.map(Any::toString)
@@ -228,7 +228,7 @@ class AskBeforeLikeHookTest {
         assertTrue("$label: a reel Like handler's shape", shaped.isNotEmpty())
         val taken = FixtureDex.classes(bundle, shaped.flatMap { it.parameterTypes.subList(1, 4).map(Any::toString) }.toSet()).values
         val context = PatchContexts.of((loading + taken).distinctBy { it.type } + extension())
-        val found = context.findReelLikeButton()
+        val found = findReelLikeButton()
         val stock = shaped.single { it.definingClass == found.handler.definingClass && it.name == found.handler.name }
         askBeforeReelLike(found)
 
@@ -259,7 +259,7 @@ class AskBeforeLikeHookTest {
         val stock = shaped.single()
         val taken = FixtureDex.classes(bundle, setOf(stock.parameterTypes[0].toString())).values
         val context = PatchContexts.of((keeping + taken).distinctBy { it.type } + extension())
-        val found = context.findCommentLikeButton()
+        val found = findCommentLikeButton()
         askBeforeCommentLike(found)
 
         val code = found.handler.implementation!!.instructions.toList()
@@ -276,7 +276,7 @@ class AskBeforeLikeHookTest {
         val context = PatchContexts.of(classes)
         val before = context.commentCode()?.map { it.opcode }
         val stub = context.classDefByOrNull(LIKE_CONFIRM)?.let { context.stub(LIKE_COMMENT_AGAIN_STUB).map { it.opcode } }
-        assertThrows(case, PatchException::class.java) { askBeforeCommentLike(context.findCommentLikeButton()) }
+        assertThrows(case, PatchException::class.java) { askBeforeCommentLike(findCommentLikeButton()) }
         assertEquals(case, before, context.commentCode()?.map { it.opcode })
         assertEquals(case, stub, context.classDefByOrNull(LIKE_CONFIRM)?.let { context.stub(LIKE_COMMENT_AGAIN_STUB).map { it.opcode } })
     }
@@ -285,7 +285,7 @@ class AskBeforeLikeHookTest {
         val context = PatchContexts.of(classes)
         val before = context.reelCode()?.map { it.opcode }
         val stub = context.classDefByOrNull(LIKE_CONFIRM)?.let { context.stub(LIKE_REEL_AGAIN_STUB).map { it.opcode } }
-        assertThrows(case, PatchException::class.java) { askBeforeReelLike(context.findReelLikeButton()) }
+        assertThrows(case, PatchException::class.java) { askBeforeReelLike(findReelLikeButton()) }
         assertEquals(case, before, context.reelCode()?.map { it.opcode })
         assertEquals(case, stub, context.classDefByOrNull(LIKE_CONFIRM)?.let { context.stub(LIKE_REEL_AGAIN_STUB).map { it.opcode } })
     }
@@ -293,7 +293,7 @@ class AskBeforeLikeHookTest {
     private fun refuses(case: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
         val before = context.handlerCode()?.map(::shape)
-        assertThrows(case, PatchException::class.java) { context.askBeforeLike() }
+        assertThrows(case, PatchException::class.java) { askBeforeLike() }
         assertEquals(case, before, context.handlerCode()?.map(::shape))
     }
 

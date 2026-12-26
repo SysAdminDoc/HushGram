@@ -68,9 +68,9 @@ class RestyleCreditHookTest {
 
     @Test
     fun aBuildWithoutThemFailsThePatch() {
-        val gate = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findRestyleBylineGate() }
+        val gate = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findRestyleBylineGate() } }
         assertTrue(gate.message.orEmpty(), gate.message.orEmpty().contains("0 gates are asked with $RESTYLE_GATE"))
-        val pill = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findRestylePillCheck() }
+        val pill = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findRestylePillCheck() } }
         assertTrue(pill.message.orEmpty(), pill.message.orEmpty().contains("no enum has a constant built as $RESTYLE_TOOL"))
     }
 
@@ -84,7 +84,7 @@ class RestyleCreditHookTest {
         val gates = FixtureDex.classesLoading(bundle, EDITS_GATE_PREFIX)
         val shaped = gates.flatMap { it.methods }.filter { it.isRestyleBylineGate() }
         assertTrue("two gates of the shape: ${shaped.map { it.name }}", shaped.size >= 2)
-        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(gates).findRestyleBylineGate() }
+        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(gates).let { _ -> findRestyleBylineGate() } }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("0 gates are asked"))
     }
 
@@ -129,7 +129,7 @@ class RestyleCreditHookTest {
         val holders = (FixtureDex.classesLoading(bundle, EDITS_GATE_PREFIX) + FixtureDex.classesLoading(bundle, RESTYLE_GATE))
             .distinctBy { it.type }
         val patch = PatchContexts.of(holders)
-        val found = patch.findRestyleBylineGate()
+        val found = findRestyleBylineGate()
         assertEquals("$label: (session, name)", RESTYLE_GATE_PARAMETERS, found.parameters)
         val stock = holders.single { it.type == found.type }.methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
@@ -137,7 +137,7 @@ class RestyleCreditHookTest {
         val name = stock.parameterRegisterNumber(RESTYLE_GATE_PARAMETERS.indexOf("Ljava/lang/String;"))
         val before = stock.code()
 
-        patch.holdRestyleByline(found)
+        holdRestyleByline(found)
 
         val after = patch.mutable(found).implementation!!.instructions.toList()
         assertEquals("$label: the ask comes first", RESTYLE_BYLINE, after[0].referenceText())
@@ -157,7 +157,7 @@ class RestyleCreditHookTest {
     private fun pillBuilds(bundle: File, label: String) {
         val (restyle, holders) = pillSlice(bundle)
         val patch = PatchContexts.of(holders)
-        val found = patch.findRestylePillCheck()
+        val found = findRestylePillCheck()
         assertEquals("$label: two parameters", 2, found.parameters.size)
         assertEquals("$label: one of them the session", 1, found.parameters.count { it == RESTYLE_GATE_PARAMETERS[0] })
         val stock = holders.single { it.type == found.type }.methods.single {
@@ -168,7 +168,7 @@ class RestyleCreditHookTest {
         assertEquals("$label: it reads the restyle tool once: $tools", 1, tools.size)
         val before = stock.code()
 
-        patch.holdRestylePill(found)
+        holdRestylePill(found)
 
         val after = patch.mutable(found).implementation!!.instructions.toList()
         assertEquals("$label: the ask comes first", RESTYLE_PILL, after[0].referenceText())

@@ -6,8 +6,10 @@ package app.morphe.patches.instagram.profile.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -106,7 +108,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * new-instance to the return may jump into it, and nothing in it may write the register. Fails before
  * anything changes when any of that isn't so, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findNotificationRows(): NotificationRowSite {
+internal fun findNotificationRows(): NotificationRowSite {
     val parsers = classesLoadingString(NOTIF_NAME_KEY).flatMap { classDef ->
         classDef.methods.filter { method ->
             method.name == PARSE && method.returnType == OBJECT && method.parameterTypes.size == 1 &&
@@ -163,7 +165,7 @@ internal fun BytecodePatchContext.findNotificationRows(): NotificationRowSite {
  * Hands the row and its kind's name to [NOTIFICATION_PARSED] right before the parser gives the row
  * back, on the return's own label so the branches that skip the last optional fields run it too.
  */
-internal fun BytecodePatchContext.noteNotificationRows(site: NotificationRowSite) {
+internal fun noteNotificationRows(site: NotificationRowSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == PARSE && it.returnType == OBJECT && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
@@ -190,7 +192,7 @@ internal fun BytecodePatchContext.noteNotificationRows(site: NotificationRowSite
  * one of those parses a list of rows (`LX/03V9;->A00` reading copyright_stories on 386513438), so a
  * read of the row parser elsewhere in the class has to be in such a static, shaped the same way.
  */
-internal fun BytecodePatchContext.findNotificationLists(rows: NotificationRowSite): NotificationListSite {
+internal fun findNotificationLists(rows: NotificationRowSite): NotificationListSite {
     val replies = classesLoadingString(OLD_ROWS_KEY).flatMap { classDef ->
         classDef.methods.filter { method ->
             method.name == PARSE && method.returnType == OBJECT && method.parameterTypes.size == 1 &&
@@ -254,7 +256,7 @@ private fun Method.rowChecks(rowParser: String): List<Pair<Int, Int>> {
  * row is never added and nothing is left for a gap. Later checks first, so the earlier indexes hold.
  * The key readers' lists the same way, in those statics.
  */
-internal fun BytecodePatchContext.keepNotificationRows(site: NotificationListSite) {
+internal fun keepNotificationRows(site: NotificationListSite) {
     val methods = mutableClassDefBy(site.type).methods
     val method = methods.single {
         it.name == PARSE && it.returnType == OBJECT && it.parameterTypes.map(CharSequence::toString) == site.parameters
@@ -318,7 +320,7 @@ internal class FeaturedSite(val rowsAt: Int, val rows: Int, val headerAt: Int, v
  * key with [FEATURED_HEADER_KEY], with no goto between, into a field nothing else stores into. Reads
  * [reply] as it stands, so the hook can read it again after the row hooks moved its indexes.
  */
-internal fun BytecodePatchContext.featuredSectionIn(reply: Method): FeaturedSite {
+internal fun featuredSectionIn(reply: Method): FeaturedSite {
     val where = "${reply.definingClass}->$PARSE"
     val code = reply.implementation!!.instructions.toList()
     val tags = code.indices.filter { at ->
@@ -347,7 +349,7 @@ internal fun BytecodePatchContext.featuredSectionIn(reply: Method): FeaturedSite
 }
 
 /** The Featured section in the reply [lists] were found in, or null with a note, so the rest still goes in. */
-internal fun BytecodePatchContext.findFeaturedSectionOrWarn(lists: NotificationListSite): FeaturedSite? = try {
+internal fun findFeaturedSectionOrWarn(lists: NotificationListSite): FeaturedSite? = try {
     featuredSectionIn(classDefBy(lists.type).methods.single { it.isReply(lists) })
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without hiding Featured in notifications.")
@@ -360,7 +362,7 @@ internal fun BytecodePatchContext.findFeaturedSectionOrWarn(lists: NotificationL
  * way out runs it too. The header's answer is cast back to its type, a null passing as the reply's own
  * no header. Reads the reply again first, since the row hooks went in ahead of it.
  */
-internal fun BytecodePatchContext.hideFeaturedSection(lists: NotificationListSite) {
+internal fun hideFeaturedSection(lists: NotificationListSite) {
     val method = mutableClassDefBy(lists.type).methods.single { it.isReply(lists) }
     val site = featuredSectionIn(method)
     val rows = site.rowsAt to """
@@ -392,7 +394,7 @@ private fun Instruction.stores(field: String) =
  * one they can be read in, so the rest of the patch still goes in. Both or neither: a row marked with
  * nothing to drop it, or a drop with nothing marked, would only count.
  */
-internal fun BytecodePatchContext.findNotificationSuggestionsOrWarn(): Pair<NotificationRowSite, NotificationListSite>? = try {
+internal fun findNotificationSuggestionsOrWarn(): Pair<NotificationRowSite, NotificationListSite>? = try {
     val rows = findNotificationRows()
     rows to findNotificationLists(rows)
 } catch (refusal: PatchException) {
@@ -402,7 +404,7 @@ internal fun BytecodePatchContext.findNotificationSuggestionsOrWarn(): Pair<Noti
     null
 }
 
-private fun BytecodePatchContext.loadsString(method: Method, value: String): Boolean {
+private fun loadsString(method: Method, value: String): Boolean {
     val code = method.implementation?.instructions?.toList().orEmpty()
     return code.indices.any { stringLoadedAt(code, it) == value }
 }
@@ -429,14 +431,14 @@ internal class FeaturedRowSite(val type: String, val method: Method, val at: Int
  * can come from the reply, the cache or a later page, so this one place covers them all. The branch
  * right before it has to go to the loop's `Iterator.hasNext()`, which is where a skipped row goes.
  */
-internal fun BytecodePatchContext.findFeaturedRowSkip(): FeaturedRowSite {
+internal fun findFeaturedRowSkip(): FeaturedRowSite {
     val sites = classesLoadingString(FEATURED_ROWS_KEY).flatMap { classDef ->
         classDef.methods.mapNotNull { method -> featuredRowTest(method) }
     }
     return sites.singleOrNull() ?: refuse("expected one list builder testing a row against \"$FEATURED_ROWS_KEY\", found ${sites.size}")
 }
 
-private fun BytecodePatchContext.featuredRowTest(method: Method): FeaturedRowSite? {
+private fun featuredRowTest(method: Method): FeaturedRowSite? {
     val code = method.implementation?.instructions?.toList() ?: return null
     val hits = code.indices.filter { at ->
         stringLoadedAt(code, at) == FEATURED_ROWS_KEY && code.getOrNull(at + 1)?.opcode == Opcode.IGET_OBJECT &&
@@ -455,7 +457,7 @@ private fun BytecodePatchContext.featuredRowTest(method: Method): FeaturedRowSit
 }
 
 /** The builder's site, or null with a note, so the rest of the patch (and the reply hook) still goes in. */
-internal fun BytecodePatchContext.findFeaturedRowSkipOrWarn(): FeaturedRowSite? = try {
+internal fun findFeaturedRowSkipOrWarn(): FeaturedRowSite? = try {
     findFeaturedRowSkip()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without skipping Featured rows in the list builder.")
@@ -467,7 +469,7 @@ internal fun BytecodePatchContext.findFeaturedRowSkipOrWarn(): FeaturedRowSite? 
  * to the loop's next row before the row is drawn. The tag's register is free there: it is written by
  * the read and the builder's own compare reads it again after.
  */
-internal fun BytecodePatchContext.skipFeaturedRows(site: FeaturedRowSite) {
+internal fun skipFeaturedRows(site: FeaturedRowSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.method.name && it.parameterTypes == site.method.parameterTypes
     }
@@ -500,7 +502,7 @@ internal class BadgeSite(val type: String, val method: Method, val at: Int, val 
  * The method's first act makes the map (from 457 after a null check of the reply, `LX/02Xm;->A01` on
  * 386314341), and its one return hands it back.
  */
-internal fun BytecodePatchContext.findBadgeCounts(): BadgeSite {
+internal fun findBadgeCounts(): BadgeSite {
     val repository = classDefByOrNull(BADGE_REPOSITORY) ?: refuse("can't find $BADGE_REPOSITORY")
     val calls = repository.methods.flatMap { it.implementation?.instructions?.toList().orEmpty() }
         .filter { it.opcode == Opcode.INVOKE_STATIC }
@@ -531,7 +533,7 @@ internal fun BytecodePatchContext.findBadgeCounts(): BadgeSite {
 }
 
 /** The badge site, or null with a note, so the rest of the patch still goes in. */
-internal fun BytecodePatchContext.findBadgeCountsOrWarn(): BadgeSite? = try {
+internal fun findBadgeCountsOrWarn(): BadgeSite? = try {
     findBadgeCounts()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without keeping Featured off the heart's dot.")
@@ -543,7 +545,7 @@ internal fun BytecodePatchContext.findBadgeCountsOrWarn(): BadgeSite? = try {
  * since the loop over the list ends there. It takes the counts with nobody's action behind them out of
  * the map when nothing else is in it, so the heart's badge has nothing to add up.
  */
-internal fun BytecodePatchContext.keepFeaturedOffTheDot(site: BadgeSite) {
+internal fun keepFeaturedOffTheDot(site: BadgeSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.method.name && it.parameterTypes == site.method.parameterTypes
     }

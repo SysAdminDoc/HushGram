@@ -61,7 +61,7 @@ class KeepPhotoLocationsHookTest {
 
     @Test
     fun theFetcherAsksBeforeTestingThePermission() {
-        val request = PatchContexts.of(listOf(fetcher())).findOriginalRequest()
+        val request = PatchContexts.of(listOf(fetcher())).let { _ -> findOriginalRequest() }
         assertEquals("the yes or no's register", GRANT, request.register)
         val stock = request.method.code()
         askBeforeOpeningTheOriginal(request)
@@ -71,13 +71,13 @@ class KeepPhotoLocationsHookTest {
     @Test
     fun theReadersAnswerNoPlaceOnAYes() {
         val context = PatchContexts.of(listOf(galleryItem(), exifReader()))
-        val item = context.findGalleryItemPlace()
+        val item = findGalleryItemPlace()
         assertEquals("the gallery item's reader", "location", item.name)
         val itemStock = item.code()
         answerNoPlace(item, GALLERY_ITEM_PLACE)
         assertAnswersNoPlace("stand-in gallery item", item.code(), GALLERY_ITEM_PLACE, itemStock)
 
-        val exif = context.findExifTagsPlace()
+        val exif = findExifTagsPlace()
         assertEquals("the EXIF reader", "latLong", exif.name)
         val exifStock = exif.code()
         answerNoPlace(exif, EXIF_TAGS_PLACE)
@@ -145,18 +145,18 @@ class KeepPhotoLocationsHookTest {
     private fun builds(bundle: File, label: String) {
         fun sliced(anchor: String) = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, anchor)))
 
-        val request = sliced(FETCHER_FAILED).findOriginalRequest()
+        val request = sliced(FETCHER_FAILED).let { _ -> findOriginalRequest() }
         assertTrue("$label: the fetcher returns nothing", request.method.returnType == "V")
         val stock = request.method.code()
         askBeforeOpeningTheOriginal(request)
         assertAsksFirst(label, request.method.code(), request.index, request.register, stock)
 
-        val item = sliced(MEDIA_LOCATION_FAILED).findGalleryItemPlace()
+        val item = sliced(MEDIA_LOCATION_FAILED).let { _ -> findGalleryItemPlace() }
         val itemStock = item.code()
         answerNoPlace(item, GALLERY_ITEM_PLACE)
         assertAnswersNoPlace("$label gallery item", item.code(), GALLERY_ITEM_PLACE, itemStock)
 
-        val exif = sliced(GPS_LATITUDE).findExifTagsPlace()
+        val exif = sliced(GPS_LATITUDE).let { _ -> findExifTagsPlace() }
         val exifStock = exif.code()
         answerNoPlace(exif, EXIF_TAGS_PLACE)
         assertAnswersNoPlace("$label EXIF reader", exif.code(), EXIF_TAGS_PLACE, exifStock)

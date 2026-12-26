@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.profile.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -51,7 +52,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * Fails before anything changes when there isn't exactly one, since that's an update this patch
  * hasn't seen.
  */
-internal fun BytecodePatchContext.findCompletionGate(): CompletionGate {
+internal fun findCompletionGate(): CompletionGate {
     val wanted = setOf(COUNTS_ID, FIRST_COUNT, SECOND_COUNT, MOST_OF_THE_FIRST)
     val gates = classesLoading(FIRST_COUNT.toLong()).flatMap { classDef ->
         classDef.methods.filter { method ->
@@ -72,7 +73,7 @@ internal fun BytecodePatchContext.findCompletionGate(): CompletionGate {
  * Pause take Instagram's path. The check's first local is free at its start, and nothing jumps back
  * there.
  */
-internal fun BytecodePatchContext.hideCompletionCards(gate: CompletionGate) {
+internal fun hideCompletionCards(gate: CompletionGate) {
     val method = mutableClassDefBy(gate.type).methods.single {
         it.name == gate.name && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == gate.parameters
     }
@@ -92,7 +93,7 @@ internal fun BytecodePatchContext.hideCompletionCards(gate: CompletionGate) {
 }
 
 /** Whether [holder]'s constructor makes an object of a class that makes and binds rows' views. */
-private fun BytecodePatchContext.makesCardBinder(holder: ClassDef): Boolean =
+private fun makesCardBinder(holder: ClassDef): Boolean =
     holder.methods.filter { it.name == "<init>" }.any { constructor ->
         constructor.implementation?.instructions?.any { instruction ->
             if (instruction.opcode != Opcode.NEW_INSTANCE) return@any false

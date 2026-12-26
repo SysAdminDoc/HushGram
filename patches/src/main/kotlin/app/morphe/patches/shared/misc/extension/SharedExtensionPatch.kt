@@ -6,9 +6,9 @@ package app.morphe.patches.shared.misc.extension
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.util.returnEarly
 import app.morphe.util.BuildIdentityMetadata
 import com.android.tools.smali.dexlib2.iface.Method
@@ -27,7 +27,7 @@ fun sharedExtensionPatch(
     extensionName: String,
     isYouTubeOrYouTubeMusic: Boolean,
     vararg hooks: ExtensionHook,
-) = bytecodePatch {
+) = patch {
     dependsOn(sharedExtensionPatch(isYouTubeOrYouTubeMusic, *hooks))
 
     extendWith("extensions/$extensionName.mpe")
@@ -42,7 +42,7 @@ fun sharedExtensionPatch(
 fun sharedExtensionPatch(
     isYouTubeOrYouTubeMusic: Boolean,
     vararg hooks: ExtensionHook,
-) = bytecodePatch {
+) = patch {
     val extensionName = if (isYouTubeOrYouTubeMusic) "shared-youtube" else "shared"
     extendWith("extensions/$extensionName.mpe")
 
@@ -100,22 +100,21 @@ fun sharedExtensionPatch(
  */
 open class ExtensionHook(
     internal val fingerprint: Fingerprint,
-    private val insertIndexResolver: BytecodePatchContext.(Method) -> Int = { 0 },
-    private val contextRegisterResolver: BytecodePatchContext.(Method) -> String = { "p0" },
+    private val insertIndexResolver: (Method) -> Int = { 0 },
+    private val contextRegisterResolver: (Method) -> String = { "p0" },
     private val postContextClassDescriptor: String? = null,
     private val postContextMethodName: String? = null,
 ) {
-    context(patchContext: BytecodePatchContext)
     operator fun invoke(extensionClassDescriptor: String) {
         // An "ends with" class type can match more than one activity, and the first match would be
         // whichever the build happens to list first, so anything but one match stops the patch.
-        val matches = with(patchContext) { fingerprint.matchAllOrNull() }.orEmpty()
+        val matches = fingerprint.matchAllOrNull().orEmpty()
         val method = matches.singleOrNull()?.method ?: throw PatchException(
             "extension hook: expected exactly one match for $fingerprint, found ${matches.size}",
         )
         method.apply {
-            val insertIndex = with(patchContext) { insertIndexResolver(this@apply) }
-            val contextRegister = with(patchContext) { contextRegisterResolver(this@apply) }
+            val insertIndex = insertIndexResolver(this@apply)
+            val contextRegister = contextRegisterResolver(this@apply)
 
             addInstruction(
                 insertIndex,

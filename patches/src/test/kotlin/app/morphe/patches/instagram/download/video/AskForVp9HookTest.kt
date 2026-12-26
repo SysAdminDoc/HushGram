@@ -65,7 +65,7 @@ class AskForVp9HookTest {
     @Test
     fun bothAv1AnswersAskTheExtension() {
         val context = PatchContexts.of(listOf(status()))
-        val found = context.findDeviceStatus()
+        val found = findDeviceStatus()
         assertEquals("the keys", AV1_KEYS, found.puts.map { it.key })
         assertEquals("the answers' register", listOf(1, 1), found.puts.map { it.value })
         val before = found.method.code().filter { it.opcode != Opcode.NOP }.map(::text)
@@ -77,7 +77,7 @@ class AskForVp9HookTest {
     @Test
     fun aPooledKeyIsFoundToo() {
         val context = PatchContexts.of(listOf(status(pooled = true), pool()))
-        val found = context.findDeviceStatus()
+        val found = findDeviceStatus()
         assertEquals("the keys", AV1_KEYS, found.puts.map { it.key })
         val before = found.method.code().filter { it.opcode != Opcode.NOP }.map(::text)
         askForVp9(found)
@@ -107,7 +107,7 @@ class AskForVp9HookTest {
     fun anAppMapClassIsAMap() {
         val classes = listOf(status(returns = APP_MAP), appClass(APP_MAP, BASE_MAP), appClass(BASE_MAP, interfaces = listOf("Ljava/util/Map;")))
         val context = PatchContexts.of(classes)
-        val found = context.findDeviceStatus()
+        val found = findDeviceStatus()
         assertEquals("the keys", AV1_KEYS, found.puts.map { it.key })
         val before = found.method.code().filter { it.opcode != Opcode.NOP }.map(::text)
         askForVp9(found)
@@ -137,7 +137,7 @@ class AskForVp9HookTest {
     private fun builds(bundle: File, label: String) {
         val classes = FixtureDex.classesLoading(bundle, HW_AV1)
         val context = PatchContexts.of(classes + returnedClasses(bundle, classes))
-        val found = context.findDeviceStatus()
+        val found = findDeviceStatus()
         assertEquals("$label: the keys", AV1_KEYS, found.puts.map { it.key })
         val before = found.method.code().filter { it.opcode != Opcode.NOP }.map(::text)
         askForVp9(found)
@@ -166,10 +166,10 @@ class AskForVp9HookTest {
     private fun appType(type: String) = type.startsWith("L") && !type.startsWith("Ljava/") && !type.startsWith("Landroid/")
 
     /** The patch refuses for the reason given, and nothing has changed. */
-    private fun refuses(reason: String, classes: List<ClassDef>, patch: BytecodePatchContext.() -> Unit = { askForVp9(findDeviceStatus()) }) {
+    private fun refuses(reason: String, classes: List<ClassDef>, patch: () -> Unit = { askForVp9(findDeviceStatus()) }) {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to it.methods.map { method -> method.code().map(::text) } }
-        val refusal = assertThrows(PatchException::class.java) { context.patch() }
+        val refusal = assertThrows(PatchException::class.java) { patch() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         for (classDef in classes) {
             val after = context.mutableClassDefBy(classDef.type).methods.map { method -> method.code().map(::text) }

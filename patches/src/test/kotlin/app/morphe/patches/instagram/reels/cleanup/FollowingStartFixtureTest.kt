@@ -77,7 +77,7 @@ class FollowingStartFixtureTest {
         val asked = slice.flatMap { it.tabChecks() }.toSet() - slice.map { it.type }.toSet()
         val classes = slice + FixtureDex.classes(bundle, asked).values
         val context = PatchContexts.of(classes)
-        val sites = context.findFollowingStart()
+        val sites = findFollowingStart()
         val start = sites.start.code()
         val switch = sites.switch.code()
 
@@ -110,7 +110,7 @@ class FollowingStartFixtureTest {
         val laneAt = types.indexOf(lane.type)
         assertEquals("$label: its register", types.take(laneAt).sumOf { width(it) }, sites.laneParameter)
 
-        context.startOnFollowing(sites)
+        startOnFollowing(sites)
         val startAfter = context.patched(sites.start).code()
         assertEquals("$label: two instructions added at the start", start.size + 2, startAfter.size)
         val hook = startAfter[sites.answerAt + 1]
@@ -142,9 +142,9 @@ class FollowingStartFixtureTest {
         // The same classes without the one building the tab: nowhere to answer, so it isn't found. On
         // 459 the Reels tab's onResume, which tests the answer the same way and answers nothing, stays.
         val without = PatchContexts.of(classes.filter { it.type != sites.start.definingClass })
-        val failure = assertThrows(PatchException::class.java) { without.findFollowingStart() }
+        val failure = assertThrows(PatchException::class.java) { findFollowingStart() }
         assertTrue("$label: ${failure.message}", failure.message!!.contains("found 0"))
-        assertEquals("$label: and the patch goes in without it", null, without.findFollowingStartWhereItFits())
+        assertEquals("$label: and the patch goes in without it", null, findFollowingStartWhereItFits())
     }
 
     /**

@@ -8,9 +8,10 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -57,7 +58,7 @@ internal const val REEL_TRAY = "ITEM_TYPE_REEL_TRAY"
  * link still plays.
  */
 @Suppress("unused")
-val hideHighlightsPatch = bytecodePatch(
+val hideHighlightsPatch = patch(
     name = "Hide highlights",
     description = "Takes the row of story highlights off profiles, yours and other people's. Bios, counts and " +
         "posts stay. Starts off. Turn it on in HushGram settings > Profiles.",
@@ -107,7 +108,7 @@ internal class HighlightsRowSite(
  * handed straight to the call that adds a row by its int type. Nothing after that call may read
  * the register the row type was read into, nor the one its int was: a skipped add writes neither.
  */
-internal fun BytecodePatchContext.findHighlightsRow(): HighlightsRowSite {
+internal fun findHighlightsRow(): HighlightsRowSite {
     val bind = uniqueMethod(PATCH, "profile header binder holding \"$HEADER_BIND\"", HighlightsHeaderBindFingerprint)
     val header = classDefBy(bind.definingClass)
     if (header.methods.none { it.holdsString(HEADER_CREATE) }) refuse("${header.type} has no method holding \"$HEADER_CREATE\"")
@@ -253,7 +254,7 @@ private fun Instruction.typeReferenced(): String? = ((this as? ReferenceInstruct
  * label, so whatever jumps there asks too. On a 0 the code goes past the add, and otherwise reads
  * the type as before and adds the row.
  */
-internal fun BytecodePatchContext.hideHighlights(site: HighlightsRowSite) {
+internal fun hideHighlights(site: HighlightsRowSite) {
     val rows: MutableMethod = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }

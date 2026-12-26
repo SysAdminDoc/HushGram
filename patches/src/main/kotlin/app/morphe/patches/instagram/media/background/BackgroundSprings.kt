@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.instagram.media.background
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.requireLocals
@@ -45,7 +45,7 @@ internal class SpringActivate(val activate: Method, val looper: FieldReference, 
  * it reads holding the class that callback belongs to. 458's activate starts its looper with a call
  * instead of posting the callback itself, so there the callback is found by [startedLooperFrames].
  */
-internal fun BytecodePatchContext.findSpringActivate(patch: String): SpringActivate {
+internal fun findSpringActivate(patch: String): SpringActivate {
     val found = classesLoadingString(SPRING_UNREGISTERED).flatMap { it.methods }.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null && method.returnType == "V" &&
             method.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;") && loadsString(method, SPRING_UNREGISTERED)
@@ -69,7 +69,7 @@ internal fun BytecodePatchContext.findSpringActivate(patch: String): SpringActiv
  * no-argument void method of. Instagram's other loopers step their springs some other way and hold
  * no frame callback. The hook reads the field from the system's own class, so it can't be private.
  */
-private fun BytecodePatchContext.startedLooperFrames(
+private fun startedLooperFrames(
     patch: String,
     activate: Method,
     code: List<Instruction>,
@@ -104,7 +104,7 @@ private fun BytecodePatchContext.startedLooperFrames(
  * free, and v1 too where the looper is held as its abstract class and has to be checked and cast
  * first. A system with no looper, or with one that keeps no frame callback, skips the call.
  */
-internal fun BytecodePatchContext.keepSpringsMoving(patch: String, springs: SpringActivate) {
+internal fun keepSpringsMoving(patch: String, springs: SpringActivate) {
     val held = springs.looper.type
     val owner = springs.frames.definingClass
     mutable(springs.activate).apply {

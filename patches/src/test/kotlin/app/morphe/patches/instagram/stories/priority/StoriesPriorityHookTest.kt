@@ -121,8 +121,8 @@ class StoriesPriorityHookTest {
         }
         val trimmed = PatchContexts.of(classes)
         val refused = assertThrows(PatchException::class.java) {
-            val rings = trimmed.findStoryRings()
-            trimmed.findStoryTray(rings.reelClass, STORY_PRIORITY, PRIORITY_ORDER)
+            val rings = findStoryRings()
+            findStoryTray(rings.reelClass, STORY_PRIORITY, PRIORITY_ORDER)
         }
         assertTrue("refused for the User: ${refused.message}", refused.message.orEmpty().let { "User model" in it || "owner getter" in it })
         assertEquals("a refusal must not hook a list", 0, trimmed.calls(PRIORITY_ORDER))

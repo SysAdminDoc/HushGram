@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.direct.lock
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.direct.seen.AccountIdBridge
@@ -58,7 +59,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$LOCK_PATCH: $w
  * a type a signed-in session is, so the account id bridge can read the id off it. A build whose base
  * screen moved, or whose session isn't one, fails here.
  */
-internal fun BytecodePatchContext.findChatAccountTargets(): ChatAccountTargets {
+internal fun findChatAccountTargets(): ChatAccountTargets {
     val resume = uniqueMethod(LOCK_PATCH, "screen onResume", ScreenResumeFingerprint)
     if (0 in resume.jumpTargets()) refuse("something jumps back to the screen's onResume first instruction")
     val screen = resume.definingClass
@@ -94,7 +95,7 @@ internal fun BytecodePatchContext.findChatAccountTargets(): ChatAccountTargets {
 }
 
 /** [type] is the signed-in session class or one of the classes it extends. */
-private fun BytecodePatchContext.signedInIs(type: String): Boolean {
+private fun signedInIs(type: String): Boolean {
     var at: String? = USER_SESSION
     while (at != null) {
         if (at == type) return true

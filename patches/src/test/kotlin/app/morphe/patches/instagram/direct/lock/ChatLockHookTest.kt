@@ -62,7 +62,7 @@ class ChatLockHookTest {
     fun dexBackedInstructionReReadsResolveTheSameTargets() = fixtures { bundle ->
         val types = chatClasses(bundle).keys - CHAT_LOCKS
         val context = PatchContexts.of(FixtureDex.classesAsRead(bundle, types).values + ExtensionDex.classDef(CHAT_LOCKS))
-        val found = context.findChatLockTargets()
+        val found = findChatLockTargets()
         hookChatLocks(found)
         assertEquals(Opcode.MOVE_OBJECT_FROM16, found.display.visualCode().first().opcode)
         assertEquals(CHAT_OPENED, (found.resume.visualCode().first() as ReferenceInstruction).reference.toString())
@@ -112,13 +112,13 @@ class ChatLockHookTest {
     private fun refuses(reason: String, keep: (ClassDef) -> Boolean) = fixtures { bundle ->
         val classes = chatClasses(bundle).values.filter(keep)
         val context = PatchContexts.of(classes)
-        val refusal = assertThrows(PatchException::class.java) { context.findChatLockTargets() }
+        val refusal = assertThrows(PatchException::class.java) { findChatLockTargets() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
     }
 
     private fun check(name: String, classes: Map<String, ClassDef>) {
         val context = PatchContexts.of(classes.values)
-        val found = context.findChatLockTargets()
+        val found = findChatLockTargets()
         val screen = found.resume.definingClass
         assertEquals("$name: onResume and onPause", screen, found.pause.definingClass)
         val before = classes.mapValues { (_, classDef) -> classDef.methods.map { method -> method.visualCode().map(::text) } }

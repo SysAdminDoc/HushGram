@@ -60,11 +60,11 @@ class NativeReplySeenTest {
         classes[INSTAGRAM_CHATS] = ImmutableClassDef.of(ExtensionDex.classDef(INSTAGRAM_CHATS))
 
         // The receipt's own class holds the sender field, so it joins the slice once the finder names it.
-        val first = PatchContexts.of(classes.values).findThreadSeen()
+        val first = PatchContexts.of(classes.values).let { _ -> findThreadSeen() }
         classes += FixtureDex.classes(bundle, setOf(first.mutation) - classes.keys)
         val context = PatchContexts.of(classes.values)
-        val seen = context.findThreadSeen()
-        val found = context.findReplySeen(seen)
+        val seen = findThreadSeen()
+        val found = findReplySeen(seen)
         assertNotNull("${bundle.parentFile.name}: the composer's send resolves", found)
         found!!
         assertEquals(send.definingClass, found.send.definingClass)
@@ -97,11 +97,11 @@ class NativeReplySeenTest {
         classes += texts.associateBy { it.type }
         classes += FixtureDex.classes(bundle, texts.mapNotNull { it.superclass }.toSet() - classes.keys)
         classes[INSTAGRAM_CHATS] = ImmutableClassDef.of(ExtensionDex.classDef(INSTAGRAM_CHATS))
-        val first = PatchContexts.of(classes.values).findThreadSeen()
+        val first = PatchContexts.of(classes.values).let { _ -> findThreadSeen() }
         classes += FixtureDex.classes(bundle, setOf(first.mutation) - classes.keys)
         val context = PatchContexts.of(classes.values)
-        val seen = context.findThreadSeen()
-        val found = context.findSentSeen(seen)
+        val seen = findThreadSeen()
+        val found = findSentSeen(seen)
         val name = bundle.parentFile.name + "/" + bundle.name
         assertNotNull("$name: the queue's dispatch resolves", found)
         found!!

@@ -65,7 +65,7 @@ class BackgroundPlayPatchTest {
     @Test
     fun eachHookGoesFirst() {
         val context = PatchContexts.of(classes())
-        context.keepPlayingInBackground(context.findBackgroundPlaySites())
+        keepPlayingInBackground(findBackgroundPlaySites())
 
         for ((owner, name, hook, first) in listOf(
             Guarded(player, "A0Z", HOLD, Opcode.CONST_STRING),
@@ -190,7 +190,7 @@ class BackgroundPlayPatchTest {
     @Test
     fun theStubsReachEitherPlayer() {
         val context = PatchContexts.of(classes())
-        context.keepPlayingInBackground(context.findBackgroundPlaySites())
+        keepPlayingInBackground(findBackgroundPlaySites())
 
         assertEquals(
             listOf(player, player, "$player->A0o()Z", story, story, "$story->A0E:$groot", "$groot->A07:$state", "$state->A0A:$clock", "$clock->A0a()Z"),
@@ -213,9 +213,9 @@ class BackgroundPlayPatchTest {
     @Test
     fun aStoryPauseAskingTheEngineItselfIsAskedTheSameWay() {
         val context = PatchContexts.of(classes(Variant(engineAnswers = true)))
-        val sites = context.findBackgroundPlaySites()
+        val sites = findBackgroundPlaySites()
         assertEquals(listOf("$groot->A0w()Z"), sites.story.playing)
-        context.keepPlayingInBackground(sites)
+        keepPlayingInBackground(sites)
 
         assertEquals(
             listOf(player, player, "$player->A0o()Z", story, story, "$story->A0E:$groot", "$groot->A0w()Z"),
@@ -240,7 +240,7 @@ class BackgroundPlayPatchTest {
         )) {
             val context = PatchContexts.of(classes(variant))
             try {
-                context.findBackgroundPlaySites()
+                findBackgroundPlaySites()
                 fail("$variant: found sites")
             } catch (refused: PatchException) {
                 assertTrue("$variant: ${refused.message}", refused.message.orEmpty().contains(why))
@@ -287,11 +287,11 @@ class BackgroundPlayPatchTest {
             .flatMap { method -> method.code().filter { it.opcode == Opcode.NEW_INSTANCE }.mapNotNull { it.referenceText() } }
             .toSet()
         val runnables = FixtureDex.classes(bundle, kept).values
-        val found = PatchContexts.of((sliced + runnables).distinctBy { it.type }).findBackgroundPlaySites().story
+        val found = PatchContexts.of((sliced + runnables).distinctBy { it.type }).let { _ -> findBackgroundPlaySites() }.story
         val engine = FixtureDex.classes(bundle, found.playing.map { it.substringBefore("->") }.toSet()).values
         val made = found.prepared.code().filter { it.opcode == Opcode.NEW_INSTANCE }.mapNotNull { it.referenceText() }.toSet()
         val context = PatchContexts.of((sliced + engine + runnables).distinctBy { it.type })
-        val sites = context.findBackgroundPlaySites()
+        val sites = findBackgroundPlaySites()
         val story = sites.story
         assertEquals("$label: the player", players.single().type, sites.player)
         assertEquals("$label: the engine's classes", found.playing.map { it.substringBefore("->") }.toSet().size, engine.size)
@@ -320,7 +320,7 @@ class BackgroundPlayPatchTest {
             )
         }
 
-        context.keepPlayingInBackground(sites)
+        keepPlayingInBackground(sites)
         for ((method, hook) in listOf(
             sites.pause to HOLD, sites.stop to HOLD, sites.release to RELEASING, sites.playInternal to STARTED_PLAYING,
             sites.setVolume to VOLUME, sites.leaveHint to LEAVING,

@@ -5,10 +5,13 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -973,10 +976,10 @@ private const val EMPTY_RESOURCES = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\
  * The other configurations are only read: document() writes its file back, and the patcher re-encodes
  * every file written. Answers the attributes, as [addAccentResources] does.
  */
-internal fun ResourcePatchContext.addAccentTheme(): String {
+internal fun addAccentTheme(): String {
     // Patcher 2.0 decodes only the files a patch asks for.
     decode("res/values*/styles.xml", "res/values*/colors.xml", "res/values/attrs.xml")
-    val values = get("res").listFiles { file -> file.isDirectory && file.name.startsWith("values") }.orEmpty()
+    val values = resourceFile("res").listFiles { file -> file.isDirectory && file.name.startsWith("values") }.orEmpty()
     val builder = DocumentBuilderFactory.newInstance().newDocumentBuilder()
     fun read(name: String) = values.map { File(it, name) }.filter { it.isFile }.map { builder.parse(it) }
     val uses = accentUses(read("styles.xml"), colorValues(read("colors.xml")))
@@ -984,7 +987,7 @@ internal fun ResourcePatchContext.addAccentTheme(): String {
         if (uses.none { it.attribute == needed }) refuse("no style sets $needed to one of Instagram's blues")
     }
     for (folder in listOf(COLORS_V31, COLORS_V34)) {
-        get(folder, false).takeIf { !it.exists() }?.let { file ->
+        resourceFile(folder, false).takeIf { !it.exists() }?.let { file ->
             file.parentFile.mkdirs()
             file.writeText(EMPTY_RESOURCES)
         }
@@ -1005,7 +1008,7 @@ internal fun ResourcePatchContext.addAccentTheme(): String {
     }
 }
 
-internal val accentThemePatch = resourcePatch {
+internal val accentThemePatch = patch {
     execute {
         accentAttributes = null
         accentCustomColors = null
@@ -1026,7 +1029,7 @@ internal fun requireAccentAttributes(attributes: String? = accentAttributes): St
  * dark or light), and the (Context)V it calls right after on another class applies the overrides,
  * several styles in a row. The Bloks screens call the same method when Android applies their theme.
  */
-internal fun BytecodePatchContext.findThemeOverrides(): MutableMethod {
+internal fun findThemeOverrides(): MutableMethod {
     val activity = classDefByOrNull(IG_FRAGMENT_ACTIVITY) ?: refuse("no $IG_FRAGMENT_ACTIVITY")
     val setups = activity.methods.filter { method ->
         method.parameterTypes.isEmpty() && method.returnType == "V" && method.code().count { it.calls(THEME, "applyStyle") } == 1
@@ -1070,7 +1073,7 @@ internal const val THEME_UTIL_FAILURE = "Failed to apply theme to Activity becau
  * (#315). Its class is found by the line it logs when the styles aren't loaded, held or asked of a
  * string pool, and it's that class's one static (Context)V applying a style.
  */
-internal fun BytecodePatchContext.findThemeUtil(): MutableMethod {
+internal fun findThemeUtil(): MutableMethod {
     val found = classesLoadingString(THEME_UTIL_FAILURE).flatMap { type ->
         type.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
@@ -1092,7 +1095,7 @@ internal fun BytecodePatchContext.findThemeUtil(): MutableMethod {
  * then runs AccentTheme.apply with the context at each return of the overrides, once Instagram's styles
  * are all on an activity, and of the theme util, for the contexts Instagram styles itself.
  */
-internal fun BytecodePatchContext.applyAccentTheme(
+internal fun applyAccentTheme(
     attributes: String = requireAccentAttributes(),
     customColors: String? = accentCustomColors,
 ) {
@@ -1135,7 +1138,7 @@ internal class HeaderIconColor(val method: MutableMethod, val index: Int, val co
  * the logo's long press adds to the same constructor. Answers null with a note when there's no such
  * header or not exactly one such store: the other icons still take the color.
  */
-internal fun BytecodePatchContext.findHeaderIconColor(): HeaderIconColor? {
+internal fun findHeaderIconColor(): HeaderIconColor? {
     if (classDefByOrNull(MERGED_LOGO_BAR) == null) {
         patchLog.info("$PATCH: no $MERGED_LOGO_BAR, so Home's newer header keeps its icon color")
         return null
@@ -1187,7 +1190,7 @@ private fun Instruction.tints(): Boolean =
  * name. On some 454 builds the getColor is outlined into a static `(Context)int` the constructor asks
  * instead (`LX/0BPb;->A03` on 386014704, see [readsColorOfItsContext]).
  */
-private fun BytecodePatchContext.colorStore(method: MutableMethod, code: List<Instruction>, at: Int, tints: Set<String>): HeaderIconColor? {
+private fun colorStore(method: MutableMethod, code: List<Instruction>, at: Int, tints: Set<String>): HeaderIconColor? {
     val store = code[at]
     if (store.opcode != Opcode.IPUT || ((store as ReferenceInstruction).reference as FieldReference).key() !in tints) return null
     val color = (store as TwoRegisterInstruction).registerA
@@ -1206,7 +1209,7 @@ private fun BytecodePatchContext.colorStore(method: MutableMethod, code: List<In
  * `(Context)int` on that same Context for a resource, calls Context.getColor of it on that Context and
  * returns the color.
  */
-private fun BytecodePatchContext.readsColorOfItsContext(call: FiveRegisterInstruction): Boolean {
+private fun readsColorOfItsContext(call: FiveRegisterInstruction): Boolean {
     if (call.opcode != Opcode.INVOKE_STATIC || call.registerCount != 1) return false
     val reference = (call as ReferenceInstruction).reference as? MethodReference ?: return false
     if (!reference.takesContextForInt()) return false
@@ -1243,7 +1246,7 @@ internal class HeaderIconDrawable(val method: MutableMethod, val index: Int, val
  * goes at this header's own calls rather than in the drawable. Answers none, with a note, when
  * there's no such header or call.
  */
-internal fun BytecodePatchContext.findHeaderIconDrawables(): List<HeaderIconDrawable> {
+internal fun findHeaderIconDrawables(): List<HeaderIconDrawable> {
     if (classDefByOrNull(MAIN_FEED_ACTION_BAR) == null) {
         patchLog.info("$PATCH: no $MAIN_FEED_ACTION_BAR, so Home's older header keeps its icon color")
         return emptyList()
@@ -1261,7 +1264,7 @@ internal fun BytecodePatchContext.findHeaderIconDrawables(): List<HeaderIconDraw
  * The call at [at] when it constructs a drawable from a Context and a resource, with registers a
  * plain call can name.
  */
-private fun BytecodePatchContext.iconDrawable(method: MutableMethod, call: Instruction, at: Int): HeaderIconDrawable? {
+private fun iconDrawable(method: MutableMethod, call: Instruction, at: Int): HeaderIconDrawable? {
     if (call.opcode != Opcode.INVOKE_DIRECT) return null
     val target = (call as ReferenceInstruction).reference as MethodReference
     if (target.name != "<init>" || target.parameterTypes.map(Any::toString) != listOf(CONTEXT, "I")) return null
@@ -1277,7 +1280,7 @@ private fun BytecodePatchContext.iconDrawable(method: MutableMethod, call: Instr
  * take the picked icon color with Icons in the accent color on (#8). Leaves a header as it is when
  * [findHeaderIconColor] finds no one store or [findHeaderIconDrawables] no icon.
  */
-internal fun BytecodePatchContext.tintHeaderIcons() {
+internal fun tintHeaderIcons() {
     findHeaderIconColor()?.let { site ->
         site.method.addInstructions(
             site.index,
@@ -1311,7 +1314,7 @@ private val TAB_ICON_PARAMETERS = listOf("I", "Ljava/lang/Integer;")
  * icons, and they went white on Reels with Icons in the accent color on. Answers null with a note
  * when there's no one such method or something jumps onto its start.
  */
-internal fun BytecodePatchContext.findTabIconColors(): MutableMethod? {
+internal fun findTabIconColors(): MutableMethod? {
     val found = classesCalling(TAB_ICON_VIEW, "setNormalColor").flatMap { type ->
         type.methods.filter { it.recolorsTabIcon() }.map { type.type to it }
     }
@@ -1339,7 +1342,7 @@ private fun Method.recolorsTabIcon(): Boolean =
  * [findTabIconColors]'s method and takes its answers instead, so the tab bar keeps the picked icon
  * color on Reels and after it (#663). Leaves the tabs as they are when there's no such method.
  */
-internal fun BytecodePatchContext.tintTabIcons() {
+internal fun tintTabIcons() {
     val method = findTabIconColors() ?: return
     val color = method.parameterRegisterNumber(0)
     val normal = method.parameterRegisterNumber(1)
@@ -1367,7 +1370,7 @@ private const val RESOURCES = "Landroid/content/res/Resources;"
  * is built on isn't always one the overrides or the theme util reached, so with Icons in the accent
  * color on those buttons stayed black (#724). Answers null with a note when there's not exactly one.
  */
-internal fun BytecodePatchContext.findLithoThemeHolder(): MutableMethod? {
+internal fun findLithoThemeHolder(): MutableMethod? {
     val found = classesCalling(CONTEXT, "getTheme").flatMap { type ->
         if (type.fields.none { it.type == RESOURCES } || type.fields.none { it.type == CONTEXT }) return@flatMap emptyList()
         type.methods.filter { it.keepsItsTheme(type.type) }.map { type.type to it }
@@ -1400,7 +1403,7 @@ private fun Method.keepsItsTheme(type: String): Boolean {
  * accent never reached before the tree reads its icon colors (#724). Leaves Litho as it is when
  * [findLithoThemeHolder] finds no one constructor.
  */
-internal fun BytecodePatchContext.tintLithoIcons() {
+internal fun tintLithoIcons() {
     val method = findLithoThemeHolder() ?: return
     val context = method.parameterRegisterNumber(0)
     val returns = method.code().indices.filter { method.code()[it].opcode == Opcode.RETURN_VOID }
@@ -1409,7 +1412,7 @@ internal fun BytecodePatchContext.tintLithoIcons() {
     }
 }
 
-private fun BytecodePatchContext.extensionMethod(signature: String): Method? =
+private fun extensionMethod(signature: String): Method? =
     classDefByOrNull(ACCENT_THEME)?.methods?.singleOrNull {
         it.signature() == signature && AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
     }

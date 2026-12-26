@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.instagram.feed.commenttap
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -59,7 +59,7 @@ internal class CommentTapSite(
 )
 
 /** The static field the reply reasons' enum stores its [TAP_TO_REPLY] constant in. */
-internal fun BytecodePatchContext.tapToReplyConstant(patch: String): FieldReference {
+internal fun tapToReplyConstant(patch: String): FieldReference {
     val found = classesLoadingString(TAP_TO_REPLY).flatMap { classDef ->
         classDef.methods.filter { it.name == "<clinit>" }.mapNotNull { clinit ->
             val code = clinit.code()
@@ -107,7 +107,7 @@ internal fun isSingleTap(method: Method) = method.name == SINGLE_TAP && method.r
  * register reaching the read after it from that one write; the row's Activity field is the one the tap reads to
  * hide the keyboard. Fails naming [patch] before anything changes when any of that isn't so.
  */
-internal fun BytecodePatchContext.findCommentTaps(patch: String): List<CommentTapSite> {
+internal fun findCommentTaps(patch: String): List<CommentTapSite> {
     fun refuse(detail: String): Nothing = throw PatchException("$patch: $detail")
     val constant = tapToReplyConstant(patch)
     val taps = classesAccessing(constant.definingClass, constant.name, Opcode.SGET_OBJECT)
@@ -148,14 +148,14 @@ internal fun BytecodePatchContext.findCommentTaps(patch: String): List<CommentTa
     }
 }
 
-private val sites = java.util.WeakHashMap<BytecodePatchContext, List<CommentTapSite>>()
+private val sites = java.util.WeakHashMap<Any, List<CommentTapSite>>()
 
 /**
  * [findCommentTaps], read once per patching from the stock code, so the second of the two patches
  * gets the same sites whatever the first one wrote. A refusal isn't kept, and names [patch].
  */
-internal fun BytecodePatchContext.commentTaps(patch: String): List<CommentTapSite> =
-    synchronized(sites) { sites.getOrPut(this) { findCommentTaps(patch) } }
+internal fun commentTaps(patch: String): List<CommentTapSite> =
+    synchronized(sites) { sites.getOrPut(packageMetadata) { findCommentTaps(patch) } }
 
 /**
  * The index of the one instruction of [code] whose write of [register] reaches [at] on every path

@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.feed.bubbles
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -42,7 +43,7 @@ internal const val SELF_REPOSTS_GRID = "clips_viewer_self_reposts_grid"
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 
 @Suppress("unused")
-val hideActivityBubblesPatch = bytecodePatch(
+val hideActivityBubblesPatch = patch(
     name = "Hide activity bubbles",
     description = "Takes the little round pictures off posts and reels that show a friend liked, commented on or " +
         "reshared them. Starts off. Turn it on in HushGram settings > Feed.",
@@ -78,7 +79,7 @@ internal class BubbleSetting(val check: Method, val has: FieldReference, val hid
  * reads exactly two of its class's flags, the first tested right away and the last returned right
  * away, and nothing jumps onto the instruction after any read the hook follows.
  */
-internal fun BytecodePatchContext.findBubbleSetting(): BubbleSetting {
+internal fun findBubbleSetting(): BubbleSetting {
     val checks = classesLoadingString(SELF_REPOSTS_GRID).sortedBy { it.type }.flatMap { it.methods }.filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
             it.parameterTypes.any { type -> type.toString() == USER_SESSION } && loadsString(it, SELF_REPOSTS_GRID)
@@ -114,7 +115,7 @@ internal fun BytecodePatchContext.findBubbleSetting(): BubbleSetting {
 }
 
 /** Every read of [hide] in Instagram, as the method, the read's index and its register. */
-private fun BytecodePatchContext.readsOf(holder: String, hide: FieldReference): List<BubbleRead> =
+private fun readsOf(holder: String, hide: FieldReference): List<BubbleRead> =
     classesAccessing(holder, hide.name, Opcode.IGET_BOOLEAN).flatMap { it.methods }.flatMap { method ->
         val code = method.instructions()
         code.indices.filter { at ->
@@ -127,7 +128,7 @@ private fun BytecodePatchContext.readsOf(holder: String, hide: FieldReference): 
  * Each read hands what it read to [HIDE_BUBBLES], which answers true while the switch is on: the
  * check then finds the setting there and on, and every other read finds it on.
  */
-internal fun BytecodePatchContext.hideActivityBubbles(setting: BubbleSetting) {
+internal fun hideActivityBubbles(setting: BubbleSetting) {
     for (reads in setting.reads.groupBy { it.method.signature() }.values) {
         val method = reads.first().method
         val types = method.parameterTypes.map(CharSequence::toString)

@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.feed.sound
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -31,7 +32,7 @@ private fun refuseReset(detail: String): Nothing = throw PatchException("$RESET_
  * forgets the state. 457's is `LX/03id;->A01(LX/03id;Ljava/lang/Boolean;)V` on 386314341. Found
  * from [factory], the state's factory the Reels audio toggle calls, and checked before anything changes.
  */
-internal fun BytecodePatchContext.findAudioStateReset(factory: MethodReference): Method {
+internal fun findAudioStateReset(factory: MethodReference): Method {
     val stateType = factory.returnType
     val state = classDefByOrNull(stateType) ?: refuseReset("the audio state $stateType isn't in the app")
     val setters = state.methods.filter { method ->
@@ -56,7 +57,7 @@ internal fun BytecodePatchContext.findAudioStateReset(factory: MethodReference):
  * Home's next video starts with sound after Instagram forgot the state. Nothing else changes; the
  * extension never throws.
  */
-internal fun BytecodePatchContext.applyAudioStateReset(setter: Method) {
+internal fun applyAudioStateReset(setter: Method) {
     val method = mutableClassDefBy(setter.definingClass).methods.single {
         it.name == setter.name && it.parameterTypes.map(Any::toString) == setter.parameterTypes.map(Any::toString) &&
             it.returnType == setter.returnType

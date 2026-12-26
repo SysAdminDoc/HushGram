@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.explore.recent
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -81,14 +81,14 @@ private fun Instruction.methodCalled() = ((this as? ReferenceInstruction)?.refer
  *
  * Throws when no builder has either, or when the registers the check needs can't be used there.
  */
-internal fun BytecodePatchContext.findRecentStoriesRows(): List<RecentStoriesSite> {
+internal fun findRecentStoriesRows(): List<RecentStoriesSite> {
     val builders = classesLoadingString(NULL_STATE_RECENT).flatMap { it.methods }.filter { loadsString(it, NULL_STATE_RECENT) }
     val sites = builders.mapNotNull { siteIn(it) }
     if (sites.isEmpty()) refuse("no builder of Search's Recent group reads its row-of-circles flag where it was expected")
     return sites
 }
 
-private fun BytecodePatchContext.siteIn(method: Method): RecentStoriesSite? {
+private fun siteIn(method: Method): RecentStoriesSite? {
     val code = method.code()
     val named = code.indices.firstOrNull { stringLoadedAt(code, it) == NULL_STATE_RECENT } ?: return null
     val flow = ControlFlow.of(method)
@@ -186,7 +186,7 @@ private fun Instruction.written(): List<Int> {
  * switch's answer: the flag goes to [HIDES_STORY_ROW], and a yes skips to where an empty group goes,
  * so the header, the row of circles and Show more are never added and nothing is left in their place.
  */
-internal fun BytecodePatchContext.hideRecentStoriesRows(sites: List<RecentStoriesSite>) {
+internal fun hideRecentStoriesRows(sites: List<RecentStoriesSite>) {
     for (site in sites) {
         val method = mutableClassDefBy(site.type).methods.single {
             it.name == site.name && it.parameterTypes.map(Any::toString) == site.parameters

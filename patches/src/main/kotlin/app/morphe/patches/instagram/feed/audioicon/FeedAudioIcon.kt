@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.feed.audioicon
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
@@ -39,8 +39,8 @@ private const val STRING_BUILDER = "Ljava/lang/StringBuilder;"
  * switch on, so both of Instagram's drawing paths (the icon and its slide-in view) skip the icon.
  */
 internal class FeedAudioIconStore(val type: String, val field: String, val index: Int, val register: Int) {
-    fun write(context: BytecodePatchContext) {
-        val constructor = context.mutableClassDefBy(type).methods.single { method ->
+    fun write() {
+        val constructor = mutableClassDefBy(type).methods.single { method ->
             method.name == "<init>" && method.implementation?.instructions?.toList()?.let { storeIndex(it, field) } == index
         }
         constructor.addInstructions(
@@ -58,7 +58,7 @@ internal class FeedAudioIconStore(val type: String, val field: String, val index
  * and finds the one constructor store of that field: an iput-boolean whose register the instruction
  * right before it set. Anything else is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findFeedAudioIcon(): FeedAudioIconStore {
+internal fun findFeedAudioIcon(): FeedAudioIconStore {
     val states = classesLoadingString(AUDIO_ICON_LABEL).filter { classDef ->
         classDef.methods.any { it.name == "toString" && printsLabel(it) }
     }
@@ -76,7 +76,7 @@ internal fun BytecodePatchContext.findFeedAudioIcon(): FeedAudioIconStore {
     return FeedAudioIconStore(state.type, field.name, store.second, store.third)
 }
 
-private fun BytecodePatchContext.printsLabel(method: Method): Boolean {
+private fun printsLabel(method: Method): Boolean {
     val code = method.implementation?.instructions?.toList() ?: return false
     return code.indices.any { stringLoadedAt(code, it) == AUDIO_ICON_LABEL }
 }
@@ -85,7 +85,7 @@ private fun BytecodePatchContext.printsLabel(method: Method): Boolean {
  * The field printed right after the label: the label itself is appended first, then the field's
  * value with append(Z), whose register was set by an iget-boolean before the first append.
  */
-private fun BytecodePatchContext.flagFieldOf(toString: Method): FieldReference? {
+private fun flagFieldOf(toString: Method): FieldReference? {
     val code = toString.implementation?.instructions?.toList() ?: return null
     val label = code.indices.firstOrNull { stringLoadedAt(code, it) == AUDIO_ICON_LABEL } ?: return null
     val appends = (label + 1 until code.size).filter { isAppend(code[it]) }.take(2)

@@ -4,7 +4,8 @@
  */
 package app.morphe.patches.instagram.download
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -51,7 +52,7 @@ internal fun queryForPlayers(manifest: Document) {
  * advertising ID's permission patch does. The reel and feed video downloads depend on it, since
  * both offer Open in another player.
  */
-internal val playerQueriesPatch = resourcePatch {
+internal val playerQueriesPatch = patch {
     execute {
         document("AndroidManifest.xml").use(::queryForPlayers)
     }

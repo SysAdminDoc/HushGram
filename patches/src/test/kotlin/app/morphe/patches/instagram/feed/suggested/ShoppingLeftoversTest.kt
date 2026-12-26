@@ -78,21 +78,21 @@ class ShoppingLeftoversTest {
     @Test
     fun withoutTheProductTagTheTagsStay() {
         val context = PatchContexts.of(firstSlice.filter { it.type != PRODUCT_TAG })
-        val failure = assertThrows(PatchException::class.java) { context.findProductTagLists() }
+        val failure = assertThrows(PatchException::class.java) { findProductTagLists() }
         assertTrue(failure.message!!, failure.message!!.contains("$PRODUCT_TAG isn't in this build"))
-        assertNull(context.productTagListsOrWarn())
-        context.findShopBarBranch()
-        context.findProfileButtonSplit()
+        assertNull(productTagListsOrWarn())
+        findShopBarBranch()
+        findProfileButtonSplit()
     }
 
     /** Without the method reading the bar's constant, the bar stays. */
     @Test
     fun withoutTheBarsCheckTheBarStays() {
-        val owner = PatchContexts.of(firstSlice).findShopBarBranch().method.type
+        val owner = PatchContexts.of(firstSlice).let { _ -> findShopBarBranch() }.method.type
         val context = PatchContexts.of(firstSlice.filter { it.type != owner })
-        val failure = assertThrows(PatchException::class.java) { context.findShopBarBranch() }
+        val failure = assertThrows(PatchException::class.java) { findShopBarBranch() }
         assertTrue(failure.message!!, failure.message!!.contains("found 0"))
-        assertNull(context.shopBarBranchOrWarn())
+        assertNull(shopBarBranchOrWarn())
     }
 
     /** Without Instagram's order of the buttons, the split can't be told apart, and the Shop button stays. */
@@ -100,9 +100,9 @@ class ShoppingLeftoversTest {
     fun withoutTheButtonsOrderTheShopButtonStays() {
         val comparators = firstSlice.filter { "Ljava/util/Comparator;" in it.interfaces }.map { it.type }.toSet()
         val context = PatchContexts.of(firstSlice.filter { it.type !in comparators })
-        val failure = assertThrows(PatchException::class.java) { context.findProfileButtonSplit() }
+        val failure = assertThrows(PatchException::class.java) { findProfileButtonSplit() }
         assertTrue(failure.message!!, failure.message!!.contains("expected one Comparator"))
-        assertNull(context.profileButtonSplitOrWarn())
+        assertNull(profileButtonSplitOrWarn())
     }
 
     /**
@@ -112,9 +112,9 @@ class ShoppingLeftoversTest {
      */
     private fun hidesTheShopping(classes: List<ClassDef>, label: String) {
         val context = PatchContexts.of(classes)
-        val tags = context.findProductTagLists()
-        val bar = context.findShopBarBranch()
-        val split = context.findProfileButtonSplit()
+        val tags = findProductTagLists()
+        val bar = findShopBarBranch()
+        val split = findProfileButtonSplit()
         if (label == "instagram-460.0.0.45.74-386614099.apks") {
             // Read off the dex by hand: the feed photo's binder and a merged lambda binding the same view.
             assertEquals(label, setOf("LX/044c;->A04", "LX/0Jua;->A0F"), tags.methods.map(MethodName::toString).toSet())
@@ -122,16 +122,16 @@ class ShoppingLeftoversTest {
             assertEquals(label, "LX/0Bff;->A00" to 3, split.method.toString() to split.list)
         }
         assertEquals("$label: both callers of the tags view", 2, tags.methods.size)
-        val tagStock = tags.methods.associate { it.toString() to it.mutable(context).code() }
-        val barStock = bar.method.mutable(context).code()
-        val splitStock = split.method.mutable(context).code()
+        val tagStock = tags.methods.associate { it.toString() to it.mutable().code() }
+        val barStock = bar.method.mutable().code()
+        val splitStock = split.method.mutable().code()
 
-        tags.write(context)
-        bar.write(context)
-        split.write(context)
+        tags.write()
+        bar.write()
+        split.write()
 
         for (name in tags.methods) {
-            val code = name.mutable(context).code()
+            val code = name.mutable().code()
             val calls = code.indices.filter { code[it].isTagsCall() }
             assertEquals("$label $name: one hook per call", calls.size, code.count { it.calls(PRODUCT_TAG_LIST) })
             for (at in calls) {
@@ -150,7 +150,7 @@ class ShoppingLeftoversTest {
         assertEquals("$label: the stub is an instance check of the product tag",
             listOf(Opcode.INSTANCE_OF to PRODUCT_TAG, Opcode.RETURN to null), stub.take(2).map { it.opcode to it.referenceText() })
 
-        val barCode = bar.method.mutable(context).code()
+        val barCode = bar.method.mutable().code()
         val readAt = barCode.indexOfFirst { it.referenceText() == bar.constant }
         val register = (barCode[readAt - 1] as OneRegisterInstruction).registerA
         assertEquals("$label: the branch on the check reads the extension's answer",
@@ -165,7 +165,7 @@ class ShoppingLeftoversTest {
         assertEquals("$label: one hook", 1, barCode.count { it.calls(SHOP_BAR) })
         assertEquals("$label: Instagram's code is kept", barStock.shape(), barCode.filterIndexed { at, _ -> at != readAt - 3 && at != readAt - 2 }.shape())
 
-        val mutableSplit = split.method.mutable(context)
+        val mutableSplit = split.method.mutable()
         val splitCode = mutableSplit.code()
         val kinds = mutableSplit.parameterRegisterNumber(split.list)
         val first = splitCode[0] as RegisterRangeInstruction

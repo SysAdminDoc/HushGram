@@ -5,11 +5,13 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -338,7 +340,7 @@ internal fun isPrismBlack(instruction: Instruction): Boolean = when (instruction
  * into the same register, and answers the methods it changed. Other owners of the literal (tab
  * tints, light theme text) stay.
  */
-internal fun BytecodePatchContext.blackenLiterals(): List<String> {
+internal fun blackenLiterals(): List<String> {
     val found = mutableListOf<Pair<String, Method>>()
     COMPOSE_PALETTES.mapNotNull { classDefByOrNull(it) }.forEach { classDef ->
         classDef.methods.forEach { method ->
@@ -379,18 +381,18 @@ internal fun BytecodePatchContext.blackenLiterals(): List<String> {
  * patcher re-encodes every file written. The sheets' and stories' styles sit in the file the
  * palettes are in.
  */
-internal fun ResourcePatchContext.blackenThemes() {
+internal fun blackenThemes() {
     // Patcher 2.0 decodes only the files a patch asks for.
     decode("res/values*/colors.xml", "res/values*/styles.xml", "res/values/attrs.xml", "res/drawable*/$ROW_DRAWABLE.xml")
     var rows = 0
-    get("res").listFiles { file -> file.isDirectory && File(file, "$ROW_DRAWABLE.xml").isFile }.orEmpty().forEach { directory ->
+    resourceFile("res").listFiles { file -> file.isDirectory && File(file, "$ROW_DRAWABLE.xml").isFile }.orEmpty().forEach { directory ->
         document("res/${directory.name}/$ROW_DRAWABLE.xml").use { rows += routeRow(it) }
     }
     if (rows == 0) throw PatchException("$PATCH: $ROW_DRAWABLE no longer fills with $ROW_BACKGROUND")
-    if (!get("res/values/attrs.xml").isFile) throw PatchException("$PATCH: there's no values/attrs.xml to declare $ROW_ATTRIBUTE in")
+    if (!resourceFile("res/values/attrs.xml").isFile) throw PatchException("$PATCH: there's no values/attrs.xml to declare $ROW_ATTRIBUTE in")
     document("res/values/attrs.xml").use { declareRowAttribute(it) }
-    val values = get("res").listFiles { file -> file.isDirectory && file.name.startsWith("values") }.orEmpty()
-    val colors = File(get("res"), "values/colors.xml")
+    val values = resourceFile("res").listFiles { file -> file.isDirectory && file.name.startsWith("values") }.orEmpty()
+    val colors = File(resourceFile("res"), "values/colors.xml")
     // 449 stores it as an RGB color, which decodes without the alpha.
     if (!colors.isFile || !Regex("""<color name="bds_black">#(ff)?000000</color>""", RegexOption.IGNORE_CASE)
             .containsMatchIn(colors.readText())
@@ -451,7 +453,7 @@ internal fun ResourcePatchContext.blackenThemes() {
  * A resource patch, for the themes the View screens, the sheets, the story viewer, the status bar
  * and the launch screen read. Only the colors and styles files and one row's drawable are decoded.
  */
-private val pureBlackStylesPatch = resourcePatch {
+private val pureBlackStylesPatch = patch {
     execute {
         blackenThemes()
     }
@@ -462,7 +464,7 @@ private val pureBlackStylesPatch = resourcePatch {
  * choice with no switch: the color table can't follow one, so it's listed under Set when you patched.
  */
 @Suppress("unused")
-val pureBlackPatch = bytecodePatch(
+val pureBlackPatch = patch(
     name = "Pure black dark mode",
     description = "Makes Instagram's dark mode pure black instead of dark gray, on the menus that slide up from " +
         "the bottom, the one you get by holding a message or a chat, the one the + in a chat opens, and the notes above your chats too. It looks deeper and can save battery on an " +

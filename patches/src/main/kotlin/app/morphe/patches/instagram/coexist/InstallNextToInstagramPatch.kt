@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.coexist
 
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -37,7 +38,7 @@ private var renameRequest: Pair<String, String>? = null
 /** The adaptive icons that take the badge, set with [renameRequest] when Mark the icon is on. */
 private var markRequest: List<String>? = null
 
-private val cloneManifestPatch = resourcePatch {
+private val cloneManifestPatch = patch {
     execute {
         manifestFacts = null
         cloneIcons = null
@@ -50,10 +51,10 @@ private val cloneManifestPatch = resourcePatch {
             manifestFacts = readCloneManifest(manifest)
             val authenticators = manifestAuthenticators(manifest)
             decodeAuthenticators(authenticators)
-            authenticatorFiles = readAuthenticators(get("res"), authenticators)
+            authenticatorFiles = readAuthenticators(resourceFile("res"), authenticators)
             val icons = manifestIcons(manifest)
             decodeCloneIcons(icons)
-            cloneIcons = readCloneIcons(get("res"), icons)
+            cloneIcons = readCloneIcons(resourceFile("res"), icons)
         }
     }
 
@@ -78,7 +79,7 @@ private val cloneManifestPatch = resourcePatch {
  * of its own name.
  */
 @Suppress("unused")
-val installNextToInstagramPatch = bytecodePatch(
+val installNextToInstagramPatch = patch(
     name = "Install next to Instagram",
     description = "Installs this build as a second Instagram beside your normal one, with its own data and sign-in. " +
         "Pick its package name and app name in the patch's options, and whether its icon gets a HushGram badge. " +

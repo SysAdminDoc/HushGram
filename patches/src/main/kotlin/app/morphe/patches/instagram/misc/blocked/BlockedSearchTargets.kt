@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.blocked
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -114,7 +115,7 @@ private fun FieldReference.smali() = "$definingClass->$name:$type"
 
 private fun MethodReference.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod {
+private fun mutable(method: Method): MutableMethod {
     val types = method.params()
     return mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType && it.params() == types
@@ -151,7 +152,7 @@ private fun invokeKind(call: Instruction, what: String): String = when (call.opc
  * The screen is the class the model is handed to. Its onViewCreated keeps the RecyclerView in a
  * field, and the box goes in right after that, with the screen, its root view and the list.
  */
-internal fun BytecodePatchContext.findBlockedSearch(): BlockedSearchTargets {
+internal fun findBlockedSearch(): BlockedSearchTargets {
     val extension = requireExtension()
 
     // The model build and the walk of its accounts.
@@ -388,7 +389,7 @@ private fun readText(item: String, field: FieldReference) = """
  * from a pool (on 386214574 the last readable key before it is "interop_messaging_user_fbid"), so
  * it isn't required, but no other field may follow "username".
  */
-private fun BytecodePatchContext.accountNames(item: String): Pair<FieldReference, FieldReference> {
+private fun accountNames(item: String): Pair<FieldReference, FieldReference> {
     val account = classDefByOrNull(item) ?: refuse("the account class $item is missing")
     val texts = account.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == STRING }
     if (texts.size != 3) refuse("the account class $item has ${texts.size} text fields, expected a user name, a full name and an id")
@@ -427,7 +428,7 @@ private fun BytecodePatchContext.accountNames(item: String): Pair<FieldReference
 }
 
 /** Throws unless the extension has the two hooks and the five bridge stubs, all public and static. */
-private fun BytecodePatchContext.requireExtension(): MutableClass {
+private fun requireExtension(): MutableClass {
     val extension = classDefByOrNull(BLOCKED_SEARCH) ?: refuse("the extension has no $BLOCKED_SEARCH")
     val wanted = listOf(
         BLOCKED_FILTER.substringAfter("->"),
@@ -448,19 +449,19 @@ private fun BytecodePatchContext.requireExtension(): MutableClass {
     return mutableClassDefBy(BLOCKED_SEARCH)
 }
 
-private fun BytecodePatchContext.requirePublicClass(type: String): ClassDef {
+private fun requirePublicClass(type: String): ClassDef {
     val classDef = classDefByOrNull(type) ?: refuse("$type is missing")
     if (!AccessFlags.PUBLIC.isSet(classDef.accessFlags)) refuse("$type isn't public, so the extension can't reach it")
     return classDef
 }
 
-private fun BytecodePatchContext.requirePublic(field: FieldReference) {
+private fun requirePublic(field: FieldReference) {
     val declared = requirePublicClass(field.definingClass).fields.firstOrNull { it.name == field.name && it.type == field.type }
         ?: refuse("${field.definingClass} doesn't declare ${field.smali()}")
     if (!AccessFlags.PUBLIC.isSet(declared.accessFlags)) refuse("${field.smali()} isn't public, so the extension can't reach it")
 }
 
-private fun BytecodePatchContext.requirePublic(method: MethodReference) {
+private fun requirePublic(method: MethodReference) {
     val types = method.parameterTypes.map(CharSequence::toString)
     val declared = requirePublicClass(method.definingClass).methods.firstOrNull {
         it.name == method.name && it.returnType == method.returnType && it.params() == types

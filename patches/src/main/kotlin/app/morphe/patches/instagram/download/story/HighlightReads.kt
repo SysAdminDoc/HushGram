@@ -5,10 +5,11 @@
 package app.morphe.patches.instagram.download.story
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.throughInterface
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -64,7 +65,7 @@ internal const val HIGHLIGHT_NONE = "none"
  * needs it, so the rest of the patch goes in either way, and the Download button's list stays as it
  * was on a highlight.
  */
-internal fun BytecodePatchContext.findHighlightReads(reelClass: String, menuClass: String? = null): (() -> Unit)? = try {
+internal fun findHighlightReads(reelClass: String, menuClass: String? = null): (() -> Unit)? = try {
     highlightReads(reelClass, menuClass)
 } catch (unknown: PatchException) {
     patchLog.info("${unknown.message}. Download any story goes in without Highlight cover and details.")
@@ -77,7 +78,7 @@ internal fun BytecodePatchContext.findHighlightReads(reelClass: String, menuClas
  * (460: LX/0mvP;->A0D). Null on a build where it doesn't, after the patch log says why, and the menu
  * goes without the row while the Download button's list keeps it.
  */
-internal fun BytecodePatchContext.menuReelRead(menuClass: String, reelClass: String): HighlightRead? {
+internal fun menuReelRead(menuClass: String, reelClass: String): HighlightRead? {
     val menu = classDefByOrNull(menuClass)
     val fields = menu?.fields?.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == reelClass } ?: emptyList()
     val field = fields.singleOrNull()
@@ -102,7 +103,7 @@ internal fun BytecodePatchContext.menuReelRead(menuClass: String, reelClass: Str
  * response itself is read in one. The story the model holds has a response field of its own, which
  * is that story's and not the reel's, so it's never walked.
  */
-internal fun BytecodePatchContext.highlightResponsePath(reelClass: String): List<Field> {
+internal fun highlightResponsePath(reelClass: String): List<Field> {
     fun responsesOf(type: String): List<Field> =
         classDefByOrNull(type)?.fields?.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == HIGHLIGHT_RESPONSE } ?: emptyList()
     val own = responsesOf(reelClass)
@@ -137,7 +138,7 @@ internal fun BytecodePatchContext.highlightResponsePath(reelClass: String): List
  * getter. With [menuClass], the class that runs a story's menu, also the model that menu opened on
  * ([menuReelRead]). Answers the step that writes the stubs.
  */
-internal fun BytecodePatchContext.highlightReads(reelClass: String, menuClass: String? = null): () -> Unit {
+internal fun highlightReads(reelClass: String, menuClass: String? = null): () -> Unit {
     val path = highlightResponsePath(reelClass)
     // The extension's stubs name the classes walked and the first three interfaces; the tree-backed
     // classes only give the getters their names.

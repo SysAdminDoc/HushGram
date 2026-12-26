@@ -169,7 +169,7 @@ class ReelTapAndVolumeHookTest {
                 val originals = classes.flatMap { context.mutableClassDefBy(it.type).methods }
                     .filter { it.implementation != null }.associateWith(::NeutralNativePath)
 
-                val site = context.findReelTapSite()
+                val site = findReelTapSite()
                 assertEquals("$what: three borrowed locals", 3, site.scratch.distinct().size)
                 assertTrue("$what: the borrowed locals fit an invoke", site.scratch.all { it in 0..15 })
                 context.apply { applyReelTap(site) }
@@ -223,7 +223,7 @@ class ReelTapAndVolumeHookTest {
             val classes = listOf(activity(tapClock = tapClock))
             val context = PatchContexts.of(classes)
             val original = context.touch().code().map { it.describe() }
-            val touch = context.findPlayIconTouch()
+            val touch = findPlayIconTouch()
             assertNotNull(what, touch)
             context.apply { applyPlayIconTouch(touch!!) }
 
@@ -246,7 +246,7 @@ class ReelTapAndVolumeHookTest {
         )
         for ((classes, what) in cases) {
             val context = PatchContexts.of(classes)
-            assertEquals(what, null, context.findPlayIconTouch())
+            assertEquals(what, null, findPlayIconTouch())
             for (original in classes) {
                 val now = context.mutableClassDefBy(original.type).methods.associateBy { it.key() }
                 for (method in original.methods) {
@@ -275,7 +275,7 @@ class ReelTapAndVolumeHookTest {
             for (tapClock in listOf(false, true)) {
                 val what = "$name (${if (tapClock) "after TapClock" else "alone"})"
                 val context = PatchContexts.of(FixtureDex.classes(bundle, setOf(FRAGMENT_ACTIVITY)).values)
-                val touch = context.findPlayIconTouch()
+                val touch = findPlayIconTouch()
                 assertNotNull("$what: the touch", touch)
                 if (tapClock) context.touch().addInstructions(0, "invoke-static/range { p0 .. p1 }, $TAP_CLOCK")
                 val original = context.touch().code().map { it.describe() }
@@ -490,7 +490,7 @@ class ReelTapAndVolumeHookTest {
                 val originals = classes.filter { it.type in holders }.flatMap { context.mutableClassDefBy(it.type).methods }
                     .filter { it.implementation != null }.associateWith(::NeutralNativePath)
 
-                val site = context.findVolumeSite()
+                val site = findVolumeSite()
                 assertTrue("$what: the borrowed locals fit an invoke", site.scratch.distinct().size == 3 && site.scratch.all { it in 0..15 })
                 context.apply { applyKeepMuted(site) }
 
@@ -720,9 +720,9 @@ class ReelTapAndVolumeHookTest {
             for ((read, classesOf) in listOf("copied" to FixtureDex::classes, "as read" to FixtureDex::classesAsRead)) {
                 val what = "$name ($read)"
                 val context = PatchContexts.of(classesOf(bundle, wanted).values + ExtensionDex.classDef(REEL_TAP_AND_VOLUME))
-                val tap = context.findReelTapSite()
-                val volume = context.findVolumeSite()
-                val site = context.findSpeakerSite(tap, volume)
+                val tap = findReelTapSite()
+                val volume = findVolumeSite()
+                val site = findSpeakerSite(tap, volume)
                 assertNotNull("$what: the speaker's site", site)
                 assertTrue("$what: the extension can read the sound one way", site!!.playerOpen || site.sessionOpen)
                 val resumeLength = site.resume.code().size

@@ -29,10 +29,10 @@ class LoadMoreStateTest {
         val row = classDef(ROW, listOf(STATE), listOf(answers(ROW, "Eci"), answers(ROW, "EXz")))
         val other = anInterface("Lfixture/Other;", "Eci")
         val context = PatchContexts.of(listOf(button(), picker("Eci", "EXz"), renamed, row, other))
-        assertEquals("Eci", context.loadingQuestion(renamed))
-        assertEquals("Eci", context.loadingQuestion(row))
-        assertNull("no load more state", context.loadingQuestion(other))
-        assertEquals("the kept name wins", IS_LOADING, context.loadingQuestion(anInterface(STATE, "EXz", IS_LOADING)))
+        assertEquals("Eci", loadingQuestion(renamed))
+        assertEquals("Eci", loadingQuestion(row))
+        assertNull("no load more state", loadingQuestion(other))
+        assertEquals("the kept name wins", IS_LOADING, loadingQuestion(anInterface(STATE, "EXz", IS_LOADING)))
     }
 
     /** Where a build keeps the name, the picker's first question is it, which is what names it where it's renamed. */
@@ -47,7 +47,7 @@ class LoadMoreStateTest {
             val first = classes.flatMap { it.methods }.single {
                 it.returnType == "Ljava/lang/Integer;" && it.parameterTypes.map(CharSequence::toString) == listOf(state)
             }.firstQuestionOf(state)
-            assertEquals("${bundle.name}: $state", first, PatchContexts.of(classes + declared).loadingQuestion(declared))
+            assertEquals("${bundle.name}: $state", first, PatchContexts.of(classes + declared).let { _ -> loadingQuestion(declared) })
             if (declared.declaresQuestion(IS_LOADING)) {
                 assertEquals("${bundle.name}: the kept name", IS_LOADING, first)
                 kept++

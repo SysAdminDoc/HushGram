@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.ads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.download.MEDIA
@@ -71,7 +72,7 @@ internal class SponsoredPosts(
      * never merges an object and an int at one return. Then the helper's answer goes through the
      * filter.
      */
-    fun write(context: BytecodePatchContext) {
+    fun write() {
         stub.addInstructions(
             0,
             """
@@ -91,12 +92,12 @@ internal class SponsoredPosts(
                 return p0
             """,
         )
-        context.filterParsedFeedItems(PATCH, FEED_ADS_FILTER, AD_UNITS)
+        filterParsedFeedItems(PATCH, FEED_ADS_FILTER, AD_UNITS)
     }
 }
 
 /** Finds what [SponsoredPosts] writes, or stops the patch naming what moved. */
-internal fun BytecodePatchContext.findSponsoredPosts(): SponsoredPosts {
+internal fun findSponsoredPosts(): SponsoredPosts {
     val (itemType, _) = findFeedItemHelper(PATCH, AD_UNITS)
     val post = itemPost(itemType, PATCH)
     val details = adDetailsGetter()
@@ -116,7 +117,7 @@ internal fun BytecodePatchContext.findSponsoredPosts(): SponsoredPosts {
  * A patch other than Hide ads names itself in [patch], so a build that differs stops it under its
  * own name. 458 has no getter, so there [heldGetter] writes one.
  */
-internal fun BytecodePatchContext.adDetailsGetter(patch: String = PATCH): Method {
+internal fun adDetailsGetter(patch: String = PATCH): Method {
     val key = AD_DETAILS.hashCode()
     val getters = classDefBy(MEDIA).methods.filter { method ->
         method.parameterTypes.isEmpty() && method.returnType.startsWith("L") && method.returnType != "Ljava/lang/String;" &&

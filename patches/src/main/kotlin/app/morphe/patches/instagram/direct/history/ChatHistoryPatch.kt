@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.direct.history
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.direct.keep.findMessageParser
 import app.morphe.patches.instagram.direct.keep.messageKeyReader
@@ -83,7 +83,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$CHAT_HISTORY_P
  * that Instagram doesn't make itself.
  */
 @Suppress("unused")
-val chatHistoryPatch = bytecodePatch(
+val chatHistoryPatch = patch(
     name = "Chat history tools",
     description = "Tap the clock button at the top of a chat, or long press its name, to jump to its first message " +
         "or to a date, or to save the chat as a text file. Select messages there ticks messages to copy, share or save. " +
@@ -104,7 +104,7 @@ val chatHistoryPatch = bytecodePatch(
 }
 
 /** The chat screen's two lifecycle methods, the parser's stores and the extension's bridges, all proved. */
-internal fun BytecodePatchContext.findChatHistory(): ChatHistoryTargets {
+internal fun findChatHistory(): ChatHistoryTargets {
     val resume = uniqueMethod(CHAT_HISTORY_PATCH, "chat screen onResume", ChatResumeFingerprint)
     val pause = uniqueMethod(CHAT_HISTORY_PATCH, "chat screen onPause", ChatPauseFingerprint)
     if (resume.definingClass != pause.definingClass) refuse("the chat screen's onResume and onPause are in different classes")
@@ -129,7 +129,7 @@ internal fun BytecodePatchContext.findChatHistory(): ChatHistoryTargets {
  * Object, by name: isMessage, id, sender, text, time, kind and sentByViewer. Throws naming [patch]
  * when one is missing.
  */
-internal fun BytecodePatchContext.messageStubs(patch: String, extension: ClassDef): Map<String, MutableMethod> {
+internal fun messageStubs(patch: String, extension: ClassDef): Map<String, MutableMethod> {
     val stubs = mutableClassDefBy(extension).methods
     val wanted = mapOf(
         "isMessage" to "Z", "id" to STRING, "sender" to STRING, "text" to STRING, "time" to STRING, "kind" to STRING,
@@ -196,7 +196,7 @@ internal fun writeMessageBridges(f: MessageFields, bridges: Map<String, MutableM
  * store itself when the test skips it, the target of the branch when the test jumps to a store
  * shared with another key (text, and the type). All of them sit in one public class.
  */
-internal fun BytecodePatchContext.findMessageFields(): MessageFields {
+internal fun findMessageFields(): MessageFields {
     val parser = findMessageParser()
     // From 458 the keys the history reads are read by the key reader the builder shares with other messages.
     val parse = messageKeyReader(parser)?.second?.takeIf { loadsString(it, KEY_ID) } ?: parser

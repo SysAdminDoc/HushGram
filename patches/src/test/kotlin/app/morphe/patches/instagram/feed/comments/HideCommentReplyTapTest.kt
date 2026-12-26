@@ -64,15 +64,15 @@ class HideCommentReplyTapTest {
         val classes = tapClasses(bundle)
         val reasons = FixtureDex.classesLoading(bundle, REPLY_BUTTON).map { it.type }.toSet()
         val without = classes.filter { it.type !in reasons }
-        val failure = runCatching { PatchContexts.of(without).findReplyTaps() }.exceptionOrNull()
+        val failure = runCatching { PatchContexts.of(without).let { _ -> findReplyTaps() } }.exceptionOrNull()
         assertTrue("the find went on: $failure", failure is PatchException)
         assertTrue(failure!!.message!!, failure.message!!.startsWith("Hide comments: ") && failure.message!!.contains("found 0"))
-        assertNull(PatchContexts.of(without).findReplyTapsOrWarn())
+        assertNull(PatchContexts.of(without).let { _ -> findReplyTapsOrWarn() })
     }
 
     private fun dropsTheTap(bundle: File, label: String) {
         val context = PatchContexts.of(tapClasses(bundle))
-        val sites = context.findReplyTaps()
+        val sites = findReplyTaps()
         // The delegate takes nothing (merged into a function reference's invoke() on 386614100), and the
         // component row's merged lambda takes its one argument.
         assertEquals("$label: the Compose row's delegate and the component row's lambda start a reply from the Reply button: ${sites.map { it.type }}",
@@ -90,7 +90,7 @@ class HideCommentReplyTapTest {
             assertEquals("$label: the reason is the enum's own", reason.definingClass, reason.type)
         }
 
-        context.leaveReplyTapsOut(sites)
+        leaveReplyTapsOut(sites)
 
         for ((site, method) in methods) {
             val code = method.code()

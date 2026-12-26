@@ -5,7 +5,8 @@
 package app.morphe.patches.instagram.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.patchLog
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -94,7 +95,7 @@ internal fun logoLongPressSitesIn(method: Method): List<LogoSite> {
  * 450 that's one call, in the method that draws the header from a state (MainFeedActionBar.A08),
  * on the field holding the title view, in each of the seven builds.
  */
-internal fun BytecodePatchContext.logoLongPressSites(): List<LogoSite> =
+internal fun logoLongPressSites(): List<LogoSite> =
     classDefByOrNull(LOGO_BAR)?.methods?.flatMap(::logoLongPressSitesIn).orEmpty()
 
 /**
@@ -105,7 +106,7 @@ internal fun BytecodePatchContext.logoLongPressSites(): List<LogoSite> =
  * title view a long press in exactly one place: the logo then stays as it was, and the icon
  * shortcut and the row in Settings and activity still open the screen.
  */
-internal fun BytecodePatchContext.hookLogoLongPress(): Boolean {
+internal fun hookLogoLongPress(): Boolean {
     val sites = logoLongPressSites()
     val site = sites.singleOrNull() ?: run {
         patchLog.info(
@@ -156,7 +157,7 @@ internal fun mergedLogoStoresIn(method: Method): List<LogoSite> {
  * right after it finds the view in its layout, in each of the seven builds (the field's name and
  * the finding helper differ between them).
  */
-internal fun BytecodePatchContext.mergedLogoStores(): List<LogoSite> =
+internal fun mergedLogoStores(): List<LogoSite> =
     classDefByOrNull(MERGED_LOGO_BAR)?.methods?.flatMap(::mergedLogoStoresIn).orEmpty()
 
 /**
@@ -166,7 +167,7 @@ internal fun BytecodePatchContext.mergedLogoStores(): List<LogoSite> =
  * or has no such header: the older header's logo, the icon shortcut and the row in Settings and
  * activity still open the screen.
  */
-internal fun BytecodePatchContext.hookMergedLogoLongPress(): Boolean {
+internal fun hookMergedLogoLongPress(): Boolean {
     val stores = mergedLogoStores()
     val store = stores.singleOrNull() ?: run {
         patchLog.info(

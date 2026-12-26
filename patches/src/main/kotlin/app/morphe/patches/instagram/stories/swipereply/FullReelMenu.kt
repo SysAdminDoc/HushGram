@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.stories.swipereply
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -89,7 +89,7 @@ internal class FullReelSite(
  * Finds the header's Watch full reel lines, or null after the patch log says why, so the rest of Stop
  * swipe up to reply still goes in. Throws when the extension lacks the hooks or the stub.
  */
-internal fun BytecodePatchContext.findFullReelLines(): FullReelSite? {
+internal fun findFullReelLines(): FullReelSite? {
     fun skip(why: String): FullReelSite? {
         patchLog.info("$FULL_REEL: $why. Watch full reel stays on the story.")
         return null
@@ -160,7 +160,7 @@ internal fun BytecodePatchContext.findFullReelLines(): FullReelSite? {
  * Puts the hooks in: the listener's constructor hands itself, the binding's story, the component and
  * the kind on at its end, the bind asks first, and the stub answers each kind's line.
  */
-internal fun BytecodePatchContext.moveFullReelLines(site: FullReelSite) {
+internal fun moveFullReelLines(site: FullReelSite) {
     val listener = mutableClassDefBy(site.listener)
     val constructor = listener.methods.single { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == site.constructorParameters }
     val p0 = site.constructorThis

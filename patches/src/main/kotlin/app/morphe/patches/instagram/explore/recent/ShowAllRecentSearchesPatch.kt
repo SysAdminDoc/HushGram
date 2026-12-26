@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.explore.recent
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -50,7 +50,7 @@ private const val MATH_MIN = "Ljava/lang/Math;->min(II)I"
  * the group moved, the patch goes in without that switch.
  */
 @Suppress("unused")
-val showAllRecentSearchesPatch = bytecodePatch(
+val showAllRecentSearchesPatch = patch(
     name = "Show all recent searches",
     description = "Lists every recent search under the search bar instead of the first few. See all and the x on " +
         "each row work as before. Starts off. Turn it on in HushGram settings > Explore.",
@@ -90,7 +90,7 @@ internal class RecentLimitSite(val type: String, val name: String, val parameter
  * has no such call, or when something jumps to where the hook would go (a jump keeps its target on
  * the instruction it was written for, so the hook could be skipped).
  */
-internal fun BytecodePatchContext.findRecentLimits(): List<RecentLimitSite> {
+internal fun findRecentLimits(): List<RecentLimitSite> {
     val showMore = classesLoadingString(SHOW_MORE)
     val rows = showMore.filter { classDef -> classDef.methods.any { it.name == "<init>" && loadsString(it, SHOW_MORE) } }
         .mapTo(HashSet()) { it.type }
@@ -124,7 +124,7 @@ private fun makesAny(method: Method, types: Set<String>) = method.implementation
 }
 
 /** Passes each count through [SHOWN_HOOK], which hands back the same count or no limit. */
-internal fun BytecodePatchContext.showAllRecents(sites: List<RecentLimitSite>) {
+internal fun showAllRecents(sites: List<RecentLimitSite>) {
     for (site in sites) {
         val method = mutableClassDefBy(site.type).methods.single {
             it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters

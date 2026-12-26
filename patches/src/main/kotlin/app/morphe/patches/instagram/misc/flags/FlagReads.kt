@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.misc.flags
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.util.ControlFlow
@@ -44,7 +44,7 @@ internal class FlagRead(
  * [patch]'s name, when a flag is never read or is loaded for any other use, since that's an update
  * the patch hasn't seen. The extension's own code is left out.
  */
-internal fun BytecodePatchContext.findFlagReads(patch: String, flags: List<Long>): List<FlagRead> {
+internal fun findFlagReads(patch: String, flags: List<Long>): List<FlagRead> {
     val reads = mutableListOf<FlagRead>()
     val loading = flags.flatMapTo(HashSet()) { flag -> classesLoading(flag).map { it.type } }
     classDefForEach { classDef ->
@@ -111,7 +111,7 @@ internal fun BytecodePatchContext.findFlagReads(patch: String, flags: List<Long>
 }
 
 /** Passes each read's answer through [hook], an `(I)Z` method, right after its move-result. */
-internal fun BytecodePatchContext.answerFlagReads(reads: List<FlagRead>, hook: String) {
+internal fun answerFlagReads(reads: List<FlagRead>, hook: String) {
     reads.groupBy { Triple(it.type, it.name, it.parameters) }.forEach { (_, inMethod) ->
         val first = inMethod.first()
         val method = mutableClassDefBy(first.type).methods.single {
@@ -172,7 +172,7 @@ private val WIDE = setOf("J", "D")
  * load feeds no such read, since that's an update the patch hasn't seen. An empty answer is the
  * caller's to refuse, with the count it expected.
  */
-internal fun BytecodePatchContext.findFlagLoads(patch: String, flag: Long, answer: String): List<FlagLoad> =
+internal fun findFlagLoads(patch: String, flag: Long, answer: String): List<FlagLoad> =
     findFlagLoads(patch, flag, setOf(answer))
 
 /**
@@ -180,7 +180,7 @@ internal fun BytecodePatchContext.findFlagLoads(patch: String, flag: Long, answe
  * some builds and as a double in others, and both in one build. Each load says which in its
  * [FlagLoad.answer].
  */
-internal fun BytecodePatchContext.findFlagLoads(patch: String, flag: Long, answers: Set<String>): List<FlagLoad> {
+internal fun findFlagLoads(patch: String, flag: Long, answers: Set<String>): List<FlagLoad> {
     require(answers.isNotEmpty() && answers.all { it in READ_AS }) { "a flag is read as one of $READ_AS, not $answers" }
     val loads = mutableListOf<FlagLoad>()
     val loading = classesLoading(flag).mapTo(HashSet()) { it.type }
@@ -275,7 +275,7 @@ private fun followLoad(
  * Each pair is a load and its hook. Every write in a method is worked out from the method as it
  * was found, then made last first, so no write moves another's place.
  */
-internal fun BytecodePatchContext.answerFlagLoads(answers: List<Pair<FlagLoad, String>>) {
+internal fun answerFlagLoads(answers: List<Pair<FlagLoad, String>>) {
     answers.groupBy { (load, _) -> Triple(load.type, load.name, load.parameters) }.forEach { (_, inMethod) ->
         val first = inMethod.first().first
         val method = mutableClassDefBy(first.type).methods.single {

@@ -141,12 +141,12 @@ class StartFeedVideosWithSoundHookTest {
     @Test
     fun withoutTheSessionOrAReachableAudioStateThePatchFails() {
         val noSession = PatchContexts.of(classes(sessions = 0))
-        val none = assertThrows(PatchException::class.java) { noSession.findFeedSoundSite() }
+        val none = assertThrows(PatchException::class.java) { findFeedSoundSite() }
         assertTrue(none.message!!, none.message!!.contains("field, found 0"))
-        val two = assertThrows(PatchException::class.java) { PatchContexts.of(classes(sessions = 2)).findFeedSoundSite() }
+        val two = assertThrows(PatchException::class.java) { PatchContexts.of(classes(sessions = 2)).let { _ -> findFeedSoundSite() } }
         assertTrue(two.message!!, two.message!!.contains("field, found 2"))
         val hidden = PatchContexts.of(classes(statePublic = false))
-        val unreachable = assertThrows(PatchException::class.java) { hidden.findFeedSoundSite() }
+        val unreachable = assertThrows(PatchException::class.java) { findFeedSoundSite() }
         assertTrue(unreachable.message!!, unreachable.message!!.contains("can't reach the audio state"))
         for (context in listOf(noSession, hidden)) {
             assertTrue("something was written", context.start().code().none { it.referenceText() == FEED_START_WITH_SOUND })
@@ -155,9 +155,9 @@ class StartFeedVideosWithSoundHookTest {
 
     @Test
     fun withoutOneControllerThePatchFails() {
-        val none = assertThrows(PatchException::class.java) { PatchContexts.of(classes(controllers = 0)).findFeedSoundSite() }
+        val none = assertThrows(PatchException::class.java) { PatchContexts.of(classes(controllers = 0)).let { _ -> findFeedSoundSite() } }
         assertTrue(none.message!!, none.message!!.contains("found 0"))
-        val two = assertThrows(PatchException::class.java) { PatchContexts.of(classes(controllers = 2)).findFeedSoundSite() }
+        val two = assertThrows(PatchException::class.java) { PatchContexts.of(classes(controllers = 2)).let { _ -> findFeedSoundSite() } }
         assertTrue(two.message!!, two.message!!.contains("found 2"))
     }
 
@@ -166,7 +166,7 @@ class StartFeedVideosWithSoundHookTest {
         for (shape in listOf(StartShape.NO_CALL, StartShape.TWO_STATES, StartShape.FLAG_FROM_A_CALL, StartShape.STATE_REWRITTEN,
                 StartShape.COPIED_FROM_A_CALL)) {
             val context = PatchContexts.of(classes(shape = shape))
-            val failure = assertThrows(shape.name, PatchException::class.java) { context.findFeedSoundSite() }
+            val failure = assertThrows(shape.name, PatchException::class.java) { findFeedSoundSite() }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains("found 0") || failure.message!!.contains("found 2"))
             assertTrue("something was written", context.start().code().none { it.referenceText() == FEED_START_WITH_SOUND })
         }
@@ -218,9 +218,9 @@ class StartFeedVideosWithSoundHookTest {
     /** A branch onto the call from before the state is made can't be told which state it hands the flag to. */
     @Test
     fun aJumpIntoTheCallOrAnOverwrittenControllerFails() {
-        val jump = assertThrows(PatchException::class.java) { PatchContexts.of(classes(shape = StartShape.JUMP_TO_CALL)).findFeedSoundSite() }
+        val jump = assertThrows(PatchException::class.java) { PatchContexts.of(classes(shape = StartShape.JUMP_TO_CALL)).let { _ -> findFeedSoundSite() } }
         assertTrue(jump.message!!, jump.message!!.contains("found 0"))
-        val overwritten = assertThrows(PatchException::class.java) { PatchContexts.of(classes(shape = StartShape.THIS_OVERWRITTEN)).findFeedSoundSite() }
+        val overwritten = assertThrows(PatchException::class.java) { PatchContexts.of(classes(shape = StartShape.THIS_OVERWRITTEN)).let { _ -> findFeedSoundSite() } }
         assertTrue(overwritten.message!!, overwritten.message!!.isNotEmpty())
     }
 
@@ -248,7 +248,7 @@ class StartFeedVideosWithSoundHookTest {
                 val originals = classes.flatMap { context.mutableClassDefBy(it.type).methods }
                     .filter { it.implementation != null && it.definingClass == holding.single().type }.associateWith(::NeutralNativePath)
 
-                val site = context.findFeedSoundSite()
+                val site = findFeedSoundSite()
                 assertEquals("$what: three borrowed locals", 3, site.scratch.distinct().size)
                 assertTrue("$what: the borrowed locals fit an invoke", site.scratch.all { it in 0..15 })
                 assertTrue("$what: the flag fits an invoke", site.flag in 0..15)

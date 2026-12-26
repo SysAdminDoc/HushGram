@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.stories.live
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -76,7 +77,7 @@ internal const val OBJECT = "Ljava/lang/Object;"
  * viewer and guest (`0MG8` on 386614099) and the class's name, `IgLiveHeartbeatApi`. Fails when there
  * isn't exactly one.
  */
-internal fun BytecodePatchContext.findHeartbeatRequest(): Method {
+internal fun findHeartbeatRequest(): Method {
     val found = classesLoadingString(LIVE_WITH_ELIGIBILITY).flatMap { classDef ->
         classDef.methods.filter { method ->
             val parameters = method.parameterTypes.map(CharSequence::toString)
@@ -91,7 +92,7 @@ internal fun BytecodePatchContext.findHeartbeatRequest(): Method {
 }
 
 @Suppress("unused")
-val viewLiveAnonymouslyPatch = bytecodePatch(
+val viewLiveAnonymouslyPatch = patch(
     name = "View live anonymously",
     description = "Keeps you off the viewer list of the lives you watch, so the host isn't told you're there. " +
         "Your own lives still count their viewers. An optional eye button at the top of a live puts you on that " +
@@ -131,7 +132,7 @@ private fun MutableMethod.code() = implementation!!.instructions.toList()
  * isn't something a jump lands on, a local is free in front of it, and the tick has one place that
  * returns its plain result, a singleton loaded right before it's returned, for the hook to jump to.
  */
-internal fun BytecodePatchContext.findViewerHeartbeat(): ViewerHeartbeatSite {
+internal fun findViewerHeartbeat(): ViewerHeartbeatSite {
     val heartbeat = findHeartbeatRequest()
     val manager = mutableClassDefByOrNull(LIVE_HEARTBEAT_MANAGER) ?: refuse("$LIVE_HEARTBEAT_MANAGER is missing")
     fun MethodReference.isHeartbeat() = definingClass == heartbeat.definingClass && name == heartbeat.name &&
@@ -170,7 +171,7 @@ private fun broadcastRegister(call: Instruction): Int = when (call) {
  * both the header's three-dot menu and its close button, with one plain return, and the root view
  * still in its parameter register there.
  */
-internal fun BytecodePatchContext.findLiveHeader(): LiveHeaderSite {
+internal fun findLiveHeader(): LiveHeaderSite {
     val holders = classesLoading(LIVE_HEADER_OPTIONS.toLong()).flatMap { classDef ->
         classDef.methods.filter { method ->
             method.name == "<init>" && method.parameterTypes.firstOrNull()?.toString() == VIEW && method.implementation != null &&

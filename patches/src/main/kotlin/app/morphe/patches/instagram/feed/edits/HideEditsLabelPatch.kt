@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.feed.edits
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.feed.feedfollow.FEED_HEADER_STATE
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -45,7 +45,7 @@ internal class EditsLabelSite(val state: String, val field: String)
  * state and walks it, casting each item to the label kind enum, the one whose initializer names the
  * Edits kind. That field is the list the line under the author cycles through.
  */
-internal fun BytecodePatchContext.findEditsLabel(): EditsLabelSite {
+internal fun findEditsLabel(): EditsLabelSite {
     val header = classesLoadingString(FEED_HEADER_STATE).flatMap { owner ->
         owner.methods.filter { loadsString(it, FEED_HEADER_STATE) }
     }.singleOrNull() ?: refuse("expected one feed header")
@@ -66,7 +66,7 @@ internal fun BytecodePatchContext.findEditsLabel(): EditsLabelSite {
 }
 
 /** Every constructor storing the kinds list hands it to the extension first. */
-internal fun BytecodePatchContext.hideEditsLabel(site: EditsLabelSite) {
+internal fun hideEditsLabel(site: EditsLabelSite) {
     val constructors = mutableClassDefBy(site.state).methods.filter { it.name == "<init>" }
     var hooked = 0
     for (constructor in constructors) {
@@ -93,7 +93,7 @@ private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
  * selection with its switch off.
  */
 @Suppress("unused")
-val hideEditsLabelPatch = bytecodePatch(
+val hideEditsLabelPatch = patch(
     name = "Hide Made with Edits",
     description = "Takes the \"Made with Edits\" label out of the line under the author of posts in your feed. The " +
         "song, the place and the other labels keep taking turns there. Starts off. Turn it on in HushGram settings > Feed.",

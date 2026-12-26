@@ -73,21 +73,21 @@ class GhostModeEntryHookTest {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val classes = actionSlice(bundle).filter { it.type != IGDS_ACTION_BAR }
         val context = PatchContexts.of(classes)
-        val refusal = assertThrows(PatchException::class.java) { context.findGhostAction() }
+        val refusal = assertThrows(PatchException::class.java) { findGhostAction() }
         assertTrue(refusal.message, refusal.message.orEmpty().contains("the build has no $IGDS_ACTION_BAR"))
         val before = classes.associate { it.type to snapshot(it) }
-        assertFalse(context.addGhostAction())
+        assertFalse(addGhostAction())
         for ((type, methods) in before) assertEquals(type, methods, snapshot(context.mutableClassDefBy(type)))
 
         val older = PatchContexts.of(slice(bundle))
-        assertTrue("the older bar's search doesn't need the newer bar", older.addGhostModeEntry())
+        assertTrue("the older bar's search doesn't need the newer bar", addGhostModeEntry())
     }
 
     /** Returns the hooked maker's signature, so the caller can count the builds it read. */
     private fun checkActionBar(bundle: File): String {
         val classes = actionSlice(bundle)
         val context = PatchContexts.of(classes)
-        val found = context.findGhostAction()
+        val found = findGhostAction()
         val where = "${bundle.parentFile.name}/${bundle.name}"
         val maker = "${found.makerType}->${found.makerName}(${found.makerParameters.joinToString("")})"
         val binderSignature = "$IGDS_ACTION_BAR->${found.binderName}(${found.binderParameters.joinToString("")})V"
@@ -98,7 +98,7 @@ class GhostModeEntryHookTest {
         val returnsBefore = makerBefore.value.filter { it.first == Opcode.RETURN_OBJECT }
         assertEquals("$where: every return of the maker found", returnsBefore.size, found.returns.size)
 
-        assertTrue(where, context.addGhostAction())
+        assertTrue(where, addGhostAction())
 
         // The maker: one hook right before each return, handed the value that return answers.
         val makerCode = context.mutableClassDefBy(found.makerType).methods.single {
@@ -141,9 +141,9 @@ class GhostModeEntryHookTest {
     /** With no tap to find, the search says so, and the patch goes on without the shortcut and changes nothing. */
     @Test
     fun aBuildWithoutTheNewMessageTapKeepsEverythingAsItWas() {
-        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findGhostEntries() }
+        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findGhostEntries() } }
         assertTrue(refusal.message, refusal.message.orEmpty().contains("expected one method that logs $NEW_MESSAGE_TAPPED, found 0"))
-        assertFalse(PatchContexts.of(emptyList()).addGhostModeEntry())
+        assertFalse(PatchContexts.of(emptyList()).let { _ -> addGhostModeEntry() })
     }
 
     /** The tap alone, with no inbox header controller beside it, is not enough to hook anything. */
@@ -163,9 +163,9 @@ class GhostModeEntryHookTest {
             ),
         )
         val context = PatchContexts.of(listOf(tap))
-        val refusal = assertThrows(PatchException::class.java) { context.findGhostEntries() }
+        val refusal = assertThrows(PatchException::class.java) { findGhostEntries() }
         assertTrue(refusal.message, refusal.message.orEmpty().contains("expected one inbox header controller"))
-        assertFalse(context.addGhostModeEntry())
+        assertFalse(addGhostModeEntry())
     }
 
     /** On each build: the one place found, the three instructions written, and nothing else touched. */
@@ -182,12 +182,12 @@ class GhostModeEntryHookTest {
     private fun checkBuild(bundle: File) {
         val classes = slice(bundle)
         val context = PatchContexts.of(classes)
-        val entries = context.findGhostEntries()
+        val entries = findGhostEntries()
         val before = classes.associate { it.type to snapshot(it) }
         assertEquals(bundle.name, entries.size, entries.map { "${it.type}->${it.name}" }.distinct().size)
 
         val hooked = entries.map { "${it.type}->${it.name}(${it.parameters.joinToString("")})V" }.toSet()
-        assertTrue(bundle.name, context.addGhostModeEntry())
+        assertTrue(bundle.name, addGhostModeEntry())
         for (found in entries) checkEntry(bundle, context, found, before, hooked)
     }
 

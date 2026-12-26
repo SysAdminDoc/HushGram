@@ -7,8 +7,9 @@ package app.morphe.patches.instagram.download.profile
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCreating
@@ -69,7 +70,7 @@ internal class PictureHoldMethod(
  * method it calls with a Fragment right after loading [COMPOSE_AVATAR], and goes without it when it
  * can't be read. In each, a site is a [SET_LONG_CLICK] on a view last read from a [PICTURE_VIEWS] field.
  */
-internal fun BytecodePatchContext.findProfilePictureHold(): List<PictureHoldMethod>? {
+internal fun findProfilePictureHold(): List<PictureHoldMethod>? {
     fun skip(why: String): List<PictureHoldMethod>? {
         patchLog.info("$HOLD_PATCH: $why. The patch goes in without it.")
         return null
@@ -90,7 +91,7 @@ internal fun BytecodePatchContext.findProfilePictureHold(): List<PictureHoldMeth
 }
 
 /** The Compose binder's sites, or null after the log says why the patch goes on with the legacy bind alone. */
-private fun BytecodePatchContext.composeBinder(bind: Method): PictureHoldMethod? {
+private fun composeBinder(bind: Method): PictureHoldMethod? {
     fun skip(why: String): PictureHoldMethod? {
         patchLog.info("$HOLD_PATCH: $why. The legacy profile header keeps the long press without it.")
         return null
@@ -115,7 +116,7 @@ private fun BytecodePatchContext.composeBinder(bind: Method): PictureHoldMethod?
 }
 
 /** Only called with what [findProfilePictureHold] found: each site calls [HOLD_HOOK] on its registers instead. */
-internal fun BytecodePatchContext.applyProfilePictureHold(found: List<PictureHoldMethod>) {
+internal fun applyProfilePictureHold(found: List<PictureHoldMethod>) {
     for (site in found) {
         val method = mutableClassDefBy(site.owner).methods.single {
             it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(Any::toString) == site.parameters
@@ -196,7 +197,7 @@ internal class CoinFlipHold(val owner: String, val read: Int, val controller: In
  * GestureDetector listener the controller creates, and its onLongPress reads a Function0 off the
  * controller and calls [OPEN_CARD] on it, once.
  */
-internal fun BytecodePatchContext.findCoinFlipHold(): CoinFlipHold? {
+internal fun findCoinFlipHold(): CoinFlipHold? {
     fun skip(why: String): CoinFlipHold? {
         patchLog.info("$HOLD_PATCH: $why. The other profile pictures keep the long press without it.")
         return null
@@ -253,7 +254,7 @@ internal fun Method.coinFlipSite(controller: String, picture: String): CoinFlipH
  * Only called with what [findCoinFlipHold] found: right before the card's read, the picture goes to
  * [FLIP_HOOK], and when the viewer opened the long press goes on past the card's call.
  */
-internal fun BytecodePatchContext.applyCoinFlipHold(found: CoinFlipHold) {
+internal fun applyCoinFlipHold(found: CoinFlipHold) {
     val method = mutableClassDefBy(found.owner).methods.single {
         it.name == "onLongPress" && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(MOTION_EVENT)
     }

@@ -6,8 +6,8 @@ package app.morphe.patches.instagram.reels.fullscreen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -53,7 +53,7 @@ internal val DARK_LOOK = DARK_LOOK_LEADS + listOf("I", "Z", "Z", "Z", "Z")
  * can't be told keeps the rest of the patch, with a note, and its settings don't offer the switch.
  * Whether the hooks went in.
  */
-internal fun BytecodePatchContext.addReelsLightBars(): Boolean = try {
+internal fun addReelsLightBars(): Boolean = try {
     keepReelsLight(findReelsDarkLook())
     true
 } catch (unknown: PatchException) {
@@ -68,7 +68,7 @@ private fun refuse(why: String): Nothing = throw PatchException("Light bars on R
 
 private fun Method.parameters() = parameterTypes.map(CharSequence::toString)
 
-internal fun BytecodePatchContext.findReelsDarkLook(): ReelsDarkLook {
+internal fun findReelsDarkLook(): ReelsDarkLook {
     val helpers = classesLoadingString(DARK_WINDOW_THEME)
     val helper = helpers.singleOrNull() ?: refuse("expected one class loading \"$DARK_WINDOW_THEME\", found ${helpers.size}")
     val setDark = helper.methods.filter { loadsString(it, DARK_WINDOW_THEME) }.singleOrNull()
@@ -90,7 +90,7 @@ internal fun BytecodePatchContext.findReelsDarkLook(): ReelsDarkLook {
 }
 
 /** Puts the ask first in the dark look and in the blend toward it. */
-internal fun BytecodePatchContext.keepReelsLight(found: ReelsDarkLook) {
+internal fun keepReelsLight(found: ReelsDarkLook) {
     val methods = listOf(found.look, found.blend).map { method ->
         mutableClassDefBy(method.definingClass).methods.single { it.name == method.name && it.parameters() == method.parameters() }
     }

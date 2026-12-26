@@ -6,7 +6,8 @@ package app.morphe.patches.instagram.misc.consent
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -66,7 +67,7 @@ private fun Instruction.staticCall() = if (opcode != Opcode.INVOKE_STATIC && opc
 private fun MethodReference.takesActivityAfterArray() = parameterTypes.map(Any::toString).take(SHOW_OVER_ACTIVITY.size) == SHOW_OVER_ACTIVITY
 
 /** Where [code] calls the static that builds Bloks over an activity, or one that hands it the null SparseArray itself. */
-private fun BytecodePatchContext.showCalls(code: List<Instruction>) = code.indices.filter { at ->
+private fun showCalls(code: List<Instruction>) = code.indices.filter { at ->
     code[at].staticCall()?.let { it.takesActivityAfterArray() || handsOverNullArray(it) } == true
 }
 
@@ -76,7 +77,7 @@ private fun BytecodePatchContext.showCalls(code: List<Instruction>) = code.indic
  * callback always gave as null from the static between them (0PCV.A00 on 386614098, which hands
  * 03xE.A03 the null).
  */
-private fun BytecodePatchContext.handsOverNullArray(call: MethodReference): Boolean {
+private fun handsOverNullArray(call: MethodReference): Boolean {
     val takes = call.parameterTypes.map(Any::toString)
     if (takes.firstOrNull() != SHOW_OVER_ACTIVITY.last()) return false
     val method = classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
@@ -93,7 +94,7 @@ private fun BytecodePatchContext.handsOverNullArray(call: MethodReference): Bool
  * The types the Quick Promotion controller makes right after asking for [CONSENT_QP_APP]: the first
  * new-instance after each load of the string, in every method that loads it.
  */
-internal fun BytecodePatchContext.consentQpCallbacks(): Set<String> =
+internal fun consentQpCallbacks(): Set<String> =
     classesLoadingString(CONSENT_QP_APP).flatMap { holder ->
         holder.methods.filter { loadsString(it, CONSENT_QP_APP) }.flatMap { method ->
             val code = method.implementation?.instructions?.toList() ?: emptyList()
@@ -148,7 +149,7 @@ private fun Method.hasSpareRegister(): Boolean {
  * and the shared host activity is left alone so the flow still opens from a settings link or a
  * tapped button. Answers null on success, or why not.
  */
-internal fun BytecodePatchContext.skipAdDataReminder(hook: String): String? {
+internal fun skipAdDataReminder(hook: String): String? {
     val callbacks = consentQpCallbacks()
     val callback = callbacks.singleOrNull()
         ?: return "expected one callback made after asking for $CONSENT_QP_APP, found ${callbacks.size}: ${callbacks.sorted()}"

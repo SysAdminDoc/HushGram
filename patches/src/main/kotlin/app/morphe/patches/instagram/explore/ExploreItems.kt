@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.explore
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.exploreMediaBridges
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -67,7 +68,7 @@ internal class ExploreItems(
  * is handed the LX/097K the parser made, and stores each list where its loop ends, at the method's
  * foot: [GRID_ITEMS] into A0D, each item through LX/097L, which makes LX/097Y.
  */
-internal fun BytecodePatchContext.findExploreItems(): ExploreItems {
+internal fun findExploreItems(): ExploreItems {
     val contentParser = parsersReading(TALL_REEL_ITEMS, GRID_ITEMS, "Ljava/util/List;").let { found ->
         found.singleOrNull()
             ?: refuseItems("expected one parser loading $TALL_REEL_ITEMS and reading $GRID_ITEMS into a List, found ${found.size}")
@@ -120,7 +121,7 @@ private class ParsedKey(val method: Method, val code: List<Instruction>, val key
  * loaded, or the one such write that code branches out to with a value made there. A method
  * loading the keys without making what it writes into, as a model's writer would, isn't a parser.
  */
-private fun BytecodePatchContext.parsersReading(only: String, key: String, fieldType: String): List<ParsedKey> =
+private fun parsersReading(only: String, key: String, fieldType: String): List<ParsedKey> =
     classesLoadingString(only).flatMap { classDef ->
         classDef.methods.filter { loadsString(it, only) && loadsString(it, key) }.map { classDef to it }
     }.mapNotNull { (owner, method) ->
@@ -173,7 +174,7 @@ private fun makes(owner: ClassDef, method: Method, code: List<Instruction>, type
     }
 }
 
-private fun BytecodePatchContext.accessFlagsOf(field: FieldReference): Int =
+private fun accessFlagsOf(field: FieldReference): Int =
     classDefBy(field.definingClass).fields.single { it.name == field.name && it.type == field.type }.accessFlags
 
 /**
@@ -181,7 +182,7 @@ private fun BytecodePatchContext.accessFlagsOf(field: FieldReference): Int =
  * after the patch log says why when this build can't be read. The grid's sections then still go
  * whole, and its single posts stay.
  */
-internal fun BytecodePatchContext.exploreItemBridges(patch: String): (() -> Unit)? = try {
+internal fun exploreItemBridges(patch: String): (() -> Unit)? = try {
     val found = findExploreItems()
     val media = exploreMediaBridges(patch)
     val stubs = mutableClassDefBy(EXPLORE_MODEL).methods

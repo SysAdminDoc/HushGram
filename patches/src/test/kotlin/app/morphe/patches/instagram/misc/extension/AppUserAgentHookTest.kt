@@ -37,7 +37,7 @@ class AppUserAgentHookTest {
     @Test
     fun aBuildWithoutTheBuilderKeepsTheStub() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(APP_USER_AGENT)))
-        val warnings = PatchLogCapture.notes { context.handTheExtensionInstagramsUserAgent() }
+        val warnings = PatchLogCapture.notes { handTheExtensionInstagramsUserAgent() }
         val stub = context.mutableClassDefBy(APP_USER_AGENT).methods.single { it.name == APP_USER_AGENT_READ }
         assertTrue("the stub was written", stub.code().none { it.opcode == Opcode.INVOKE_STATIC })
         assertTrue("no warning: $warnings", warnings.any { "without Instagram's User-Agent" in it })
@@ -70,7 +70,7 @@ class AppUserAgentHookTest {
      */
     private fun builds(bundle: File, label: String) {
         val holders = FixtureDex.classesLoading(bundle, USER_AGENT_FORMAT)
-        val builder = PatchContexts.of(FixtureDex.withStringPools(bundle, holders)).userAgentBuilder()
+        val builder = PatchContexts.of(FixtureDex.withStringPools(bundle, holders)).let { _ -> userAgentBuilder() }
             ?: throw AssertionError("$label: no User-Agent builder")
         val callers = FixtureDex.methodsWhere(bundle, { dex -> dex.methodSection.any { it.definingClass == builder.definingClass && it.name == builder.name } }) {
             it.invokes(builder.definingClass, builder.name)
@@ -78,7 +78,7 @@ class AppUserAgentHookTest {
         val classes = holders + FixtureDex.classes(bundle, callers - holders.map { it.type }.toSet()).values
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes) + ExtensionDex.classDef(APP_USER_AGENT))
 
-        context.handTheExtensionInstagramsUserAgent()
+        handTheExtensionInstagramsUserAgent()
 
         val code = context.mutableClassDefBy(APP_USER_AGENT).methods.single { it.name == APP_USER_AGENT_READ }.code()
         assertEquals("$label: the body", listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),

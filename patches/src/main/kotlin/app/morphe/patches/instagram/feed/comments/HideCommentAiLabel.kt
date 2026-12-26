@@ -6,8 +6,8 @@ package app.morphe.patches.instagram.feed.comments
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.comment.STRING
 import app.morphe.patches.instagram.misc.comment.arguments
 import app.morphe.patches.instagram.misc.comment.call
@@ -99,7 +99,7 @@ private fun labelReadsIn(method: Method): List<Int> {
  * once. The read's next instruction mustn't be a jump target, since the hook goes in right there.
  * Every refusal happens here, before anything changes.
  */
-internal fun BytecodePatchContext.findCommentAiLabel(): CommentAiLabelPlan = discovering(AI_LABEL_PATCH) {
+internal fun findCommentAiLabel(): CommentAiLabelPlan = discovering(AI_LABEL_PATCH) {
     val (line, readAt) = classesLoadingString(COMMENT_USERNAME_TAG).flatMap { it.methods }
         .filter { loadsString(it, COMMENT_USERNAME_TAG) && loadsString(it, COMMENT_TIME_TAG) }
         .mapNotNull { method -> labelReadsIn(method).singleOrNull()?.let { method to it } }
@@ -113,7 +113,7 @@ internal fun BytecodePatchContext.findCommentAiLabel(): CommentAiLabelPlan = dis
 }
 
 /** [findCommentAiLabel], or null with a note, so Hide comments goes in leaving the AI label on comments alone. */
-internal fun BytecodePatchContext.findCommentAiLabelOrWarn(): CommentAiLabelPlan? = try {
+internal fun findCommentAiLabelOrWarn(): CommentAiLabelPlan? = try {
     findCommentAiLabel()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $AI_LABEL_PATCH goes in leaving the AI label on comments alone.")
@@ -125,7 +125,7 @@ internal fun BytecodePatchContext.findCommentAiLabelOrWarn(): CommentAiLabelPlan
  * in the flag's own register, so on a no the line's own test skips the dot and the label, and the
  * rest of the line is built as before. Nothing jumps onto the test (the find makes sure).
  */
-internal fun BytecodePatchContext.hideCommentAiLabel(plan: CommentAiLabelPlan) = discovering(AI_LABEL_PATCH) {
+internal fun hideCommentAiLabel(plan: CommentAiLabelPlan) = discovering(AI_LABEL_PATCH) {
     val method = mutableClassDefBy(plan.type).methods.single {
         it.name == plan.name && it.returnType == plan.returnType && it.parameterTypes.map(Any::toString) == plan.parameters
     }

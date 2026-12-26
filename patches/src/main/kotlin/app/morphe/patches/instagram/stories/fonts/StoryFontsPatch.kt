@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.stories.fonts
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -92,7 +93,7 @@ internal const val LAYOUT_BUILDER = "Landroid/text/StaticLayout\$Builder;->obtai
  * font. In the default selection with its switch off; adding a font in settings turns it on.
  */
 @Suppress("unused")
-val storyFontsPatch = bytecodePatch(
+val storyFontsPatch = patch(
     name = "Story text fonts",
     description = "Adds fonts you pick from your phone (.ttf or .otf files) to the story text editor alongside Instagram's " +
         "own fonts, and can draw the emoji in story text from an emoji font file you pick. Starts off. Set both up in " +
@@ -147,7 +148,7 @@ internal class FontPremium(val name: FieldReference, val check: MethodReference)
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /** Finds everything with [findStoryFontTargets], then fills the extension's stub and adds the hooks. */
-internal fun BytecodePatchContext.addStoryFonts() {
+internal fun addStoryFonts() {
     val found = findStoryFontTargets()
     val stub = mutableClassDefBy(STORY_FONTS).methods.singleOrNull {
         it.name == IMPORTED_FONT && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") &&
@@ -286,7 +287,7 @@ internal class StickerSite(val method: MethodReference, val at: Int, val registe
 internal class StickerFontSites(val texts: List<StickerSite>, val faces: List<StickerSite>)
 
 /** Adds the hooks [findStickerFonts] found, the last in each method first so the rest keep their places. */
-internal fun BytecodePatchContext.addStickerFonts(found: StickerFontSites) {
+internal fun addStickerFonts(found: StickerFontSites) {
     for (sites in found.texts.groupBy { it.method.toString() }.values) {
         val maker = method(sites.first().method)
         for (site in sites.sortedByDescending { it.at }) {
@@ -318,7 +319,7 @@ internal fun BytecodePatchContext.addStickerFonts(found: StickerFontSites) {
  * it answers, draws its own text, and its constructors set a paint's Typeface: the hook swaps that.
  * Each kind needs at least one, and nothing may jump onto an after-call hook's place.
  */
-internal fun BytecodePatchContext.findStickerFonts(): StickerFontSites {
+internal fun findStickerFonts(): StickerFontSites {
     val hooks = classDefByOrNull(STORY_FONTS)?.methods?.toList().orEmpty().filter {
         AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
     }.map { "$STORY_FONTS->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
@@ -407,7 +408,7 @@ internal fun BytecodePatchContext.findStickerFonts(): StickerFontSites {
  * finished sticker. Anything else is an update this patch hasn't seen, and it fails before anything
  * is written.
  */
-internal fun BytecodePatchContext.findStoryFontTargets(): StoryFontTargets {
+internal fun findStoryFontTargets(): StoryFontTargets {
     val imports = classesLoadingString(IMPORT_FONT).flatMap { it.methods }.flatMap { method -> importSites(method) }
     if (imports.size != 1) refuse("expected Instagram's one font import making an $IMPORT_FONT format, found ${imports.size}")
     val (named, copy, kind, mask) = imports.single()
@@ -476,7 +477,7 @@ internal fun BytecodePatchContext.findStoryFontTargets(): StoryFontTargets {
  * index as paid (#325), so local formats must go before it. Find the repeated name/predicate pair
  * and the index boxed into a controller field, rather than guessing a boolean on the format.
  */
-private fun BytecodePatchContext.findFontPremium(controller: ClassDef, format: String, list: MethodReference): FontPremium {
+private fun findFontPremium(controller: ClassDef, format: String, list: MethodReference): FontPremium {
     val found = controller.methods.flatMap { method ->
         val code = method.code()
         if (code.none { it.call()?.toString() == list.toString() }) return@flatMap emptyList()
@@ -529,7 +530,7 @@ private fun BytecodePatchContext.findFontPremium(controller: ClassDef, format: S
  * `(CharSequence)CharSequence` of its own. Its family measures each line by handing that change's
  * result straight to StaticLayout.Builder, in at least one place.
  */
-private fun BytecodePatchContext.findStickerLayouts(): Pair<MethodReference, List<LineLayout>> {
+private fun findStickerLayouts(): Pair<MethodReference, List<LineLayout>> {
     val all = mutableListOf<ClassDef>()
     classDefForEach { all += it }
     val byType = all.associateBy { it.type }
@@ -601,7 +602,7 @@ private fun laysOut(code: List<Instruction>, at: Int): Boolean {
  * before, or from a text field when that's null. The methods reading that id read one more id, and
  * one more text whose length they check right away, for the screen reader.
  */
-private fun BytecodePatchContext.labelFields(controller: ClassDef, format: String): List<FieldReference> {
+private fun labelFields(controller: ClassDef, format: String): List<FieldReference> {
     fun reads(type: String, then: String, within: Int) = controller.methods.flatMap { method ->
         val code = method.code()
         code.indices.mapNotNull { at ->
@@ -646,7 +647,7 @@ private data class ImportSite(val named: MethodReference, val copy: MethodRefere
  * Integer after the format too (0AS5.A01 on 386421780). The mask is the literal last loaded into
  * the copy's last argument.
  */
-private fun BytecodePatchContext.importSites(method: Method): List<ImportSite> {
+private fun importSites(method: Method): List<ImportSite> {
     val code = method.code()
     return code.indices.filter { stringLoadedAt(code, it) == IMPORT_FONT }.mapNotNull { load ->
         val window = load + 1 until minOf(code.size, load + 20)
@@ -690,15 +691,15 @@ private fun BytecodePatchContext.importSites(method: Method): List<ImportSite> {
 private fun MethodReference.matches(method: Method) = method.name == name && method.returnType == returnType &&
     method.parameterTypes.map(CharSequence::toString) == parameterTypes.map(CharSequence::toString)
 
-private fun BytecodePatchContext.declared(reference: MethodReference): Method =
+private fun declared(reference: MethodReference): Method =
     classDefByOrNull(reference.definingClass)?.methods?.singleOrNull { reference.matches(it) }
         ?: refuse("$reference is not in this build")
 
-private fun BytecodePatchContext.method(reference: MethodReference): MutableMethod =
+private fun method(reference: MethodReference): MutableMethod =
     mutableClassDefBy(reference.definingClass).methods.singleOrNull { reference.matches(it) }
         ?: refuse("$reference is not in this build")
 
-private fun BytecodePatchContext.replace(method: MutableMethod, registers: Int, body: String) {
+private fun replace(method: MutableMethod, registers: Int, body: String) {
     val replacement = ImmutableMethod(method.definingClass, method.name, method.parameters, method.returnType,
         method.accessFlags, method.annotations, method.hiddenApiRestrictions,
         ImmutableMethodImplementation(registers, emptyList(), null, null)).toMutable().apply {

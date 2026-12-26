@@ -53,8 +53,8 @@ class ProfileCompletionHookTest {
         val context = PatchContexts.of(classes())
         val before = classes().single { it.type == tab }.methods.single { it.name == "A02" }.code().map { it.opcode }
 
-        val gate = context.findCompletionGate()
-        context.hideCompletionCards(gate)
+        val gate = findCompletionGate()
+        hideCompletionCards(gate)
 
         assertEquals("$tab A02($user)Z", "${gate.type} ${gate.name}(${gate.parameters.joinToString("")})Z")
         val patched = context.mutableClassDefBy(tab).methods.single { it.name == "A02" }
@@ -78,7 +78,7 @@ class ProfileCompletionHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.hideCompletionCards(context.findCompletionGate())
+                hideCompletionCards(findCompletionGate())
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -113,8 +113,8 @@ class ProfileCompletionHookTest {
                 .mapTo(HashSet()) { ((it as ReferenceInstruction).reference as TypeReference).type }
             val context = PatchContexts.of(holders + FixtureDex.classes(bundle, made - holders.map { it.type }.toSet()).values)
 
-            val gate = context.findCompletionGate()
-            context.hideCompletionCards(gate)
+            val gate = findCompletionGate()
+            hideCompletionCards(gate)
 
             assertEquals("${bundle.name}: what the check takes", 1, gate.parameters.size)
             val patched = context.mutableClassDefBy(gate.type).methods.single { it.name == gate.name && it.parameterTypes.map(CharSequence::toString) == gate.parameters }

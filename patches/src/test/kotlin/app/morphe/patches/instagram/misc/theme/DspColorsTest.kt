@@ -61,12 +61,12 @@ class DspColorsTest {
     fun withoutTheHooksItRefuses() {
         val bundle = Fixtures.oneBuild()
         val failure = assertThrows(PatchException::class.java) {
-            PatchContexts.of(FixtureDex.classes(bundle, setOf(DSP_COLOR)).values.toList()).swapDspColors()
+            PatchContexts.of(FixtureDex.classes(bundle, setOf(DSP_COLOR)).values.toList()).let { _ -> swapDspColors() }
         }
         assertTrue(failure.message, failure.message!!.startsWith("Accent color"))
         val none = PatchContexts.of(listOf(ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME))))
-        assertNull(none.findDspColor())
-        none.swapDspColors()
+        assertNull(findDspColor())
+        swapDspColors()
     }
 
     /**
@@ -77,9 +77,9 @@ class DspColorsTest {
         val stock = FixtureDex.classes(bundle, setOf(DSP_COLOR)).getValue(DSP_COLOR)
         val before = stock.methods.single { it.name == "<init>" }.code()
         val context = PatchContexts.of(listOf(stock, ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME))))
-        assertNotNull("$label: no design system color", context.findDspColor())
+        assertNotNull("$label: no design system color", findDspColor())
 
-        context.swapDspColors()
+        swapDspColors()
 
         val constructor = context.mutableClassDefBy(DSP_COLOR).methods.single { it.name == "<init>" }
         val code = constructor.code()

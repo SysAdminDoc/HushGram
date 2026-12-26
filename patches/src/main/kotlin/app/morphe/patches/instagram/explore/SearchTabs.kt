@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.explore
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -79,7 +80,7 @@ internal class SearchTabSites(
  * it on jumps past the read straight onto the controller's, so a hook between the two only sees the
  * arguments' number. Fails when the build has none of that or some other shape of it.
  */
-internal fun BytecodePatchContext.findSearchTabs(): SearchTabSites {
+internal fun findSearchTabs(): SearchTabSites {
     val reading = classesLoadingString(STARTING_TAB).flatMap { classDef ->
         classDef.methods.filter { loadsString(it, STARTING_TAB) }
     }.mapNotNull { method -> startTabReads(method).takeIf { it.isNotEmpty() }?.let { method to it } }
@@ -170,7 +171,7 @@ private val TAB_ENDS = setOf(Opcode.RETURN, Opcode.RETURN_VOID, Opcode.RETURN_OB
  * that [select], the controller's call showing a tab, reads it through. 457's HTt and 458's HSb both
  * read it through A0L before setting the pager's item. Both have to be public for the reader to call.
  */
-private fun BytecodePatchContext.tabPager(select: MethodReference): MethodReference {
+private fun tabPager(select: MethodReference): MethodReference {
     val owner = classDefByOrNull(select.definingClass) ?: refuseTabs("this build has no ${select.definingClass}")
     if (!AccessFlags.PUBLIC.isSet(owner.accessFlags)) refuseTabs("the tab controller ${owner.type} isn't public")
     val shows = owner.methods.singleOrNull {
@@ -205,7 +206,7 @@ private fun BytecodePatchContext.tabPager(select: MethodReference): MethodRefere
  * has laid out its pages: started on it, 458 told the screen it was on a tab whose page didn't exist
  * yet and crashed (#1079).
  */
-internal fun BytecodePatchContext.openAccountsFirst(found: SearchTabSites) {
+internal fun openAccountsFirst(found: SearchTabSites) {
     val method = mutableClassDefBy(found.type).methods.single {
         it.name == found.name && it.parameterTypes.map(Any::toString) == found.parameters
     }
@@ -282,7 +283,7 @@ internal fun BytecodePatchContext.openAccountsFirst(found: SearchTabSites) {
  * why when this build can't be read. Open Accounts first in search results then does nothing, and the
  * rest of the patch goes in as before.
  */
-internal fun BytecodePatchContext.searchTabsStep(): (() -> Unit)? = try {
+internal fun searchTabsStep(): (() -> Unit)? = try {
     val found = findSearchTabs()
     val step: () -> Unit = { openAccountsFirst(found) }
     step
@@ -292,7 +293,7 @@ internal fun BytecodePatchContext.searchTabsStep(): (() -> Unit)? = try {
 }
 
 /** Each read of [STARTING_TAB] from a Bundle in [method]: the getInt's index and the register its number lands in. */
-private fun BytecodePatchContext.startTabReads(method: Method): List<Pair<Int, Int>> {
+private fun startTabReads(method: Method): List<Pair<Int, Int>> {
     val code = method.tabCode()
     return code.indices.filter { stringLoadedAt(code, it) == STARTING_TAB }.mapNotNull { key ->
         val get = (key + 1..minOf(code.size - 1, key + 3)).firstOrNull { at ->
@@ -307,7 +308,7 @@ private fun BytecodePatchContext.startTabReads(method: Method): List<Pair<Int, I
 }
 
 /** Whether [type] is a public enum class whose values include [ACCOUNTS_TAB]. */
-private fun BytecodePatchContext.isTabKind(type: String): Boolean {
+private fun isTabKind(type: String): Boolean {
     val kind = classDefByOrNull(type) ?: return false
     if (kind.superclass != "Ljava/lang/Enum;" || !AccessFlags.PUBLIC.isSet(kind.accessFlags)) return false
     return kind.methods.any { it.name == "<clinit>" && loadsString(it, ACCOUNTS_TAB) }

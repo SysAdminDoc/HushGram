@@ -109,11 +109,11 @@ class KeepStoriesPlayingOnZoomHookTest {
             val classes = listOf(PINCH_REASON, PAUSE_MARK, RESUME_MARK)
                 .flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes) + ExtensionDex.classDef(STORY_MENTIONS))
-            val found = context.findStoryZoomPause()
-            val hold = context.findStoryHold()
-            if (holdFirst) context.hookStoryHold(hold, context.storyHoldStubs())
-            context.keepPlayingOnZoom(found)
-            if (!holdFirst) context.hookStoryHold(hold, context.storyHoldStubs())
+            val found = findStoryZoomPause()
+            val hold = findStoryHold()
+            if (holdFirst) hookStoryHold(hold, storyHoldStubs())
+            keepPlayingOnZoom(found)
+            if (!holdFirst) hookStoryHold(hold, storyHoldStubs())
 
             val resume = code(context, found.resume)
             assertEquals("$label: one guard", 1, resume.count { reference(it) == HOLDS_STORY })
@@ -134,9 +134,9 @@ class KeepStoriesPlayingOnZoomHookTest {
             .flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes))
 
-        val found = context.findStoryZoomPause()
+        val found = findStoryZoomPause()
         val before = classes.associateBy { it.type }
-        context.keepPlayingOnZoom(found)
+        keepPlayingOnZoom(found)
 
         val pause = code(context, found.pause)
         assertEquals("$label: pause starts by reporting its reason", ZOOM_PAUSED, reference(pause[0]))
@@ -178,7 +178,7 @@ class KeepStoriesPlayingOnZoomHookTest {
         val holders = FixtureDex.classesLoading(bundle, HOLD)
         val holdContext = PatchContexts.of(FixtureDex.withStringPools(bundle, holders))
         val holds = holders.flatMap { it.methods }.filter { method ->
-            holdContext.loadsString(method, HOLD) && method.code().any { pausesTheViewer(it) }
+            loadsString(method, HOLD) && method.code().any { pausesTheViewer(it) }
         }
         assertTrue("$label: nothing pauses the viewer as \"$HOLD\"", holds.isNotEmpty())
     }
@@ -201,7 +201,7 @@ class KeepStoriesPlayingOnZoomHookTest {
     /** The patch refuses for the reason given, and nothing has changed. */
     private fun refuses(reason: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
-        val refusal = assertThrows(PatchException::class.java) { context.keepPlayingOnZoom(context.findStoryZoomPause()) }
+        val refusal = assertThrows(PatchException::class.java) { keepPlayingOnZoom(findStoryZoomPause()) }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         for (classDef in classes) {
             val after = context.mutableClassDefBy(classDef.type).methods.map { it.code().map(::text) }

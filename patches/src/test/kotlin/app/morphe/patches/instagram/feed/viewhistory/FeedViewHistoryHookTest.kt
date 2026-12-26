@@ -70,7 +70,7 @@ class FeedViewHistoryHookTest {
     fun eachSiteHandsTheRecordOverBeforeItsNullTest() {
         val context = PatchContexts.of(listOf(request()))
 
-        context.holdBackFeedViewInfo()
+        holdBackFeedViewInfo()
 
         val patched = context.mutableClassDefBy(REQUEST)
         for (name in listOf("cold", "next")) {
@@ -88,7 +88,7 @@ class FeedViewHistoryHookTest {
     fun aPooledNameIsFoundToo() {
         val context = PatchContexts.of(listOf(request(pooled = true), pool()))
 
-        context.holdBackFeedViewInfo()
+        holdBackFeedViewInfo()
 
         val method = context.mutableClassDefBy(REQUEST).methods.single { it.name == "cold" }
         assertHeld("pooled", method.instructions(), test = 4, register = 0, record = RECORD)
@@ -98,7 +98,7 @@ class FeedViewHistoryHookTest {
     @Test
     fun withoutASiteThePatchFailsNamingItself() {
         val context = PatchContexts.of(listOf(request(sites = false)))
-        val failure = assertThrows(PatchException::class.java) { context.holdBackFeedViewInfo() }
+        val failure = assertThrows(PatchException::class.java) { holdBackFeedViewInfo() }
         assertTrue(failure.message!!, failure.message!!.startsWith("Don't send feed view history:"))
     }
 
@@ -106,7 +106,7 @@ class FeedViewHistoryHookTest {
     @Test
     fun aJumpOntoTheNullTestFailsThePatch() {
         val context = PatchContexts.of(listOf(request(jumpOnto = true)))
-        val failure = assertThrows(PatchException::class.java) { context.holdBackFeedViewInfo() }
+        val failure = assertThrows(PatchException::class.java) { holdBackFeedViewInfo() }
         assertTrue(failure.message!!, failure.message!!.contains("jumps to the null test"))
         val patched = context.mutableClassDefBy(REQUEST)
         assertEquals("cold was changed before the refusal", site().size, patched.methods.single { it.name == "cold" }.instructions().size)
@@ -140,11 +140,11 @@ class FeedViewHistoryHookTest {
 
     private fun builds(bundle: File, label: String) {
         val context = PatchContexts.of(FixtureDex.classesLoading(bundle, FEED_VIEW_INFO))
-        val sites = context.feedViewInfoSites()
+        val sites = feedViewInfoSites()
         assertEquals("$label: the Home request's builders adding $FEED_VIEW_INFO", SITES, sites.size)
         val stock = sites.associateWith { it.method.instructions() }
 
-        context.holdBackFeedViewInfo()
+        holdBackFeedViewInfo()
 
         for (site in sites) {
             val where = "$label: ${site.method.definingClass}->${site.method.name}"

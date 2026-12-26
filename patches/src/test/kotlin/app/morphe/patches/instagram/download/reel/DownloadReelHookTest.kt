@@ -115,7 +115,7 @@ class DownloadReelHookTest {
     fun theReelMenusOfferDownload() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryReel()
+        offerDownloadOnEveryReel()
 
         val legacy = context.method(helper, "A06").code()
         assertFiltered(legacy, check, OFFER)
@@ -140,7 +140,7 @@ class DownloadReelHookTest {
         for ((handOff, rows) in listOf(toShorthand to true, toAdder to true, toAnotherMethod to false, afterAnotherCall to false)) {
             val context = PatchContexts.of(classes(handOff = handOff))
 
-            context.offerDownloadOnEveryReel()
+            offerDownloadOnEveryReel()
 
             val redesign = context.method(controller, "A08").code()
             if (rows) assertFiltered(redesign, check, OFFER_ROW, media = 2) else assertFiltered(redesign, check, OFFER)
@@ -158,7 +158,7 @@ class DownloadReelHookTest {
     fun theFilterForThePlayerRowIsHandedTheReel() {
         val context = PatchContexts.of(classes(checkCall = "invoke-virtual { v2, v2, v3 }, $check"))
 
-        context.offerDownloadOnEveryReel()
+        offerDownloadOnEveryReel()
 
         val redesign = context.method(controller, "A08").code()
         assertFiltered(redesign, check, OFFER)
@@ -187,7 +187,7 @@ class DownloadReelHookTest {
                 invoke-virtual { v2, v2, v9 }, $treeCheck
             """.trimIndent()))
 
-            context.offerDownloadOnEveryReel()
+            offerDownloadOnEveryReel()
 
             val redesign = context.method(controller, "A08").code()
             if (spoiled) assertFiltered(redesign, treeCheck, OFFER) else assertFiltered(redesign, treeCheck, OFFER_ROW, media = 6)
@@ -202,7 +202,7 @@ class DownloadReelHookTest {
     fun theReducedMenuListsDownload() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryReel()
+        offerDownloadOnEveryReel()
 
         val code = context.method(controller, "A03").code()
         val end = code.size - 3
@@ -219,7 +219,7 @@ class DownloadReelHookTest {
     @Test
     fun aMissingReducedMenuFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(reducedSheet = "ReducedOptionsBottomSheet"))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryReel() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryReel() }
         assertTrue(failure.message!!, failure.message!!.contains(REDUCED_SHEET))
         assertUntouched(context)
     }
@@ -232,7 +232,7 @@ class DownloadReelHookTest {
     fun theHandlerAsksSaveFirst() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryReel()
+        offerDownloadOnEveryReel()
 
         val code = context.method(helper, "A0T").code()
         assertEquals(
@@ -266,7 +266,7 @@ class DownloadReelHookTest {
     fun theRowAdderAsksRowsFirst() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryReel()
+        offerDownloadOnEveryReel()
 
         val code = context.method(helper, "A0Q").code()
         assertEquals(
@@ -293,7 +293,7 @@ class DownloadReelHookTest {
     @Test
     fun aRowAdderWithoutALabelFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(rowParameters = rowTypes.dropLast(1)))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryReel() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryReel() }
         assertTrue(failure.message!!, failure.message!!.contains("the adder of one row"))
         assertUntouched(context)
     }
@@ -301,7 +301,7 @@ class DownloadReelHookTest {
     @Test
     fun aMissingMusicGetterFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(leaveOutField = "overlap_duration_in_ms"))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryReel() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryReel() }
         assertTrue(failure.message!!, failure.message!!.contains("overlap_duration_in_ms"))
         assertUntouched(context)
     }
@@ -314,7 +314,7 @@ class DownloadReelHookTest {
     fun theRowBridgesMakeAnOptionAndAddItsRow() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryReel()
+        offerDownloadOnEveryReel()
 
         val option = context.method(INSTAGRAM_MEDIA, "reelOption").code()
         assertEquals(DOWNLOAD, option[0].referenceText())
@@ -349,7 +349,7 @@ class DownloadReelHookTest {
     fun theBridgesCallTheGetters() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryReel()
+        offerDownloadOnEveryReel()
 
         val expected = mapOf(
             "videoVersions" to "$MEDIA->AAh()Ljava/util/List;",
@@ -395,7 +395,7 @@ class DownloadReelHookTest {
     fun aCarouselsPagesAreOptional() {
         val context = PatchContexts.of(classes(leaveOutField = "carousel_media"))
 
-        context.offerDownloadOnEveryReel()
+        offerDownloadOnEveryReel()
 
         assertEquals("the carousel bridge was written", Opcode.CONST_4, context.method(INSTAGRAM_MEDIA, "carouselMedia").code().first().opcode)
         assertEquals("a bridge was left out", Opcode.CHECK_CAST, context.method(INSTAGRAM_MEDIA, "videoVersions").code().first().opcode)
@@ -406,7 +406,7 @@ class DownloadReelHookTest {
     @Test
     fun aMissingPictureGetterFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(leaveOutCandidates = true))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryReel() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryReel() }
         assertTrue(failure.message!!, failure.message!!.contains("candidates"))
         assertUntouched(context)
     }
@@ -415,14 +415,14 @@ class DownloadReelHookTest {
     @Test
     fun anUnknownGateFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(flagSkipsWhen = "if-eqz"))
-        assertThrows(PatchException::class.java) { context.offerDownloadOnEveryReel() }
+        assertThrows(PatchException::class.java) { offerDownloadOnEveryReel() }
         assertUntouched(context)
     }
 
     @Test
     fun aMissingGetterFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(leaveOutField = "taken_at"))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryReel() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryReel() }
         assertTrue(failure.message!!, failure.message!!.contains("taken_at"))
         assertUntouched(context)
     }
@@ -430,14 +430,14 @@ class DownloadReelHookTest {
     @Test
     fun aSecondMediaFieldFailsThePatch() {
         val context = PatchContexts.of(classes(secondMedia = true))
-        assertThrows(PatchException::class.java) { context.offerDownloadOnEveryReel() }
+        assertThrows(PatchException::class.java) { offerDownloadOnEveryReel() }
         assertUntouched(context)
     }
 
     @Test
     fun aMissingHandlerFailsThePatch() {
         val context = PatchContexts.of(classes(handlerQuery = "ClipsEditingToolsMutation"))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryReel() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryReel() }
         assertTrue(failure.message!!, failure.message!!.contains(EDITING_TOOLS_QUERY))
     }
 
@@ -494,7 +494,7 @@ class DownloadReelHookTest {
         val classes = FixtureDex.withStringPools(bundle, found.values)
         val context = PatchContexts.of(classes)
 
-        context.offerDownloadOnEveryReel()
+        offerDownloadOnEveryReel()
 
         val all = classes.flatMap { it.methods }
         val handler = loaderIn(classes, EDITING_TOOLS_QUERY)
@@ -613,7 +613,7 @@ class DownloadReelHookTest {
         assertTrue("$label: addReelRow", context.method(INSTAGRAM_MEDIA, "addReelRow").code().any { it.opcode == Opcode.INVOKE_VIRTUAL_RANGE })
 
         // Hide reels by sound (#191) reads a reel's track, or its own sound, through these.
-        context.soundBridges("Download any reel")()
+        soundBridges("Download any reel")()
         soundBridgeNames.forEach { bridge ->
             val code = context.method(INSTAGRAM_MEDIA, bridge).code()
             assertEquals("$label: $bridge", Opcode.CHECK_CAST, code.first().opcode)

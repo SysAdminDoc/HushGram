@@ -84,7 +84,7 @@ class StoryRetryOwnershipTest {
     @Test fun assertionInitializationCannotRunBeforeSelectionOnEachOtherBuildToo() = forOtherInputs(::assertionInitializationCannotRunBeforeSelectionCheck)
 
     private fun aCountThatErasesPendingItemsRefusesBeforeMutationCheck(classes: List<ClassDef>) {
-    val found = PatchContexts.of(classes).findStorySeen()
+    val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val owner = classes.single { it.type == found.queue!!.owner }
     val queue = found.queue!!
     val count = owner.sweep(queue).call(queue.sweepAt(2))
@@ -102,7 +102,7 @@ class StoryRetryOwnershipTest {
     }
 
     private fun anAccountGetterThatErasesPendingItemsRefusesBeforeMutationCheck(classes: List<ClassDef>) {
-    val found = PatchContexts.of(classes).findStorySeen()
+    val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val owner = classes.single { it.type == found.queue!!.owner }
     val pending = owner.claim(found.queue!!).reference(4)
     val getter = owner.methods.single { it.name == found.sessionGetter && it.returnType == USER_SESSION }
@@ -116,7 +116,7 @@ class StoryRetryOwnershipTest {
     }
 
     private fun aCountCannotHideANativeOrAbstractBodyCheck(classes: List<ClassDef>) {
-    val found = PatchContexts.of(classes).findStorySeen()
+    val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val owner = classes.single { it.type == found.queue!!.owner }
     val queue = found.queue!!
     val count = owner.methods.single { it.toString() == owner.sweep(queue).call(queue.sweepAt(2)).toString() }
@@ -124,14 +124,14 @@ class StoryRetryOwnershipTest {
     }
 
     private fun anAccountGetterCannotHideANativeOrAbstractBodyCheck(classes: List<ClassDef>) {
-    val found = PatchContexts.of(classes).findStorySeen()
+    val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val owner = classes.single { it.type == found.queue!!.owner }
     val getter = owner.methods.single { it.name == found.sessionGetter && it.returnType == USER_SESSION }
     for (flag in listOf(AccessFlags.NATIVE, AccessFlags.ABSTRACT)) refused(flags(classes, getter, getter.accessFlags or flag.value))
     }
 
     private fun aNativeBridgeCannotEvadeQueueDiscoveryByDroppingItsDexBodyCheck(classes: List<ClassDef>) {
-    val found = PatchContexts.of(classes).findStorySeen()
+    val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val store = classes.single { it.type == found.store }
     val bridge = store.methods.single { it.name == found.retry!!.name }
     val native = ImmutableMethod(bridge.definingClass, bridge.name, bridge.parameters, bridge.returnType,
@@ -140,7 +140,7 @@ class StoryRetryOwnershipTest {
     }
 
     private fun aSubclassOwnerAliasCannotCallTheFinalStoryBuilderCheck(classes: List<ClassDef>) {
-    val found = PatchContexts.of(classes).findStorySeen()
+    val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val bridge = classes.single { it.type == found.store }.methods.single { it.name == found.retry!!.name }
     for (alias in listOf("Lfixture/StorySubclass;", "Lapp/hushgram/extension/instagram/stories/StorySubclass;")) {
         val caller = storyQueueMethod(alias, "outside", listOf("Ljava/lang/Object;"), bridge.returnType, 3, """
@@ -153,7 +153,7 @@ class StoryRetryOwnershipTest {
     }
 
     private fun aSubclassOwnerAliasCannotHideAnEncodedBuilderHandleCheck(classes: List<ClassDef>) {
-    val found = PatchContexts.of(classes).findStorySeen()
+    val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val bridge = classes.single { it.type == found.store }.methods.single { it.name == found.retry!!.name }
     for (alias in listOf("Lfixture/StoryHandleSubclass;", "Lapp/hushgram/extension/instagram/stories/StoryHandleSubclass;")) {
         val handle = ImmutableMethodHandleReference(MethodHandleType.INVOKE_INSTANCE,
@@ -166,7 +166,7 @@ class StoryRetryOwnershipTest {
     }
 
     private fun theConstructorMustCaptureItsAccountArgumentCheck(classes: List<ClassDef>) {
-    val found = PatchContexts.of(classes).findStorySeen()
+    val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val owner = classes.single { it.type == found.queue!!.owner }
     val constructor = owner.methods.single { it.name == "<init>" }
     refused(changed(classes, constructor, 1, "iput-object v0, p0, ${constructor.reference(1)}"))
@@ -179,7 +179,7 @@ class StoryRetryOwnershipTest {
     }
 
     private fun theFinalStoreCannotReplaceTheSharedAccountGetterCheck(classes: List<ClassDef>) {
-    val found = PatchContexts.of(classes).findStorySeen()
+    val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val store = classes.single { it.type == found.store }
     val shadow = storyQueueMethod(store.type, found.sessionGetter, emptyList(), USER_SESSION, 2, """
         const/4 v0, 0x0
@@ -189,7 +189,7 @@ class StoryRetryOwnershipTest {
     }
 
     private fun aCountCannotAliasItsTwoAccumulatedSizesCheck(classes: List<ClassDef>) {
-    val found = PatchContexts.of(classes).findStorySeen()
+    val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val owner = classes.single { it.type == found.queue!!.owner }
     val queue = found.queue!!
     val count = owner.methods.single { it.toString() == owner.sweep(queue).call(queue.sweepAt(2)).toString() }
@@ -198,7 +198,7 @@ class StoryRetryOwnershipTest {
     }
 
     private fun thePreselectionAssertionMustUseTheSnapshotIteratorCheck(classes: List<ClassDef>) {
-    val found = PatchContexts.of(classes).findStorySeen()
+    val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val owner = classes.single { it.type == found.queue!!.owner }
     val run = owner.sweep(found.queue!!)
     if (run.copiesItsKeys()) {
@@ -212,7 +212,7 @@ class StoryRetryOwnershipTest {
     }
 
     private fun assertionInitializationCannotRunBeforeSelectionCheck(classes: List<ClassDef>) {
-    val found = PatchContexts.of(classes).findStorySeen()
+    val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val owner = classes.single { it.type == found.queue!!.owner }
     val run = owner.sweep(found.queue!!)
     // The iterator's assertion, or on 458, which inlines it, the key check whose calls it copies.
@@ -245,7 +245,7 @@ class StoryRetryOwnershipTest {
 
     private fun refused(classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
-        assertThrows(PatchException::class.java) { context.holdBackStoryViews() }
+        assertThrows(PatchException::class.java) { holdBackStoryViews() }
         for (type in classes) for (method in type.methods) {
             val after = context.classDefByOrNull(type.type)!!.methods.single { it.toString() == method.toString() }
             assertEquals("${method} changed before refusal", method.proof(), after.proof())

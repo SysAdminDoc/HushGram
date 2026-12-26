@@ -77,7 +77,7 @@ class LongPressZoomHookTest {
         val touchBefore = context.method(holder, "onTouch").code().map { it.describe() }
         val pressBefore = context.method(listener, "onPress").code().map { it.describe() }
 
-        val site = context.findLongPressZoomSite()
+        val site = findLongPressZoomSite()
         assertEquals("the hook goes after the press time", 4, site.index)
         assertEquals("the locals nothing reads afterwards", listOf(1, 2), site.scratch)
         context.apply { applyLongPressZoom(site) }
@@ -112,7 +112,7 @@ class LongPressZoomHookTest {
     fun withoutOneHolderThePatchFails() {
         for ((shape, found) in listOf(Shape.NO_LISTENER to "found 0", Shape.NO_DETECTOR to "found 0", Shape.TWO_HOLDERS to "found 2")) {
             val context = PatchContexts.of(classes(shape))
-            val failure = assertThrows(shape.name, PatchException::class.java) { context.findLongPressZoomSite() }
+            val failure = assertThrows(shape.name, PatchException::class.java) { findLongPressZoomSite() }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains(found))
         }
     }
@@ -131,7 +131,7 @@ class LongPressZoomHookTest {
         )
         for ((shape, message) in cases) {
             val context = PatchContexts.of(classes(shape))
-            val failure = assertThrows(shape.name, PatchException::class.java) { context.findLongPressZoomSite() }
+            val failure = assertThrows(shape.name, PatchException::class.java) { findLongPressZoomSite() }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains(message))
             assertTrue("$shape: something was written", context.method(listener, "onPress").code().none { it.referenceText() == ZOOM_PRESS })
         }
@@ -166,7 +166,7 @@ class LongPressZoomHookTest {
                 val classes = classesOf(apk, wanted).values + ExtensionDex.classDef(LONG_PRESS_ZOOM)
                 val context = PatchContexts.of(classes)
 
-                val site = context.findLongPressZoomSite()
+                val site = findLongPressZoomSite()
                 val owners = setOf(site.touch.definingClass, site.press.definingClass)
                 assertTrue("$what: the touch holder keeps a media frame", site.touch.definingClass in keeping)
                 assertEquals("$what: the listener keeps the holder", site.touch.definingClass, site.holderField.type)
@@ -231,7 +231,7 @@ class LongPressZoomHookTest {
             val classes = FixtureDex.classes(apk, wanted).values + ExtensionDex.classDef(INSTAGRAM_MEDIA)
             val context = PatchContexts.of(classes)
 
-            context.fullScreenBridges()()
+            fullScreenBridges()()
 
             fun stub(bridge: String) = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods.single { it.name == bridge }.code()
             for (bridge in bridges) assertEquals("$name: $bridge reads the post", Opcode.CHECK_CAST, stub(bridge).first().opcode)
@@ -239,8 +239,8 @@ class LongPressZoomHookTest {
             assertTrue("$name: the pages come off the Media: $pages", pages.startsWith("$media->") && pages.endsWith("()Ljava/util/List;"))
             val written = bridges.associateWith { stub(it).size }
 
-            context.mediaBridges("Download any reel")()
-            context.carouselBridge("Download any reel")()
+            mediaBridges("Download any reel")()
+            carouselBridge("Download any reel")()
 
             assertEquals("$name: written again", written, bridges.associateWith { stub(it).size })
         }

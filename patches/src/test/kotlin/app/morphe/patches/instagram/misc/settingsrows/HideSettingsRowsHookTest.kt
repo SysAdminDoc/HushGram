@@ -46,7 +46,7 @@ class HideSettingsRowsHookTest {
     @Test
     fun withoutTheRowThePatchRefuses() {
         val refusal = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_ROWS))).findSettingsRows()
+            PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_ROWS))).let { _ -> findSettingsRows() }
         }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("expected one row class"))
     }
@@ -99,8 +99,8 @@ class HideSettingsRowsHookTest {
         val kept = rows + uiState + first + FixtureDex.classes(bundle, fieldTypes).values + renderers
         val context = PatchContexts.of(kept.distinctBy { it.type } + ExtensionDex.classDef(SETTINGS_ROWS))
 
-        val found = context.findSettingsRows()
-        context.hideSettingsRows(found)
+        val found = findSettingsRows()
+        hideSettingsRows(found)
 
         assertTrue("$label: no builder", found.builders.isNotEmpty())
         for (builder in found.builders) {

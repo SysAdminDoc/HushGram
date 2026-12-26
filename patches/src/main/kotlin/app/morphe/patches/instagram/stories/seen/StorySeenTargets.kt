@@ -5,8 +5,11 @@
 package app.morphe.patches.instagram.stories.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -170,7 +173,7 @@ private class Stories(val field: FieldReference, val add: Int)
  *   and [REEL_ITEM]'s public getId(), on a class rather than an interface;
  * - the extension's hooks and stubs.
  */
-internal fun BytecodePatchContext.findStorySeen(): StorySeenTargets {
+internal fun findStorySeen(): StorySeenTargets {
     val request = methodLoading("story seen request", SEEN_PATH, FORCE_SEEN_KEY)
     val batch = request.definingClass
     val storeReader = storeReader()
@@ -257,7 +260,7 @@ internal fun BytecodePatchContext.findStorySeen(): StorySeenTargets {
  * shared strings, which Redex picks differently per build (451's 385713073 asks a pool for
  * [FORCE_SEEN_KEY]). The pools themselves aren't taken, though they hold the strings.
  */
-internal fun BytecodePatchContext.methodLoading(what: String, vararg strings: String): MutableMethod {
+internal fun methodLoading(what: String, vararg strings: String): MutableMethod {
     val found = classesLoadingString(strings.first()).flatMap { owner ->
         owner.methods.filter { method -> !method.isStringPool() && strings.all { loadsString(method, it) } }
     }
@@ -273,7 +276,7 @@ internal fun BytecodePatchContext.methodLoading(what: String, vararg strings: St
  * with [PENDING_PREFIX]. 451 loads the prefix in the reader itself; 452 moved it into a private
  * `()String` key helper of the store, which the reader calls on its own `this`.
  */
-private fun BytecodePatchContext.storeReader(): MutableMethod {
+private fun storeReader(): MutableMethod {
     val found = classesLoadingString(PENDING_READ).flatMap { owner ->
         owner.methods.filter { method ->
             !method.isStringPool() && loadsString(method, PENDING_READ) &&
@@ -305,7 +308,7 @@ private fun Method.isStringPool() = AccessFlags.STATIC.isSet(accessFlags) && ret
  * inherits the request, extending Object, whose constructor puts nothing in it, and implementing no
  * interface that names the request.
  */
-private fun BytecodePatchContext.requireSealedBatch(batchClass: ClassDef, request: Method) {
+private fun requireSealedBatch(batchClass: ClassDef, request: Method) {
     val batch = batchClass.type
     if (batchClass.superclass != OBJECT) refuse("$batch extends ${batchClass.superclass}, whose constructor the patch doesn't follow")
     if (!AccessFlags.FINAL.isSet(batchClass.accessFlags)) {
@@ -582,7 +585,7 @@ private fun freshValue(code: List<Instruction>, at: Int, register: Int, jumps: S
  * pools asked for a constant (451's 385713073 asks two for key names), and any other call is that
  * start, a call on the builder, or isEmpty() or size() of a collection.
  */
-private fun BytecodePatchContext.requireRequestSendsOnlyItsBatch(request: Method, batch: String, add: Int) {
+private fun requireRequestSendsOnlyItsBatch(request: Method, batch: String, add: Int) {
     val where = "$batch->${request.name}"
     val code = request.code()
     val builder = code[add].namedRegisters().first()
@@ -646,7 +649,7 @@ private fun BytecodePatchContext.requireRequestSendsOnlyItsBatch(request: Method
  * retry of what an earlier session saved to disk, and the Reset NUX developer option, which sends
  * a NUX seen in a batch of its own and no story.
  */
-private fun BytecodePatchContext.requireEveryRouteToTheRequest(
+private fun requireEveryRouteToTheRequest(
     request: Method,
     batch: String,
     store: String,
@@ -724,7 +727,7 @@ private fun retryOf(method: Method, build: Int, store: String, batch: String): S
  * field it reads only has constants added to it, so nothing that batch sends names a story you
  * watched.
  */
-private fun BytecodePatchContext.freshRoute(method: Method, build: Int, batch: String, constructors: List<Method>): Boolean {
+private fun freshRoute(method: Method, build: Int, batch: String, constructors: List<Method>): Boolean {
     val code = method.code()
     val handed = code[build].namedRegisters()
     val receiver = handed.firstOrNull() ?: return false
@@ -756,7 +759,7 @@ private fun BytecodePatchContext.freshRoute(method: Method, build: Int, batch: S
  * constants put or added into it, each loaded after [from] on the same straight run, until the
  * register is written again.
  */
-private fun BytecodePatchContext.onlyConstantsInto(code: List<Instruction>, at: Int, register: Int, build: Int, from: Int): Boolean {
+private fun onlyConstantsInto(code: List<Instruction>, at: Int, register: Int, build: Int, from: Int): Boolean {
     for (index in at + 1 until build) {
         val instruction = code[index]
         val named = instruction.namedRegisters()
@@ -778,7 +781,7 @@ private fun BytecodePatchContext.onlyConstantsInto(code: List<Instruction>, at: 
  * a constant load, or the answer of a static pool asked for a string by a constant number, as 455's
  * armeabi-v7a build 386113915 has the Reset NUX route's key.
  */
-private fun BytecodePatchContext.constantAt(code: List<Instruction>, at: Int, register: Int, from: Int): Boolean {
+private fun constantAt(code: List<Instruction>, at: Int, register: Int, from: Int): Boolean {
     val loaded = (at - 1 downTo from + 1).firstOrNull { code[it].writes(register) } ?: return false
     if (code[loaded].opcode in CONSTANTS) return true
     return code[loaded].opcode == Opcode.MOVE_RESULT_OBJECT && loaded - 2 > from &&
@@ -790,7 +793,7 @@ private fun BytecodePatchContext.constantAt(code: List<Instruction>, at: Int, re
  * answers a [USER_SESSION], declared on the store or the closest class it extends that has one.
  * The story like store's is found the same way ([findStoryAnswers]).
  */
-internal fun BytecodePatchContext.sessionGetter(storeClass: ClassDef): Method {
+internal fun sessionGetter(storeClass: ClassDef): Method {
     var type: String? = storeClass.type
     repeat(8) {
         val classDef = type?.takeIf { it != OBJECT }?.let { classDefByOrNull(it) } ?: return@repeat
@@ -810,7 +813,7 @@ internal fun BytecodePatchContext.sessionGetter(storeClass: ClassDef): Method {
 }
 
 /** Refuses unless [USER_SESSION] is a class with a public [USER_ID] answering the account's user ID. */
-private fun BytecodePatchContext.requireUserId() {
+private fun requireUserId() {
     val session = classDefByOrNull(USER_SESSION) ?: refuse("$USER_SESSION isn't in this build")
     if (AccessFlags.INTERFACE.isSet(session.accessFlags) || !AccessFlags.PUBLIC.isSet(session.accessFlags)) {
         refuse("$USER_SESSION isn't a public class the extension can call $USER_ID() on")
@@ -825,7 +828,7 @@ private fun BytecodePatchContext.requireUserId() {
  * The public View field of the view holder base that its constructor stores its one parameter in.
  * Hide Follow on stories reads the same field, so [patch] names whichever patch is asking.
  */
-internal fun BytecodePatchContext.itemViewField(constructor: Method, patch: String = PATCH): FieldReference {
+internal fun itemViewField(constructor: Method, patch: String = PATCH): FieldReference {
     fun refuse(detail: String): Nothing = throw PatchException("$patch: $detail")
     val base = constructor.definingClass
     val code = constructor.code()
@@ -847,7 +850,7 @@ internal fun BytecodePatchContext.itemViewField(constructor: Method, patch: Stri
     return field
 }
 
-private fun BytecodePatchContext.storySeenStubs(): StorySeenStubs {
+private fun storySeenStubs(): StorySeenStubs {
     val seen = classDefByOrNull(STORY_SEEN)?.let { mutableClassDefBy(STORY_SEEN) } ?: refuse("$STORY_SEEN isn't in the extension")
     val button = classDefByOrNull(STORY_SEEN_BUTTON)?.let { mutableClassDefBy(STORY_SEEN_BUTTON) }
         ?: refuse("$STORY_SEEN_BUTTON isn't in the extension")
@@ -884,7 +887,7 @@ private fun BytecodePatchContext.storySeenStubs(): StorySeenStubs {
  * stories you marked, or null, and the send returns before building anything on null. The answer
  * takes the batch's place, so the send's empty check and the request are both made from it.
  */
-internal fun BytecodePatchContext.hookStorySend(found: StorySeenTargets) {
+internal fun hookStorySend(found: StorySeenTargets) {
     val send = mutableClassDefBy(found.store).methods.single {
         it.name == found.send && it.parameterTypes.map(Any::toString) == listOf(found.batch) && it.returnType == "V"
     }
@@ -907,7 +910,7 @@ internal fun BytecodePatchContext.hookStorySend(found: StorySeenTargets) {
  * story and its view holder in three borrowed locals: nothing is in them before the binder's own
  * first instruction, and the parameters may sit past v15.
  */
-internal fun BytecodePatchContext.hookStoryHeader(found: StorySeenTargets) {
+internal fun hookStoryHeader(found: StorySeenTargets) {
     val binder = mutableClassDefBy(found.binder).methods.single {
         it.name == found.binderName && it.parameterTypes.map(Any::toString) == found.binderParameters
     }

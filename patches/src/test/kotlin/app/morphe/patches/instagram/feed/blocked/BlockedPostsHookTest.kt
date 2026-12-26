@@ -61,7 +61,7 @@ class BlockedPostsHookTest {
 
     @Test
     fun anExtensionWithoutTheHooksFailsThePatch() {
-        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findBlockedPosts() }
+        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findBlockedPosts() } }
         assertTrue(missing.message, missing.message!!.contains("the extension has no $BLOCKED_POSTS"))
     }
 
@@ -69,7 +69,7 @@ class BlockedPostsHookTest {
     fun aBuildWithoutHomesListFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(BLOCKED_POSTS)))
         val stub = context.code(BLOCKED_POSTS, BLOCKED_USER_ID)
-        val missing = assertThrows(PatchException::class.java) { context.findBlockedPosts() }
+        val missing = assertThrows(PatchException::class.java) { findBlockedPosts() }
         assertTrue(missing.message, missing.message!!.contains("\"$HOME_LIST_TRACE\""))
         assertEquals("the bridges stay stubs", stub.map { it.opcode }, context.code(BLOCKED_POSTS, BLOCKED_USER_ID).map { it.opcode })
     }
@@ -123,11 +123,11 @@ class BlockedPostsHookTest {
             FixtureDex.classes(bundle, owners + reads + helpers).values).distinctBy { it.type })
 
         val context = PatchContexts.of(classes + ExtensionDex.classDef(BLOCKED_POSTS))
-        val site = context.findBlockedPosts()
+        val site = findBlockedPosts()
         assertEquals("$label: Home's list", list.type, site.list)
         val stockMade = context.code(site.list, site.made.signature())
         val stockAnswered = context.code(site.callback, site.answered.signature())
-        context.applyBlockedPosts(site)
+        applyBlockedPosts(site)
 
         // Home's list tells the extension about itself right after its superclass's constructor, on that call's register.
         val madeCode = context.code(site.list, site.made.signature())
@@ -221,7 +221,7 @@ class BlockedPostsHookTest {
         )
         val context = PatchContexts.of(listOf(ImmutableClassDef(helperOwner, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null,
             emptyList(), helpers)))
-        fun base(name: String, requestAt: Int) = context.helperCallbackBase(
+        fun base(name: String, requestAt: Int) = helperCallbackBase(
             ImmutableMethodReference(helperOwner, name, helpers.single { it.name == name }.parameterTypes.map(Any::toString), "V"), requestAt,
         )
         assertEquals("the callback and then the request", callback, base("callbackFirst", 1))
@@ -231,7 +231,7 @@ class BlockedPostsHookTest {
         for (name in listOf("anotherCallback", "afterABranch", "anotherType", "answers", "noCall", "three")) {
             assertEquals(name, null, base(name, 1))
         }
-        assertEquals("a helper that isn't in the app", null, context.helperCallbackBase(
+        assertEquals("a helper that isn't in the app", null, helperCallbackBase(
             ImmutableMethodReference("Lfixture/Missing;", "callbackFirst", listOf(callback, request), "V"), 1,
         ))
     }
@@ -268,9 +268,9 @@ class BlockedPostsHookTest {
     @Test
     fun aBuildWithoutTheMessageWarnsAndChangesNothing() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(BLOCKED_POSTS)))
-        val missing = assertThrows(PatchException::class.java) { context.findBlockMessage() }
+        val missing = assertThrows(PatchException::class.java) { findBlockMessage() }
         assertTrue(missing.message, missing.message!!.contains("\"$BLOCK_PATH\""))
-        assertEquals(null, context.findBlockMessageOrWarn())
+        assertEquals(null, findBlockMessageOrWarn())
     }
 
     /**
@@ -298,7 +298,7 @@ class BlockedPostsHookTest {
         val classes = FixtureDex.withStringPools(bundle, (requests + callers + owners + holders).distinctBy { it.type })
 
         val context = PatchContexts.of(classes + ExtensionDex.classDef(BLOCKED_POSTS))
-        val site = context.findBlockMessage()
+        val site = findBlockMessage()
         val message = site.message
         val types = message.parameterTypes.map(Any::toString)
         assertTrue("$label: the message is static", AccessFlags.STATIC.isSet(message.accessFlags))
@@ -319,7 +319,7 @@ class BlockedPostsHookTest {
         assertEquals("$label: the stock tells the unblock's kind apart once", 1, kinds.size)
         assertTrue("$label: the stock loads its text", stock.any { it.method()?.toString() ==
             "Landroid/content/Context;->getString(I)Ljava/lang/String;" })
-        context.applyBlockMessage(site)
+        applyBlockMessage(site)
 
         val code = context.code(message.definingClass, message.signature())
         val registers = context.mutableClassDefBy(message.definingClass).methods.single { it.signature() == message.signature() }

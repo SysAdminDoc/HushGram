@@ -44,11 +44,11 @@ class ShowAllRecentSearchesHookTest {
     @Test
     fun theCountGoesThroughTheHookRightAfterItIsWorkedOut() {
         val context = PatchContexts.of(listOf(builder("Lfixture/Newer;"), builder("Lfixture/Older;")))
-        val sites = context.findRecentLimits()
+        val sites = findRecentLimits()
         assertEquals(2, sites.size)
         val before = context.mutableClassDefBy("Lfixture/Newer;").methods.single { it.name == "build" }.code().map { it.shape() }
 
-        context.showAllRecents(sites)
+        showAllRecents(sites)
 
         val after = context.mutableClassDefBy("Lfixture/Newer;").methods.single { it.name == "build" }.code()
         assertEquals(before.size + 2, after.size)
@@ -69,10 +69,10 @@ class ShowAllRecentSearchesHookTest {
         val context = PatchContexts.of(
             listOf(builder("Lfixture/Older;"), builder("Lfixture/Newer;", showMore = ShowMore.MADE), builder("Lfixture/Group;", showMore = ShowMore.NONE), showMoreRow()),
         )
-        val sites = context.findRecentLimits()
+        val sites = findRecentLimits()
         assertEquals(listOf("Lfixture/Older;", "Lfixture/Newer;"), sites.map { it.type }.sortedDescending())
 
-        context.showAllRecents(sites)
+        showAllRecents(sites)
 
         for (type in listOf("Lfixture/Older;", "Lfixture/Newer;")) {
             val after = context.mutableClassDefBy(type).methods.single { it.name == "build" }.code()
@@ -90,7 +90,7 @@ class ShowAllRecentSearchesHookTest {
             listOf(builder("Lfixture/A;", jumpAfterMin = true)) to "has a jump to just after",
         )
         for ((classes, expected) in cases) {
-            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.of(classes).findRecentLimits() }
+            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findRecentLimits() } }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -113,19 +113,19 @@ class ShowAllRecentSearchesHookTest {
     private fun takesTheHook(bundle: java.io.File, label: String = bundle.name) {
         val holders = (FixtureDex.classesLoading(bundle, SHOW_MORE) + FixtureDex.classesLoading(bundle, NULL_STATE_RECENT)).distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders) + ExtensionDex.classDef(RECENT_SEARCHES))
-        val sites = context.findRecentLimits()
+        val sites = findRecentLimits()
         // 455 trims the recents in one place, the screen's builder naming the Show more row itself
         // (0TNm.A00 on 386113969). 453's second builder, which only made the row (#375), no longer counts them.
         assertEquals("$label: sites", 1, sites.size)
         assertTrue(
             "$label: the builder names the Show more row",
-            context.loadsString(context.mutableClassDefBy(sites[0].type).methods.single { it.matches(sites[0]) }, SHOW_MORE),
+            loadsString(context.mutableClassDefBy(sites[0].type).methods.single { it.matches(sites[0]) }, SHOW_MORE),
         )
         val before = sites.map { site ->
             context.mutableClassDefBy(site.type).methods.single { it.matches(site) }.code().map { it.shape() }
         }
 
-        context.showAllRecents(sites)
+        showAllRecents(sites)
 
         sites.forEachIndexed { i, site ->
             val after = context.mutableClassDefBy(site.type).methods.single { it.matches(site) }.code()

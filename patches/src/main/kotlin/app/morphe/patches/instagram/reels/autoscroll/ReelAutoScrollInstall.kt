@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.instagram.reels.autoscroll
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patches.instagram.misc.extension.classesCreating
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -58,11 +58,11 @@ internal const val SCROLLER_SCROLL_EVENT = "instagram_clips_viewer_autoplay_scro
 internal const val SCROLLER_LEAD_FLAG = 0x8208a3000c12c3L
 
 /** Every method loading [flag] as a wide constant. */
-internal fun BytecodePatchContext.methodsLoadingWide(flag: Long): List<Method> =
+internal fun methodsLoadingWide(flag: Long): List<Method> =
     classesLoading(flag).flatMap { it.methods }.filter { method -> method.installCode().any { it.loadsWide(flag) } }
 
 /** Every method loading [SCROLLER_SHOULD_SCROLL_FLAG] as a wide constant, the scroller's check of whether to move on. */
-internal fun BytecodePatchContext.methodsLoadingScrollFlag(): List<Method> = methodsLoadingWide(SCROLLER_SHOULD_SCROLL_FLAG)
+internal fun methodsLoadingScrollFlag(): List<Method> = methodsLoadingWide(SCROLLER_SHOULD_SCROLL_FLAG)
 
 private fun Instruction.loadsWide(flag: Long) = opcode == Opcode.CONST_WIDE && (this as WideLiteralInstruction).wideLiteral == flag
 
@@ -116,7 +116,7 @@ private fun refuseInstall(detail: String): Nothing = throw PatchException("Keep 
  * result or to the branch, so code put between them always runs between them. No exception handler
  * covering either one reads the register the answer is in.
  */
-internal fun BytecodePatchContext.findScrollerInstall(isActive: Method): ScrollerInstall {
+internal fun findScrollerInstall(isActive: Method): ScrollerInstall {
     fun single(flag: Long): Method {
         val found = methodsLoadingWide(flag)
         return found.singleOrNull() ?: refuseInstall("expected one method loading flag ${hex(flag)}, found ${found.size}")
@@ -212,7 +212,7 @@ internal fun BytecodePatchContext.findScrollerInstall(isActive: Method): Scrolle
  * it. Nothing else anywhere writes either field, and nothing after either write, exception handlers
  * included, reads the register written, so the answer put there goes to that field alone.
  */
-private fun BytecodePatchContext.findScrollerLead(scroller: String, steps: List<Method>, constructor: Method): ScrollerLead {
+private fun findScrollerLead(scroller: String, steps: List<Method>, constructor: Method): ScrollerLead {
     if (constructor.definingClass != scroller || constructor.name != "<init>") {
         refuseInstall("${constructor.installText()}, which loads flag ${hex(SCROLLER_LEAD_FLAG)}, isn't a constructor of $scroller")
     }

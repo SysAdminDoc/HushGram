@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.feed.comments
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.comment.arguments
 import app.morphe.patches.instagram.misc.comment.call
 import app.morphe.patches.instagram.misc.comment.code
@@ -90,7 +91,7 @@ private fun Instruction.firstArgument(): Int? = when (this) {
  * row's register again and nothing reading what the add answered, so the hook can take the add's
  * place. Every refusal happens here, before anything changes.
  */
-internal fun BytecodePatchContext.findCommentFacebookRow(): CommentFacebookRowPlan = discovering(FACEBOOK_ROW_PATCH) {
+internal fun findCommentFacebookRow(): CommentFacebookRowPlan = discovering(FACEBOOK_ROW_PATCH) {
     val row = classesLoadingString(CCP_INFORMATION_ROW)
         .filter { type -> type.methods.any { it.name == "<init>" && loadsString(it, CCP_INFORMATION_ROW) } }
         .map { it.type }.distinct()
@@ -130,7 +131,7 @@ internal fun BytecodePatchContext.findCommentFacebookRow(): CommentFacebookRowPl
 }
 
 /** [findCommentFacebookRow], or null with a note, so Hide comments goes in leaving the comments from Facebook row alone. */
-internal fun BytecodePatchContext.findCommentFacebookRowOrWarn(): CommentFacebookRowPlan? = try {
+internal fun findCommentFacebookRowOrWarn(): CommentFacebookRowPlan? = try {
     findCommentFacebookRow()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $FACEBOOK_ROW_PATCH goes in leaving the comments from Facebook row alone.")
@@ -143,7 +144,7 @@ internal fun BytecodePatchContext.findCommentFacebookRowOrWarn(): CommentFaceboo
  * them, anything jumping onto one would still land there (the find makes sure nothing does), and no
  * add's answer was ever read.
  */
-internal fun BytecodePatchContext.hideCommentFacebookRow(plan: CommentFacebookRowPlan) = discovering(FACEBOOK_ROW_PATCH) {
+internal fun hideCommentFacebookRow(plan: CommentFacebookRowPlan) = discovering(FACEBOOK_ROW_PATCH) {
     val method = mutableClassDefBy(COMMENT_LIST_VIEW_MODEL).methods.single {
         it.name == plan.name && it.returnType == plan.returnType && it.parameterTypes.map(Any::toString) == plan.parameters
     }

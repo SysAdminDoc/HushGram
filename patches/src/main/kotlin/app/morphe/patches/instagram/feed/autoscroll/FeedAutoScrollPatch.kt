@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.autoscroll
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -24,7 +24,7 @@ internal const val FEED_AUTO_SCROLL_STATUS = "feedAutoScroll"
  * switch off.
  */
 @Suppress("unused")
-val feedAutoScrollPatch = bytecodePatch(
+val feedAutoScrollPatch = patch(
     name = "Auto scroll in Home",
     description = "Moves Home on to the next post by itself. A video moves on when it ends, a photo or carousel after " +
         "the time you pick. Touching the screen holds it. Starts off. Turn it on in HushGram settings > Feed.",
@@ -35,7 +35,7 @@ val feedAutoScrollPatch = bytecodePatch(
 
     execute {
         requireStatusMethod(FEED_AUTO_SCROLL_STATUS)
-        findFeedAutoScroll().write(this)
+        findFeedAutoScroll().write()
         enableStatus(FEED_AUTO_SCROLL_STATUS)
     }
 }

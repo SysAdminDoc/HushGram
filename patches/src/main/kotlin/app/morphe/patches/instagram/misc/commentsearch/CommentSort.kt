@@ -5,8 +5,10 @@
 package app.morphe.patches.instagram.misc.commentsearch
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.feed.comments.COMMENT_LIST_VIEW_MODEL
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -92,7 +94,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * each item to the rows' class, and the list is built in the one method of the view model that
  * writes that field without reading it (the others copy it from the sheet's last state).
  */
-internal fun BytecodePatchContext.findCommentSort(): CommentSortSites {
+internal fun findCommentSort(): CommentSortSites {
     for ((stub, _, returns) in SORT_FIELDS) requireStub(stub, returns)
     requireStub("key", STRING)
     val sort = classDefByOrNull(COMMENT_SORT) ?: refuse("$COMMENT_SORT isn't in the extension")
@@ -150,7 +152,7 @@ internal fun BytecodePatchContext.findCommentSort(): CommentSortSites {
 }
 
 /** [findCommentSort], or null with a note, so Search comments goes in without the sort. */
-internal fun BytecodePatchContext.findCommentSortOrWarn(): CommentSortSites? = try {
+internal fun findCommentSortOrWarn(): CommentSortSites? = try {
     findCommentSort()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without Sort comments by likes.")
@@ -163,7 +165,7 @@ internal fun BytecodePatchContext.findCommentSortOrWarn(): CommentSortSites? = t
  * [COMMENT_SORT_ROWS] right before the sheet's state keeps it, at the write's own label so a branch
  * onto the write runs it too. The extension answers the same list when the switch is off.
  */
-internal fun BytecodePatchContext.applyCommentSort(sites: CommentSortSites) {
+internal fun applyCommentSort(sites: CommentSortSites) {
     for ((stub, getter) in sites.getters) {
         val returns = SORT_FIELDS.single { it.first == stub }.third
         fillStub(COMMENT_SORT_NATIVE, stub, returns, 2, """
@@ -207,7 +209,7 @@ internal fun BytecodePatchContext.applyCommentSort(sites: CommentSortSites) {
  * The sheet state's list of rows: the one List field [COMMENT_ROW_MODELS]'s step reads and then walks
  * with an iterator before the register holding it is written again, in a step that casts to [row].
  */
-private fun BytecodePatchContext.rowsField(row: String): FieldReference {
+private fun rowsField(row: String): FieldReference {
     val step = classDefByOrNull(COMMENT_ROW_MODELS)?.methods?.singleOrNull { it.name == "invokeSuspend" }
         ?: refuse("$COMMENT_ROW_MODELS has no invokeSuspend in this build")
     val code = step.readOnly().implementation?.instructions?.toList().orEmpty()
@@ -239,7 +241,7 @@ private fun walked(code: List<Instruction>, from: Int, register: Int): Boolean {
     return false
 }
 
-private fun BytecodePatchContext.requireStub(name: String, returns: String) {
+private fun requireStub(name: String, returns: String) {
     val native = classDefByOrNull(COMMENT_SORT_NATIVE) ?: refuse("$COMMENT_SORT_NATIVE isn't in the extension")
     if (native.methods.none { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == returns &&
             it.parameterTypes.map(CharSequence::toString) == listOf(OBJECT) }) {
@@ -248,7 +250,7 @@ private fun BytecodePatchContext.requireStub(name: String, returns: String) {
 }
 
 /** Whether [type]'s superclass chain reaches Pando's tree. */
-private fun BytecodePatchContext.treeBacked(type: String?): Boolean {
+private fun treeBacked(type: String?): Boolean {
     var parent = type
     val seen = mutableSetOf<String>()
     while (parent != null && seen.add(parent)) {
@@ -258,7 +260,7 @@ private fun BytecodePatchContext.treeBacked(type: String?): Boolean {
     return false
 }
 
-private fun BytecodePatchContext.loads(method: Method, string: String): Boolean {
+private fun loads(method: Method, string: String): Boolean {
     val code = method.readOnly().implementation?.instructions?.toList() ?: return false
     return code.indices.any { stringLoadedAt(code, it) == string }
 }

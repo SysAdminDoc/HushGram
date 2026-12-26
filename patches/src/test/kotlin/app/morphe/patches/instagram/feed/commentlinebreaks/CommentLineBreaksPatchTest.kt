@@ -37,7 +37,7 @@ class CommentLineBreaksPatchTest {
             val name = bundle.parentFile.name + "/" + bundle.name
             val context = PatchContexts.of(FixtureDex.classes(bundle, setOf(COMMENT_FIELD)).values)
             val stock = context.method(COMMENT_FIELD, "onCreateInputConnection").code()
-            assertEquals("$name: one return", 1, context.handEditorInfoToLineBreaks())
+            assertEquals("$name: one return", 1, handEditorInfoToLineBreaks())
             val method = context.mutableClassDefBy(COMMENT_FIELD).methods.first { it.name == "onCreateInputConnection" }
             val code = method.code()
             val hook = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == EDITOR_INFO_HOOK }

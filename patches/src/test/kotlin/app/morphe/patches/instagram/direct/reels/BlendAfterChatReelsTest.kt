@@ -84,14 +84,14 @@ class BlendAfterChatReelsTest {
                 ImmutableClassDef.of(ExtensionDex.classDef(VIEWER_CHAT)),
         )
 
-        val end = context.findChatReelsEnd()
-        val found = context.findBlendAfterChat(end.chat)
+        val end = findChatReelsEnd()
+        val found = findBlendAfterChat(end.chat)
         val before = found.picker.code()
-        context.keepChatReelsBeforeBlend(found)
-        val chat = context.findViewerChat()
+        keepChatReelsBeforeBlend(found)
+        val chat = findViewerChat()
         assertEquals("$label: the viewer's source, as the picker reads it", found.configSource, chat.source)
         assertEquals("$label: the viewer's chat, as the picker reads it", found.direct, chat.direct)
-        context.readViewerChats(chat)
+        readViewerChats(chat)
         readsViewers(context, chat, label)
 
         val picker = context.mutableClassDefBy(found.picker.definingClass).methods.single { method ->

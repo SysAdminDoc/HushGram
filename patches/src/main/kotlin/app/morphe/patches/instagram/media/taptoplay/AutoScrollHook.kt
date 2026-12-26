@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.media.taptoplay
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -67,7 +68,7 @@ internal class AutoScroll(val move: Method, val call: Int)
  * off asks the gate, however soon that is. The call names no register, so it borrows none, and its
  * method returns nothing and never throws, so Instagram's move goes on exactly as it would.
  */
-internal fun BytecodePatchContext.hookAutoScroll(found: AutoScroll) {
+internal fun hookAutoScroll(found: AutoScroll) {
     mutable(found.move).addInstructions(found.call, "invoke-static { }, $AUTO_SCROLLED")
 }
 
@@ -89,7 +90,7 @@ internal fun BytecodePatchContext.hookAutoScroll(found: AutoScroll) {
  * added, and with auto scroll on each reel after the first waits for a tap, as it always had.
  * Refusing would take the patch from everyone over that.
  */
-internal fun BytecodePatchContext.findAutoScroll(): AutoScroll? {
+internal fun findAutoScroll(): AutoScroll? {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: the Reels auto scroller: $detail")
     // The pools' own getters load every pooled string, so they're left out.
     val moves = classesLoadingString(AUTOPLAY_SCROLL_EVENT).flatMap { it.methods }.filter { method ->
@@ -161,7 +162,7 @@ private fun Instruction.argumentRegisters(): List<Int> = when (this) {
     else -> emptyList()
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

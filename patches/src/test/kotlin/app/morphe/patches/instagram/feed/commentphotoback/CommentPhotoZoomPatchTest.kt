@@ -73,7 +73,7 @@ class CommentPhotoZoomPatchTest {
             val rest = FixtureDex.classes(bundle, viewerTypes.toSet()).values
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, handler.values + rest))
 
-            val site = context.findPhotoZoom()
+            val site = findPhotoZoom()
             val stockMethod = context.classDefBy(site.viewer).methods.single { it.named(site.open) }
             val stock = stockMethod.code()
             // Counted from the top: the parameters take the last registers, p0 (the viewer) first.
@@ -86,7 +86,7 @@ class CommentPhotoZoomPatchTest {
             assertTrue("${bundle.name}: an ImageUrl parameter", image > 0)
             assertEquals("${bundle.name}: the ImageUrl's register", p0 + 1 + words.take(image).sum(), site.imageRegister)
 
-            context.openZoomable(site)
+            openZoomable(site)
             val code = context.mutableClassDefBy(site.viewer).methods.single { it.named(site.open) }.code()
             assertEquals("${bundle.name}: one ask", 1, code.count { it.method() == ZOOM_OPENING })
             assertEquals(Opcode.MOVE_OBJECT_FROM16, code[0].opcode)

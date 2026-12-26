@@ -61,7 +61,7 @@ class KeepReelsTopBarPatchTest {
     /** With 30 registers and nine parameters, `this` is v20 and the second flag, p6, is v26. */
     @Test
     fun theScrollIsFound() {
-        val found = PatchContexts.of(classes()).findReelScroll()
+        val found = PatchContexts.of(classes()).let { _ -> findReelScroll() }
 
         assertEquals(ACTION_BAR, found.type)
         assertEquals("A07", found.name)
@@ -72,17 +72,17 @@ class KeepReelsTopBarPatchTest {
     /** A copy of a copy of the flag handed to update still counts. */
     @Test
     fun aCopyOfACopyIsHandedOverToo() {
-        assertEquals(26, PatchContexts.of(classes(variant = "chain")).findReelScroll().flag)
+        assertEquals(26, PatchContexts.of(classes(variant = "chain")).let { _ -> findReelScroll() }.flag)
     }
 
     /** The flag goes through the hook before anything else, its answer back in the same register. */
     @Test
     fun theFlagGoesThroughTheHookFirst() {
         val context = PatchContexts.of(classes())
-        val found = context.findReelScroll()
+        val found = findReelScroll()
         val before = context.scroll(found).map { it.opcode }
 
-        found.write(context)
+        found.write()
 
         val code = context.scroll(found)
         assertHooked("stand-in", code, found.flag)
@@ -143,7 +143,7 @@ class KeepReelsTopBarPatchTest {
         val marked = FixtureDex.classes(bundle, setOf(ACTION_BAR)).values.toList()
         assertTrue("$label: no $ACTION_BAR", marked.isNotEmpty())
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + marked)
-        val found = context.findReelScroll()
+        val found = findReelScroll()
 
         keepReelsTopBarPatch.execute(context)
 
@@ -170,7 +170,7 @@ class KeepReelsTopBarPatchTest {
     }
 
     private fun refused(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findReelScroll() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findReelScroll() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 

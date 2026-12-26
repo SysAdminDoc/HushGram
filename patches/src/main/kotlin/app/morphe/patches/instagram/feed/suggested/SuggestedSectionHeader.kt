@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.patchLog
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -58,8 +59,8 @@ internal class SuggestedSectionHeader(
     private val stub: MutableMethod,
 ) {
     /** Whether it hooked the title, and so filled the items stub. */
-    fun write(context: BytecodePatchContext): Boolean {
-        val bind = context.mutableClassDefBy(GROUP_SET_BINDER).methods.single { it.isBindView() }
+    fun write(): Boolean {
+        val bind = mutableClassDefBy(GROUP_SET_BINDER).methods.single { it.isBindView() }
         // Found before the patch's other steps wrote anything: if one moved the title's setText, leave the header be.
         val now = bind.implementation?.instructions?.toList()?.takeIf { titleAt < it.size }?.let { titleSetAt(it, titleAt) }
         if (now == null || now.text != text || now.section != section) {
@@ -96,7 +97,7 @@ internal class SuggestedSectionHeader(
  * setText at 54, the title in v0 read from LX/09QK.A05 in v2, and the items LX/09QK.A06.
  * Anything else is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findSuggestedSectionHeader(): SuggestedSectionHeader {
+internal fun findSuggestedSectionHeader(): SuggestedSectionHeader {
     val binder = classDefByOrNull(GROUP_SET_BINDER) ?: refuse("$GROUP_SET_BINDER isn't in this build")
     val binds = binder.methods.filter { it.isBindView() }
     val bind = binds.singleOrNull() ?: refuse("expected one bindView(int, View, Object, Object) in $GROUP_SET_BINDER, found ${binds.size}")
@@ -119,7 +120,7 @@ internal fun BytecodePatchContext.findSuggestedSectionHeader(): SuggestedSection
 }
 
 /** [findSuggestedSectionHeader], or null after the patch log says why, and the header keeps its title. */
-internal fun BytecodePatchContext.suggestedSectionHeaderOrWarn(): SuggestedSectionHeader? = try {
+internal fun suggestedSectionHeaderOrWarn(): SuggestedSectionHeader? = try {
     findSuggestedSectionHeader()
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. The Suggested for you header keeps its title when nothing is left under it.")

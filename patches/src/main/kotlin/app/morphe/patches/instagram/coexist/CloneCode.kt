@@ -6,7 +6,10 @@ package app.morphe.patches.instagram.coexist
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -142,11 +145,11 @@ private fun addresses(code: List<Instruction>): Pair<IntArray, Map<Int, Int>> {
 internal class Load(val text: String, val register: Int, val pooled: Boolean)
 
 /** What Redex's static `(int)String` pools answer, each read once. */
-internal class Pools(private val context: BytecodePatchContext) {
+internal class Pools {
     private val tables = HashMap<String, Map<Int, String>>()
 
     fun answer(pool: MethodReference, number: Int): String? = tables.getOrPut("${pool.definingClass}->${pool.name}") {
-        val method = context.classDefByOrNull(pool.definingClass)?.methods?.singleOrNull {
+        val method = classDefByOrNull(pool.definingClass)?.methods?.singleOrNull {
             it.name == pool.name && it.returnType == STRING && it.parameterTypes.map(Any::toString) == listOf("I")
         }
         method?.implementation?.instructions?.toList()?.let { answers(it) }.orEmpty()
@@ -374,8 +377,8 @@ private fun movedAuthority(text: String, authority: String, clone: String) =
  * Sorts every load of Instagram's package name and of [authorities] in the app's code, and finds
  * the extension's own answer, without changing anything.
  */
-internal fun BytecodePatchContext.planClone(clone: String, authorities: Collection<String>): ClonePlan {
-    val pools = Pools(this)
+internal fun planClone(clone: String, authorities: Collection<String>): ClonePlan {
+    val pools = Pools()
     val sorter = Sorter(pools, authorities)
     val types = LinkedHashSet<String>()
     classesLoadingString(INSTAGRAM).mapTo(types) { it.type }
@@ -416,7 +419,7 @@ internal fun BytecodePatchContext.planClone(clone: String, authorities: Collecti
 }
 
 /** The extension's OwnPackage.name(), which loads Instagram's package once, or null. */
-private fun BytecodePatchContext.ownPackageSite(clone: String): CloneSite? {
+private fun ownPackageSite(clone: String): CloneSite? {
     val method = classDefByOrNull(OWN_PACKAGE_CLASS)?.methods?.singleOrNull {
         it.name == "name" && it.parameterTypes.isEmpty() && it.returnType == STRING && AccessFlags.STATIC.isSet(it.accessFlags)
     } ?: return null
@@ -431,7 +434,7 @@ private fun BytecodePatchContext.ownPackageSite(clone: String): CloneSite? {
  * Writes the copy's name into every site of [plan] that moves, and into the extension's answer.
  * Each site is checked against the code first, so a refusal changes nothing.
  */
-internal fun BytecodePatchContext.applyClone(plan: ClonePlan) {
+internal fun applyClone(plan: ClonePlan) {
     val sites = plan.rewrites + listOfNotNull(plan.ownPackage)
     val targets = sites.groupBy { it.type }.flatMap { (type, inClass) ->
         val classDef = mutableClassDefBy(type)
@@ -456,7 +459,7 @@ internal fun BytecodePatchContext.applyClone(plan: ClonePlan) {
 internal const val WAITING_FOR_STRINGS = "Lcom/instagram/common/resources/downloadable/impl/WaitingForStringsActivity;"
 
 /** Keep the return launch in the waiting activity's task instead of adding NEW_TASK via an application context. */
-internal fun BytecodePatchContext.keepLanguagePackReturnInTask() {
+internal fun keepLanguagePackReturnInTask() {
     val context = "Landroid/content/Context;"
     val intent = "Landroid/content/Intent;"
     val method = mutableClassDefBy(WAITING_FOR_STRINGS).methods.singleOrNull { candidate ->

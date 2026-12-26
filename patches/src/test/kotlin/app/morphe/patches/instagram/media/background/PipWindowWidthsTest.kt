@@ -54,12 +54,12 @@ class PipWindowWidthsTest {
             val classes = FixtureDex.classes(bundle, readers.mapTo(HashSet()) { it.definingClass }).values
             val context = PatchContexts.of(classes.toList() + ExtensionDex.classDef(PIP_WINDOW_WIDTHS))
 
-            val map = context.findWindowWidths("test")
+            val map = findWindowWidths("test")
             assertEquals("$label: a WeakHashMap", "Ljava/util/WeakHashMap;", map.type)
             val owner = classes.single { it.type == map.definingClass }
             assertTrue("$label: a static field of its class", owner.staticFields.any { it.name == map.name && it.type == map.type })
 
-            context.forgetWindowWidths(map)
+            forgetWindowWidths(map)
             val stub = context.mutableClassDefBy(PIP_WINDOW_WIDTHS).methods.single { it.name == "forget" }
             val code = stub.implementation!!.instructions.filter { it.opcode != Opcode.NOP }
             assertEquals("$label: reads the map", Opcode.SGET_OBJECT, code[0].opcode)
@@ -113,7 +113,7 @@ class PipWindowWidthsTest {
             val holders = FixtureDex.classes(bundle, callers.mapTo(HashSet()) { it.definingClass }).values
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, makers + holders) + ExtensionDex.classDef(PIP_WINDOW_WIDTHS))
 
-            val captions = context.findCaptionBuilders("test")
+            val captions = findCaptionBuilders("test")
             assertEquals("$label: the builders", builders, captions.builders)
             assertEquals("$label: their holder makes them", captions.holder, callers.single { it.name == "<init>" }.definingClass)
             val remakeCalls = listOf(captions.empties, captions.width, captions.refill).map { "$it" }
@@ -126,7 +126,7 @@ class PipWindowWidthsTest {
             assertTrue("$label: empties the laid-out text", emptied.implementation!!.instructions.any { it.text() == "Landroid/util/LruCache;->evictAll()V" })
 
             val stock = context.classDefBy(captions.holder).methods.single { it.name == "<init>" }.implementation!!.instructions.filter { it.opcode != Opcode.NOP }.size
-            context.keepCaptionBuilders(captions)
+            keepCaptionBuilders(captions)
             val made = context.mutableClassDefBy(captions.holder).methods.single { it.name == "<init>" }
             val code = made.implementation!!.instructions.filter { it.opcode != Opcode.NOP }
             assertEquals("$label: one instruction more", stock + 1, code.size)

@@ -58,7 +58,7 @@ class HideKindnessReminderHookTest {
 
     @Test
     fun theChatWithOnePersonAsksFirst() {
-        val method = PatchContexts.of(listOf(onePerson())).findOnePersonReminder()
+        val method = PatchContexts.of(listOf(onePerson())).let { _ -> findOnePersonReminder() }
         val stock = method.code().map(::text)
         keepOnePersonReminderOut(method)
         assertAsks("stand-in", method.code(), 0, MAY_SHOW, FLAG)
@@ -80,7 +80,7 @@ class HideKindnessReminderHookTest {
 
     @Test
     fun thePublicChatAsksBeforeTheCompare() {
-        val count = PatchContexts.of(listOf(publicChat())).findPublicChatCount()
+        val count = PatchContexts.of(listOf(publicChat())).let { _ -> findPublicChatCount() }
         assertEquals("the count's register", COUNT, count.register)
         val stock = count.method.code().map(::text)
         keepPublicChatReminderOut(count)
@@ -122,14 +122,14 @@ class HideKindnessReminderHookTest {
     }
 
     private fun builds(bundle: File, label: String) {
-        val reminder = PatchContexts.of(FixtureDex.classesLoading(bundle, ONE_PERSON_EVENT)).findOnePersonReminder()
+        val reminder = PatchContexts.of(FixtureDex.classesLoading(bundle, ONE_PERSON_EVENT)).let { _ -> findOnePersonReminder() }
         val flag = reminder.implementation!!.registerCount - 1
         val stock = reminder.code().filter { it.opcode != Opcode.NOP }.map(::text)
         keepOnePersonReminderOut(reminder)
         assertAsks(label, reminder.code(), 0, MAY_SHOW, flag)
         assertEquals("$label: the rest stays", stock, reminder.code().drop(2).filter { it.opcode != Opcode.NOP }.map(::text))
 
-        val count = PatchContexts.of(FixtureDex.classesLoading(bundle, PUBLIC_CHATS_SHOWN)).findPublicChatCount()
+        val count = PatchContexts.of(FixtureDex.classesLoading(bundle, PUBLIC_CHATS_SHOWN)).let { _ -> findPublicChatCount() }
         val before = count.method.code().filter { it.opcode != Opcode.NOP }.map(::text)
         val index = count.index
         keepPublicChatReminderOut(count)
@@ -151,10 +151,10 @@ class HideKindnessReminderHookTest {
     }
 
     /** The patch refuses for the reason given, and nothing has changed. */
-    private fun refuses(reason: String, classes: List<ClassDef>, patch: BytecodePatchContext.() -> Unit) {
+    private fun refuses(reason: String, classes: List<ClassDef>, patch: () -> Unit) {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to it.methods.map { method -> method.code().map(::text) } }
-        val refusal = assertThrows(PatchException::class.java) { context.patch() }
+        val refusal = assertThrows(PatchException::class.java) { patch() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         for (classDef in classes) {
             val after = context.mutableClassDefBy(classDef.type).methods.map { method -> method.code().map(::text) }

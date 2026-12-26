@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.download.video
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -41,7 +42,7 @@ private const val MAP = "Ljava/util/Map;"
 private val PUTS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE)
 
 @Suppress("unused")
-val askForVp9Patch = bytecodePatch(
+val askForVp9Patch = patch(
     name = "Ask for VP9 instead of AV1",
     description = "Tells Instagram your phone has no AV1 decoder, which takes a restart. A post or reel that " +
         "still comes as AV1 is saved as VP9 from Instagram's website when it offers one. Stories can still be " +
@@ -74,7 +75,7 @@ internal class DeviceStatus(val method: MutableMethod, val puts: List<Av1Put>)
  * one method loads both AV1 keys and returns a map, each key is loaded once and handed straight
  * to a put(key, value) on the map, and nothing jumps onto either put, where the hook goes.
  */
-internal fun BytecodePatchContext.findDeviceStatus(): DeviceStatus {
+internal fun findDeviceStatus(): DeviceStatus {
     val builders = classesLoadingString(HW_AV1).flatMap { it.methods }.filter { method -> AV1_KEYS.all { loadsString(method, it) } }
     val found = builders.singleOrNull()
         ?: refuse("expected one method loading \"$HW_AV1\" and \"$HW_AV1_10BIT\", found ${builders.size}")
@@ -104,7 +105,7 @@ private val JDK_MAPS = setOf(
  * Whether [type] is a map: one of the JDK's, or an app class whose superclasses or interfaces lead
  * to one. Some builds of a version return the app's own immutable map class (#546).
  */
-private fun BytecodePatchContext.isAMap(type: String): Boolean {
+private fun isAMap(type: String): Boolean {
     val seen = mutableSetOf<String>()
     val waiting = ArrayDeque(listOf(type))
     while (waiting.isNotEmpty()) {
@@ -119,7 +120,7 @@ private fun BytecodePatchContext.isAMap(type: String): Boolean {
 }
 
 /** The put [key] goes into: right after the key's load (a const-string, or a pool call and its move-result). */
-private fun BytecodePatchContext.putOf(code: List<Instruction>, key: String, where: String): Av1Put {
+private fun putOf(code: List<Instruction>, key: String, where: String): Av1Put {
     val loads = code.indices.filter { stringLoadedAt(code, it) == key }
     val load = loads.singleOrNull() ?: refuse("$where loads \"$key\" ${loads.size} times, not once")
     val pooled = code[load].opcode != Opcode.CONST_STRING && code[load].opcode != Opcode.CONST_STRING_JUMBO

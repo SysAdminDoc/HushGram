@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.direct.presence
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
@@ -65,7 +66,7 @@ internal class ActiveNowTargets(val stored: ActiveNowSite?, val checks: List<Act
  * server reports as active keeps Active now either way. In the default selection with its switch off.
  */
 @Suppress("unused")
-val shorterActiveNowPatch = bytecodePatch(
+val shorterActiveNowPatch = patch(
     name = "Shorter Active now",
     description = "Someone shows as Active now for one minute after they leave, like on the website, instead of " +
         "six and a half. Starts off. Turn it on in HushGram settings > Messages.",
@@ -97,7 +98,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$ACTIVE_NOW_PAT
  * method has to be one of them where it reads no static long. Anything else fails the patch before
  * an instruction changes.
  */
-internal fun BytecodePatchContext.findActiveNow(): ActiveNowTargets {
+internal fun findActiveNow(): ActiveNowTargets {
     val extension = classDefByOrNull(ACTIVE_NOW) ?: refuse("the extension has no $ACTIVE_NOW")
     extension.methods.singleOrNull {
         it.name == "window" && it.returnType == "J" && it.parameterTypes.map(CharSequence::toString) == listOf("J") &&
@@ -126,7 +127,7 @@ internal fun BytecodePatchContext.findActiveNow(): ActiveNowTargets {
 }
 
 /** The field form: the one static long [method] reads, and where its class's static initializer stores it. */
-private fun BytecodePatchContext.storedLimit(method: Method, code: List<Instruction>, loads: List<Int>): ActiveNowSite {
+private fun storedLimit(method: Method, code: List<Instruction>, loads: List<Int>): ActiveNowSite {
     val where = "${method.definingClass}->${method.name}"
     val load = loads.singleOrNull() ?: refuse("expected $where to read one static long, found ${loads.size}")
     val field = code[load].reference() as? FieldReference ?: refuse("$where reads its limit through no field")
@@ -170,7 +171,7 @@ private fun presenceModel(code: List<Instruction>): String? {
 }
 
 /** Every load of [ACTIVE_NOW_LIMIT] as a long in a method reading a long off [model], each checked. */
-private fun BytecodePatchContext.limitChecks(model: String): List<ActiveNowCheck> =
+private fun limitChecks(model: String): List<ActiveNowCheck> =
     classesLoading(ACTIVE_NOW_LIMIT).flatMap { classDef ->
         classDef.methods.filter { method -> method.limitLoads().isNotEmpty() && method.readsLongOff(model) }.flatMap { method ->
             val where = "${method.definingClass}->${method.name}"
@@ -193,7 +194,7 @@ private fun BytecodePatchContext.limitChecks(model: String): List<ActiveNowCheck
  * Only called once [findActiveNow] found everything: the limit goes through [ACTIVE_NOW_WINDOW] right
  * before the initializer stores it, and right after each check loads its own copy.
  */
-internal fun BytecodePatchContext.shortenActiveNow(targets: ActiveNowTargets) {
+internal fun shortenActiveNow(targets: ActiveNowTargets) {
     targets.stored?.let { site ->
         val clinit = mutableClassDefBy(site.type).methods.single { it.name == "<clinit>" }
         clinit.addInstructions(site.index, window(site.value))
@@ -209,7 +210,7 @@ private fun window(value: Int) = """
     move-result-wide v$value
 """
 
-private fun BytecodePatchContext.mutableCheck(method: Method): MutableMethod =
+private fun mutableCheck(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single { it.key() == method.key() }
 
 private fun Method.key() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"

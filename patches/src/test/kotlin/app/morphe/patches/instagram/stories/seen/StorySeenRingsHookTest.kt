@@ -62,12 +62,12 @@ class StorySeenRingsHookTest {
     fun theViewerHandsItsWriteAndTheStoryToTheHook() {
         val classes = standIns()
         val context = PatchContexts.of(classes)
-        val found = context.findStoryRings()
+        val found = findStoryRings()
         assertEquals(VIEWER, found.viewer)
         assertEquals(WRITE, found.write)
         assertEquals(5, found.at)
 
-        context.keepStoriesNew(found)
+        keepStoriesNew(found)
 
         val before = classes.single { it.type == VIEWER }.methods.single { it.name == "A0A" }.code()
         val viewer = context.mutableClassDefBy(VIEWER).methods.single { it.name == "A0A" }
@@ -83,7 +83,7 @@ class StorySeenRingsHookTest {
     @Test
     fun theStubHasOneWayOut() {
         val context = PatchContexts.of(standIns())
-        context.keepStoriesNew(context.findStoryRings())
+        keepStoriesNew(findStoryRings())
 
         val code = context.mutableClassDefBy(STORY_SEEN_RINGS).methods.single { it.name == "markSeen" }.code()
         val first = code.indexOfFirst { it.opcode == Opcode.RETURN_VOID }
@@ -104,7 +104,7 @@ class StorySeenRingsHookTest {
     @Test
     fun aWriterOfAnotherShapeIsLeftAlone() {
         val context = PatchContexts.of(standIns(strayStateWriter = true))
-        assertEquals(WRITE, context.findStoryRings().write)
+        assertEquals(WRITE, findStoryRings().write)
     }
 
     /**
@@ -114,7 +114,7 @@ class StorySeenRingsHookTest {
     @Test
     fun aWriteThroughTheStatesOwnWriteIsTheReels() {
         val context = PatchContexts.of(standIns(forwarded = true))
-        assertEquals(WRITE, context.findStoryRings().write)
+        assertEquals(WRITE, findStoryRings().write)
     }
 
     @Test
@@ -167,7 +167,7 @@ class StorySeenRingsHookTest {
                 assertEquals("${bundle.name}: the contract rule's shape", 2, found.viewerParameters.size)
                 assertTrue("${bundle.name}: the contract rule's viewer is an instance method", !AccessFlags.STATIC.isSet(method.accessFlags))
                 // A copy the story viewer doesn't keep is another helper's write, like 453's own second one.
-                val withCopy = PatchContexts.of(classes + copyOf(viewer, "Lfixture/SecondViewer;")).findStoryRings()
+                val withCopy = PatchContexts.of(classes + copyOf(viewer, "Lfixture/SecondViewer;")).let { _ -> findStoryRings() }
                 assertEquals("${bundle.name}: the viewer with a helper's copy beside it", found.viewer, withCopy.viewer)
                 checked += version
             }
@@ -183,7 +183,7 @@ class StorySeenRingsHookTest {
 
     private fun keepsWatchedStoriesNew(classes: List<ClassDef>, name: String): StoryRingTargets {
         val context = PatchContexts.of(classes)
-        val found = context.findStoryRings()
+        val found = findStoryRings()
         assertEquals("$name: the viewer is handed the story", REEL_ITEM, found.viewerParameters.first())
         assertTrue("$name: ${found.write} isn't a reel's write for an account", found.write.endsWith("(${USER_SESSION}J)V"))
         val before = classes.single { it.type == found.viewer }.methods.single {
@@ -191,7 +191,7 @@ class StorySeenRingsHookTest {
         }.code()
         val writes = classes.sumOf { classDef -> classDef.methods.sumOf { method -> method.code().count { it.referenceText() == found.write } } }
 
-        context.keepStoriesNew(found)
+        keepStoriesNew(found)
 
         val viewer = context.mutableClassDefBy(found.viewer).methods.single {
             it.name == found.viewerName && it.parameterTypes.map(Any::toString) == found.viewerParameters
@@ -243,7 +243,7 @@ class StorySeenRingsHookTest {
     /** The finder refuses [classes] saying [why] and nothing is changed. */
     private fun assertRefused(classes: List<ClassDef>, why: String) {
         val context = PatchContexts.of(classes)
-        val refusal = assertThrows(PatchException::class.java) { context.keepStoriesNew(context.findStoryRings()) }
+        val refusal = assertThrows(PatchException::class.java) { keepStoriesNew(findStoryRings()) }
         assertTrue(refusal.message, refusal.message!!.startsWith("$PATCH: ") && why in refusal.message!!)
         assertEquals("a hook was written", 0, context.calls(RING_SEEN))
         context.classDefByOrNull(STORY_SEEN_RINGS)?.let {

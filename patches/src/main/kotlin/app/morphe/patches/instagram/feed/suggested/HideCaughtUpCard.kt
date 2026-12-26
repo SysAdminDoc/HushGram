@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -52,7 +53,7 @@ internal class HideCaughtUpCard(
     val details: String,
 ) {
     /** Written after the caught up card's title hook, which checks the binder's code by index. */
-    fun write(context: BytecodePatchContext) = with(context) {
+    fun write() = run {
         val bind = mutableClassDefBy(binder).methods.single { it.isBindView() }
         // The row and the card are p2 and p3, side by side, so a range call reaches them past v15 too.
         bind.addInstructionsAtControlFlowLabel(0, "invoke-static/range { p2 .. p3 }, $CAUGHT_UP_BIND")
@@ -77,7 +78,7 @@ internal class HideCaughtUpCard(
  * the field have to be public, since the extension reads it. Anything else is an update this patch
  * hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findHideCaughtUpCard(): HideCaughtUpCard {
+internal fun findHideCaughtUpCard(): HideCaughtUpCard {
     val binds = mutableListOf<Pair<ClassDef, Method>>()
     classesHolding(END_CARD_HOLDER, END_CARD_UNIT).forEach { classDef ->
         classDef.methods.filter { it.isBindView() && it.loads(END_CARD_HOLDER) && it.loads(END_CARD_UNIT) }
@@ -109,7 +110,7 @@ internal fun BytecodePatchContext.findHideCaughtUpCard(): HideCaughtUpCard {
 }
 
 /** [findHideCaughtUpCard], or null after the patch log says why, and the switch does nothing. */
-internal fun BytecodePatchContext.hideCaughtUpCardOrWarn(): HideCaughtUpCard? = try {
+internal fun hideCaughtUpCardOrWarn(): HideCaughtUpCard? = try {
     findHideCaughtUpCard()
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. Hide the caught up card does nothing in this build.")
@@ -117,7 +118,7 @@ internal fun BytecodePatchContext.hideCaughtUpCardOrWarn(): HideCaughtUpCard? = 
 }
 
 /** The instance fields of [details] typed by an enum whose code names [TOP_OF_FEED]. */
-private fun BytecodePatchContext.kindFields(details: ClassDef): List<Field> = details.fields.filter { field ->
+private fun kindFields(details: ClassDef): List<Field> = details.fields.filter { field ->
     if (AccessFlags.STATIC.isSet(field.accessFlags)) return@filter false
     val type = classDefByOrNull(field.type) ?: return@filter false
     type.superclass == ENUM && type.methods.any { it.loads(TOP_OF_FEED) }

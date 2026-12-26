@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.reels.tab
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
@@ -70,7 +71,7 @@ internal class HomeTabHooks(
  * Those checks are what make the three hooks enough: each place the back stack gets Home from is
  * one of them.
  */
-internal fun BytecodePatchContext.findHomeTab(tabs: ReelsTabHooks): HomeTabHooks {
+internal fun findHomeTab(tabs: ReelsTabHooks): HomeTabHooks {
     val tabType = tabs.tabType
     val tabClass = classDefByOrNull(tabType) ?: refuse("the tab enum $tabType isn't in the app")
     val setup = tabClass.methods.singleOrNull { it.name == "<clinit>" }?.code() ?: refuse("$tabType has no setup")
@@ -148,7 +149,7 @@ internal fun BytecodePatchContext.findHomeTab(tabs: ReelsTabHooks): HomeTabHooks
 }
 
 /** Checks the three hooks [found], then writes them. A build that fails any check is left as it was. */
-internal fun BytecodePatchContext.hideHomeTab(found: HomeTabHooks) {
+internal fun hideHomeTab(found: HomeTabHooks) {
     val root = mutable(found.root)
     val restore = mutable(found.restore)
     val push = mutable(found.push)
@@ -198,7 +199,7 @@ private fun tabField(type: String, setup: List<Instruction>, name: String): Fiel
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single { it.sameAs(method) }
 
 private fun MutableMethod.labelled(index: Int): Boolean =

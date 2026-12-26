@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.feed.ambient
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.media.surface.videoSurfacePatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -40,7 +41,7 @@ private const val SET_RADIUS = "setCornerRadius"
  * selection with its switch off.
  */
 @Suppress("unused")
-val ambientLightPatch = bytecodePatch(
+val ambientLightPatch = patch(
     name = "Ambient light",
     description = "Puts a soft glow in a post's own colors around its photo or video in Home and Following, and in " +
         "the bands around a reel that doesn't fill the screen. The glow follows a video as it plays, and you pick " +
@@ -65,7 +66,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * refused before anything changes when the build has no such method, when it already calls the
  * extension or when something in it jumps back to its start.
  */
-internal fun BytecodePatchContext.hookCornerRadius() {
+internal fun hookCornerRadius() {
     val layout = classDefByOrNull(ROUNDED_LAYOUT) ?: refuse("this build has no $ROUNDED_LAYOUT")
     val method = layout.methods.singleOrNull { it.setsRadius() } ?: refuse("$ROUNDED_LAYOUT has no $SET_RADIUS(I)V of its own")
     val code = method.implementation!!.instructions.toList()

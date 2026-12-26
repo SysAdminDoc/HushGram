@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.reels.live
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.direct.reels.chatViewerModulesPatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -142,7 +143,7 @@ private val LITERALS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opco
  * class, the method, the item and everything the check touches all have to be public so the
  * extension's stub can reach them, and the field's type has to be the key type the method takes.
  */
-internal fun BytecodePatchContext.findLivePreviewKey(itemType: String): LivePreviewKey {
+internal fun findLivePreviewKey(itemType: String): LivePreviewKey {
     val states = classesCreating(LIVE_PREVIEW_IMAGE).sortedBy { it.type }.flatMap { it.methods }.filter { method ->
         val code = method.implementation?.instructions ?: return@filter false
         method.parameterTypes.map(Any::toString) == listOf(itemType) &&
@@ -219,7 +220,7 @@ internal fun BytecodePatchContext.findLivePreviewKey(itemType: String): LivePrev
  * the fallback's case at the top of the method, well before the lookup (386014759), and a register
  * written again, or reached by a jump, holds nothing this can know. [targets] are the jumped-to indexes.
  */
-private fun BytecodePatchContext.liveCheck(code: List<Instruction>, targets: Set<Int>, call: Int): LiveCheck? {
+private fun liveCheck(code: List<Instruction>, targets: Set<Int>, call: Int): LiveCheck? {
     val result = code.getOrNull(call + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } ?: return null
     val part = (result as OneRegisterInstruction).registerA
     val cast = code.getOrNull(call + 2)?.takeIf { it.opcode == Opcode.CHECK_CAST } ?: return null
@@ -315,7 +316,7 @@ private fun trackLiterals(literals: MutableMap<Int, Int>, instruction: Instructi
 }
 
 /** Refuses a [check] whose part, tree field, tree read or fallback the extension's stub couldn't reach. */
-private fun BytecodePatchContext.requireReachable(check: LiveCheck) {
+private fun requireReachable(check: LiveCheck) {
     val part = classDefByOrNull(check.part) ?: refuse("${check.part} isn't a class of the app")
     // The class that declares the tree: the part up to 457, the part's superclass on 458.
     val owner = classDefByOrNull(check.tree.definingClass) ?: refuse("${check.tree.definingClass} isn't a class of the app")
@@ -361,7 +362,7 @@ private fun LiveCheck.describe() = "$part $tree $read $id $fallback $fallbackCas
  * a broadcast and null for anything else, then hands each page the Reels viewer takes to [LIVE_PAGE_FILTER] with the viewer's
  * module name, where the other Reels filters read it.
  */
-internal fun BytecodePatchContext.hideLiveReels(page: ReelsPageSites, live: LivePreviewKey) {
+internal fun hideLiveReels(page: ReelsPageSites, live: LivePreviewKey) {
     fillLivePreview(page.itemType, live)
     filterReelsPage(page, LIVE_PAGE_FILTER)
 }
@@ -371,7 +372,7 @@ internal fun BytecodePatchContext.hideLiveReels(page: ReelsPageSites, live: Live
  * for its live preview part and answers it only when the part passes Instagram's own [LiveCheck], the
  * same read with the same fallback, so a reel's empty part answers null.
  */
-internal fun BytecodePatchContext.fillLivePreview(itemType: String, live: LivePreviewKey) {
+internal fun fillLivePreview(itemType: String, live: LivePreviewKey) {
     val check = live.check
     fillStub(
         LIVE_REELS, "livePreview", OBJECT, 5,
@@ -417,7 +418,7 @@ internal class ReelsPlaceholder(val kind: FieldReference, val placeholder: Field
  * with nothing jumping in between. Every such compare there has to agree, and the fields and the
  * classes holding them have to be public so the extension's stub can reach them.
  */
-internal fun BytecodePatchContext.findReelsPlaceholder(itemType: String): ReelsPlaceholder {
+internal fun findReelsPlaceholder(itemType: String): ReelsPlaceholder {
     val marked = classesLoadingString(REELS_PLACEHOLDER).sortedBy { it.type }
         .flatMap { it.methods }.filter { loadsString(it, REELS_PLACEHOLDER) }
     if (marked.isEmpty()) refuse("expected a method loading $REELS_PLACEHOLDER, found none")
@@ -467,7 +468,7 @@ internal fun BytecodePatchContext.findReelsPlaceholder(itemType: String): ReelsP
  * Fills the extension's placeholder(Object)boolean stub for Reels items of [itemType]: true when the
  * item's kind is the placeholder's, the compare Instagram's adapter makes, and false for anything else.
  */
-internal fun BytecodePatchContext.fillReelsPlaceholder(itemType: String, check: ReelsPlaceholder) {
+internal fun fillReelsPlaceholder(itemType: String, check: ReelsPlaceholder) {
     fillStub(
         LIVE_REELS, "placeholder", "Z", 3,
         """
@@ -507,7 +508,7 @@ internal class ReelsItemInserts(
  * and nothing jumping to its first instruction, and [extension] a static added(List, String, int)List.
  * A failure names [patch].
  */
-internal fun BytecodePatchContext.findReelsItemInserts(patch: String = PATCH, extension: String = LIVE_REELS): ReelsItemInserts {
+internal fun findReelsItemInserts(patch: String = PATCH, extension: String = LIVE_REELS): ReelsItemInserts {
     fun refuse(detail: String): Nothing = throw PatchException("$patch: $detail")
     val traced = classesLoadingString(REELS_INSERT_TRACE).flatMap { it.methods }.filter { loadsString(it, REELS_INSERT_TRACE) }
     val insert = traced.singleOrNull() ?: refuse("expected one method loading $REELS_INSERT_TRACE, found ${traced.size}")
@@ -584,7 +585,7 @@ internal fun BytecodePatchContext.findReelsItemInserts(patch: String = PATCH, ex
  * first instruction and the locals hold nothing yet, so the hook borrows v0 to v2. A second patch's
  * hook goes in ahead of the first, and both read the list from the parameter.
  */
-internal fun BytecodePatchContext.filterReelsItemInserts(sites: ReelsItemInserts, filter: String = LIVE_ADDED_FILTER) {
+internal fun filterReelsItemInserts(sites: ReelsItemInserts, filter: String = LIVE_ADDED_FILTER) {
     val methods = mutableClassDefBy(sites.dataSource).methods
     for ((descriptor, listIndex) in sites.inserts) {
         val method = methods.single { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == descriptor }
@@ -618,7 +619,7 @@ internal class ReelsSingleInsert(val type: String, val descriptor: String, val d
  * reads off this and casts straight to [sites]' data source, read from Instagram's own code. The
  * [extension] needs a static single(Object, String, int)int. A failure names [patch].
  */
-internal fun BytecodePatchContext.findReelsSingleInserts(
+internal fun findReelsSingleInserts(
     sites: ReelsItemInserts,
     patch: String = PATCH,
     extension: String = LIVE_REELS,
@@ -670,7 +671,7 @@ internal fun BytecodePatchContext.findReelsSingleInserts(
  * yet, so the hook borrows v0 to v2. A second patch's hook goes in ahead of the first and falls
  * through into it.
  */
-internal fun BytecodePatchContext.filterReelsSingleInserts(
+internal fun filterReelsSingleInserts(
     sites: ReelsItemInserts,
     inserts: List<ReelsSingleInsert>,
     filter: String = LIVE_SINGLE_FILTER,
@@ -726,7 +727,7 @@ private fun Instruction.registers(): List<Int> = when (this) {
  * chose keeps them. In the default selection with its switch off.
  */
 @Suppress("unused")
-val hideLiveReelsPatch = bytecodePatch(
+val hideLiveReelsPatch = patch(
     name = "Hide lives in Reels",
     description = "Leaves out the live broadcasts Instagram puts between reels in the Reels tab and when you swipe " +
         "through reels from Explore. Starts off. Turn it on in HushGram settings > Reels.",

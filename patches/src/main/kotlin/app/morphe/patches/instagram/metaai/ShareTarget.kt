@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.metaai
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -69,7 +70,7 @@ internal class ShareTargetCase(val moveResult: Int, val register: Int)
  * shape, and the hatch hook alone left it in the row (#899). It goes through the hook too where a
  * build has it.
  */
-internal fun BytecodePatchContext.findShareTargetCheck(): ShareTargetSite {
+internal fun findShareTargetCheck(): ShareTargetSite {
     val builders = mutableListOf<Pair<ClassDef, Method>>()
     classesHolding(HATCH_TARGET).forEach { classDef ->
         classDef.methods.forEach { method ->
@@ -117,7 +118,7 @@ private fun List<Instruction>.casesOf(name: String): List<Int> = indices.filter 
 }
 
 /** Passes the answer of the share sheet's "hatch" comparison, and of its "meta_ai" one, through MetaAi.shareTarget. */
-internal fun BytecodePatchContext.holdShareTarget(site: ShareTargetSite) {
+internal fun holdShareTarget(site: ShareTargetSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
@@ -163,7 +164,7 @@ internal class MuseRecipientSite(
  * the sheet handing the action over, the sheet closing, and each search, which matches the action's
  * name against what was typed. The setter tests the action first and keeps it in the adapter's field.
  */
-internal fun BytecodePatchContext.findMuseRecipientSetter(): MuseRecipientSite {
+internal fun findMuseRecipientSetter(): MuseRecipientSite {
     val setters = mutableListOf<Pair<ClassDef, Method>>()
     classesLoadingString(GRID_ADAPTER).forEach { adapter ->
         adapter.methods.forEach { method ->
@@ -200,7 +201,7 @@ internal fun BytecodePatchContext.findMuseRecipientSetter(): MuseRecipientSite {
 }
 
 /** Passes the share action the grid's setter is handed through MetaAi.museRecipient, before the setter reads it. */
-internal fun BytecodePatchContext.holdMuseRecipient(site: MuseRecipientSite) {
+internal fun holdMuseRecipient(site: MuseRecipientSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
@@ -215,7 +216,7 @@ internal fun BytecodePatchContext.holdMuseRecipient(site: MuseRecipientSite) {
 }
 
 /** Whether [type] is Meta AI's share action: a class whose code names both [HATCH_TARGET] and [MUSE_GRID]. */
-private fun BytecodePatchContext.isMetaAiAction(type: String): Boolean {
+private fun isMetaAiAction(type: String): Boolean {
     if (!type.startsWith("L")) return false
     val classDef = classDefByOrNull(type) ?: return false
     return classDef.methods.any { loadsString(it, MUSE_GRID) } && classDef.methods.any { loadsString(it, HATCH_TARGET) }

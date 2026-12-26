@@ -92,7 +92,7 @@ class ReelDownloadButtonHookTest {
         classes[REEL_BUTTON_TYPE] = ExtensionDex.classDef(REEL_BUTTON_TYPE)
         val context = PatchContexts.of(classes.values.toList())
 
-        val site = context.findReelButtonSite()
+        val site = findReelButtonSite()
         assertEquals("$name: Save is added in two places", 2, site.sites.size)
         assertEquals("$name: the item's Media", MEDIA, site.media.type)
         assertEquals("$name: the item is what the getter answers", site.itemType, site.item.returnType)
@@ -115,7 +115,7 @@ class ReelDownloadButtonHookTest {
             it.name == site.render.name && it.parameterTypes.map(Any::toString) == site.render.parameterTypes.map(Any::toString)
         }.instructions()
         val before = render()
-        context.addReelDownloadButton(site)
+        addReelDownloadButton(site)
         val code = render()
         assertEquals("$name: fourteen instructions at each place", before.size + 28, code.size)
         val asks = code.indices.filter { code[it].names(REEL_BUTTON_ON) }

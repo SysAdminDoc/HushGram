@@ -61,7 +61,7 @@ class HiddenChatPagesHookTest {
     @Test
     fun theInboxsLoadMoreIsHandedOverAndAskedThroughTheBridge() {
         val context = context()
-        val found = context.findInboxPager()
+        val found = findInboxPager()
         assertEquals("$pager->more()V", found.more)
         val stock = found.init.instructions().map(::text)
 
@@ -78,7 +78,7 @@ class HiddenChatPagesHookTest {
     @Test
     fun aLoadMoreTakingWhyItLoadsIsHandedOverToo() {
         val context = context(why = true)
-        val found = context.findInboxPager()
+        val found = findInboxPager()
         assertEquals("$pager->more()V", found.more)
         val stock = found.init.instructions().map(::text)
 
@@ -97,7 +97,7 @@ class HiddenChatPagesHookTest {
     @Test
     fun aMergedLoadMoreHandsOverOnlyTheInboxs() {
         val context = context(why = true, merged = Merged.PLAIN)
-        val found = context.findInboxPager()
+        val found = findInboxPager()
         assertEquals("$pager->more()V", found.more)
         assertEquals(presenter, found.holds)
         val stock = found.init.instructions().map(::text)
@@ -113,7 +113,7 @@ class HiddenChatPagesHookTest {
         refuses("expected one class loading \"$INBOX_COORDINATOR\"", context(coordinators = 0))
         // From 458 several classes log the coordinator's name (01PE, 01PI, 01PJ, 01WZ and 0KkW on
         // 386421780), so a second one no load-more asks is passed over.
-        assertEquals("$pager->more()V", context(coordinators = 2).findInboxPager().more)
+        assertEquals("$pager->more()V", context(coordinators = 2).let { _ -> findInboxPager() }.more)
         refuses("expected one load-more asking $coordinator->load", context(pagers = 0))
         refuses("expected one load-more asking $coordinator->load", context(pagers = 2))
         refuses("expected one load-more asking $coordinator->load", context(yes = false))
@@ -123,8 +123,8 @@ class HiddenChatPagesHookTest {
         refuses(asks, context(merged = Merged.CAST_TWICE, why = true))
         refuses("does more than keep what it takes", context(merged = Merged.BUSY_CONSTRUCTOR, why = true))
         val empty = PatchContexts.of(emptyList<ClassDef>())
-        assertThrows(PatchException::class.java) { empty.findInboxPager() }
-        assertNull(empty.findInboxPagerOrSkip())
+        assertThrows(PatchException::class.java) { findInboxPager() }
+        assertNull(findInboxPagerOrSkip())
     }
 
     @Test fun declaredBuildsHandOverTheInboxsLoadMore() = fixtures { builds(it) }
@@ -148,7 +148,7 @@ class HiddenChatPagesHookTest {
         }
         val context = PatchContexts.of(loading + calling + ImmutableClassDef.of(ExtensionDex.classDef(HIDDEN_CHATS)))
         val found = try {
-            context.findInboxPager()
+            findInboxPager()
         } catch (failure: PatchException) {
             throw AssertionError("$label: ${failure.message}", failure)
         }
@@ -193,10 +193,10 @@ class HiddenChatPagesHookTest {
     }
 
     private fun refuses(reason: String, context: BytecodePatchContext) {
-        val failure = assertThrows(PatchException::class.java) { context.findInboxPager() }
+        val failure = assertThrows(PatchException::class.java) { findInboxPager() }
         assertTrue(failure.message, failure.message!!.startsWith("$LOCK_PATCH: "))
         assertTrue(failure.message, reason in failure.message!!)
-        assertNull(context.findInboxPagerOrSkip())
+        assertNull(findInboxPagerOrSkip())
     }
 
     /**

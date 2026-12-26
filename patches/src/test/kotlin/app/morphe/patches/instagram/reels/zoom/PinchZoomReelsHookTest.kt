@@ -55,7 +55,7 @@ class PinchZoomReelsHookTest {
     fun bothFlagsAreAnswered() {
         val context = PatchContexts.of(classes())
 
-        context.zoomReels()
+        zoomReels()
 
         val made = context.mutableClassDefBy(factory).methods.single { it.name == "make" }
         assertAnswered("stand-in", made)
@@ -71,7 +71,7 @@ class PinchZoomReelsHookTest {
     fun aReadThatOnlyWarmsTheZoomUpIsLeftAlone() {
         val context = PatchContexts.of(classes(warmUpRead = true))
 
-        context.zoomReels()
+        zoomReels()
 
         val methods = context.mutableClassDefBy(factory).methods
         assertAnswered("stand-in", methods.single { it.name == "make" })
@@ -99,7 +99,7 @@ class PinchZoomReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.zoomReels() }
+            val failure = assertThrows(expected, PatchException::class.java) { zoomReels() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == ZOOM } }
@@ -135,8 +135,8 @@ class PinchZoomReelsHookTest {
         }
         val context = PatchContexts.of(holders)
 
-        val reads = context.findReelZoom()
-        context.zoomReels()
+        val reads = findReelZoom()
+        zoomReels()
 
         val read = reads.first()
         val patched = context.mutableClassDefBy(read.type).methods

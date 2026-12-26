@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.reels.cleanup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -46,7 +46,7 @@ internal class PinchTouch(val owner: String, val name: String, val first: Int)
  * closing in ever turned clear mode on or off (#744). The hook lets the extension keep the list out
  * of a two-finger gesture from the moment the second finger lands.
  */
-internal fun BytecodePatchContext.findPinchTouch(): PinchTouch? {
+internal fun findPinchTouch(): PinchTouch? {
     fun skip(why: String): PinchTouch? {
         patchLog.info("$PINCH_CLEAR_MODE_PART: $why. Pinch for clear mode goes in without keeping the list out of a spread.")
         return null
@@ -65,7 +65,7 @@ internal fun BytecodePatchContext.findPinchTouch(): PinchTouch? {
  * The Reels viewer's pinch listeners: each SimpleOnGestureListener that is also a
  * ScaleGestureDetector's listener and whose scale end loads [PINCH_TO_ZOOM].
  */
-internal fun BytecodePatchContext.pinchListeners(): List<ClassDef> = classesLoadingString(PINCH_TO_ZOOM).filter { owner ->
+internal fun pinchListeners(): List<ClassDef> = classesLoadingString(PINCH_TO_ZOOM).filter { owner ->
     owner.superclass == SIMPLE_GESTURE_LISTENER && SCALE_LISTENER in owner.interfaces.map(CharSequence::toString) &&
         owner.methods.any { it.isScaleEnd() && loadsString(it, PINCH_TO_ZOOM) }
 }
@@ -78,7 +78,7 @@ private fun Method.isReelTouch(): Boolean {
 }
 
 /** Only called with what [findPinchTouch] found: the touch hands its view and event to [PINCH_CLEAR_MODE_TOUCH] first thing. */
-internal fun BytecodePatchContext.pinchTouch(found: PinchTouch) {
+internal fun pinchTouch(found: PinchTouch) {
     val method = mutableClassDefBy(found.owner).methods.single {
         it.name == found.name && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == TOUCH_PARAMETERS
     }

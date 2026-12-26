@@ -63,33 +63,33 @@ class QuickSendKeptHookTest {
     @Test
     fun aSecondRunRefuses() {
         val context = PatchContexts.of(classes(Fixtures.files { it.extension == "apks" }.first()))
-        context.askAboutKeptRow(context.findQuickSendKept())
-        refuses("already calls $QUICK_SEND_KEPT") { context.findQuickSendKept() }
+        askAboutKeptRow(findQuickSendKept())
+        refuses("already calls $QUICK_SEND_KEPT") { findQuickSendKept() }
     }
 
     /** A check on the kept row that no longer ends the method isn't the one the hook was written for. */
     @Test
     fun aCheckThatGoesOnLeavesTheHookOut() {
         val context = PatchContexts.of(classes(Fixtures.files { it.extension == "apks" }.first()))
-        val kept = context.findQuickSendKept()
+        val kept = findQuickSendKept()
         val method = context.mutable(kept.method)
         method.replaceInstruction(method.code().targetOf(kept.read + 1), "nop")
-        refuses("goes on to build a row when it kept one") { context.findQuickSendKept() }
-        assertNull(context.findQuickSendKeptOrWarn())
+        refuses("goes on to build a row when it kept one") { findQuickSendKept() }
+        assertNull(findQuickSendKeptOrWarn())
     }
 
     /** A build without the row leaves the rest of the share sheet patch to go in, with nothing written. */
     @Test
     fun aBuildWithoutTheRowGoesInWithoutTheHook() {
         val context = PatchContexts.of(emptyList())
-        refuses("found 0") { context.findQuickSendKept() }
-        assertNull(context.findQuickSendKeptOrWarn())
+        refuses("found 0") { findQuickSendKept() }
+        assertNull(findQuickSendKeptOrWarn())
     }
 
     private fun asks(bundle: File, label: String) {
         val classes = classes(bundle)
         val context = PatchContexts.of(classes)
-        val kept = runCatching { context.findQuickSendKept() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+        val kept = runCatching { findQuickSendKept() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
         val where = "$label: ${kept.method.type}->${kept.method.name}"
         val stockMethod = classes.single { it.type == kept.method.type }.methods
             .single { it.name == kept.method.name && it.parameterTypes.map(CharSequence::toString) == kept.method.parameters }
@@ -103,7 +103,7 @@ class QuickSendKeptHookTest {
             listOf(stock[kept.read + 1].opcode, (stock[kept.read + 1] as OneRegisterInstruction).registerA))
         assertEquals("$where: a kept row ends the method", Opcode.RETURN_VOID, stock[stock.targetOf(kept.read + 1)].opcode)
 
-        context.askAboutKeptRow(kept)
+        askAboutKeptRow(kept)
         val hooked = context.mutable(kept.method).code()
         assertEquals("$where: the read stays", stock[kept.read].shape(), hooked[kept.read].shape())
         val call = hooked[kept.read + 1] as FiveRegisterInstruction

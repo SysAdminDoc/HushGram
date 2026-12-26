@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -26,7 +26,7 @@ private const val PEEK_PATCH = "Pure black dark mode"
  * composable loading [PEEK_UPSELL_TAG], and the one color it reads is its fill, which it hands to
  * the surface it draws. Anything else fails the patch.
  */
-internal fun BytecodePatchContext.blackenPeekCards() {
+internal fun blackenPeekCards() {
     val cards = classesLoadingString(PEEK_UPSELL_TAG).flatMap { classDef -> classDef.methods.map { classDef.type to it } }
         .filter { (_, method) -> loadsString(method, PEEK_UPSELL_TAG) }
     val (type, card) = cards.singleOrNull()

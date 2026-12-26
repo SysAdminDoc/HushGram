@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.captions
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -28,7 +28,7 @@ internal const val HIDE_CAPTIONS_STATUS = "hideCaptions"
  * caption row goes first (see [findCaptionInComments]); a build where that can't be found goes in without it.
  */
 @Suppress("unused")
-val hideCaptionsPatch = bytecodePatch(
+val hideCaptionsPatch = patch(
     name = "Hide captions",
     description = "Takes the caption off posts in your feed and off reels. The post stays, and the comments sheet " +
         "still shows it. A second switch takes it off reels alone, and a third starts a reel's comments with its " +
@@ -44,8 +44,8 @@ val hideCaptionsPatch = bytecodePatch(
         val feed = findFeedCaption()
         val reels = findReelCaptions(feed)
         val comments = findCaptionInCommentsOrWarn()
-        feed.write(this)
-        reels.forEach { it.write(this) }
+        feed.write()
+        reels.forEach { it.write() }
         comments?.let {
             writeCaptionInComments(it)
             enableStatus(CAPTION_IN_COMMENTS_STATUS)

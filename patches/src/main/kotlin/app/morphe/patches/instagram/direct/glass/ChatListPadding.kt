@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.direct.glass
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesReadingType
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -67,7 +68,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$PATCH: $why")
  * and the one place they read the list's bottom padding. None, with a note, when either isn't exactly one.
  * Refuses without the extension's hooks.
  */
-internal fun BytecodePatchContext.findChatPadding(): ChatPaddingSites? {
+internal fun findChatPadding(): ChatPaddingSites? {
     val callers = classesReadingType(MESSAGE_LIST).flatMap { it.methods }.filter { setterCalls(it).isNotEmpty() }
     val setters = callers.flatMap(::setterCalls).distinctBy { it.toString() }.mapNotNull { called ->
         classDefByOrNull(called.definingClass)?.methods?.firstOrNull {
@@ -104,7 +105,7 @@ internal fun BytecodePatchContext.findChatPadding(): ChatPaddingSites? {
  * newest message in view, so the messages jumped by the room and back, and could stay behind the bar. Leaves
  * Instagram's padding as it is when there's no such helper.
  */
-internal fun BytecodePatchContext.keepChatPadding() {
+internal fun keepChatPadding() {
     val sites = findChatPadding() ?: return
     val setter = sites.setter
     mutable(setter.method).addInstructionsAtControlFlowLabel(
@@ -129,7 +130,7 @@ internal fun BytecodePatchContext.keepChatPadding() {
     )
 }
 
-private fun BytecodePatchContext.mutable(method: Method) = mutableClassDefBy(method.definingClass).methods.single {
+private fun mutable(method: Method) = mutableClassDefBy(method.definingClass).methods.single {
     it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
         it.returnType == method.returnType
 }

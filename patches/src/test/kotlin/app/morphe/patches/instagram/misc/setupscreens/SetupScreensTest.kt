@@ -54,7 +54,7 @@ class SetupScreensTest {
     fun eachWayOfShowingAScreenAsksFirst() {
         val context = PatchContexts.of(classes())
 
-        assertNull(context.skipSetupScreens(SKIP_SETUP))
+        assertNull(skipSetupScreens(SKIP_SETUP))
 
         for (name in listOf("open", "sheet")) {
             val method = context.method(name)
@@ -92,7 +92,7 @@ class SetupScreensTest {
             val context = PatchContexts.of(classes)
             val before = AlternateSetupFixture.snapshot(classes)
 
-            val reason = context.skipSetupScreens(SKIP_SETUP)
+            val reason = skipSetupScreens(SKIP_SETUP)
 
             assertTrue(case, reason != null)
             assertEquals(case, before, AlternateSetupFixture.snapshot(classes.map { context.classDefBy(it.type) }))
@@ -121,11 +121,11 @@ class SetupScreensTest {
     private fun builds(bundle: File, label: String) {
         val classes = AlternateSetupFixture.nativeClasses(bundle)
         val context = PatchContexts.of(classes)
-        val found = classes.filter { classDef -> classDef.methods.any { it.opensScreen() && context.loadsString(it, SCREEN_FETCH) } }
+        val found = classes.filter { classDef -> classDef.methods.any { it.opensScreen() && loadsString(it, SCREEN_FETCH) } }
             .map { it.type }.distinct()
         assertEquals("$label: one class opens a Bloks screen with $SCREEN_FETCH", 1, found.size)
 
-        assertNull(label, context.skipSetupScreens(SKIP_SETUP))
+        assertNull(label, skipSetupScreens(SKIP_SETUP))
 
         val owner = found.single()
         val hooked = context.classDefBy(owner).methods.filter { it.opensScreen() }
@@ -145,7 +145,7 @@ class SetupScreensTest {
         }
         assertEquals("$label: one presenter is guarded", 1, guarded.size)
         val (presenter, changed) = guarded.single()
-        assertTrue("$label: the presenter holds its strings", DIRECT_SCREEN_PRESENTER.all { context.loadsString(presenter, it) })
+        assertTrue("$label: the presenter holds its strings", DIRECT_SCREEN_PRESENTER.all { loadsString(presenter, it) })
         val model = classes.single { it.type == presenter.parameterTypes[1].toString() }
         val constructor = model.methods.single { it.name == "<init>" && it.parameterTypes.size == 19 }
         val source = constructor.implementation!!.registerCount - 21 + 5

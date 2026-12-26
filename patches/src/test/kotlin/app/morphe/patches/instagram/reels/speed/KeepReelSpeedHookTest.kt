@@ -83,7 +83,7 @@ class KeepReelSpeedHookTest {
     fun everyHookGoesInAndBothStubsAreFilled() {
         val context = PatchContexts.of(classes())
 
-        context.keepReelSpeed()
+        keepReelSpeed()
 
         val setter = context.method(controller, "A19")
         assertEquals(listOf(Opcode.INVOKE_STATIC_RANGE), setter.take(1).map { it.opcode })
@@ -134,7 +134,7 @@ class KeepReelSpeedHookTest {
         context.mutableClassDefBy(controller).methods.single { it.name == "A0E" }
             .addInstructions(0, "invoke-static/range { p0 .. p0 }, $SPEAKER_RESUMING")
 
-        context.keepReelSpeed()
+        keepReelSpeed()
 
         val resume = context.method(controller, "A0E")
         assertCall("the reel handed over first thing", resume[0], ITEM, listOf(3))
@@ -155,7 +155,7 @@ class KeepReelSpeedHookTest {
     fun aSpeedSetThroughThePlayersFieldsIsWalkedTheSameWay() {
         val context = PatchContexts.of(classes(Shape(viaHolder = true, staticResume = true)))
 
-        context.keepReelSpeed()
+        keepReelSpeed()
 
         val speed = context.method(REEL_SPEED, SET_PLAYER_SPEED_STUB)
         assertEquals(
@@ -185,7 +185,7 @@ class KeepReelSpeedHookTest {
     fun aReelOverwrittenBeforeThePlayIsHandedOverFirstThing() {
         val context = PatchContexts.of(classes(Shape(itemOverwritten = true)))
 
-        context.keepReelSpeed()
+        keepReelSpeed()
 
         val resume = context.method(controller, "A0E")
         assertCall("the reel handed over first thing", resume[0], ITEM, listOf(3))
@@ -201,7 +201,7 @@ class KeepReelSpeedHookTest {
     fun aHoldHandlerSplitIntoStaticsGetsItsHooksWhereTheLockIsLogged() {
         val context = PatchContexts.of(classes(Shape(splitHold = true)))
 
-        context.keepReelSpeed()
+        keepReelSpeed()
 
         val holdCode = context.method(hold, "end")
         val begun = holdCode.indexOfFirst { it.string() == LOCKED_EVENT }
@@ -237,7 +237,7 @@ class KeepReelSpeedHookTest {
     private fun theHoldSlideGoesIn(shape: Shape) {
         val context = PatchContexts.of(classes(shape))
 
-        assertTrue("the slide didn't go in", context.keepReelSpeed())
+        assertTrue("the slide didn't go in", keepReelSpeed())
 
         val move = context.method(hold, "move")
         val slid = move.indexOfFirst { it.referenceText() == HOLD_SLIDE_SLID }
@@ -273,10 +273,10 @@ class KeepReelSpeedHookTest {
             Shape(slide = true, slideExtension = false) to "the extension has no $HOLD_SLIDE_BEGAN",
         )
         for ((shape, expected) in cases) {
-            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(shape)).findHoldSlideSites() }
+            val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(shape)).let { _ -> findHoldSlideSites() } }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val context = PatchContexts.of(classes(shape))
-            assertFalse("$expected: the slide went in", context.keepReelSpeed())
+            assertFalse("$expected: the slide went in", keepReelSpeed())
             val holdCode = context.method(hold, "end")
             assertEquals("$expected: the lock hook", LOCKED_UP, holdCode[holdCode.indexOfFirst { it.string() == LOCKED_EVENT } + 1].referenceText())
             val written = context.mutableClassDefBy(hold).methods
@@ -321,7 +321,7 @@ class KeepReelSpeedHookTest {
         for ((shape, expected) in cases) {
             val classes = classes(shape)
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(PatchException::class.java) { context.keepReelSpeed() }
+            val failure = assertThrows(PatchException::class.java) { keepReelSpeed() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.classDefByOrNull(type)?.methods?.toList().orEmpty() }
                 .filter { method -> method.code().any { it.referenceText() in hooks } }
@@ -340,7 +340,7 @@ class KeepReelSpeedHookTest {
     fun aSplitResetAsksForTheSpeedWhereItsCallerSetsIt() {
         val context = PatchContexts.of(classes(Shape(splitReset = true)))
 
-        context.keepReelSpeed()
+        keepReelSpeed()
 
         val reset = context.method(feature, "reset")
         val endEvent = reset.indexOfFirst { it.string() == HOLD_ENDED_EVENT }
@@ -366,7 +366,7 @@ class KeepReelSpeedHookTest {
     fun aScrollReasonLoadedAsAStringStillHandsTheReasonOver() {
         val context = PatchContexts.of(classes(Shape(scrollLoaded = true)))
 
-        context.keepReelSpeed()
+        keepReelSpeed()
 
         val reset = context.method(feature, "reset")
         val endEvent = reset.indexOfFirst { it.string() == HOLD_ENDED_EVENT }
@@ -428,7 +428,7 @@ class KeepReelSpeedHookTest {
         val extra = FixtureDex.classes(bundle, (touched + floats + itemType).toSet()).values
         val context = PatchContexts.of((holders + extra + ExtensionDex.classDef(REEL_SPEED) + ExtensionDex.classDef(HOLD_SLIDE)).distinctBy { it.type })
 
-        assertTrue("$label: Slide to change the hold speed didn't go in", context.keepReelSpeed())
+        assertTrue("$label: Slide to change the hold speed didn't go in", keepReelSpeed())
 
         val name = label
         val after = { method: Method -> context.method(method.definingClass, method.name, method.parameterTypes.map(Any::toString)) }

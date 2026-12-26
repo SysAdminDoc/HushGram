@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.media.background
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -53,7 +53,7 @@ internal class StoriesPipSites(val playback: ViewerPlayback, val videoStart: Met
  * when they aren't, or when the video start isn't found once with one isResumed() call whose answer
  * is read.
  */
-internal fun BytecodePatchContext.findStoriesPip(patch: String): StoriesPipSites {
+internal fun findStoriesPip(patch: String): StoriesPipSites {
     val playback = findViewerPlayback(patch)
     val viewer = classDefBy(STORY_VIEWER)
     val closed = listOfNotNull(
@@ -98,7 +98,7 @@ private fun Instruction.receiver(): Int = when (this) {
  * in the window too. Then fills the extension's pause stub, which pauses a story through the
  * viewer's own pause, and its isResumed stub, which makes the call the start made.
  */
-internal fun BytecodePatchContext.keepStoriesInPip(patch: String, sites: StoriesPipSites) {
+internal fun keepStoriesInPip(patch: String, sites: StoriesPipSites) {
     val playback = sites.playback
     val check = sites.videoStart.implementation!!.instructions.elementAt(sites.resumedCheck)
     val isResumed = "${((check as ReferenceInstruction).reference as MethodReference).definingClass}->isResumed()Z"

@@ -69,12 +69,12 @@ class CaptionWordSearchHookTest {
     /** Without the hook in the extension nothing is looked for, and without the parsers each one is left out. */
     @Test
     fun aMissingHookOrParserLeavesItOut() {
-        assertEquals(emptyList<SectionPage>(), PatchContexts.of(emptyList()).findSearchSectionPages())
-        assertEquals(emptyList<KeywordResults>(), PatchContexts.of(emptyList()).findKeywordResults())
+        assertEquals(emptyList<SectionPage>(), PatchContexts.of(emptyList()).let { _ -> findSearchSectionPages() })
+        assertEquals(emptyList<KeywordResults>(), PatchContexts.of(emptyList()).let { _ -> findKeywordResults() })
         val bare = PatchContexts.of(listOf(ImmutableClassDef.of(ExtensionDex.classDef(CAPTION_WORD_SEARCH))))
-        assertEquals(emptyList<SectionPage>(), bare.findSearchSectionPages())
-        assertEquals(emptyList<KeywordResults>(), bare.findKeywordResults())
-        val failure = assertThrows(PatchException::class.java) { bare.findSearchResultsPage() }
+        assertEquals(emptyList<SectionPage>(), findSearchSectionPages())
+        assertEquals(emptyList<KeywordResults>(), findKeywordResults())
+        val failure = assertThrows(PatchException::class.java) { findSearchResultsPage() }
         assertTrue(failure.message, failure.message!!.startsWith("Hide reels by caption words: expected one search results parser"))
     }
 
@@ -83,11 +83,11 @@ class CaptionWordSearchHookTest {
         for (exploreFirst in listOf(true, false)) {
             val name = "$label, ${if (exploreFirst) "Explore grid" else "caption words"} first"
             val context = PatchContexts.of(classes)
-            if (exploreFirst) context.emptyExplorePages(context.findExploreParser())
-            val pages = context.findSearchSectionPages()
+            if (exploreFirst) emptyExplorePages(findExploreParser())
+            val pages = findSearchSectionPages()
             assertEquals(name, listOf("Explore", "search results"), pages.map { it.name })
-            pages.forEach { context.filterSearchSections(it) }
-            if (!exploreFirst) context.emptyExplorePages(context.findExploreParser())
+            pages.forEach { filterSearchSections(it) }
+            if (!exploreFirst) emptyExplorePages(findExploreParser())
 
             for (page in pages) {
                 val where = "$name, ${page.name}"
@@ -125,13 +125,13 @@ class CaptionWordSearchHookTest {
      */
     private fun keywordResults(classes: List<ClassDef>, label: String) {
         val context = PatchContexts.of(classes)
-        val found = context.findKeywordResults().single()
+        val found = findKeywordResults().single()
         val stock = context.classDefBy(found.type).methods.single { it.name == found.name }
         val before = stock.implementation!!.instructions.map { it.opcode }
         val list = stock.implementation!!.registerCount - 1
         assertEquals("$label: a static method taking one list", listOf("Ljava/util/List;"), stock.parameterTypes.map(Any::toString))
 
-        context.filterKeywordResults(found)
+        filterKeywordResults(found)
         val method = context.mutableClassDefBy(found.type).methods.single { it.name == found.name }
         val code = method.implementation!!.instructions.toList()
         assertEquals("$label: one hook", 1, code.count { it.referenceText() == SEARCH_SECTIONS })

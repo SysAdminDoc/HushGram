@@ -87,7 +87,7 @@ class FeedSongSoundHookTest {
         val stockTest = context.visible().code().indexOfFirst { it.referenceText() == reader } + 2
         val muted = context.visible().code()[stockTest].jumpTarget()!!
 
-        val site = context.findFeedSongSite(factory)
+        val site = findFeedSongSite(factory)
         assertEquals("the test of the state's answer", stockTest, site.index)
         context.apply { applyFeedSong(site) }
 
@@ -129,7 +129,7 @@ class FeedSongSoundHookTest {
     fun withoutOneSessionFieldThePatchFails() {
         for ((sessions, found) in listOf(0 to "found 0", 2 to "found 2")) {
             val context = PatchContexts.of(classes(sessions = sessions))
-            val failure = assertThrows(PatchException::class.java) { context.findFeedSongSite(factory) }
+            val failure = assertThrows(PatchException::class.java) { findFeedSongSite(factory) }
             assertTrue(failure.message!!, failure.message!!.contains("field, $found"))
             assertTrue("something was written", context.visible().code().none { it.referenceText() == FEED_START_SONG_WITH_SOUND })
         }
@@ -144,7 +144,7 @@ class FeedSongSoundHookTest {
         )
         for ((shape, found) in shapes) {
             val context = PatchContexts.of(classes(shape = shape))
-            val failure = assertThrows(shape.name, PatchException::class.java) { context.findFeedSongSite(factory) }
+            val failure = assertThrows(shape.name, PatchException::class.java) { findFeedSongSite(factory) }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains(found))
         }
     }
@@ -152,9 +152,9 @@ class FeedSongSoundHookTest {
     /** 458 hands the controller the tree a post is read from in Media's place, and its song test is found all the same. */
     @Test
     fun aPostHandedAsItsTreeIsFoundToo() {
-        val stock = PatchContexts.of(classes()).findFeedSongSite(factory)
+        val stock = PatchContexts.of(classes()).let { _ -> findFeedSongSite(factory) }
         val context = PatchContexts.of(classes(shape = Shape.TREE_POST))
-        val site = context.findFeedSongSite(factory)
+        val site = findFeedSongSite(factory)
         assertEquals("the post's tree first", tree, site.visible.parameterTypes.first().toString())
         assertEquals("the same test", stock.index, site.index)
         assertEquals("of the same answer", stock.answer, site.answer)
@@ -176,7 +176,7 @@ class FeedSongSoundHookTest {
         )
         for ((shape, why) in cases) {
             val context = PatchContexts.of(classes(shape = shape))
-            val failure = assertThrows(shape.name, PatchException::class.java) { context.findFeedSongSite(factory) }
+            val failure = assertThrows(shape.name, PatchException::class.java) { findFeedSongSite(factory) }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains(why))
         }
     }
@@ -200,8 +200,8 @@ class FeedSongSoundHookTest {
                 val what = "$name ($read)"
                 val classes = classesOf(apk, wanted).values
                 val context = PatchContexts.of(classes)
-                val (stateFactory, _, _) = context.findAudioState()
-                val site = context.findFeedSongSite(stateFactory)
+                val (stateFactory, _, _) = findAudioState()
+                val site = findFeedSongSite(stateFactory)
                 val owner = site.visible.definingClass
                 val originals = context.mutableClassDefBy(owner).methods.filter { it.implementation != null }.associateWith(::NeutralNativePath)
                 // Media up to 457, the tree Media reads from on 458 (013y.A04 takes 0Tad on 386421780).

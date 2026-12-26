@@ -78,11 +78,11 @@ class AccentRingsHookTest {
     @Test
     fun aBuildWithoutTheGroupRingTakesTheRest() {
         val context = PatchContexts.of(fixture(group = null))
-        val hooks = context.findAccentRings()
+        val hooks = findAccentRings()
         assertEquals(null, hooks.group)
-        context.colorAccentRings(hooks)
+        colorAccentRings(hooks)
         assertEquals(listOf(StoryRingFixtures.GROUP_RING, "A01"),
-            PatchContexts.of(fixture()).findAccentRings().group?.let { listOf(it.type, it.name) })
+            PatchContexts.of(fixture()).let { _ -> findAccentRings() }.group?.let { listOf(it.type, it.name) })
     }
 
     /**
@@ -117,13 +117,13 @@ class AccentRingsHookTest {
             FixtureDex.classesLoading(bundle, ROW_RING) + FixtureDex.classes(bundle, setOf(GRADIENT_SPINNER)).values +
             ExtensionDex.classDef(ACCENT_RINGS)).distinctBy { it.type }
         val context = PatchContexts.of(classes)
-        val hooks = context.findAccentRings()
+        val hooks = findAccentRings()
         assertEquals("$name: rows reading a seen ring's color", 2, hooks.composeSeen.size)
         val originals = hooks.composeSeen.map { ring ->
             val method = context.rowMethod(ring)
             Triple(ring, method.seenRingRead()!!, NeutralNativePath(method))
         }
-        context.colorAccentRings(hooks)
+        colorAccentRings(hooks)
         for ((ring, found, original) in originals) {
             val (read, register) = found
             val method = context.rowMethod(ring)
@@ -149,7 +149,7 @@ class AccentRingsHookTest {
     @Test
     fun aBuildWithoutTheExtensionsRingsFailsThePatch() {
         val context = PatchContexts.of(listOf(StoryRingFixtures.spinner(), StoryRingFixtures.defaultRing(), StoryRingFixtures.composeRing()))
-        val refusal = assertThrows(PatchException::class.java) { context.findAccentRings() }
+        val refusal = assertThrows(PatchException::class.java) { findAccentRings() }
         assertEquals("Accent color: the extension has no public static $ACCENT_RING_COLORS", refusal.message)
     }
 
@@ -159,7 +159,7 @@ class AccentRingsHookTest {
         refuses("Accent color: expected one gradient builder", fixture(spinner = StoryRingFixtures.spinner(builders = 0)))
         refuses("Accent color: expected one place a method loading", fixture(compose = StoryRingFixtures.composeRing(calls = 0)))
         val context = PatchContexts.of(fixture(compose = StoryRingFixtures.composeRing(calls = 0)))
-        assertThrows(PatchException::class.java) { context.findAccentRings() }
+        assertThrows(PatchException::class.java) { findAccentRings() }
         val builder = context.mutableClassDefBy(GRADIENT_SPINNER).methods.single { it.name == "build" }
         assertTrue(builder.implementation!!.instructions.none { (it as? ReferenceInstruction)?.reference?.toString() == ACCENT_RING_COLORS })
     }
@@ -190,7 +190,7 @@ class AccentRingsHookTest {
         refuses("Accent color: something jumps back to the first instruction of ${StoryRingFixtures.RING_BRUSH}->A01",
             fixture(brush = StoryRingFixtures.composeBrush(loops = true)))
         val context = PatchContexts.of(fixture(brush = StoryRingFixtures.composeBrush(loops = true)))
-        assertThrows(PatchException::class.java) { context.findAccentRings() }
+        assertThrows(PatchException::class.java) { findAccentRings() }
         val setter = context.mutableClassDefBy(GRADIENT_SPINNER).methods.single { it.name == INACTIVE_SETTER }
         assertTrue(setter.implementation!!.instructions.none { (it as? ReferenceInstruction)?.reference?.toString() == ACCENT_SEEN_RING })
     }
@@ -198,7 +198,7 @@ class AccentRingsHookTest {
     /** The brush is found where the list of colors arrives, its one parameter. */
     @Test
     fun theChatListsRingBrushIsWhereItsColorsArrive() {
-        val brush = PatchContexts.of(fixture()).findComposeRingBrush()
+        val brush = PatchContexts.of(fixture()).let { _ -> findComposeRingBrush() }
         assertEquals(listOf(StoryRingFixtures.RING_BRUSH, "A01", 13), listOf(brush.type, brush.name, brush.register))
     }
 
@@ -206,9 +206,9 @@ class AccentRingsHookTest {
     @Test
     fun onItsOwnTheAccentHookGoesFirst() {
         val context = PatchContexts.of(fixture())
-        val gradients = context.findRingGradients()
-        val ring = context.findComposeRing()
-        val originals = Originals(context, gradients, ring, context.findComposeRingBrush())
+        val gradients = findRingGradients()
+        val ring = findComposeRing()
+        val originals = Originals(context, gradients, ring, findComposeRingBrush())
         accentColor(context)
 
         assertEquals(listOf("build", "keep"), gradients.map { it.name })
@@ -223,7 +223,7 @@ class AccentRingsHookTest {
     @Test
     fun afterStoryRingSizeItsGuardStaysFirst() {
         val context = PatchContexts.of(fixture())
-        val originals = Originals(context, context.findRingGradients(), context.findComposeRing(), context.findComposeRingBrush())
+        val originals = Originals(context, findRingGradients(), findComposeRing(), findComposeRingBrush())
         storyRingSize(context)
         accentColor(context)
 
@@ -242,7 +242,7 @@ class AccentRingsHookTest {
     @Test
     fun beforeStoryRingSizeItsGuardStillEndsFirst() {
         val context = PatchContexts.of(fixture())
-        val originals = Originals(context, context.findRingGradients(), context.findComposeRing(), context.findComposeRingBrush())
+        val originals = Originals(context, findRingGradients(), findComposeRing(), findComposeRingBrush())
         accentColor(context)
         storyRingSize(context)
 
@@ -282,7 +282,7 @@ class AccentRingsHookTest {
             ExtensionDex.classDef(ACCENT_RINGS)).distinctBy { it.type }
 
         val after = PatchContexts.of(classes)
-        val afterOriginals = Originals(after, after.findRingGradients(), after.findComposeRing(), after.findComposeRingBrush())
+        val afterOriginals = Originals(after, findRingGradients(), findComposeRing(), findComposeRingBrush())
         storyRingSize(after)
         accentColor(after)
         afterOriginals.assertBuilders("$label after", listOf(RING_COLORS, ACCENT_RING_COLORS))
@@ -292,7 +292,7 @@ class AccentRingsHookTest {
         afterOriginals.assertGroupRing("$label after", listOf(RING_GROUP_COLORS, ACCENT_GROUP_RING))
 
         val before = PatchContexts.of(classes)
-        val beforeOriginals = Originals(before, before.findRingGradients(), before.findComposeRing(), before.findComposeRingBrush())
+        val beforeOriginals = Originals(before, findRingGradients(), findComposeRing(), findComposeRingBrush())
         accentColor(before)
         storyRingSize(before)
         beforeOriginals.assertBuilders("$label before", listOf(RING_COLORS, ACCENT_RING_COLORS))
@@ -304,24 +304,24 @@ class AccentRingsHookTest {
     }
 
     private fun refuses(why: String, classes: List<ClassDef>) {
-        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findAccentRings() }
+        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findAccentRings() } }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().startsWith(why))
     }
 
     /** What Story ring size does to the same rings, in its order: everything found, then the hooks. */
     private fun storyRingSize(context: BytecodePatchContext) {
-        val gradients = context.findRingGradients()
-        val ring = context.findComposeRing()
-        val brush = context.findRingBrush()
-        val group = context.findRingGroup()
-        context.colorRingGradients(gradients)
-        context.colorComposeRing(ring, RING_DEFAULT_COLORS)
-        brush?.let { context.colorComposeRingBrush(it, RING_BRUSH_COLORS) }
-        group?.let { context.colorGroupRing(it, RING_GROUP_COLORS, RING_GROUP_BOXED_COLORS) }
+        val gradients = findRingGradients()
+        val ring = findComposeRing()
+        val brush = findRingBrush()
+        val group = findRingGroup()
+        colorRingGradients(gradients)
+        colorComposeRing(ring, RING_DEFAULT_COLORS)
+        brush?.let { colorComposeRingBrush(it, RING_BRUSH_COLORS) }
+        group?.let { colorGroupRing(it, RING_GROUP_COLORS, RING_GROUP_BOXED_COLORS) }
     }
 
     private fun accentColor(context: BytecodePatchContext) {
-        context.colorAccentRings(context.findAccentRings())
+        colorAccentRings(findAccentRings())
     }
 
     private fun fixture(
@@ -347,7 +347,7 @@ class AccentRingsHookTest {
 
         /** The spinning ring around a group of profile pictures, or null for a build without one. */
         val group: GroupRing? = try {
-            context.findGroupRing()
+            findGroupRing()
         } catch (_: PatchException) {
             null
         }

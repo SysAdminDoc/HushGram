@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.download
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -38,8 +39,8 @@ import app.morphe.patches.instagram.misc.extension.modelMedia
 import app.morphe.patches.instagram.misc.extension.modelUser
 
 /** Instagram's post, reel or story, which keeps its name. */
-internal val BytecodePatchContext.MEDIA: String get() = modelMedia
-internal val BytecodePatchContext.USER: String get() = modelUser
+internal val MEDIA: String get() = modelMedia
+internal val USER: String get() = modelUser
 internal const val VIDEO_VERSION = "Lcom/instagram/api/schemas/VideoVersionIntf;"
 internal const val PANDO_VIDEO_VERSION = "Lcom/instagram/api/schemas/ImmutablePandoVideoVersion;"
 
@@ -63,7 +64,7 @@ internal const val INSTAGRAM_MEDIA = "$EXTENSION_PACKAGE/download/InstagramMedia
  * the release shortened the getter's own name. 458 dropped the getters and keeps the fields in a
  * holder object, so there [heldGetter] writes one. None, or two, stop the patch naming [patch].
  */
-internal fun BytecodePatchContext.pandoGetter(patch: String, type: String, field: String, returns: String): Method {
+internal fun pandoGetter(patch: String, type: String, field: String, returns: String): Method {
     val key = field.hashCode()
     val getters = classDefBy(type).methods.filter { method ->
         method.parameterTypes.isEmpty() && method.returnType == returns && !AccessFlags.STATIC.isSet(method.accessFlags) &&
@@ -83,7 +84,7 @@ internal fun BytecodePatchContext.pandoGetter(patch: String, type: String, field
  * fields), as 457's 386314341 does with A0C (read by CZr). 458 dropped the fields: create takes the
  * type name and the id.
  */
-internal fun BytecodePatchContext.mediaIdGetter(): Method? {
+internal fun mediaIdGetter(): Method? {
     val media = classDefByOrNull(MEDIA) ?: return null
     fun gettable(method: Method) = method.parameterTypes.isEmpty() && method.returnType == "Ljava/lang/String;" &&
         AccessFlags.PUBLIC.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags)
@@ -107,14 +108,14 @@ internal fun BytecodePatchContext.mediaIdGetter(): Method? {
 }
 
 /** The [mediaIdGetter] as the reference an invoke-virtual takes, or a refusal naming [patch]. */
-internal fun BytecodePatchContext.mediaIdCall(patch: String): String =
+internal fun mediaIdCall(patch: String): String =
     "$MEDIA->${(mediaIdGetter() ?: throw PatchException("$patch: $MEDIA has no id getter")).name}()Ljava/lang/String;"
 
 /**
  * Writes only the extension's InstagramMedia.mediaId bridge, for a patch that keys things by a post's id
  * without the download bridges. [mediaBridges] writes the same body, and whichever comes second skips it.
  */
-internal fun BytecodePatchContext.mediaIdBridge(patch: String): () -> Unit {
+internal fun mediaIdBridge(patch: String): () -> Unit {
     val mediaId = mediaIdGetter() ?: throw PatchException("$patch: $MEDIA has no id getter")
     return bridgeWriter(patch, listOf(Bridge("mediaId", MEDIA, virtual(mediaId))))
 }
@@ -138,7 +139,7 @@ private class Bridge(val name: String, val receiver: String, val call: String, v
  * Each body uses its parameter register alone, so the stub's own register count doesn't matter,
  * and goes in first, ahead of the stub's own `return null`, which is then never reached.
  */
-internal fun BytecodePatchContext.mediaBridges(patch: String): () -> Unit {
+internal fun mediaBridges(patch: String): () -> Unit {
     val videoVersions = pandoGetter(patch, MEDIA, "video_versions", "Ljava/util/List;")
     val dashManifest = pandoGetter(patch, MEDIA, "video_dash_manifest", "Ljava/lang/String;")
     val owner = pandoGetter(patch, MEDIA, "user", USER)
@@ -166,7 +167,7 @@ internal fun BytecodePatchContext.mediaBridges(patch: String): () -> Unit {
  * The same for a picture's bridges: a Media's sizes, the candidates among them, and each
  * candidate's address and size, read through the interface every candidate implements.
  */
-internal fun BytecodePatchContext.imageBridges(patch: String): () -> Unit {
+internal fun imageBridges(patch: String): () -> Unit {
     val versions = pandoGetter(patch, MEDIA, "image_versions2", IMAGE_INFO)
     val candidates = throughInterface(patch, IMAGE_INFO, PANDO_IMAGE_INFO, "candidates", "Ljava/util/List;")
     val candidate = anInterface(patch, IMAGE_URL).methods
@@ -200,7 +201,7 @@ private const val ADDITIONAL_IMAGE_URL = "Lcom/instagram/model/mediasize/Extende
  * these hold a larger one, and only Download cover reads them, so a build where any can't be told
  * answers null, after the patch log says why, and the cover saves from the candidates alone.
  */
-internal fun BytecodePatchContext.coverBridges(patch: String): (() -> Unit)? = try {
+internal fun coverBridges(patch: String): (() -> Unit)? = try {
     fun frame(field: String) = throughInterface(patch, ADDITIONAL_CANDIDATES, PANDO_ADDITIONAL_CANDIDATES, field, ADDITIONAL_IMAGE_URL)
     bridgeWriter(patch, listOf(
         Bridge("additionalCandidates", IMAGE_INFO, throughInterface(patch, IMAGE_INFO, PANDO_IMAGE_INFO, "additional_candidates", ADDITIONAL_CANDIDATES)),
@@ -223,7 +224,7 @@ internal fun BytecodePatchContext.coverBridges(patch: String): (() -> Unit)? = t
  * profiles page and is what Copy full name copies (#912), so a build where its getter can't be told
  * goes in with the name left off and without Copy full name.
  */
-internal fun BytecodePatchContext.profilePictureBridges(patch: String): () -> Unit {
+internal fun profilePictureBridges(patch: String): () -> Unit {
     val shown = pandoGetter(patch, USER, "profile_pic_url", IMAGE_URL)
     val full = pandoGetter(patch, USER, "hd_profile_pic_url_info", PROFILE_PICTURE_INFO)
     val username = pandoGetter(patch, USER, "username", "Ljava/lang/String;")
@@ -259,7 +260,7 @@ internal fun BytecodePatchContext.profilePictureBridges(patch: String): () -> Un
  * shows, and nothing a profile's own patches read besides, so a build where the full size picture
  * or the bio moved doesn't stop a patch that only lists accounts.
  */
-internal fun BytecodePatchContext.accountBridges(patch: String): () -> Unit {
+internal fun accountBridges(patch: String): () -> Unit {
     val shown = pandoGetter(patch, USER, "profile_pic_url", IMAGE_URL)
     val username = pandoGetter(patch, USER, "username", "Ljava/lang/String;")
     return bridgeWriter(patch, listOf(
@@ -270,7 +271,7 @@ internal fun BytecodePatchContext.accountBridges(patch: String): () -> Unit {
 }
 
 /** A call through [type]'s getter [name], which keeps its name, after checking the interface has it. */
-private fun BytecodePatchContext.kept(patch: String, type: String, name: String, returns: String): String {
+private fun kept(patch: String, type: String, name: String, returns: String): String {
     if (anInterface(patch, type).methods.none { it.name == name && it.parameterTypes.isEmpty() && it.returnType == returns }) {
         throw PatchException("$patch: $type has no $name()$returns")
     }
@@ -282,11 +283,11 @@ private fun BytecodePatchContext.kept(patch: String, type: String, name: String,
  * static method of Media's helpers the picker asks, which may answer a carousel page's sizes
  * rather than the post's own.
  */
-internal fun BytecodePatchContext.pickerSizesBridge(patch: String, helper: MethodReference): () -> Unit =
+internal fun pickerSizesBridge(patch: String, helper: MethodReference): () -> Unit =
     bridgeWriter(patch, listOf(Bridge("pickerImageVersions", MEDIA, "invoke-static {p0}, $helper")))
 
 /** The same where the picker has that helper written into it: its two lists of pages, [pages], off Media's [holder]. */
-internal fun BytecodePatchContext.pickerPagesBridge(patch: String, holder: FieldReference, pages: List<FieldReference>): () -> Unit =
+internal fun pickerPagesBridge(patch: String, holder: FieldReference, pages: List<FieldReference>): () -> Unit =
     bridgeWriter(patch, listOf("pickerPages", "pickerOtherPages").zip(pages).map { (stub, list) ->
         Bridge(stub, MEDIA, virtual(holderGetter(MEDIA, stub, holder, list)))
     })
@@ -299,7 +300,7 @@ internal fun BytecodePatchContext.pickerPagesBridge(patch: String, holder: Field
  * build where either can't be told answers null, after the patch log says why and what [without]
  * leaves out, and Details goes in without it. Hide reels by caption words reads the same two.
  */
-internal fun BytecodePatchContext.captionBridges(
+internal fun captionBridges(
     patch: String,
     without: String = "Details goes in without Copy caption",
 ): (() -> Unit)? = try {
@@ -341,7 +342,7 @@ internal fun BytecodePatchContext.captionBridges(
  * reels by caption words' list (#807). A build where either can't be told answers null, after the
  * patch log says why and what [without] leaves out, and the patch goes in without them.
  */
-internal fun BytecodePatchContext.authorBridges(patch: String, without: String): (() -> Unit)? = try {
+internal fun authorBridges(patch: String, without: String): (() -> Unit)? = try {
     val owner = pandoGetter(patch, MEDIA, "user", USER)
     val username = pandoGetter(patch, USER, "username", "Ljava/lang/String;")
     bridgeWriter(patch, listOf(
@@ -354,7 +355,7 @@ internal fun BytecodePatchContext.authorBridges(patch: String, without: String):
 }
 
 /** The same for an account's username alone, for a save named after an account found elsewhere. */
-internal fun BytecodePatchContext.usernameBridge(patch: String): () -> Unit {
+internal fun usernameBridge(patch: String): () -> Unit {
     val username = pandoGetter(patch, USER, "username", "Ljava/lang/String;")
     return bridgeWriter(patch, listOf(Bridge("username", USER, virtual(username))))
 }
@@ -363,7 +364,7 @@ internal fun BytecodePatchContext.usernameBridge(patch: String): () -> Unit {
  * The same for a carousel's pages, `carousel_media`, which Save all reads in the feed and the Reels
  * viewer's Download saves, since a carousel's own picture there is its first page's (#78).
  */
-internal fun BytecodePatchContext.carouselBridge(patch: String): () -> Unit {
+internal fun carouselBridge(patch: String): () -> Unit {
     val pages = pandoGetter(patch, MEDIA, "carousel_media", "Ljava/util/List;")
     return bridgeWriter(patch, listOf(Bridge("carouselMedia", MEDIA, virtual(pages))))
 }
@@ -373,7 +374,7 @@ internal fun BytecodePatchContext.carouselBridge(patch: String): () -> Unit {
  * only some uploads set, and `original_media_type`, the type the story was posted as, which
  * Instagram's own story viewer reads to tell such a video from a filmed one (#98).
  */
-internal fun BytecodePatchContext.storyMusicBridges(patch: String): () -> Unit {
+internal fun storyMusicBridges(patch: String): () -> Unit {
     val photoWithMusic = pandoGetter(patch, MEDIA, "is_story_image_with_music", "Ljava/lang/Boolean;")
     val postedAs = pandoGetter(patch, MEDIA, "original_media_type", "Ljava/lang/Integer;")
     return bridgeWriter(patch, listOf(
@@ -386,7 +387,7 @@ internal fun BytecodePatchContext.storyMusicBridges(patch: String): () -> Unit {
  * The same for a story's `accessibility_caption`, Instagram's description of what a photo shows,
  * which quotes the words it read in the picture. Copy text in the story menu copies those (#789).
  */
-internal fun BytecodePatchContext.altTextBridge(patch: String): () -> Unit {
+internal fun altTextBridge(patch: String): () -> Unit {
     val altText = pandoGetter(patch, MEDIA, "accessibility_caption", "Ljava/lang/String;")
     return bridgeWriter(patch, listOf(Bridge("accessibilityCaption", MEDIA, virtual(altText))))
 }
@@ -401,7 +402,7 @@ internal const val STORY_LINK_INFO = "Lcom/instagram/api/schemas/StoryLinkInfoDi
  * public interface with one getter answering [STORY_LINK_INFO], which both the tree-backed and the
  * parsed sticker answer. The link's `getUrl` keeps its name.
  */
-internal fun BytecodePatchContext.storyLinkBridges(patch: String): () -> Unit {
+internal fun storyLinkBridges(patch: String): () -> Unit {
     val stickers = pandoGetter(patch, MEDIA, "story_link_stickers", "Ljava/util/List;")
     val held = heldField(MEDIA, "story_link_stickers")?.takeIf { stickers.name.startsWith(HELD_GETTER_PREFIX) }
     val naming = held?.let { it.refresh.implementation!!.instructions.toList().subList(it.keyIndex, it.writeIndex) }
@@ -430,7 +431,7 @@ internal fun BytecodePatchContext.storyLinkBridges(patch: String): () -> Unit {
  * The same for a post's `media_type`, which Find the reel you came from reads to tell a photo reel,
  * a photo or carousel played in Reels, from a video one (#225).
  */
-internal fun BytecodePatchContext.mediaTypeBridge(patch: String): () -> Unit {
+internal fun mediaTypeBridge(patch: String): () -> Unit {
     val type = pandoGetter(patch, MEDIA, "media_type", "Ljava/lang/Integer;")
     return bridgeWriter(patch, listOf(Bridge("mediaType", MEDIA, virtual(type))))
 }
@@ -440,7 +441,7 @@ internal fun BytecodePatchContext.mediaTypeBridge(patch: String): () -> Unit {
  * `media_type`, the `original_width` and `original_height` it was posted at, its `product_type`
  * (clips for a reel), the `longform_title` only long videos carry and its `video_duration`.
  */
-internal fun BytecodePatchContext.exploreMediaBridges(patch: String): () -> Unit {
+internal fun exploreMediaBridges(patch: String): () -> Unit {
     val type = pandoGetter(patch, MEDIA, "media_type", "Ljava/lang/Integer;")
     val width = pandoGetter(patch, MEDIA, "original_width", "Ljava/lang/Integer;")
     val height = pandoGetter(patch, MEDIA, "original_height", "Ljava/lang/Integer;")
@@ -463,7 +464,7 @@ internal fun BytecodePatchContext.exploreMediaBridges(patch: String): () -> Unit
  * [TRIAL_KEY] dict in its holder, as 459 does, gets a getter written on Media that answers it from
  * the dict's status ([activeTrialGetter]); it goes in with the bridge's body, not before.
  */
-internal fun BytecodePatchContext.activeTrialBridge(patch: String): () -> Unit {
+internal fun activeTrialBridge(patch: String): () -> Unit {
     if (readsActiveTrial() || heldField(MEDIA, TRIAL_KEY) == null) {
         val trial = pandoGetter(patch, MEDIA, "is_active_trial", "Ljava/lang/Boolean;")
         return bridgeWriter(patch, listOf(Bridge("activeTrial", MEDIA, virtual(trial))))
@@ -491,7 +492,7 @@ internal const val TRIAL_ACTIVE = "active"
 internal const val ACTIVE_TRIAL_GETTER = "${HELD_GETTER_PREFIX}is_active_trial"
 
 /** Whether Media reads `is_active_trial` itself, by a getter loading its hash or a field its holder keeps. */
-private fun BytecodePatchContext.readsActiveTrial(): Boolean {
+private fun readsActiveTrial(): Boolean {
     val key = "is_active_trial".hashCode()
     return classDefBy(MEDIA).methods.any { method -> method.implementation?.instructions?.any { it.loadsLiteral(key) } == true } ||
         heldField(MEDIA, "is_active_trial") != null
@@ -505,7 +506,7 @@ private fun BytecodePatchContext.readsActiveTrial(): Boolean {
  * Media 06ym keeps the dict in 09am.A0Z, DRt() answers its status and 0CTR.A03 is the active one.
  * Fails naming [patch] when the dict, its status getter or that constant can't be told.
  */
-private fun BytecodePatchContext.activeTrialGetter(patch: String): Method {
+private fun activeTrialGetter(patch: String): Method {
     val held = heldField(MEDIA, TRIAL_KEY) ?: throw PatchException("$patch: $MEDIA keeps no $TRIAL_KEY")
     if (held.value.type != TRIAL_DICT) throw PatchException("$patch: $MEDIA keeps $TRIAL_KEY as ${held.value.type}, not $TRIAL_DICT")
     val key = "status".hashCode()
@@ -554,7 +555,7 @@ private fun BytecodePatchContext.activeTrialGetter(patch: String): Method {
  * The constant of the enum [type] whose static initializer builds it with [TRIAL_ACTIVE] among its
  * constructor's arguments and stores it in one of the enum's own fields. None or several fail.
  */
-private fun BytecodePatchContext.activeConstant(patch: String, type: String): FieldReference {
+private fun activeConstant(patch: String, type: String): FieldReference {
     val code = classDefByOrNull(type)?.methods?.singleOrNull { it.name == "<clinit>" }?.implementation?.instructions?.toList()
         ?: throw PatchException("$patch: the trial status $type has no static initializer")
     val strings = HashMap<Int, String>()
@@ -609,7 +610,7 @@ internal const val PANDO_MUSIC_CONSUMPTION = "Lcom/instagram/api/schemas/Immutab
  * the two metadata types is an interface of Instagram's whose one getter answering the music
  * reads it, and the bridge calls that getter.
  */
-internal fun BytecodePatchContext.musicBridges(patch: String): () -> Unit {
+internal fun musicBridges(patch: String): () -> Unit {
     val (metadata, metadataMusic) = holder(patch, "music_metadata", MUSIC_INFO)
     val (clips, clipsMusic) = holder(patch, "clips_metadata", MUSIC_INFO)
     fun music(field: String, returns: String) = throughInterface(patch, MUSIC_INFO, PANDO_MUSIC_INFO, field, returns)
@@ -641,7 +642,7 @@ internal const val PANDO_ORIGINAL_SOUND = "Lcom/instagram/api/schemas/ImmutableP
  * `original_audio_title`. The music's three bridges are the ones [musicBridges] writes, and either
  * writes them first.
  */
-internal fun BytecodePatchContext.soundBridges(patch: String): () -> Unit {
+internal fun soundBridges(patch: String): () -> Unit {
     val (clips, clipsMusic) = holder(patch, "clips_metadata", MUSIC_INFO)
     val (_, originalSound) = holder(patch, "clips_metadata", ORIGINAL_SOUND)
     fun track(field: String) = throughInterface(patch, TRACK_DATA, PANDO_TRACK_DATA, field, "Ljava/lang/String;")
@@ -664,7 +665,7 @@ internal fun BytecodePatchContext.soundBridges(patch: String): () -> Unit {
  * Media's getter for [field], one of its metadata objects, and the call reading [returns] from it:
  * the metadata's type is an interface of Instagram's whose one getter answering [returns] reads it.
  */
-private fun BytecodePatchContext.holder(patch: String, field: String, returns: String): Pair<Method, String> {
+private fun holder(patch: String, field: String, returns: String): Pair<Method, String> {
     val key = field.hashCode()
     val getters = classDefBy(MEDIA).methods.filter { method ->
         method.parameterTypes.isEmpty() && method.returnType.startsWith("L") && !AccessFlags.STATIC.isSet(method.accessFlags) &&
@@ -690,7 +691,7 @@ private fun virtual(getter: Method) = "invoke-virtual {p0}, ${getter.definingCla
  * The call to the getter for [field] through [type], an interface, by the name [pando], the
  * tree-backed class implementing it, gives the getter. The interface must declare it.
  */
-internal fun BytecodePatchContext.throughInterface(patch: String, type: String, pando: String, field: String, returns: String): String {
+internal fun throughInterface(patch: String, type: String, pando: String, field: String, returns: String): String {
     val getter = pandoGetter(patch, pando, field, returns)
     if (anInterface(patch, type).methods.none { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == returns }) {
         throw PatchException("$patch: $type doesn't declare ${getter.name}, the getter for $field")
@@ -699,7 +700,7 @@ internal fun BytecodePatchContext.throughInterface(patch: String, type: String, 
 }
 
 /** The class [type], which the bridges call through invoke-interface, so it has to be an interface. */
-private fun BytecodePatchContext.anInterface(patch: String, type: String) = classDefBy(type).also {
+private fun anInterface(patch: String, type: String) = classDefBy(type).also {
     if (!AccessFlags.INTERFACE.isSet(it.accessFlags)) throw PatchException("$patch: $type is no longer an interface")
 }
 
@@ -707,7 +708,7 @@ private fun BytecodePatchContext.anInterface(patch: String, type: String) = clas
  * Finds each bridge's stub, and answers the step that writes its body. A stub another patch has
  * written already, since two patches share the video's bridges, is left as it is.
  */
-private fun BytecodePatchContext.bridgeWriter(patch: String, bridges: List<Bridge>): () -> Unit {
+private fun bridgeWriter(patch: String, bridges: List<Bridge>): () -> Unit {
     val stubs = mutableClassDefBy(INSTAGRAM_MEDIA).methods
     val found = bridges.associateWith { bridge ->
         stubs.singleOrNull {

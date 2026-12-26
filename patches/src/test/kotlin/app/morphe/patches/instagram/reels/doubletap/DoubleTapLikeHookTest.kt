@@ -77,7 +77,7 @@ class DoubleTapLikeHookTest {
     fun bothDoubleTapsAsk() {
         val context = PatchContexts.of(classes())
 
-        context.turnOffDoubleTapLikes()
+        turnOffDoubleTapLikes()
 
         assertGuardFirst("the feed's double-tap like", context.mutableClassDefBy(liker).methods.single { it.name == "like" }.code())
         for (delegate in listOf(feed, carousel, video)) {
@@ -107,7 +107,7 @@ class DoubleTapLikeHookTest {
     fun aReelDoubleTapAskingAPoolIsFound() {
         val context = PatchContexts.of(classes(pooledReel = true) + pool(answer = REEL_DOUBLE_TAP))
 
-        context.turnOffDoubleTapLikes()
+        turnOffDoubleTapLikes()
 
         val reel = context.mutableClassDefBy(handler).methods.single { it.name == "onDoubleTap" }.code()
         assertAskedAfterRead("the Reels double tap", reel, "$actions->likeAction:$action")
@@ -118,7 +118,7 @@ class DoubleTapLikeHookTest {
     fun aCommentRowAskingAPoolForItsLikeIsGuarded() {
         val context = PatchContexts.of(classes(pooledLike = true) + pool())
 
-        context.turnOffDoubleTapLikes()
+        turnOffDoubleTapLikes()
 
         for (row in listOf(fbCommentRow, commentRow)) {
             assertCommentGuardFirst(row, context.mutableClassDefBy(row).methods.single { it.name == "onDoubleTap" }.code())
@@ -134,7 +134,7 @@ class DoubleTapLikeHookTest {
     fun aRowAskingAMissingPoolIsNoCommentRow() {
         val context = PatchContexts.of(classes(pooledLike = true))
 
-        context.turnOffDoubleTapLikes()
+        turnOffDoubleTapLikes()
 
         assertCommentGuardFirst(fbCommentRow, context.mutableClassDefBy(fbCommentRow).methods.single { it.name == "onDoubleTap" }.code())
         assertTrue(
@@ -148,7 +148,7 @@ class DoubleTapLikeHookTest {
     fun aRowAskingAPoolForAnotherNameIsNoCommentRow() {
         val context = PatchContexts.of(classes(pooledLike = true) + pool(answer = "like_media"))
 
-        context.turnOffDoubleTapLikes()
+        turnOffDoubleTapLikes()
 
         assertTrue(
             "the row asking for another name was touched",
@@ -161,7 +161,7 @@ class DoubleTapLikeHookTest {
     fun aMessageDoubleTapAskingAPoolForItsTipCountIsGuarded() {
         val context = PatchContexts.of(classes(pooledTip = true) + pool(answer = MESSAGE_TIP_COUNT))
 
-        context.turnOffDoubleTapLikes()
+        turnOffDoubleTapLikes()
 
         assertGuardFirst("the message double tap", context.mutableClassDefBy(messageTap).methods.single().code(), HOLD_BACK_MESSAGE)
         assertTrue(
@@ -187,7 +187,7 @@ class DoubleTapLikeHookTest {
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, rows))
             val taps = rows.filter { it.superclass == "Landroid/view/GestureDetector\$SimpleOnGestureListener;" }.flatMap { it.methods }
                 .filter { it.name == "onDoubleTap" && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/MotionEvent;") }
-            assertEquals("$label: comment rows", 3, taps.count { context.isCommentDoubleTap(it) })
+            assertEquals("$label: comment rows", 3, taps.count { isCommentDoubleTap(it) })
         }
     }
 
@@ -222,7 +222,7 @@ class DoubleTapLikeHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(PatchException::class.java) { context.turnOffDoubleTapLikes() }
+            val failure = assertThrows(PatchException::class.java) { turnOffDoubleTapLikes() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.classDefByOrNull(type)?.methods?.toList().orEmpty() }
                 .filter { method ->
@@ -252,7 +252,7 @@ class DoubleTapLikeHookTest {
                 val messageHolders = FixtureDex.classesLoading(bundle, MESSAGE_TIP_COUNT)
                 val messageContext = PatchContexts.of(FixtureDex.withStringPools(bundle, messageHolders))
                 val messageTaps = messageHolders.flatMap { it.methods }.filter { method ->
-                    messageContext.isMessageDoubleTap(method)
+                    isMessageDoubleTap(method)
                 }.map { it.text() }
                 val messageTap = messageTaps.singleOrNull() ?: throw AssertionError("${bundle.name}: message double taps $messageTaps")
                 val callers = mutableSetOf<String>()
@@ -289,7 +289,7 @@ class DoubleTapLikeHookTest {
                     holder.superclass == GESTURE_LISTENER && holder.methods.any { method -> method.code().any { it.string() == REEL_TOUCH } }
                 }.type
 
-                context.turnOffDoubleTapLikes()
+                turnOffDoubleTapLikes()
 
                 val guarded = holders.map { it.type }.distinct().flatMap { context.mutableClassDefBy(it).methods }
                     .filter { method -> method.code().any { it.referenceText() == HOLD_BACK_POST } }

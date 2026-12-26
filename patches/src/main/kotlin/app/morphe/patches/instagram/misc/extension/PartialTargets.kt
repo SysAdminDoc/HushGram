@@ -7,7 +7,6 @@
 package app.morphe.patches.instagram.misc.extension
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import java.util.logging.Logger
@@ -90,7 +89,7 @@ internal fun javaName(descriptor: String): String =
  * message naming [what], so a build where the anchor moved or was copied fails at patch time rather
  * than hooking the wrong method.
  */
-internal fun BytecodePatchContext.uniqueMethod(patch: String, what: String, fingerprint: Fingerprint): MutableMethod {
+internal fun uniqueMethod(patch: String, what: String, fingerprint: Fingerprint): MutableMethod {
     val matches = fingerprint.matchAllOrNull().orEmpty()
     if (matches.size != 1) {
         val found = if (matches.isEmpty()) "none" else matches.joinToString { "${it.originalMethod.definingClass}->${it.originalMethod.name}" }

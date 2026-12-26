@@ -96,7 +96,7 @@ class SharedPostLookPatchTest {
         val classes = (composers + stickers + FixtureDex.classes(bundle, held).values).distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes))
 
-        val sites = context.findSharedPostSites()
+        val sites = findSharedPostSites()
 
         // What scripts/injected-mutation-contracts.txt picks the width's method by (static, the
         // composer's first four parameters, the error string and the 0.8) is that one method's alone,
@@ -110,7 +110,7 @@ class SharedPostLookPatchTest {
                 AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType.startsWith("L") &&
                     m.parameterTypes.map(Any::toString).take(4) == sizerShape &&
                     m.code().any { it.literal() == STOCK_WIDTH_BITS } &&
-                    context.loadsString(m, MEDIA_WIDTH_ERROR)
+                    loadsString(m, MEDIA_WIDTH_ERROR)
             }.map { "${it.definingClass}->${it.name}" }
         }
         assertEquals("$label: the width rule's method", listOf("${sites.composer}->${sites.sizer.name}"), picked)
@@ -122,7 +122,7 @@ class SharedPostLookPatchTest {
             c.methods.filter { m ->
                 !AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" &&
                     m.parameterTypes.map(Any::toString) == listOf("Landroid/graphics/Canvas;") &&
-                    m.code().any { it.method() == shaderAsk } && holding.loadsString(m, profilePicture)
+                    m.code().any { it.method() == shaderAsk } && loadsString(m, profilePicture)
             }.map { "${it.definingClass}->${it.name}" }
         }
         assertEquals("$label: the shadow rule's method", listOf("${sites.sticker}->draw"), drawn)
@@ -163,7 +163,7 @@ class SharedPostLookPatchTest {
         assertEquals("$label: four flat cards", CARD_DRAWS, sites.cardDraws.size)
         val stockDrawPaths = stockDraw.count { it.call()?.toString() == drawPath }
 
-        context.hookSharedPostLook(sites)
+        hookSharedPostLook(sites)
 
         // The width hook goes right after the 0.8 loads and writes the answer back where Instagram reads it.
         val sizer = context.mutableClassDefBy(sites.composer).methods.single { it.named(sites.sizer) }.code()

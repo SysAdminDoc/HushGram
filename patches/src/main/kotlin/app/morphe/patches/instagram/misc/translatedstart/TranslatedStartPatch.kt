@@ -7,9 +7,9 @@
 package app.morphe.patches.instagram.misc.translatedstart
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -40,7 +40,7 @@ internal const val PROTECT_CODE = "$EXTENSION_PACKAGE/misc/TranslatedStart;->pro
 internal const val MPROTECT_EXEC_CODE = "Lcom/facebook/common/dextricks/RuntimeInternals;->mprotectExecCode()V"
 
 @Suppress("unused")
-val translatedStartPatch = bytecodePatch(
+val translatedStartPatch = patch(
     name = "Start on x86 devices",
     description = "Stops Instagram from crashing or freezing on x86 devices that run its code through a " +
         "translator, such as some Chromebooks and emulators. Phones and tablets with arm chips run it as before. " +
@@ -67,7 +67,7 @@ val translatedStartPatch = bytecodePatch(
  *
  * @return how many calls were guarded
  */
-internal fun BytecodePatchContext.guardCodeProtection(coverage: (TargetCoverage) -> Unit = {}): Int {
+internal fun guardCodeProtection(coverage: (TargetCoverage) -> Unit = {}): Int {
     val callers = mutableListOf<Method>()
     classesCalling(MPROTECT_EXEC_CODE.substringBefore("->"), MPROTECT_EXEC_CODE.substringAfter("->").substringBefore('(')).forEach { classDef ->
         classDef.methods.forEach { method ->

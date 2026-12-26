@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.misc.adid
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.settings.settingsPatch
@@ -50,7 +50,7 @@ internal fun removeAdPermissions(manifest: Document) {
  * AndroidManifest.xml.bin and doesn't write an edited copy back into the APK (checked on 449 with
  * the desktop CLI, 2026-09-30), and the ARSCLib the CLI ships lacks methods patcher 1.14.1's has.
  */
-private val removeAdPermissionsPatch = resourcePatch {
+private val removeAdPermissionsPatch = patch {
     execute {
         document("AndroidManifest.xml").use(::removeAdPermissions)
     }
@@ -66,7 +66,7 @@ private val removeAdPermissionsPatch = resourcePatch {
  * asks ad services for their ID, so nothing but the manifest changes.
  */
 @Suppress("unused")
-val removeAdIdPatch = bytecodePatch(
+val removeAdIdPatch = patch(
     name = "Remove the advertising ID",
     description = "Stops Instagram from reading your phone's advertising ID, which ad companies use to follow you " +
         "between apps. Instagram gets a string of zeros instead. Works as soon as you patch it in, with no " +

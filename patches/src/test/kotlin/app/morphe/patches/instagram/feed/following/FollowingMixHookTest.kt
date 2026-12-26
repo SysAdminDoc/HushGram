@@ -47,9 +47,9 @@ class FollowingMixHookTest {
     @Test
     fun aBuildWithoutHomesFetcherOnlyWarns() {
         val none = PatchContexts.of(listOf(ExtensionDex.classDef(extensionType)))
-        val failure = assertThrows(PatchException::class.java) { none.findFollowingMix() }
+        val failure = assertThrows(PatchException::class.java) { findFollowingMix() }
         assertTrue(failure.message, failure.message!!.contains("no method loads $HOME_FETCH"))
-        assertFalse(none.mixInFollowingOrWarn())
+        assertFalse(mixInFollowingOrWarn())
     }
 
     /**
@@ -73,7 +73,7 @@ class FollowingMixHookTest {
             classes[extensionType] = ExtensionDex.classDef(extensionType)
             val context = PatchContexts.of(classes.values.toList())
 
-            val targets = context.findFollowingMix()
+            val targets = findFollowingMix()
             val fetch = targets.fetch
             val fetchBefore = fetch.method.code()
             val builderBefore = fetch.builder.code()
@@ -82,7 +82,7 @@ class FollowingMixHookTest {
             val locals = fetch.method.localRegisterCount()
             val onto = fetchBefore.indices.filter { at -> fetchBefore[at] is OffsetInstruction && fetchBefore.targetOf(at) == fetch.merge }
             assertTrue("$name: something jumps onto the cursor", onto.isNotEmpty())
-            context.mixInFollowing(targets)
+            mixInFollowing(targets)
 
             val fetcher = context.mutated(fetch.method).code()
             assertEquals("$name: the feed read", Opcode.IGET_OBJECT, fetcher[fetch.merge].opcode)

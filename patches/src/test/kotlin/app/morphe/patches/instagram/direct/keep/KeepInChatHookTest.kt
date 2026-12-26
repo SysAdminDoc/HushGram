@@ -84,10 +84,10 @@ class KeepInChatHookTest {
     @Test
     fun theMessageCallsFollowTheFourStoresAndTheStubsAreFilled() {
         val context = PatchContexts.of(standIns())
-        val (parse, store) = context.findViewModeStore()
-        val sent = context.findSentMessage(parse, store)
+        val (parse, store) = findViewModeStore()
+        val sent = findSentMessage(parse, store)
         keepViewModeInChat(parse, store)
-        context.keepSentMediaAsSent(sent)
+        keepSentMediaAsSent(sent)
         assertEquals("the reader register", 3, sent.reader)
         assertEquals("the reader class", READER, sent.readerClass)
         assertMessageHooked("stand-in", context, MESSAGE_PARSER, sent)
@@ -98,10 +98,10 @@ class KeepInChatHookTest {
     @Test
     fun aMessageRegisterReusedOnlyToThrowIsAccepted() {
         val context = PatchContexts.of(standIns(messages = listOf(messageParser(throwsOverMissing = true))))
-        val (parse, store) = context.findViewModeStore()
-        val sent = context.findSentMessage(parse, store)
+        val (parse, store) = findViewModeStore()
+        val sent = findSentMessage(parse, store)
         keepViewModeInChat(parse, store)
-        context.keepSentMediaAsSent(sent)
+        keepSentMediaAsSent(sent)
         assertMessageHooked("throwing stand-in", context, MESSAGE_PARSER, sent)
     }
 
@@ -138,8 +138,8 @@ class KeepInChatHookTest {
     @Test
     fun anAccountTheParserNeverReadsComesFromTheReader() {
         val context = PatchContexts.of(standIns(messages = listOf(messageParser(sessions = 0), readerClass())))
-        val (parse, store) = context.findViewModeStore()
-        val sent = context.findSentMessage(parse, store)
+        val (parse, store) = findViewModeStore()
+        val sent = findSentMessage(parse, store)
         assertEquals("the account field", "$READER->held0:$USER_SESSION", "${sent.session}")
     }
 
@@ -168,14 +168,14 @@ class KeepInChatHookTest {
 
         val overloads = listOf(method("equals", listOf(MEDIA), "Z"), method("hashCode", listOf("I"), "I"))
         val context = PatchContexts.of(standIns(media = listOf(media(MEDIA, methods = overloads))))
-        val (parse, store) = context.findViewModeStore()
-        assertEquals("overloads aren't Object's", MEDIA, context.findSentMessage(parse, store).mediaClass)
+        val (parse, store) = findViewModeStore()
+        assertEquals("overloads aren't Object's", MEDIA, findSentMessage(parse, store).mediaClass)
     }
 
     @Test
     fun theViewModePassesThroughTheExtension() {
         val context = PatchContexts.of(listOf(parser()))
-        val (parse, store) = context.findViewModeStore()
+        val (parse, store) = findViewModeStore()
         keepViewModeInChat(parse, store)
         assertHooked("stand-in", context, PARSER)
     }
@@ -183,8 +183,8 @@ class KeepInChatHookTest {
     @Test
     fun theViewModeOnItsWayToTheCachePassesThroughTheExtension() {
         val context = PatchContexts.of(listOf(parser()))
-        val (parse, store) = context.findViewModeStore()
-        val (writer, read) = context.findViewModeWrite(parse, store)
+        val (parse, store) = findViewModeStore()
+        val (writer, read) = findViewModeWrite(parse, store)
         keepViewModeInChat(parse, store)
         keepServerViewModeInCache(writer, read)
         assertEquals("the writer", "write", writer.name)
@@ -224,8 +224,8 @@ class KeepInChatHookTest {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 // 458 pools expiring_media_action_summary, so the pools the parser asks come too.
                 val context = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classesHolding(bundle, "url_expire_at_secs")))
-                val (parse, store) = context.findViewModeStore()
-                val (writer, read) = context.findViewModeWrite(parse, store)
+                val (parse, store) = findViewModeStore()
+                val (writer, read) = findViewModeWrite(parse, store)
                 keepViewModeInChat(parse, store)
                 keepServerViewModeInCache(writer, read)
                 assertHooked(bundle.name, context, parse.definingClass)
@@ -299,19 +299,19 @@ class KeepInChatHookTest {
                 }
                 // The reply's quote the message holds, whose class has the quote's reader and its two media (#1041).
                 val looked = PatchContexts.of(kept.distinctBy { it.type })
-                kept += FixtureDex.classes(bundle, setOf(looked.findQuoteField(looked.findMessageParser()).type)).values
+                kept += FixtureDex.classes(bundle, setOf(findQuoteField(findMessageParser()).type)).values
                 val context = PatchContexts.of(kept.distinctBy { it.type } + ExtensionDex.classDef(KEEP_IN_CHAT))
-                val (parse, store) = context.findViewModeStore()
-                val sent = context.findSentMessage(parse, store)
-                val (writer, read) = context.findViewModeWrite(parse, store)
-                val picture = context.findKeptPicture(parse, sent.mediaClass)
-                val quote = context.findQuoteReader(sent.parse, sent.mediaClass)
-                val migrated = context.findMigratedMedia(sent)
+                val (parse, store) = findViewModeStore()
+                val sent = findSentMessage(parse, store)
+                val (writer, read) = findViewModeWrite(parse, store)
+                val picture = findKeptPicture(parse, sent.mediaClass)
+                val quote = findQuoteReader(sent.parse, sent.mediaClass)
+                val migrated = findMigratedMedia(sent)
                 keepViewModeInChat(parse, store)
-                context.keepSentMediaAsSent(sent)
+                keepSentMediaAsSent(sent)
                 keepServerViewModeInCache(writer, read)
-                context.giveBackWhatCantShow(picture, quote)
-                context.keepMigratedMediaInChat(sent, migrated)
+                giveBackWhatCantShow(picture, quote)
+                keepMigratedMediaInChat(sent, migrated)
                 assertMigratedHooked(bundle.name, context, sent, migrated)
                 // The contract rules pick the pass as the one instance (account, object) method answering an
                 // object that holds its trace, held itself rather than asked of a pool.
@@ -342,10 +342,10 @@ class KeepInChatHookTest {
     @Test
     fun aPictureThatCantShowAndAReplysQuoteGoThroughTheExtension() {
         val context = PatchContexts.of(quoteStandIns())
-        val picture = context.findKeptPicture(context.mutableClassDefBy(PICTURE_PARSER).methods.single(), PICTURE_MEDIA)
-        val quote = context.findQuoteReader(context.mutableClassDefBy(QUOTE_PARSER).methods.single(), PICTURE_MEDIA)
+        val picture = findKeptPicture(context.mutableClassDefBy(PICTURE_PARSER).methods.single(), PICTURE_MEDIA)
+        val quote = findQuoteReader(context.mutableClassDefBy(QUOTE_PARSER).methods.single(), PICTURE_MEDIA)
         assertEquals("the quote class", QUOTE, quote.quoteClass)
-        context.giveBackWhatCantShow(picture, quote)
+        giveBackWhatCantShow(picture, quote)
         assertPictureStubs("stand-in", context, picture, quote)
         assertQuoteHooked("stand-in", quote)
         val code = quote.reader.instructions()
@@ -376,13 +376,13 @@ class KeepInChatHookTest {
     fun aPhotoInTheOlderFormatGoesToTheExtension() {
         for (locals in listOf(4, 16)) {
             val context = PatchContexts.of(migrateStandIns(locals = locals))
-            val (parse, store) = context.findViewModeStore()
-            val sent = context.findSentMessage(parse, store)
-            val migrated = context.findMigratedMedia(sent)
+            val (parse, store) = findViewModeStore()
+            val sent = findSentMessage(parse, store)
+            val migrated = findMigratedMedia(sent)
             assertEquals("$locals locals: the pass", "postProcess", migrated.pass.name)
             assertEquals("$locals locals: the account's register", locals + 1, migrated.session)
             assertEquals("$locals locals: copied only past v15", locals > 15, migrated.sessionCopy != null)
-            context.keepMigratedMediaInChat(sent, migrated)
+            keepMigratedMediaInChat(sent, migrated)
             assertMigratedHooked("$locals locals", context, sent, migrated)
         }
     }
@@ -417,12 +417,12 @@ class KeepInChatHookTest {
     /** The patch refuses the pass for the reason given, and the message class and the extension's hooks are as they were. */
     private fun refusesMigrated(reason: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
-        val (parse, store) = context.findViewModeStore()
-        val sent = context.findSentMessage(parse, store)
+        val (parse, store) = findViewModeStore()
+        val sent = findSentMessage(parse, store)
         val before = context.mutableClassDefBy(MESSAGE).methods.map { method -> method.instructions().map(::text) }
         val refusal = assertThrows(PatchException::class.java) {
-            val migrated = context.findMigratedMedia(sent)
-            context.keepMigratedMediaInChat(sent, migrated)
+            val migrated = findMigratedMedia(sent)
+            keepMigratedMediaInChat(sent, migrated)
         }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         assertTrue("not the patch's refusal: ${refusal.message}", refusal.message.orEmpty().startsWith("$KEEP_IN_CHAT_PATCH: "))
@@ -545,9 +545,9 @@ class KeepInChatHookTest {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to it.methods.map { method -> method.instructions().map(::text) } }
         val refusal = assertThrows(PatchException::class.java) {
-            val picture = context.findKeptPicture(context.mutableClassDefBy(PICTURE_PARSER).methods.single(), PICTURE_MEDIA)
-            val quote = context.findQuoteReader(context.mutableClassDefBy(QUOTE_PARSER).methods.single(), PICTURE_MEDIA)
-            context.giveBackWhatCantShow(picture, quote)
+            val picture = findKeptPicture(context.mutableClassDefBy(PICTURE_PARSER).methods.single(), PICTURE_MEDIA)
+            val quote = findQuoteReader(context.mutableClassDefBy(QUOTE_PARSER).methods.single(), PICTURE_MEDIA)
+            giveBackWhatCantShow(picture, quote)
         }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         for (classDef in classes) {
@@ -595,10 +595,10 @@ class KeepInChatHookTest {
     private fun refusesSent(reason: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
         val refusal = assertThrows(PatchException::class.java) {
-            val (parse, store) = context.findViewModeStore()
-            val sent = context.findSentMessage(parse, store)
+            val (parse, store) = findViewModeStore()
+            val sent = findSentMessage(parse, store)
             keepViewModeInChat(parse, store)
-            context.keepSentMediaAsSent(sent)
+            keepSentMediaAsSent(sent)
         }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         for (classDef in classes.filter { it.methods.any { m -> m.name == "parseMessage" } }) {
@@ -622,7 +622,7 @@ class KeepInChatHookTest {
         val own = fields.filter { field ->
             code.any { (it.opcode == Opcode.IPUT_OBJECT || it.opcode == Opcode.IPUT_BOOLEAN) && (it as ReferenceInstruction).reference.toString() == field }
         }.toSet()
-        val keyReader = context.messageKeyReader(method)?.second
+        val keyReader = messageKeyReader(method)?.second
         val keyReaderCall = keyReader?.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         val expected = if (own == fields) own else own + listOfNotNull(keyReaderCall)
         assertTrue("$what: the stores the parser doesn't make go to its shared key reader", own == fields || keyReaderCall != null)
@@ -676,7 +676,7 @@ class KeepInChatHookTest {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to it.methods.map { method -> method.instructions().map(::text) } }
         val refusal = assertThrows(PatchException::class.java) {
-            val (parse, store) = context.findViewModeStore()
+            val (parse, store) = findViewModeStore()
             keepViewModeInChat(parse, store)
         }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
@@ -691,8 +691,8 @@ class KeepInChatHookTest {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to it.methods.map { method -> method.instructions().map(::text) } }
         val refusal = assertThrows(PatchException::class.java) {
-            val (parse, store) = context.findViewModeStore()
-            val (writer, read) = context.findViewModeWrite(parse, store)
+            val (parse, store) = findViewModeStore()
+            val (writer, read) = findViewModeWrite(parse, store)
             keepViewModeInChat(parse, store)
             keepServerViewModeInCache(writer, read)
         }

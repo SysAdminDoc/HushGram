@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.glass
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.media.surface.videoSurfacePatch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -26,7 +26,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
  * gives them under the message bar stays as the bar changes height (see [keepChatPadding]).
  */
 @Suppress("unused")
-val glassChatPatch = bytecodePatch(
+val glassChatPatch = patch(
     name = "Glass in chats",
     description = "Gives a chat's top bar and message bar frosted glass that blurs the messages under them " +
         "(Android 12 and newer) and puts the back, call and video buttons on round glass circles. " +

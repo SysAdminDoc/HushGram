@@ -43,7 +43,7 @@ class HideActiveStatusHookTest {
         val context = PatchContexts.of(input)
         val before = input.associate { it.type to snapshot(it.methods) }
         val original = PresenceFixture.constructor().code()
-        context.sendIdleForActive()
+        sendIdleForActive()
         val methods = context.mutableClassDefBy(PRESENCE_WRITE_REQUEST).methods
         assertStatusHook(methods.single { it.parameterTypes.size == 6 }, original)
         assertEquals("Kotlin's serializer constructor stays as it was",
@@ -74,7 +74,7 @@ class HideActiveStatusHookTest {
     private fun refuses(reason: String, input: List<ClassDef>) {
         val context = PatchContexts.of(input)
         val before = input.associate { it.type to snapshot(it.methods) }
-        val refusal = assertThrows(PatchException::class.java) { context.sendIdleForActive() }
+        val refusal = assertThrows(PatchException::class.java) { sendIdleForActive() }
         assertTrue(refusal.message, refusal.message!!.startsWith("$ACTIVE_STATUS_PATCH: ") && reason in refusal.message!!)
         input.forEach { assertEquals("${it.type} was edited before refusal", before[it.type], snapshot(context.mutableClassDefBy(it.type).methods)) }
     }

@@ -44,7 +44,7 @@ class CommentSpacingHookTest {
 
     @Test
     fun withoutTheLikeButtonNothingIsLookedFor() {
-        assertNull(PatchContexts.of(emptyList()).findFeedCommentSpacingOrWarn(null))
+        assertNull(PatchContexts.of(emptyList()).let { _ -> findFeedCommentSpacingOrWarn(null) })
     }
 
     /**
@@ -82,8 +82,8 @@ class CommentSpacingHookTest {
             loading + FixtureDex.classes(bundle, (enums + made + madeEnums).toSet()).values + ExtensionDex.classDef(SAVE_ROW),
         )
 
-        val like = context.findFeedLikeButton()
-        val spacing = context.findFeedCommentSpacing(like)
+        val like = findFeedLikeButton()
+        val spacing = findFeedCommentSpacing(like)
         assertEquals("$label: the builder", like.method, spacing.method)
         assertEquals("$label: a resource", 0x7f, spacing.heart ushr 24)
         if (bundle.name.contains("386614099")) {

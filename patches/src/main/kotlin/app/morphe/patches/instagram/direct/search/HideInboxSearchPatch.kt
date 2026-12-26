@@ -4,8 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.search
 
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.direct.notes.askForSections
 import app.morphe.patches.instagram.direct.notes.findNotesSections
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -29,7 +28,7 @@ internal const val KEEP_SEARCH_SECTIONS = "$INBOX_SEARCH_BAR->sections([Ljava/la
  * and asks right before it, so both ask and every jump still lands on the first.
  */
 @Suppress("unused")
-val hideInboxSearchPatch = bytecodePatch(
+val hideInboxSearchPatch = patch(
     name = "Hide the search bar in Messages",
     description = "Takes the search bar and its Filter button off the top of your messages, the Meta AI bar " +
         "too. Your chats and notes stay. Starts off. Turn it on in HushGram settings > Messages.",
@@ -47,4 +46,4 @@ val hideInboxSearchPatch = bytecodePatch(
 }
 
 /** Finds where your messages name their sections, refusing under this patch's name, and hands them to [KEEP_SEARCH_SECTIONS]. */
-internal fun BytecodePatchContext.hideInboxSearch() = askForSections(findNotesSections(PATCH), KEEP_SEARCH_SECTIONS)
+internal fun hideInboxSearch() = askForSections(findNotesSections(PATCH), KEEP_SEARCH_SECTIONS)

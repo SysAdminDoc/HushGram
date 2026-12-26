@@ -69,7 +69,7 @@ class HideExploreGridHookTest {
     fun theParserIsFoundWithItsPageFields() {
         val context = PatchContexts.of(listOf(parser()))
 
-        val found = context.findExploreParser()
+        val found = findExploreParser()
 
         assertEquals(PARSER, found.type)
         assertEquals(PAGE, found.page)
@@ -84,7 +84,7 @@ class HideExploreGridHookTest {
     fun thePageIsEmptiedOnTheWayOut() {
         val context = PatchContexts.of(listOf(parser()))
 
-        context.emptyExplorePages(context.findExploreParser())
+        emptyExplorePages(findExploreParser())
 
         assertEmptiedBeforeReturn("stand-in", context.mutableClassDefBy(PARSER).methods.single { it.name == "unsafeParseFromJson" })
     }
@@ -94,7 +94,7 @@ class HideExploreGridHookTest {
     fun aBranchToTheReturnGoesThroughTheHook() {
         val context = PatchContexts.of(listOf(parser()))
 
-        context.emptyExplorePages(context.findExploreParser())
+        emptyExplorePages(findExploreParser())
 
         val code = context.mutableClassDefBy(PARSER).methods.single { it.name == "unsafeParseFromJson" }
             .implementation!!.instructions.toList()
@@ -109,20 +109,20 @@ class HideExploreGridHookTest {
     @Test
     fun noParserFailsThePatch() {
         val context = PatchContexts.of(listOf(parser(pagingToken = "next_max_id")))
-        assertThrows(PatchException::class.java) { context.findExploreParser() }
+        assertThrows(PatchException::class.java) { findExploreParser() }
     }
 
     @Test
     fun twoParsersFailThePatch() {
         val context = PatchContexts.of(listOf(parser(), parser(type = "Lfixture/OtherExploreParser;")))
-        assertThrows(PatchException::class.java) { context.findExploreParser() }
+        assertThrows(PatchException::class.java) { findExploreParser() }
     }
 
     /** A flag read into anything but a boolean on the page is an update the patch hasn't seen. */
     @Test
     fun aFlagReadIntoSomethingElseFailsThePatch() {
         val context = PatchContexts.of(listOf(parser(moreAvailableType = "I")))
-        assertThrows(PatchException::class.java) { context.findExploreParser() }
+        assertThrows(PatchException::class.java) { findExploreParser() }
     }
 
     @Test
@@ -130,7 +130,7 @@ class HideExploreGridHookTest {
         val own = parser(type = "Lapp/hushgram/extension/instagram/explore/Probe;")
         val context = PatchContexts.of(listOf(own, parser()))
 
-        assertEquals(PARSER, context.findExploreParser().type)
+        assertEquals(PARSER, findExploreParser().type)
     }
 
     /**
@@ -141,8 +141,8 @@ class HideExploreGridHookTest {
     fun aPooledKeyIsReadThroughItsPool() {
         val context = PatchContexts.of(listOf(parser(pooledAutoLoad = true), pool()))
 
-        val found = context.findExploreParser()
-        context.emptyExplorePages(found)
+        val found = findExploreParser()
+        emptyExplorePages(found)
 
         assertEquals("A0A", found.autoLoadMore.name)
         assertEmptiedBeforeReturn("pooled", context.mutableClassDefBy(PARSER).methods.single { it.name == "unsafeParseFromJson" })
@@ -152,7 +152,7 @@ class HideExploreGridHookTest {
     @Test
     fun aPooledKeyWithoutItsPoolFailsThePatch() {
         val context = PatchContexts.of(listOf(parser(pooledAutoLoad = true)))
-        val failure = assertThrows(PatchException::class.java) { context.findExploreParser() }
+        val failure = assertThrows(PatchException::class.java) { findExploreParser() }
         assertTrue(failure.message!!, failure.message!!.contains("doesn't read $AUTO_LOAD_MORE"))
     }
 
@@ -164,8 +164,8 @@ class HideExploreGridHookTest {
     fun aParserAskingAPoolForItsSectionsIsFound() {
         val context = PatchContexts.of(listOf(parser(pooledSections = true), pool(SECTIONS)))
 
-        val found = context.findExploreParser()
-        context.emptyExplorePages(found)
+        val found = findExploreParser()
+        emptyExplorePages(found)
 
         assertEquals("A06", found.sections.name)
         assertEmptiedBeforeReturn("pooled sections", context.mutableClassDefBy(PARSER).methods.single { it.name == "unsafeParseFromJson" })
@@ -175,7 +175,7 @@ class HideExploreGridHookTest {
     @Test
     fun pooledSectionsWithoutTheirPoolFailThePatch() {
         val context = PatchContexts.of(listOf(parser(pooledSections = true)))
-        val failure = assertThrows(PatchException::class.java) { context.findExploreParser() }
+        val failure = assertThrows(PatchException::class.java) { findExploreParser() }
         assertTrue(failure.message!!, failure.message!!.contains("expected one Explore page parser holding $SECTIONS and $PAGING_TOKEN, found 0"))
     }
 
@@ -242,7 +242,7 @@ class HideExploreGridHookTest {
     @Test
     fun theItemBridgesAreWrittenFromTheParsers() {
         val context = PatchContexts.of(items())
-        val write = context.exploreItemBridges(PATCH_NAME)
+        val write = exploreItemBridges(PATCH_NAME)
         assertNotNull("the item bridges weren't found", write)
         write!!()
 
@@ -279,10 +279,10 @@ class HideExploreGridHookTest {
     @Test
     fun theGridsItemParserIsTheOneItsContentParserAsks() {
         val context = PatchContexts.of(items(otherItemParsers = 2))
-        val found = context.findExploreItems()
+        val found = findExploreItems()
         assertEquals(ITEM, found.item)
         assertEquals("A09", found.media.name)
-        val write = context.exploreItemBridges(PATCH_NAME)
+        val write = exploreItemBridges(PATCH_NAME)
         assertNotNull("the item bridges weren't found", write)
         write!!()
         assertEquals(
@@ -299,13 +299,13 @@ class HideExploreGridHookTest {
     @Test
     fun aContentReadBesideItsParserIsFoundToo() {
         val context = PatchContexts.of(items(reader = "beside", otherItemParsers = 2))
-        val found = context.findExploreItems()
+        val found = findExploreItems()
         assertEquals(CONTENT, found.content)
         assertEquals("A0D", found.items.name)
         assertEquals("A0B", found.adSlot.name)
         assertEquals(ITEM, found.item)
         assertEquals("A09", found.media.name)
-        val write = context.exploreItemBridges(PATCH_NAME)
+        val write = exploreItemBridges(PATCH_NAME)
         assertNotNull("the item bridges weren't found", write)
         write!!()
         assertEquals(
@@ -333,7 +333,7 @@ class HideExploreGridHookTest {
         )
         for ((case, classes) in cases) {
             val context = PatchContexts.of(classes)
-            assertNull(case, context.exploreItemBridges(PATCH_NAME))
+            assertNull(case, exploreItemBridges(PATCH_NAME))
             assertEquals(case, listOf("const/4", "return-object"), context.bridge(EXPLORE_MODEL, "items"))
             assertEquals(case, listOf("const/4", "return-object"), context.bridge(INSTAGRAM_MEDIA, "originalHeight"))
         }
@@ -364,11 +364,11 @@ class HideExploreGridHookTest {
                         ExtensionDex.classDef(EXPLORE_MODEL) + ExtensionDex.classDef(INSTAGRAM_MEDIA),
                 )
 
-                val found = context.findExploreItems()
+                val found = findExploreItems()
                 assertEquals("${bundle.name}: the grid's items", "Ljava/util/List;", found.items.type)
                 assertEquals("${bundle.name}: the ad's place", "Ljava/lang/Integer;", found.adSlot.type)
                 assertEquals("${bundle.name}: the item's post", MEDIA, found.media.type)
-                val write = context.exploreItemBridges(PATCH_NAME)
+                val write = exploreItemBridges(PATCH_NAME)
                 assertNotNull("${bundle.name}: the item bridges weren't found", write)
                 write!!()
                 for (stub in listOf("items", "adSlot", "setAdSlot", "media")) {
@@ -412,8 +412,8 @@ class HideExploreGridHookTest {
         }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders))
 
-        val found = context.findExploreParser()
-        context.emptyExplorePages(found)
+        val found = findExploreParser()
+        emptyExplorePages(found)
 
         assertEquals("$label: the page's sections", "Ljava/util/List;", found.sections.type)
         assertEmptiedBeforeReturn(

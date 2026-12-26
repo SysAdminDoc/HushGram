@@ -6,8 +6,8 @@ package app.morphe.patches.instagram.feed.comments
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -57,7 +57,7 @@ internal class CommentSearchPrompt(val method: MutableMethod) {
     }
 }
 
-internal fun BytecodePatchContext.findCommentSearchPrompt(): CommentSearchPrompt {
+internal fun findCommentSearchPrompt(): CommentSearchPrompt {
     val runs = classesLoadingString(COMMENT_PROMPT_HOLDER).filter { PROMPT_RUNNABLE in it.interfaces }.flatMap { owner ->
         owner.methods.filter { it.isPromptRun() && loadsString(it, COMMENT_PROMPT_HOLDER) }.map { owner to it }
     }
@@ -76,7 +76,7 @@ internal fun BytecodePatchContext.findCommentSearchPrompt(): CommentSearchPrompt
 }
 
 /** [findCommentSearchPrompt], or null with a note, so the other switches still go in. */
-internal fun BytecodePatchContext.findCommentSearchPromptOrWarn(): CommentSearchPrompt? = try {
+internal fun findCommentSearchPromptOrWarn(): CommentSearchPrompt? = try {
     findCommentSearchPrompt()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $SEARCH_PROMPT_PATCH goes in leaving the room a hidden search suggestion keeps.")

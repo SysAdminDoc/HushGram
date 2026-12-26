@@ -5,9 +5,8 @@
 package app.morphe.patches.instagram.feed.commentlinebreaks
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -68,7 +67,7 @@ private const val IME_OPTIONS = "Landroid/view/inputmethod/EditorInfo;->imeOptio
  * could throw into a handler not expecting it) or keeps the EditorInfo nowhere sure is left out
  * with a note. The hook itself only acts on a field the extension marked as the comment box.
  */
-internal fun BytecodePatchContext.handEditorInfoToLineBreaks(): Int {
+internal fun handEditorInfoToLineBreaks(): Int {
     val method = CreateInputConnectionFingerprint.matchAllOrNull().orEmpty().map { it.method }
         .filter { it.definingClass == COMMENT_FIELD }.distinctBy { it.name }.singleOrNull()
     if (method == null) {
@@ -115,7 +114,7 @@ internal fun BytecodePatchContext.handEditorInfoToLineBreaks(): Int {
  * with its switch off.
  */
 @Suppress("unused")
-val commentLineBreaksPatch = bytecodePatch(
+val commentLineBreaksPatch = patch(
     name = "Line breaks in comments",
     description = "The keyboard shows Return instead of Send while you write a comment, so you can start a new line. " +
         "Post still sends it. Starts off. Turn it on in HushGram settings > Comments.",

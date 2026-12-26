@@ -7,7 +7,8 @@
 package app.morphe.patches.instagram.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.util.readOnly
@@ -100,7 +101,7 @@ private fun Method.makesShortcutCall(): Boolean =
  * shortcut back in front after each. Answers how many calls it sent. A build that makes none has
  * nothing that could rank its own shortcuts ahead, so none isn't a failure.
  */
-internal fun BytecodePatchContext.rerouteShortcutCalls(): Int {
+internal fun rerouteShortcutCalls(): Int {
     val callers = mutableListOf<String>()
     val calling = SHORTCUT_CALLS.keys.flatMapTo(HashSet()) { name -> classesCalling(SHORTCUT_MANAGER, name).map { it.type } }
     classDefForEach { classDef ->

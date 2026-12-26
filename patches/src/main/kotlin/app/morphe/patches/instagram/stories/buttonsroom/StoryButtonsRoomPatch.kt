@@ -5,11 +5,11 @@
 package app.morphe.patches.instagram.stories.buttonsroom
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
@@ -79,7 +79,7 @@ private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
  * dispatchTouchEvent offers every touch to the extension first, as the mentions pill's does.
  */
 @Suppress("unused")
-val storyButtonsRoomPatch = bytecodePatch(
+val storyButtonsRoomPatch = patch(
     name = "Keep story buttons below the story",
     description = "With a large font or display size, the reply box and buttons along the bottom of a story move " +
         "down into the empty space under it instead of covering the story. Starts on. A second switch moves the name " +
@@ -108,7 +108,7 @@ internal class StoryButtonsRoomSites(val viewer: String, val cardSuper: String)
  * superclass's on `this` whose next instruction nothing jumps to, the extension's stub, the card's
  * dispatchDraw with its call to its superclass's, and IgFragmentActivity's dispatchTouchEvent.
  */
-internal fun BytecodePatchContext.findStoryButtonsRoom(): StoryButtonsRoomSites {
+internal fun findStoryButtonsRoom(): StoryButtonsRoomSites {
     val viewer = classDefByOrNull(REEL_VIEWER_FRAGMENT) ?: refuse("this build has no $REEL_VIEWER_FRAGMENT")
     if (!AccessFlags.PUBLIC.isSet(viewer.accessFlags)) refuse("$REEL_VIEWER_FRAGMENT isn't public")
     viewer.resumeSite()
@@ -217,7 +217,7 @@ private fun ClassDef.viewCreatedSite(): Int {
 }
 
 /** Fills the stub and puts the calls in, finding each site again on the classes as they are now. */
-internal fun BytecodePatchContext.hookStoryButtonsRoom(sites: StoryButtonsRoomSites) {
+internal fun hookStoryButtonsRoom(sites: StoryButtonsRoomSites) {
     val viewer = sites.viewer
     // The stub's own register is its parameter, so the code below uses that.
     mutableClassDefBy(STORY_BUTTONS_ROOM_READER).methods.single { it.name == "view" && it.shape() == VIEW_STUB }.addInstructions(

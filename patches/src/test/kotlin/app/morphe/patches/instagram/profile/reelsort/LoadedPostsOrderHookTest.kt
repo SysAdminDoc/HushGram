@@ -60,7 +60,7 @@ class LoadedPostsOrderHookTest {
 
     @Test
     fun anExtensionWithoutTheHooksFailsBeforeAnythingChanges() {
-        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findLoadedPosts() }
+        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findLoadedPosts() } }
         assertTrue(refused.message, refused.message!!.startsWith("$LOADED_ORDER_PATCH: "))
         assertTrue(refused.message, refused.message!!.contains(LOADED_POSTS))
     }
@@ -68,9 +68,9 @@ class LoadedPostsOrderHookTest {
     @Test
     fun aBuildWithoutThePostsGridFailsAndSortReelsGoesInWithoutTheOrder() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(LOADED_POSTS)))
-        val refused = assertThrows(PatchException::class.java) { context.findLoadedPosts() }
+        val refused = assertThrows(PatchException::class.java) { findLoadedPosts() }
         assertTrue(refused.message, refused.message!!.contains(POSTS_UPDATE))
-        assertFalse("the optional part answers no rather than failing the patch", context.addLoadedOrder())
+        assertFalse("the optional part answers no rather than failing the patch", addLoadedOrder())
     }
 
     @Test
@@ -110,7 +110,7 @@ class LoadedPostsOrderHookTest {
 
     private fun hooks(bundle: File, label: String) {
         val context = PatchContexts.of(load(bundle) + ExtensionDex.classDef(LOADED_POSTS))
-        val sites = runCatching { context.findLoadedPosts() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+        val sites = runCatching { findLoadedPosts() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
         val media = FixtureDex.models(bundle).media
 
         assertEquals("$label: the posts grid's item holds the post", media, sites.postMedia.type)
@@ -131,7 +131,7 @@ class LoadedPostsOrderHookTest {
         // The Reels tab switches its sort in its one static (tab, sort)V method, the sort being the enum of Latest and Most viewed.
         val switch = sites.sortSwitch
         val sortType = switch.method.parameterTypes[1].toString()
-        assertEquals("$label: the switch is the Reels tab's", context.reelsTabType(), switch.method.definingClass)
+        assertEquals("$label: the switch is the Reels tab's", reelsTabType(), switch.method.definingClass)
         assertEquals("$label: and takes the tab", switch.method.definingClass, switch.method.parameterTypes[0].toString())
         val sortClass = context.classDefBy(sortType)
         assertEquals("$label: the sort is an enum", "Ljava/lang/Enum;", sortClass.superclass)
@@ -161,7 +161,7 @@ class LoadedPostsOrderHookTest {
             assertTrue("$label: ${grid.owner} casts its items to ${grid.itemType}", grid.itemType in casts)
         }
 
-        context.applyLoadedPosts(sites)
+        applyLoadedPosts(sites)
 
         grids.forEachIndexed { n, (grid, hooks) ->
             val (rebuilding, loaded) = hooks
@@ -225,10 +225,10 @@ class LoadedPostsOrderHookTest {
             FixtureDex.classesLoading(bundle, MOST_VIEWS_SORT)).distinctBy { it.type } +
             FixtureDex.classes(bundle, setOf(models.media) + models.holders).values
         val first = PatchContexts.of(seeds)
-        val postItem = first.postsGrid().itemType
-        val grid = first.reelsGridType()
+        val postItem = postsGrid().itemType
+        val grid = reelsGridType()
         val more = FixtureDex.classes(bundle, setOf(postItem, grid)).values.toList()
-        val reelItem = PatchContexts.of(seeds + more).reelsBuild(grid).itemType
+        val reelItem = PatchContexts.of(seeds + more).let { _ -> reelsBuild(grid) }.itemType
         val item = FixtureDex.classes(bundle, setOf(reelItem)).values.toList()
         val fields = item.flatMap { it.fields }.map { it.type }.filter { it.startsWith("L") }.toSet()
         return (seeds + more + item + FixtureDex.classes(bundle, fields).values).distinctBy { it.type }

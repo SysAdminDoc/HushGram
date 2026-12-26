@@ -5,9 +5,11 @@
 package app.morphe.patches.instagram.direct.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -75,7 +77,7 @@ private val COUNTER_SETS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, 
  * aren't touched, and the accounts are still fetched.
  */
 @Suppress("unused")
-val hideInboxSuggestionsPatch = bytecodePatch(
+val hideInboxSuggestionsPatch = patch(
     name = "Hide suggested accounts in DMs",
     description = "Takes the Accounts to follow section off the bottom of your messages, and More suggestions out " +
         "of Messages search. Your chats and follow requests stay. Starts off. Turn it on in HushGram settings > Messages.",
@@ -112,7 +114,7 @@ internal class UnitsSite(val type: String, val name: String, val parameters: Lis
  * string itself or asks a Redex pool for it, as the reader does on 456's armeabi-v7a build
  * (`LX/01w6;->A0C` on 386214562).
  */
-internal fun BytecodePatchContext.findInboxUnitsSet(): UnitsSite {
+internal fun findInboxUnitsSet(): UnitsSite {
     val found = mutableListOf<Pair<String, Method>>()
     val holders = classesLoadingString(PREFETCHED).mapTo(HashSet()) { it.type }
     classDefForEach { classDef ->
@@ -162,7 +164,7 @@ internal fun BytecodePatchContext.findInboxUnitsSet(): UnitsSite {
  * Hands the units to [INBOX_UNITS] first thing in the method at [site] and builds the section from
  * its answer, so every caller of that method asks too.
  */
-internal fun BytecodePatchContext.hookInboxUnits(site: UnitsSite) {
+internal fun hookInboxUnits(site: UnitsSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters && it.returnType == "V"
     }
@@ -184,7 +186,7 @@ internal fun BytecodePatchContext.hookInboxUnits(site: UnitsSite) {
  * Instagram builds from the same answer all call it. Fails unless it's there once, with code, and
  * nothing branches back to its start.
  */
-internal fun BytecodePatchContext.findSearchSuggestions(): UnitsSite {
+internal fun findSearchSuggestions(): UnitsSite {
     val found = classesLoadingString(REMOVED_SUGGESTIONS).flatMap { classDef ->
         classDef.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Ljava/util/List;" &&
@@ -198,7 +200,7 @@ internal fun BytecodePatchContext.findSearchSuggestions(): UnitsSite {
 }
 
 /** More suggestions in Messages search, or null with a note, so the inbox's section still goes. */
-internal fun BytecodePatchContext.findSearchSuggestionsOrWarn(): UnitsSite? = try {
+internal fun findSearchSuggestionsOrWarn(): UnitsSite? = try {
     findSearchSuggestions()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without hiding More suggestions in Messages search.")
@@ -209,7 +211,7 @@ internal fun BytecodePatchContext.findSearchSuggestionsOrWarn(): UnitsSite? = tr
  * Hands the accounts to [SEARCH_SUGGESTIONS] first thing in the method at [site] and sorts its
  * answer, an empty list while the switch is on, so every list of More suggestions comes out empty.
  */
-internal fun BytecodePatchContext.hookSearchSuggestions(site: UnitsSite) {
+internal fun hookSearchSuggestions(site: UnitsSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters && it.returnType == "Ljava/util/List;"
     }
@@ -238,7 +240,7 @@ internal class SectionsSite(val type: String, val name: String, val parameters: 
  * only from above, and the instructions after its start only from the one before or from the walk
  * jumping back, so the hook runs once, ahead of the walk.
  */
-internal fun BytecodePatchContext.findSearchSections(sort: UnitsSite): SectionsSite {
+internal fun findSearchSections(sort: UnitsSite): SectionsSite {
     val sortCall = "${sort.type}->${sort.name}(${sort.parameters.joinToString("")})Ljava/util/List;"
     val recent = classesLoadingString(RECENT_QUERIES).mapTo(HashSet()) { it.type }
     val found = classesLoadingString(SUGGESTED_SECTION).filter { it.type in recent }.flatMap { classDef ->
@@ -293,7 +295,7 @@ internal fun BytecodePatchContext.findSearchSections(sort: UnitsSite): SectionsS
 }
 
 /** Messages search's sections, or null with a note, so More suggestions still comes up empty. */
-internal fun BytecodePatchContext.findSearchSectionsOrWarn(sort: UnitsSite): SectionsSite? = try {
+internal fun findSearchSectionsOrWarn(sort: UnitsSite): SectionsSite? = try {
     findSearchSections(sort)
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH empties More suggestions in Messages search but leaves its header.")
@@ -304,7 +306,7 @@ internal fun BytecodePatchContext.findSearchSectionsOrWarn(sort: UnitsSite): Sec
  * Hands the list of section names to [SEARCH_SECTIONS] where [site] says, keeping the label there
  * on the hook, so whatever reached the walk's counters reaches the hook first.
  */
-internal fun BytecodePatchContext.hookSearchSections(site: SectionsSite) {
+internal fun hookSearchSections(site: SectionsSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters && it.returnType == site.returnType
     }

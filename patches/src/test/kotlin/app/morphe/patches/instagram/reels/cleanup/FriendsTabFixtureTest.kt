@@ -71,7 +71,7 @@ class FriendsTabFixtureTest {
     private fun marksTheFriendsTab(bundle: File, label: String) {
         val classes = friendsTabClasses(bundle)
         val context = PatchContexts.of(classes)
-        val site = context.findFriendsTab()
+        val site = findFriendsTab()
         assertEquals("$label: the strip comes first", TAB_LAYOUT, site.method.parameterTypes.first().toString())
         val before = site.method.code()
         val icon = before[site.icon]
@@ -87,7 +87,7 @@ class FriendsTabFixtureTest {
         val field = (read as ReferenceInstruction).reference as FieldReference
         assertTrue("$label: ${field.type} is a view", viewChain(classes, field.type))
 
-        context.markFriendsTab(site)
+        markFriendsTab(site)
         val after = context.mutableClassDefBy(site.method.definingClass).methods.single {
             it.name == site.method.name && it.parameterTypes.map(Any::toString) == site.method.parameterTypes.map(Any::toString)
         }.code()
@@ -101,7 +101,7 @@ class FriendsTabFixtureTest {
 
         // The same classes without the one building the tab: nothing to mark, so the patch fails.
         val without = PatchContexts.of(classes.filter { it.type != site.method.definingClass })
-        val failure = assertThrows(PatchException::class.java) { without.findFriendsTab() }
+        val failure = assertThrows(PatchException::class.java) { findFriendsTab() }
         assertTrue("$label: ${failure.message}", failure.message!!.contains("found none"))
 
         // The same build with the facepile numbered differently (#533): no class loads the known
@@ -112,7 +112,7 @@ class FriendsTabFixtureTest {
         }
         val register = (icon as OneRegisterInstruction).registerA
         building.replaceInstruction(site.icon, BuilderInstruction31i(Opcode.CONST, register, RENUMBERED_ICON))
-        val moved = renumbered.findFriendsTab()
+        val moved = findFriendsTab()
         assertEquals("$label: renumbered, the same method", site.method.name, moved.method.name)
         assertEquals("$label: renumbered, the same class", site.method.definingClass, moved.method.definingClass)
         assertEquals("$label: renumbered, the same read", listOf(site.at, site.tab, site.view), listOf(moved.at, moved.tab, moved.view))

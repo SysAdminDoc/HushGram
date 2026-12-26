@@ -59,13 +59,13 @@ class RecentStoriesRowHookTest {
     @Test
     fun theFlagGoesThroughTheHookInFrontOfTheTest() {
         val context = PatchContexts.of(listOf(builder("Lfixture/Search;")))
-        val sites = context.findRecentStoriesRows()
+        val sites = findRecentStoriesRows()
         assertEquals(1, sites.size)
         val before = context.build("Lfixture/Search;").code()
         val check = before.indexOfFirst { it.reference() == isEmpty }
         val skip = before.indexOfFirst { it.reference() == "after" }
 
-        context.hideRecentStoriesRows(sites)
+        hideRecentStoriesRows(sites)
 
         val method = context.build("Lfixture/Search;")
         val after = method.code()
@@ -91,7 +91,7 @@ class RecentStoriesRowHookTest {
     @Test
     fun aConfigSwitchFlagGoesThroughTheHookRightAfterItLands() {
         val context = PatchContexts.of(listOf(builder("Lfixture/Search;"), configBuilder("Lfixture/Classic;")))
-        val sites = context.findRecentStoriesRows()
+        val sites = findRecentStoriesRows()
         assertEquals(listOf("Lfixture/Classic;", "Lfixture/Search;"), sites.map { it.type }.sorted())
         val site = sites.single { it.type == "Lfixture/Classic;" }
         assertEquals(null, site.gate)
@@ -100,7 +100,7 @@ class RecentStoriesRowHookTest {
         val skip = before.indexOfFirst { it.reference() == "after" }
         assertEquals(answer + 1, site.at)
 
-        context.hideRecentStoriesRows(sites)
+        hideRecentStoriesRows(sites)
 
         val after = context.build("Lfixture/Classic;").code()
         assertEquals(before.size + 3, after.size)
@@ -124,7 +124,7 @@ class RecentStoriesRowHookTest {
             configBuilder("Lfixture/A;", readsChanged = true) to "reads v6 where an empty Recent group goes",
         )
         for ((builder, expected) in cases) {
-            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.of(listOf(builder)).findRecentStoriesRows() }
+            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.of(listOf(builder)).let { _ -> findRecentStoriesRows() } }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -134,7 +134,7 @@ class RecentStoriesRowHookTest {
     fun aJumpToTheTestLandsOnTheHook() {
         val context = PatchContexts.of(listOf(builder("Lfixture/Search;", jumpToTest = true)))
 
-        context.hideRecentStoriesRows(context.findRecentStoriesRows())
+        hideRecentStoriesRows(findRecentStoriesRows())
 
         val after = context.build("Lfixture/Search;").code()
         val jump = after.first { it.opcode == Opcode.IF_LEZ } as BuilderOffsetInstruction
@@ -149,7 +149,7 @@ class RecentStoriesRowHookTest {
             listOf(builder("Lfixture/A;", readsHolderFirst = false)) to "doesn't read v2",
         )
         for ((classes, expected) in cases) {
-            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.of(classes).findRecentStoriesRows() }
+            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findRecentStoriesRows() } }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -172,7 +172,7 @@ class RecentStoriesRowHookTest {
     private fun takesTheHook(bundle: java.io.File, label: String = bundle.name) {
         val holders = FixtureDex.classesLoading(bundle, NULL_STATE_RECENT)
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders) + ExtensionDex.classDef(RECENT_SEARCHES))
-        val sites = context.findRecentStoriesRows()
+        val sites = findRecentStoriesRows()
         // 460 builds the Recent group in two places: the empty screen's builder, which reads the flag
         // off an object (0T8j.A00 on 386614099), and the classic Search screen's, which asks a config
         // switch for it (MainSearchResultsProvider, 0SYC.Gqu on 386614099).
@@ -193,7 +193,7 @@ class RecentStoriesRowHookTest {
             method to method.code()
         }
 
-        context.hideRecentStoriesRows(sites)
+        hideRecentStoriesRows(sites)
 
         for ((site, pair) in stock) {
             val (method, before) = pair

@@ -6,9 +6,9 @@ package app.morphe.patches.instagram.ads.plus
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -47,7 +47,7 @@ internal const val PLUS_FETCH = "MetaSubsEntrypointExperienceBatchQuery"
 internal const val PLUS_SNAPSHOT = "Lcom/meta/foa/subs/entrypointexperience/MetaSubsEntrypointExperienceSnapshot;"
 
 @Suppress("unused")
-val hidePlusUpsellPatch = bytecodePatch(
+val hidePlusUpsellPatch = patch(
     name = "Hide Instagram Plus prompts",
     description = "Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with " +
         "Plus is turned on. Starts off. Turn it on in HushGram settings > Ads and privacy.",
@@ -76,7 +76,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * Accounts on Meta's newer path are handled by [findPlusOfferBuilder]. What a subscriber has is read
  * elsewhere, before this is asked. Fails before anything changes when it isn't found exactly once.
  */
-internal fun BytecodePatchContext.findPlusOfferCheck(): Method {
+internal fun findPlusOfferCheck(): Method {
     val checks = classesLoadingString(PLUS_DECISION).flatMap { it.methods }.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
             method.returnType == "Z" && method.parameterTypes.firstOrNull()?.toString() == USER_SESSION &&
@@ -87,7 +87,7 @@ internal fun BytecodePatchContext.findPlusOfferCheck(): Method {
 }
 
 /** Passes every answer of the offer check through [PLUS_OFFER], which says no while the switch is on. */
-internal fun BytecodePatchContext.hidePlusOffers(check: Method) {
+internal fun hidePlusOffers(check: Method) {
     mutableClassDefBy(check.definingClass).methods.single {
         it.name == check.name && it.returnType == check.returnType &&
             it.parameterTypes.map(Any::toString) == check.parameterTypes.map(Any::toString)
@@ -102,7 +102,7 @@ internal fun BytecodePatchContext.hidePlusOffers(check: Method) {
  * fetched offer come through here, and every spot treats no offer as nothing to show. Fails before
  * anything changes when it isn't found exactly once.
  */
-internal fun BytecodePatchContext.findPlusOfferBuilder(): Method {
+internal fun findPlusOfferBuilder(): Method {
     val builders = classesLoadingString(PLUS_FETCH)
         .filter { classDef -> classDef.methods.any { loadsString(it, PLUS_FETCH) } }
         .flatMap { it.methods }
@@ -120,7 +120,7 @@ internal fun BytecodePatchContext.findPlusOfferBuilder(): Method {
  * logs that the offer was seen. Off and Pause build it as Instagram does. Nothing holds a local
  * before the method's first instruction, so v0 is free.
  */
-internal fun BytecodePatchContext.holdPlusOfferBuilder(builder: Method) {
+internal fun holdPlusOfferBuilder(builder: Method) {
     val method = mutableClassDefBy(builder.definingClass).methods.single {
         it.name == builder.name && it.returnType == builder.returnType &&
             it.parameterTypes.map(Any::toString) == builder.parameterTypes.map(Any::toString)

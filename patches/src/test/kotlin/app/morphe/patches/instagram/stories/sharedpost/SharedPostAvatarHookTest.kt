@@ -75,7 +75,7 @@ class SharedPostAvatarHookTest {
     @Test
     fun aBuildWithoutTheStickerLeavesOnlyThePictureSwitchOut() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)))
-        assertNull(context.findSharedPostAvatar("LX/0CXh;"))
+        assertNull(findSharedPostAvatar("LX/0CXh;"))
     }
 
     private fun check(bundle: File) {
@@ -91,7 +91,7 @@ class SharedPostAvatarHookTest {
         val stockMethods = stock.methods.associate { it.key() to it.code() }
         val stockByKey = stock.methods.associateBy { it.key() }
 
-        val sites = context.findSharedPostAvatar(stickerType) ?: throw AssertionError("$label: no picture draws found")
+        val sites = findSharedPostAvatar(stickerType) ?: throw AssertionError("$label: no picture draws found")
         assertEquals(label, stickerType, sites.sticker)
         val pictures = sites.draws.filter { !it.ring }
         val rings = sites.draws.filter { it.ring }
@@ -140,7 +140,7 @@ class SharedPostAvatarHookTest {
         val picked = holders.flatMap { c ->
             c.methods.filter { m ->
                 !AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" &&
-                    m.parameterTypes.map(Any::toString) == listOf(canvas) && holding.loadsString(m, PROFILE_PICTURE)
+                    m.parameterTypes.map(Any::toString) == listOf(canvas) && loadsString(m, PROFILE_PICTURE)
             }
         }
         assertEquals("$label: the rules' methods", byMethod.keys.map { "$stickerType->$it" }.toSet(), picked.map { "${it.definingClass}->${it.key()}" }.toSet())
@@ -148,7 +148,7 @@ class SharedPostAvatarHookTest {
         assertEquals("$label: only the sibling scales the canvas", byMethod.keys - drawKey,
             picked.filter { m -> m.code().any { it.call()?.toString() == canvasScale } }.map { it.key() }.toSet())
 
-        context.hideSharedPostAvatar(sites)
+        hideSharedPostAvatar(sites)
 
         val patched = context.mutableClassDefBy(stickerType)
         for (method in patched.methods) {

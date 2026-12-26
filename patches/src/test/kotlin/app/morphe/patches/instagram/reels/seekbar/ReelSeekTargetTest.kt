@@ -74,13 +74,13 @@ class ReelSeekTargetTest {
     fun twoControllersAreRefused() {
         val bundle = declaredBundle()
         val classes = classes(bundle)
-        val controller = PatchContexts.of(classes).findSeekTargetSite().method.definingClass
+        val controller = PatchContexts.of(classes).let { _ -> findSeekTargetSite() }.method.definingClass
         val original = classes.single { it.type == controller }
         val copy = ImmutableClassDef(
             "LX/HushGramSecondController;", original.accessFlags, original.superclass, original.interfaces,
             original.sourceFile, original.annotations, original.fields, original.methods,
         )
-        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(classes + copy).findSeekTargetSite() }
+        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(classes + copy).let { _ -> findSeekTargetSite() } }
         assertTrue(refused.message, refused.message!!.contains("the Reels controller, found 2"))
     }
 
@@ -103,9 +103,9 @@ class ReelSeekTargetTest {
 
     private fun refusedWithout(what: String, at: (SeekTargetSite) -> Int) {
         val context = PatchContexts.of(classes(declaredBundle()))
-        val site = context.findSeekTargetSite()
+        val site = findSeekTargetSite()
         context.mutable(site.method).replaceInstruction(at(site), "nop")
-        val refused = assertThrows("$what removed", PatchException::class.java) { context.findSeekTargetSite() }
+        val refused = assertThrows("$what removed", PatchException::class.java) { findSeekTargetSite() }
         assertTrue(refused.message, refused.message!!.contains("handing it to the player, found 0"))
     }
 
@@ -115,7 +115,7 @@ class ReelSeekTargetTest {
      */
     private fun builds(bundle: File, label: String) {
         val context = PatchContexts.of(classes(bundle))
-        val site = context.findSeekTargetSite()
+        val site = findSeekTargetSite()
         val method = site.method
         val stock = method.implementation!!.instructions.toList()
         val stockLandings = landings(method)
@@ -135,7 +135,7 @@ class ReelSeekTargetTest {
             assertEquals("LX/06n0;->A0W(IZZ)V", seek.referenceText())
         }
 
-        context.applySeekTarget(site)
+        applySeekTarget(site)
 
         val patched = context.mutable(method).implementation!!.instructions.toList()
         val (flag, cleared) = site.scratch

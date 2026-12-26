@@ -5,12 +5,13 @@
 package app.morphe.patches.instagram.media.background
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.carouselBridge
@@ -90,7 +91,7 @@ private const val RUNNABLE = "Ljava/lang/Runnable;"
  * before [backgroundPlayPatch], since a file's vals start in order and a later one is still null
  * when the patch that depends on it is built.
  */
-internal val backgroundPlayServicePatch = resourcePatch {
+internal val backgroundPlayServicePatch = patch {
     execute {
         document("AndroidManifest.xml").use(::addBackgroundPlayService)
     }
@@ -138,7 +139,7 @@ internal val backgroundPlayServicePatch = resourcePatch {
  * made again then at the screen's width: see [keepCaptionBuilders].
  */
 @Suppress("unused")
-val backgroundPlayPatch = bytecodePatch(
+val backgroundPlayPatch = patch(
     name = "Keep playing in the background",
     description = "A video or reel playing with sound keeps going when you leave Instagram or turn the screen off, " +
         "with a notification to pause or stop it. Two more switches play reels or stories in a small window when " +
@@ -242,7 +243,7 @@ internal fun playInternalCallers(player: ClassDef, playInternal: String): Set<St
  * the type the pause hands its reason to. Everything the extension calls or reads from outside the
  * player's package has to be public.
  */
-internal fun BytecodePatchContext.findBackgroundPlaySites(): BackgroundPlaySites {
+internal fun findBackgroundPlaySites(): BackgroundPlaySites {
     val playInternal = findPlayInternal(PATCH)
     val player = playInternal.definingClass
     val playerClass = classDefBy(player)
@@ -325,7 +326,7 @@ internal fun BytecodePatchContext.findBackgroundPlaySites(): BackgroundPlaySites
  * prepared callback is the one instance (engine) method that keeps a new runnable whose run()
  * calls the start in a Runnable field of the player, and runs it from there ([parkedStart]).
  */
-internal fun BytecodePatchContext.findStoryPlayer(player: String, engineType: String): StoryPlayerSites {
+internal fun findStoryPlayer(player: String, engineType: String): StoryPlayerSites {
     val candidates = classesLoadingString(FRAGMENT_RESUMED).filter { story ->
         story.type != player && AUDIO_FOCUS_LISTENER in story.interfaces &&
             story.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == engineType } == 1
@@ -387,7 +388,7 @@ internal fun BytecodePatchContext.findStoryPlayer(player: String, engineType: St
  * the run and leaves the start in the field while the player is paused. Null for any other method,
  * and for a runnable whose class isn't among the classes patched, since its run() can't be read.
  */
-private fun BytecodePatchContext.parkedStart(method: Method, type: String, start: Method): String? {
+private fun parkedStart(method: Method, type: String, start: Method): String? {
     val code = method.code()
     val self = method.localRegisterCount()
     for ((at, instruction) in code.withIndex()) {
@@ -466,7 +467,7 @@ private fun storyPlaying(pause: Method, engine: String, engineType: String): Lis
  * start guard first in playInternal, and their contracts want them first. Going in after them
  * leaves the same code whichever patch runs first.
  */
-internal fun BytecodePatchContext.keepPlayingInBackground(sites: BackgroundPlaySites) {
+internal fun keepPlayingInBackground(sites: BackgroundPlaySites) {
     val story = sites.story
     for (method in listOf(sites.pause, sites.stop, sites.release, story.pause)) {
         val hook = if (method === sites.release) RELEASING else HOLD
@@ -596,7 +597,7 @@ internal fun BytecodePatchContext.keepPlayingInBackground(sites: BackgroundPlayS
  * with the player and what its [StoryPlayerSites.parked] field holds then. The returns come after
  * the callback lets go of its lock, outside every try block, and a jump onto one runs the call too.
  */
-private fun BytecodePatchContext.tellPrepared(story: StoryPlayerSites) {
+private fun tellPrepared(story: StoryPlayerSites) {
     val prepared = story.prepared
     val returns = prepared.code().withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }
     if (returns.isEmpty()) throw PatchException("$PATCH: the story prepared callback ${prepared.key()} has no return-void")
@@ -649,7 +650,7 @@ internal fun addBackgroundPlayService(manifest: Document) {
 private fun Element.elements(tag: String): List<Element> =
     (0 until childNodes.length).map { childNodes.item(it) }.filterIsInstance<Element>().filter { it.tagName == tag }
 
-internal fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+internal fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single { it.key() == method.key() }
 
 /** What a hook another patch put first may load its arguments with before its call. */

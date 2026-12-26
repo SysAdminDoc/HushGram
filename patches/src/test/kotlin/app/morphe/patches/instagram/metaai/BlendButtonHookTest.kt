@@ -59,7 +59,7 @@ class BlendButtonHookTest {
 
     @Test
     fun aBuildWithoutTheCheckFailsThePatch() {
-        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findBlendVisibilityCheck() }
+        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findBlendVisibilityCheck() } }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("0 methods decide the Blend invite button"))
     }
 
@@ -67,7 +67,7 @@ class BlendButtonHookTest {
     fun aBuildWithoutTheAnswerClassFailsThePatch() {
         val bundle = Fixtures.oneBuild()
         val context = PatchContexts.of(shaped(bundle))
-        val refusal = assertThrows(PatchException::class.java) { context.findBlendVisibilityCheck() }
+        val refusal = assertThrows(PatchException::class.java) { findBlendVisibilityCheck() }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("is missing"))
     }
 
@@ -83,7 +83,7 @@ class BlendButtonHookTest {
         )
         val answers = holders.flatMap { holder -> holder.methods.map { it.returnType } }.toSet()
         val context = PatchContexts.of(holders + copy + FixtureDex.classes(bundle, answers).values.filter { found -> holders.none { it.type == found.type } })
-        val refusal = assertThrows(PatchException::class.java) { context.findBlendVisibilityCheck() }
+        val refusal = assertThrows(PatchException::class.java) { findBlendVisibilityCheck() }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("2 methods decide the Blend invite button"))
     }
 
@@ -94,11 +94,11 @@ class BlendButtonHookTest {
         })
         val answers = holders.flatMap { holder -> holder.methods.map { it.returnType } }.toSet()
         val patch = PatchContexts.of(holders + FixtureDex.classes(bundle, answers).values.filter { found -> holders.none { it.type == found.type } })
-        val found = patch.findBlendVisibilityCheck()
+        val found = findBlendVisibilityCheck()
         assertEquals("$label: static (reel, session, owner, three flags)", 6, found.parameters.size)
         val before = code(holders, found)
 
-        patch.holdBlendButton(found)
+        holdBlendButton(found)
 
         val method = patch.mutableClassDefBy(found.type).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters

@@ -65,7 +65,7 @@ class SponsoredPostsHookTest {
     fun theStubReadsThePostsAdDetailsAndTheHelperAnswersThroughTheFilter() {
         val context = PatchContexts.of(feed() + media(Getter("A3C")) + ExtensionDex.classDef(ADS))
 
-        context.findSponsoredPosts().write(context)
+        findSponsoredPosts().write()
 
         val helper = context.mutableClassDefBy(FeedItemStandIns.ITEM).methods.single { it.name == "A02" }
         assertFilteredBeforeReturn("helper", helper, FEED_ADS_FILTER)
@@ -80,23 +80,23 @@ class SponsoredPostsHookTest {
             feed() + media(Getter("AM5", returns = "Z"), Getter("ADo", parameters = listOf(DETAILS), returns = "V"), Getter("A3C"),
                 Getter("A3D", hashed = false)) + ExtensionDex.classDef(ADS),
         )
-        assertEquals("A3C", context.adDetailsGetter().name)
+        assertEquals("A3C", adDetailsGetter().name)
     }
 
     @Test
     fun aMediaWithoutTheGetterFailsThePatch() {
-        refuses("found none") { PatchContexts.of(feed() + media(Getter("AM5", returns = "Z")) + ExtensionDex.classDef(ADS)).findSponsoredPosts() }
+        refuses("found none") { PatchContexts.of(feed() + media(Getter("AM5", returns = "Z")) + ExtensionDex.classDef(ADS)).let { _ -> findSponsoredPosts() } }
     }
 
     @Test
     fun twoGettersFailThePatch() {
-        refuses("found A3C, A3D") { PatchContexts.of(feed() + media(Getter("A3C"), Getter("A3D")) + ExtensionDex.classDef(ADS)).findSponsoredPosts() }
+        refuses("found A3C, A3D") { PatchContexts.of(feed() + media(Getter("A3C"), Getter("A3D")) + ExtensionDex.classDef(ADS)).let { _ -> findSponsoredPosts() } }
     }
 
     @Test
     fun aGetterTheExtensionCantCallFailsThePatch() {
-        refuses("isn't public") { PatchContexts.of(feed() + media(Getter("A3C", public = false)) + ExtensionDex.classDef(ADS)).findSponsoredPosts() }
-        refuses("isn't public") { PatchContexts.of(feed() + media(Getter("A3C"), public = false) + ExtensionDex.classDef(ADS)).findSponsoredPosts() }
+        refuses("isn't public") { PatchContexts.of(feed() + media(Getter("A3C", public = false)) + ExtensionDex.classDef(ADS)).let { _ -> findSponsoredPosts() } }
+        refuses("isn't public") { PatchContexts.of(feed() + media(Getter("A3C"), public = false) + ExtensionDex.classDef(ADS)).let { _ -> findSponsoredPosts() } }
     }
 
     /**
@@ -107,27 +107,27 @@ class SponsoredPostsHookTest {
     fun anItemWhoseKindsDontNameBothAdPivotsFailsThePatch() {
         for (kinds in listOf(listOf("MEDIA", "AD", "CLIPS_NETEGO"), listOf("MEDIA", "AD", "CLIPS_NETEGO") + AD_UNITS.first())) {
             val context = PatchContexts.of(FeedItemStandIns.classes(kinds, postWrites = listOf("A0u")) + media(Getter("A3C")) + ExtensionDex.classDef(ADS))
-            refuses("whose type names all of $AD_UNITS") { context.findSponsoredPosts() }
+            refuses("whose type names all of $AD_UNITS") { findSponsoredPosts() }
         }
         val twice = PatchContexts.of(
             FeedItemStandIns.classes(KINDS, fetchNames = listOf("COLD_START") + AD_UNITS, postWrites = listOf("A0u")) + media(Getter("A3C")) +
                 ExtensionDex.classDef(ADS),
         )
-        refuses("whose type names all of $AD_UNITS") { twice.findSponsoredPosts() }
+        refuses("whose type names all of $AD_UNITS") { findSponsoredPosts() }
     }
 
     /** An item keeping its post in two fields can't say which is the post an ad comes in. */
     @Test
     fun anItemWithTwoPostFieldsFailsThePatch() {
         val context = PatchContexts.of(FeedItemStandIns.classes(KINDS, postWrites = listOf("A0u", "A0v")) + media(Getter("A3C")) + ExtensionDex.classDef(ADS))
-        refuses("keep it in one field") { context.findSponsoredPosts() }
+        refuses("keep it in one field") { findSponsoredPosts() }
     }
 
     /** Without the feed item parser, the insert's guard isn't written either: everything is found first. */
     @Test
     fun aBuildWithoutTheFeedItemLeavesTheInsertAsItWas() {
         val context = PatchContexts.of(listOf(injector(), media(Getter("A3C")), ExtensionDex.classDef(ADS)))
-        assertThrows(PatchException::class.java) { context.hideAds() }
+        assertThrows(PatchException::class.java) { hideAds() }
         assertEquals("the insert was guarded", Opcode.CONST_STRING, context.mutableClassDefBy(INJECTOR).methods.single().instructions().first().opcode)
     }
 
@@ -136,7 +136,7 @@ class SponsoredPostsHookTest {
     fun aBuildWithoutTheInsertLeavesTheFeedAsItWas() {
         val context = PatchContexts.of(feed() + media(Getter("A3C")) + ExtensionDex.classDef(ADS))
         val stubSize = stub(context).instructions().size
-        assertThrows(PatchException::class.java) { context.hideAds() }
+        assertThrows(PatchException::class.java) { hideAds() }
         assertEquals("the helper was filtered", 5, context.mutableClassDefBy(FeedItemStandIns.ITEM).methods.single { it.name == "A02" }.instructions().size)
         assertEquals("the stub was written", stubSize, stub(context).instructions().size)
     }
@@ -161,9 +161,9 @@ class SponsoredPostsHookTest {
         val context = PatchContexts.of((fixture.classes + insert).distinctBy { it.type } + ExtensionDex.classDef(ADS))
         val helperBefore = fixture.helper.instructions()
 
-        context.hideAds()
+        hideAds()
 
-        val found = context.findAdInjector()
+        val found = findAdInjector()
         val guarded = context.mutableClassDefBy(found.type).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }

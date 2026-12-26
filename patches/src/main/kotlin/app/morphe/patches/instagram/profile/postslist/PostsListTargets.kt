@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.profile.postslist
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -56,7 +56,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$POSTS_LIST_PAT
  * extension can call; Instagram still calls the posts tab by the name the extension looks for; the
  * grid's cells are the class the extension looks for; and the extension has its method.
  */
-internal fun BytecodePatchContext.findPostsTabResume(): MutableMethod {
+internal fun findPostsTabResume(): MutableMethod {
     val resume = uniqueMethod(POSTS_LIST_PATCH, "posts tab onResume", PostsTabResumeFingerprint)
     if (AccessFlags.STATIC.isSet(resume.accessFlags)) refuse("the posts tab's onResume is static")
     if (resume.implementation?.instructions?.firstOrNull() == null) refuse("the posts tab's onResume has no body")
@@ -90,7 +90,7 @@ internal fun BytecodePatchContext.findPostsTabResume(): MutableMethod {
 }
 
 /** [tab]'s superclasses as far as this APK defines them, nearest first. */
-private fun BytecodePatchContext.superclasses(tab: ClassDef): List<ClassDef> {
+private fun superclasses(tab: ClassDef): List<ClassDef> {
     val found = mutableListOf<ClassDef>()
     var next = tab.superclass
     while (next != null && found.size < 16) {

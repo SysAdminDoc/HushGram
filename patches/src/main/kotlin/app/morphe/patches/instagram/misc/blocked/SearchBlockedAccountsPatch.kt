@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.blocked
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -17,7 +17,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
  * off, so it's the user's pick.
  */
 @Suppress("unused")
-val searchBlockedAccountsPatch = bytecodePatch(
+val searchBlockedAccountsPatch = patch(
     name = "Search blocked accounts",
     description = "Adds a search box above your blocked accounts that finds them by username or name. " +
         "While you type, the rest of your list loads page by page, and a line under the box says how many " +

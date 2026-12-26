@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -61,7 +62,7 @@ internal class PrismBackground(val method: MutableMethod, val fill: ChipColorRea
  * a register past v15 holds a Context or a color, or something jumps to right after a read. Refuses
  * when the extension lacks [PRISM_FILL] or [PRISM_STROKE].
  */
-internal fun BytecodePatchContext.findPrismBackground(): PrismBackground? {
+internal fun findPrismBackground(): PrismBackground? {
     fun skip(why: String): PrismBackground? {
         patchLog.info("$PATCH: $why, so the chips under a search keep Instagram's colors")
         return null
@@ -110,7 +111,7 @@ private fun List<Instruction>.keepsRead(at: Int, type: String, returns: String, 
  * Hands the fill and the outline color [findPrismBackground]'s constructor reads to the extension
  * right after each read, with the Context it was read from, and keeps the answers instead (#187).
  */
-internal fun BytecodePatchContext.tintPrismBackgrounds() {
+internal fun tintPrismBackgrounds() {
     val found = findPrismBackground() ?: return
     val hooks = listOf(Triple(found.fill, PRISM_FILL, "move-result-object"), Triple(found.stroke, PRISM_STROKE, "move-result"))
     for ((read, hook, move) in hooks.sortedByDescending { it.first.at }) {
@@ -131,7 +132,7 @@ internal fun BytecodePatchContext.tintPrismBackgrounds() {
  * isn't there. Refuses when the extension lacks the hook, a method never returns or `this` is
  * written over before a return.
  */
-internal fun BytecodePatchContext.findPrismChipLabels(): List<MutableMethod> {
+internal fun findPrismChipLabels(): List<MutableMethod> {
     val chip = classDefByOrNull(IGDS_PRISM_CHIP) ?: run {
         patchLog.info("$PATCH: no $IGDS_PRISM_CHIP, so the chips under a search keep Instagram's label colors")
         return emptyList()
@@ -161,7 +162,7 @@ private fun Method.isSelectedSetter(): Boolean =
     name == "setSelected" && parameterTypes.map(Any::toString) == listOf("Z") && returnType == "V" && !AccessFlags.STATIC.isSet(accessFlags)
 
 /** Hands the chip to the extension before each return of [findPrismChipLabels]' methods, at the return's own label (#187). */
-internal fun BytecodePatchContext.tintPrismChipLabels() {
+internal fun tintPrismChipLabels() {
     for (method in findPrismChipLabels()) {
         for (at in method.code().indices.filter { method.code()[it].opcode == Opcode.RETURN_VOID }.reversed()) {
             method.addInstructionsAtControlFlowLabel(at, "invoke-static/range { p0 .. p0 }, $PRISM_CHIP")
@@ -190,7 +191,7 @@ internal class ExplorePillFind(val method: MutableMethod, val at: Int, val view:
  * when there isn't one such place or something jumps to right after it. Refuses when the extension
  * lacks [EXPLORE_PILL].
  */
-internal fun BytecodePatchContext.findExplorePill(): ExplorePillFind? {
+internal fun findExplorePill(): ExplorePillFind? {
     fun skip(why: String): ExplorePillFind? {
         patchLog.info("$PATCH: $why, so the icon chip before Explore's chips keeps Instagram's outline")
         return null
@@ -223,19 +224,19 @@ private fun List<Instruction>.findsPill(at: Int): Boolean {
 }
 
 /** Hands [findExplorePill]'s view to the extension right after it's found, which outlines it like the chips beside it (#187). */
-internal fun BytecodePatchContext.tintExplorePill() {
+internal fun tintExplorePill() {
     val found = findExplorePill() ?: return
     found.method.addInstructions(found.at + 1, "invoke-static/range { v${found.view} .. v${found.view} }, $EXPLORE_PILL")
 }
 
 /** The hooks giving Instagram's prism chips, and the icon chip before Explore's, the picked color with Filters in the accent color on (#187). */
-internal fun BytecodePatchContext.tintPrismChips() {
+internal fun tintPrismChips() {
     tintPrismBackgrounds()
     tintPrismChipLabels()
     tintExplorePill()
 }
 
-private fun BytecodePatchContext.requireHook(hook: String) {
+private fun requireHook(hook: String) {
     val present = classDefByOrNull(ACCENT_THEME)?.methods?.any {
         "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook &&
             AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)

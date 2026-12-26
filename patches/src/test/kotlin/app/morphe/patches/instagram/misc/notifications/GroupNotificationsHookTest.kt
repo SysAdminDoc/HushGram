@@ -87,7 +87,7 @@ class GroupNotificationsHookTest {
         val instagram = "Lfixture/NotificationPoster;"
         val context = PatchContexts.of(listOf(poster(instagram)))
 
-        assertEquals(Sent(posts = 2, cancels = 2), context.groupNotifications())
+        assertEquals(Sent(posts = 2, cancels = 2), groupNotifications())
 
         val code = context.mutableClassDefBy(instagram).methods.single().instructions()
         assertEquals(Opcode.INVOKE_STATIC, code[0].opcode)
@@ -121,7 +121,7 @@ class GroupNotificationsHookTest {
         val instagram = "Lfixture/NotificationPoster;"
         val context = PatchContexts.of(listOf(poster(instagram, cancels = false)))
 
-        assertEquals(Sent(posts = 2, cancels = 0), context.groupNotifications())
+        assertEquals(Sent(posts = 2, cancels = 0), groupNotifications())
     }
 
     /** The extension's own posts are the real ones the stand-ins make. Sent, each would call itself. */
@@ -130,7 +130,7 @@ class GroupNotificationsHookTest {
         val instagram = "Lfixture/NotificationPoster;"
         val context = PatchContexts.of(listOf(poster(instagram), poster(NOTIFICATION_GROUPS)))
 
-        assertEquals(Sent(posts = 2, cancels = 2), context.groupNotifications())
+        assertEquals(Sent(posts = 2, cancels = 2), groupNotifications())
 
         val kept = context.mutableClassDefBy(NOTIFICATION_GROUPS).methods.single().instructions()
         assertEquals(listOf(untagged, tagged), kept.mapNotNull { it.notifyCall() })
@@ -142,7 +142,7 @@ class GroupNotificationsHookTest {
         val quiet = ImmutableClassDef(
             "Lfixture/Quiet;", AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, emptyList<Method>(),
         )
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(quiet)).groupNotifications() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(quiet)).let { _ -> groupNotifications() } }
     }
 
     /**
@@ -221,7 +221,7 @@ class GroupNotificationsHookTest {
         }
 
         val context = PatchContexts.of(callers)
-        val sent = context.groupNotifications()
+        val sent = groupNotifications()
 
         var posts = 0
         var cancels = 0

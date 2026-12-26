@@ -64,7 +64,7 @@ class ChatAccountHookTest {
     @Test
     fun everyScreenTellsTheExtensionFirstAndTheBridgesReadItsSession() {
         val context = PatchContexts.of(listOf(screen(), MarkReadFixture.session(), MarkReadFixture.bridges(), extension()))
-        val found = context.findChatAccountTargets()
+        val found = findChatAccountTargets()
         assertEquals(SCREEN, found.resume.definingClass)
 
         hookChatAccounts(found)
@@ -84,7 +84,7 @@ class ChatAccountHookTest {
             ImmutableClassDef(SESSION_BASE, PUBLIC or AccessFlags.ABSTRACT.value, OBJECT, null, null, null, null, emptyList()),
             MarkReadFixture.bridges(), extension()))
 
-        hookChatAccounts(context.findChatAccountTargets())
+        hookChatAccounts(findChatAccountTargets())
 
         assertSessionBridge(context, SCREEN, SESSION_BASE)
         assertAccountIdWrittenOnce(context)
@@ -95,11 +95,11 @@ class ChatAccountHookTest {
         for (lockFirst in listOf(true, false)) {
             val context = PatchContexts.of(MarkReadFixture.classes() + screen() + extension())
             if (lockFirst) {
-                hookChatAccounts(context.findChatAccountTargets())
-                context.readWithoutSeenReceipt()
+                hookChatAccounts(findChatAccountTargets())
+                readWithoutSeenReceipt()
             } else {
-                context.readWithoutSeenReceipt()
-                hookChatAccounts(context.findChatAccountTargets())
+                readWithoutSeenReceipt()
+                hookChatAccounts(findChatAccountTargets())
             }
             assertAccountIdWrittenOnce(context, "lock first: $lockFirst")
             assertSessionBridge(context, SCREEN, USER_SESSION)
@@ -154,7 +154,7 @@ class ChatAccountHookTest {
     private fun refuses(input: List<ClassDef>, why: String) {
         val context = PatchContexts.of(input)
         val before = input.associate { it.type to snapshot(it.methods) }
-        val refusal = assertThrows(PatchException::class.java) { context.findChatAccountTargets() }
+        val refusal = assertThrows(PatchException::class.java) { findChatAccountTargets() }
         assertTrue(refusal.message, refusal.message!!.startsWith("$LOCK_PATCH: "))
         assertTrue("refused for something other than \"$why\": ${refusal.message}", why in refusal.message!!)
         input.forEach { assertEquals("${it.type} was edited before refusal", before[it.type], snapshot(context.mutableClassDefBy(it.type).methods)) }
@@ -162,7 +162,7 @@ class ChatAccountHookTest {
 
     private fun check(name: String, classes: Map<String, ClassDef>) {
         val context = PatchContexts.of(classes.values)
-        val found = context.findChatAccountTargets()
+        val found = findChatAccountTargets()
         val screen = found.resume.definingClass
         assertTrue("$name: $screen isn't the base screen", found.resume.visualCode().any { it.visualString() == SCREEN_RESUME })
         val before = classes.mapValues { (_, classDef) -> classDef.methods.map { method -> method.visualCode().map(::shown) } }

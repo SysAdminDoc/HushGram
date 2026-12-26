@@ -4,9 +4,10 @@
  */
 package app.morphe.patches.instagram.reels.likedswipe
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.direct.reels.VIEWER_CONFIG
 import app.morphe.patches.instagram.direct.reels.VIEWER_SOURCE
 import app.morphe.patches.instagram.download.reel.rewriteStub
@@ -116,7 +117,7 @@ private val FIELD_WRITES = setOf(
  * in Reels goes, so it's the user's pick.
  */
 @Suppress("unused")
-val swipeLikedReelsPatch = bytecodePatch(
+val swipeLikedReelsPatch = patch(
     name = "Swipe through liked reels",
     description = "A reel you open from Likes in Your activity swipes through the reels you liked, in the order Likes " +
         "shows them, instead of ones Instagram picks, and stops at the last one it has loaded. Photos and carousels " +
@@ -184,7 +185,7 @@ private fun Instruction.madeType(): String? =
  * Finds the Likes grid's Bloks open: the one method loading [REEL_TYPE], [PHOTO_THUMBNAIL] and
  * [VIDEO_THUMBNAIL] that makes a Reels viewer's builder, from [LIKED_SOURCE]. See [likedOpen].
  */
-internal fun BytecodePatchContext.findLikedReelsOpen(): LikedReelsOpen {
+internal fun findLikedReelsOpen(): LikedReelsOpen {
     val opens = classesLoadingString(PHOTO_THUMBNAIL).flatMap { it.methods }.filter { method ->
         method.implementation != null && listOf(REEL_TYPE, PHOTO_THUMBNAIL, VIDEO_THUMBNAIL).all { loadsString(method, it) } &&
             method.code().any { builderMade(it) != null }
@@ -198,7 +199,7 @@ internal fun BytecodePatchContext.findLikedReelsOpen(): LikedReelsOpen {
  * Finds Your activity's own open of a reel: the one method loading [ACTIVITY_CENTER_EMPTY] that makes
  * a Reels viewer's builder, from [ACTIVITY_CENTER_SOURCE]. See [likedOpen].
  */
-internal fun BytecodePatchContext.findActivityLikesOpen(): LikedReelsOpen {
+internal fun findActivityLikesOpen(): LikedReelsOpen {
     val opens = classesLoadingString(ACTIVITY_CENTER_EMPTY).flatMap { it.methods }.filter { method ->
         method.implementation != null && loadsString(method, ACTIVITY_CENTER_EMPTY) &&
             method.code().any { builderMade(it) != null }
@@ -222,7 +223,7 @@ internal fun BytecodePatchContext.findActivityLikesOpen(): LikedReelsOpen {
  * bridges touch is public, and every register the hook names fits four bits. Fails when any of it
  * isn't so.
  */
-private fun BytecodePatchContext.likedOpen(open: Method, source: String): LikedReelsOpen {
+private fun likedOpen(open: Method, source: String): LikedReelsOpen {
     val where = "${open.definingClass}->${open.name}"
     val code = open.code()
 
@@ -354,7 +355,7 @@ private fun BytecodePatchContext.likedOpen(open: Method, source: String): LikedR
         puts += "$field"
     }
 
-    val reads = ConfigReads(this, builder, ::refuse)
+    val reads = ConfigReads(builder, ::refuse)
     val mediaId = reads.builderField(MEDIA_ID_LABEL, TEXT)
     val mediaIds = reads.builderField(MEDIA_IDS_LABEL, IMMUTABLE_LIST)
     if (mediaId !in puts) refuse("$where doesn't set the reel it opens on, $mediaId")
@@ -417,7 +418,7 @@ private fun likesConstant(enum: ClassDef) = if (!AccessFlags.ENUM.isSet(enum.acc
  * The Reels viewer's builder [instruction] makes: a new-instance of one, or a static call taking a source
  * and a session and answering one, as 459's armeabi-v7a makes it (LX/0AxC;->A0F on 386513438).
  */
-private fun BytecodePatchContext.builderMade(instruction: Instruction): String? {
+private fun builderMade(instruction: Instruction): String? {
     instruction.madeType()?.let { return it.takeIf(::isViewerBuilder) }
     if (instruction.opcode !in STATIC_CALLS) return null
     val call = instruction.call() ?: return null
@@ -426,7 +427,7 @@ private fun BytecodePatchContext.builderMade(instruction: Instruction): String? 
 }
 
 /** The static method [call] names, when the app has it. */
-private fun BytecodePatchContext.staticMethod(call: MethodReference): Method? = classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
+private fun staticMethod(call: MethodReference): Method? = classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
     it.name == call.name && it.returnType == call.returnType && it.parameterTypes.map(Any::toString) == call.parameterTypes.map(Any::toString)
 }?.takeIf { isStatic(it.accessFlags) && it.implementation != null }
 
@@ -434,7 +435,7 @@ private fun BytecodePatchContext.staticMethod(call: MethodReference): Method? = 
  * Whether the static [call] makes a [builder] from its source and its session, in that order, and
  * answers it, with nothing else going to it: a new-instance, the constructor and the return.
  */
-private fun BytecodePatchContext.makesBuilder(call: MethodReference, builder: String): Boolean {
+private fun makesBuilder(call: MethodReference, builder: String): Boolean {
     val method = staticMethod(call) ?: return false
     val body = method.code()
     val parameters = method.implementation!!.registerCount - 2
@@ -451,7 +452,7 @@ private fun BytecodePatchContext.makesBuilder(call: MethodReference, builder: St
  * activity it takes first: it calls the builder's build on that parameter, keeps the config and hands
  * it, past constants only and with no jump in between, to a static open taking that activity first.
  */
-private fun BytecodePatchContext.buildsAndOpens(call: MethodReference, builtFrom: Int): Boolean {
+private fun buildsAndOpens(call: MethodReference, builtFrom: Int): Boolean {
     val method = staticMethod(call) ?: return false
     val body = method.code()
     val builder = call.parameterTypes[builtFrom].toString()
@@ -472,7 +473,7 @@ private fun BytecodePatchContext.buildsAndOpens(call: MethodReference, builtFrom
 }
 
 /** Whether [type] is a Reels viewer's builder: made from a source and a session, it builds a [VIEWER_CONFIG]. */
-private fun BytecodePatchContext.isViewerBuilder(type: String): Boolean {
+private fun isViewerBuilder(type: String): Boolean {
     val kept = classDefByOrNull(type) ?: return false
     return kept.methods.any { it.name == "<init>" && it.parameterTypes.map(Any::toString) == listOf(VIEWER_SOURCE, SESSION) } &&
         kept.methods.any { it.parameterTypes.isEmpty() && it.returnType == VIEWER_CONFIG && !isStatic(it.accessFlags) && it.implementation != null }
@@ -508,7 +509,7 @@ private fun Method.buildsInsideTry(code: List<Instruction>, at: Int): Boolean {
  * to the builder's class, so the open builds and opens whichever builder comes back. An open that read
  * its Bloks context from a field of its own has it read again into a free local first.
  */
-internal fun BytecodePatchContext.hookLikedReelsOpen(found: LikedReelsOpen) {
+internal fun hookLikedReelsOpen(found: LikedReelsOpen) {
     val open = mutableClassDefBy(found.open.definingClass).methods.single {
         it.name == found.open.name && it.returnType == found.open.returnType &&
             it.parameterTypes.map(Any::toString) == found.open.parameterTypes.map(Any::toString)
@@ -527,7 +528,7 @@ internal fun BytecodePatchContext.hookLikedReelsOpen(found: LikedReelsOpen) {
 }
 
 /** Writes [LIKED_REELS]'s bridges reading the builder's reel and screen and making the list viewer. */
-internal fun BytecodePatchContext.writeLikedReelsBridges(viewer: LikedViewer) {
+internal fun writeLikedReelsBridges(viewer: LikedViewer) {
     val bridges = mutableClassDefBy(LIKED_REELS)
     fun stub(name: String, parameters: List<String>, returns: String) = bridges.methods.singleOrNull {
         it.name == name && it.parameterTypes.map(Any::toString) == parameters && it.returnType == returns &&

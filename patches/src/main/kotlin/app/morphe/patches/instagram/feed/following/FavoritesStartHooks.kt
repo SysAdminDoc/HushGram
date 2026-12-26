@@ -5,10 +5,9 @@
 package app.morphe.patches.instagram.feed.following
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.feed.back.enumConstantName
@@ -96,7 +95,7 @@ internal class FollowingPage(
  * nothing else picks the page's feed: Instagram only ever names Following there. Fails when any of
  * them isn't exactly one, since that's an update the patch hasn't seen.
  */
-internal fun BytecodePatchContext.findFollowingPage(): FollowingPage {
+internal fun findFollowingPage(): FollowingPage {
     val feedTypes = classesLoadingString(FOR_YOU_FEED).filter { it.superclass == "Ljava/lang/Enum;" }.mapTo(HashSet()) { it.type }
     if (feedTypes.isEmpty()) refuseStart("no enum loads $FOR_YOU_FEED")
     val saving = classesLoadingString(PAGE_SELECTED_KEY).mapTo(HashSet()) { it.type }
@@ -136,7 +135,7 @@ internal fun BytecodePatchContext.findFollowingPage(): FollowingPage {
  * Writes [findFollowingPage]'s hooks, or logs a note and leaves them out, so Start Home on Favorites
  * still opens Home on Following and every other switch stays. Answers whether they're in.
  */
-internal fun BytecodePatchContext.favoritesStartOrWarn(): Boolean = try {
+internal fun favoritesStartOrWarn(): Boolean = try {
     findFollowingPage().write()
     true
 } catch (refusal: PatchException) {
@@ -199,7 +198,7 @@ internal class HeaderFollowingTest(
  * patch hasn't seen. Instagram opens a picked Favorites as a page of its own, so this header names
  * no feed but Following and For you (#643).
  */
-internal fun BytecodePatchContext.findHeaderFollowingTest(title: TitleLabel): HeaderFollowingTest {
+internal fun findHeaderFollowingTest(title: TitleLabel): HeaderFollowingTest {
     val feedTypes = classesLoadingString(FOR_YOU_FEED).filter { it.superclass == "Ljava/lang/Enum;" }.associateBy { it.type }
     if (feedTypes.isEmpty()) refuseHeader("no enum loads $FOR_YOU_FEED")
     val name = "${title.type}->${title.name}(ZLjava/lang/String;)V"
@@ -268,7 +267,7 @@ internal fun BytecodePatchContext.findHeaderFollowingTest(title: TitleLabel): He
  * Writes [findHeaderFollowingTest]'s hook, or logs a note and leaves it out, so Home's header keeps the
  * logo over Favorites and every other switch stays. Answers whether it's in.
  */
-internal fun BytecodePatchContext.favoritesHeaderOrWarn(title: TitleLabel): Boolean = try {
+internal fun favoritesHeaderOrWarn(title: TitleLabel): Boolean = try {
     findHeaderFollowingTest(title).write()
     true
 } catch (refusal: PatchException) {

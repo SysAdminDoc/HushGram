@@ -81,9 +81,9 @@ class CommentKeyboardPatchTest {
             }
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, enums + readers))
 
-            val site = context.findAutoShow()
+            val site = findAutoShow()
             val before = context.classDefBy(site.type).methods.single { it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters }.code()
-            context.keepKeyboardDown(site)
+            keepKeyboardDown(site)
 
             val patched = context.mutableClassDefBy(site.type).methods.single {
                 it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(CharSequence::toString) == site.parameters

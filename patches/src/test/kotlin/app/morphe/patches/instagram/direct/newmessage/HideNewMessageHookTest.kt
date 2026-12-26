@@ -68,8 +68,8 @@ class HideNewMessageHookTest {
     @Test
     fun aBuildWithNeitherBarNorPickerFailsThePatch() {
         val context = PatchContexts.of(emptyList())
-        assertFalse(context.addGhostModeEntry())
-        val refusal = assertThrows(PatchException::class.java) { context.hideNewMessageExtras() }
+        assertFalse(addGhostModeEntry())
+        val refusal = assertThrows(PatchException::class.java) { hideNewMessageExtras() }
         assertTrue(refusal.message, refusal.message.orEmpty().contains("found neither the New message button nor the recipient picker"))
     }
 
@@ -81,9 +81,9 @@ class HideNewMessageHookTest {
         val picker = FixtureDex.classesLoadingAny(bundle, setOf(COMMUNITY_ROW, PICKER_ADAPTER, PICKER_STATE)).map { it.type }.toSet()
 
         val pickerOnly = PatchContexts.of(all.filter { it.type in picker })
-        assertFalse("no bar to find", pickerOnly.addGhostModeEntry())
-        val rows = pickerOnly.findPickerRows()
-        pickerOnly.hideNewMessageExtras()
+        assertFalse("no bar to find", addGhostModeEntry())
+        val rows = findPickerRows()
+        hideNewMessageExtras()
         val filler = method(pickerOnly, rows.type, rows.suggested, listOf("Ljava/util/List;"))
         assertEquals(SUGGESTED_ROWS, filler.visualCode()[0].visualReference().toString())
         val maker = method(pickerOnly, rows.maker.definingClass, rows.maker.name, rows.maker.parameterTypes.map(CharSequence::toString))
@@ -91,14 +91,14 @@ class HideNewMessageHookTest {
 
         val barsOnly = all.filter { it.type !in picker }
         val context = PatchContexts.of(barsOnly)
-        assertTrue(context.addGhostModeEntry())
-        val refusal = assertThrows(PatchException::class.java) { context.findPickerRows() }
+        assertTrue(addGhostModeEntry())
+        val refusal = assertThrows(PatchException::class.java) { findPickerRows() }
         assertTrue(refusal.message, refusal.message.orEmpty().contains("expected one class loading \"$COMMUNITY_ROW\", found 0"))
-        val older = context.findOlderBinder(context.ghostEntriesFound()!!)
-        context.hideNewMessageExtras()
+        val older = findOlderBinder(ghostEntriesFound()!!)
+        hideNewMessageExtras()
         val binder = method(context, older.method.definingClass, older.method.name, older.method.parameterTypes.map(CharSequence::toString))
         assertEquals(NEW_MESSAGE_BUTTON, binder.visualCode()[older.insertAt].visualReference().toString())
-        val action = context.ghostActionFound() ?: error("the newer bar wasn't found")
+        val action = ghostActionFound() ?: error("the newer bar wasn't found")
         assertEquals(NEW_MESSAGE_BUTTON, method(context, IGDS_ACTION_BAR, action.binderName, action.binderParameters).visualCode()[0].visualReference().toString())
     }
 
@@ -107,9 +107,9 @@ class HideNewMessageHookTest {
     fun entriesWithDifferentTapFieldsFailTheOlderBarsSearch() {
         fun entry(tap: String) = GhostEntry("Lfixture/Bar;", "A00", emptyList(), 1, 0, 1, "Lfixture/Config;->A01:Landroid/view/View\$OnLongClickListener;", 2, tap)
         val refusal = assertThrows(PatchException::class.java) {
-            PatchContexts.of(emptyList()).findOlderBinder(
+            PatchContexts.of(emptyList()).let { _ -> findOlderBinder(
                 listOf(entry("Lfixture/Config;->A02:Landroid/view/View\$OnClickListener;"), entry("Lfixture/Config;->A03:Landroid/view/View\$OnClickListener;")),
-            )
+            ) }
         }
         assertTrue(refusal.message, refusal.message.orEmpty().contains("share one tap field, found 2"))
     }
@@ -119,14 +119,14 @@ class HideNewMessageHookTest {
         val where = "${bundle.parentFile.name}/${bundle.name}"
         val classes = slice(bundle)
         val context = PatchContexts.of(classes)
-        assertTrue(where, context.addGhostModeEntry())
-        val entries = context.ghostEntriesFound() ?: error("$where: the older bar wasn't found")
-        val action = context.ghostActionFound() ?: error("$where: the newer bar wasn't found")
-        val older = context.findOlderBinder(entries)
-        val picker = context.findPickerRows()
+        assertTrue(where, addGhostModeEntry())
+        val entries = ghostEntriesFound() ?: error("$where: the older bar wasn't found")
+        val action = ghostActionFound() ?: error("$where: the newer bar wasn't found")
+        val older = findOlderBinder(entries)
+        val picker = findPickerRows()
         val before = classes.associate { it.type to snapshot(context.mutableClassDefBy(it.type)) }
 
-        context.hideNewMessageExtras()
+        hideNewMessageExtras()
 
         // The older bar: right after it reads the built configuration's tap listener, the button and that listener.
         val olderCode = method(context, older.method.definingClass, older.method.name, older.method.parameterTypes.map(CharSequence::toString)).visualCode()
@@ -230,7 +230,7 @@ class HideNewMessageHookTest {
         fun slice(bundle: File): List<ClassDef> = slices.get(bundle) {
             val kept = LinkedHashMap<String, ClassDef>()
             for (classDef in GhostModeEntryHookTest.slice(bundle) + GhostModeEntryHookTest.actionSlice(bundle)) kept.putIfAbsent(classDef.type, classDef)
-            val tap = PatchContexts.of(kept.values.toList()).findGhostEntries().map { it.tap }.distinct().single()
+            val tap = PatchContexts.of(kept.values.toList()).let { _ -> findGhostEntries() }.map { it.tap }.distinct().single()
             fun reads(field: Set<String>) = { classDef: ClassDef ->
                 classDef.methods.any { method ->
                     method.visualCode().any { it.opcode == Opcode.IGET_OBJECT && (it.visualReference() as? FieldReference)?.let { ref -> "${ref.definingClass}->${ref.name}:${ref.type}" } in field }

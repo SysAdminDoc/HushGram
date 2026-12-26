@@ -99,7 +99,7 @@ class ReelViewCountHookTest {
         val context = PatchContexts.of(classes(adds = 2))
         val builder = context.classDefBy(UFI).methods.single { it.name == "count" }
         val stock = builder.code()
-        val sites = context.findReelViewCount(builder)
+        val sites = findReelViewCount(builder)
         assertEquals(FIXTURE_STATE, sites.state)
         assertEquals(0, sites.model)
         assertEquals(FIXTURE_DESCRIBE, sites.describe)
@@ -115,7 +115,7 @@ class ReelViewCountHookTest {
         assertEquals(listOf("plays", "igPlays", "views", "hidden"), listOf(sites.plays, sites.igPlays, sites.views, sites.hidden))
         assertEquals("the combined count is the last fallback (#1006)", "combined", sites.combined)
 
-        val warnings = PatchLogCapture.notes { context.showReelViewCount(sites) }
+        val warnings = PatchLogCapture.notes { showReelViewCount(sites) }
         assertEquals("[]", warnings.toString())
         val ufi = context.mutableClassDefBy(UFI)
         val copy = ufi.methods.single { it.name == VIEW_COUNT_BUILDER }
@@ -171,7 +171,7 @@ class ReelViewCountHookTest {
             val context = PatchContexts.of(classes)
             val builder = context.classDefBy(UFI).methods.single { it.name == "count" }
             var sites: ReelViewCountSites? = null
-            val warnings = PatchLogCapture.notes { sites = context.findReelViewCountWhereItFits(builder) }
+            val warnings = PatchLogCapture.notes { sites = findReelViewCountWhereItFits(builder) }
             assertNull(case, sites)
             assertEquals(case, 1, warnings.size)
             assertTrue("$case: $warnings", warnings.single().startsWith("Show view counts on reels: ") &&
@@ -190,9 +190,9 @@ class ReelViewCountHookTest {
     fun aJumpOntoTheAddSkipsTheViewCount() {
         val context = PatchContexts.of(classes(sharedAdd = true))
         val builder = context.classDefBy(UFI).methods.single { it.name == "count" }
-        val sites = context.findReelViewCount(builder)
+        val sites = findReelViewCount(builder)
         assertEquals(1, sites.adds)
-        val warnings = PatchLogCapture.notes { context.showReelViewCount(sites) }
+        val warnings = PatchLogCapture.notes { showReelViewCount(sites) }
         assertEquals("[]", warnings.toString())
 
         val render = context.mutableClassDefBy(UFI).methods.single { it.name == "render" }.implementation!!.instructions
@@ -212,10 +212,10 @@ class ReelViewCountHookTest {
     fun mediaWithoutTheCombinedCountKeepsTheOthers() {
         val context = PatchContexts.of(classes(combined = false))
         val builder = context.classDefBy(UFI).methods.single { it.name == "count" }
-        val sites = context.findReelViewCount(builder)
+        val sites = findReelViewCount(builder)
         assertNull(sites.combined)
         assertEquals("plays", sites.plays)
-        val warnings = PatchLogCapture.notes { context.showReelViewCount(sites) }
+        val warnings = PatchLogCapture.notes { showReelViewCount(sites) }
         assertEquals("[]", warnings.toString())
         val stub = context.mutableClassDefBy(REEL_VIEW_COUNT).methods.single { it.name == "combinedViewCount" }.code()
         assertTrue(stub.none { it.called() != null })
@@ -226,12 +226,12 @@ class ReelViewCountHookTest {
     fun aRenderChangedSinceTheLookLeavesTheViewCountOut() {
         val context = PatchContexts.of(classes(adds = 1))
         val builder = context.classDefBy(UFI).methods.single { it.name == "count" }
-        val sites = context.findReelViewCount(builder)
+        val sites = findReelViewCount(builder)
         val render = context.mutableClassDefBy(UFI).methods.single { it.name == "render" }
         render.addInstructions(0, addBlock())
         val before = render.code().size
 
-        val warnings = PatchLogCapture.notes { context.showReelViewCount(sites) }
+        val warnings = PatchLogCapture.notes { showReelViewCount(sites) }
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings.single(), warnings.single().contains("added 2 times now, not 1"))
         assertTrue(context.mutableClassDefBy(UFI).methods.none { it.name == VIEW_COUNT_BUILDER })
@@ -291,7 +291,7 @@ class ReelViewCountHookTest {
         val context = PatchContexts.of(classes)
 
         val stock = builder.code()
-        val sites = context.findReelViewCount(builder)
+        val sites = findReelViewCount(builder)
         assertTrue("$label: the comment count is added ${sites.adds} times", sites.adds >= 1)
         // The description the copy drops is the one the contracts tell the stock builder by.
         val described = stock[sites.describe].calledReference()!!
@@ -301,7 +301,7 @@ class ReelViewCountHookTest {
         assertEquals(label, STRING, described.returnType)
         val stockAdds = viewCountAdds(context.classDefBy(ufi.type), builder)
 
-        val warnings = PatchLogCapture.notes { context.showReelViewCount(sites) }
+        val warnings = PatchLogCapture.notes { showReelViewCount(sites) }
         assertEquals(label, "[]", warnings.toString())
         val patched = context.mutableClassDefBy(ufi.type)
         val copy = patched.methods.single { it.name == VIEW_COUNT_BUILDER }

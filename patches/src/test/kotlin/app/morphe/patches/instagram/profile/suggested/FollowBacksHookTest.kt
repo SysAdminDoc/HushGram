@@ -77,8 +77,8 @@ class FollowBacksHookTest {
             }
             val context = PatchContexts.of(holders)
 
-            val site = context.findFollowBackSection()
-            context.hideFollowBackSection(site)
+            val site = findFollowBackSection()
+            hideFollowBackSection(site)
 
             val patched = context.mutableClassDefBy(site.type).methods.single {
                 it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(CharSequence::toString) == site.parameters
@@ -124,8 +124,8 @@ class FollowBacksHookTest {
         val context = PatchContexts.of(classes())
         val before = classes().single().methods.single().code().size
 
-        val site = context.findFollowBacks()
-        context.hideFollowBacks(site)
+        val site = findFollowBacks()
+        hideFollowBacks(site)
 
         assertEquals("the field", followBacksField, site.field)
         val patched = context.mutableClassDefBy(parser).methods.single()
@@ -145,8 +145,8 @@ class FollowBacksHookTest {
     @Test
     fun aKeyReadInAStaticOfTheParsersClassIsAnswered() {
         val context = PatchContexts.of(splitClasses())
-        val site = context.findFollowBacks()
-        context.hideFollowBacks(site)
+        val site = findFollowBacks()
+        hideFollowBacks(site)
 
         assertEquals("the reader", "read", site.name)
         assertEquals("what it answers", "I", site.returnType)
@@ -166,7 +166,7 @@ class FollowBacksHookTest {
     fun aKeyReaderOutsideAParsersClassFailsBeforeAnythingChanges() {
         val classes = splitClasses(parses = false)
         val context = PatchContexts.of(classes)
-        val failure = assertThrows(PatchException::class.java) { context.findFollowBacks() }
+        val failure = assertThrows(PatchException::class.java) { findFollowBacks() }
         assertTrue(failure.message, failure.message!!.contains("expected one parser loading \"$FOLLOW_BACKS_KEY\" once, found 0 loads"))
         assertTrue("nothing written", context.mutableClassDefBy(parser).methods.none { method -> method.code().any { it.referenceText() == FOLLOW_BACKS } })
     }
@@ -184,7 +184,7 @@ class FollowBacksHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.hideFollowBacks(context.findFollowBacks())
+                hideFollowBacks(findFollowBacks())
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -213,8 +213,8 @@ class FollowBacksHookTest {
             }
             val context = PatchContexts.of(holders)
 
-            val site = context.findFollowBacks()
-            context.hideFollowBacks(site)
+            val site = findFollowBacks()
+            hideFollowBacks(site)
 
             val patched = context.mutableClassDefBy(site.type).methods.single {
                 it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(CharSequence::toString) == site.parameters
@@ -245,15 +245,15 @@ class FollowBacksHookTest {
     @Test
     fun aSectionTypeThatMightNotBeAStringIsRefused() {
         val good = PatchContexts.of(builderClasses(retyped = false))
-        val site = good.findFollowBackSection()
-        good.hideFollowBackSection(site)
+        val site = findFollowBackSection()
+        hideFollowBackSection(site)
         assertEquals("the type's register", 15, site.section)
         assertEquals("hooked", 1, good.mutableClassDefBy(builder).methods.single().code().count { it.referenceText() == SUGGESTION_SECTION })
 
         val bad = PatchContexts.of(builderClasses(retyped = true))
-        val failure = assertThrows(PatchException::class.java) { bad.findFollowBackSection() }
+        val failure = assertThrows(PatchException::class.java) { findFollowBackSection() }
         assertTrue(failure.message, failure.message!!.contains("v15 doesn't hold a String on every path"))
-        assertNull("the patch goes on without the hook", bad.findFollowBackSectionOrWarn())
+        assertNull("the patch goes on without the hook", findFollowBackSectionOrWarn())
         assertTrue("nothing written", bad.mutableClassDefBy(builder).methods.single().code().none { it.referenceText() == SUGGESTION_SECTION })
     }
 
@@ -261,8 +261,8 @@ class FollowBacksHookTest {
     @Test
     fun anEqualsChainNamesTheSectionsType() {
         val context = PatchContexts.of(builderClasses(retyped = false, equalsChain = true))
-        val site = context.findFollowBackSection()
-        context.hideFollowBackSection(site)
+        val site = findFollowBackSection()
+        hideFollowBackSection(site)
         assertEquals("the type's register", 15, site.section)
         assertEquals("hooked", 1, context.mutableClassDefBy(builder).methods.single().code().count { it.referenceText() == SUGGESTION_SECTION })
     }

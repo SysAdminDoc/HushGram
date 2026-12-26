@@ -71,7 +71,7 @@ class SearchDateButtonFixtureTest {
     fun noExtensionFailsTheFind() {
         // Read outside assertThrows, so a run without the fixtures skips here instead of failing.
         val declared = DECLARED
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(declared.filter { it.type != SEARCH_DATE_BUTTON }).findSearchDateBar() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(declared.filter { it.type != SEARCH_DATE_BUTTON }).let { _ -> findSearchDateBar() } }
         assertTrue(failure.message!!, failure.message!!.contains("the extension has no $SEARCH_DATE_BUTTON"))
     }
 
@@ -85,10 +85,10 @@ class SearchDateButtonFixtureTest {
         assertTrue("the slice holds the bar", bars.isNotEmpty())
         val classes = DECLARED.filter { it.type !in bars }
         val context = PatchContexts.of(classes)
-        val failure = assertThrows(PatchException::class.java) { context.findSearchDateBar() }
+        val failure = assertThrows(PatchException::class.java) { findSearchDateBar() }
         assertTrue(failure.message!!, failure.message!!.contains("found 0"))
         val skipped = PatchContexts.of(classes)
-        assertNull(skipped.searchDateButton())
+        assertNull(searchDateButton())
 
         val stub = skipped.mutableClassDefBy(SEARCH_DATE_BUTTON).methods.single { it.name == ADD_BUTTON_STUB }
         assertEquals(listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), stub.code().map { it.opcode })
@@ -103,7 +103,7 @@ class SearchDateButtonFixtureTest {
     /** Finds and patches one build, then reads back the set up's hooks and the stub's body. */
     private fun placesTheButton(classes: List<ClassDef>, label: String) {
         val context = PatchContexts.of(classes)
-        val found = context.findSearchDateBar()
+        val found = findSearchDateBar()
         val stock = classes.single { it.type == found.method.definingClass }.methods
             .single { it.name == found.method.name && it.parameterTypes.map(Any::toString) == listOf(found.bar) && it.returnType == "V" }
         val what = "$label ${stock.definingClass}->${stock.name}"
@@ -111,7 +111,7 @@ class SearchDateButtonFixtureTest {
         val returns = stockCode.count { it.opcode == Opcode.RETURN_VOID }
         assertTrue("$what: returns", returns > 0)
 
-        val write = context.searchDateButton()
+        val write = searchDateButton()
         assertTrue("$what: the date button goes in", write != null)
         write!!()
 

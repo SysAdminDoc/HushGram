@@ -54,7 +54,7 @@ class MessageBoxHookTest {
     @Test
     fun withoutTheComposerThePatchRefuses() {
         val refusal = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(ExtensionDex.classDef(MESSAGE_BOX))).findMessageBox()
+            PatchContexts.of(listOf(ExtensionDex.classDef(MESSAGE_BOX))).let { _ -> findMessageBox() }
         }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("message box button enums"))
     }
@@ -102,17 +102,17 @@ class MessageBoxHookTest {
         val kept = holders(bundle)
         for (order in listOf("alone", "after Meta AI", "before Meta AI")) {
             val context = PatchContexts.of(kept + ExtensionDex.classDef(MESSAGE_BOX))
-            if (order == "after Meta AI") context.holdComposerButtons(context.findComposerButtonVisibility())
-            val site = context.findMessageBox()
+            if (order == "after Meta AI") holdComposerButtons(findComposerButtonVisibility())
+            val site = findMessageBox()
             val holder = kept.single { it.type == site.type }
             val before = holder.methods.single { it.name == "<init>" && it.code().any { i -> (i as? NarrowLiteralInstruction)?.narrowLiteral == BOX_BUTTON_IDS[0] } }
             val beforeCode = before.code()
             val ownCode = holder.methods.single {
                 it.name == site.dispatcher && it.parameterTypes.map(CharSequence::toString) == site.dispatcherParameters
             }.code()
-            context.hideMessageBoxButtons(site)
+            hideMessageBoxButtons(site)
             // Morphe applies patches by name, so Hide Meta AI goes first, but neither may depend on it.
-            if (order == "before Meta AI") context.holdComposerButtons(context.findComposerButtonVisibility())
+            if (order == "before Meta AI") holdComposerButtons(findComposerButtonVisibility())
 
             val patched = context.mutableClassDefBy(site.type)
             val constructor = patched.methods.single { it.name == "<init>" && it.code().any { i -> (i as? NarrowLiteralInstruction)?.narrowLiteral == BOX_BUTTON_IDS[0] } }

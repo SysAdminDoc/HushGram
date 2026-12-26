@@ -61,8 +61,8 @@ class FeedCountdownHookTest {
     fun aSecondRunRefuses() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle))
-        context.hookFeedCountdown(context.findFeedCountdown())
-        val failure = assertThrows(PatchException::class.java) { context.findFeedCountdown() }
+        hookFeedCountdown(findFeedCountdown())
+        val failure = assertThrows(PatchException::class.java) { findFeedCountdown() }
         assertTrue(failure.message, failure.message!!.contains("already calls $FEED_SEEK_BAR"))
     }
 
@@ -70,17 +70,17 @@ class FeedCountdownHookTest {
     @Test
     fun aBuildWithoutTheOverlayGoesInWithoutTheHook() {
         val context = PatchContexts.of(emptyList())
-        val failure = assertThrows(PatchException::class.java) { context.findFeedCountdown() }
+        val failure = assertThrows(PatchException::class.java) { findFeedCountdown() }
         assertTrue(failure.message, failure.message!!.contains("this build has no $MEDIA_ACTIONS_VIEW"))
-        assertNull(context.findFeedCountdownOrWarn())
+        assertNull(findFeedCountdownOrWarn())
     }
 
     private fun hooks(bundle: File, label: String) {
         val classes = classes(bundle)
         val context = PatchContexts.of(classes)
-        val setter = context.findFeedCountdown()
+        val setter = findFeedCountdown()
         assertEquals("$label: the setter", "$MEDIA_ACTIONS_VIEW->$COUNTDOWN_SETTER(Z)V", setter.signature())
-        context.hookFeedCountdown(setter)
+        hookFeedCountdown(setter)
         val stock = classes.single { it.type == MEDIA_ACTIONS_VIEW }.setter().code()
         val hooked = context.mutableClassDefBy(MEDIA_ACTIONS_VIEW).setter().code()
         assertEquals("$label: the setter grows by the call and its answer", stock.size + 2, hooked.size)

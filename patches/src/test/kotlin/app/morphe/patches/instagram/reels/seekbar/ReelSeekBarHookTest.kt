@@ -61,7 +61,7 @@ class ReelSeekBarHookTest {
     /** Three reads of the minimum, two shared with the ads' minimum, one of the hidden kind, shared too, and the bar's listener. */
     @Test
     fun everyReadIsFoundAndCheckedAgainstTheSeekBar() {
-        val sites = context().findReelSeekBarSites()
+        val sites = context().let { _ -> findReelSeekBarSites() }
 
         assertEquals(ORGANIC_MIN_SECONDS_READS, sites.lengths.size)
         assertEquals(setOf(UTIL, PROGRESS_STATE), sites.lengths.map { it.type }.toSet())
@@ -86,7 +86,7 @@ class ReelSeekBarHookTest {
     fun onlyTheOrdinaryReelsBranchIsAnswered() {
         val context = context()
 
-        context.applyReelSeekBar(context.findReelSeekBarSites())
+        applyReelSeekBar(findReelSeekBarSites())
 
         assertAnsweredOnItsOwn("A0L", context.method(UTIL, "A0L"), ORGANIC_MIN_SECONDS, AD_MIN_SECONDS, MIN_SECONDS)
         assertAnsweredOnItsOwn("A0M", context.method(UTIL, "A0M"), ORGANIC_MIN_SECONDS, AD_MIN_SECONDS, MIN_SECONDS)
@@ -96,7 +96,7 @@ class ReelSeekBarHookTest {
         assertProgressHookedFirst("stand-in", context.method(SEEK_BAR, PROGRESS_CHANGED))
         assertBindHookedAfterTheAdRead("stand-in", context.method(BINDER, "invoke"), context.method(ROW, "A00"))
         assertReelIdAsked("stand-in", context, ITEM_TYPE)
-        assertTouchHandedOver("stand-in", context.method(STRIP, "A0L"), context().findReelSeekBarSites().touch)
+        assertTouchHandedOver("stand-in", context.method(STRIP, "A0L"), context().let { _ -> findReelSeekBarSites() }.touch)
     }
 
     /**
@@ -106,12 +106,12 @@ class ReelSeekBarHookTest {
     @Test
     fun theSwitchIsAskedBeforeAPhotosHooks() {
         val context = context()
-        val sites = context.findReelSeekBarSites()
+        val sites = findReelSeekBarSites()
         assertEquals(ITEM_TYPE, sites.photo.row.parameterTypes[1].toString())
         assertEquals("$ITEM_TYPE->A0g:$MEDIA_TYPE", sites.photo.media)
         assertEquals("$KIND_EXT->A00($MEDIA_TYPE)$KIND_TYPE", sites.photo.kindOf)
 
-        context.applyReelSeekBar(sites)
+        applyReelSeekBar(sites)
 
         assertPhotoHooked("stand-in", context, sites)
         assertHiddenBarsHooked("stand-in", context, sites)
@@ -125,12 +125,12 @@ class ReelSeekBarHookTest {
     fun aCheckHoldingACopyOfTheGetterIsReadToo() {
         val held = "iget-object v0, p0, $STRIP->A0E:Lfixture/Items;\ninvoke-virtual {v0}, Lfixture/Items;->at()$ITEM_TYPE"
         val inlined = standIns().map { if (it.type == STRIP) strip(current = held, getter = "$held\nmove-result-object v0") else it }
-        assertEquals("$STRIP->A07($STRIP)$ITEM_TYPE", PatchContexts.of(inlined).findReelSeekBarSites().photo.touchOnly.current)
+        assertEquals("$STRIP->A07($STRIP)$ITEM_TYPE", PatchContexts.of(inlined).let { _ -> findReelSeekBarSites() }.photo.touchOnly.current)
 
         val another = standIns().map {
             if (it.type == STRIP) strip(current = held.replace("->at()", "->next()"), getter = "$held\nmove-result-object v0") else it
         }
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(another).findReelSeekBarSites() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(another).let { _ -> findReelSeekBarSites() } }
         assertTrue("${failure.message}", failure.message!!.contains("to ask its controller for one $ITEM_TYPE, found 0"))
     }
 
@@ -141,14 +141,14 @@ class ReelSeekBarHookTest {
     @Test
     fun aPhotosDragAsksTheExtensionForItsLengthAndStretch() {
         val context = PatchContexts.of(dragStandIns())
-        val sites = context.findReelSeekBarSites()
-        val drag = context.findPhotoDragSites(sites)
+        val sites = findReelSeekBarSites()
+        val drag = findPhotoDragSites(sites)
         assertEquals("the times' reel item", "$TIMES->A00:$ITEM_TYPE", drag.length?.item)
         assertEquals("the length's register", 3, drag.length?.length)
         assertEquals("the stretch and the bar", listOf(0, 2), drag.stretch?.let { listOf(it.factor, it.bar) })
 
-        context.applyReelSeekBar(sites)
-        context.applyPhotoDrag(drag, sites.photo)
+        applyReelSeekBar(sites)
+        applyPhotoDrag(drag, sites.photo)
 
         assertPhotoDragHooked("stand-in", context, drag, sites.photo)
     }
@@ -157,21 +157,21 @@ class ReelSeekBarHookTest {
     @Test
     fun aDragPartABuildLacksIsLeftOut() {
         val plain = context()
-        val drag = plain.findPhotoDragSites(plain.findReelSeekBarSites())
+        val drag = findPhotoDragSites(findReelSeekBarSites())
         assertNull(drag.length)
         assertNull(drag.stretch)
-        val noMaker = assertThrows(PatchException::class.java) { plain.findOverlayLengthSite(ITEM_TYPE) }
+        val noMaker = assertThrows(PatchException::class.java) { findOverlayLengthSite(ITEM_TYPE) }
         assertTrue("${noMaker.message}", noMaker.message!!.contains("making $SEEK_BAR from a Context, found 0"))
 
         val elsewhere = PatchContexts.of(dragStandIns(times = times(lengthFrom = "$BOX->A01:$BOX")))
-        val noBox = assertThrows(PatchException::class.java) { elsewhere.findOverlayLengthSite(ITEM_TYPE) }
+        val noBox = assertThrows(PatchException::class.java) { findOverlayLengthSite(ITEM_TYPE) }
         assertTrue("${noBox.message}", noBox.message!!.contains("to format one length read from a box of its own, found 0"))
-        assertEquals("the stretch still goes in", 0, elsewhere.findPhotoDragSites(elsewhere.findReelSeekBarSites()).stretch?.factor)
+        assertEquals("the stretch still goes in", 0, findPhotoDragSites(findReelSeekBarSites()).stretch?.factor)
 
         val fixed = PatchContexts.of(dragStandIns(stretch = stretch(stretchFrom = "const/high16 v0, 0x3f800000")))
-        val noStretch = assertThrows(PatchException::class.java) { fixed.findScrubStretchSite(STRIP) }
+        val noStretch = assertThrows(PatchException::class.java) { findScrubStretchSite(STRIP) }
         assertTrue("${noStretch.message}", noStretch.message!!.contains("doesn't read the stretch from a float of its controller"))
-        assertEquals("the times still go in", 3, fixed.findPhotoDragSites(fixed.findReelSeekBarSites()).length?.length)
+        assertEquals("the times still go in", 3, findPhotoDragSites(findReelSeekBarSites()).length?.length)
     }
 
     /** A build without what a photo's hooks need stops the patch before anything changes, naming what it couldn't find. */
@@ -209,7 +209,7 @@ class ReelSeekBarHookTest {
             standIns().map { if (it.type == STRIP) strip(stripHead = "move-object p1, p0") else it } to "writes over parameter 0",
         )) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(PatchException::class.java) { context.findReelSeekBarSites() }
+            val failure = assertThrows(PatchException::class.java) { findReelSeekBarSites() }
             assertTrue("$message in: ${failure.message}", failure.message!!.contains(message))
             assertNothingWritten(message, context)
         }
@@ -250,7 +250,7 @@ class ReelSeekBarHookTest {
         )
         for ((what, classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val refusal = assertThrows(what, PatchException::class.java) { context.applyReelSeekBar(context.findReelSeekBarSites()) }
+            val refusal = assertThrows(what, PatchException::class.java) { applyReelSeekBar(findReelSeekBarSites()) }
             assertTrue("$what: ${refusal.message}", refusal.message!!.contains(expected))
             assertNothingWritten(what, context)
         }
@@ -308,7 +308,7 @@ class ReelSeekBarHookTest {
         )
         for ((what, classes, reason) in cases) {
             val context = PatchContexts.of(classes)
-            val refusal = assertThrows(what, PatchException::class.java) { context.applyReelSeekBar(context.findReelSeekBarSites()) }
+            val refusal = assertThrows(what, PatchException::class.java) { applyReelSeekBar(findReelSeekBarSites()) }
             assertTrue("$what: ${refusal.message}", refusal.message!!.contains(reason))
             assertNothingWritten(what, context)
         }
@@ -323,9 +323,9 @@ class ReelSeekBarHookTest {
     fun aTaggerReadingAComponentThatMakesNoBarIsntTheBinder() {
         val legacy = binder(type = LEGACY_BINDER, primitive = LEGACY)
         val context = PatchContexts.of(standIns() + legacy + classOf(LEGACY))
-        val sites = context.findReelSeekBarSites()
+        val sites = findReelSeekBarSites()
         assertEquals(BINDER, sites.bind.method.definingClass)
-        context.applyReelSeekBar(sites)
+        applyReelSeekBar(sites)
         assertBindHookedAfterTheAdRead("stand-in", context.method(BINDER, "invoke"), context.method(ROW, "A00"))
         assertEquals(
             "the legacy tagger is left as it was",
@@ -360,9 +360,9 @@ class ReelSeekBarHookTest {
             ),
         )
         val context = PatchContexts.of(standIns().filter { it.type != BINDER } + pooled + pool)
-        val sites = context.findReelSeekBarSites()
+        val sites = findReelSeekBarSites()
         assertEquals(BINDER, sites.bind.method.definingClass)
-        context.applyReelSeekBar(sites)
+        applyReelSeekBar(sites)
         assertBindHookedAfterTheAdRead("pooled tag", context.method(BINDER, "invoke"), context.method(ROW, "A00"))
     }
 
@@ -397,10 +397,10 @@ class ReelSeekBarHookTest {
             ),
         )
         val context = PatchContexts.of(listOf(mixed))
-        val loads = context.findFlagLoads("test", ORGANIC_MIN_SECONDS, "J")
+        val loads = findFlagLoads("test", ORGANIC_MIN_SECONDS, "J")
         assertEquals(listOf(false, true), loads.map { it.shared })
 
-        context.answerFlagLoads(loads.map { it to MIN_SECONDS })
+        answerFlagLoads(loads.map { it to MIN_SECONDS })
 
         val method = context.method(MIXED, "A00")
         val code = method.implementation!!.instructions.toList()
@@ -430,7 +430,7 @@ class ReelSeekBarHookTest {
         )
         for ((what, classes) in listOf("four reads" to standIns() + extra, "two reads" to standIns().filter { it.type != PROGRESS_STATE })) {
             val context = PatchContexts.of(classes)
-            val refusal = assertThrows(what, PatchException::class.java) { context.applyReelSeekBar(context.findReelSeekBarSites()) }
+            val refusal = assertThrows(what, PatchException::class.java) { applyReelSeekBar(findReelSeekBarSites()) }
             assertTrue("$what: ${refusal.message}", refusal.message!!.contains("expected 3 reads of the shortest reel"))
             assertNothingWritten(what, context)
         }
@@ -462,7 +462,7 @@ class ReelSeekBarHookTest {
         )
         for ((what, classes) in cases) {
             val context = PatchContexts.of(classes)
-            val refusal = assertThrows(what, PatchException::class.java) { context.applyReelSeekBar(context.findReelSeekBarSites()) }
+            val refusal = assertThrows(what, PatchException::class.java) { applyReelSeekBar(findReelSeekBarSites()) }
             assertTrue("$what: ${refusal.message}", refusal.message!!.contains("sideways drag scrubs a reel"))
             assertNothingWritten(what, context)
         }
@@ -492,7 +492,7 @@ class ReelSeekBarHookTest {
         )
         for ((what, classes) in cases) {
             val context = PatchContexts.of(classes)
-            val refusal = assertThrows(what, PatchException::class.java) { context.applyReelSeekBar(context.findReelSeekBarSites()) }
+            val refusal = assertThrows(what, PatchException::class.java) { applyReelSeekBar(findReelSeekBarSites()) }
             assertTrue("$what: ${refusal.message}", refusal.message!!.contains("expected 1 read of the hidden seek bar flag"))
             assertNothingWritten(what, context)
         }
@@ -533,7 +533,7 @@ class ReelSeekBarHookTest {
         )
         for ((what, classes, reason) in cases) {
             val context = PatchContexts.of(classes)
-            val refusal = assertThrows(what, PatchException::class.java) { context.applyReelSeekBar(context.findReelSeekBarSites()) }
+            val refusal = assertThrows(what, PatchException::class.java) { applyReelSeekBar(findReelSeekBarSites()) }
             assertTrue("$what: ${refusal.message}", refusal.message!!.contains(reason))
             assertNothingWritten(what, context)
         }
@@ -548,10 +548,10 @@ class ReelSeekBarHookTest {
     fun aCallbackEndingThePreviewInAStaticOfItsClassGetsThePhotosHook() {
         val endIn = listOf(ITEM_TYPE, PLAYER, "Ljava/lang/Long;", "I")
         val context = PatchContexts.of(standIns().map { if (it.type == PLAYER) player(endIn = endIn) else it })
-        val sites = context.findReelSeekBarSites()
+        val sites = findReelSeekBarSites()
         assertEquals("the callback", "A1M", sites.photo.player.name)
 
-        context.applyReelSeekBar(sites)
+        applyReelSeekBar(sites)
 
         assertPhotoHooked("split callback", context, sites)
         val end = context.mutableClassDefBy(PLAYER).methods.single { it.name == "A0b" }
@@ -563,7 +563,7 @@ class ReelSeekBarHookTest {
     fun aCallbackEndingThePreviewInAnotherStaticFailsBeforeAnythingChanges() {
         val classes = standIns().map { if (it.type == PLAYER) player(endIn = listOf("Ljava/lang/Long;", ITEM_TYPE, PLAYER, "I")) else it }
         val context = PatchContexts.of(classes)
-        val refusal = assertThrows(PatchException::class.java) { context.applyReelSeekBar(context.findReelSeekBarSites()) }
+        val refusal = assertThrows(PatchException::class.java) { applyReelSeekBar(findReelSeekBarSites()) }
         assertTrue(refusal.message, refusal.message!!.contains("to load \"$PREVIEW_END\", found 0"))
         assertNothingWritten("another static", context)
     }
@@ -593,7 +593,7 @@ class ReelSeekBarHookTest {
         )
         for ((what, classes, reason) in cases) {
             val context = PatchContexts.of(classes)
-            val refusal = assertThrows(what, PatchException::class.java) { context.applyReelSeekBar(context.findReelSeekBarSites()) }
+            val refusal = assertThrows(what, PatchException::class.java) { applyReelSeekBar(findReelSeekBarSites()) }
             assertTrue("$what: ${refusal.message}", refusal.message!!.contains("to load \"$PREVIEW_END\", $reason"))
             assertNothingWritten(what, context)
         }
@@ -602,7 +602,7 @@ class ReelSeekBarHookTest {
     @Test
     fun noSeekBarClassFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(standIns().filter { it.type != SEEK_BAR })
-        val refusal = assertThrows(PatchException::class.java) { context.applyReelSeekBar(context.findReelSeekBarSites()) }
+        val refusal = assertThrows(PatchException::class.java) { applyReelSeekBar(findReelSeekBarSites()) }
         assertTrue(refusal.message, refusal.message!!.contains("has no $SEEK_BAR"))
         assertNothingWritten("no seek bar", context)
     }
@@ -614,7 +614,7 @@ class ReelSeekBarHookTest {
             SEEK_BAR, PROGRESS_CHANGED, listOf("Landroid/widget/SeekBar;", "I"), "V", 3, "return-void", static = false,
         )
         val context = PatchContexts.of(standIns().map { if (it.type == SEEK_BAR) seekBar(overload) else it })
-        val refusal = assertThrows(PatchException::class.java) { context.applyReelSeekBar(context.findReelSeekBarSites()) }
+        val refusal = assertThrows(PatchException::class.java) { applyReelSeekBar(findReelSeekBarSites()) }
         assertTrue(refusal.message, refusal.message!!.contains("expected one $PROGRESS_CHANGED"))
         assertNothingWritten("two listeners", context)
     }
@@ -623,7 +623,7 @@ class ReelSeekBarHookTest {
     @Test
     fun aSeekBarThatIsNoSeekBarFailsThePatch() {
         val context = PatchContexts.of(standIns().map { if (it.type == APPCOMPAT_SEEK_BAR) classOf(APPCOMPAT_SEEK_BAR, superclass = "Landroid/widget/ProgressBar;") else it })
-        assertThrows(PatchException::class.java) { context.findReelSeekBarSites() }
+        assertThrows(PatchException::class.java) { findReelSeekBarSites() }
     }
 
     /** A load that goes nowhere near a read is an update the patch hasn't seen. */
@@ -639,7 +639,7 @@ class ReelSeekBarHookTest {
                 """,
             ),
         )
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(stray)).findFlagLoads("test", ORGANIC_MIN_SECONDS, "J") }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(stray)).let { _ -> findFlagLoads("test", ORGANIC_MIN_SECONDS, "J") } }
     }
 
     /**
@@ -704,14 +704,14 @@ class ReelSeekBarHookTest {
         holders += FixtureDex.classesCreating(bundle, makers)
         val context = PatchContexts.of(holders.distinctBy { it.type })
 
-        val sites = context.findReelSeekBarSites()
+        val sites = findReelSeekBarSites()
         assertEquals("${label}: reads of the minimum", 3, sites.lengths.size)
         assertEquals("${label}: shared reads of the minimum", 2, sites.lengths.count { it.shared })
         assertTrue("${label}: the hidden kind's read is shared", sites.lazy.shared)
         // Each declared build has both parts of a photo's drag, so neither may be left out here.
-        val drag = PhotoDragSites(context.findOverlayLengthSite(itemType), context.findScrubStretchSite(sites.photo.touchOnly.method.definingClass))
-        context.applyReelSeekBar(sites)
-        context.applyPhotoDrag(drag, sites.photo)
+        val drag = PhotoDragSites(findOverlayLengthSite(itemType), findScrubStretchSite(sites.photo.touchOnly.method.definingClass))
+        applyReelSeekBar(sites)
+        applyPhotoDrag(drag, sites.photo)
         assertPhotoDragHooked(label, context, drag, sites.photo)
 
         for (load in sites.lengths) {

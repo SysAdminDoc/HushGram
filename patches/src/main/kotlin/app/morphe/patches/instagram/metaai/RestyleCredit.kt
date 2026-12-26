@@ -7,8 +7,8 @@ package app.morphe.patches.instagram.metaai
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.feed.back.enumConstantName
@@ -55,7 +55,7 @@ internal class RestyleCreditCheck(val type: String, val name: String, val parame
  * method loading [RESTYLE_GATE] calls. Fails unless exactly one is, since that's an update this
  * patch hasn't seen.
  */
-internal fun BytecodePatchContext.findRestyleBylineGate(): RestyleCreditCheck {
+internal fun findRestyleBylineGate(): RestyleCreditCheck {
     val gates = classesLoadingString(EDITS_GATE_PREFIX).flatMap { it.methods }
         .filter { it.isRestyleBylineGate() && loadsString(it, EDITS_GATE_PREFIX) }
         .associateBy { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
@@ -93,7 +93,7 @@ internal fun Method.isRestyleBylineGate(): Boolean {
  * session counts in either place. Fails unless exactly one static method of that shape reads such
  * a constant and nothing else of its enum.
  */
-internal fun BytecodePatchContext.findRestylePillCheck(): RestyleCreditCheck {
+internal fun findRestylePillCheck(): RestyleCreditCheck {
     val restyle = classesLoadingString(RESTYLE_TOOL).filter { tool ->
         AccessFlags.ENUM.isSet(tool.accessFlags) && tool.methods.any { it.name == "<clinit>" && loadsString(it, RESTYLE_TOOL) }
     }.mapNotNull { tool ->
@@ -133,7 +133,7 @@ internal fun Method.isRestylePillCheck(restyle: Map<String, String>): Boolean {
  * read at the method's entry, before anything can reuse its register, and the method's first local
  * is free there. Nothing jumps back to its first instruction.
  */
-internal fun BytecodePatchContext.holdRestyleByline(gate: RestyleCreditCheck) {
+internal fun holdRestyleByline(gate: RestyleCreditCheck) {
     val method = restyleMethod(gate)
     val name = method.parameterRegister(RESTYLE_GATE_PARAMETERS.indexOf("Ljava/lang/String;"))
     method.addInstructions(
@@ -155,7 +155,7 @@ internal fun BytecodePatchContext.holdRestyleByline(gate: RestyleCreditCheck) {
  * for one. With the switch off or paused the check takes its own path. The method's first local
  * is free at its entry, and nothing jumps back to its first instruction.
  */
-internal fun BytecodePatchContext.holdRestylePill(check: RestyleCreditCheck) {
+internal fun holdRestylePill(check: RestyleCreditCheck) {
     val method = restyleMethod(check)
     method.addInstructions(
         0,
@@ -171,7 +171,7 @@ internal fun BytecodePatchContext.holdRestylePill(check: RestyleCreditCheck) {
 }
 
 /** The mutable method [check] names, refused when it has no local to borrow or something jumps to its start. */
-private fun BytecodePatchContext.restyleMethod(check: RestyleCreditCheck): MutableMethod {
+private fun restyleMethod(check: RestyleCreditCheck): MutableMethod {
     val method = mutableClassDefBy(check.type).methods.single {
         it.name == check.name && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == check.parameters
     }

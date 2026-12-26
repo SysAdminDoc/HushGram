@@ -57,7 +57,7 @@ class SentFollowRequestsHookTest {
     @Test
     fun aBuildWithoutTheFollowButtonFailsBeforeAnythingChanges() {
         val refused = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(ExtensionDex.classDef(SENT_REQUESTS))).findSentRequests()
+            PatchContexts.of(listOf(ExtensionDex.classDef(SENT_REQUESTS))).let { _ -> findSentRequests() }
         }
         assertTrue(refused.message, refused.message!!.contains(FOLLOW_BUTTON_BASE))
     }
@@ -108,7 +108,7 @@ class SentFollowRequestsHookTest {
             helper.fields, helper.methods.map { if (it == status) covered else it },
         )
         val context = PatchContexts.of(sliced.classes.values.map { if (it.type == helper.type) changed else it } + extension())
-        val refused = assertThrows(PatchException::class.java) { context.findSentRequests() }
+        val refused = assertThrows(PatchException::class.java) { findSentRequests() }
         assertTrue(refused.message, refused.message!!.contains("try block"))
     }
 
@@ -117,7 +117,7 @@ class SentFollowRequestsHookTest {
     fun aTryBlockWhereAButtonIsShownItsStatusStopsThePatch() {
         val bundle = Fixtures.files { it.extension == "apks" && it.name.contains("-${Fixtures.VERSION}-") }.first()
         val sliced = slice(bundle)
-        val name = PatchContexts.of(sliced.classes.values + extension()).findSentRequests().shown.method.toString()
+        val name = PatchContexts.of(sliced.classes.values + extension()).let { _ -> findSentRequests() }.shown.method.toString()
         val helper = sliced.classes.getValue(sliced.status.definingClass)
         val shown = helper.methods.single { it.toString() == name }
         val implementation = shown.implementation!!
@@ -136,7 +136,7 @@ class SentFollowRequestsHookTest {
             helper.fields, helper.methods.map { if (it == shown) covered else it },
         )
         val context = PatchContexts.of(sliced.classes.values.map { if (it.type == helper.type) changed else it } + extension())
-        val refused = assertThrows(PatchException::class.java) { context.findSentRequests() }
+        val refused = assertThrows(PatchException::class.java) { findSentRequests() }
         assertTrue(refused.message, refused.message!!.contains("has a try block"))
     }
 
@@ -191,7 +191,7 @@ class SentFollowRequestsHookTest {
         val sliced = slice(bundle)
         val stock = sliced.status
         val context = PatchContexts.of(sliced.classes.values + extension())
-        val found = runCatching { context.findSentRequests() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+        val found = runCatching { findSentRequests() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
         assertEquals("$label: the status read the contract picks", stock.name, found.status.name)
         val stockCode = stock.implementation!!.instructions.toList()
         val returns = stockCode.count { it.opcode == Opcode.RETURN_OBJECT }

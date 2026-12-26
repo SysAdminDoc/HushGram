@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.media
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -41,7 +41,7 @@ internal data class PlayerPath(val player: String, val steps: List<PlayerStep>, 
 private const val MAX_PLAYER_STEPS = 6
 
 /** Where the call at [at] in [code] gets its receiver, as [valuePath] reads it. */
-internal fun BytecodePatchContext.receiverPath(code: List<Instruction>, at: Int): PlayerPath? {
+internal fun receiverPath(code: List<Instruction>, at: Int): PlayerPath? {
     val call = code[at]
     val register = (call as? FiveRegisterInstruction)?.takeIf { it.registerCount > 0 }?.registerC
         ?: (call as? RegisterRangeInstruction)?.takeIf { it.registerCount > 0 }?.startRegister
@@ -56,7 +56,7 @@ internal fun BytecodePatchContext.receiverPath(code: List<Instruction>, at: Int)
  * comes from anything else (a parameter, a constant) or from more than [MAX_PLAYER_STEPS] steps away.
  * The code is read backwards in order, which these straight runs of Instagram's are.
  */
-internal fun BytecodePatchContext.valuePath(code: List<Instruction>, at: Int, from: Int): PlayerPath? {
+internal fun valuePath(code: List<Instruction>, at: Int, from: Int): PlayerPath? {
     var register = from
     val steps = mutableListOf<PlayerStep>()
     var before = at
@@ -94,7 +94,7 @@ private fun Instruction.writesObject(register: Int): Boolean =
     opcode.setsRegister() && (this as? OneRegisterInstruction)?.registerA == register
 
 /** What along [path] the extension can't reach: a class that isn't public, or a field that isn't a public instance field. */
-internal fun BytecodePatchContext.unreachableAlong(path: List<PlayerStep>): List<String> = path.mapNotNull { step ->
+internal fun unreachableAlong(path: List<PlayerStep>): List<String> = path.mapNotNull { step ->
     val owner = step.type ?: step.field!!.definingClass
     val ownerClass = classDefByOrNull(owner) ?: return@mapNotNull owner
     if (!AccessFlags.PUBLIC.isSet(ownerClass.accessFlags)) return@mapNotNull owner

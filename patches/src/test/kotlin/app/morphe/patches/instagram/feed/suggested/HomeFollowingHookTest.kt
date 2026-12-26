@@ -45,7 +45,7 @@ class HomeFollowingHookTest {
     @Test
     fun aBuildWithoutTheUserLeavesTheFilterOut() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(FEED_SUGGESTIONS)))
-        assertNull(context.homeFollowingOrWarn())
+        assertNull(homeFollowingOrWarn())
         for (name in listOf("following", "userId")) {
             val built = ExtensionDex.classDef(FEED_SUGGESTIONS).methods.single { it.name == name }.code().map { it.opcode }
             assertEquals(name, built, context.stub(name).map { it.opcode })
@@ -69,7 +69,7 @@ class HomeFollowingHookTest {
                 FixtureDex.classes(bundle, setOf(USER, RELATIONSHIP, PANDO_RELATIONSHIP) + FixtureDex.models(bundle).holders).values.toList() +
                     ExtensionDex.classDef(FEED_SUGGESTIONS),
             )
-            requireNotNull(context.homeFollowingOrWarn()) { "$where: the filter wasn't found" }.write()
+            requireNotNull(homeFollowingOrWarn()) { "$where: the filter wasn't found" }.write()
 
             val following = context.stub("following")
             assertEquals(

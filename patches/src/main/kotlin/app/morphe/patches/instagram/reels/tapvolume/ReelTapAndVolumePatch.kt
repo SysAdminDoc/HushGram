@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.reels.tapvolume
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.reel.rewriteStub
@@ -85,7 +86,7 @@ internal const val VOLUME_FAILED = "Failed to set the volume"
  * setter on it. Instagram 456 dropped the toggle's purge marker, so its shape names it. [refuse] stops
  * the patch.
  */
-internal fun BytecodePatchContext.reelsAudioToggle(refuse: (String) -> Nothing): Method {
+internal fun reelsAudioToggle(refuse: (String) -> Nothing): Method {
     val pause = reelsPlayerPause { refuse("the Reels audio toggle: $it") }
     val toggles = classDefBy(pause.definingClass).methods.filter { method ->
         val code = method.code()
@@ -188,7 +189,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * couldn't find.
  */
 @Suppress("unused")
-val reelTapAndVolumePatch = bytecodePatch(
+val reelTapAndVolumePatch = patch(
     name = "Control taps and volume on Reels",
     description = "Lets you choose what a single tap on a reel does: Instagram's default, pause, mute, or keep playing. " +
         "Can also keep a reel muted when you press volume up. Both start at Instagram's behavior. " +
@@ -331,7 +332,7 @@ private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
  * reaches the controller through one Function0 field of its own, whose answer it casts to the
  * toggle's class, and still holds `this` there.
  */
-internal fun BytecodePatchContext.findReelTapSite(): ReelTapSite {
+internal fun findReelTapSite(): ReelTapSite {
     val tap = reelsTap(reelsPlayerPause { refuse("the Reels tap: $it") }) { refuse("the Reels tap: $it") }
     val toggle = reelsAudioToggle(::refuse)
     val where = "${tap.definingClass}->${tap.name}"
@@ -382,7 +383,7 @@ internal fun BytecodePatchContext.findReelTapSite(): ReelTapSite {
  * controller's audio and return. On a no ask [KEEP_PLAYING], and on a yes return with the reel
  * still playing. A no to both falls through to the pause.
  */
-internal fun BytecodePatchContext.applyReelTap(site: ReelTapSite) {
+internal fun applyReelTap(site: ReelTapSite) {
     val (first, second, third) = site.scratch
     val toggle = when (site.toggle.parameterTypes.map(Any::toString)) {
         listOf("I") -> "invoke-virtual { v$first, v$second }, ${site.controller}->${site.toggle.name}(I)V"
@@ -424,7 +425,7 @@ internal fun BytecodePatchContext.applyReelTap(site: ReelTapSite) {
  * only the controller. The hook goes right before that call, past the adjustment, where nothing jumps,
  * so the key still does its work and only the unmute can be skipped.
  */
-internal fun BytecodePatchContext.findVolumeSite(): VolumeSite {
+internal fun findVolumeSite(): VolumeSite {
     val runs = classesLoadingString(VOLUME_FAILED).sortedBy { it.type }.flatMap { it.methods }.filter { loadsString(it, VOLUME_FAILED) }
     val run = runs.singleOrNull() ?: refuse("the volume runnable: expected one method loading \"$VOLUME_FAILED\", found ${runs.size}")
     val where = "${run.definingClass}->${run.name}"
@@ -470,7 +471,7 @@ internal fun BytecodePatchContext.findVolumeSite(): VolumeSite {
  * through one field of its own, and the runnable reaches the controller through one field of its own.
  * Found once, and reachable from the runnable, or the patch stops.
  */
-private fun BytecodePatchContext.findAudioState(run: Method, runCode: List<Instruction>): AudioState {
+private fun findAudioState(run: Method, runCode: List<Instruction>): AudioState {
     val where = "${run.definingClass}->${run.name}"
     val toggle = reelsAudioToggle(::refuse)
     val controller = toggle.definingClass
@@ -509,12 +510,12 @@ private fun BytecodePatchContext.findAudioState(run: Method, runCode: List<Instr
 }
 
 /** Whether code in [from]'s class can use a member of [type] with [flags]: same package, or public in a public class. */
-internal fun BytecodePatchContext.opensTo(from: String, type: String, flags: Int): Boolean =
+internal fun opensTo(from: String, type: String, flags: Int): Boolean =
     type.substringBeforeLast('/') == from.substringBeforeLast('/') ||
         (AccessFlags.PUBLIC.isSet(flags) && classDefByOrNull(type)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } == true)
 
 /** Whether code in [from]'s class can read the session's sound state through [controller], the way [audio] says the toggle does. */
-private fun BytecodePatchContext.sessionReachable(from: String, controller: String, audio: AudioState): Boolean {
+private fun sessionReachable(from: String, controller: String, audio: AudioState): Boolean {
     val sessionField = classDefByOrNull(controller)?.fields?.singleOrNull { it.name == audio.sessionField.name } ?: return false
     val stateClass = classDefByOrNull(audio.state.returnType) ?: return false
     val factory = stateClass.methods.singleOrNull {
@@ -528,7 +529,7 @@ private fun BytecodePatchContext.sessionReachable(from: String, controller: Stri
 }
 
 /** Whether code in [from]'s class can walk [player] from the controller to the player's sound flag. */
-private fun BytecodePatchContext.playerReachable(from: String, player: PlayerAudio): Boolean {
+private fun playerReachable(from: String, player: PlayerAudio): Boolean {
     fun reaches(method: MethodReference, interfaceCall: Boolean = false): Boolean {
         val owner = classDefByOrNull(method.definingClass) ?: return false
         val declared = owner.methods.singleOrNull {
@@ -548,7 +549,7 @@ private fun BytecodePatchContext.playerReachable(from: String, player: PlayerAud
 }
 
 /** Whether code in [from]'s class can walk 457's [PlayerAudio.statePath]: every class it casts to and every field it reads. */
-private fun BytecodePatchContext.pathOpen(from: String, player: PlayerAudio): Boolean {
+private fun pathOpen(from: String, player: PlayerAudio): Boolean {
     val castFirst = player.statePath.firstOrNull()?.type != null || opensTo(from, player.playerType, AccessFlags.PUBLIC.value)
     return castFirst && player.statePath.isNotEmpty() && player.statePath.all { step ->
         step.type?.let { opensTo(from, it, AccessFlags.PUBLIC.value) } ?: step.field!!.let { field ->
@@ -568,7 +569,7 @@ private fun BytecodePatchContext.pathOpen(from: String, player: PlayerAudio): Bo
  * chain in front of it exactly as written above. On 458 the player is handed to the controller's
  * resolver first ([playerResolverAt]). Null when the toggle doesn't read it that way.
  */
-private fun BytecodePatchContext.findPlayerAudio(toggle: Method, code: List<Instruction>, controller: String): PlayerAudio? {
+private fun findPlayerAudio(toggle: Method, code: List<Instruction>, controller: String): PlayerAudio? {
     val found = mutableListOf<PlayerAudio>()
     val flow by lazy { ControlFlow.of(toggle.readOnly()) }
     for (x in 2 until code.size) {
@@ -757,7 +758,7 @@ private fun holderChain(code: List<Instruction>, at: Int, controller: String): H
  * sound is on (1, 0, or -1 where the controller or session isn't there to ask), and on a yes return
  * before the unmute. A reel whose sound is already on keeps the unmute, so a fade-in still finishes.
  */
-internal fun BytecodePatchContext.applyKeepMuted(site: VolumeSite) {
+internal fun applyKeepMuted(site: VolumeSite) {
     val (direction, state, self) = site.scratch
     val audio = site.audio
     val player = audio.player
@@ -841,7 +842,7 @@ internal class SpeakerSite(
  * hook does, through whichever of its two routes the extension can reach. Null with a note when any
  * of it isn't so: the tap and the volume keys still go in.
  */
-internal fun BytecodePatchContext.findSpeakerSite(tap: ReelTapSite, volume: VolumeSite): SpeakerSite? {
+internal fun findSpeakerSite(tap: ReelTapSite, volume: VolumeSite): SpeakerSite? {
     fun leftOut(why: String): SpeakerSite? {
         patchLog.info("$PATCH: $why. The speaker icon beside a reel does nothing in this build.")
         return null
@@ -879,7 +880,7 @@ internal fun BytecodePatchContext.findSpeakerSite(tap: ReelTapSite, volume: Volu
  * toggle's call with the reason the audio button gives, and the sound state, read the player's way
  * first and the session's way when the reel has no player yet, -1 when neither can be read.
  */
-internal fun BytecodePatchContext.applySpeaker(site: SpeakerSite) {
+internal fun applySpeaker(site: SpeakerSite) {
     mutable(site.resume).addInstructions(0, "invoke-static/range { ${site.controllerParameter} .. ${site.controllerParameter} }, $SPEAKER_RESUMING")
     mutable(site.toggle).addInstructions(0, "invoke-static { }, $SPEAKER_REFRESH")
 
@@ -961,7 +962,7 @@ internal fun BytecodePatchContext.applySpeaker(site: SpeakerSite) {
  * rest still goes in, and with Keep playing a tap on the play icon keeps the reel playing like any
  * other tap.
  */
-internal fun BytecodePatchContext.findPlayIconTouch(): Method? {
+internal fun findPlayIconTouch(): Method? {
     fun leftOut(why: String): Method? {
         patchLog.info("$PATCH: $why. With Keep playing, a tap on the play icon over a reel doesn't pause it in this build.")
         return null
@@ -982,7 +983,7 @@ internal fun BytecodePatchContext.findPlayIconTouch(): Method? {
  * already there, since TapClock has to stay first. It never answers, so the code after it sees every
  * touch as before, and the range form names the activity and the event wherever they sit.
  */
-internal fun BytecodePatchContext.applyPlayIconTouch(touch: Method) {
+internal fun applyPlayIconTouch(touch: Method) {
     val method = mutable(touch)
     val first = method.code().firstOrNull()?.methodReference()
     val afterTapClock = first != null &&
@@ -992,7 +993,7 @@ internal fun BytecodePatchContext.applyPlayIconTouch(touch: Method) {
 
 private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -97,7 +97,7 @@ internal class HomeRequestSource(
  * once, after the copy above on every way in, so a request's extras always come after its
  * parameters, and nothing may jump in right after the read.
  */
-internal fun BytecodePatchContext.homeRequestSourceOrWarn(): HomeRequestSource? = try {
+internal fun homeRequestSourceOrWarn(): HomeRequestSource? = try {
     val sourceMethods = classesLoadingString(PAGINATION_SOURCE).flatMap { it.methods }
     val builders = sourceMethods.filter {
         it.implementation != null && loadsString(it, PAGINATION_SOURCE) && loadsString(it, EAGER_REFRESH)
@@ -124,7 +124,7 @@ internal fun BytecodePatchContext.homeRequestSourceOrWarn(): HomeRequestSource? 
 }
 
 /** Each entrySet() read of [method] that copies a map holding the paging source, with the map's register. */
-private fun BytecodePatchContext.paramsCopies(method: Method): List<RequestSite> {
+private fun paramsCopies(method: Method): List<RequestSite> {
     val code = method.implementation?.instructions?.toList().orEmpty()
     val flow = try {
         ControlFlow.of(method)
@@ -149,7 +149,7 @@ private fun BytecodePatchContext.paramsCopies(method: Method): List<RequestSite>
  * request it builds. The hook takes the register the call itself is handed, so it reads what the
  * request gets whichever way the call was reached.
  */
-private fun BytecodePatchContext.sourceAdds(method: Method): List<RequestSite> {
+private fun sourceAdds(method: Method): List<RequestSite> {
     val code = method.implementation?.instructions?.toList().orEmpty()
     val handed = method.parameterTypes.map(Any::toString).toSet()
     return code.indices.mapNotNull { at ->
@@ -170,7 +170,7 @@ private fun BytecodePatchContext.sourceAdds(method: Method): List<RequestSite> {
  * The Map fields [method] reads its paging source from right away: the field read, the key
  * loaded, and get() on what was read, within a few instructions and with nothing written over it.
  */
-private fun BytecodePatchContext.sourceReads(method: Method): List<String> {
+private fun sourceReads(method: Method): List<String> {
     val code = method.implementation?.instructions?.toList().orEmpty()
     return code.indices.mapNotNull { at ->
         val field = (code[at].referenceOrNull() as? FieldReference)?.takeIf { code[at].opcode == Opcode.IGET_OBJECT && it.type == JAVA_MAP }

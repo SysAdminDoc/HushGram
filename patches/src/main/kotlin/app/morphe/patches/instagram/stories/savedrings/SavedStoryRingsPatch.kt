@@ -6,9 +6,10 @@ package app.morphe.patches.instagram.stories.savedrings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -78,7 +79,7 @@ internal class SavedRingSite(
  * app already holds, with no request of its own. Starts off.
  */
 @Suppress("unused")
-val savedStoryRingsPatch = bytecodePatch(
+val savedStoryRingsPatch = patch(
     name = "Story rings on saved posts",
     description = "Shows the story ring around the author's picture on posts you saved, as Home does, and a tap on " +
         "it opens their story. It only uses stories Instagram has already loaded. Starts off. Turn it on in " +
@@ -100,7 +101,7 @@ val savedStoryRingsPatch = bytecodePatch(
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /** Checks the extension has the static shows(Object)Z before anything changes. */
-internal fun BytecodePatchContext.requireSavedRingHook() {
+internal fun requireSavedRingHook() {
     val extension = classDefByOrNull(SAVED_STORY_RINGS) ?: refuse("the extension has no $SAVED_STORY_RINGS")
     val hook = extension.methods.singleOrNull {
         it.name == "shows" && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
@@ -113,17 +114,17 @@ internal fun BytecodePatchContext.requireSavedRingHook() {
  * The post surface enum: the one enum whose static initializer names every one of
  * [POST_SURFACE_NAMES]. Refuses when there isn't exactly one.
  */
-internal fun BytecodePatchContext.findPostSurfaceEnum(): String {
-    val enums = classesLoadingString(SAVED_SURFACES.first()).filter { it.isPostSurfaceEnum(this) }
+internal fun findPostSurfaceEnum(): String {
+    val enums = classesLoadingString(SAVED_SURFACES.first()).filter { it.isPostSurfaceEnum() }
     return enums.singleOrNull()?.type
         ?: refuse("expected one enum naming ${POST_SURFACE_NAMES.joinToString()}, found ${enums.size}: ${enums.map { it.type }}")
 }
 
-private fun ClassDef.isPostSurfaceEnum(context: BytecodePatchContext): Boolean {
+private fun ClassDef.isPostSurfaceEnum(): Boolean {
     if (superclass != ENUM) return false
     val initializer = methods.singleOrNull { it.name == "<clinit>" } ?: return false
     val code = initializer.code()
-    val names = code.indices.mapNotNullTo(HashSet()) { context.stringLoadedAt(code, it) }
+    val names = code.indices.mapNotNullTo(HashSet()) { stringLoadedAt(code, it) }
     return names.containsAll(POST_SURFACE_NAMES)
 }
 
@@ -134,7 +135,7 @@ private fun ClassDef.isPostSurfaceEnum(context: BytecodePatchContext): Boolean {
  * whose first match jumps to a static (UserSession, user) call returning what the method returns.
  * Refuses when there isn't exactly one.
  */
-internal fun BytecodePatchContext.findSavedRingSite(): SavedRingSite {
+internal fun findSavedRingSite(): SavedRingSite {
     val enum = findPostSurfaceEnum()
     val sites = classesReadingType(enum).flatMap { owner ->
         owner.methods.filter { it.hasLookupShape() }.mapNotNull { it.ringSite(enum) }
@@ -185,7 +186,7 @@ private fun Method.ringSite(enum: String): SavedRingSite? {
  * Right after [site]'s read of the surface, hands it to [SAVED_RING_SHOWS] and jumps to the lookup
  * on a yes. A low local nothing reads after the read carries the answer.
  */
-internal fun BytecodePatchContext.letSavedRingsThrough(site: SavedRingSite) {
+internal fun letSavedRingsThrough(site: SavedRingSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(Any::toString) == site.parameters
     }

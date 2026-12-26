@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.reels.captionwords
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.explore.findExploreParser
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -67,7 +68,7 @@ internal class SectionPage(
  * grid however the page came. Either one that can't be told is left out with a note, and the rest
  * of the patch goes in: Also in search then has fewer grids to take rows from.
  */
-internal fun BytecodePatchContext.findSearchSectionPages(): List<SectionPage> {
+internal fun findSearchSectionPages(): List<SectionPage> {
     val extension = classDefByOrNull(CAPTION_WORD_SEARCH)
     val hook = extension?.methods?.any {
         it.name == "sections" && AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) &&
@@ -102,7 +103,7 @@ internal fun BytecodePatchContext.findSearchSectionPages(): List<SectionPage> {
  * the sections into, and the one return handing back the page that field is on. Refuses when there
  * isn't exactly one, or it reads them some other way.
  */
-internal fun BytecodePatchContext.findSearchResultsPage(): SectionPage {
+internal fun findSearchResultsPage(): SectionPage {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
     val found = classesLoadingString(RESULT_MORE_REELS).flatMap { classDef ->
         classDef.methods.filter { method ->
@@ -142,7 +143,7 @@ internal fun BytecodePatchContext.findSearchResultsPage(): SectionPage {
  * parsers' loops branch straight to it, and Hide the Explore grid's hook there runs before or after
  * this one in either patch order.
  */
-internal fun BytecodePatchContext.filterSearchSections(page: SectionPage) {
+internal fun filterSearchSections(page: SectionPage) {
     val method = mutableClassDefBy(page.type).methods.single {
         it.name == "unsafeParseFromJson" && it.parameterTypes.map(Any::toString) == page.parameters
     }
@@ -158,7 +159,7 @@ internal fun BytecodePatchContext.filterSearchSections(page: SectionPage) {
 }
 
 /** Whether the extension has both of [SEARCH_MODEL_STUBS], static and answering a String. */
-private fun BytecodePatchContext.hasSearchModelStubs(): Boolean = SEARCH_MODEL_STUBS.all { name ->
+private fun hasSearchModelStubs(): Boolean = SEARCH_MODEL_STUBS.all { name ->
     classDefByOrNull(CAPTION_WORD_SEARCH)?.methods?.any {
         it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
     } == true
@@ -168,7 +169,7 @@ private fun BytecodePatchContext.hasSearchModelStubs(): Boolean = SEARCH_MODEL_S
  * Hands the extension this build's post and user class names, which its walk of a section looks
  * for and stops at: Media and User kept their names up to 457, and 458's Redex renamed both.
  */
-internal fun BytecodePatchContext.nameSearchModels() {
+internal fun nameSearchModels() {
     val stubs = mutableClassDefBy(CAPTION_WORD_SEARCH).methods
     stubs.single { it.name == SEARCH_MODEL_STUBS[0] && it.parameterTypes.isEmpty() }.returnEarly(javaName(modelMedia))
     stubs.single { it.name == SEARCH_MODEL_STUBS[1] && it.parameterTypes.isEmpty() }.returnEarly(javaName(modelUser))
@@ -186,7 +187,7 @@ internal class KeywordResults(val type: String, val name: String)
  * one, or when something jumps to its start, it's left out with a note, and the For you grid keeps
  * every block.
  */
-internal fun BytecodePatchContext.findKeywordResults(): List<KeywordResults> {
+internal fun findKeywordResults(): List<KeywordResults> {
     if (classDefByOrNull(CAPTION_WORD_SEARCH)?.methods?.any { it.name == "sections" } != true || !hasSearchModelStubs()) return emptyList()
     val found = classesLoadingString(SERP_END).flatMap { classDef ->
         classDef.methods.filter { method ->
@@ -212,7 +213,7 @@ internal fun BytecodePatchContext.findKeywordResults(): List<KeywordResults> {
  * First thing in that method, hands its list of blocks to [SEARCH_SECTIONS], which takes the blocks
  * holding a blocked post out of it in place, before Instagram numbers what's left.
  */
-internal fun BytecodePatchContext.filterKeywordResults(pages: KeywordResults) {
+internal fun filterKeywordResults(pages: KeywordResults) {
     val method = mutableClassDefBy(pages.type).methods.single {
         it.name == pages.name && it.parameterTypes.map(Any::toString) == listOf(LIST)
     }

@@ -6,9 +6,9 @@ package app.morphe.patches.instagram.direct.calls
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -39,7 +39,7 @@ internal const val CALL_ENTITY = "Lcom/instagram/rtc/signaling/models/RtcConnect
  * chosen, so nothing changes until someone picks.
  */
 @Suppress("unused")
-val callBlockerPatch = bytecodePatch(
+val callBlockerPatch = patch(
     name = "Call blocker",
     description = "Lets you choose who can ring your phone with an Instagram call: everyone, nobody, only people " +
         "on your list, or everyone except them. A stopped call just goes unanswered for the caller. Everyone to " +
@@ -64,7 +64,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$BLOCK_PATCH: $
  * [INCOMING_CALL_ACTION]. It needs a local for the hook's answer, and nothing may jump to its first
  * instruction.
  */
-internal fun BytecodePatchContext.findCallRing(): MutableMethod {
+internal fun findCallRing(): MutableMethod {
     val rings = classesLoadingString(INCOMING_CALL_ACTION).flatMap { classDef ->
         classDef.methods.filter { method ->
             method.parameterTypes.any { it.toString() == CALL_ENTITY } && loadsString(method, INCOMING_CALL_ACTION)

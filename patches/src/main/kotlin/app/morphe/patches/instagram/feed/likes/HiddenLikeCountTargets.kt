@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.instagram.feed.likes
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
@@ -49,7 +49,7 @@ internal const val TREE_CHILD_STUB = "child"
 internal const val TREE_TEXT_STUB = "text"
 
 /** The post model, a kept name. */
-internal val BytecodePatchContext.POST_MODEL: String get() = modelMedia
+internal val POST_MODEL: String get() = modelMedia
 
 /**
  * The post's fields the patch goes by. Instagram's data trees key a field by its name's hash, and
@@ -144,7 +144,7 @@ internal const val BOX_BOOLEAN = "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Bool
  * Also fails when the post model's getters don't hold the two keys, or the extension lacks its
  * hooks or the stub.
  */
-internal fun BytecodePatchContext.findHiddenLikeCounts(): HiddenLikeCountAnchors {
+internal fun findHiddenLikeCounts(): HiddenLikeCountAnchors {
     pandoGetter(HIDDEN_LIKE_COUNTS_PATCH, POST_MODEL, LIKES_HIDDEN_FIELD, BOOLEAN)
     pandoGetter(HIDDEN_LIKE_COUNTS_PATCH, POST_MODEL, LIKE_COUNT_FIELD, INTEGER)
 
@@ -235,7 +235,7 @@ internal fun BytecodePatchContext.findHiddenLikeCounts(): HiddenLikeCountAnchors
  * the data interface the flag is read with, and each has to be the same call everywhere, or the
  * patch refuses rather than guess which one reads the poster.
  */
-private fun BytecodePatchContext.findPosterReads(tree: String): Pair<MethodReference, MethodReference> {
+private fun findPosterReads(tree: String): Pair<MethodReference, MethodReference> {
     val reads = classesLoading(LIKES_HIDDEN_KEY.toLong()).filter { it.type != POST_MODEL }.flatMap { classDef ->
         classDef.methods.flatMap { method ->
             val code = method.code()
@@ -251,7 +251,7 @@ private fun BytecodePatchContext.findPosterReads(tree: String): Pair<MethodRefer
 }
 
 /** The decider and the register its flag parameter is in. */
-private fun BytecodePatchContext.findDecider(): Triple<Method, Int, List<Pair<Method, Int>>> {
+private fun findDecider(): Triple<Method, Int, List<Pair<Method, Int>>> {
     val outlined = { helper: MethodReference -> outlinedFlagRead(helper) != null }
     val asked = classesLoading(LIKES_HIDDEN_KEY.toLong()).filter { it.type != POST_MODEL }.flatMap { classDef ->
         classDef.methods.flatMap { method -> method.deciderAsked(outlined).map { (read, decider) -> Triple(method, read, decider) } }
@@ -307,7 +307,7 @@ private fun Method.deciderAsked(outlined: (MethodReference) -> Boolean): List<Pa
  * Instagram's like count reader: the one static method taking one object and answering an int
  * that an int getter of the post model calls, and that reads `like_count` once.
  */
-private fun BytecodePatchContext.findCounter(): Method {
+private fun findCounter(): Method {
     val post = classDefByOrNull(POST_MODEL) ?: refuse("no $POST_MODEL")
     val called = post.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == "I"
@@ -400,7 +400,7 @@ private fun MethodReference.outlinedKeyFirst(): Boolean? {
  * equals that (a Boolean as is, or a boolean boxed with `Boolean.valueOf` first), or null when it
  * is anything else.
  */
-private fun BytecodePatchContext.outlinedFlagRead(helper: MethodReference): MethodReference? {
+private fun outlinedFlagRead(helper: MethodReference): MethodReference? {
     val keyFirst = helper.outlinedKeyFirst() ?: return null
     val method = classDefByOrNull(helper.definingClass)?.methods?.singleOrNull { it.key() == helper.key() } ?: return null
     val registers = method.implementation?.registerCount ?: return null

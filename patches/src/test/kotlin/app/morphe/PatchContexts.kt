@@ -84,13 +84,17 @@ internal object PatchContexts {
 
     /**
      * Makes [context] the patcher's current run. A real run builds its own from an APK, which these
-     * contexts don't have, so this one is allocated with only the field a fingerprint reads.
+     * contexts don't have, so this one is allocated with only the fields the patches read: the
+     * context, whose classes the fingerprints and the global functions search, and its package
+     * metadata, the run's own object, which the patches key what they found in a run on.
      */
     fun use(context: BytecodePatchContext) {
         val unsafe = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null)
         val run = unsafe.javaClass.getMethod("allocateInstance", Class::class.java)
             .invoke(unsafe, PatcherContext::class.java)
         PatcherContext::class.java.getDeclaredField("bytecodeContext").apply { isAccessible = true }.set(run, context)
+        PatcherContext::class.java.getDeclaredField("packageMetadata").apply { isAccessible = true }
+            .set(run, BytecodePatchContext::class.java.getMethod("getPackageMetadata").invoke(context))
         PatcherContext::class.java.getDeclaredField("current").apply { isAccessible = true }.set(null, run)
     }
 

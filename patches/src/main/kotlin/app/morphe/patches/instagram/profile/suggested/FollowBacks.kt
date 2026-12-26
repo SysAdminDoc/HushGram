@@ -6,8 +6,8 @@ package app.morphe.patches.instagram.profile.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -89,7 +89,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * since the hook can swap what it holds. Fails before anything changes when there isn't exactly one
  * such write, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findFollowBacks(): FollowBacksSite {
+internal fun findFollowBacks(): FollowBacksSite {
     val loads = classesLoadingString(FOLLOW_BACKS_KEY).flatMap { classDef ->
         val parses = classDef.methods.any { it.name == PARSE && it.returnType == OBJECT && it.parameterTypes.size == 1 }
         classDef.methods.filter { (it.name == PARSE && it.returnType == OBJECT && it.parameterTypes.size == 1) || (parses && it.readsAKey()) }
@@ -132,7 +132,7 @@ private fun Method.readsAKey(): Boolean =
  * is when the reply has no such key, and the notifications then build no People you don't follow
  * back section at all. Notifications about new followers come under other keys and stay.
  */
-internal fun BytecodePatchContext.hideFollowBacks(site: FollowBacksSite) {
+internal fun hideFollowBacks(site: FollowBacksSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
@@ -180,7 +180,7 @@ internal class FollowBackSectionSite(
  * to hashCode proves nothing once a branch in between can loop back and write it, so [holdsStringOnEveryPath]
  * walks every path into the load instead. Fails before anything changes when any of that isn't so.
  */
-internal fun BytecodePatchContext.findFollowBackSection(): FollowBackSectionSite {
+internal fun findFollowBackSection(): FollowBackSectionSite {
     val builders = classesLoadingString(FALLBACK_SECTION).flatMap { classDef ->
         classDef.methods.filter { method ->
             val code = method.implementation?.instructions?.toList().orEmpty()
@@ -238,7 +238,7 @@ internal fun BytecodePatchContext.findFollowBackSection(): FollowBackSectionSite
  * [findFollowBackSection], or null with a note in the patch log when the build isn't one it can
  * read, so the rest of the patch still goes in, the older reply's hook included.
  */
-internal fun BytecodePatchContext.findFollowBackSectionOrWarn(): FollowBackSectionSite? = try {
+internal fun findFollowBackSectionOrWarn(): FollowBackSectionSite? = try {
     findFollowBackSection()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without hiding the newer notifications' People you don't follow back section.")
@@ -323,7 +323,7 @@ private fun Method.parameterType(register: Int): String? {
  * nonzero it would for no rows, so no header, rows or footer are added and nothing is left for a gap.
  * A no leaves that register 0, as the check left it. Follow notifications go on as they were.
  */
-internal fun BytecodePatchContext.hideFollowBackSection(site: FollowBackSectionSite) {
+internal fun hideFollowBackSection(site: FollowBackSectionSite) {
     val method = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }

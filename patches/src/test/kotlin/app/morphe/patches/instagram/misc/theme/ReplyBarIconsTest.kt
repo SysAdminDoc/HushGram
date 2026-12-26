@@ -61,14 +61,14 @@ class ReplyBarIconsTest {
             }
         }
         val context = PatchContexts.of(classes + ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME)))
-        val site = context.findReplyBarIcons()
+        val site = findReplyBarIcons()
         assertNotNull("$label: the reply bar's icon filter", site)
         val before = site!!.method.code()
         val made = before[site.factory]
         assertEquals("$label: the filter maker takes the color", site.color, (made as FiveRegisterInstruction).registerC)
         val filter = (before[site.factory + 1] as OneRegisterInstruction).registerA
 
-        context.tintReplyBarIcons()
+        tintReplyBarIcons()
 
         val code = context.mutableClassDefBy(site.method.definingClass).methods.single {
             it.name == site.method.name && it.parameterTypes.map(Any::toString) == site.method.parameterTypes.map(Any::toString)

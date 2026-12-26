@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.profile.reelsort
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.altTextBridge
@@ -67,7 +68,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$LOADED_SEARCH_
  * The search, ready to go in, or null after the patch log says why it can't (#1095). Found before
  * Order of loaded posts changes the grids, and put in only with it.
  */
-internal fun BytecodePatchContext.loadedSearch(): (() -> Unit)? = try {
+internal fun loadedSearch(): (() -> Unit)? = try {
     val sites = findLoadedSearch()
     val caption = captionBridges(LOADED_SEARCH_PATCH, "$REEL_SORT_PATCH goes in without Search loaded posts")
         ?: refuse("can't read a post's caption in this Instagram build")
@@ -98,7 +99,7 @@ internal fun BytecodePatchContext.loadedSearch(): (() -> Unit)? = try {
  * method the tab calls. The Reels grid keeps the rows it built behind a flag its build reads first and
  * shows them through its one ()V method calling the build. Nothing may jump to where a guard goes.
  */
-internal fun BytecodePatchContext.findLoadedSearch(): LoadedSearchSites {
+internal fun findLoadedSearch(): LoadedSearchSites {
     val extension = classDefByOrNull(LOADED_SEARCH) ?: refuse("the extension has no $LOADED_SEARCH")
     for (hook in listOf(MAY_LOAD_MORE, MAY_FETCH_MORE)) {
         if (extension.methods.none { it.signature() == hook && AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }) {
@@ -125,7 +126,7 @@ internal fun BytecodePatchContext.findLoadedSearch(): LoadedSearchSites {
 }
 
 /** The profile's load more: the one instance (tab)V method logging [PROFILE_LOAD_MORE]. */
-internal fun BytecodePatchContext.profileLoadMore(): Method {
+internal fun profileLoadMore(): Method {
     val found = classesLoadingString(PROFILE_LOAD_MORE).flatMap { it.methods }.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.size == 1 &&
             it.parameterTypes.single().startsWith("L") && loadsString(it, PROFILE_LOAD_MORE)
@@ -135,7 +136,7 @@ internal fun BytecodePatchContext.profileLoadMore(): Method {
 }
 
 /** The class of a profile's Reels tab: the one whose onCreate(Bundle) reads [USER_KEY]. */
-internal fun BytecodePatchContext.reelsTab(): ClassDef {
+internal fun reelsTab(): ClassDef {
     val creates = classesLoadingString(USER_KEY).flatMap { it.methods }.filter {
         it.name == "onCreate" && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(BUNDLE) &&
             !AccessFlags.STATIC.isSet(it.accessFlags) && loadsString(it, USER_KEY)
@@ -148,7 +149,7 @@ internal fun BytecodePatchContext.reelsTab(): ClassDef {
  * The reels fetcher's fetch of its next page: the instance (List)V method the Reels tab calls whose
  * body hands the fetch on to its class's own (Long, String, List, Z, Z, Z)V fetch.
  */
-internal fun BytecodePatchContext.reelsFetchMore(): Method {
+internal fun reelsFetchMore(): Method {
     val tab = reelsTab()
     val found = tab.methods.flatMap { it.code() }.mapNotNull { instruction ->
         if (instruction.opcode != Opcode.INVOKE_VIRTUAL && instruction.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return@mapNotNull null
@@ -173,7 +174,7 @@ internal fun BytecodePatchContext.reelsFetchMore(): Method {
  * The Reels grid's flag for the rows it keeps, the first boolean of its own its build reads off the
  * grid, and its one public ()V method calling the build, which shows the rows again.
  */
-private fun BytecodePatchContext.reelsShow(reels: LoadedGrid): Pair<FieldReference, Method> {
+private fun reelsShow(reels: LoadedGrid): Pair<FieldReference, Method> {
     val code = reels.method.code()
     val grid = reels.method.implementation!!.registerCount - 1
     val kept = (0 until reels.read).map { code[it] }.firstOrNull {
@@ -209,7 +210,7 @@ private fun guardable(method: Method, what: String): Method {
  * rebuild the posts grid through its own rebuild, and the Reels grid by clearing its kept rows and
  * showing them again.
  */
-internal fun BytecodePatchContext.applyLoadedSearch(sites: LoadedSearchSites) {
+internal fun applyLoadedSearch(sites: LoadedSearchSites) {
     for ((target, hook) in listOf(sites.loadMore to MAY_LOAD_MORE, sites.fetchMore to MAY_FETCH_MORE)) {
         val method = mutableOf(target)
         method.requireLocals(LOADED_SEARCH_PATCH, 1)
@@ -246,7 +247,7 @@ internal fun BytecodePatchContext.applyLoadedSearch(sites: LoadedSearchSites) {
     )
 }
 
-private fun BytecodePatchContext.mutableOf(method: Method): MutableMethod = mutableClassDefBy(method.definingClass).methods.single {
+private fun mutableOf(method: Method): MutableMethod = mutableClassDefBy(method.definingClass).methods.single {
     it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
         it.returnType == method.returnType
 }

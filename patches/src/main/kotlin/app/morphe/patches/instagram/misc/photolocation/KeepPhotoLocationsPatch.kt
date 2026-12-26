@@ -5,11 +5,10 @@
 package app.morphe.patches.instagram.misc.photolocation
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -53,7 +52,7 @@ internal const val REQUIRE_ORIGINAL = "Landroid/provider/MediaStore;->setRequire
  * in the default selection with its switch off, so it's the user's pick.
  */
 @Suppress("unused")
-val keepPhotoLocationsPatch = bytecodePatch(
+val keepPhotoLocationsPatch = patch(
     name = "Keep photo locations from Instagram",
     description = "Stops Instagram from reading where the photos and videos in your gallery were taken. " +
         "Starts off. Turn it on in HushGram settings > Ads and privacy.",
@@ -76,7 +75,7 @@ val keepPhotoLocationsPatch = bytecodePatch(
 
 private fun refuse(why: String): Nothing = throw PatchException("$PHOTO_LOCATIONS_PATCH: $why")
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod {
+private fun mutable(method: Method): MutableMethod {
     val types = method.parameterTypes.map(CharSequence::toString)
     return mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType && it.parameterTypes.map(CharSequence::toString) == types
@@ -96,7 +95,7 @@ internal class OriginalRequest(val method: MutableMethod, val index: Int, val re
  * media location permission, and a no skips just the ask and its result, so the file opens with its
  * location taken out. All of it is proved here before anything changes.
  */
-internal fun BytecodePatchContext.findOriginalRequest(): OriginalRequest {
+internal fun findOriginalRequest(): OriginalRequest {
     val found = classesLoadingString(FETCHER_FAILED).flatMap { it.methods }.filter { method ->
         method.implementation?.instructions?.any { it.asksForOriginal() } == true && loadsString(method, FETCHER_FAILED)
     }
@@ -131,7 +130,7 @@ internal fun askBeforeOpeningTheOriginal(request: OriginalRequest) {
  * [MEDIA_LOCATION_FAILED]: it takes the content resolver and answers the latitude and longitude, or
  * null when there's no place, which every caller checks for.
  */
-internal fun BytecodePatchContext.findGalleryItemPlace(): MutableMethod {
+internal fun findGalleryItemPlace(): MutableMethod {
     val found = classesLoadingString(MEDIA_LOCATION_FAILED).flatMap { it.methods }.filter { loadsString(it, MEDIA_LOCATION_FAILED) }
     val reader = found.singleOrNull() ?: refuse("expected one method loading \"$MEDIA_LOCATION_FAILED\", found ${found.size}")
     val method = mutable(reader)
@@ -149,7 +148,7 @@ internal fun BytecodePatchContext.findGalleryItemPlace(): MutableMethod {
  * place. The class's other reader of [GPS_LATITUDE] writes the camera's place into a new photo and
  * answers nothing, and a gallery item's reader is an instance method; neither is this shape.
  */
-internal fun BytecodePatchContext.findExifTagsPlace(): MutableMethod {
+internal fun findExifTagsPlace(): MutableMethod {
     val found = classesLoadingString(GPS_LATITUDE).flatMap { it.methods }.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "[D" && method.parameterTypes.size == 1 &&
             loadsString(method, GPS_LATITUDE)

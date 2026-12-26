@@ -80,8 +80,8 @@ class FriendLanePicksFixtureTest {
             val label = bundle.parentFile.name.takeIf { bundle.name == "base.apk" } ?: bundle.name
             val classes = pagesClasses(bundle)
             val context = PatchContexts.of(classes + ExtensionDex.classDef(FRIEND_LANE_PICKS) + ExtensionDex.classDef(REELS_ADDS))
-            val inserts = context.findReelsItemInserts("Clean up Reels", FRIEND_LANE_PICKS)
-            val pages = context.findReelsViewerPages(inserts)
+            val inserts = findReelsItemInserts("Clean up Reels", FRIEND_LANE_PICKS)
+            val pages = findReelsViewerPages(inserts)
 
             assertEquals("$label: the load", "Lkotlin/jvm/functions/Function0;", pages.load.type)
             assertEquals("$label: the registries", "Ljava/util/Map;", pages.registries.type)
@@ -97,7 +97,7 @@ class FriendLanePicksFixtureTest {
             // The viewer holds its data source as an interface. The other field the data source is
             // (458's toString named it the listener registry) is a class, which the rule leaves out.
             assertTrue("$label: the data source is an interface", AccessFlags.INTERFACE.isSet(context.classDefBy(pages.items.type).accessFlags))
-            val asSource = context.classDefBy(pages.context).fields.filter { context.isA(inserts.dataSource, it.type) }
+            val asSource = context.classDefBy(pages.context).fields.filter { isA(inserts.dataSource, it.type) }
             for (other in asSource.filter { it.name != pages.items.name }) {
                 assertTrue("$label: ${other.name} is a class", !AccessFlags.INTERFACE.isSet(context.classDefBy(other.type).accessFlags))
             }
@@ -114,7 +114,7 @@ class FriendLanePicksFixtureTest {
                 assertTrue("$label: and runs it", code.drop(read).any { it.methodText() == "Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;" })
             }
 
-            context.fillReelsViewerPages(pages, inserts)
+            fillReelsViewerPages(pages, inserts)
             val stubs = context.mutableClassDefBy(REELS_ADDS).methods
             fun body(name: String) = stubs.single { it.name == name }.code()
             assertEquals("$label: the registries", listOf(pages.registries.toString()), body("viewerRegistries").mapNotNull { it.fieldText() })
@@ -138,17 +138,16 @@ class FriendLanePicksFixtureTest {
     fun aBuildWithoutTheRegistryIsRefused() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val classes = pagesClasses(bundle)
-        val inserts = PatchContexts.of(classes + ExtensionDex.classDef(FRIEND_LANE_PICKS))
-            .findReelsItemInserts("Clean up Reels", FRIEND_LANE_PICKS)
+        val inserts = PatchContexts.of(classes + ExtensionDex.classDef(FRIEND_LANE_PICKS)).let { _ -> findReelsItemInserts("Clean up Reels", FRIEND_LANE_PICKS) }
         val type = contextType(classes)
         val bare = PatchContexts.of(
             classes.filter { classDef -> classDef.type == type || classDef.fields.none { it.type == type } } +
                 ExtensionDex.classDef(FRIEND_LANE_PICKS) + ExtensionDex.classDef(REELS_ADDS),
         )
-        val failure = assertThrows(PatchException::class.java) { bare.findReelsViewerPages(inserts) }
+        val failure = assertThrows(PatchException::class.java) { findReelsViewerPages(inserts) }
         assertTrue(failure.message, failure.message!!.startsWith("Clean up Reels: expected one registry of Reels viewers"))
-        assertNull(bare.findReelsViewerPagesOrWarn(inserts))
-        val named = assertThrows(PatchException::class.java) { bare.findReelsViewerPages(inserts, LOW_VIEWS) }
+        assertNull(findReelsViewerPagesOrWarn(inserts))
+        val named = assertThrows(PatchException::class.java) { findReelsViewerPages(inserts, LOW_VIEWS) }
         assertTrue(named.message, named.message!!.startsWith("$LOW_VIEWS: expected one registry of Reels viewers"))
 
         // Without Instagram's trigger nothing runs a Function0 of the viewer straight from a read, so
@@ -157,17 +156,17 @@ class FriendLanePicksFixtureTest {
             classes.filter { classDef -> classDef.methods.none { it.runsAFunctionOf(type) } } +
                 ExtensionDex.classDef(FRIEND_LANE_PICKS) + ExtensionDex.classDef(REELS_ADDS),
         )
-        val unrun = assertThrows(PatchException::class.java) { untriggered.findReelsViewerPages(inserts) }
+        val unrun = assertThrows(PatchException::class.java) { findReelsViewerPages(inserts) }
         assertTrue(unrun.message, unrun.message!!.startsWith("Clean up Reels: expected one $FUNCTION0 of $type read and run straight away"))
 
         // A filter on such a build goes in, and an add it empties asks nothing.
-        bare.askForReelsPages(inserts, LOW_VIEWS)
+        askForReelsPages(inserts, LOW_VIEWS)
         assertTrue("left as built", bare.registriesStub().none { it.opcode == Opcode.SGET_OBJECT })
 
         val noStubs = PatchContexts.of(classes)
-        val refused = assertThrows(PatchException::class.java) { noStubs.findReelsViewerPages(inserts) }
+        val refused = assertThrows(PatchException::class.java) { findReelsViewerPages(inserts) }
         assertEquals("Clean up Reels: the extension has no $REELS_ADDS", refused.message)
-        noStubs.askForReelsPages(inserts, LOW_VIEWS)
+        askForReelsPages(inserts, LOW_VIEWS)
     }
 
     /**
@@ -179,11 +178,11 @@ class FriendLanePicksFixtureTest {
     fun theFiltersFillTheViewerStubsOnce() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(pagesClasses(bundle) + ExtensionDex.classDef(FRIEND_LANE_PICKS) + ExtensionDex.classDef(REELS_ADDS))
-        val inserts = context.findReelsItemInserts("Clean up Reels", FRIEND_LANE_PICKS)
-        val pages = context.findReelsViewerPages(inserts)
+        val inserts = findReelsItemInserts("Clean up Reels", FRIEND_LANE_PICKS)
+        val pages = findReelsViewerPages(inserts)
         assertTrue("built as a stub", context.registriesStub().none { it.opcode == Opcode.SGET_OBJECT })
 
-        context.askForReelsPages(inserts, LOW_VIEWS)
+        askForReelsPages(inserts, LOW_VIEWS)
         val filled = context.mutableClassDefBy(REELS_ADDS).methods.single { it.name == "viewerRegistries" }
         assertEquals(listOf(pages.registries.toString()), context.registriesStub().mapNotNull { it.fieldText() })
         for (load in listOf("viewerRegistriesLock", "viewerContext", "viewerModule", "loadNextPage")) {
@@ -191,8 +190,8 @@ class FriendLanePicksFixtureTest {
             assertTrue("$load is filled", body.any { it.fieldText() != null })
         }
 
-        context.askForReelsPages(inserts, "Hide AI-labeled reels")
-        context.askForReelsPages(inserts, "Download any reel, Hide reels by sound")
+        askForReelsPages(inserts, "Hide AI-labeled reels")
+        askForReelsPages(inserts, "Download any reel, Hide reels by sound")
         assertTrue(
             "a later filter leaves the filled stubs",
             filled === context.mutableClassDefBy(REELS_ADDS).methods.single { it.name == "viewerRegistries" },
@@ -227,14 +226,14 @@ class FriendLanePicksFixtureTest {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val classes = picksClasses(bundle)
         val bare = PatchContexts.of(classes.filter { it.type != FRIEND_LANE_PICKS })
-        val failure = assertThrows(PatchException::class.java) { bare.findFriendPicks() }
+        val failure = assertThrows(PatchException::class.java) { findFriendPicks() }
         assertEquals("Clean up Reels: the extension has no $FRIEND_LANE_PICKS", failure.message)
 
         val writer = FixtureDex.classesLoading(bundle, FACEPILE_KEY)
             .filter { classDef -> classDef.methods.any { method -> method.parameterTypes.any { it.toString() == SOCIAL_CONTEXT_INFO } } }
             .map { it.type }.toSet()
         val noWriter = PatchContexts.of(classes.filter { it.type !in writer })
-        val refused = assertThrows(PatchException::class.java) { noWriter.findFriendPicks() }
+        val refused = assertThrows(PatchException::class.java) { findFriendPicks() }
         assertTrue(refused.message, refused.message!!.contains(FACEPILE_KEY))
     }
 
@@ -242,8 +241,8 @@ class FriendLanePicksFixtureTest {
         val MEDIA = FixtureDex.models(bundle).media
         val USER = FixtureDex.models(bundle).user
         val context = PatchContexts.of(picksClasses(bundle))
-        val reads = context.findFriendPicks()
-        context.fillFriendPicks(PAGE, reads)
+        val reads = findFriendPicks()
+        fillFriendPicks(PAGE, reads)
 
         assertTrue("$label: social_context", context.called("socialContexts", MEDIA).loads(context, MEDIA, SOCIAL_CONTEXT_FIELD))
         assertTrue("$label: top_likers", context.called("topLikers", MEDIA).loads(context, MEDIA, TOP_LIKERS_FIELD))

@@ -86,8 +86,8 @@ class StorySeekBarHookTest {
     fun aSecondRunRefuses() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle))
-        context.hookStorySeek(context.findStorySeek())
-        val failure = assertThrows(PatchException::class.java) { context.findStorySeek() }
+        hookStorySeek(findStorySeek())
+        val failure = assertThrows(PatchException::class.java) { findStorySeek() }
         assertTrue(failure.message, failure.message!!.contains("already calls $STORY_SEEK_BAR"))
     }
 
@@ -96,10 +96,10 @@ class StorySeekBarHookTest {
     fun aPauseThatAlreadyTellsTheExtensionRefuses() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle))
-        val found = context.findStorySeek()
+        val found = findStorySeek()
         context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).methods.single { it.reference() == found.pause }
             .addInstructions(0, "invoke-static/range { p0 .. p1 }, $STUCK_PAUSED")
-        val failure = assertThrows(PatchException::class.java) { context.findStorySeek() }
+        val failure = assertThrows(PatchException::class.java) { findStorySeek() }
         assertTrue(failure.message, failure.message!!.contains("already calls $STORY_STUCK_HOLD"))
         val viewer = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).methods
         assertTrue("nothing else was written", viewer.none { m -> m.code().any { it.method()?.definingClass == STORY_SEEK_BAR } })
@@ -114,7 +114,7 @@ class StorySeekBarHookTest {
     fun itStacksWithTheSpeedButton() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle))
-        val found = context.findStorySeek()
+        val found = findStorySeek()
         val callback = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).methods
             .single { it.name == found.started && it.parameters() == found.startedParameters }
         // Speed button on stories' own call, the way its hookStorySpeed writes it.
@@ -122,7 +122,7 @@ class StorySeekBarHookTest {
         for (at in stock.indices.filter { stock[it].opcode == Opcode.RETURN_VOID }.sortedDescending()) {
             callback.addInstructionsAtControlFlowLabel(at, "invoke-static/range { p0 .. p2 }, $SPEED_PLAYING")
         }
-        context.hookStorySeek(context.findStorySeek())
+        hookStorySeek(findStorySeek())
 
         val code = callback.code().filter { it.opcode != Opcode.NOP }
         val ends = code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }
@@ -152,7 +152,7 @@ class StorySeekBarHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findStorySeek() }
+            val failure = assertThrows(expected, PatchException::class.java) { findStorySeek() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             if (classes.any { it.type == REEL_VIEWER_FRAGMENT }) {
                 val viewer = context.mutableClassDefBy(REEL_VIEWER_FRAGMENT).methods
@@ -164,8 +164,8 @@ class StorySeekBarHookTest {
     private fun builds(bundle: File, label: String): StorySeekSites {
         val classes = classes(bundle)
         val context = PatchContexts.of(classes)
-        val sites = context.findStorySeek()
-        context.hookStorySeek(sites)
+        val sites = findStorySeek()
+        hookStorySeek(sites)
 
         val viewer = classes.single { it.type == REEL_VIEWER_FRAGMENT }
         for ((name, hook) in listOf("onResume" to SEEK_RESUMED, "onPause" to SEEK_PAUSED)) {

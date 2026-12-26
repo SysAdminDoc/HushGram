@@ -6,9 +6,10 @@ package app.morphe.patches.instagram.feed.back
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -61,7 +62,7 @@ private const val ENUM = "Ljava/lang/Enum;"
  * Included in the default selection with its switch off.
  */
 @Suppress("unused")
-val backLeavesHomePatch = bytecodePatch(
+val backLeavesHomePatch = patch(
     name = "Back leaves Home",
     description = "Makes Back on Home leave Instagram at once, instead of first scrolling the feed to the top and " +
         "reloading it or saying \"Tap again to exit\". Starts off. Turn it on in HushGram settings > Feed.",
@@ -100,7 +101,7 @@ internal class BackOnHomeSite(val handler: Method, val scroll: Int, val free: In
  *   feed: it says "Tap again to exit" and scrolls once with the constant built as
  *   [BACK_PRESS_AT_TOP], and a local up to v15 is free at its start.
  */
-internal fun BytecodePatchContext.findBackOnHome(): BackOnHomeSite {
+internal fun findBackOnHome(): BackOnHomeSite {
     val holders = classesLoadingString(SCROLL_TITLE)
     val home = holders.singleOrNull() ?: refuse("expected one class loading \"$SCROLL_TITLE\", found ${holders.size}")
 
@@ -179,7 +180,7 @@ private fun Method.isBackAtTheTop(): Boolean =
  * ahead as before. The handler the controller asks next gets the same at its start, so on a 1 there's
  * no "Tap again to exit" and no reload, and the activity does the rest.
  */
-internal fun BytecodePatchContext.backLeavesHome(site: BackOnHomeSite) {
+internal fun backLeavesHome(site: BackOnHomeSite) {
     val methods = mutableClassDefBy(site.handler.definingClass).methods
     val root = methods.single { it.name == site.root.name && it.isBackAtTheTop() }
     root.addInstructions(

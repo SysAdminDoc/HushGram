@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.methodsCalling
@@ -57,7 +58,7 @@ internal class KeyframesSite(val drawable: String, val loader: Method, val draw:
  * asks for that it lacks, and the loader the one static method taking a Context and an int that makes
  * it. Null, with a note, when there isn't exactly one of either.
  */
-internal fun BytecodePatchContext.findKeyframes(): KeyframesSite? {
+internal fun findKeyframes(): KeyframesSite? {
     val drawables = classesLoadingString(KEYFRAMES_CAPABILITY).filter { classDef ->
         classDef.superclass == KEYFRAMES_DRAWABLE && classDef.methods.any { it.isDraw() }
     }
@@ -90,7 +91,7 @@ private fun Method.isLoaderOf(drawable: String): Boolean =
  * drawable's draw starts and ends with a call to the extension, which draws a repost animation in a
  * layer of the icon color. Leaves Keyframes as it is when [findKeyframes] finds nothing.
  */
-internal fun BytecodePatchContext.tintRepostAnimation() {
+internal fun tintRepostAnimation() {
     val site = findKeyframes() ?: return
     for (hook in listOf(REPOST_LOAD, REPOST_LOADED, REPOST_DRAW, REPOST_DRAWN)) {
         val owner = classDefByOrNull(ACCENT_THEME)?.methods?.singleOrNull {

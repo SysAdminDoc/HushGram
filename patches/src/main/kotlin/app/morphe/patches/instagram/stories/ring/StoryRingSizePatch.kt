@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.stories.ring
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
@@ -61,7 +62,7 @@ internal const val SETTLED_PER_METHOD = 3
  * reads ([thickenRings], #528).
  */
 @Suppress("unused")
-val storyRingSizePatch = bytecodePatch(
+val storyRingSizePatch = patch(
     name = "Story ring size",
     description = "Draws the rings in the stories row at the top of Home smaller, so more fit on screen, or " +
         "larger, the ring of a story you haven't watched in a color you pick, and story rings thinner or thicker. " +
@@ -119,7 +120,7 @@ internal class RingSizing(
  * places, all into one register, and that float is the size. A method settling it any other way
  * is an update this patch hasn't seen, so it fails rather than scale half the row.
  */
-internal fun BytecodePatchContext.findRingSizes(): List<RingSizing> {
+internal fun findRingSizes(): List<RingSizing> {
     val found = mutableListOf<RingSizing>()
     val loading = classesLoading(ITEMS_A_SCREEN).mapTo(HashSet()) { it.type }
     classDefForEach { classDef ->
@@ -160,7 +161,7 @@ private val WIDE_CONSTS = setOf(Opcode.CONST_WIDE, Opcode.CONST_WIDE_HIGH16)
  * Proved before anything changes: the ring declares its own draw, returning nothing, with a local
  * for the answer, and nothing jumps back to its first instruction, where the early return goes.
  */
-internal fun BytecodePatchContext.findRingDraw(): Method {
+internal fun findRingDraw(): Method {
     val spinner = classDefByOrNull(GRADIENT_SPINNER) ?: refuse("the build has no $GRADIENT_SPINNER")
     val draws = spinner.methods.filter {
         it.name == RING_DRAW && it.parameterTypes.map(CharSequence::toString) == RING_DRAW_PARAMETERS
@@ -179,7 +180,7 @@ internal fun BytecodePatchContext.findRingDraw(): Method {
  * the default ring's colors. None, with a note, when it can't be found: Ring color then leaves only
  * the chat list's rings in Instagram's gradient, and the rest of the patch goes in.
  */
-internal fun BytecodePatchContext.findRingBrush(): ComposeRingBrush? =
+internal fun findRingBrush(): ComposeRingBrush? =
     try {
         findComposeRingBrush()
     } catch (refusal: PatchException) {
@@ -192,7 +193,7 @@ internal fun BytecodePatchContext.findRingBrush(): ComposeRingBrush? =
  * colors with the default ring's stops itself. None, with a note, when it can't be found: Ring
  * color then leaves only that ring in Instagram's gradient, and the rest of the patch goes in.
  */
-internal fun BytecodePatchContext.findRingGroup(): GroupRing? =
+internal fun findRingGroup(): GroupRing? =
     try {
         findGroupRing()
     } catch (refusal: PatchException) {
@@ -201,7 +202,7 @@ internal fun BytecodePatchContext.findRingGroup(): GroupRing? =
     }
 
 /** The ring's draw returns first thing while [RING_HIDES] answers yes for that ring, so nothing of it is drawn. */
-internal fun BytecodePatchContext.hideRingsOutsideTheRow(draw: Method) {
+internal fun hideRingsOutsideTheRow(draw: Method) {
     val method = mutableClassDefBy(GRADIENT_SPINNER).methods.single {
         it.name == draw.name && it.parameterTypes.map(CharSequence::toString) == RING_DRAW_PARAMETERS
     }
@@ -222,7 +223,7 @@ internal fun BytecodePatchContext.hideRingsOutsideTheRow(draw: Method) {
  * just after its double-to-float, ahead of any label on the next instruction, so only that path
  * runs it: in the row's dimensions the three paths meet at one label, and each is scaled once.
  */
-internal fun BytecodePatchContext.scaleRingSizes(sizings: List<RingSizing>) {
+internal fun scaleRingSizes(sizings: List<RingSizing>) {
     for (sizing in sizings) {
         val method = mutableClassDefBy(sizing.type).methods.single {
             it.name == sizing.name && it.parameterTypes.map(CharSequence::toString) == sizing.parameters

@@ -42,7 +42,7 @@ class RepostAnimationTest {
     fun theLoaderAndTheDrawableTakeTheHooks() {
         val context = PatchContexts.of(listOf(keyframes(KEYFRAMES), loader(LOADER, KEYFRAMES), parser(), elsewhere(), extension()))
 
-        context.tintRepostAnimation()
+        tintRepostAnimation()
 
         val load = context.loaderOf(LOADER)
         assertHooked("the loader", load, KEYFRAMES)
@@ -55,20 +55,20 @@ class RepostAnimationTest {
     @Test
     fun twoDrawablesOrNoLoaderLeaveKeyframesAlone() {
         val two = PatchContexts.of(listOf(keyframes(KEYFRAMES), keyframes(OTHER), loader(LOADER, KEYFRAMES), extension()))
-        two.tintRepostAnimation()
+        tintRepostAnimation()
         for (type in listOf(KEYFRAMES, OTHER)) assertTrue(type, two.drawOf(type).code().none { it.callsAny(REPOST_DRAW, REPOST_DRAWN) })
         assertTrue(two.loaderOf(LOADER).code().none { it.callsAny(REPOST_LOAD, REPOST_LOADED) })
 
         val none = PatchContexts.of(listOf(keyframes(KEYFRAMES), extension()))
-        none.tintRepostAnimation()
+        tintRepostAnimation()
         assertTrue(none.drawOf(KEYFRAMES).code().none { it.callsAny(REPOST_DRAW, REPOST_DRAWN) })
-        PatchContexts.of(listOf(extension())).tintRepostAnimation()
+        PatchContexts.of(listOf(extension())).let { _ -> tintRepostAnimation() }
     }
 
     @Test
     fun anExtensionWithoutTheHooksFailsThePatch() {
         val failure = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(keyframes(KEYFRAMES), loader(LOADER, KEYFRAMES), extension(skip = REPOST_DRAWN))).tintRepostAnimation()
+            PatchContexts.of(listOf(keyframes(KEYFRAMES), loader(LOADER, KEYFRAMES), extension(skip = REPOST_DRAWN))).let { _ -> tintRepostAnimation() }
         }
         assertTrue(failure.message!!, failure.message!!.contains(REPOST_DRAWN))
     }
@@ -84,7 +84,7 @@ class RepostAnimationTest {
             assertTrue("$code: a Drawable loads the capability line", drawables.isNotEmpty())
             val makers = FixtureDex.classesCreating(bundle, drawables)
             val context = PatchContexts.of((loading + makers).distinctBy { it.type } + extension())
-            context.tintRepostAnimation()
+            tintRepostAnimation()
 
             val hooked = drawables.filter { type -> context.drawOf(type).code().any { it.callsAny(REPOST_DRAW) } }
             assertEquals("$code: one Keyframes drawable", 1, hooked.size)

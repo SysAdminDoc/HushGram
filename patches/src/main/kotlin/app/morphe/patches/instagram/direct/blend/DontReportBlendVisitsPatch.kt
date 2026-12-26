@@ -5,11 +5,10 @@
 package app.morphe.patches.instagram.direct.blend
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.direct.ghost.ghostModeEntryPatch
@@ -57,7 +56,7 @@ private const val OBJECT = "Ljava/lang/Object;"
 internal val FLAG_PARAMETER = listOf("Ljava/lang/String;", "Z")
 
 @Suppress("unused")
-val dontReportBlendVisitsPatch = bytecodePatch(
+val dontReportBlendVisitsPatch = patch(
     name = "Don't report Blend visits",
     description = "Stops Instagram from telling a chat that you opened its Blend. Ghost mode, at the top of Ads " +
         "and privacy, turns it on with the others. Starts off. Turn it on in HushGram settings > Messages. " +
@@ -89,7 +88,7 @@ internal class BlendRequest(val method: MutableMethod, val flag: Int)
  * value of a (name, boolean) query parameter, and is still the caller's there; nothing jumps back
  * to the first instruction, where the hook goes.
  */
-internal fun BytecodePatchContext.findBlendRequest(): BlendRequest {
+internal fun findBlendRequest(): BlendRequest {
     val requests = classesLoadingString(BLEND_MEDIAS).flatMap { it.methods }.filter { loadsString(it, BLEND_MEDIAS) }
     val found = requests.singleOrNull() ?: refuse("expected one method loading \"$BLEND_MEDIAS\", found ${requests.size}")
     val types = found.parameterTypes.map(CharSequence::toString)
@@ -143,7 +142,7 @@ internal class BlendVisitTime(val method: MutableMethod, val at: Int, val regist
  * object, it loads the name once as a literal, nothing jumps onto that load, and it answers one
  * singleton read right before a return when it's done.
  */
-internal fun BytecodePatchContext.findBlendVisitTime(): BlendVisitTime {
+internal fun findBlendVisitTime(): BlendVisitTime {
     val senders = classesLoadingString(BLEND_LAST_VISIT).sortedBy { it.type }.flatMap { it.methods }
         .filter { loadsString(it, BLEND_LAST_VISIT) }
     val found = senders.singleOrNull() ?: refuse("expected one method loading \"$BLEND_LAST_VISIT\", found ${senders.size}")

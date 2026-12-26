@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.explore
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.comment.replace
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCreating
@@ -84,7 +85,7 @@ private const val ARRAY_LIST = "Ljava/util/ArrayList;"
  * same key. Everything is found before anything is written.
  */
 @Suppress("unused")
-val searchMapButtonPatch = bytecodePatch(
+val searchMapButtonPatch = patch(
     name = "Map button on Search",
     description = "Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can " +
         "search for a place and see posts from around it. Starts off. Turn it on in HushGram settings > Explore.",
@@ -142,7 +143,7 @@ internal class SearchMapHooks(
  *  - The query: [MAP_QUERY]'s constructor writes the type, the id and the name to three fields, and
  *    its static block keeps the one named [MAP_DEFAULT_QUERY] in a static field.
  */
-internal fun BytecodePatchContext.findSearchMap(): SearchMapHooks {
+internal fun findSearchMap(): SearchMapHooks {
     val bar = classDefByOrNull(EXPLORE_ACTION_BAR) ?: refuse("this build has no $EXPLORE_ACTION_BAR")
     val binds = bar.methods.filter { method ->
         !method.isStatic() && method.returnType == "V" && method.parameters().take(3) == listOf(FRAGMENT, FRAGMENT_ACTIVITY, USER_SESSION) &&
@@ -186,7 +187,7 @@ internal fun BytecodePatchContext.findSearchMap(): SearchMapHooks {
 }
 
 /** Hooks the bar's bind and writes the map stub. Only called once [findSearchMap] found everything. */
-internal fun BytecodePatchContext.addSearchMap(hooks: SearchMapHooks) {
+internal fun addSearchMap(hooks: SearchMapHooks) {
     val extension = classDefByOrNull(SEARCH_MAP_BUTTON) ?: refuse("the extension has no $SEARCH_MAP_BUTTON")
     val bindHook = SEARCH_MAP_BIND.substringAfter("->")
     if (extension.methods.none { it.isStatic() && it.isPublic() && "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == bindHook }) {
@@ -247,7 +248,7 @@ internal fun BytecodePatchContext.addSearchMap(hooks: SearchMapHooks) {
  * constant loaded right before it. Every caller has to do it, and all with the same static, or a
  * copy of it ([sameRegistry]), and key.
  */
-private fun BytecodePatchContext.findRegistry(launcherClass: String, launcher: Method): Pair<String, Int> {
+private fun findRegistry(launcherClass: String, launcher: Method): Pair<String, Int> {
     val callers = methodsCalling(launcherClass, launcher.name).filter { caller ->
         caller.code().any { it.methodReference()?.let { call -> call.definingClass == launcherClass && launcher.sameAs(call) } == true }
     }
@@ -277,7 +278,7 @@ private fun BytecodePatchContext.findRegistry(launcherClass: String, launcher: M
  * The registry call and key in front of the cast at [cast]: `const vK, key`, `invoke-static {vK}, (I)Object`,
  * `move-result-object`, or that static's own two calls written out ([inlinedRegistryCallAt]).
  */
-private fun BytecodePatchContext.registryLookupBefore(code: List<Instruction>, cast: Int): Pair<String, Int>? {
+private fun registryLookupBefore(code: List<Instruction>, cast: Int): Pair<String, Int>? {
     val value = (code[cast] as OneRegisterInstruction).registerA
     val result = code.getOrNull(cast - 1) as? OneRegisterInstruction ?: return null
     if (code[cast - 1].opcode != Opcode.MOVE_RESULT_OBJECT || result.registerA != value) return null
@@ -291,7 +292,7 @@ private fun BytecodePatchContext.registryLookupBefore(code: List<Instruction>, c
  * (G takes a type R extends there.) That's the whole body of the static on G's own class, so the
  * answer is that one, or null without it.
  */
-private fun BytecodePatchContext.inlinedRegistryCallAt(code: List<Instruction>, at: Int): Pair<String, Int>? {
+private fun inlinedRegistryCallAt(code: List<Instruction>, at: Int): Pair<String, Int>? {
     if (at < 3 || code[at].opcode != Opcode.INVOKE_STATIC || code[at - 2].opcode != Opcode.INVOKE_STATIC) return null
     val ask = code[at].methodReference() ?: return null
     val keeper = code[at - 2].methodReference() ?: return null
@@ -326,7 +327,7 @@ private fun registryCallAt(code: List<Instruction>, at: Int): Pair<String, Int>?
  * The method making the map screen: the one that makes a [MAP_FRAGMENT], takes a Bundle and a
  * FragmentActivity first and returns a Fragment. It has to ask [registry] for [key] first.
  */
-private fun BytecodePatchContext.findMapFactory(registry: String, key: Int): Method {
+private fun findMapFactory(registry: String, key: Int): Method {
     val factories = classesCreating(MAP_FRAGMENT).flatMap { it.methods }.filter { method ->
         method.returnType == FRAGMENT && method.parameters().take(2) == listOf(BUNDLE, FRAGMENT_ACTIVITY) &&
             method.code().any { it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == MAP_FRAGMENT }
@@ -340,7 +341,7 @@ private fun BytecodePatchContext.findMapFactory(registry: String, key: Int): Met
 }
 
 /** Whether [asked] is [registry] or a public static copy of it, with the same instructions on the same registers. */
-private fun BytecodePatchContext.sameRegistry(asked: String, registry: String): Boolean {
+private fun sameRegistry(asked: String, registry: String): Boolean {
     if (asked == registry) return true
     fun copy(reference: String): Pair<Int, List<String>>? {
         val owner = classDefByOrNull(reference.substringBefore("->")) ?: return null
@@ -375,7 +376,7 @@ private fun constructorWrite(query: ClassDef, constructor: Method, parameter: In
 }
 
 /** The static field [MAP_QUERY]'s static block keeps the query named [MAP_DEFAULT_QUERY] in. It has to be public. */
-private fun BytecodePatchContext.defaultQuery(query: ClassDef, constructor: Method): String {
+private fun defaultQuery(query: ClassDef, constructor: Method): String {
     val clinit = query.methods.singleOrNull { it.name == "<clinit>" } ?: refuse("$MAP_QUERY has no static block")
     val code = clinit.code()
     // A const-string holds the name itself; a Redex pool's call hands it to the move-result after it.

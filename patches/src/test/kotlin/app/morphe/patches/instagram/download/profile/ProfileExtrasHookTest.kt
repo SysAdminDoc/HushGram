@@ -58,7 +58,7 @@ class ProfileExtrasHookTest {
 
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
-        val noBar = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(ExtensionDex.classDef(PROFILE_EXTRAS))).findProfileExtras() }
+        val noBar = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(ExtensionDex.classDef(PROFILE_EXTRAS))).let { _ -> findProfileExtras() } }
         assertTrue(noBar.message, noBar.message!!.contains("this Instagram build has no $PROFILE_ACTION_BAR"))
     }
 
@@ -67,7 +67,7 @@ class ProfileExtrasHookTest {
     fun aStaticBindFailsThePatch() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val bar = FixtureDex.classes(bundle, setOf(PROFILE_ACTION_BAR)).getValue(PROFILE_ACTION_BAR)
-        val stock = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(bar)).findProfileExtras() }
+        val stock = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(bar)).let { _ -> findProfileExtras() } }
         assertTrue("the real bind passes: ${stock.message}", stock.message!!.contains("this Instagram build has no $USER_DETAIL"))
         val static = ImmutableClassDef(
             bar.type, bar.accessFlags, bar.superclass, bar.interfaces, bar.sourceFile, bar.annotations, bar.fields,
@@ -78,7 +78,7 @@ class ProfileExtrasHookTest {
                 )
             },
         )
-        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(static)).findProfileExtras() }
+        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(static)).let { _ -> findProfileExtras() } }
         assertTrue(refused.message, refused.message!!.contains("isn't an instance method whose first argument is an object"))
     }
 
@@ -109,10 +109,10 @@ class ProfileExtrasHookTest {
     @Test
     fun aBindInAStaticOfTheScreenIsTiedThroughWhatItsCallersHandIt() {
         val bundle = Fixtures.otherBuilds().single { it.parentFile.name.endsWith("-386614098") }
-        val stock = contextOf(bundle).findProfileExtras()
+        val stock = contextOf(bundle).let { _ -> findProfileExtras() }
         val context = contextOf(bundle)
         context.outlineTheBind(stock)
-        val outlined = context.findProfileExtras().ties.single { it.owner == USER_DETAIL }
+        val outlined = findProfileExtras().ties.single { it.owner == USER_DETAIL }
         assertEquals("the tie is the static's", OUTLINED_BIND to listOf(PROFILE_ACTION_BAR, USER_DETAIL), outlined.method to outlined.parameters)
         val helper = context.method(outlined.owner, outlined.method, outlined.parameters)
         assertEquals("the screen is its second parameter", helper.implementation!!.registerCount - outlined.parameters.size + 1, outlined.screen)
@@ -124,7 +124,7 @@ class ProfileExtrasHookTest {
         val handed = steps[call].arguments().first()
         val read = (call - 1 downTo 0).first { steps[it].opcode == Opcode.IGET_OBJECT && (steps[it] as TwoRegisterInstruction).registerA == handed }
         caller.replaceInstruction(read, "const/16 v$handed, 0x0")
-        val refused = assertThrows(PatchException::class.java) { refusing.findProfileExtras() }
+        val refused = assertThrows(PatchException::class.java) { findProfileExtras() }
         assertTrue(refused.message, refused.message!!.contains("doesn't hand $USER_DETAIL->${outlined.method} the bar read off"))
     }
 
@@ -161,13 +161,13 @@ class ProfileExtrasHookTest {
     private fun hooks(bundle: File, label: String) {
         val USER = FixtureDex.models(bundle).user
         val context = contextOf(bundle)
-        val site = context.findProfileExtras()
+        val site = findProfileExtras()
         assertTrue("$label: a caller binds the bar", site.ties.isNotEmpty())
 
         val binderBefore = NeutralNativePath(context.method(PROFILE_ACTION_BAR, site.name, site.parameters))
         val tiesBefore = site.ties.associateWith { NeutralNativePath(context.method(it.owner, it.method, it.parameters)) }
 
-        context.applyProfileExtras(site)
+        applyProfileExtras(site)
 
         val binder = context.method(PROFILE_ACTION_BAR, site.name, site.parameters)
         val code = binder.code()

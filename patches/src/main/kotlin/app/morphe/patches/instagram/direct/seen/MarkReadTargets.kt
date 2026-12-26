@@ -6,10 +6,11 @@ package app.morphe.patches.instagram.direct.seen
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -218,7 +219,7 @@ private class Pick(val message: MethodReference, val id: MethodReference, val se
  * already guards, and its handler sends it. The hold matches it by the message id the handler sends
  * and the account it sends it for.
  */
-internal fun BytecodePatchContext.findMarkRead(seen: ThreadSeenTargets): MarkReadTargets {
+internal fun findMarkRead(seen: ThreadSeenTargets): MarkReadTargets {
     val classes = mutableListOf<ClassDef>()
     classDefForEach { classes += it }
     val byType = classes.associateBy { it.type }
@@ -357,7 +358,7 @@ internal fun BytecodePatchContext.findMarkRead(seen: ThreadSeenTargets): MarkRea
 
 private const val JAVA_OBJECT_TYPE = "Ljava/lang/Object;"
 
-private fun BytecodePatchContext.mutableMethod(method: Method): MutableMethod =
+private fun mutableMethod(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameters() == method.parameters() && it.returnType == method.returnType
     }
@@ -834,7 +835,7 @@ internal fun requireHook(extension: ClassDef, name: String, parameters: List<Str
 }
 
 /** Each bridge's stub in [INSTAGRAM_CHATS], with the body that goes into it. */
-internal fun BytecodePatchContext.chatBridges(bodies: List<Pair<Triple<String, List<String>, String>, String>>): List<ChatBridge> {
+internal fun chatBridges(bodies: List<Pair<Triple<String, List<String>, String>, String>>): List<ChatBridge> {
     val chats = classDefByOrNull(INSTAGRAM_CHATS) ?: refuse("extension has no $INSTAGRAM_CHATS")
     val stubs = mutableClassDefBy(chats).methods
     return bodies.map { (shape, body) ->

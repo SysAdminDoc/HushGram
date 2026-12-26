@@ -179,7 +179,7 @@ class HideReelsSuggestionsHookTest {
             return listOf(classDef(live, listOf(helper)), classDef(converter, converters), classDef("Lfixture/Viewer;", listOf(other)), classDef(item, emptyList()))
         }
 
-        val found = PatchContexts.of(liveClasses(1)).reelsItemConverter("Patch")
+        val found = PatchContexts.of(liveClasses(1)).let { _ -> reelsItemConverter("Patch") }
         assertEquals("the converter", converter to "convert", found.definingClass to found.name)
 
         val maker = "Patch: expected one Reels item converter calling the live item maker $live->live, found"
@@ -190,7 +190,7 @@ class HideReelsSuggestionsHookTest {
             liveClasses(1, static = false) to "Patch: the Reels live item maker $live->live, holding \"$TO_CLIPS_ITEM\", isn't static",
         )
         for ((classes, expected) in cases) {
-            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.of(classes).reelsItemConverter("Patch") }
+            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.of(classes).let { _ -> reelsItemConverter("Patch") } }
             assertEquals(expected, failure.message)
         }
     }

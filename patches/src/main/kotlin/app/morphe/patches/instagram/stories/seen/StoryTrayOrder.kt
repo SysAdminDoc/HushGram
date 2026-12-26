@@ -5,9 +5,11 @@
 package app.morphe.patches.instagram.stories.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.cloneMutable
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -40,7 +42,7 @@ internal const val TRAY_REQUEST_TEXT = "Request{mReason="
 private const val JAVA_LIST = "Ljava/util/List;"
 private const val ARRAY_LIST = "Ljava/util/ArrayList;"
 private const val OBJECT_TYPE = "Ljava/lang/Object;"
-private val BytecodePatchContext.TRAY_USER: String get() = modelUser
+private val TRAY_USER: String get() = modelUser
 private const val TRAY_STRING = "Ljava/lang/String;"
 private val TRAY_KINDS = setOf("USER_REEL", "EMPTY_STORY_STATE_REEL", "ADS_REEL")
 
@@ -115,7 +117,7 @@ internal class TrayIdentity(
     val reelId: MethodReference,
 )
 
-private fun BytecodePatchContext.trayIdentity(reelType: String): TrayIdentity {
+private fun trayIdentity(reelType: String): TrayIdentity {
     val reel = classDefBy(reelType)
     fun Method.reader(result: String) = AccessFlags.PUBLIC.isSet(accessFlags) && !AccessFlags.STATIC.isSet(accessFlags) &&
         parameterTypes.isEmpty() && returnType == result && implementation != null
@@ -143,7 +145,7 @@ private fun BytecodePatchContext.trayIdentity(reelType: String): TrayIdentity {
  * The User model's public id getter: the one String getter of its own its hashCode asks, since a
  * User hashes by its id. [refuse] says why when that isn't so.
  */
-internal fun BytecodePatchContext.userIdGetter(refuse: (String) -> Nothing): Method {
+internal fun userIdGetter(refuse: (String) -> Nothing): Method {
     fun Method.reader(result: String) = AccessFlags.PUBLIC.isSet(accessFlags) && !AccessFlags.STATIC.isSet(accessFlags) &&
         parameterTypes.isEmpty() && returnType == result && implementation != null
     val user = classDefByOrNull(TRAY_USER) ?: refuse("the User model isn't present")
@@ -200,7 +202,7 @@ internal fun hashedIdGetters(methods: Iterable<Method>, hash: Method): List<Stri
  * empty, with one return after the monitor-exit. Ordering only the first left the top row as the
  * server ranked it, watched rings mixed in with new ones (#241), so both are hooked.
  */
-internal fun BytecodePatchContext.findStoryTray(
+internal fun findStoryTray(
     reelClass: String,
     extension: String = STORY_TRAY_ORDER,
     hook: String = TRAY_ORDER,
@@ -224,7 +226,7 @@ internal fun BytecodePatchContext.findStoryTray(
  * parameter is the request, and its one call of the store that takes that request. The request's
  * own text has to name the reason, or there'd be nothing to read from it.
  */
-private fun BytecodePatchContext.trayResponse(store: String): TrayResponse {
+private fun trayResponse(store: String): TrayResponse {
     val methods = classesLoadingString(TRAY_RESPONSE_LOG).flatMap { classDef ->
         classDef.methods.filter { loadsString(it, TRAY_RESPONSE_LOG) }.map { classDef to it }
     }
@@ -337,7 +339,7 @@ private fun Instruction.isStoryHook(): Boolean {
 
 private fun Instruction.trayCall(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 
-private fun BytecodePatchContext.trayStub(extension: String, hook: String): MutableMethod {
+private fun trayStub(extension: String, hook: String): MutableMethod {
     val order = classDefByOrNull(extension)?.let { mutableClassDefBy(extension) }
         ?: refuseTray("$extension isn't in the extension")
     order.methods.singleOrNull {
@@ -357,7 +359,7 @@ private fun BytecodePatchContext.trayStub(extension: String, hook: String): Muta
  * returns an ArrayList the answer is cast to one: the hooks answer the list they were handed, or a new
  * ArrayList.
  */
-internal fun BytecodePatchContext.orderStoryTray(found: StoryTrayTargets) {
+internal fun orderStoryTray(found: StoryTrayTargets) {
     val store = mutableClassDefBy(found.store)
     val listers = found.sites.map { site ->
         site to store.methods.single {

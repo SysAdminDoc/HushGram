@@ -61,7 +61,7 @@ class HideStoryFollowHookTest {
         val classes = standIns()
         val context = PatchContexts.of(classes)
 
-        context.hideStoryFollow()
+        hideStoryFollow()
 
         val binder = binderOf(context)
         assertFollowHooked("stand-in", binder, at = 0, holder = HOLDER_AT)
@@ -94,9 +94,9 @@ class HideStoryFollowHookTest {
     @Test
     fun aSecondRunRefusesAndLeavesOneHook() {
         val context = PatchContexts.of(standIns())
-        context.hideStoryFollow()
+        hideStoryFollow()
 
-        val refusal = assertThrows(PatchException::class.java) { context.hideStoryFollow() }
+        val refusal = assertThrows(PatchException::class.java) { hideStoryFollow() }
 
         assertTrue(refusal.message, refusal.message!!.startsWith("$PATCH: ") && "already calls $BIND_FOLLOW" in refusal.message!!)
         assertEquals(1, calls(context))
@@ -166,7 +166,7 @@ class HideStoryFollowHookTest {
 
     private fun builds(bundle: File, label: String) {
         val classes = StorySeenHookTest().fixtureClasses(bundle) + ImmutableClassDef.of(ExtensionDex.classDef(STORY_FOLLOW_BUTTON))
-        val found = PatchContexts.of(classes).findStoryFollow()
+        val found = PatchContexts.of(classes).let { _ -> findStoryFollow() }
         assertEquals("$label: the item view", VIEW, found.itemView.type)
         val original = classes.single { it.type == found.binder }.methods.single {
             it.name == found.binderName && it.parameterTypes.map(Any::toString) == found.binderParameters
@@ -195,7 +195,7 @@ class HideStoryFollowHookTest {
     /** The patch refuses [classes] saying [why], and nothing calls the hook or has the stub filled. */
     private fun assertRefused(classes: List<ClassDef>, why: String) {
         val context = PatchContexts.of(classes)
-        val refusal = assertThrows(PatchException::class.java) { context.hideStoryFollow() }
+        val refusal = assertThrows(PatchException::class.java) { hideStoryFollow() }
         assertTrue(refusal.message, refusal.message!!.startsWith("$PATCH: ") && why in refusal.message!!)
         assertEquals("a refused build calls the hook", 0, calls(context))
         val stock = ExtensionDex.classDef(STORY_FOLLOW_BUTTON).methods.single { it.name == "itemView" }.code().size

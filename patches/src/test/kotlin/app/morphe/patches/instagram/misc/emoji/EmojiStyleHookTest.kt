@@ -67,10 +67,10 @@ class EmojiStyleHookTest {
     fun processAsksForTheStrategyFirst() {
         val context = PatchContexts.of(listOf(process(), extension()))
 
-        val found = context.findEmojiProcess()
+        val found = findEmojiProcess()
         assertEquals(PROCESS, found.method.definingClass)
         assertEquals("p4", found.strategy)
-        context.askReplaceStrategy()
+        askReplaceStrategy()
 
         assertAsks("stand-in", context.mutableClassDefBy(PROCESS).methods.single { it.name == "A04" }, 18)
     }
@@ -86,7 +86,7 @@ class EmojiStyleHookTest {
             "a jump onto the start" to listOf(process(loop = true), extension()),
             "no hook in the extension" to listOf(process()),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findEmojiProcess() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findEmojiProcess() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Emoji style:"))
         }
     }
@@ -97,7 +97,7 @@ class EmojiStyleHookTest {
         val stub = process(compared = false)
         val context = PatchContexts.of(listOf(stub, extension()))
         val before = stub.process().instructions().map { it.opcode }
-        assertThrows(PatchException::class.java) { context.askReplaceStrategy() }
+        assertThrows(PatchException::class.java) { askReplaceStrategy() }
         assertEquals(before, context.classDefBy(PROCESS).process().instructions().map { it.opcode })
     }
 
@@ -105,7 +105,7 @@ class EmojiStyleHookTest {
     fun theSpanDrawsThroughTheExtension() {
         val context = PatchContexts.of(listOf(process(), span(), extension(), fonts()))
 
-        context.styleEmoji()
+        styleEmoji()
 
         assertAsks("stand-in", context.mutableClassDefBy(PROCESS).methods.single { it.name == "A04" }, 18)
         assertDraws("stand-in", context.mutableClassDefBy(SPAN).methods.single(), 3, 6)
@@ -128,7 +128,7 @@ class EmojiStyleHookTest {
             "no hook in the extension" to listOf(process(), span(), extension()),
         )) {
             val failure = assertThrows(case, PatchException::class.java) {
-                PatchContexts.of(classes).findEmojiSpanDraw(PROCESS)
+                PatchContexts.of(classes).let { _ -> findEmojiSpanDraw(PROCESS) }
             }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Emoji style:"))
         }
@@ -140,7 +140,7 @@ class EmojiStyleHookTest {
         val stub = process()
         val context = PatchContexts.of(listOf(stub, span(drawnBefore = true), extension(), fonts()))
         val before = stub.process().instructions().map { it.opcode }
-        assertThrows(PatchException::class.java) { context.styleEmoji() }
+        assertThrows(PatchException::class.java) { styleEmoji() }
         assertEquals(before, context.classDefBy(PROCESS).process().instructions().map { it.opcode })
     }
 
@@ -152,7 +152,7 @@ class EmojiStyleHookTest {
     fun textViewsHandTheirTextToTheExtensionFirst() {
         val context = PatchContexts.of(listOf(process(), span(), extension(), fonts(), view(IG_TEXT_VIEW, locals = 3), view(LINK_TEXT_VIEW)))
 
-        context.styleEmoji()
+        styleEmoji()
 
         assertLays("IgTextView", context.mutableClassDefBy(IG_TEXT_VIEW).setText(), 4)
         assertLays("LinkTextView", context.mutableClassDefBy(LINK_TEXT_VIEW).setText(), 2)
@@ -163,8 +163,8 @@ class EmojiStyleHookTest {
     @Test
     fun aViewWithoutItsOwnSetTextIsLeftOut() {
         val context = PatchContexts.of(listOf(process(), span(), extension(), fonts(), view(IG_TEXT_VIEW, declares = false)))
-        assertEquals(emptyList<String>(), context.findViewTexts().map { it.definingClass })
-        context.styleEmoji()
+        assertEquals(emptyList<String>(), findViewTexts().map { it.definingClass })
+        styleEmoji()
         assertEquals(listOf(Opcode.INVOKE_SUPER, Opcode.RETURN_VOID), context.classDefBy(IG_TEXT_VIEW).methods.single().instructions().map { it.opcode })
     }
 
@@ -175,7 +175,7 @@ class EmojiStyleHookTest {
             "a static setText" to listOf(view(LINK_TEXT_VIEW, static = true), fonts()),
             "no hook in the extension" to listOf(view(IG_TEXT_VIEW), extension()),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findViewTexts() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findViewTexts() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Emoji style:"))
         }
     }
@@ -186,7 +186,7 @@ class EmojiStyleHookTest {
         val stub = process()
         val context = PatchContexts.of(listOf(stub, span(), extension(), fonts(), view(IG_TEXT_VIEW, jumpOnto = true), view(LINK_TEXT_VIEW)))
         val before = stub.process().instructions().map { it.opcode }
-        assertThrows(PatchException::class.java) { context.styleEmoji() }
+        assertThrows(PatchException::class.java) { styleEmoji() }
         assertEquals(before, context.classDefBy(PROCESS).process().instructions().map { it.opcode })
         assertEquals(listOf(Opcode.INVOKE_SUPER, Opcode.RETURN_VOID), context.classDefBy(LINK_TEXT_VIEW).setText().instructions().map { it.opcode })
     }
@@ -199,9 +199,9 @@ class EmojiStyleHookTest {
     fun composeParagraphsHandTheirTextToTheExtension() {
         val context = PatchContexts.of(listOf(process(), span(), extension(), fonts(), paragraph()))
 
-        val found = context.findComposeParagraph(context.classDefBy(PROCESS).process())
+        val found = findComposeParagraph(context.classDefBy(PROCESS).process())
         assertEquals(PARAGRAPH, found?.method?.definingClass)
-        context.styleEmoji()
+        styleEmoji()
 
         assertComposes("stand-in", context.mutableClassDefBy(PARAGRAPH).paragraph(), 7, 1, 2, PARAGRAPH_TEXT)
         assertEquals("the stand-in's own layout follows", Opcode.NEW_INSTANCE,
@@ -213,8 +213,8 @@ class EmojiStyleHookTest {
     @Test
     fun aBuildWithoutComposesParagraphIsLeftOut() {
         val context = PatchContexts.of(listOf(process(), span(), extension(), fonts()))
-        assertEquals(null, context.findComposeParagraph(context.classDefBy(PROCESS).process()))
-        context.styleEmoji()
+        assertEquals(null, findComposeParagraph(context.classDefBy(PROCESS).process()))
+        styleEmoji()
         assertAsks("stand-in", context.mutableClassDefBy(PROCESS).methods.single { it.name == "A04" }, 18)
     }
 
@@ -230,7 +230,7 @@ class EmojiStyleHookTest {
         )) {
             val failure = assertThrows(case, PatchException::class.java) {
                 val context = PatchContexts.of(classes)
-                context.findComposeParagraph(context.classDefBy(PROCESS).process())
+                findComposeParagraph(context.classDefBy(PROCESS).process())
             }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Emoji style:"))
         }
@@ -242,7 +242,7 @@ class EmojiStyleHookTest {
         val stub = process()
         val context = PatchContexts.of(listOf(stub, span(), extension(), fonts(), paragraph(branchAfter = true)))
         val before = stub.process().instructions().map { it.opcode }
-        assertThrows(PatchException::class.java) { context.styleEmoji() }
+        assertThrows(PatchException::class.java) { styleEmoji() }
         assertEquals(before, context.classDefBy(PROCESS).process().instructions().map { it.opcode })
         assertEquals(paragraph(branchAfter = true).paragraph().instructions().map { it.opcode },
             context.classDefBy(PARAGRAPH).paragraph().instructions().map { it.opcode })
@@ -257,9 +257,9 @@ class EmojiStyleHookTest {
     fun builderTextsHandTheirTextToTheExtensionFirst() {
         val context = PatchContexts.of(listOf(process(), span(), extension(), fonts(), builder(), litho(), rendercore()))
 
-        val found = context.findBuilderTexts()
+        val found = findBuilderTexts()
         assertEquals(listOf(LITHO to LITHO_TEXT, RENDERCORE to RENDERCORE_TEXT), found.map { it.method.definingClass to it.hook })
-        context.styleEmoji()
+        styleEmoji()
 
         for ((type, text, hook) in listOf(Triple(LITHO, 4, LITHO_TEXT), Triple(RENDERCORE, 5, RENDERCORE_TEXT))) {
             val laid = context.mutableClassDefBy(type).methods.single()
@@ -276,8 +276,8 @@ class EmojiStyleHookTest {
     @Test
     fun aBuildWithoutTheBuilderIsLeftOut() {
         val context = PatchContexts.of(listOf(process(), span(), extension(), fonts(), litho(), rendercore()))
-        assertEquals(emptyList<BuilderText>(), context.findBuilderTexts())
-        context.styleEmoji()
+        assertEquals(emptyList<BuilderText>(), findBuilderTexts())
+        styleEmoji()
         assertEquals(Opcode.NEW_INSTANCE, context.classDefBy(LITHO).methods.single().instructions().first().opcode)
     }
 
@@ -293,7 +293,7 @@ class EmojiStyleHookTest {
             "another register handed to setText" to listOf(builder(), litho(handsOther = true), rendercore(), fonts()),
             "no hook in the extension" to listOf(builder(), litho(), rendercore(), extension()),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findBuilderTexts() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findBuilderTexts() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Emoji style:"))
         }
     }
@@ -304,7 +304,7 @@ class EmojiStyleHookTest {
         val stub = process()
         val context = PatchContexts.of(listOf(stub, span(), extension(), fonts(), builder(), litho(), rendercore(textWritten = true)))
         val before = stub.process().instructions().map { it.opcode }
-        assertThrows(PatchException::class.java) { context.styleEmoji() }
+        assertThrows(PatchException::class.java) { styleEmoji() }
         assertEquals(before, context.classDefBy(PROCESS).process().instructions().map { it.opcode })
         assertEquals(litho().methods.single().instructions().map { it.opcode }, context.classDefBy(LITHO).methods.single().instructions().map { it.opcode })
     }
@@ -319,11 +319,11 @@ class EmojiStyleHookTest {
         val context = PatchContexts.of(listOf(process(), span(), extension(), fonts(), params(),
             caption(), caption(type = COMMENT_ROW, name = "A01", static = true, answers = "Landroid/text/Layout;")))
 
-        val found = context.findCaptionTexts()
+        val found = findCaptionTexts()
         assertEquals(listOf(CAPTION to "A03", COMMENT_ROW to "A01"), found.map { it.method.definingClass to it.method.name })
         assertEquals(listOf(12, 12), found.map { it.at })
         assertEquals(listOf(7, 7), found.map { it.text })
-        context.styleEmoji()
+        styleEmoji()
 
         for (type in listOf(CAPTION, COMMENT_ROW)) {
             val built = context.mutableClassDefBy(type).methods.single()
@@ -338,8 +338,8 @@ class EmojiStyleHookTest {
     @Test
     fun aBuildWithoutTheTextLayoutParamsIsLeftOut() {
         val context = PatchContexts.of(listOf(process(), span(), extension(), fonts(), caption()))
-        assertEquals(emptyList<CaptionText>(), context.findCaptionTexts())
-        context.styleEmoji()
+        assertEquals(emptyList<CaptionText>(), findCaptionTexts())
+        styleEmoji()
         assertEquals(caption().methods.single().instructions().map { it.opcode }, context.classDefBy(CAPTION).methods.single().instructions().map { it.opcode })
     }
 
@@ -356,7 +356,7 @@ class EmojiStyleHookTest {
             "the text read after the constructor" to listOf(params(), caption(textReadAfter = true), fonts()),
             "no hook in the extension" to listOf(params(), caption(), extension()),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findCaptionTexts() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findCaptionTexts() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Emoji style:"))
         }
     }
@@ -368,7 +368,7 @@ class EmojiStyleHookTest {
         val context = PatchContexts.of(listOf(stub, span(), extension(), fonts(), params(), caption(),
             caption(type = COMMENT_ROW, name = "A01", static = true, textReadAfter = true)))
         val before = stub.process().instructions().map { it.opcode }
-        assertThrows(PatchException::class.java) { context.styleEmoji() }
+        assertThrows(PatchException::class.java) { styleEmoji() }
         assertEquals(before, context.classDefBy(PROCESS).process().instructions().map { it.opcode })
         assertEquals(caption().methods.single().instructions().map { it.opcode }, context.classDefBy(CAPTION).methods.single().instructions().map { it.opcode })
     }
@@ -426,31 +426,31 @@ class EmojiStyleHookTest {
         val context = PatchContexts.of(
             (holders + spans + views + paragraphs + builders + layouts + layoutParams + captionLayouts).distinctBy { it.type } + extension() + fonts(),
         )
-        val setTexts = context.findViewTexts().associate { it.definingClass to it.implementation!!.registerCount - 2 }
+        val setTexts = findViewTexts().associate { it.definingClass to it.implementation!!.registerCount - 2 }
         val starts = setTexts.keys.associateWith { context.classDefBy(it).setText().instructions().first().opcode }
         val declaring = views.filter { view -> view.methods.any { it.isSetText() } }.map { it.type }
         assertEquals("${label}: the text views with their own setText", declaring.sorted(), setTexts.keys.sorted())
         if (declared) assertEquals("${label}: the text views", PLAIN_TEXT_VIEWS.sorted(), setTexts.keys.sorted())
 
-        val found = context.findEmojiProcess()
+        val found = findEmojiProcess()
         assertEquals("${label}: the strategy", "p4", found.strategy)
         val type = found.method.definingClass
         val name = found.method.name
         val register = found.method.implementation!!.registerCount - 1
         val first = found.method.instructions().first().opcode
-        val draw = context.findEmojiSpanDraw(type)
+        val draw = findEmojiSpanDraw(type)
         val span = draw.method.definingClass
         val read = draw.method.instructions()[draw.at].opcode
-        val paragraph = context.findComposeParagraph(found.method)
+        val paragraph = findComposeParagraph(found.method)
         if (declared) assertTrue("${label}: Compose's paragraph", paragraph != null)
         val laidOut = paragraph?.method?.instructions()?.get(paragraph.at + 1)?.opcode
-        val texts = context.findBuilderTexts()
+        val texts = findBuilderTexts()
         assertEquals("${label}: the builder's text layouts", listOf(LITHO_TEXT, RENDERCORE_TEXT), texts.map { it.hook })
         val textLayouts = texts.map { found ->
             val parameters = found.method.parameterTypes.map(Any::toString)
             Triple(found, found.method.parameterRegisterNumber(found.text), found.method.instructions().first().opcode) to parameters
         }
-        val captions = context.findCaptionTexts()
+        val captions = findCaptionTexts()
         // Every method taking a post and answering a Layout that builds a caption's StaticLayout: three
         // up to 457, two on 458, which merged 457's two search caption layouts into one (02f5.A01).
         val media = FixtureDex.models(bundle).media
@@ -463,7 +463,7 @@ class EmojiStyleHookTest {
         val captionSites = captions.map { found ->
             Triple(found, found.method.parameterTypes.map(Any::toString), found.method.instructions()[found.at - 1].opcode)
         }
-        context.styleEmoji()
+        styleEmoji()
 
         val method = context.mutableClassDefBy(type).methods.single { it.name == name && it.holds(RANGE_CHECK) }
         assertAsks("${label} $type->$name", method, register)

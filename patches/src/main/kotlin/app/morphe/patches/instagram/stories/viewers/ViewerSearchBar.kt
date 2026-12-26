@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.stories.viewers
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.feed.confirm.publicStatic
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -42,7 +43,7 @@ private fun Method.takes(vararg types: String) = parameterTypes.map(Any::toStrin
  * keeps no search bar and Keep story viewers works as before. Refuses when a maker has no one bind
  * method or the extension lacks [STORY_VIEWER_ROW].
  */
-internal fun BytecodePatchContext.findViewerRowBinders(): List<MutableMethod> {
+internal fun findViewerRowBinders(): List<MutableMethod> {
     val makers = classesLoading(VIEWER_ROW_LAYOUT.toLong()).distinctBy { it.type }.filter { type ->
         type.methods.any { method ->
             method.returnType == VIEW && method.takes("I", VIEW_GROUP) && method.implementation?.instructions?.any {
@@ -76,7 +77,7 @@ internal fun BytecodePatchContext.findViewerRowBinders(): List<MutableMethod> {
  * reuse its register, and borrows nothing. A bind something jumps back to the start of keeps no hook,
  * with a note, since the jump would run it again.
  */
-internal fun BytecodePatchContext.searchViewerLists() {
+internal fun searchViewerLists() {
     for (bind in findViewerRowBinders()) {
         if (0 in bind.jumpTargets()) {
             patchLog.info("$STORY_VIEWERS_PATCH: ${bind.definingClass}->${bind.name} jumps back to its start, so its list gets no Search viewers bar")

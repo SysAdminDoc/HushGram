@@ -6,9 +6,10 @@ package app.morphe.patches.instagram.stories.sharedpost
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -135,7 +136,7 @@ internal class SharedPostSites(
  * Finds every place the patch writes, reading only, and fails naming the patch before anything
  * changes when any of them is missing, doubled or in a shape the hooks can't take.
  */
-internal fun BytecodePatchContext.findSharedPostSites(): SharedPostSites {
+internal fun findSharedPostSites(): SharedPostSites {
     val composers = classesLoadingString(MEDIA_WIDTH_ERROR)
     if (composers.isEmpty()) refuse("no class loads \"$MEDIA_WIDTH_ERROR\"")
 
@@ -239,7 +240,7 @@ internal fun BytecodePatchContext.findSharedPostSites(): SharedPostSites {
  * text drawable after namePaint has run (A0j and A0m on 0JxR in 459), so only values set once the
  * constructor is done stick.
  */
-private fun BytecodePatchContext.findNameFinish(build: Method, builder: List<Instruction>, nameAt: Int): NameFinish? {
+private fun findNameFinish(build: Method, builder: List<Instruction>, nameAt: Int): NameFinish? {
     val paint = (builder[nameAt] as FiveRegisterInstruction).registerC
     val read = (nameAt - 1 downTo maxOf(1, nameAt - 3)).firstOrNull {
         builder[it].opcode == Opcode.IGET_OBJECT && (builder[it] as TwoRegisterInstruction).registerA == paint
@@ -286,7 +287,7 @@ private fun Method.setsTextSize(paint: String): Boolean {
  * Where [SharedPostSites.nameFinish] was found, the name's size and shadow are set once more before
  * each return of the constructor, from locals nothing reads there, skipped while the name is unset.
  */
-internal fun BytecodePatchContext.hookSharedPostLook(sites: SharedPostSites) {
+internal fun hookSharedPostLook(sites: SharedPostSites) {
     val sizer = mutableClassDefBy(sites.composer).methods.single { it.named(sites.sizer) }
     sizer.addInstructions(
         sites.widthAt + 1,
@@ -415,7 +416,7 @@ internal class SharedPostAvatarSites(val sticker: String, val draws: List<Pictur
  * after a draw of the picture, with no other canvas call between them. That paint strokes the card's
  * outline as well, so only the circle is taken.
  */
-internal fun BytecodePatchContext.findSharedPostAvatar(sticker: String): SharedPostAvatarSites? {
+internal fun findSharedPostAvatar(sticker: String): SharedPostAvatarSites? {
     val stickerClass = classDefByOrNull(sticker) ?: return skipAvatar("this build has no $sticker")
     val methods = stickerClass.methods.filter { it.implementation != null }
     val pictures = methods.flatMap { method -> pictureFields(method, sticker) }.toSet()
@@ -461,7 +462,7 @@ private fun skipAvatar(why: String): SharedPostAvatarSites? {
  * iget-object, then if-nez on it, and on the null side, within three instructions, an invoke-static
  * handed only a register holding [PROFILE_PICTURE].
  */
-private fun BytecodePatchContext.pictureFields(method: Method, sticker: String): List<String> {
+private fun pictureFields(method: Method, sticker: String): List<String> {
     val code = method.code()
     return code.indices.mapNotNull { at ->
         val read = code[at]
@@ -484,7 +485,7 @@ private fun BytecodePatchContext.pictureFields(method: Method, sticker: String):
 }
 
 /** The string the write at [at] leaves in its register: a const-string's, or a pooled string's move-result. */
-private fun BytecodePatchContext.stringWrittenAt(code: List<Instruction>, at: Int): String? = when (code[at].opcode) {
+private fun stringWrittenAt(code: List<Instruction>, at: Int): String? = when (code[at].opcode) {
     Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO -> stringLoadedAt(code, at)
     Opcode.MOVE_RESULT_OBJECT -> if (at > 0) stringLoadedAt(code, at - 1) else null
     else -> null
@@ -522,7 +523,7 @@ private fun Instruction.arguments(): List<Int> = when (this) {
  * Puts [AVATAR] in place of each draw of the picture and [AVATAR_RING] in place of the ring, from the
  * same registers. Nothing moves, so the indices the look's own hooks were found at still hold.
  */
-internal fun BytecodePatchContext.hideSharedPostAvatar(sites: SharedPostAvatarSites) {
+internal fun hideSharedPostAvatar(sites: SharedPostAvatarSites) {
     val sticker = mutableClassDefBy(sites.sticker)
     for (draw in sites.draws) {
         val method = sticker.methods.single { it.name == draw.name && it.parameterTypes.map(Any::toString) == draw.parameters }
@@ -552,7 +553,7 @@ internal fun BytecodePatchContext.hideSharedPostAvatar(sites: SharedPostAvatarSi
  * switch is on. A build whose sticker draws the picture some other way gets the look without it.
  */
 @Suppress("unused")
-val sharedPostLookPatch = bytecodePatch(
+val sharedPostLookPatch = patch(
     name = "iOS look for shared posts",
     description = "A post you share to your story gets a bigger card with a soft shadow and a semibold name, " +
         "the way the iPhone app draws it. Tapping the sticker still cycles its styles. " +

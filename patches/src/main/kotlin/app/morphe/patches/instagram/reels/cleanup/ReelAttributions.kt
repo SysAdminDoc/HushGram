@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.reels.cleanup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
@@ -57,7 +58,7 @@ internal class AttributionSkip(val method: Method, val at: Int, val entry: Int, 
  * the attribution class, casts it, and builds the attribution's component from it. That class keeps
  * the attribution's type in one field, an enum naming [ATTRIBUTION_TYPES] (`LX/0iba;->A09:LX/0B9M;`).
  */
-internal fun BytecodePatchContext.findAttributionSkipWhereItFits(): AttributionSkip? {
+internal fun findAttributionSkipWhereItFits(): AttributionSkip? {
     fun skip(why: String): AttributionSkip? {
         patchLog.info("$ATTRIBUTIONS_PART: $why. Hide promotion buttons on reels goes in without the glasses and Cutouts labels.")
         return null
@@ -75,7 +76,7 @@ internal fun BytecodePatchContext.findAttributionSkipWhereItFits(): AttributionS
 }
 
 /** Each place in [method] that tests, casts and then reads an attribution whose class keeps the enum. */
-private fun BytecodePatchContext.attributionSkips(method: Method): List<AttributionSkip> {
+private fun attributionSkips(method: Method): List<AttributionSkip> {
     val code = method.implementation!!.instructions.toList()
     val what = "$ATTRIBUTIONS_PART: ${method.definingClass}->${method.name}"
     return (0 until code.size - 2).mapNotNull { test ->
@@ -108,13 +109,13 @@ private fun BytecodePatchContext.attributionSkips(method: Method): List<Attribut
 }
 
 /** The one instance field of [attribution] holding an enum that names [ATTRIBUTION_TYPES], or null. */
-private fun BytecodePatchContext.typeField(attribution: String): String? {
+private fun typeField(attribution: String): String? {
     val fields = classDefByOrNull(attribution)?.fields?.toList().orEmpty()
         .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && namesAttributionTypes(it.type) }
     return fields.singleOrNull()?.let { "$attribution->${it.name}:${it.type}" }
 }
 
-private fun BytecodePatchContext.namesAttributionTypes(type: String): Boolean {
+private fun namesAttributionTypes(type: String): Boolean {
     val enum = classDefByOrNull(type) ?: return false
     if (enum.superclass != "Ljava/lang/Enum;") return false
     val named = enum.methods.filter { it.name == "<clinit>" }.flatMap { initializer ->
@@ -139,7 +140,7 @@ private fun Instruction.firstRegister(): Int = when (this) {
  * yes. The type comes off the attribution the render has just cast, so the hook adds no failure of
  * its own.
  */
-internal fun BytecodePatchContext.skipPromotedAttributions(site: AttributionSkip) {
+internal fun skipPromotedAttributions(site: AttributionSkip) {
     val found = site.method
     val method = mutableClassDefBy(found.definingClass).methods.single {
         it.name == found.name && it.returnType == found.returnType &&

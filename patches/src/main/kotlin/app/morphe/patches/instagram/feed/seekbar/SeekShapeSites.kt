@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.feed.seekbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -61,7 +62,7 @@ internal class ChatVideoSite(val method: Method, val after: Int, val register: I
  * A00's one, all in 35c form. Null after the log says why, so the feed's seek bar goes in without it.
  * An onDraw that writes over its canvas parameter gets no end calls, after the log says so (#796).
  */
-internal fun BytecodePatchContext.findStoryBarShape(): StoryBarSites? = try {
+internal fun findStoryBarShape(): StoryBarSites? = try {
     val bar = classDefByOrNull(SEGMENTED_PROGRESS_BAR) ?: shapeRefuse("this build has no $SEGMENTED_PROGRESS_BAR")
     val onDraw = bar.methods.singleOrNull {
         it.name == "onDraw" && !AccessFlags.STATIC.isSet(it.accessFlags) && it.shapeOf() == "(Landroid/graphics/Canvas;)V"
@@ -94,7 +95,7 @@ internal fun BytecodePatchContext.findStoryBarShape(): StoryBarSites? = try {
  * [STORY_BAR_HOOK] first thing with the bar. Before each of onDraw's returns it hands the canvas to
  * [STORY_BAR_DRAWN_HOOK], taking the return's label so a branch onto the return runs it too (#796).
  */
-internal fun BytecodePatchContext.hookStoryBarShape(sites: StoryBarSites) {
+internal fun hookStoryBarShape(sites: StoryBarSites) {
     val bar = mutableClassDefBy(SEGMENTED_PROGRESS_BAR)
     for ((stock, indices) in sites.draws) {
         val method = bar.methods.single { it.name == stock.name && it.shapeOf() == stock.shapeOf() }
@@ -118,7 +119,7 @@ internal fun BytecodePatchContext.hookStoryBarShape(sites: StoryBarSites) {
  * calling the extension. On 454.0.0.54.77's 386014758 that's 0GOB's, keeping it in 0NHs.A0C. Null
  * after the log says why, so the feed's seek bar goes in without it.
  */
-internal fun BytecodePatchContext.findChatVideoShape(): ChatVideoSite? = try {
+internal fun findChatVideoShape(): ChatVideoSite? = try {
     val methods = classesLoadingString(CHAT_VIDEO_KEY).flatMap { it.methods }.filter {
         it.name == "onCreateView" && !AccessFlags.STATIC.isSet(it.accessFlags) && it.shapeOf() == CREATE_VIEW_SHAPE &&
             it.codeOf().count { i -> i.keepsSeekBar() } == 1 && loadsString(it, CHAT_VIDEO_KEY)
@@ -137,7 +138,7 @@ internal fun BytecodePatchContext.findChatVideoShape(): ChatVideoSite? = try {
 }
 
 /** Right after the chat media viewer keeps its seek bar, hands it to [CHAT_VIDEO_HOOK]. */
-internal fun BytecodePatchContext.hookChatVideoShape(site: ChatVideoSite) {
+internal fun hookChatVideoShape(site: ChatVideoSite) {
     mutableClassDefBy(site.method.definingClass).methods
         .single { it.name == site.method.name && it.shapeOf() == CREATE_VIEW_SHAPE && !AccessFlags.STATIC.isSet(it.accessFlags) }
         .addInstructions(site.after, "invoke-static/range { v${site.register} .. v${site.register} }, $CHAT_VIDEO_HOOK")

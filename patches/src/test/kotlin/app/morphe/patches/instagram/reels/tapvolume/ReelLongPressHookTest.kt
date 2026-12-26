@@ -65,12 +65,12 @@ class ReelLongPressHookTest {
     fun theListenerAndItsSubclassesAskFirst() {
         val classes = classes()
         val patch = PatchContexts.of(classes)
-        val presses = patch.findReelLongPress()
+        val presses = findReelLongPress()
         assertNotNull("the stand-in listener", presses)
         assertEquals(listOf(listener, sheetTouch, deep), presses!!.map { it.definingClass })
 
         val stock = classes.associate { it.type to it.methods.associate { method -> method.key() to method.code() } }
-        patch.applyReelLongPress(presses)
+        applyReelLongPress(presses)
         for (owner in listOf(listener, sheetTouch, deep)) patch.press(owner).assertAsksFirst(owner, stock.getValue(owner).getValue(PRESS_KEY))
         for (owner in classes) {
             for (method in patch.mutableClassDefBy(owner.type).methods) {
@@ -93,7 +93,7 @@ class ReelLongPressHookTest {
         )
         for ((what, classes) in cases) {
             val patch = PatchContexts.of(classes)
-            assertNull("$what: left out", patch.findReelLongPress())
+            assertNull("$what: left out", findReelLongPress())
             for (owner in classes) {
                 val now = patch.classDefByOrNull(owner.type)!!.methods.associateBy { it.key() }
                 for (method in owner.methods) assertStockKept("$what: ${owner.type}->${method.name}", method.code(), now.getValue(method.key()).code())
@@ -112,7 +112,7 @@ class ReelLongPressHookTest {
             val name = bundle.label()
             val slice = slice(bundle)
             val patch = PatchContexts.of(slice.classes)
-            val presses = patch.findReelLongPress()
+            val presses = findReelLongPress()
             assertNotNull("$name: the reel long presses", presses)
             presses!!
             assertEquals("$name: the listener's own comes first", slice.listener, presses.first().definingClass)
@@ -122,7 +122,7 @@ class ReelLongPressHookTest {
                 ITERATOR_NEXT in calls && "${slice.listener}->${PRESS_KEY}V" in calls
             })
             val stock = presses.associate { it.definingClass to it.code() }
-            patch.applyReelLongPress(presses)
+            applyReelLongPress(presses)
             for (press in presses) patch.press(press.definingClass).assertAsksFirst("$name: ${press.definingClass}", stock.getValue(press.definingClass))
         }
     }
@@ -139,7 +139,7 @@ class ReelLongPressHookTest {
     fun theContractRulesPickEachHookedLongPressAlone() {
         for (bundle in bundles()) {
             val name = bundle.label()
-            val hooked = PatchContexts.of(slice(bundle).classes).findReelLongPress()!!.map { it.id() }.toSet()
+            val hooked = PatchContexts.of(slice(bundle).classes).let { _ -> findReelLongPress() }!!.map { it.id() }.toSet()
             val listener = FixtureDex.classesHolding(bundle, REEL_TOUCH_STRING).flatMap { it.methods }
                 .filter { it.isPress() && it.calls().any { (static, call) -> !static && SHEET_CALL.matches(call) } }.map { it.id() }
             val walked = FixtureDex.methodsWhere(bundle, { dex -> dex.stringSection.any { it == "onLongPress" } }) { method ->

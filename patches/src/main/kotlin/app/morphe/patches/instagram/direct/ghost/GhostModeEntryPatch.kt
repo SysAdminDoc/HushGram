@@ -5,9 +5,11 @@
 package app.morphe.patches.instagram.direct.ghost
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesCreating
@@ -75,7 +77,7 @@ private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
  * built from button configurations, and the newer one (IgdsActionBar) from action models that have
  * no long press at all, so each gets its own hook and either can be missing alone.
  */
-internal val ghostModeEntryPatch = bytecodePatch {
+internal val ghostModeEntryPatch = patch {
     dependsOn(instagramExtensionPatch)
 
     execute {
@@ -104,17 +106,17 @@ internal class GhostEntry(
  * What each patching run found of the two bars before changing them, for the patch hiding the New
  * message button, which reaches the same buttons and can't search again once these hooks are in.
  */
-private val olderBars = java.util.WeakHashMap<BytecodePatchContext, List<GhostEntry>>()
-private val newerBars = java.util.WeakHashMap<BytecodePatchContext, GhostAction>()
+private val olderBars = java.util.WeakHashMap<Any, List<GhostEntry>>()
+private val newerBars = java.util.WeakHashMap<Any, GhostAction>()
 
 /** The older bar's New message configurations this run hooked, or null when its search refused. */
-internal fun BytecodePatchContext.ghostEntriesFound(): List<GhostEntry>? = olderBars[this]
+internal fun ghostEntriesFound(): List<GhostEntry>? = olderBars[packageMetadata]
 
 /** The newer bar's New message maker and binder this run hooked, or null when its search refused. */
-internal fun BytecodePatchContext.ghostActionFound(): GhostAction? = newerBars[this]
+internal fun ghostActionFound(): GhostAction? = newerBars[packageMetadata]
 
 /** Gives both inbox top bars the long press on New message. Returns whether either got it. */
-internal fun BytecodePatchContext.addGhostModeEntry(): Boolean {
+internal fun addGhostModeEntry(): Boolean {
     val older = addGhostEntries()
     val newer = addGhostAction()
     return older || newer
@@ -126,14 +128,14 @@ internal fun BytecodePatchContext.addGhostModeEntry(): Boolean {
  * the extension first, marked as New message's the way the newer bar's model is, so a bar binding a
  * configuration can tell that button by its listener. Returns whether it did.
  */
-internal fun BytecodePatchContext.addGhostEntries(): Boolean {
+internal fun addGhostEntries(): Boolean {
     val entries = try {
         findGhostEntries()
     } catch (refusal: PatchException) {
         patchLog.info("${refusal.message}. Ghost mode is still in HushGram settings, and the long press on New message is left out of the older inbox top bar.")
         return false
     }
-    olderBars[this] = entries
+    olderBars[packageMetadata] = entries
     // Later instructions first, so an insert doesn't move the index of one still to come in the same method.
     for (found in entries.sortedByDescending { it.insertAt }) {
         val method = mutableClassDefBy(found.type).methods.single {
@@ -171,14 +173,14 @@ internal class GhostAction(
  * press. The binder sets only a tap listener, so the long press is the extension's alone. Returns
  * whether it did.
  */
-internal fun BytecodePatchContext.addGhostAction(): Boolean {
+internal fun addGhostAction(): Boolean {
     val found = try {
         findGhostAction()
     } catch (refusal: PatchException) {
         patchLog.info("${refusal.message}. Ghost mode is still in HushGram settings, and the long press on New message is left out of the newer inbox top bar.")
         return false
     }
-    newerBars[this] = found
+    newerBars[packageMetadata] = found
     val maker = mutableClassDefBy(found.makerType).methods.single {
         it.name == found.makerName && it.parameterTypes.map(CharSequence::toString) == found.makerParameters
     }
@@ -213,7 +215,7 @@ private fun Method.holds(string: String) = code().any { (it.reference() as? Stri
  * header builder is the one place that makes such a listener with such a number in a button's
  * configuration. A different build fails the search with a reason, and nothing is changed.
  */
-internal fun BytecodePatchContext.findGhostEntries(): List<GhostEntry> {
+internal fun findGhostEntries(): List<GhostEntry> {
     val (controller, start) = findNewMessageStart()
 
     fun Method.callsStart() = callsOf(start.definingClass, start.name)
@@ -255,7 +257,7 @@ internal fun BytecodePatchContext.findGhostEntries(): List<GhostEntry> {
  * that makes such a lambda with such a number and answers a model of the binder's type is the New
  * message model's maker.
  */
-internal fun BytecodePatchContext.findGhostAction(): GhostAction {
+internal fun findGhostAction(): GhostAction {
     val (_, start) = findNewMessageStart()
 
     val bar = classDefByOrNull(IGDS_ACTION_BAR) ?: refuse("the build has no $IGDS_ACTION_BAR")
@@ -324,7 +326,7 @@ private fun Method.callsOf(owner: String, name: String) = code().indices.filter 
  * (07Bp.A03 is 06Sw, whose A0C calls the tap 06Ur.A07), and the listeners reach it through that
  * field, so the controller's fields are searched when the controller has none of its own.
  */
-private fun BytecodePatchContext.findNewMessageStart(): Pair<ClassDef, Method> {
+private fun findNewMessageStart(): Pair<ClassDef, Method> {
     val taps = classesHolding(NEW_MESSAGE_TAPPED).flatMap { owner -> owner.methods.filter { it.holds(NEW_MESSAGE_TAPPED) }.map { owner to it } }
     val (tapOwner, tap) = taps.singleOrNull() ?: refuse("expected one method that logs $NEW_MESSAGE_TAPPED, found ${taps.size}")
     if (tap.isStatic() || tap.parameterTypes.isNotEmpty() || tap.returnType != "V") refuse("the New message tap isn't a no-argument instance method")
@@ -346,7 +348,7 @@ private fun BytecodePatchContext.findNewMessageStart(): Pair<ClassDef, Method> {
 }
 
 /** The hook's place in the header builder [builder], whose `invoke-direct` at [made] makes the listener, or null when it isn't a button builder. */
-private fun BytecodePatchContext.entryAt(builder: Method, made: Int, controller: String): GhostEntry? {
+private fun entryAt(builder: Method, made: Int, controller: String): GhostEntry? {
     val owner = classDefByOrNull(builder.definingClass) ?: return null
     if (!builder.isStatic() || builder.returnType != "V" || owner.fields.none { it.type == controller }) return null
     val code = builder.code()

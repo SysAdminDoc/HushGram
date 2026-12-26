@@ -57,10 +57,10 @@ class RequestSectionHookTest {
         val context = PatchContexts.of(listOf(list(), rowModel()))
         val before = list().methods.single().code()
 
-        val site = context.findRequestSection()
+        val site = findRequestSection()
         assertEquals("the suggested people's move-result", SUGGESTED_RESULT, site.result)
         assertEquals("its register", 1, site.register)
-        context.hideRequestSection(site)
+        hideRequestSection(site)
 
         assertHooked("stand-in", before, context.mutableClassDefBy(LIST).methods.single().code(), site)
     }
@@ -74,14 +74,14 @@ class RequestSectionHookTest {
         val context = PatchContexts.of(listOf(list(requestsInRow = true), rowModel(REQUEST_ROW, FOLLOW_REQUEST_ROW), rowModel()))
         val before = list(requestsInRow = true).methods.single().code()
 
-        val site = context.findRequestSection()
+        val site = findRequestSection()
         assertEquals("the suggested people's move-result, past the row model's two", SUGGESTED_RESULT + 1, site.result)
         assertEquals("its register", 1, site.register)
-        context.hideRequestSection(site)
+        hideRequestSection(site)
         assertHooked("row model", before, context.mutableClassDefBy(LIST).methods.single().code(), site)
 
         val unkeyed = PatchContexts.of(listOf(list(requestsInRow = true), rowModel(REQUEST_ROW, "item_key_request_header")))
-        val failure = assertThrows(PatchException::class.java) { unkeyed.findRequestSection() }
+        val failure = assertThrows(PatchException::class.java) { findRequestSection() }
         assertTrue(failure.message!!, failure.message!!.contains("expected one list keying rows"))
     }
 
@@ -96,9 +96,9 @@ class RequestSectionHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findRequestSection() }
+            val failure = assertThrows(expected, PatchException::class.java) { findRequestSection() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
-            assertNull("$expected: warned and went on", context.findRequestSectionOrWarn())
+            assertNull("$expected: warned and went on", findRequestSectionOrWarn())
             for (type in classes.map { it.type }) {
                 assertTrue(
                     "$expected: something was written",
@@ -132,15 +132,15 @@ class RequestSectionHookTest {
         val holders = (FixtureDex.classesLoading(bundle, SUGGESTED_USER_ROW) + FixtureDex.classesLoading(bundle, FOLLOW_REQUEST_ROW))
             .distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders))
-        val site = context.findRequestSection()
+        val site = findRequestSection()
         val method = context.mutableClassDefBy(site.type).methods.single { it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters }
         val before = method.code()
-        val requestRows = holders.filter { row -> row.methods.any { it.name == "<init>" && context.loadsString(it, FOLLOW_REQUEST_ROW) } }.map { it.type }
-        val keysRequests = context.loadsString(method, FOLLOW_REQUEST_ROW) ||
+        val requestRows = holders.filter { row -> row.methods.any { it.name == "<init>" && loadsString(it, FOLLOW_REQUEST_ROW) } }.map { it.type }
+        val keysRequests = loadsString(method, FOLLOW_REQUEST_ROW) ||
             before.any { it.opcode == Opcode.INVOKE_DIRECT && (it as? ReferenceInstruction)?.reference.let { made -> made is MethodReference && made.name == "<init>" && made.definingClass in requestRows } }
         assertTrue("$label: ${site.type} isn't the follow requests' list", keysRequests)
 
-        context.hideRequestSection(site)
+        hideRequestSection(site)
 
         assertHooked(label, before, method.code(), site)
         assertEquals(

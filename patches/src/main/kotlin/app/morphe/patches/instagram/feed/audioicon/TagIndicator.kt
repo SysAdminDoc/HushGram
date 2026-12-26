@@ -6,8 +6,8 @@ package app.morphe.patches.instagram.feed.audioicon
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.classesReadingType
@@ -56,8 +56,8 @@ internal class TagIndicatorBind(
     val kindField: String,
     val kindType: String,
 ) {
-    fun write(context: BytecodePatchContext) {
-        val bind = context.mutableClassDefBy(type).methods.single { method ->
+    fun write() {
+        val bind = mutableClassDefBy(type).methods.single { method ->
             method.name == name && method.returnType == "V" && method.parameterTypes.map(Any::toString) == parameters
         }
         if (bind.localRegisterCount() < 2) refuse("$type->$name has ${bind.localRegisterCount()} locals, the hook needs 2")
@@ -85,7 +85,7 @@ internal class TagIndicatorBind(
  * in a field of its own, but it's never tested for null, which is how the state parameter is told
  * apart. Anything else is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findTagIndicatorBind(): TagIndicatorBind {
+internal fun findTagIndicatorBind(): TagIndicatorBind {
     val kind = tagIndicatorKinds()
     val binds = classesReadingType(kind.type).flatMap { classDef -> bindsIn(classDef, kind.type) }
     return binds.singleOrNull()
@@ -94,7 +94,7 @@ internal fun BytecodePatchContext.findTagIndicatorBind(): TagIndicatorBind {
 }
 
 /** The enum of indicator kinds: the one Enum loading [INDICATOR_KIND_NAME] whose initializer names both people kinds. */
-internal fun BytecodePatchContext.tagIndicatorKinds(): ClassDef {
+internal fun tagIndicatorKinds(): ClassDef {
     val kinds = classesLoadingString(INDICATOR_KIND_NAME).filter { classDef ->
         classDef.superclass == ENUM && classDef.methods.any { method ->
             method.name == "<clinit>" && PEOPLE_KIND_NAMES.all { loadsString(method, it) }

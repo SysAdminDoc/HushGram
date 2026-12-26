@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.feed.confirm
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.reel.rewriteStub
@@ -100,14 +101,14 @@ private fun creates(method: Method, type: String) = method.implementation?.instr
     it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == type
 } == true
 
-private fun BytecodePatchContext.methodsLoading(value: String): List<Method> =
+private fun methodsLoading(value: String): List<Method> =
     classesLoadingString(value).flatMap { holder -> holder.methods.filter { loadsString(it, value) } }
 
 /**
  * The one static request builder taking the session and the answer that loads [path], as the quiz
  * answer's (0AHm.A00 on 460 arm64) and the slider vote's (0blF.A00) do.
  */
-internal fun BytecodePatchContext.requestBuilder(path: String, kind: StickerKind): MethodReference {
+internal fun requestBuilder(path: String, kind: StickerKind): MethodReference {
     val builders = methodsLoading(path).filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.size == 2 && it.parameterTypes[0].toString() == SESSION &&
             it.parameterTypes[1].startsWith("L") && it.returnType.startsWith("L")
@@ -121,7 +122,7 @@ internal fun BytecodePatchContext.requestBuilder(path: String, kind: StickerKind
  * The poll vote Instagram queues: the one kind of object whose fields the poll's request builder
  * reads besides its own (0K6A, read by 06ff on 460 arm64).
  */
-internal fun BytecodePatchContext.pollVote(): String {
+internal fun pollVote(): String {
     // The builder takes the session first, which a pool of shared strings holding the path doesn't.
     val builders = methodsLoading(POLL_VOTE_PATH).filter { it.parameterTypes.firstOrNull()?.toString() == SESSION }
     val builder = builders.singleOrNull()
@@ -142,7 +143,7 @@ internal fun BytecodePatchContext.pollVote(): String {
  * 460 arm64) reads the vote's fields, and the one void instance method making that vote (0IlU.A04) is
  * what every poll handler calls.
  */
-internal fun BytecodePatchContext.stickerSends(): List<StickerSend> {
+internal fun stickerSends(): List<StickerSend> {
     val quiz = requestBuilder(QUIZ_ANSWER_PATH, StickerKind.QUIZ)
 
     val slider = requestBuilder(SLIDER_VOTE_PATH, StickerKind.SLIDER)
@@ -175,7 +176,7 @@ internal fun BytecodePatchContext.stickerSends(): List<StickerSend> {
  * its class are public, takes public classes, objects and int, boolean, float, double or long only,
  * answers nothing or a Unit, has the locals the hook borrows and no jump onto its first instruction.
  */
-internal fun BytecodePatchContext.findStickerHandlers(sends: List<StickerSend> = stickerSends()): StickerTargets {
+internal fun findStickerHandlers(sends: List<StickerSend> = stickerSends()): StickerTargets {
     val handlers = mutableListOf<StickerHandler>()
     for (send in sends) {
         val target = send.send.signature()
@@ -195,7 +196,7 @@ internal fun BytecodePatchContext.findStickerHandlers(sends: List<StickerSend> =
 }
 
 /** [method] as the patch changes it, once it's checked. */
-private fun BytecodePatchContext.checkedHandler(method: Method, kind: StickerKind): MutableMethod {
+private fun checkedHandler(method: Method, kind: StickerKind): MutableMethod {
     val where = "the ${kind.what} handler ${method.definingClass}->${method.name}"
     val owner = classDefByOrNull(method.definingClass) ?: refuse("$where isn't in the app")
     if (!AccessFlags.PUBLIC.isSet(owner.accessFlags) || !AccessFlags.PUBLIC.isSet(method.accessFlags)) refuse("$where isn't public")
@@ -230,7 +231,7 @@ private fun BytecodePatchContext.checkedHandler(method: Method, kind: StickerKin
  * was handed, itself first and each primitive boxed, and fills the second-run stub. A yes returns
  * before the handler sends or shows anything, with a Unit where the handler answers one.
  */
-internal fun BytecodePatchContext.askBeforeStickers(found: StickerTargets) {
+internal fun askBeforeStickers(found: StickerTargets) {
     for (handler in found.handlers) askFirst(handler)
     fillStickerAgain(found)
 }
@@ -282,7 +283,7 @@ private fun askFirst(handler: StickerHandler) {
  * into a register each (two for a double or a long), unboxed where the hook boxed them, and the handler
  * called with them. p0 holds the number, then each index once it's been compared.
  */
-private fun BytecodePatchContext.fillStickerAgain(found: StickerTargets) {
+private fun fillStickerAgain(found: StickerTargets) {
     val locals = maxOf(2, found.handlers.maxOf { handler ->
         (if (AccessFlags.STATIC.isSet(handler.method.accessFlags)) 0 else 1) + handler.method.parameterTypes.sumOf { width(it.toString()) }
     })

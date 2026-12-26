@@ -6,7 +6,8 @@ package app.morphe.patches.instagram.reels.tapvolume
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.reel.rewriteStub
@@ -142,14 +143,14 @@ private fun missing(why: String): Nothing = throw LongPressMissing(why)
  * row gets a checked listener, one boolean and two ints, its icon and its title. Null with a note
  * when any of it differs: the rest of the patch still goes in, and a long press keeps the sheet.
  */
-internal fun BytecodePatchContext.findLongPressButtons(): LongPressSite? = try {
+internal fun findLongPressButtons(): LongPressSite? = try {
     longPressSite()
 } catch (missing: LongPressMissing) {
     patchLog.info("$LONG_PRESS_PATCH: ${missing.message}. A long press on a reel keeps Instagram's sheet in this build.")
     null
 }
 
-private fun BytecodePatchContext.longPressSite(): LongPressSite {
+private fun longPressSite(): LongPressSite {
     val builders = classesLoadingString(LONG_PRESS_REDESIGN).flatMap { holder ->
         holder.methods.filter { method ->
             method.returnType.startsWith("L") && method.implementation != null &&
@@ -240,14 +241,14 @@ private fun BytecodePatchContext.longPressSite(): LongPressSite {
  * reel asks those last two. Null with a note when any of it differs: the buttons still come up, and
  * the reel plays on under them.
  */
-internal fun BytecodePatchContext.findLongPressPause(): LongPressPause? = try {
+internal fun findLongPressPause(): LongPressPause? = try {
     longPressPause()
 } catch (missing: LongPressMissing) {
     patchLog.info("$LONG_PRESS_PATCH: ${missing.message}. The long press buttons leave the reel playing in this build.")
     null
 }
 
-private fun BytecodePatchContext.longPressPause(): LongPressPause {
+private fun longPressPause(): LongPressPause {
     val pause = reelsPlayerPause { missing(it) }
     val controller = pause.definingClass
     val controllerDef = publicClass(controller)
@@ -279,7 +280,7 @@ private fun BytecodePatchContext.longPressPause(): LongPressPause {
 private val CLICK_ROW_INIT = listOf(CLICK_LISTENER, STRING_TYPE, "I", "I")
 
 /** The plain row: the class whose (OnClickListener, String, int, int) constructor the builder calls. */
-private fun BytecodePatchContext.clickRow(code: List<Instruction>, where: String): ClickRow {
+private fun clickRow(code: List<Instruction>, where: String): ClickRow {
     val calls = code.indices.filter { at ->
         code[at].opcode in setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE) &&
             code[at].lpMethod()?.let { it.name == "<init>" && it.parameterTypes.map(Any::toString) == CLICK_ROW_INIT } == true
@@ -313,7 +314,7 @@ private fun BytecodePatchContext.clickRow(code: List<Instruction>, where: String
 }
 
 /** The speed row: the class the builder gives a CharSequence, a List and a Function1. */
-private fun BytecodePatchContext.speedRow(code: List<Instruction>, where: String): SpeedRow {
+private fun speedRow(code: List<Instruction>, where: String): SpeedRow {
     val type = rowClass(code, where, "speed row") { fields -> FUNCTION1 in fields && LIST in fields && CHAR_SEQUENCE in fields }
     fun one(fieldType: String): FieldReference {
         val fields = code.puts(type).map { code[it].lpField()!! }.filter { it.type == fieldType }.distinctBy { it.name }
@@ -324,7 +325,7 @@ private fun BytecodePatchContext.speedRow(code: List<Instruction>, where: String
 }
 
 /** The switch row: the class the builder gives a checked listener. */
-private fun BytecodePatchContext.toggleRow(code: List<Instruction>, where: String): ToggleRow {
+private fun toggleRow(code: List<Instruction>, where: String): ToggleRow {
     val type = rowClass(code, where, "switch row") { fields -> CHECKED_LISTENER in fields }
     val puts = code.puts(type).map { code[it].lpField()!! }
     val listeners = puts.filter { it.type == CHECKED_LISTENER }.distinctBy { it.name }
@@ -336,7 +337,7 @@ private fun BytecodePatchContext.toggleRow(code: List<Instruction>, where: Strin
 }
 
 /** The one class whose fields the builder writes that [wanted] picks by those fields' types. */
-private fun BytecodePatchContext.rowClass(code: List<Instruction>, where: String, what: String, wanted: (Set<String>) -> Boolean): String {
+private fun rowClass(code: List<Instruction>, where: String, what: String, wanted: (Set<String>) -> Boolean): String {
     val owners = code.filter { it.lpIsPut() }.mapNotNull { it.lpField() }.groupBy { it.definingClass }
     val picked = owners.filter { (_, fields) -> wanted(fields.mapTo(HashSet()) { it.type }) }.keys
     val type = picked.singleOrNull() ?: missing("expected $where to fill one $what, found ${picked.size}")
@@ -345,7 +346,7 @@ private fun BytecodePatchContext.rowClass(code: List<Instruction>, where: String
 }
 
 /** Of the two ints the builder gives [type], the one handed a getIconDrawable() result, and the other. */
-private fun BytecodePatchContext.iconAndOther(code: List<Instruction>, type: String, where: String, what: String): Pair<FieldReference, FieldReference> {
+private fun iconAndOther(code: List<Instruction>, type: String, where: String, what: String): Pair<FieldReference, FieldReference> {
     val ints = code.puts(type).filter { code[it].opcode == Opcode.IPUT }
     val fields = ints.map { code[it].lpField()!! }.distinctBy { it.name }
     if (fields.size != 2) missing("expected $where to give the $what two ints, found ${fields.size}")
@@ -354,13 +355,13 @@ private fun BytecodePatchContext.iconAndOther(code: List<Instruction>, type: Str
     return publicField(icon) to publicField(fields.single { it.name != icon.name })
 }
 
-private fun BytecodePatchContext.publicClass(type: String): ClassDef {
+private fun publicClass(type: String): ClassDef {
     val classDef = classDefByOrNull(type) ?: missing("this build has no $type")
     if (!AccessFlags.PUBLIC.isSet(classDef.accessFlags)) missing("$type isn't public, so the extension can't read it")
     return classDef
 }
 
-private fun BytecodePatchContext.publicField(field: FieldReference): FieldReference {
+private fun publicField(field: FieldReference): FieldReference {
     val owner = publicClass(field.definingClass)
     val declared = owner.fields.singleOrNull { it.name == field.name && it.type == field.type }
         ?: missing("${field.definingClass} doesn't declare ${field.name}")
@@ -374,7 +375,7 @@ private fun BytecodePatchContext.publicField(field: FieldReference): FieldRefere
  * names the presenter and the Context wherever they sit, and the answer borrows the first local,
  * which holds nothing yet. Then fills the extension's stubs from what the site found.
  */
-internal fun BytecodePatchContext.applyLongPressButtons(site: LongPressSite) {
+internal fun applyLongPressButtons(site: LongPressSite) {
     lpMutable(site.presenter).apply {
         addInstructions(
             0,
@@ -503,7 +504,7 @@ internal fun BytecodePatchContext.applyLongPressButtons(site: LongPressSite) {
  * tap's reason, no delay, then true, false, false. The playing check asks the current player and
  * answers -1 when there's none.
  */
-internal fun BytecodePatchContext.applyLongPressPause(site: LongPressPause) {
+internal fun applyLongPressPause(site: LongPressPause) {
     val bridges = mutableClassDefBy(LONG_PRESS_BUTTONS)
     fun fill(name: String, locals: Int, body: String) {
         val signature = LONG_PRESS_PAUSE_STUBS.getValue(name)
@@ -553,7 +554,7 @@ internal fun BytecodePatchContext.applyLongPressPause(site: LongPressPause) {
     )
 }
 
-private fun BytecodePatchContext.lpMutable(method: Method): MutableMethod =
+private fun lpMutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

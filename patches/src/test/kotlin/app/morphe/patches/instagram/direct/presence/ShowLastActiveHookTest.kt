@@ -65,7 +65,7 @@ class ShowLastActiveHookTest {
     @Test
     fun noPresenceTextMethodFailsThePatch() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(LAST_ACTIVE)))
-        refuses("found 0") { context.findPresenceText() }
+        refuses("found 0") { findPresenceText() }
     }
 
     /** A second method of the same shape holding the same limits can't be told from the first. */
@@ -85,7 +85,7 @@ class ShowLastActiveHookTest {
             },
         )
         val context = PatchContexts.of(kept + twin + ExtensionDex.classDef(LAST_ACTIVE))
-        refuses("found 2") { context.findPresenceText() }
+        refuses("found 2") { findPresenceText() }
     }
 
     private val checked = mutableListOf<String>()
@@ -108,10 +108,10 @@ class ShowLastActiveHookTest {
 
     private fun builds(bundle: File, label: String): List<String> {
         val context = PatchContexts.of(keptFrom(bundle) + ExtensionDex.classDef(LAST_ACTIVE))
-        val site = context.findPresenceText()
+        val site = findPresenceText()
         val before = context.mutableClassDefBy(site.type).methods.single { it.name == site.name && it.isPresenceText() }.code()
             .map { it.opcode to it.reference() }
-        context.showLastActive(site)
+        showLastActive(site)
         val method = context.mutableClassDefBy(site.type).methods.single { it.name == site.name && it.isPresenceText() }
         assertHook("$label ${site.type}->${site.name}", method, site, before)
         return listOf(label)

@@ -141,7 +141,7 @@ class MenuItemsHookTest {
     private fun getsEveryMenu(bundle: File, label: String) {
         val classes = classes(bundle)
         val context = PatchContexts.of(classes)
-        val parts = context.findMenuItems()
+        val parts = findMenuItems()
         assertEquals("$label: every menu is found", listOf("feed posts", "reels", "stories", "reels' Edits rows"), parts.map { it.menu })
         parts.forEach { it.write() }
         parts.forEach { it.writeLate() }
@@ -308,11 +308,11 @@ class MenuItemsHookTest {
         assertEquals("one icon method to take away", 1, helper.methods.count(::isIcon))
         val without = ImmutableClassDef(helper.type, helper.accessFlags, helper.superclass, helper.interfaces, null, null,
             helper.fields, helper.methods.filterNot(::isIcon))
-        refuses("giving a label its icon") { PatchContexts.of(classes - helper + without).findStoryMenuItems() }
+        refuses("giving a label its icon") { PatchContexts.of(classes - helper + without).let { _ -> findStoryMenuItems() } }
 
         val hidden = ImmutableClassDef(helper.type, helper.accessFlags and AccessFlags.PUBLIC.value.inv(), helper.superclass,
             helper.interfaces, null, null, helper.fields, helper.methods)
-        refuses("isn't public") { PatchContexts.of(classes - helper + hidden).findStoryMenuItems() }
+        refuses("isn't public") { PatchContexts.of(classes - helper + hidden).let { _ -> findStoryMenuItems() } }
     }
 
     /** A reel row adder that no longer takes one option is refused by name. */
@@ -329,7 +329,7 @@ class MenuItemsHookTest {
             ImmutableMethod(method.definingClass, method.name, parameters, method.returnType, method.accessFlags, null, null, method.implementation)
         }
         val moved = ImmutableClassDef(owner.type, owner.accessFlags, owner.superclass, owner.interfaces, null, null, owner.fields, methods)
-        refuses("the adder of one row") { PatchContexts.of(classes - owner + moved).findReelMenuItems() }
+        refuses("the adder of one row") { PatchContexts.of(classes - owner + moved).let { _ -> findReelMenuItems() } }
     }
 
     /** A Made with Edits row whose key the extension can't read, gone or the class hidden, is refused by name. */
@@ -338,18 +338,18 @@ class MenuItemsHookTest {
         val bundle = firstBundle() ?: return
         val classes = classes(bundle)
         val found = PatchContexts.of(classes)
-        found.findEditsMenuItems().write()
+        findEditsMenuItems().write()
         val key = found.mutableClassDefBy(MENU_ITEMS).methods.single { it.name == "editsRowKey" }.code()
         val type = ((key[0] as ReferenceInstruction).reference as TypeReference).type
         val row = classes.single { it.type == type }
 
         val keyless = ImmutableClassDef(row.type, row.accessFlags, row.superclass, row.interfaces, null, null,
             row.fields.filterNot { it.type == "Ljava/lang/String;" }, row.methods)
-        refuses("doesn't keep its key") { PatchContexts.of(classes - row + keyless).findEditsMenuItems() }
+        refuses("doesn't keep its key") { PatchContexts.of(classes - row + keyless).let { _ -> findEditsMenuItems() } }
 
         val hidden = ImmutableClassDef(row.type, row.accessFlags and AccessFlags.PUBLIC.value.inv(), row.superclass,
             row.interfaces, null, null, row.fields, row.methods)
-        refuses("doesn't keep its key") { PatchContexts.of(classes - row + hidden).findEditsMenuItems() }
+        refuses("doesn't keep its key") { PatchContexts.of(classes - row + hidden).let { _ -> findEditsMenuItems() } }
     }
 
     /** The reel menu's adder of one row, by its shape: a Context, the option, two more, an icon and a label. */
@@ -362,7 +362,7 @@ class MenuItemsHookTest {
     /** With none of the three menus in the app, the patch stops rather than going in doing nothing. */
     @Test
     fun noMenuAtAllStopsThePatch() {
-        refuses("found none of the menus") { PatchContexts.of(listOf(ExtensionDex.classDef(MENU_ITEMS))).findMenuItems() }
+        refuses("found none of the menus") { PatchContexts.of(listOf(ExtensionDex.classDef(MENU_ITEMS))).let { _ -> findMenuItems() } }
     }
 
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()

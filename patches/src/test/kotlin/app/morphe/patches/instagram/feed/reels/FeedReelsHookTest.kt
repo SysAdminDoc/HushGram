@@ -33,7 +33,7 @@ class FeedReelsHookTest {
     fun theParseHelperAnswersThroughTheFilter() {
         val context = PatchContexts.of(classes())
 
-        context.filterParsedFeedItems()
+        filterParsedFeedItems()
 
         val patched = context.mutableClassDefBy(FeedItemStandIns.ITEM)
         assertFilteredBeforeReturn("helper", patched.methods.single { it.name == "A02" }, FILTER)
@@ -43,19 +43,19 @@ class FeedReelsHookTest {
     @Test
     fun aKindEnumMissingAReelsUnitFailsThePatch() {
         val context = PatchContexts.of(classes(kindNames = listOf("MEDIA", "CLIPS_NETEGO")))
-        assertThrows(PatchException::class.java) { context.filterParsedFeedItems() }
+        assertThrows(PatchException::class.java) { filterParsedFeedItems() }
     }
 
     @Test
     fun anotherEnumNamingAReelsUnitFailsThePatch() {
         val context = PatchContexts.of(classes(fetchNames = listOf("COLD_START", "VIBES_IN_FEED_UNIT")))
-        assertThrows(PatchException::class.java) { context.filterParsedFeedItems() }
+        assertThrows(PatchException::class.java) { filterParsedFeedItems() }
     }
 
     @Test
     fun twoParseHelpersFailThePatch() {
         val context = PatchContexts.of(classes(helpers = 2))
-        assertThrows(PatchException::class.java) { context.filterParsedFeedItems() }
+        assertThrows(PatchException::class.java) { filterParsedFeedItems() }
     }
 
     /**
@@ -67,7 +67,7 @@ class FeedReelsHookTest {
         for (fixture in FeedItemStandIns.fixtures()) {
             val context = PatchContexts.of(fixture.classes)
 
-            context.filterParsedFeedItems()
+            filterParsedFeedItems()
 
             val before = fixture.helper
             val after = context.mutableClassDefBy(fixture.itemType).methods.single {

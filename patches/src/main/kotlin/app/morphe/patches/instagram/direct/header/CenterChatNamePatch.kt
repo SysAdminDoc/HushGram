@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.header
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -20,7 +20,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
  * extension acts. Included in the default selection with its switch off.
  */
 @Suppress("unused")
-val centerChatNamePatch = bytecodePatch(
+val centerChatNamePatch = patch(
     name = "Center names in chats",
     description = "Puts the name and username at the top of a chat in the middle of the bar, or as near the middle " +
         "as the call buttons leave room for. Starts off. Turn it on in HushGram settings > Messages.",

@@ -4,9 +4,10 @@
  */
 package app.morphe.patches.instagram.misc.theme
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -27,7 +28,7 @@ private val HEADER_LOGO_HOOKS = setOf(LOGO_LONG_PRESS_STAND_IN, MERGED_LOGO_STAN
  * as it stands now, calls one of its stand-ins. Those stand-ins dress the logo with the header text
  * or picture, so without one the rows would change nothing.
  */
-internal fun BytecodePatchContext.headerLogoHooked(): Boolean = listOf(LOGO_BAR, MERGED_LOGO_BAR).any { type ->
+internal fun headerLogoHooked(): Boolean = listOf(LOGO_BAR, MERGED_LOGO_BAR).any { type ->
     classDefByOrNull(type) != null && mutableClassDefBy(type).methods.any { method ->
         method.implementation?.instructions?.any { instruction ->
             val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
@@ -48,7 +49,7 @@ internal fun BytecodePatchContext.headerLogoHooked(): Boolean = listOf(LOGO_BAR,
  * do nothing.
  */
 @Suppress("unused")
-val homeHeaderTextPatch = bytecodePatch(
+val homeHeaderTextPatch = patch(
     name = "Home header text",
     description = "Puts words of your own, or a picture, at the top of Home in place of Instagram's logo. " +
         "Nothing changes until you set one in HushGram settings > Layout.",

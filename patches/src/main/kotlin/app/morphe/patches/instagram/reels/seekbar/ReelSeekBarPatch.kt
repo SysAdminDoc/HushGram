@@ -5,12 +5,13 @@
 package app.morphe.patches.instagram.reels.seekbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -183,7 +184,7 @@ internal const val HIDDEN_TOUCH_ONLY = "$REEL_SEEK_BAR->hiddenTouchOnly(II)Z"
 
 /** What Instagram reports from the method that works out a post's kind of reel (on 454 LX/087h->A00), photo with music among them. */
 internal const val KIND_OF_REPORT = "MixedMediaTypeExt.toMixedMediaType unsupported carousel type"
-private val BytecodePatchContext.MEDIA: String get() = modelMedia
+private val MEDIA: String get() = modelMedia
 private const val STRING = "Ljava/lang/String;"
 
 /**
@@ -231,7 +232,7 @@ private const val STRING = "Ljava/lang/String;"
  * done.
  */
 @Suppress("unused")
-val reelSeekBarPatch = bytecodePatch(
+val reelSeekBarPatch = patch(
     name = "Keep a seek bar on Reels",
     description = "Keeps a seek bar under every reel, short ones too, with the time played and the reel's length " +
         "above it, like 0:10 / 0:55. Starts off. Turn it on in HushGram settings > Reels.",
@@ -350,7 +351,7 @@ internal class BindSite(
  * the item and the class first. Then finds [SEEK_BAR]'s one [PROGRESS_CHANGED].
  * Fails before anything changes when any of it isn't so.
  */
-internal fun BytecodePatchContext.findReelSeekBarSites(): ReelSeekBarSites {
+internal fun findReelSeekBarSites(): ReelSeekBarSites {
     val lengths = findFlagLoads(PATCH, ORGANIC_MIN_SECONDS, "J")
     if (lengths.size != ORGANIC_MIN_SECONDS_READS) {
         refuse(
@@ -439,7 +440,7 @@ internal fun BytecodePatchContext.findReelSeekBarSites(): ReelSeekBarSites {
 }
 
 /** The method [load] is in. */
-private fun BytecodePatchContext.methodOf(load: FlagLoad): Method =
+private fun methodOf(load: FlagLoad): Method =
     classDefByOrNull(load.type)?.methods?.singleOrNull { it.signature() == load.signature() }
         ?: refuse("this Instagram build has no ${load.signature()}")
 
@@ -450,7 +451,7 @@ private fun BytecodePatchContext.methodOf(load: FlagLoad): Method =
  * as it is, with the item in a register nothing writes over, and [player] has to take the item, then
  * the position and the length. [touchOnly] is checked by [findTouchOnlySite] and [strip] by [findStripSite].
  */
-private fun BytecodePatchContext.findPhotoSites(
+private fun findPhotoSites(
     calculate: Method,
     attached: Method,
     row: Method,
@@ -568,7 +569,7 @@ private fun findStripSite(method: Method, itemType: String): StripSite {
  * the check, see [inlinedGetter]), and returns one call's answer as it is, at a return nothing jumps to. The controller stays in its register, and three registers are free
  * there, so the hook can ask for the reel again.
  */
-private fun BytecodePatchContext.findTouchOnlySite(method: Method, itemType: String): TouchOnlySite {
+private fun findTouchOnlySite(method: Method, itemType: String): TouchOnlySite {
     val where = method.signature()
     val controller = method.definingClass
     if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.parameterTypes.map(CharSequence::toString) != listOf(controller) ||
@@ -609,7 +610,7 @@ private fun BytecodePatchContext.findTouchOnlySite(method: Method, itemType: Str
  * call that answers it the reel is the one call answering the check its reel. 460's `LX/0CsQ;->A0O` on
  * 386614099 asks `LX/0KCA;->A0Q(I)` as `LX/0CsQ;->A04` does, off the same field and position. Null otherwise.
  */
-private fun BytecodePatchContext.inlinedGetter(controller: String, itemType: String, code: List<Instruction>): String? {
+private fun inlinedGetter(controller: String, itemType: String, code: List<Instruction>): String? {
     fun List<Instruction>.asks() = mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         .filter { it.returnType == itemType }
         .map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
@@ -653,7 +654,7 @@ internal fun findTouchSite(method: Method): TouchSite {
  * the call goes right after the read, where nothing jumps, with the read's register and the tagged
  * view, a parameter's register that nothing writes over but a cast.
  */
-internal fun BytecodePatchContext.findBindSite(row: Method, lazy: FlagLoad): BindSite {
+internal fun findBindSite(row: Method, lazy: FlagLoad): BindSite {
     val field = adField(row, lazy)
     val holders = classesLoadingString(SCRUBBER_TAG)
     val builders = holders.flatMap { it.methods }.filter { buildsTag(it) }
@@ -782,7 +783,7 @@ private fun adField(row: Method, lazy: FlagLoad): String {
  * Whether [method] builds the binder's tag: a static method answering a String that loads
  * [SCRUBBER_TAG] and tags nothing. A pool of shared strings takes an int and isn't one.
  */
-private fun BytecodePatchContext.buildsTag(method: Method): Boolean {
+private fun buildsTag(method: Method): Boolean {
     if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "Ljava/lang/String;" ||
         method.parameterTypes.map(CharSequence::toString) == listOf("I")
     ) {
@@ -793,7 +794,7 @@ private fun BytecodePatchContext.buildsTag(method: Method): Boolean {
 }
 
 /** Whether [type] is a class with a method answering [SEEK_BAR]: the primitive that makes the bar. */
-private fun BytecodePatchContext.makesSeekBar(type: String): Boolean =
+private fun makesSeekBar(type: String): Boolean =
     classDefByOrNull(type)?.methods?.any { it.returnType == SEEK_BAR } == true
 
 /**
@@ -801,7 +802,7 @@ private fun BytecodePatchContext.makesSeekBar(type: String): Boolean =
  * that name, an instance `(SeekBar, int, boolean)void` with a body whose position parameter an
  * invoke can name.
  */
-internal fun BytecodePatchContext.findProgressChanged(): Method {
+internal fun findProgressChanged(): Method {
     val bar = classDefByOrNull(SEEK_BAR) ?: refuse("this Instagram build has no $SEEK_BAR")
     var parent: String? = bar.superclass
     val seen = mutableSetOf<String>()
@@ -832,7 +833,7 @@ internal fun BytecodePatchContext.findProgressChanged(): Method {
  * [SET_ON_TOUCH] becomes a call to [LISTEN] with the same strip and listener, which sets the
  * listener itself behind its gate.
  */
-internal fun BytecodePatchContext.applyReelSeekBar(sites: ReelSeekBarSites) {
+internal fun applyReelSeekBar(sites: ReelSeekBarSites) {
     answerFlagLoads(sites.lengths.map { it to MIN_SECONDS } + (sites.lazy to LAZY) + sites.passThroughs.map { it to PASS_THROUGH })
     val progress = sites.progress
     mutableClassDefBy(progress.definingClass).methods.single {
@@ -871,7 +872,7 @@ internal fun BytecodePatchContext.applyReelSeekBar(sites: ReelSeekBarSites) {
  * hooks and ahead of them, so they run first and a photo with a song still gets its own answer after. Off, each lands on
  * the photo's switch, the instruction that was there.
  */
-private fun BytecodePatchContext.applyHiddenBarHooks(sites: PhotoSites) {
+private fun applyHiddenBarHooks(sites: PhotoSites) {
     fun mutable(method: Method) = mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType &&
             it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
@@ -916,7 +917,7 @@ private fun BytecodePatchContext.applyHiddenBarHooks(sites: PhotoSites) {
  * and the id, position and length from the player, each asked for only while [PHOTO_BAR_ON] says so,
  * so a phone with the switch off runs one check and nothing of what the kind takes to work out.
  */
-private fun BytecodePatchContext.applyPhotoHooks(sites: PhotoSites) {
+private fun applyPhotoHooks(sites: PhotoSites) {
     fun mutable(method: Method) = mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType &&
             it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
@@ -1057,7 +1058,7 @@ internal class ScrubStretchSite(val method: Method, val at: Int, val factor: Int
  * Finds both parts of a drag along a photo's bar before anything changes. A build without one gets the rest of
  * the patch, and the patch log notes what it went without.
  */
-internal fun BytecodePatchContext.findPhotoDragSites(sites: ReelSeekBarSites): PhotoDragSites {
+internal fun findPhotoDragSites(sites: ReelSeekBarSites): PhotoDragSites {
     val length = try {
         findOverlayLengthSite(sites.photo.id.substringBefore("->"))
     } catch (refused: PatchException) {
@@ -1081,7 +1082,7 @@ internal fun BytecodePatchContext.findPhotoDragSites(sites: ReelSeekBarSites): P
  * handed to a static answering a String. A photo's post states no length, so that time read 0:00. The hook goes
  * at the widening, which nothing jumps to, with `this` still in its register there and one register free.
  */
-internal fun BytecodePatchContext.findOverlayLengthSite(itemType: String): OverlayLengthSite {
+internal fun findOverlayLengthSite(itemType: String): OverlayLengthSite {
     val factories = classesCreating(SEEK_BAR).filter { classDef ->
         !classDef.type.startsWith(EXTENSION_ROOT) && classDef.methods.any { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == SEEK_BAR &&
@@ -1138,7 +1139,7 @@ private fun lengthWidenedAt(code: List<Instruction>, at: Int, owner: String): Bo
  * bar over its whole width, so a release on a photo's bar played the song from past the finger. The hook goes at
  * that call, which nothing jumps to, with the bar still in its own register.
  */
-internal fun BytecodePatchContext.findScrubStretchSite(controllerType: String): ScrubStretchSite {
+internal fun findScrubStretchSite(controllerType: String): ScrubStretchSite {
     val controller = classDefByOrNull(controllerType) ?: refuse("this Instagram build has no $controllerType")
     val maps = controller.methods.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "F" &&
@@ -1175,7 +1176,7 @@ internal fun BytecodePatchContext.findScrubStretchSite(controllerType: String): 
  * Hands [PHOTO_LENGTH] the length the times read and the reel's id while [PHOTO_BAR_ON] says so, and
  * [PHOTO_SCRUB_FACTOR] the stretch and the bar, each where this build has it.
  */
-internal fun BytecodePatchContext.applyPhotoDrag(drag: PhotoDragSites, photo: PhotoSites) {
+internal fun applyPhotoDrag(drag: PhotoDragSites, photo: PhotoSites) {
     fun mutable(method: Method) = mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType &&
             it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)

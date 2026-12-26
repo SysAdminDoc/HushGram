@@ -60,11 +60,11 @@ class ComposeSurfacesTest {
     fun eachSchemeReadIsHookedAndTheJumpsBackSkipTheHook() {
         val hook = ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME))
         val context = PatchContexts.of(palettes() + listOf(scheme(DARK_SCHEME, 10, 0), scheme(LIGHT_SCHEME, 10, 10), scheme(FEW, 4, 4), hook))
-        val found = context.findColorSchemes().associateBy { it.method.definingClass }
+        val found = findColorSchemes().associateBy { it.method.definingClass }
         assertEquals(mapOf(DARK_SCHEME to true, LIGHT_SCHEME to false), found.mapValues { it.value.dark })
         for (scheme in found.values) assertEquals("${scheme.method.definingClass}: both branches' reads", 20, scheme.reads.size)
         val before = found.mapValues { branchTargets(it.value.method.code()) }
-        context.hookColorSchemes(found.values.toList())
+        hookColorSchemes(found.values.toList())
         for ((type, dark) in listOf(DARK_SCHEME to true, LIGHT_SCHEME to false)) {
             val code = context.mutableClassDefBy(type).methods.single { it.name == "<clinit>" }.code()
             assertHookedAfterEveryRead(type, code, 20, dark)
@@ -86,7 +86,7 @@ class ComposeSurfacesTest {
             "only a dark scheme" to palettes() + scheme(DARK_SCHEME, 10, 0) + hook,
             "too few reads" to palettes() + scheme(FEW, 4, 4) + hook,
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findColorSchemes() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findColorSchemes() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Accent color"))
         }
     }
@@ -116,7 +116,7 @@ class ComposeSurfacesTest {
             val classes = FixtureDex.classes(bundle, readers.map { it.definingClass }.toSet() + PALETTE_SURFACES.keys).values
                 .map { ImmutableClassDef.of(it) }
             val context = PatchContexts.of(classes + ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME)))
-            val found = context.findColorSchemes()
+            val found = findColorSchemes()
             assertEquals(
                 "$code: the set-ups reading the most dark grays and the most whites",
                 mapOf(mostDark.definingClass to true, mostLight.definingClass to false),
@@ -126,7 +126,7 @@ class ComposeSurfacesTest {
             assertTrue("$code: ${reads.getValue(mostDark)} dark reads", reads.getValue(mostDark) >= 40)
             assertTrue("$code: ${reads.getValue(mostLight)} light reads", reads.getValue(mostLight) >= 10)
             val before = found.associate { it.method.definingClass to branchTargets(it.method.code()) }
-            context.hookColorSchemes(found)
+            hookColorSchemes(found)
             for ((setUp, count) in reads) {
                 val type = setUp.definingClass
                 val hooked = context.mutableClassDefBy(type).methods.single { it.name == "<clinit>" }.code()
@@ -230,7 +230,7 @@ class ComposeSurfacesTest {
     @Test
     fun aBranchToTheReturnStillRepaints() {
         val context = PatchContexts.of(PALETTE_SURFACES.map { (type, fields) -> palette(type, fields) })
-        context.swapComposeSurfaces()
+        swapComposeSurfaces()
         for ((type, fields) in PALETTE_SURFACES) {
             val code = context.mutableClassDefBy(type).methods.single { it.name == "<clinit>" }.code()
             assertRepaintedLast(type, fields, code)
@@ -251,10 +251,10 @@ class ComposeSurfacesTest {
             "a field gone" to noField + hook,
             "a palette gone" to whole.drop(1) + hook,
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).requirePaletteSurfaces() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> requirePaletteSurfaces() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Accent color"))
         }
-        PatchContexts.of(whole + hook).requirePaletteSurfaces()
+        PatchContexts.of(whole + hook).let { _ -> requirePaletteSurfaces() }
     }
 
     @Test
@@ -282,8 +282,8 @@ class ComposeSurfacesTest {
         }
         val hook = ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME))
         val context = PatchContexts.of(found + hook)
-        context.requirePaletteSurfaces()
-        context.swapComposeSurfaces()
+        requirePaletteSurfaces()
+        swapComposeSurfaces()
         for ((type, fields) in PALETTE_SURFACES) {
             assertRepaintedLast("$label $type", fields, context.mutableClassDefBy(type).methods.single { it.name == "<clinit>" }.code())
         }

@@ -5,8 +5,10 @@
 package app.morphe.patches.instagram.media.taptoplay
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.media.PlayerStep
 import app.morphe.patches.instagram.media.receiverPath
@@ -61,7 +63,7 @@ internal const val CLIPS_PAUSE = "clips_pause"
 internal const val SINGLE_TAP_PAUSED = "single_tap_paused"
 
 /** The Reels controller's pause: the one method loading [REELS_PLAYER_PAUSE]. [refuse] stops the patch. */
-internal fun BytecodePatchContext.reelsPlayerPause(refuse: (String) -> Nothing): Method {
+internal fun reelsPlayerPause(refuse: (String) -> Nothing): Method {
     val pauses = classesLoadingString(REELS_PLAYER_PAUSE).sortedBy { it.type }.flatMap { it.methods }
         .filter { loadsString(it, REELS_PLAYER_PAUSE) }
     return pauses.singleOrNull() ?: refuse("expected one method loading \"$REELS_PLAYER_PAUSE\", found ${pauses.size}")
@@ -75,7 +77,7 @@ internal fun BytecodePatchContext.reelsPlayerPause(refuse: (String) -> Nothing):
  * 386614100). The others loading it are the controller's own pause, the players it pauses, and a
  * lambda answering an object.
  */
-internal fun BytecodePatchContext.reelsTap(pause: Method, refuse: (String) -> Nothing): Method {
+internal fun reelsTap(pause: Method, refuse: (String) -> Nothing): Method {
     val pauseParameters = pause.parameterTypes.map(Any::toString)
     fun loading(value: String) = classesLoadingString(value).sortedBy { it.type }.flatMap { it.methods }.filter { method ->
         loadsString(method, value) && method.code().any { instruction ->
@@ -96,7 +98,7 @@ internal fun BytecodePatchContext.reelsTap(pause: Method, refuse: (String) -> No
  * A const-string is both. 456.1's Redex asks a static string pool for it instead, so the load is the
  * pool's number, the call and its move-result, and a branch to the pause path lands on the number.
  */
-internal fun BytecodePatchContext.clipsPauseLoad(code: List<Instruction>): IntRange? {
+internal fun clipsPauseLoad(code: List<Instruction>): IntRange? {
     val at = code.indices.filter { stringLoadedAt(code, it) == CLIPS_PAUSE }.singleOrNull() ?: return null
     if (code[at].opcode == Opcode.CONST_STRING || code[at].opcode == Opcode.CONST_STRING_JUMBO) return at..at
     if (code.getOrNull(at + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return null
@@ -108,7 +110,7 @@ internal fun BytecodePatchContext.clipsPauseLoad(code: List<Instruction>): IntRa
  * ([clipsPauseLoad]) or, on 460, which logs nothing there, the static it reads first, right after
  * the way to its resume, the one call of its own `(ZJ)V`, has returned.
  */
-internal fun BytecodePatchContext.pausePathStart(tap: Method): IntRange? {
+internal fun pausePathStart(tap: Method): IntRange? {
     val code = tap.code()
     clipsPauseLoad(code)?.let { return it }
     val resumed = code.indices.filter { at ->
@@ -162,7 +164,7 @@ internal class ReelTap(
  * parameters: the build compiles a stub's `return NOT_PATCHED` into its parameter's register, so it
  * has no local to lend.
  */
-internal fun BytecodePatchContext.hookReelTap(found: ReelTap) {
+internal fun hookReelTap(found: ReelTap) {
     val extension = mutableClassDefBy(REEL_STATE_READER)
     fun stub(name: String): MutableMethod = extension.methods.single { it.isStub(name, REEL_STUBS.toMap().getValue(name)) }
 
@@ -234,7 +236,7 @@ internal fun BytecodePatchContext.hookReelTap(found: ReelTap) {
  * also returns; and that player must be an interface with one method returning the state enum,
  * or, from 457, the controller must ask that state of what the player holds one way.
  */
-internal fun BytecodePatchContext.findReelTap(): ReelTap {
+internal fun findReelTap(): ReelTap {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: the Reels tap: $detail")
     val pause = reelsPlayerPause(::refuse)
     val tap = reelsTap(pause, ::refuse)
@@ -363,7 +365,7 @@ internal fun BytecodePatchContext.findReelTap(): ReelTap {
  * and fields, once for each call and path. 457's controller casts the player to its one
  * implementation and asks the implementation's engine (0ASt.A1t).
  */
-private fun BytecodePatchContext.heldStates(controller: ClassDef, player: String): List<Pair<MethodReference, List<PlayerStep>>> =
+private fun heldStates(controller: ClassDef, player: String): List<Pair<MethodReference, List<PlayerStep>>> =
     controller.methods.flatMap { method ->
         val code = method.code()
         code.indices.mapNotNull { at ->
@@ -410,7 +412,7 @@ private fun Method.isStub(name: String, count: Int) =
 private fun Method.reference(): MethodReference =
     ImmutableMethodReference(definingClass, name, parameterTypes.map(Any::toString), returnType)
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

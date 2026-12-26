@@ -51,7 +51,7 @@ class ShowHiddenLikeCountsHookTest {
         val input = LikeFixture.classes()
         val context = PatchContexts.of(input)
         val before = input.associate { it.type to snapshot(it.methods) }
-        context.applyHiddenLikeCounts(context.findHiddenLikeCounts())
+        applyHiddenLikeCounts(findHiddenLikeCounts())
 
         assertDecisionHook(context.mutableClassDefBy(LikeFixture.DECIDER).methods.single(), LikeFixture.decider().code())
         assertCountHook(context.mutableClassDefBy(LikeFixture.COUNTER).methods.single(), LikeFixture.counter().code(), 8, 2, 0)
@@ -76,7 +76,7 @@ class ShowHiddenLikeCountsHookTest {
 
     @Test fun everyRowIsHookedOnceWithItsOwnTreeAndFlag() {
         val context = PatchContexts.of(LikeFixture.classes())
-        val anchors = context.findHiddenLikeCounts()
+        val anchors = findHiddenLikeCounts()
         assertEquals(3, anchors.rows.size)
         assertEquals(listOf(2), anchors.rows.map { it.at }.distinct())
         assertEquals("${LikeFixture.TREE}->CtN(I)Ljava/lang/Integer;", anchors.countRead.toString())
@@ -86,12 +86,12 @@ class ShowHiddenLikeCountsHookTest {
     @Test fun aFlagReadWithItsKeyLoadedEarlierIsAHookedRowToo() {
         val input = LikeFixture.classes() + LikeFixture.facepile()
         val context = PatchContexts.of(input)
-        val anchors = context.findHiddenLikeCounts()
+        val anchors = findHiddenLikeCounts()
         assertEquals(4, anchors.rows.size)
         val row = anchors.rows.single { it.method.definingClass == LikeFixture.FACEPILE }
         val original = LikeFixture.facepile().methods.single().code()
         assertEquals(listOf(7, 3, 1), listOf(row.at, row.tree, row.flag))
-        context.applyHiddenLikeCounts(anchors)
+        applyHiddenLikeCounts(anchors)
         assertRowHook(context.mutableClassDefBy(LikeFixture.FACEPILE).methods.single(), original, row.at, row.tree, row.flag)
     }
 
@@ -102,13 +102,13 @@ class ShowHiddenLikeCountsHookTest {
     @Test fun aFlagReadOutlinedIntoAHelperIsBoxedForTheExtension() {
         val input = LikeFixture.classes() + LikeFixture.banner() + LikeFixture.helpers()
         val context = PatchContexts.of(input)
-        val anchors = context.findHiddenLikeCounts()
+        val anchors = findHiddenLikeCounts()
         assertEquals(4, anchors.rows.size)
         val row = anchors.rows.single { it.method.definingClass == LikeFixture.BANNER }
         assertEquals("the kept answer, the tree, the boolean and the free local", listOf(5, 4, 3, 0), listOf(row.at, row.tree, row.flag, row.box))
         assertEquals("the other rows keep a Boolean", listOf(null), anchors.rows.filter { it !== row }.map { it.box }.distinct())
         val original = LikeFixture.banner().methods.single().code()
-        context.applyHiddenLikeCounts(anchors)
+        applyHiddenLikeCounts(anchors)
         assertBoxedRowHook(context.mutableClassDefBy(LikeFixture.BANNER).methods.single(), original, row.at, row.tree, row.flag, row.box!!)
         assertEquals("the helper is Instagram's to keep", snapshot(LikeFixture.helpers().methods),
             snapshot(context.mutableClassDefBy(LikeFixture.HELPERS).methods))
@@ -120,7 +120,7 @@ class ShowHiddenLikeCountsHookTest {
             LikeFixture.classes() + LikeFixture.banner(comparand = 0) + LikeFixture.helpers(),
             LikeFixture.classes() + LikeFixture.banner() + LikeFixture.helpers(more = true),
         )) {
-            assertEquals(3, PatchContexts.of(input).findHiddenLikeCounts().rows.size)
+            assertEquals(3, PatchContexts.of(input).let { _ -> findHiddenLikeCounts() }.rows.size)
         }
     }
 
@@ -128,18 +128,18 @@ class ShowHiddenLikeCountsHookTest {
     @Test fun aRowAskingTheDeciderFarAfterItsReadIsHooked() {
         val input = LikeFixture.classes() + LikeFixture.binder()
         val context = PatchContexts.of(input)
-        val anchors = context.findHiddenLikeCounts()
+        val anchors = findHiddenLikeCounts()
         assertEquals(4, anchors.rows.size)
         val row = anchors.rows.single { it.method.definingClass == LikeFixture.BINDER }
         assertEquals("the kept answer, the tree and the flag", listOf(2, 3, 1), listOf(row.at, row.tree, row.flag))
         val original = LikeFixture.binder().methods.single().code()
-        context.applyHiddenLikeCounts(anchors)
+        applyHiddenLikeCounts(anchors)
         assertRowHook(context.mutableClassDefBy(LikeFixture.BINDER).methods.single(), original, row.at, row.tree, row.flag)
     }
 
     /** A decider call 100 instructions past the read is too far to be that read's answer. */
     @Test fun aDeciderCallOutOfReachIsNoRow() {
-        assertEquals(3, PatchContexts.of(LikeFixture.classes() + LikeFixture.binder(gap = 100)).findHiddenLikeCounts().rows.size)
+        assertEquals(3, PatchContexts.of(LikeFixture.classes() + LikeFixture.binder(gap = 100)).let { _ -> findHiddenLikeCounts() }.rows.size)
     }
 
     /**
@@ -149,12 +149,12 @@ class ShowHiddenLikeCountsHookTest {
     @Test fun aFlagReadOutlinedIntoAKeyFirstHelperIsBoxedForTheExtension() {
         val input = LikeFixture.classes() + LikeFixture.countModel() + LikeFixture.outlined()
         val context = PatchContexts.of(input)
-        val anchors = context.findHiddenLikeCounts()
+        val anchors = findHiddenLikeCounts()
         assertEquals(4, anchors.rows.size)
         val row = anchors.rows.single { it.method.definingClass == LikeFixture.COUNT_MODEL }
         assertEquals("the kept answer, the tree, the boolean and the free local", listOf(7, 4, 3, 0), listOf(row.at, row.tree, row.flag, row.box))
         val original = LikeFixture.countModel().methods.single().code()
-        context.applyHiddenLikeCounts(anchors)
+        applyHiddenLikeCounts(anchors)
         assertBoxedRowHook(context.mutableClassDefBy(LikeFixture.COUNT_MODEL).methods.single(), original, row.at, row.tree, row.flag, row.box!!)
         assertEquals("the helper is Instagram's to keep", snapshot(LikeFixture.outlined().methods),
             snapshot(context.mutableClassDefBy(LikeFixture.OUTLINED).methods))
@@ -167,7 +167,7 @@ class ShowHiddenLikeCountsHookTest {
     @Test fun aRowKeepingTheFlagOverItsTreeReadsTheTreeAgain() {
         val input = LikeFixture.classes() + LikeFixture.ownTreeModel()
         val context = PatchContexts.of(input)
-        val anchors = context.findHiddenLikeCounts()
+        val anchors = findHiddenLikeCounts()
         assertEquals(4, anchors.rows.size)
         val row = anchors.rows.single { it.method.definingClass == LikeFixture.OWN_TREE_MODEL }
         assertEquals("the kept answer, the free local and the flag", listOf(3, 0, 1), listOf(row.at, row.tree, row.flag))
@@ -175,7 +175,7 @@ class ShowHiddenLikeCountsHookTest {
             row.treeField?.let { it.owner to it.field.toString() })
         assertEquals("the other rows keep their tree", listOf(null), anchors.rows.filter { it !== row }.map { it.treeField }.distinct())
         val original = LikeFixture.ownTreeModel().methods.single().code()
-        context.applyHiddenLikeCounts(anchors)
+        applyHiddenLikeCounts(anchors)
         assertRowHook(context.mutableClassDefBy(LikeFixture.OWN_TREE_MODEL).methods.single(), original, row.at, row.tree, row.flag, row.treeField)
     }
 
@@ -193,18 +193,18 @@ class ShowHiddenLikeCountsHookTest {
             LikeFixture.classes() + LikeFixture.countModel(comparand = 0) + LikeFixture.outlined(),
             LikeFixture.classes() + LikeFixture.countModel() + LikeFixture.outlined(more = true),
         )) {
-            assertEquals(3, PatchContexts.of(input).findHiddenLikeCounts().rows.size)
+            assertEquals(3, PatchContexts.of(input).let { _ -> findHiddenLikeCounts() }.rows.size)
         }
     }
 
     /** A key register written twice is no proof of which key the read uses, so the read is not a row. */
     @Test fun aKeyRegisterWrittenAgainIsNotAFlagRead() {
-        val anchors = PatchContexts.of(LikeFixture.classes() + LikeFixture.facepile(rewritten = true)).findHiddenLikeCounts()
+        val anchors = PatchContexts.of(LikeFixture.classes() + LikeFixture.facepile(rewritten = true)).let { _ -> findHiddenLikeCounts() }
         assertEquals(3, anchors.rows.size)
     }
 
     @Test fun thePosterIsReadWithTheRowsOwnCallsAndTheDeciderTakesItsId() {
-        val anchors = PatchContexts.of(LikeFixture.classes()).findHiddenLikeCounts()
+        val anchors = PatchContexts.of(LikeFixture.classes()).let { _ -> findHiddenLikeCounts() }
         assertEquals("${LikeFixture.TREE}->CtQ(I)${LikeFixture.TREE}", anchors.childRead.toString())
         assertEquals("${LikeFixture.TREE}->DF9(I)Ljava/lang/String;", anchors.textRead.toString())
         assertEquals("the poster's id, then the flag", listOf(3, 4), listOf(anchors.poster, anchors.flag))
@@ -245,7 +245,7 @@ class ShowHiddenLikeCountsHookTest {
     private fun refuses(reason: String, input: List<ClassDef>) {
         val context = PatchContexts.of(input)
         val before = input.associate { it.type to snapshot(it.methods) }
-        val refusal = assertThrows(PatchException::class.java) { context.applyHiddenLikeCounts(context.findHiddenLikeCounts()) }
+        val refusal = assertThrows(PatchException::class.java) { applyHiddenLikeCounts(findHiddenLikeCounts()) }
         assertTrue(refusal.message, refusal.message!!.startsWith("$HIDDEN_LIKE_COUNTS_PATCH: ") && reason in refusal.message!!)
         input.forEach { assertEquals("${it.type} was edited before refusal", before[it.type], snapshot(context.mutableClassDefBy(it.type).methods)) }
     }

@@ -81,7 +81,7 @@ class ReelsPipStillsTest {
         var checked = 0
         for (bundle in bundles() + Fixtures.otherBuilds()) {
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, bindSlice(bundle)) + extension())
-            val sites = context.findReelsPipBind("test")
+            val sites = findReelsPipBind("test")
             val label = bundle.name
             val media = FixtureDex.models(bundle).media
             val stock = sites.bind.implementation!!.instructions.toList()
@@ -95,9 +95,9 @@ class ReelsPipStillsTest {
             assertEquals("$label: the reel holds Media", media, sites.media.type)
             assertEquals("$label: the Media is the reel's", sites.reelType, sites.media.definingClass)
 
-            context.addReelsPipBind("test", sites)
+            addReelsPipBind("test", sites)
 
-            val code = context.mutable(sites.bind).implementation!!.instructions.toList()
+            val code = mutable(sites.bind).implementation!!.instructions.toList()
             val at = sites.site
             assertEquals("$label: the bind's arguments go first", PIP_STILLS_BINDING, code[at].reference())
             val arguments = code[at] as RegisterRangeInstruction
@@ -148,14 +148,14 @@ class ReelsPipStillsTest {
         var checked = 0
         for (bundle in bundles() + Fixtures.otherBuilds()) {
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classesSwitchingOnNext(bundle)) + extension())
-            val receiver = context.findReelsPipTurns("test")
+            val receiver = findReelsPipTurns("test")
             val label = bundle.name
             val stock = receiver.implementation!!.instructions.toList()
             assertEquals("$label: the second parameter is the intent", "Landroid/content/Intent;", receiver.parameterTypes[1].toString())
 
-            context.addReelsPipTurns("test", receiver)
+            addReelsPipTurns("test", receiver)
 
-            val code = context.mutable(receiver).implementation!!.instructions.toList()
+            val code = mutable(receiver).implementation!!.instructions.toList()
             val intent = receiver.implementation!!.registerCount - 4 + 2
             assertEquals("$label: the extension goes first", PIP_STILLS_SKIP, code[0].reference())
             assertEquals("$label: with the intent", intent, (code[0] as FiveRegisterInstruction).registerC)
@@ -174,8 +174,8 @@ class ReelsPipStillsTest {
         var checked = 0
         for (bundle in bundles() + Fixtures.otherBuilds()) {
             val context = PatchContexts.of(FixtureDex.withStringPools(bundle, slice(bundle)) + extension())
-            val builder = context.findReelsPipButtons("test").builder
-            val sites = context.findReelsPipStills("test", builder)
+            val builder = findReelsPipButtons("test").builder
+            val sites = findReelsPipStills("test", builder)
             val label = bundle.name
             val stock = sites.gate.implementation!!.instructions.toList()
             val predicate = stock[sites.answer - 4] as FiveRegisterInstruction
@@ -191,9 +191,9 @@ class ReelsPipStillsTest {
                 builder.implementation!!.instructions.any { it.reference() == sites.gate.reference() },
             )
 
-            context.addReelsPipStills("test", sites)
+            addReelsPipStills("test", sites)
 
-            val code = context.mutable(sites.gate).implementation!!.instructions.toList()
+            val code = mutable(sites.gate).implementation!!.instructions.toList()
             val hook = sites.answer + 1
             assertEquals("$label: the answer goes to the extension", PIP_STILLS_WINDOW, code[hook].reference())
             assertEquals("$label: with the model", listOf(answer, sites.model), (code[hook] as FiveRegisterInstruction).let {

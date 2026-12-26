@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.direct.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.classesHolding
@@ -59,7 +59,7 @@ private fun Method.holds(text: String) = visualCode().any { it.visualString() ==
  * [STORE_SEEN_MISSING], and it keeps the session of its account, which the bridge reads so the
  * extension can match a mark made on that account.
  */
-internal fun BytecodePatchContext.findKeepUnread(seen: ThreadSeenTargets): KeepUnreadTargets {
+internal fun findKeepUnread(seen: ThreadSeenTargets): KeepUnreadTargets {
     val found = classesHolding(RECEIPT_GIVEN_UP, RECEIPT_SENT).flatMap { owner ->
         owner.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&

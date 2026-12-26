@@ -57,7 +57,7 @@ class MutualSuggestionsHookTest {
         val context = PatchContexts.of(classes())
         val before = classes().single { it.type == adapter }.methods.single().code().size
 
-        context.hideMutualSuggestions(context.findMutualSuggestions())
+        hideMutualSuggestions(findMutualSuggestions())
 
         val patched = context.mutableClassDefBy(adapter).methods.single()
         assertAnswered("stand-in", patched)
@@ -78,7 +78,7 @@ class MutualSuggestionsHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.hideMutualSuggestions(context.findMutualSuggestions())
+                hideMutualSuggestions(findMutualSuggestions())
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -116,10 +116,10 @@ class MutualSuggestionsHookTest {
             }
             val context = PatchContexts.of(classes)
 
-            val site = context.findMutualSuggestions()
+            val site = findMutualSuggestions()
             val before = classes.single { it.type == site.type }.methods
                 .single { it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters }.code().size
-            context.hideMutualSuggestions(site)
+            hideMutualSuggestions(site)
 
             assertEquals("${bundle.name}: the rows", "()", "(${site.parameters.joinToString("")})")
             val patched = context.mutableClassDefBy(site.type).methods.single { it.name == site.name && it.parameterTypes.isEmpty() }

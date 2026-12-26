@@ -68,7 +68,7 @@ class InterestedEverywhereHookTest {
     @Test
     fun bothMenusAskBeforeTheyDecide() {
         val context = context()
-        val plan = context.findInterested()
+        val plan = findInterested()
         val reel = plan.reels.single()
         assertEquals("the reel test", Triple(reelMenu, "A06", 5), Triple(reel.type, reel.name, reel.at))
         assertEquals("the equals answer's register", 1, reel.register)
@@ -77,7 +77,7 @@ class InterestedEverywhereHookTest {
         assertEquals("$factory->A01", plan.maker)
         val reelStock = context.code(reel)
         val postStock = context.code(plan.post)
-        context.offerInterested(plan)
+        offerInterested(plan)
         assertReelAsks("fixture", context.code(reel), reelStock, reel)
         assertPostAsks("fixture", context.code(plan.post), postStock, plan)
     }
@@ -91,12 +91,12 @@ class InterestedEverywhereHookTest {
     @Test
     fun anOpenerThatLeavesTheSheetToAHelperAsksToo() {
         val context = context(sheetInAHelper = true)
-        val plan = context.findInterested()
+        val plan = findInterested()
         assertEquals("the call of the maker", Triple(postMenu, "FLn", 6), Triple(plan.post.type, plan.post.name, plan.post.at))
         assertEquals("the maker's first boolean, past three strings", 4, plan.post.register)
         assertEquals("$factory->A01", plan.maker)
         val postStock = context.code(plan.post)
-        context.offerInterested(plan)
+        offerInterested(plan)
         assertPostAsks("fixture", context.code(plan.post), postStock, plan)
 
         refuses("method opening $POST_SHEET for a view and a post, found 2", context(sheetInAHelper = true, helperOpeners = 2))
@@ -110,12 +110,12 @@ class InterestedEverywhereHookTest {
     @Test
     fun aRemapperReadBetweenTheTestAndInterestedStillAsks() {
         val context = context(remapBeforeInterested = true)
-        val plan = context.findInterested()
+        val plan = findInterested()
         val reel = plan.reels.single()
         assertEquals("the reel test", Triple(reelMenu, "A06", 5), Triple(reel.type, reel.name, reel.at))
         assertEquals("the equals answer's register", 1, reel.register)
         val stock = context.code(reel)
-        context.offerInterested(plan)
+        offerInterested(plan)
         assertReelAsks("fixture", context.code(reel), stock, reel)
     }
 
@@ -123,10 +123,10 @@ class InterestedEverywhereHookTest {
     @Test
     fun everyReelMenuTestingTheFollowAsks() {
         val context = context(reels = 2)
-        val plan = context.findInterested()
+        val plan = findInterested()
         assertEquals("both reel menus", setOf(reelMenu, "Lfixture/ReelMenu1;"), plan.reels.map { it.type }.toSet())
         val stock = plan.reels.map { context.code(it) }
-        context.offerInterested(plan)
+        offerInterested(plan)
         plan.reels.forEachIndexed { index, reel -> assertReelAsks(reel.type, context.code(reel), stock[index], reel) }
     }
 
@@ -143,22 +143,22 @@ class InterestedEverywhereHookTest {
         refuses("without a register range", context(rangeCall = false))
         refuses("jumps onto its call of", context(jumpOntoTheCall = true))
         val empty = PatchContexts.of(emptyList<ClassDef>())
-        assertThrows(PatchException::class.java) { empty.findInterested() }
-        assertNull(empty.findInterestedOrWarn())
+        assertThrows(PatchException::class.java) { findInterested() }
+        assertNull(findInterestedOrWarn())
     }
 
     /** A menu changed between the find and the hook refuses before either menu changes. */
     @Test
     fun aMenuThatChangedRefusesBothHooks() {
         val context = context(reels = 2)
-        val plan = context.findInterested()
+        val plan = findInterested()
         val moved = InterestedPlan(
             plan.reels,
             InterestedHook(plan.post.type, plan.post.name, plan.post.parameters, plan.post.returnType, plan.post.at - 1, plan.post.register),
             plan.maker,
         )
         val reelStock = plan.reels.map { context.code(it) }
-        val failure = assertThrows(PatchException::class.java) { context.offerInterested(moved) }
+        val failure = assertThrows(PatchException::class.java) { offerInterested(moved) }
         assertTrue(failure.message, failure.message!!.startsWith("Three-dot menu items: ") && "changed before Interested" in failure.message!!)
         plan.reels.forEachIndexed { index, reel ->
             assertEquals("${reel.type} is left as it was", reelStock[index].shape(), context.code(reel).shape())
@@ -204,7 +204,7 @@ class InterestedEverywhereHookTest {
         }
         val loading = FixtureDex.classesLoadingAny(bundle, setOf(INTERESTED_KEY, POST_SHEET))
         val flagType = try {
-            PatchContexts.of(loading).interestedFlag().definingClass
+            PatchContexts.of(loading).let { _ -> interestedFlag() }.definingClass
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
@@ -222,7 +222,7 @@ class InterestedEverywhereHookTest {
             FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet() + media).values).distinctBy { it.type }
         val context = PatchContexts.of(classes)
         val plan = try {
-            context.findInterested()
+            findInterested()
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
@@ -231,7 +231,7 @@ class InterestedEverywhereHookTest {
         if (reels != null) assertEquals("$name: reel menus, ${plan.reels.map { "${it.type}->${it.name}" }}", reels, plan.reels.size)
         val reelStock = plan.reels.map { context.code(it) }
         val postStock = context.code(plan.post)
-        context.offerInterested(plan)
+        offerInterested(plan)
         plan.reels.forEachIndexed { index, reel -> assertReelAsks("$name ${reel.type}->${reel.name}", context.code(reel), reelStock[index], reel) }
         assertPostAsks(name, context.code(plan.post), postStock, plan)
     }
@@ -289,10 +289,10 @@ class InterestedEverywhereHookTest {
     }
 
     private fun refuses(reason: String, context: BytecodePatchContext) {
-        val failure = assertThrows(PatchException::class.java) { context.findInterested() }
+        val failure = assertThrows(PatchException::class.java) { findInterested() }
         assertTrue(failure.message, failure.message!!.startsWith("Three-dot menu items: "))
         assertTrue(failure.message, reason in failure.message!!)
-        assertNull(context.findInterestedOrWarn())
+        assertNull(findInterestedOrWarn())
     }
 
     private fun BytecodePatchContext.code(hook: InterestedHook): List<Instruction> =

@@ -6,8 +6,10 @@ package app.morphe.patches.instagram.reels.cleanup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.pandoGetter
@@ -119,7 +121,7 @@ internal class ReelViewCountSites(
 internal class ViewCountAdd(val method: Method, val at: Int, val call: String, val arguments: String, val result: Int, val add: String)
 
 /** [findReelViewCount], or null with a note, so Clean up Reels goes in without the view count. */
-internal fun BytecodePatchContext.findReelViewCountWhereItFits(commentCount: Method): ReelViewCountSites? = try {
+internal fun findReelViewCountWhereItFits(commentCount: Method): ReelViewCountSites? = try {
     findReelViewCount(commentCount)
 } catch (unknown: PatchException) {
     patchLog.info("${unknown.message}. Clean up Reels goes in without $VIEW_COUNT_SWITCH.")
@@ -134,7 +136,7 @@ private fun stopViewCount(why: String): Nothing = throw PatchException("$VIEW_CO
  * its text and description, the model's reel item and Media, the play count getters, the extension's
  * hooks and stubs, and each place the UFI adds the comment count.
  */
-internal fun BytecodePatchContext.findReelViewCount(commentCount: Method): ReelViewCountSites {
+internal fun findReelViewCount(commentCount: Method): ReelViewCountSites {
     val extension = classDefByOrNull(REEL_VIEW_COUNT) ?: stopViewCount("the extension has no $REEL_VIEW_COUNT")
     listOf(
         Triple("state", listOf(OBJECT), OBJECT), Triple("label", listOf(STRING), STRING),
@@ -364,7 +366,7 @@ internal fun viewCountAdds(ufi: ClassDef, builder: Method): List<ViewCountAdd> {
  * found again as the methods read now, after the rest of Clean up Reels; when they aren't the ones
  * found before anything changed, the view count stays out with a note.
  */
-internal fun BytecodePatchContext.showReelViewCount(sites: ReelViewCountSites) {
+internal fun showReelViewCount(sites: ReelViewCountSites) {
     val builder = sites.builder
     val owner = mutableClassDefBy(builder.definingClass)
     val adds = try {
@@ -447,7 +449,7 @@ internal fun BytecodePatchContext.showReelViewCount(sites: ReelViewCountSites) {
 }
 
 /** A stub's body handing its argument, a Media, to the getter [name] answering [returns]. */
-private fun BytecodePatchContext.mediaGetterBody(name: String, returns: String) = """
+private fun mediaGetterBody(name: String, returns: String) = """
     check-cast p0, $MEDIA
     invoke-virtual { p0 }, $MEDIA->$name()$returns
     move-result-object p0

@@ -5,9 +5,11 @@
 package app.morphe.patches.instagram.profile.friendship
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesHolding
@@ -112,7 +114,7 @@ internal class FollowRow(
  * Fails when any of them isn't there, or there's more than one, since that's an update this patch
  * hasn't seen, and when `this` or a parameter the hook hands on is written over before it.
  */
-internal fun BytecodePatchContext.findFollowRow(): FollowRow {
+internal fun findFollowRow(): FollowRow {
     val binders = mutableListOf<Pair<ClassDef, Method>>()
     val loaders = classesHolding(FOLLOW_ROW_STATE).mapTo(HashSet()) { it.type }
     classDefForEach { classDef ->
@@ -246,7 +248,7 @@ internal fun BytecodePatchContext.findFollowRow(): FollowRow {
  * to `A02` on 386421780), so a filler writing none itself is followed into the calls it hands the
  * row on to ([handedOn]).
  */
-private fun BytecodePatchContext.nameLine(called: MethodReference, holder: String): FieldReference {
+private fun nameLine(called: MethodReference, holder: String): FieldReference {
     val where = "${called.definingClass}->${called.name}"
     val method = builtMethod(called) ?: refuse("$where, which fills a follow list's row in, isn't in this build")
     method.implementation ?: refuse("$where has no body")
@@ -264,7 +266,7 @@ private fun BytecodePatchContext.nameLine(called: MethodReference, holder: Strin
  * user for (`LX/0fzy;->A01` to `A02` on 386513489). Empty when [called] isn't in this build or
  * takes no single user.
  */
-private fun BytecodePatchContext.handedOn(called: MethodReference, holder: String): List<MethodReference> {
+private fun handedOn(called: MethodReference, holder: String): List<MethodReference> {
     val method = builtMethod(called) ?: return emptyList()
     val code = method.implementation?.instructions?.toList() ?: return emptyList()
     val users = method.parameterTypes.map(CharSequence::toString).withIndex().filter { it.value == USER }
@@ -300,7 +302,7 @@ private val INSTANCE_CALLS = setOf(
  * The TextView fields of [holder] that [method] reads and straight away gives a user's name: a text
  * every write of which reaching there keeps a read of one of [NAME_KEYS] ([readsName]).
  */
-private fun BytecodePatchContext.nameLines(method: Method, holder: String): List<FieldReference> {
+private fun nameLines(method: Method, holder: String): List<FieldReference> {
     val code = method.implementation?.instructions?.toList() ?: return emptyList()
     val userClass = classDefByOrNull(USER) ?: refuse("$USER isn't in this build")
     val nameGetters = userClass.methods.filter { getter ->
@@ -325,7 +327,7 @@ private fun BytecodePatchContext.nameLines(method: Method, holder: String): List
  * them, asked straight or through a static helper that takes the tree and only does that
  * (`LX/0222;->A0l` on 386421780).
  */
-private fun BytecodePatchContext.readsName(method: Method, code: List<Instruction>, write: Int, nameGetters: Set<String>): Boolean {
+private fun readsName(method: Method, code: List<Instruction>, write: Int, nameGetters: Set<String>): Boolean {
     if (code[write].opcode != Opcode.MOVE_RESULT_OBJECT || write == 0) return false
     val call = code[write - 1]
     val got = call.methodReference() ?: return false
@@ -363,7 +365,7 @@ private val KEY_LOADS = setOf(Opcode.CONST, Opcode.CONST_16, Opcode.CONST_HIGH16
 private val NAME_HASHES = NAME_KEYS.map { it.hashCode() }.toSet()
 
 /** The method [called] names, as this build has it, or null. */
-private fun BytecodePatchContext.builtMethod(called: MethodReference): Method? {
+private fun builtMethod(called: MethodReference): Method? {
     val parameters = called.parameterTypes.map(CharSequence::toString)
     return classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
         it.name == called.name && it.parameterTypes.map(CharSequence::toString) == parameters && it.returnType == called.returnType
@@ -390,7 +392,7 @@ private fun ControlFlow.leadsOn(from: Int, to: Int): Boolean {
  * The [FOLLOW_LIST_DATA] String field read at [index] when the next instruction hands it, with the
  * signed-in account, to a static `(UserSession, String)Z` reading [SESSION_USER_ID], or null.
  */
-private fun BytecodePatchContext.ownerCheckedAt(code: List<Instruction>, index: Int): FieldReference? {
+private fun ownerCheckedAt(code: List<Instruction>, index: Int): FieldReference? {
     val read = code[index].fieldReference() ?: return null
     if (code[index].opcode != Opcode.IGET_OBJECT || read.definingClass != FOLLOW_LIST_DATA || read.type != STRING) return null
     val check = code.getOrNull(index + 1) ?: return null
@@ -442,7 +444,7 @@ private fun ClassDef.publicInstanceFields() = fields.filter {
  * sit side by side in their own registers, so no local is borrowed. The last place goes first, so
  * the ones ahead of it stay where they were found.
  */
-internal fun BytecodePatchContext.markFollowRow(found: FollowRow) {
+internal fun markFollowRow(found: FollowRow) {
     val method = mutableClassDefBy(found.type).methods.single {
         it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
     }
@@ -567,7 +569,7 @@ internal class FollowingStubs(
     }
 }
 
-internal fun BytecodePatchContext.followingStubs(): FollowingStubs {
+internal fun followingStubs(): FollowingStubs {
     val extension = mutableClassDefBy(FOLLOWING_LIST)
     fun stub(name: String, returns: String): MutableMethod = extension.methods.singleOrNull {
         it.name == name && it.returnType == returns && AccessFlags.STATIC.isSet(it.accessFlags) &&
@@ -635,7 +637,7 @@ internal class BlockSheet(
  * Fails when any of them isn't there exactly once, the class isn't public, or the extension lacks
  * the stubs [fillFollowListBlock] fills.
  */
-internal fun BytecodePatchContext.findBlockSheet(row: FollowRow): BlockSheet {
+internal fun findBlockSheet(row: FollowRow): BlockSheet {
     val extension = classDefByOrNull(FOLLOW_LIST_BLOCK) ?: refuse("the extension has no $FOLLOW_LIST_BLOCK")
     for ((stub, parameters) in listOf("ready" to emptyList(), "openBlock" to listOf(OBJECT, OBJECT))) {
         if (extension.methods.none { it.isStaticStub(stub, parameters, "Z") }) refuse("$FOLLOW_LIST_BLOCK has no static boolean $stub to fill")
@@ -669,7 +671,7 @@ internal fun BytecodePatchContext.findBlockSheet(row: FollowRow): BlockSheet {
 }
 
 /** [findBlockSheet], or null with a warning, so the follow list goes in without Block button on follow lists. */
-internal fun BytecodePatchContext.blockSheetOrWarn(row: FollowRow): BlockSheet? = try {
+internal fun blockSheetOrWarn(row: FollowRow): BlockSheet? = try {
     findBlockSheet(row)
 } catch (moved: PatchException) {
     patchLog.warning("${moved.message}. The follow list goes in without Block button on follow lists.")
@@ -682,7 +684,7 @@ internal fun BytecodePatchContext.blockSheetOrWarn(row: FollowRow): BlockSheet? 
  * one), its signed-in account and its module's name, with no listener and no extra, and answers
  * true. With no activity it answers false and opens nothing.
  */
-internal fun BytecodePatchContext.fillFollowListBlock(row: FollowRow, sheet: BlockSheet) {
+internal fun fillFollowListBlock(row: FollowRow, sheet: BlockSheet) {
     val open = sheet.open
     val opener = "${open.definingClass}->${open.name}(${open.parameterTypes.joinToString("")})${open.returnType}"
     fillStub(FOLLOW_LIST_BLOCK, "ready", "Z", 1, "const/4 v0, 0x1\nreturn v0", emptyList())

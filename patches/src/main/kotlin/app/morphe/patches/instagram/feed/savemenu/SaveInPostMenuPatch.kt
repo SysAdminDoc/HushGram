@@ -5,12 +5,13 @@
 package app.morphe.patches.instagram.feed.savemenu
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.download.MEDIA
@@ -144,7 +145,7 @@ internal class SavedCheck(
  * and wraps it. 460 has the same three steps in place of each call (`LX/0S24;->invoke` on 386614099),
  * so there the check is read off them ([inlinedSavedCheck]).
  */
-internal fun BytecodePatchContext.findSavedCheck(): SavedCheck {
+internal fun findSavedCheck(): SavedCheck {
     val found = LinkedHashMap<String, SavedCheck>()
     for (classDef in classesTouching(OPTION, "UNSAVE")) {
         for (method in classDef.methods) {
@@ -188,7 +189,7 @@ internal fun BytecodePatchContext.findSavedCheck(): SavedCheck {
  * The [SavedCheck] whose steps run right before the Unsave [method] loads at [at]: the post's read of
  * a part of itself, the state made around the answer, and the test a no from which jumps away.
  */
-private fun BytecodePatchContext.inlinedSavedCheck(method: Method, code: List<Instruction>, at: Int): SavedCheck? {
+private fun inlinedSavedCheck(method: Method, code: List<Instruction>, at: Int): SavedCheck? {
     val start = at - 8
     if (start < 0) return null
     val steps = listOf(
@@ -222,7 +223,6 @@ private fun BytecodePatchContext.inlinedSavedCheck(method: Method, code: List<In
  * so a settle call before each of its returns takes the added row out again where that happened.
  */
 internal class FeedSaveRowHooks(
-    private val context: BytecodePatchContext,
     private val menu: FeedMenu,
     private val kept: Method,
     private val check: SavedCheck,
@@ -233,7 +233,7 @@ internal class FeedSaveRowHooks(
     private val unsaveOf: MutableMethod,
     private val savedOf: MutableMethod,
 ) {
-    fun write() = with(context) {
+    fun write() = run {
         val others = menu.others
         // The short list's last return first, so the ones before it stay where they were.
         val short = mutable(kept)
@@ -302,7 +302,7 @@ internal class FeedSaveRowHooks(
 }
 
 /** Finds [FeedSaveRowHooks], or stops the patch saying what moved. Nothing is changed here. */
-internal fun BytecodePatchContext.findFeedSaveRow(): FeedSaveRowHooks {
+internal fun findFeedSaveRow(): FeedSaveRowHooks {
     val menu = try {
         findFeedMenu().also { it.helperAt(mutable(it.builder), it.others.at, listOf(it.others.rows)) }
     } catch (moved: PatchException) {
@@ -332,7 +332,7 @@ internal fun BytecodePatchContext.findFeedSaveRow(): FeedSaveRowHooks {
             it.parameterTypes.map(Any::toString) == parameters.toList()
     } ?: refuse("$SAVE_ROW has no static $returns $name(${parameters.joinToString()})")
     return FeedSaveRowHooks(
-        this, menu, shortList, check, row,
+        menu, shortList, check, row,
         stub("menuMedia", OBJECT, OBJECT),
         stub("addRow", "V", OBJECT, ARRAY_LIST, OBJECT, CHAR_SEQUENCE),
         stub("saveOption", OBJECT),
@@ -348,14 +348,14 @@ internal fun BytecodePatchContext.findFeedSaveRow(): FeedSaveRowHooks {
  * through [LIKE_COUNT_STATE], so a state built while Hide the Like button is on lays the row out
  * with no count at all (#668). Hidden as a view instead, the count left its space and its tap.
  */
-internal fun BytecodePatchContext.findFeedLikeCount(): FeedLikeCount =
+internal fun findFeedLikeCount(): FeedLikeCount =
     findFeedCount(LIKE_COUNT_LABEL, "like count", LIKE_COUNT_STATE)
 
 /**
  * The flag Feed's action-row state prints after [label], every write of it found, and [hook] put
  * right before each when [FeedLikeCount.write] is called. [what] names the flag in a refusal.
  */
-internal fun BytecodePatchContext.findFeedCount(label: String, what: String, hook: String): FeedLikeCount {
+internal fun findFeedCount(label: String, what: String, hook: String): FeedLikeCount {
     val state = feedRowState(PATCH, label)
     val flag = state.methods.single { it.isToString() }.printedFlag(PATCH, state.type, label)
     val writes = flagWrites(PATCH, mutableClassDefBy(state.type), flag).ifEmpty {
@@ -374,7 +374,7 @@ internal fun BytecodePatchContext.findFeedCount(label: String, what: String, hoo
  * after it, and one that moved only leaves its own count showing, with a note. Answers how many
  * of the three were hooked.
  */
-internal fun BytecodePatchContext.hideFeedCounts(): Int = OTHER_COUNT_LABELS.count { (label, what) ->
+internal fun hideFeedCounts(): Int = OTHER_COUNT_LABELS.count { (label, what) ->
     try {
         findFeedCount(label, what, COUNT_STATE).write()
         true
@@ -392,7 +392,7 @@ internal fun BytecodePatchContext.hideFeedCounts(): Int = OTHER_COUNT_LABELS.cou
  * component's class keeps the state in a field and its render method, the one taking one argument
  * and answering a type the class is, reads it. Nothing is changed until [LikesRows.write].
  */
-internal fun BytecodePatchContext.findLikesRows(): LikesRows {
+internal fun findLikesRows(): LikesRows {
     val state = likesRowState()
     val renders = classesReadingType(state).mapNotNull { classDef ->
         val own = classDef.fields.filter { it.type == state && !AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.name }
@@ -419,7 +419,7 @@ internal fun BytecodePatchContext.findLikesRows(): LikesRows {
 }
 
 /** The type of the likes row's state: what the one media state printing [LIKES_ROW_LABEL] prints after it. */
-internal fun BytecodePatchContext.likesRowState(): String {
+internal fun likesRowState(): String {
     val holders = classesHolding(LIKES_ROW_LABEL).filter { classDef ->
         classDef.methods.any { it.isToString() && it.holdsString(LIKES_ROW_LABEL) }
     }
@@ -441,7 +441,7 @@ internal class LikesRows(val methods: List<MutableMethod>) {
 }
 
 /** [findLikesRows], or null with a note, so Save and the other switches still go in. */
-internal fun BytecodePatchContext.findLikesRowsOrWarn(): LikesRows? = try {
+internal fun findLikesRowsOrWarn(): LikesRows? = try {
     findLikesRows()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in leaving the \"Liked by\" line under feed posts.")
@@ -483,7 +483,7 @@ internal class FeedLikeButton(val method: MutableMethod, val at: Int, val regist
     }
 }
 
-internal fun BytecodePatchContext.findFeedLikeButton(): FeedLikeButton {
+internal fun findFeedLikeButton(): FeedLikeButton {
     val builders = classesLoadingString(COMMENT_COMPONENT).flatMap { owner ->
         owner.methods.filter { loadsString(it, COMMENT_COMPONENT) && loadsString(it, SHARE_COMPONENT) }.map { owner to it }
     }
@@ -514,7 +514,7 @@ internal fun BytecodePatchContext.findFeedLikeButton(): FeedLikeButton {
  * nothing landing in between, the add's answer unread, the register within a result's reach. The
  * heart is `LX/01Qb` there. Null for anything else.
  */
-private fun BytecodePatchContext.madeLikeAddAt(code: List<Instruction>, made: Int): Triple<Int, Int, String>? {
+private fun madeLikeAddAt(code: List<Instruction>, made: Int): Triple<Int, Int, String>? {
     if (code[made].opcode != Opcode.NEW_INSTANCE) return null
     val type = ((code[made] as ReferenceInstruction).reference as TypeReference).type
     val register = (code[made] as OneRegisterInstruction).registerA
@@ -549,7 +549,7 @@ private fun BytecodePatchContext.madeLikeAddAt(code: List<Instruction>, made: In
  * Whether [load] loads the click areas' [LIKE_CLICK_AREA] constant and a static call within [WRAP_REACH]
  * takes it first (386513489's `LX/01Qb.A0o` hands it to `LX/07oD.A00` eight instructions on).
  */
-private fun BytecodePatchContext.wrapsLikeAt(code: List<Instruction>, load: Int): Boolean {
+private fun wrapsLikeAt(code: List<Instruction>, load: Int): Boolean {
     val area = code[load]
     if (area.opcode != Opcode.SGET_OBJECT) return false
     val field = (area as ReferenceInstruction).reference as com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -568,7 +568,7 @@ private val OBJECT_COPIES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16,
  * answer moved into a register, checked for null with the check jumping past the very next
  * instruction, and that instruction adding the answer to a collection. Null for anything else.
  */
-private fun BytecodePatchContext.likeAddAt(code: List<Instruction>, load: Int): Triple<Int, Int, String>? {
+private fun likeAddAt(code: List<Instruction>, load: Int): Triple<Int, Int, String>? {
     val area = code[load]
     if (area.opcode != Opcode.SGET_OBJECT) return null
     val field = (area as ReferenceInstruction).reference as com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -632,7 +632,7 @@ internal class ComposeFeedButtons(val method: MutableMethod, val at: Int, val li
 /** How many buttons the Compose row's layout call takes, Like first and Save last. */
 private const val COMPOSE_BUTTONS = 5
 
-internal fun BytecodePatchContext.findComposeFeedButtons(): ComposeFeedButtons {
+internal fun findComposeFeedButtons(): ComposeFeedButtons {
     val state = feedRowState(PATCH, LIKE_COUNT_LABEL).type
     val renders = classesReadingBooleans(state).flatMap { owner ->
         owner.methods.filter { method ->
@@ -685,7 +685,7 @@ private fun composeRowCall(method: Method): Triple<Int, Int, String>? {
 }
 
 /** [findComposeFeedButtons], or null with a note, so the older row and the other switches still go in. */
-internal fun BytecodePatchContext.findComposeFeedButtonsOrWarn(): ComposeFeedButtons? = try {
+internal fun findComposeFeedButtonsOrWarn(): ComposeFeedButtons? = try {
     findComposeFeedButtons()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in leaving the Like and Save buttons on posts drawn in the newer look.")
@@ -693,7 +693,7 @@ internal fun BytecodePatchContext.findComposeFeedButtonsOrWarn(): ComposeFeedBut
 }
 
 /** [findFeedLikeButton], or null with a note, so Save and the other switches still go in. */
-internal fun BytecodePatchContext.findFeedLikeButtonOrWarn(): FeedLikeButton? = try {
+internal fun findFeedLikeButtonOrWarn(): FeedLikeButton? = try {
     findFeedLikeButton()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in leaving a gap where a hidden Like button was.")
@@ -741,7 +741,7 @@ internal class FeedCommentSpacing(
  * the constructors that class calls with one int loaded from a resource id, the comment's is the
  * one the builder calls again between its Comment and Share names.
  */
-internal fun BytecodePatchContext.findFeedCommentSpacing(like: FeedLikeButton): FeedCommentSpacing {
+internal fun findFeedCommentSpacing(like: FeedLikeButton): FeedCommentSpacing {
     val code = like.method.implementation!!.instructions.toList()
     val where = "${like.method.definingClass}->${like.method.name}"
     val heartType = like.heart ?: run {
@@ -773,7 +773,7 @@ internal fun BytecodePatchContext.findFeedCommentSpacing(like: FeedLikeButton): 
 }
 
 /** [findFeedCommentSpacing] for [like], or null with a note, so the heart still goes. Null without [like]. */
-internal fun BytecodePatchContext.findFeedCommentSpacingOrWarn(like: FeedLikeButton?): FeedCommentSpacing? = like?.let {
+internal fun findFeedCommentSpacingOrWarn(like: FeedLikeButton?): FeedCommentSpacing? = like?.let {
     try {
         findFeedCommentSpacing(it)
     } catch (refusal: PatchException) {
@@ -911,7 +911,7 @@ private fun Instruction.writesRegister(register: Int): Boolean {
 }
 
 /** [classDef]'s type and every superclass's the app holds. */
-private fun BytecodePatchContext.ancestorsOf(classDef: com.android.tools.smali.dexlib2.iface.ClassDef): Set<String> {
+private fun ancestorsOf(classDef: com.android.tools.smali.dexlib2.iface.ClassDef): Set<String> {
     val types = linkedSetOf(classDef.type)
     var superclass = classDef.superclass
     while (superclass != null && types.add(superclass)) superclass = classDefByOrNull(superclass)?.superclass
@@ -932,7 +932,7 @@ internal class FeedLikeCount(val type: String, val writes: List<FeedStateWrite>,
 }
 
 /** [findFeedLikeCount], or null with a note, so Save and the Like button's switch still go in. */
-internal fun BytecodePatchContext.findFeedLikeCountOrWarn(): FeedLikeCount? = try {
+internal fun findFeedLikeCountOrWarn(): FeedLikeCount? = try {
     findFeedLikeCount()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in leaving the like count beside a hidden Like button.")
@@ -962,7 +962,7 @@ private fun Instruction.firstArgument(): Int? = when (this) {
  * selection with every switch off.
  */
 @Suppress("unused")
-val saveInPostMenuPatch = bytecodePatch(
+val saveInPostMenuPatch = patch(
     name = "Save in the post menu",
     description = "Adds Save to the menu behind the three dots on posts in your feed, and switches that take the " +
         "Save button, the Like button, the counts or the \"Liked by\" line off them. Starts off. Turn them on in " +

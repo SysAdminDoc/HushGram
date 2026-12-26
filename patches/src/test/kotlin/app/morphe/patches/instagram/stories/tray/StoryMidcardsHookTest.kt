@@ -78,7 +78,7 @@ class StoryMidcardsHookTest {
     fun eachAdderAsksRightAfterItsBuild() {
         val classes = classes()
         val context = PatchContexts.of(classes)
-        val midcards = context.findStoryMidcards()
+        val midcards = findStoryMidcards()
         assertEquals(mapperRef, midcards.mapper.toString())
         assertEquals(reelInit, midcards.reel.toString())
         assertEquals(listOf(helperRef), midcards.helpers.map { it.toString() })
@@ -90,7 +90,7 @@ class StoryMidcardsHookTest {
             midcards.adders.map { "${it.type}->${it.name}" }.sorted(),
         )
 
-        context.hideStoryMidcards(midcards)
+        hideStoryMidcards(midcards)
 
         assertHooked("sync", context.mutableClassDefBy("Lfixture/SuggestedUsersAdder;").methods.single(), Opcode.RETURN, builds = 1)
         assertHooked("async", context.mutableClassDefBy("Lfixture/SuggestedUsersAsync;").methods.single(), Opcode.RETURN_OBJECT, builds = 1)
@@ -112,10 +112,10 @@ class StoryMidcardsHookTest {
     fun aHelperBuildingWithACopyOfItsTypeIsStillTheHelper() {
         val classes = classes(helperCopy = "")
         val context = PatchContexts.of(classes)
-        val midcards = context.findStoryMidcards()
+        val midcards = findStoryMidcards()
         assertEquals(listOf(helperRef), midcards.helpers.map { it.toString() })
         assertTrue(midcards.adders.map { "${it.type}->${it.name}" }.containsAll(listOf("Lfixture/Trending;->A00", "Lfixture/TrendingRange;->A00")))
-        context.hideStoryMidcards(midcards)
+        hideStoryMidcards(midcards)
         assertHooked("helper call", context.mutableClassDefBy("Lfixture/Trending;").methods.single(), Opcode.RETURN, builds = 0, helpers = listOf(helperRef), calls = 1)
         val helper = classes.single { it.type == "Lfixture/MidcardHelper;" }.methods.single().code().map { it.opcode }
         assertEquals(helper, context.mutableClassDefBy("Lfixture/MidcardHelper;").methods.single().code().map { it.opcode })
@@ -127,7 +127,7 @@ class StoryMidcardsHookTest {
             "move-object p1, v0\n" to "", ":again\n" to "const/4 v2, 0x0\nif-nez p3, :again\n",
         )
         for ((after, tail) in cases) {
-            val found = PatchContexts.of(classes(helperCopy = after, helperTail = tail)).findStoryMidcards()
+            val found = PatchContexts.of(classes(helperCopy = after, helperTail = tail)).let { _ -> findStoryMidcards() }
             assertTrue("$after$tail: ${found.helpers}", found.helpers.isEmpty())
             assertTrue("$after$tail: ${found.adders.map { it.type }}", found.adders.none { it.type.startsWith("Lfixture/Trending") })
         }
@@ -137,7 +137,7 @@ class StoryMidcardsHookTest {
     @Test
     fun theHelperCallsTypeIsItsIntegerOperand() {
         val context = PatchContexts.of(classes())
-        context.hideStoryMidcards(context.findStoryMidcards())
+        hideStoryMidcards(findStoryMidcards())
         val code = context.mutableClassDefBy("Lfixture/Trending;").methods.single().code()
         val call = code.indexOfFirst { it.referenceText() == helperRef }
         // The fixture's call is {p0, v0, p1, p2} with v0 the type; v1 holds the true it answers and v2 is unused.
@@ -149,7 +149,7 @@ class StoryMidcardsHookTest {
     @Test
     fun theBorrowedRegisterIsFree() {
         val context = PatchContexts.of(classes())
-        context.hideStoryMidcards(context.findStoryMidcards())
+        hideStoryMidcards(findStoryMidcards())
         val code = context.mutableClassDefBy("Lfixture/SuggestedUsersAdder;").methods.single().code()
         val build = code.indexOfFirst { it.referenceText() == reelInit }
         val borrowed = (code[build + 2] as OneRegisterInstruction).registerA
@@ -168,10 +168,10 @@ class StoryMidcardsHookTest {
     @Test
     fun aMidcardBuiltInlineGoesAroundTheCard() {
         val context = PatchContexts.of(classes(inline = true))
-        val midcards = context.findStoryMidcards()
+        val midcards = findStoryMidcards()
         assertEquals(listOf("$viewerSetup->A1A"), midcards.inline.map { "${it.type}->${it.name}" })
         assertEquals(5, midcards.adders.size)
-        context.hideStoryMidcards(midcards)
+        hideStoryMidcards(midcards)
 
         val method = context.mutableClassDefBy(viewerSetup).methods.single()
         assertEquals(2, assertGoesAround("inline", method))
@@ -193,7 +193,7 @@ class StoryMidcardsHookTest {
             inline = true, inlineBeforeBuild = "sget-object v3, $types->A1P:$integer",
             inlineAround = "invoke-static {v5, v3}, Lfixture/Viewer;->next(Ljava/util/List;I)V",
         ))
-        context.hideStoryMidcards(context.findStoryMidcards())
+        hideStoryMidcards(findStoryMidcards())
 
         val method = context.mutableClassDefBy(viewerSetup).methods.single()
         assertEquals(2, assertGoesAround("inline", method))
@@ -210,9 +210,9 @@ class StoryMidcardsHookTest {
     @Test
     fun aCardBuiltInAStaticOfItsOwnGoesToItsOtherReturn() {
         val context = PatchContexts.of(classes(instantsCard = true))
-        val midcards = context.findStoryMidcards()
+        val midcards = findStoryMidcards()
         assertEquals(listOf("$instantsHolder->A03"), midcards.inline.map { "${it.type}->${it.name}" })
-        context.hideStoryMidcards(midcards)
+        hideStoryMidcards(midcards)
 
         val method = context.mutableClassDefBy(instantsHolder).methods.single()
         assertEquals(1, assertGoesAround("instants", method))
@@ -230,7 +230,7 @@ class StoryMidcardsHookTest {
     /** 453 has a second namer holding the midcard's name; the one the reel constructor asks is taken. */
     @Test
     fun theNamerTheReelAsksIsTaken() {
-        val found = PatchContexts.of(classes(twoMappers = true)).findStoryMidcards()
+        val found = PatchContexts.of(classes(twoMappers = true)).let { _ -> findStoryMidcards() }
         assertEquals("$names->A00", "${found.mapper.definingClass}->${found.mapper.name}")
     }
 
@@ -255,7 +255,7 @@ class StoryMidcardsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.hideStoryMidcards(context.findStoryMidcards()) }
+            val failure = assertThrows(expected, PatchException::class.java) { hideStoryMidcards(findStoryMidcards()) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == STORY_MIDCARD } }
@@ -324,8 +324,8 @@ class StoryMidcardsHookTest {
             }
             val context = PatchContexts.of(holders.values)
 
-            val midcards = context.findStoryMidcards()
-            context.hideStoryMidcards(midcards)
+            val midcards = findStoryMidcards()
+            hideStoryMidcards(midcards)
 
             assertTrue("${bundle.name}: the namer ${midcards.mapper}", midcards.mapper.definingClass in namers)
             assertTrue("${bundle.name}: the reel ${midcards.reel}", midcards.reel.definingClass in reels)

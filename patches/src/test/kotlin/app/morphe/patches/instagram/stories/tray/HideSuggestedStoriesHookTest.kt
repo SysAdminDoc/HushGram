@@ -67,7 +67,7 @@ class HideSuggestedStoriesHookTest {
     fun theTrayRowIsGuarded() {
         val context = PatchContexts.of(listOf(trayRows()))
 
-        context.guardTray(context.findTrayRowBuild())
+        guardTray(findTrayRowBuild())
 
         assertGuardedFirst("stand-in", context.mutableClassDefBy(ROWS).methods.single { it.name == "buildRowViewTypes" })
     }
@@ -81,7 +81,7 @@ class HideSuggestedStoriesHookTest {
     fun theFloatingTrayIsGuarded() {
         val context = PatchContexts.of(listOf(floatingTray()))
 
-        context.guardFloatingTray(context.findFloatingTrayShow())
+        guardFloatingTray(findFloatingTrayShow())
 
         val show = context.mutableClassDefBy(FLOATING).methods.single { it.name == "A0V" }
         assertGuardedFirst("stand-in", show, FLOAT_TRAY)
@@ -91,7 +91,7 @@ class HideSuggestedStoriesHookTest {
     @Test
     fun twoFloatingTrayShowsFailThePatch() {
         val context = PatchContexts.of(listOf(floatingTray(), floatingTray(type = "Lfixture/OtherFloatingTray;")))
-        assertThrows(PatchException::class.java) { context.findFloatingTrayShow() }
+        assertThrows(PatchException::class.java) { findFloatingTrayShow() }
     }
 
     /** A show that's static, takes something else or answers something is an update the patch hasn't seen. */
@@ -104,28 +104,28 @@ class HideSuggestedStoriesHookTest {
         )
         for ((what, shape) in shapes) {
             val context = PatchContexts.of(listOf(shape))
-            assertThrows(what, PatchException::class.java) { context.findFloatingTrayShow() }
+            assertThrows(what, PatchException::class.java) { findFloatingTrayShow() }
         }
     }
 
     @Test
     fun aFloatingTrayShowWithoutARegisterFailsThePatch() {
         val context = PatchContexts.of(listOf(floatingTray(registers = 5)))
-        val failure = assertThrows(PatchException::class.java) { context.findFloatingTrayShow() }
+        val failure = assertThrows(PatchException::class.java) { findFloatingTrayShow() }
         assertTrue(failure.message, failure.message!!.contains("no register of its own"))
     }
 
     @Test
     fun twoRowBuildsFailThePatch() {
         val context = PatchContexts.of(listOf(trayRows(), trayRows(type = "Lfixture/OtherTrayRows;")))
-        assertThrows(PatchException::class.java) { context.findTrayRowBuild() }
+        assertThrows(PatchException::class.java) { findTrayRowBuild() }
     }
 
     /** A row build that no longer adds a row through its builder is an update the patch hasn't seen. */
     @Test
     fun aRowBuildAddingNoRowFailsThePatch() {
         val context = PatchContexts.of(listOf(trayRows(adds = false)))
-        assertThrows(PatchException::class.java) { context.findTrayRowBuild() }
+        assertThrows(PatchException::class.java) { findTrayRowBuild() }
     }
 
     /** Each tray item goes past the extension right after it's read, ahead of the parser's null test. */
@@ -133,7 +133,7 @@ class HideSuggestedStoriesHookTest {
     fun eachTrayItemIsFiltered() {
         val context = PatchContexts.of(trayClasses())
 
-        context.filterTrayItems(context.findTrayItemParse())
+        filterTrayItems(findTrayItemParse())
 
         assertFilteredBeforeTheTest("stand-in", context.mutableClassDefBy(TRAY).methods.single { it.name == "unsafeParseFromJson" })
     }
@@ -142,9 +142,9 @@ class HideSuggestedStoriesHookTest {
     @Test
     fun theReelsLeftToFetchGoPastTheExtension() {
         val context = PatchContexts.of(trayClasses())
-        val parse = context.findTrayItemParse()
+        val parse = findTrayItemParse()
 
-        context.hookTrayParser(parse, context.findTrayRemaining(parse.site))
+        hookTrayParser(parse, findTrayRemaining(parse.site))
 
         val method = context.mutableClassDefBy(TRAY).methods.single { it.name == "unsafeParseFromJson" }
         assertTrimmedAfterTheRead("stand-in", method)
@@ -158,10 +158,10 @@ class HideSuggestedStoriesHookTest {
     @Test
     fun eachLiveBroadcastIsFiltered() {
         val context = PatchContexts.of(trayClasses())
-        val parse = context.findTrayItemParse()
-        val live = context.findTrayLiveParse(parse.site)
+        val parse = findTrayItemParse()
+        val live = findTrayLiveParse(parse.site)
 
-        context.hookTrayParser(parse, context.findTrayRemaining(parse.site), live)
+        hookTrayParser(parse, findTrayRemaining(parse.site), live)
 
         val method = context.mutableClassDefBy(TRAY).methods.single { it.name == "unsafeParseFromJson" }
         assertFilteredBeforeTheTest("stand-in", method, TRAY_LIVE_FILTER)
@@ -173,11 +173,11 @@ class HideSuggestedStoriesHookTest {
     @Test
     fun aTrayParserWithoutBroadcastsLeavesTheLiveFilterOut() {
         val context = PatchContexts.of(trayClasses(broadcasts = false))
-        val parse = context.findTrayItemParse()
-        assertThrows(PatchException::class.java) { context.findTrayLiveParse(parse.site) }
-        assertNull(context.findTrayLiveParseOrWarn(parse.site))
+        val parse = findTrayItemParse()
+        assertThrows(PatchException::class.java) { findTrayLiveParse(parse.site) }
+        assertNull(findTrayLiveParseOrWarn(parse.site))
 
-        context.hookTrayParser(parse, context.findTrayRemaining(parse.site), null)
+        hookTrayParser(parse, findTrayRemaining(parse.site), null)
 
         val method = context.mutableClassDefBy(TRAY).methods.single { it.name == "unsafeParseFromJson" }
         assertFilteredBeforeTheTest("stand-in", method)
@@ -187,35 +187,35 @@ class HideSuggestedStoriesHookTest {
     @Test
     fun aBroadcastReadWithoutTheNullTestFailsTheLiveFilter() {
         val context = PatchContexts.of(trayClasses(broadcastTested = false))
-        val site = context.findTrayItemParse().site
-        assertThrows(PatchException::class.java) { context.findTrayLiveParse(site) }
+        val site = findTrayItemParse().site
+        assertThrows(PatchException::class.java) { findTrayLiveParse(site) }
     }
 
     @Test
     fun aBroadcastNotABroadcastFailsTheLiveFilter() {
         val context = PatchContexts.of(trayClasses(broadcastInterface = "Lfixture/SomethingElse;"))
-        val site = context.findTrayItemParse().site
-        assertThrows(PatchException::class.java) { context.findTrayLiveParse(site) }
+        val site = findTrayItemParse().site
+        assertThrows(PatchException::class.java) { findTrayLiveParse(site) }
     }
 
     @Test
     fun aTrayParserNotReadingTheReelsLeftFailsThePatch() {
         val context = PatchContexts.of(trayClasses(remaining = false))
-        val site = context.findTrayItemParse().site
-        assertThrows(PatchException::class.java) { context.findTrayRemaining(site) }
+        val site = findTrayItemParse().site
+        assertThrows(PatchException::class.java) { findTrayRemaining(site) }
     }
 
     @Test
     fun aTrayParserWithoutTheNullTestFailsThePatch() {
         val context = PatchContexts.of(trayClasses(tested = false))
-        assertThrows(PatchException::class.java) { context.findTrayItemParse() }
+        assertThrows(PatchException::class.java) { findTrayItemParse() }
     }
 
     /** Items of another kind of reel have no reel type naming the suggested ones, which the extension couldn't read. */
     @Test
     fun anItemWithoutTheSuggestedReelTypesFailsThePatch() {
         val context = PatchContexts.of(trayClasses(reelTypes = listOf("USER_REEL", "HIGHLIGHT_REEL")))
-        assertThrows(PatchException::class.java) { context.findTrayItemParse() }
+        assertThrows(PatchException::class.java) { findTrayItemParse() }
     }
 
     /** A reel type without a rewind or a recap kind a switch takes out fails too: that switch would do nothing. */
@@ -223,14 +223,14 @@ class HideSuggestedStoriesHookTest {
     fun anItemWithoutARewindOrRecapTypeFailsThePatch() {
         for (gone in MADE_REELS) {
             val context = PatchContexts.of(trayClasses(reelTypes = listOf("USER_REEL") + SUGGESTED_REELS + (MADE_REELS - gone)))
-            assertThrows(gone, PatchException::class.java) { context.findTrayItemParse() }
+            assertThrows(gone, PatchException::class.java) { findTrayItemParse() }
         }
     }
 
     @Test
     fun anItemNotATrayItemFailsThePatch() {
         val context = PatchContexts.of(trayClasses(itemInterface = "Lfixture/SomethingElse;"))
-        assertThrows(PatchException::class.java) { context.findTrayItemParse() }
+        assertThrows(PatchException::class.java) { findTrayItemParse() }
     }
 
     /**
@@ -242,11 +242,11 @@ class HideSuggestedStoriesHookTest {
     fun theTrayOwnerStubsReadTheOwnersBadgeAndId() {
         val context = PatchContexts.of(ownerClasses() + ExtensionDex.classDef(STORIES_TRAY))
 
-        val found = context.findTrayOwner()
+        val found = findTrayOwner()
         assertEquals("Dy7", found.owner.name)
         assertEquals("A62", found.verified.name)
         assertEquals("A7J", found.id.name)
-        context.fillTrayOwnerStubs(found)
+        fillTrayOwnerStubs(found)
 
         val tray = context.mutableClassDefBy(STORIES_TRAY)
         for ((stub, call) in listOf(
@@ -268,8 +268,8 @@ class HideSuggestedStoriesHookTest {
     fun aTrayItemWithoutOneOwnerLeavesTheBadgeFilterOut() {
         for (owners in listOf(emptyList(), listOf("Dy7", "Dy8"))) {
             val context = PatchContexts.of(ownerClasses(owners) + ExtensionDex.classDef(STORIES_TRAY))
-            assertThrows("$owners", PatchException::class.java) { context.findTrayOwner() }
-            assertNull("$owners", context.findTrayOwnerOrWarn())
+            assertThrows("$owners", PatchException::class.java) { findTrayOwner() }
+            assertNull("$owners", findTrayOwnerOrWarn())
         }
     }
 
@@ -277,7 +277,7 @@ class HideSuggestedStoriesHookTest {
     @Test
     fun aUserWithoutTheVerifiedGetterLeavesTheBadgeFilterOut() {
         val context = PatchContexts.of(ownerClasses(verified = false) + ExtensionDex.classDef(STORIES_TRAY))
-        assertNull(context.findTrayOwnerOrWarn())
+        assertNull(findTrayOwnerOrWarn())
     }
 
     @Test
@@ -285,7 +285,7 @@ class HideSuggestedStoriesHookTest {
         val own = trayRows(type = "Lapp/hushgram/extension/instagram/stories/Probe;")
         val context = PatchContexts.of(listOf(own, trayRows()))
 
-        assertEquals(ROWS, context.findTrayRowBuild().type)
+        assertEquals(ROWS, findTrayRowBuild().type)
     }
 
     /**
@@ -330,20 +330,20 @@ class HideSuggestedStoriesHookTest {
         holders += FixtureDex.classesLoading(bundle, FLOATING_TRAY).filter { kept.add(it.type) }
         val context = PatchContexts.of(holders + ExtensionDex.classDef(STORIES_TRAY))
 
-        val rows = context.findTrayRowBuild()
-        val floating = context.findFloatingTrayShow()
-        val parse = context.findTrayItemParse()
-        val remaining = context.findTrayRemaining(parse.site)
-        val live = context.findTrayLiveParse(parse.site)
+        val rows = findTrayRowBuild()
+        val floating = findFloatingTrayShow()
+        val parse = findTrayItemParse()
+        val remaining = findTrayRemaining(parse.site)
+        val live = findTrayLiveParse(parse.site)
         val guarded = { site: MethodSite ->
             context.mutableClassDefBy(site.type).methods.single { it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters }
         }
-        val owner = context.findTrayOwner()
+        val owner = findTrayOwner()
         val stock = listOf(rows, floating).map { NeutralNativePath(guarded(it)) }
-        context.guardTray(rows)
-        context.guardFloatingTray(floating)
-        context.hookTrayParser(parse, remaining, live)
-        context.fillTrayOwnerStubs(owner)
+        guardTray(rows)
+        guardFloatingTray(floating)
+        hookTrayParser(parse, remaining, live)
+        fillTrayOwnerStubs(owner)
         assertEquals("$label: the owner's is_verified getter", "Ljava/lang/Boolean;", owner.verified.returnType)
 
         for ((site, original) in listOf(rows, floating).zip(stock)) {
@@ -394,10 +394,10 @@ class HideSuggestedStoriesHookTest {
         val bundle = Fixtures.files { it.extension == "apks" && it.name.contains("-${Fixtures.VERSION}-") }.first()
         val all = storedTrayClasses(bundle)
         val twice = PatchContexts.of(all)
-        twice.filterStoredTray(twice.findTrayCacheRead())
-        val again = assertThrows(PatchException::class.java) { twice.findTrayCacheRead() }
+        filterStoredTray(findTrayCacheRead())
+        val again = assertThrows(PatchException::class.java) { findTrayCacheRead() }
         assertTrue(again.message, again.message!!.contains("already calls $TRAY_CACHE_FILTER"))
-        assertNull(twice.findTrayCacheReadOrWarn())
+        assertNull(findTrayCacheReadOrWarn())
 
         val entries = storedEntryTypes(all.single { it.type == TRAY_CACHE })
         assertEquals("the store's one kind of entry", 1, entries.size)
@@ -413,9 +413,9 @@ class HideSuggestedStoriesHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val before = classes.associate { c -> c.type to c.methods.sumOf { it.code().size } }
-            val failure = assertThrows(expected, PatchException::class.java) { context.findTrayCacheRead() }
+            val failure = assertThrows(expected, PatchException::class.java) { findTrayCacheRead() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
-            assertNull(expected, context.findTrayCacheReadOrWarn())
+            assertNull(expected, findTrayCacheReadOrWarn())
             val after = classes.associate { c -> c.type to context.classDefBy(c.type).methods.sumOf { it.code().size } }
             assertEquals("$expected: something was written", before, after)
         }
@@ -431,7 +431,7 @@ class HideSuggestedStoriesHookTest {
         val holders = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, TRAY_CACHE_READ))
         val context = PatchContexts.of(holders)
         val loading = holders.flatMap { c ->
-            c.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && context.loadsString(it, TRAY_CACHE_READ) }
+            c.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && loadsString(it, TRAY_CACHE_READ) }
                 .map { "${c.type}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         }
         assertEquals(1, loading.size)
@@ -468,7 +468,7 @@ class HideSuggestedStoriesHookTest {
     private fun storedTrayFiltered(bundle: File, label: String): TrayCacheRead {
         val classes = storedTrayClasses(bundle)
         val context = PatchContexts.of(classes)
-        val read = context.findTrayCacheRead()
+        val read = findTrayCacheRead()
         val what = "$label ${read.site.type}->${read.site.name}"
         fun Method.isRead() = name == read.site.name && parameterTypes.map(CharSequence::toString) == read.site.parameters
         val stock = classes.single { it.type == TRAY_CACHE }.methods.single { it.isRead() }
@@ -478,7 +478,7 @@ class HideSuggestedStoriesHookTest {
         assertTrue("$what: the store answering at once and the read resuming both reach the cast, found $into", into.size >= 2)
 
         val original = NeutralNativePath(context.mutableClassDefBy(TRAY_CACHE).methods.single { it.isRead() })
-        context.filterStoredTray(read)
+        filterStoredTray(read)
         val patched = context.mutableClassDefBy(TRAY_CACHE).methods.single { it.isRead() }
         val code = patched.code()
         assertEquals("$what: hooks", listOf(read.cast + 1), code.indices.filter { code[it].reference() == TRAY_CACHE_FILTER })
@@ -533,10 +533,10 @@ class HideSuggestedStoriesHookTest {
     fun aSecondViewerHookRefuses() {
         val bundle = Fixtures.files { it.extension == "apks" && it.name.contains("-${Fixtures.VERSION}-") }.first()
         val context = PatchContexts.of(viewerClasses(bundle))
-        context.hookViewerNextReel(context.findViewerNextReel())
-        val failure = assertThrows(PatchException::class.java) { context.findViewerNextReel() }
+        hookViewerNextReel(findViewerNextReel())
+        val failure = assertThrows(PatchException::class.java) { findViewerNextReel() }
         assertTrue(failure.message, failure.message!!.contains("already calls $VIEWER_NEXT_REEL"))
-        assertNull(context.findViewerNextReelOrWarn())
+        assertNull(findViewerNextReelOrWarn())
     }
 
     /** A build the step can't be read on, or an extension without the stubs, fails before anything is written. */
@@ -544,7 +544,7 @@ class HideSuggestedStoriesHookTest {
     fun aViewerStepTheExtensionCantReachChangesNothing() {
         val bundle = Fixtures.files { it.extension == "apks" && it.name.contains("-${Fixtures.VERSION}-") }.first()
         val all = viewerClasses(bundle)
-        val found = PatchContexts.of(all).findViewerNextReel()
+        val found = PatchContexts.of(all).let { _ -> findViewerNextReel() }
         val cases = listOf(
             all.filter { it.type != STORIES_TRAY } to "the extension has no $STORIES_TRAY",
             all.filter { it.type != found.empty.definingClass } to "the extension can't reach",
@@ -552,9 +552,9 @@ class HideSuggestedStoriesHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val before = classes.associate { c -> c.type to c.methods.sumOf { it.code().size } }
-            val failure = assertThrows(expected, PatchException::class.java) { context.findViewerNextReel() }
+            val failure = assertThrows(expected, PatchException::class.java) { findViewerNextReel() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
-            assertNull(expected, context.findViewerNextReelOrWarn())
+            assertNull(expected, findViewerNextReelOrWarn())
             val after = classes.associate { c -> c.type to context.classDefBy(c.type).methods.sumOf { it.code().size } }
             assertEquals("$expected: something was written", before, after)
         }
@@ -563,7 +563,7 @@ class HideSuggestedStoriesHookTest {
     private fun viewerStepHooked(bundle: File, label: String): ViewerNextReel {
         val classes = viewerClasses(bundle)
         val context = PatchContexts.of(classes)
-        val found = context.findViewerNextReel()
+        val found = findViewerNextReel()
         val stock = classes.single { it.type == found.site.type }.methods.single {
             it.name == found.site.name && it.parameterTypes.map(Any::toString) == found.site.parameters
         }
@@ -578,7 +578,7 @@ class HideSuggestedStoriesHookTest {
         val mark = stockCode.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == VIEWER_SUGGESTED_STOP }
         if (mark >= 0) assertTrue("$label: the close logs $VIEWER_SUGGESTED_STOP", mark > at)
 
-        context.hookViewerNextReel(found)
+        hookViewerNextReel(found)
         val hooked = context.mutableClassDefBy(found.site.type).methods.single {
             it.name == found.site.name && it.parameterTypes.map(Any::toString) == found.site.parameters
         }

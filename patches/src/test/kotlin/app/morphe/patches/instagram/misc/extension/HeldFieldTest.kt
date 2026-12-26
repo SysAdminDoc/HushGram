@@ -70,7 +70,7 @@ class HeldFieldTest {
         assertHeld(classes)
 
         val context = PatchContexts.of(classes)
-        assertTrue(context.filterHeldWrite(MODEL, FIELD, FILTER))
+        assertTrue(filterHeldWrite(MODEL, FIELD, FILTER))
         val part = context.mutableClassDefBy(MODEL).methods.single { it.name == "part" }.implementation!!.instructions.toList()
         val calls = part.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.map { "${it.definingClass}->${it.name}" }
         assertEquals(listOf("$LIVE_TREE->getOptionalBooleanValueByHashCode", FILTER.substringBefore("("), "$VALUES->set"), calls)
@@ -83,7 +83,7 @@ class HeldFieldTest {
     fun aSetterDoingMoreIsNotTheField() {
         val classes = classes(Layout.SETTER_DOES_MORE)
         assertNull(classes.held())
-        assertTrue(!PatchContexts.of(classes).filterHeldWrite(MODEL, FIELD, FILTER))
+        assertTrue(!PatchContexts.of(classes).let { _ -> filterHeldWrite(MODEL, FIELD, FILTER) })
     }
 
     private fun List<ClassDef>.held() = heldFieldIn(model(), FIELD) { type -> singleOrNull { it.type == type } }
@@ -95,7 +95,7 @@ class HeldFieldTest {
         assertEquals("part", held.refresh.name)
 
         val context = PatchContexts.of(classes)
-        val getter = context.heldGetter(MODEL, FIELD, BOOLEAN)
+        val getter = heldGetter(MODEL, FIELD, BOOLEAN)
         assertNotNull("no getter was written for the held field", getter)
         val reads = getter!!.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
         assertEquals(listOf("$MODEL->values:$VALUES", "$VALUES->ayf:$BOOLEAN"), reads.map { it.text() })

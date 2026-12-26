@@ -5,11 +5,13 @@
 package app.morphe.patches.instagram.download.video
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -120,7 +122,7 @@ private const val FEED_MENU_ITEM_STATE = "feedMenuItemState"
 private const val CAROUSEL_INDEX = "carouselIndex"
 
 /** Instagram's helpers on a Media, a class that keeps its name, among them the one answering a carousel's page. */
-internal val BytecodePatchContext.MEDIA_EXT: String get() = modelMediaHelpers
+internal val MEDIA_EXT: String get() = modelMediaHelpers
 private const val CAROUSEL_FIELD = "carousel_media"
 
 /**
@@ -164,7 +166,7 @@ private const val CAROUSEL_FIELD = "carousel_media"
  * what it couldn't find, and nothing is half done.
  */
 @Suppress("unused")
-val downloadVideoPatch = bytecodePatch(
+val downloadVideoPatch = patch(
     name = "Download any video",
     description = "Adds Download to video posts in your feed, saving the video without Instagram's watermark. " +
         "Other switches add Download for photos, Download cover, a Details row with the post's time and " +
@@ -258,7 +260,7 @@ internal class FeedMenu(
 )
 
 /** Finds [FeedMenu] without changing anything. */
-internal fun BytecodePatchContext.findFeedMenu(): FeedMenu {
+internal fun findFeedMenu(): FeedMenu {
     val helpers = mutableListOf<ClassDef>()
     val loaders = mutableListOf<Method>()
     val shortLists = mutableListOf<Method>()
@@ -318,7 +320,7 @@ internal fun BytecodePatchContext.findFeedMenu(): FeedMenu {
  * lambda, so the field is the lambda's and final, and every read of it answers the helper the
  * menu is built for.
  */
-private fun BytecodePatchContext.helperField(builder: Method, helper: ClassDef): Pair<Int, FieldReference> {
+private fun helperField(builder: Method, helper: ClassDef): Pair<Int, FieldReference> {
     val where = "${builder.definingClass}->${builder.name}"
     val static = AccessFlags.STATIC.isSet(builder.accessFlags)
     val lambdaType = if (static) builder.parameterTypes.firstOrNull()?.toString() else builder.definingClass
@@ -403,7 +405,7 @@ internal fun FeedMenu.postBridge(bridge: MutableMethod) {
  * and the flag it's handed. The row class and its fields are public, and so is any static Redex
  * writes before the add, since the patch's own rows are made the same way from another class.
  */
-private fun BytecodePatchContext.rowShape(others: OthersRow): RowShape {
+private fun rowShape(others: OthersRow): RowShape {
     val adder = others.adder
     val where = "${adder.definingClass}->${adder.name}"
     val body = classDefByOrNull(adder.definingClass)?.methods?.firstOrNull { it.isTargetOf(adder) }?.code()
@@ -464,7 +466,7 @@ private fun BytecodePatchContext.rowShape(others: OthersRow): RowShape {
 private val ADD_CALLS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_INTERFACE)
 
 /** Whether [field] is declared, public, in a public class, so a bridge in the extension may read or write it. */
-private fun BytecodePatchContext.publicField(field: FieldReference, static: Boolean): Boolean {
+private fun publicField(field: FieldReference, static: Boolean): Boolean {
     val owner = classDefByOrNull(field.definingClass) ?: return false
     return AccessFlags.PUBLIC.isSet(owner.accessFlags) && owner.fields.any {
         it.name == field.name && it.type == field.type && AccessFlags.PUBLIC.isSet(it.accessFlags) &&
@@ -476,7 +478,7 @@ private fun BytecodePatchContext.publicField(field: FieldReference, static: Bool
 internal class MenuHandler(val handler: Method, val media: Method, val activity: Field)
 
 /** Finds [MenuHandler] in [helper], the class that runs a feed post's menu. */
-internal fun BytecodePatchContext.findMenuHandler(helper: ClassDef): MenuHandler {
+internal fun findMenuHandler(helper: ClassDef): MenuHandler {
     val type = helper.type
     val handlers = helper.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(OPTION)
@@ -503,7 +505,7 @@ internal fun postGetter(helper: ClassDef, post: String): Method {
         ?: throw PatchException("$PATCH: expected one getter reading the post in $type, found ${getters.size}")
 }
 
-internal fun BytecodePatchContext.offerDownloadOnEveryVideo(): PageIndex {
+internal fun offerDownloadOnEveryVideo(): PageIndex {
     val menuFound = findFeedMenu()
     val helper = menuFound.helper
     val eligible = menuFound.eligible
@@ -1076,7 +1078,7 @@ internal class PageIndex(val index: FieldReference, val menuState: FieldReferenc
  * where it's unclear stops the patch rather than guess. The extension reads the feed state off the
  * menu, so that field has to be public.
  */
-internal fun BytecodePatchContext.pageIndex(
+internal fun pageIndex(
     reads: List<PageRead>,
     carousel: Method,
     helper: ClassDef,
@@ -1161,7 +1163,7 @@ private fun Instruction.writes(register: Int): Boolean {
     return first == register || (opcode.setsWideRegister() && first + 1 == register)
 }
 
-internal fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+internal fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType &&
             it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)

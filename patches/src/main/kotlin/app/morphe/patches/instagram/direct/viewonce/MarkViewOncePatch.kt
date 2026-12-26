@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.direct.viewonce
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCreating
@@ -42,7 +43,7 @@ internal val VIEW_ONCE_BIND_KEYS = listOf("story_camera_reply", "story_remix_rep
 private const val FRAME_LAYOUT = "Landroid/widget/FrameLayout;"
 
 @Suppress("unused")
-val markViewOncePatch = bytecodePatch(
+val markViewOncePatch = patch(
     name = "Mark one-time photos and videos",
     description = "Puts a border and Instagram's own view once icon on a one-time photo or video in a chat, so " +
         "you can tell it before you open it. Only how the chat looks changes. Nothing is saved, replayed, " +
@@ -88,7 +89,7 @@ private fun Method.isBindShape() = !AccessFlags.STATIC.isSet(accessFlags) && ret
  * it in a field the bind reads, and a place that makes the message loads "once". Instagram's Compose
  * bubble already draws its own icon, so only this one is marked.
  */
-internal fun BytecodePatchContext.findViewOnceBind(): ViewOnceBind {
+internal fun findViewOnceBind(): ViewOnceBind {
     val binds = classesLoadingString(VIEW_ONCE_BIND_KEYS[0]).flatMap { classDef ->
         classDef.methods.filter { method -> method.isBindShape() && VIEW_ONCE_BIND_KEYS.all { loadsString(method, it) } }
     }

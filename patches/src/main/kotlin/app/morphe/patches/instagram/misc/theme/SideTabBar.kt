@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -52,7 +53,7 @@ internal class SideTabBarSite(val method: Method, val cast: Int, val register: I
  * none with a note when there isn't exactly one, or something jumps onto the instruction after the cast,
  * and refuses without the extension's hook.
  */
-internal fun BytecodePatchContext.findSideTabBar(): SideTabBarSite? {
+internal fun findSideTabBar(): SideTabBarSite? {
     val sites = classesLoading(SIDE_TAB_BAR_ID).flatMap { classDef -> classDef.methods.mapNotNull(::sideTabBarSite) }
     val site = sites.singleOrNull() ?: run {
         patchLog.info("$PATCH: found ${sites.size} places finding the strip of tabs down the side, so a tablet's keeps Instagram's color")
@@ -101,7 +102,7 @@ private fun sideTabBarSite(method: Method): SideTabBarSite? {
  * bar along the bottom has under the theme (#1250). A range call, so the register may be any. Leaves the
  * strip as it is when there's no such place.
  */
-internal fun BytecodePatchContext.paintSideTabBar() {
+internal fun paintSideTabBar() {
     val site = findSideTabBar() ?: return
     val method = mutableClassDefBy(site.method.definingClass).methods.single {
         it.name == site.method.name && it.parameterTypes.map(Any::toString) == site.method.parameterTypes.map(Any::toString) &&
@@ -115,7 +116,7 @@ internal fun BytecodePatchContext.paintSideTabBar() {
  * along the bottom: Accent color's backgrounds, Pure black dark mode and Glass tab bar's tint. A shared
  * dependency, so the hook goes in once whichever of them are picked, and the extension paints for those.
  */
-internal val sideTabBarPatch = bytecodePatch {
+internal val sideTabBarPatch = patch {
     dependsOn(instagramExtensionPatch)
 
     execute {

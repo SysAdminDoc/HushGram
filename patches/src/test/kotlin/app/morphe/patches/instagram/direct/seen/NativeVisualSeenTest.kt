@@ -42,10 +42,10 @@ class NativeVisualSeenTest {
     private fun declaredBuildsBindALiveVisualCreatorAndCompleteOnlyItsHandlerOn(bundle: File) {
         val classes = nativeClasses(bundle)
         val context = PatchContexts.of(classes.values)
-        val found = context.findVisualSeen()
+        val found = findVisualSeen()
         assertTrue("creator must be Instagram's visual viewer", found.creator.definingClass.contains("/direct/visual/"))
         val before = classes.mapValues { snapshot(it.value.methods) }
-        context.holdBackVisualSeen()
+        holdBackVisualSeen()
         assertVisualGuard(found.handler, found.complete.toString())
         assertEquals(1, traceGuard(found.handler, true).completed)
         assertEquals(0, traceGuard(found.handler, true).sent)
@@ -67,8 +67,8 @@ class NativeVisualSeenTest {
     private fun dexBackedInstructionReReadsStillResolveTheCallbackForwardingOn(bundle: File) {
         val types = nativeClasses(bundle).keys - VISUAL_SEEN
         val context = PatchContexts.of(FixtureDex.classesAsRead(bundle, types).values + ExtensionDex.classDef(VISUAL_SEEN))
-        val found = context.findVisualSeen()
-        context.holdBackVisualSeen()
+        val found = findVisualSeen()
+        holdBackVisualSeen()
         assertVisualGuard(found.handler, found.complete.toString())
     }
 
@@ -79,7 +79,7 @@ class NativeVisualSeenTest {
 
     private fun nativeSuccessRemovesRetriesAndRewritesOnlyTheRemainingMutationQueueOn(bundle: File) {
         val classes = nativeClasses(bundle)
-        val found = PatchContexts.of(classes.values).findVisualSeen()
+        val found = PatchContexts.of(classes.values).let { _ -> findVisualSeen() }
         val completion = classes.values.flatMap { it.methods }.single {
             it.name == found.complete.name && it.parameterTypes.map(Any::toString) == found.complete.parameterTypes.map(Any::toString) &&
                 FixtureDex.loads(it, "uploaded", classes)

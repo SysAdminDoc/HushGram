@@ -59,7 +59,7 @@ class FeedDownloadButtonHookTest {
 
     @Test
     fun theBinderIsFoundByItsHolderStateFeedStateAndActivity() {
-        val site = PatchContexts.of(classes()).findFeedButtonSite(PAGE)
+        val site = PatchContexts.of(classes()).let { _ -> findFeedButtonSite(PAGE) }
         assertEquals(BINDER, site.type)
         assertEquals("bind", site.name)
         assertEquals(listOf(ITEM, STATE, HOLDER), site.parameters)
@@ -74,7 +74,7 @@ class FeedDownloadButtonHookTest {
     @Test
     fun theHookIsFirstInTheBinderAndHandsOverTheFourThings() {
         val context = PatchContexts.of(classes())
-        context.addFeedDownloadButton(context.findFeedButtonSite(PAGE))
+        addFeedDownloadButton(findFeedButtonSite(PAGE))
         val code = context.mutableClassDefBy(BINDER).methods.single { it.name == "bind" }.implementation!!.instructions.toList()
         assertHooked("stand-in", code)
     }
@@ -84,10 +84,10 @@ class FeedDownloadButtonHookTest {
     fun bothOrdersWithHideTheRepostButtonKeepEachHook() {
         for (mineFirst in listOf(true, false)) {
             val context = PatchContexts.of(classes())
-            val site = context.findFeedButtonSite(PAGE)
-            if (mineFirst) context.addFeedDownloadButton(site)
-            context.hideFeedUfi(context.findFeedUfiSite())
-            if (!mineFirst) context.addFeedDownloadButton(context.findFeedButtonSite(PAGE))
+            val site = findFeedButtonSite(PAGE)
+            if (mineFirst) addFeedDownloadButton(site)
+            hideFeedUfi(findFeedUfiSite())
+            if (!mineFirst) addFeedDownloadButton(findFeedButtonSite(PAGE))
             val code = context.mutableClassDefBy(BINDER).methods.single { it.name == "bind" }.implementation!!.instructions.toList()
             val order = if (mineFirst) "mine first" else "Hide the Repost button first"
             assertEquals("$order: one button hook", 1, code.count { it.names(FEED_BUTTON) })
@@ -109,7 +109,7 @@ class FeedDownloadButtonHookTest {
             "two activities" to classes(activities = 2),
             "no activity" to classes(activities = 0),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findFeedButtonSite(PAGE) }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findFeedButtonSite(PAGE) } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Download any video: "))
         }
     }
@@ -117,8 +117,8 @@ class FeedDownloadButtonHookTest {
     @Test
     fun aBinderWithTooFewLocalsFailsBeforeAnyChange() {
         val context = PatchContexts.of(classes(locals = 3))
-        val site = context.findFeedButtonSite(PAGE)
-        assertThrows(PatchException::class.java) { context.addFeedDownloadButton(site) }
+        val site = findFeedButtonSite(PAGE)
+        assertThrows(PatchException::class.java) { addFeedDownloadButton(site) }
     }
 
     /**
@@ -150,8 +150,8 @@ class FeedDownloadButtonHookTest {
     @Test
     fun theComponentRowIsFoundAndHookedRightAfterSavesIconSpec() {
         val context = PatchContexts.of(lithoClasses())
-        val button = context.findFeedButtonSite(PAGE)
-        val site = context.findLithoSaveSite(button, PAGE)
+        val button = findFeedButtonSite(PAGE)
+        val site = findLithoSaveSite(button, PAGE)
         assertEquals(BUILDER, site.type)
         assertEquals("Lfixture/Icon;", site.specType)
         assertEquals("Lfixture/Modifier;", site.modifierType)
@@ -169,7 +169,7 @@ class FeedDownloadButtonHookTest {
         assertEquals(SPEC_REGISTER, site.spec)
         assertEquals(STATE_REGISTER, site.state)
 
-        context.addLithoDownloadButton(site)
+        addLithoDownloadButton(site)
         val code = context.mutableClassDefBy(BUILDER).methods.single { it.name == "A0o" }.implementation!!.instructions.toList()
         assertEquals("one component hook", 1, code.count { it.names(LITHO_BUTTON) })
         assertEquals("right after the spec's constructor", site.at + 3, code.indexOfFirst { it.names(LITHO_BUTTON) })
@@ -227,7 +227,7 @@ class FeedDownloadButtonHookTest {
         )) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(case, PatchException::class.java) {
-                context.findLithoSaveSite(context.findFeedButtonSite(PAGE), PAGE)
+                findLithoSaveSite(findFeedButtonSite(PAGE), PAGE)
             }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Download any video: "))
         }
@@ -236,10 +236,10 @@ class FeedDownloadButtonHookTest {
     @Test
     fun theComponentHookAndTheBinderHookLandTogetherAndTheHookGoesInOnce() {
         val context = PatchContexts.of(lithoClasses())
-        val button = context.findFeedButtonSite(PAGE)
-        val site = context.findLithoSaveSite(button, PAGE)
-        context.addFeedDownloadButton(button)
-        context.addLithoDownloadButton(site)
+        val button = findFeedButtonSite(PAGE)
+        val site = findLithoSaveSite(button, PAGE)
+        addFeedDownloadButton(button)
+        addLithoDownloadButton(site)
         val binder = context.mutableClassDefBy(BINDER).methods.single { it.name == "bind" }.implementation!!.instructions.toList()
         assertEquals(1, binder.count { it.names(FEED_BUTTON) })
         assertEquals("the binder hook is not the component hook", 0, binder.count { it.names(LITHO_BUTTON) })
@@ -267,7 +267,7 @@ class FeedDownloadButtonHookTest {
         )) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(case, PatchException::class.java) {
-                context.findLithoSaveSite(context.findFeedButtonSite(PAGE), PAGE)
+                findLithoSaveSite(findFeedButtonSite(PAGE), PAGE)
             }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Download any video: "))
         }
@@ -276,8 +276,8 @@ class FeedDownloadButtonHookTest {
     @Test
     fun aComponentBuilderWithNoFreeLowRegistersFailsBeforeAnyChange() {
         val context = PatchContexts.of(lithoClasses(busy = true))
-        val site = context.findLithoSaveSite(context.findFeedButtonSite(PAGE), PAGE)
-        assertThrows(PatchException::class.java) { context.addLithoDownloadButton(site) }
+        val site = findLithoSaveSite(findFeedButtonSite(PAGE), PAGE)
+        assertThrows(PatchException::class.java) { addLithoDownloadButton(site) }
         val code = context.mutableClassDefBy(BUILDER).methods.single { it.name == "A0o" }.implementation!!.instructions.toList()
         assertEquals("nothing was hooked", 0, code.count { it.names(LITHO_BUTTON) })
     }

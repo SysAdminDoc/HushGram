@@ -5,9 +5,11 @@
 package app.morphe.patches.instagram.stories.viewers
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.USER
 import app.morphe.patches.instagram.download.mediaIdGetter
@@ -78,7 +80,7 @@ internal class StoryViewersSite(
  * Instagram's search there now asks for a subscription.
  */
 @Suppress("unused")
-val keepStoryViewersPatch = bytecodePatch(
+val keepStoryViewersPatch = patch(
     name = "Keep story viewers",
     description = "Keeps a list on your phone of who viewed each of your stories, from the viewer list Instagram " +
         "already shows you, and sets it beside your followers. It can also put a search bar back on that viewer list. " +
@@ -121,7 +123,7 @@ private fun ClassDef.onlyField(type: String): String {
  * log, and its total the int the answer's parser writes for the story's total. One viewer is the
  * class with one account field that the viewer's parser creates.
  */
-internal fun BytecodePatchContext.findStoryViewers(): StoryViewersSite {
+internal fun findStoryViewers(): StoryViewersSite {
     val builders = classesLoadingString(VIEWER_LIST_REQUEST).flatMap { it.methods }.filter { loadsString(it, VIEWER_LIST_REQUEST) }
     val created = builders.flatMap { builder ->
         builder.code().filter { it.opcode == Opcode.NEW_INSTANCE }
@@ -191,7 +193,7 @@ internal fun BytecodePatchContext.findStoryViewers(): StoryViewersSite {
  * the bridges the extension reads them through. The hook uses the method's own two parameter
  * registers, so it borrows nothing, and the bridges each use their own parameter alone.
  */
-internal fun BytecodePatchContext.keepStoryViewers(site: StoryViewersSite) {
+internal fun keepStoryViewers(site: StoryViewersSite) {
     val success = mutableClassDefBy(site.callback).methods.single {
         it.name == site.success.name && it.takes(ANY) && it.returnType == "V"
     }

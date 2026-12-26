@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.profilesaved
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -40,7 +40,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
  * with a note, and the switch isn't offered.
  */
 @Suppress("unused")
-val savedOnProfilePatch = bytecodePatch(
+val savedOnProfilePatch = patch(
     name = "Saved on your profile",
     description = "Adds a bookmark to the tabs on your own profile, beside posts, reels and tagged, that opens " +
         "Saved on All, a handle to drag through Saved and your collections, and switches that hide the + " +

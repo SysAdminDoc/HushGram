@@ -72,9 +72,9 @@ class TrayAccountsHookTest {
         val USER = FixtureDex.models(bundle).user
         val label = bundle.parentFile.name.takeIf { bundle.name == "base.apk" } ?: bundle.name
         val context = PatchContexts.of(accountsClasses(bundle))
-        val tray = context.findStoryTray(context.findStoryRings().reelClass, WATCHED_STORIES, WATCHED_HIDE)
+        val tray = findStoryTray(findStoryRings().reelClass, WATCHED_STORIES, WATCHED_HIDE)
 
-        val muted = context.findReelMuted(tray)
+        val muted = findReelMuted(tray)
         assertEquals("$label: the flag is the reel's", tray.reelClass, muted.field.definingClass)
         val field = context.classDefBy(tray.reelClass).fields.single { it.name == muted.field.name && it.type == "Z" }
         assertTrue("$label: a public instance boolean", AccessFlags.PUBLIC.isSet(field.accessFlags) && !AccessFlags.STATIC.isSet(field.accessFlags))
@@ -85,14 +85,14 @@ class TrayAccountsHookTest {
         }
         assertTrue("$label: the reel takes the flag from the response", takes.isNotEmpty())
 
-        val ownerType = context.findReelOwnerType(tray)
+        val ownerType = findReelOwnerType(tray)
         assertEquals("$label: the owner getter Stories priority reads", tray.identity.owner, ownerType.owner)
         assertEquals("Ljava/lang/Boolean;", ownerType.professional.returnType)
         assertEquals("Ljava/lang/Integer;", ownerType.accountType.returnType)
 
         assertEquals("$label: as built the muted switch isn't offered", 0, context.status(TRAY_MUTED_STATUS))
         assertEquals("$label: as built the account type switch isn't offered", 0, context.status(TRAY_PAGES_STATUS))
-        context.hookTrayAccounts(muted, ownerType)
+        hookTrayAccounts(muted, ownerType)
         assertEquals("$label: the muted reader matched, so its switch is offered", 1, context.status(TRAY_MUTED_STATUS))
         assertEquals("$label: the account type reader matched, so its switch is offered", 1, context.status(TRAY_PAGES_STATUS))
         assertEquals("$label: the family's own status is the patch's to set", 0, context.status("storiesTray"))
@@ -118,10 +118,10 @@ class TrayAccountsHookTest {
             )
         }
         val moved = PatchContexts.of(trimmed)
-        val tray = moved.findStoryTray(moved.findStoryRings().reelClass, WATCHED_STORIES, WATCHED_HIDE)
-        assertThrows(PatchException::class.java) { moved.findReelMuted(tray) }
-        assertNull(moved.findReelMutedOrWarn(tray))
-        moved.hookTrayAccounts(moved.findReelMutedOrWarn(tray), moved.findReelOwnerTypeOrWarn(tray))
+        val tray = findStoryTray(findStoryRings().reelClass, WATCHED_STORIES, WATCHED_HIDE)
+        assertThrows(PatchException::class.java) { findReelMuted(tray) }
+        assertNull(findReelMutedOrWarn(tray))
+        hookTrayAccounts(findReelMutedOrWarn(tray), findReelOwnerTypeOrWarn(tray))
         val stub = moved.mutableClassDefBy(TRAY_ACCOUNTS).methods.single { it.name == "muted" }.code()
         assertTrue("a refusal leaves the stub as built", stub.none { it.opcode == Opcode.IGET_BOOLEAN })
         assertEquals("without its reader Hide stories you've muted isn't offered", 0, moved.status(TRAY_MUTED_STATUS))
@@ -160,10 +160,10 @@ class TrayAccountsHookTest {
             method.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == accountType } == true
         })
         val moved = PatchContexts.of(trimmed)
-        val tray = moved.findStoryTray(moved.findStoryRings().reelClass, WATCHED_STORIES, WATCHED_HIDE)
-        assertThrows(PatchException::class.java) { moved.findReelOwnerType(tray) }
-        assertNull(moved.findReelOwnerTypeOrWarn(tray))
-        moved.hookTrayAccounts(moved.findReelMutedOrWarn(tray), moved.findReelOwnerTypeOrWarn(tray))
+        val tray = findStoryTray(findStoryRings().reelClass, WATCHED_STORIES, WATCHED_HIDE)
+        assertThrows(PatchException::class.java) { findReelOwnerType(tray) }
+        assertNull(findReelOwnerTypeOrWarn(tray))
+        hookTrayAccounts(findReelMutedOrWarn(tray), findReelOwnerTypeOrWarn(tray))
         val owner = moved.mutableClassDefBy(TRAY_ACCOUNTS).methods.single { it.name == "owner" }.code()
         assertTrue("a refusal leaves the owner stub as built", owner.none { it.opcode == Opcode.INVOKE_VIRTUAL })
         assertEquals("without its reader Hide stories from business and creator accounts isn't offered", 0, moved.status(TRAY_PAGES_STATUS))

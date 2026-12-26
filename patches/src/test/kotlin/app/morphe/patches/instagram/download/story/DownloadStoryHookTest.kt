@@ -87,7 +87,7 @@ class DownloadStoryHookTest {
     fun theBuildersPassTheirLabelsThrough() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val code = context.method(helper, "A0o").code()
         val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
@@ -120,7 +120,7 @@ class DownloadStoryHookTest {
     fun eachBuilderNamesItsMenuFirst() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val low = context.method(helper, "A0o").code()
         assertEquals(BUILDING, low[0].referenceText())
@@ -144,7 +144,7 @@ class DownloadStoryHookTest {
     fun theHighlightListGetsTheRowsInPlace() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val code = context.method(helper, "A05").code()
         assertEquals(BUILDING, code[0].referenceText())
@@ -167,7 +167,7 @@ class DownloadStoryHookTest {
     fun theHandlersAskSaveFirst() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val ask = listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ)
         for ((name, registers, dismiss) in listOf(Triple("A0I", 23 to 17, 11), Triple("A0P", 9 to 8, null))) {
@@ -198,7 +198,7 @@ class DownloadStoryHookTest {
     fun theOldDialogsAskSaveAfterTheLookup() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val code = context.method(listener, "onClick").code()
         val lookup = code.indexOfFirst { it.opcode == Opcode.AGET_OBJECT }
@@ -217,7 +217,7 @@ class DownloadStoryHookTest {
     @Test
     fun aLookupWhoseArrayIsReadAgainFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(arrayReadAgain = true))
-        assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertUntouched(context)
         assertTrue("the listener changed", context.method(listener, "onClick").code().none { it.referenceText() == SAVE_STORY })
     }
@@ -226,7 +226,7 @@ class DownloadStoryHookTest {
     @Test
     fun aJumpOntoTheLookupFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(jumpToLookup = true))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertTrue(failure.message!!, failure.message!!.contains("a jump lands between"))
         assertUntouched(context)
         assertTrue("the listener changed", context.method(listener, "onClick").code().none { it.referenceText() == SAVE_STORY })
@@ -237,7 +237,7 @@ class DownloadStoryHookTest {
     fun theStoryBridgeReadsTheMenusMedia() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val code = context.method(INSTAGRAM_MEDIA, "storyMedia").code()
         assertEquals(
@@ -255,7 +255,7 @@ class DownloadStoryHookTest {
     fun theItemBridgeReadsTheSameMedia() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val code = context.method(INSTAGRAM_MEDIA, "storyItemMedia").code()
         assertEquals(listOf(Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT), code.take(4).map { it.opcode })
@@ -269,7 +269,7 @@ class DownloadStoryHookTest {
     fun thePictureBridgesCallTheGetters() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val expected = mapOf(
             "imageVersions" to ("$MEDIA->A3F()$IMAGE_INFO" to Opcode.MOVE_RESULT_OBJECT),
@@ -294,10 +294,10 @@ class DownloadStoryHookTest {
     @Test
     fun bridgesWrittenBeforeStayAsTheyAre() {
         val context = PatchContexts.of(classes())
-        context.mediaBridges("Download any reel")()
+        mediaBridges("Download any reel")()
         val written = context.method(INSTAGRAM_MEDIA, "videoVersions").code().size
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         assertEquals("the video bridge was written again", written, context.method(INSTAGRAM_MEDIA, "videoVersions").code().size)
     }
@@ -305,21 +305,21 @@ class DownloadStoryHookTest {
     @Test
     fun aMissingMenuClassFailsThePatch() {
         val context = PatchContexts.of(classes(name = "SomethingElse"))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertTrue(failure.message!!, failure.message!!.contains(HELPER_NAME))
     }
 
     @Test
     fun aSecondMediaReadFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(secondMedia = true))
-        assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertUntouched(context)
     }
 
     @Test
     fun aMissingPictureGetterFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(leaveOutCandidates = true))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertTrue(failure.message!!, failure.message!!.contains("candidates"))
         assertUntouched(context)
     }
@@ -327,7 +327,7 @@ class DownloadStoryHookTest {
     @Test
     fun aMissingMusicGetterFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(leaveOutMusic = true))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertTrue(failure.message!!, failure.message!!.contains("is_story_image_with_music"))
         assertUntouched(context)
     }
@@ -336,7 +336,7 @@ class DownloadStoryHookTest {
     @Test
     fun aMissingPostedTypeGetterFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(leaveOutPostedType = true))
-        val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertTrue(failure.message!!, failure.message!!.contains("original_media_type"))
         assertUntouched(context)
     }
@@ -350,7 +350,7 @@ class DownloadStoryHookTest {
     fun aMissingAltTextGetterLeavesTheRestOfThePatch() {
         val context = PatchContexts.of(classes(leaveOutAltText = true))
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         assertEquals("the posted type bridge", Opcode.CHECK_CAST, context.method(INSTAGRAM_MEDIA, "originalMediaType").code().first().opcode)
         val unwritten = context.method(INSTAGRAM_MEDIA, "accessibilityCaption").code()
@@ -366,7 +366,7 @@ class DownloadStoryHookTest {
     fun theLinkBridgesReadAStorysStickers() {
         val context = PatchContexts.of(classes())
 
-        context.offerDownloadOnEveryStory()
+        offerDownloadOnEveryStory()
 
         val expected = mapOf(
             "storyLinkStickers" to (MEDIA to "$MEDIA->A9T()Ljava/util/List;"),
@@ -392,7 +392,7 @@ class DownloadStoryHookTest {
         for (classes in listOf(classes(leaveOutLinks = true), classes(secondLinkGetter = true))) {
             val context = PatchContexts.of(classes)
 
-            context.offerDownloadOnEveryStory()
+            offerDownloadOnEveryStory()
 
             assertEquals("the posted type bridge", Opcode.CHECK_CAST, context.method(INSTAGRAM_MEDIA, "originalMediaType").code().first().opcode)
             for (bridge in listOf("storyLinkStickers", "storyLinkInfo", "storyLinkUrl")) {
@@ -415,7 +415,7 @@ class DownloadStoryHookTest {
                 val MEDIA = FixtureDex.models(bundle).media
                 val context = PatchContexts.of(storyClasses(bundle))
 
-                context.offerDownloadOnEveryStory()
+                offerDownloadOnEveryStory()
 
                 val stickers = context.method(INSTAGRAM_MEDIA, "storyLinkStickers").code()
                 assertEquals("${bundle.name}: the stickers bridge's cast", MEDIA, stickers[0].referenceText())
@@ -423,7 +423,7 @@ class DownloadStoryHookTest {
                 assertTrue("${bundle.name}: the stickers bridge calls $getter",
                     getter.startsWith("$MEDIA->") && getter.endsWith("()Ljava/util/List;"))
                 val name = getter.substringAfter("->").substringBefore("(")
-                val held = context.heldField(MEDIA, "story_link_stickers")
+                val held = heldField(MEDIA, "story_link_stickers")
                 assertTrue("${bundle.name}: $name isn't the held getter of story_link_stickers",
                     held != null && name == HELD_GETTER_PREFIX + "story_link_stickers")
                 val info = context.method(INSTAGRAM_MEDIA, "storyLinkInfo").code()
@@ -445,7 +445,7 @@ class DownloadStoryHookTest {
     @Test
     fun aHandlerWithoutLocalsFailsBeforeAnythingChanges() {
         val context = PatchContexts.of(classes(handlerLocals = 1))
-        assertThrows(PatchException::class.java) { context.offerDownloadOnEveryStory() }
+        assertThrows(PatchException::class.java) { offerDownloadOnEveryStory() }
         assertUntouched(context)
     }
 
@@ -463,7 +463,7 @@ class DownloadStoryHookTest {
                 val classes = storyClasses(bundle)
                 val context = PatchContexts.of(classes)
 
-                context.offerDownloadOnEveryStory()
+                offerDownloadOnEveryStory()
 
                 val menu = classes.single { it.isStoryMenu() }
                 val statics = menu.methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -560,7 +560,7 @@ class DownloadStoryHookTest {
             val build = if (bundle.name == "base.apk") bundle.parentFile.name else bundle.name
             val context = PatchContexts.of(storyClasses(bundle))
 
-            context.offerDownloadOnEveryStory()
+            offerDownloadOnEveryStory()
 
             val bridge = context.method(INSTAGRAM_MEDIA, "originalMediaType").code()
             assertEquals("$build: the posted type bridge's cast", MEDIA, bridge[0].referenceText())
@@ -572,7 +572,7 @@ class DownloadStoryHookTest {
                 .firstNotNullOfOrNull { (it as? NarrowLiteralInstruction)?.takeIf { load -> load.opcode == Opcode.CONST }?.narrowLiteral }
             // 458's viewer reads the type off the Media's holder straight, as the getter HushGram writes does.
             val held = getter.substringAfter("->").substringBefore("(").takeIf { it.startsWith(HELD_GETTER_PREFIX) }
-                ?.let { context.heldField(MEDIA, it.removePrefix(HELD_GETTER_PREFIX)) }
+                ?.let { heldField(MEDIA, it.removePrefix(HELD_GETTER_PREFIX)) }
             val viewers = FixtureDex.methodsWhere(bundle, { dex -> dex.fieldSection.any { it.toString() == story } }) { method ->
                 method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == story } == true &&
                     method.postedTypeChecks(story, getter, hash, held).isNotEmpty()

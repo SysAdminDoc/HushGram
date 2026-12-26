@@ -178,7 +178,7 @@ class GmsCoreSupportTest {
     fun `the patch writes the chosen microG-RE into the extension`() {
         for (names in listOf(microG8, microG7)) {
             val context = PatchContexts.of(listOf(ExtensionDex.classDef(MICROG_EXTENSION)))
-            context.writeGmsCoreVendor(names)
+            writeGmsCoreVendor(names)
             val code = context.patched("$MICROG_EXTENSION->patchedVendor()Ljava/lang/String;").implementation!!.instructions.toList()
             assertEquals(Opcode.CONST_STRING, code[0].opcode)
             assertEquals(names.vendor, code[0].loaded())
@@ -338,7 +338,7 @@ class GmsCoreSupportTest {
         assertEquals("$label: a static String field names a text the patch would leave behind", emptyList<String>(), fields)
 
         val context = PatchContexts.of(kept)
-        val plan = context.resolveGmsCore(default)
+        val plan = resolveGmsCore(default)
         assertEquals("$label: the patch's sites are the dex's", oracle,
             plan.texts.mapTo(sortedSetOf()) { "${it.method.key()}@${it.index} ${it.from}" })
         for (required in GMS_CORE_REQUIRED_TEXTS) assertTrue("$label: names $required", plan.texts.any { it.from == required })
@@ -346,7 +346,7 @@ class GmsCoreSupportTest {
         val methods = plan.texts.map { it.method.key() }.toSet() - availability
         val stock = methods.associateWith { key -> context.stock(key).implementation!!.instructions.map { it.opcode } }
 
-        context.applyGmsCore(plan)
+        applyGmsCore(plan)
         for (site in plan.texts) {
             val loaded = context.patched(site.method.key()).implementation!!.instructions.toList()
                 .let { it[site.index + if (site.method.key() == availability) 2 else 0] }
@@ -366,17 +366,17 @@ class GmsCoreSupportTest {
             (answer[1] as OneRegisterInstruction).registerA)
 
         // Run without Play services, after GmsCore support and before it.
-        val after = context.firebaseRequestSender()
+        val after = firebaseRequestSender()
         coexists(context, after, label, reroutedFirst = true)
         val before = PatchContexts.of(kept)
-        coexists(before, before.firebaseRequestSender(), label, reroutedFirst = false)
+        coexists(before, firebaseRequestSender(), label, reroutedFirst = false)
     }
 
     private fun coexists(context: BytecodePatchContext, found: Method, label: String, reroutedFirst: Boolean) {
         val what = "$label, GmsCore support ${if (reroutedFirst) "first" else "second"}"
         val sender = context.mutableClassDefBy(found.definingClass).methods.single { it.key() == found.key() }
         sender.buildRequestIdentityThroughExtension()
-        if (!reroutedFirst) context.applyGmsCore(context.resolveGmsCore(default))
+        if (!reroutedFirst) applyGmsCore(resolveGmsCore(default))
         val code = context.patched(found.key()).implementation!!.instructions.toList()
         val texts = code.mapNotNull { it.loaded() }
         assertTrue("$what: the sender asks microG-RE", default.gmsPackage in texts)

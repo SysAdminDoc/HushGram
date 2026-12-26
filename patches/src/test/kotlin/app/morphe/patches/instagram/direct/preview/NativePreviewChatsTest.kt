@@ -56,7 +56,7 @@ class NativePreviewChatsTest {
         val classes = previewClasses(bundle)
         val context = PatchContexts.of(classes.values)
         val found = try {
-            context.findPreview()
+            findPreview()
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
@@ -136,12 +136,12 @@ class NativePreviewChatsTest {
     @Test fun aMissingBridgeClassFailsBeforeAnythingChanges() = fixtures { bundle ->
         val classes = previewClasses(bundle).filterKeys { it != PREVIEW_MESSAGES }
         val context = PatchContexts.of(classes.values)
-        val failure = assertThrows(PatchException::class.java) { context.findPreview() }
+        val failure = assertThrows(PatchException::class.java) { findPreview() }
         assertTrue(failure.message, failure.message!!.startsWith("$PREVIEW_CHATS_PATCH: the extension has no"))
     }
 
     @Test fun anEmptyBuildFailsNamingThePatch() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList<ClassDef>()).findPreview() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList<ClassDef>()).let { _ -> findPreview() } }
         assertTrue(failure.message, failure.message!!.startsWith(PREVIEW_CHATS_PATCH))
     }
 
@@ -213,9 +213,9 @@ class NativePreviewChatsTest {
             // The classes the message parser stores into, and the classes they extend. From 458 the
             // builder hands item_type and the other shared keys to a key reader, which stores them.
             val sliced = PatchContexts.of(classes.values)
-            val parse = sliced.findMessageParser()
+            val parse = findMessageParser()
             val named = mutableSetOf<String>()
-            for (instruction in listOfNotNull(parse, sliced.messageKeyReader(parse)?.second).flatMap { it.visualCode() }) {
+            for (instruction in listOfNotNull(parse, messageKeyReader(parse)?.second).flatMap { it.visualCode() }) {
                 val field = instruction.visualReference() as? FieldReference ?: continue
                 if (instruction.opcode == Opcode.IPUT_OBJECT || instruction.opcode == Opcode.IPUT_BOOLEAN) {
                     named += field.definingClass

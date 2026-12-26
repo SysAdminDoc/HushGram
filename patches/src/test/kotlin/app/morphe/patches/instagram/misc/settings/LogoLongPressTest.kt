@@ -66,7 +66,7 @@ class LogoLongPressTest {
     fun theNewerHeadersLogoGoesToTheStandInOnceKept() {
         val context = PatchContexts.of(listOf(mergedBar(mergedInit())))
 
-        assertTrue(context.hookMergedLogoLongPress())
+        assertTrue(hookMergedLogoLongPress())
 
         val code = context.mergedInitMethod().code()
         val hooks = code.indices.filter { code[it].referenceText() == MERGED_LOGO_STAND_IN }
@@ -103,7 +103,7 @@ class LogoLongPressTest {
         for ((classes, found) in cases) {
             val context = PatchContexts.of(classes)
             var hooked = true
-            val warnings = PatchLogCapture.notes { hooked = context.hookMergedLogoLongPress() }
+            val warnings = PatchLogCapture.notes { hooked = hookMergedLogoLongPress() }
             assertFalse("$found stores: hooked anyway", hooked)
             assertTrue("$found stores: $warnings", warnings.single().contains("$found places keep the Instagram logo in Home's newer header"))
             for (original in classes) {
@@ -127,7 +127,7 @@ class LogoLongPressTest {
     fun theTitlesLongPressGoesToTheStandIn() {
         val context = PatchContexts.of(listOf(bar(draw())))
 
-        assertTrue(context.hookLogoLongPress())
+        assertTrue(hookLogoLongPress())
 
         val code = context.drawMethod().code()
         val hooks = code.indices.filter { code[it].referenceText() == LOGO_LONG_PRESS_STAND_IN }
@@ -153,7 +153,7 @@ class LogoLongPressTest {
         """
         val context = PatchContexts.of(listOf(bar(draw(body))))
 
-        assertTrue(context.hookLogoLongPress())
+        assertTrue(hookLogoLongPress())
 
         val code = context.drawMethod().code()
         assertEquals(LOGO_LONG_PRESS_STAND_IN, code[4].referenceText())
@@ -189,7 +189,7 @@ class LogoLongPressTest {
         for ((classes, found) in cases) {
             val context = PatchContexts.of(classes)
             var hooked = true
-            val warnings = PatchLogCapture.notes { hooked = context.hookLogoLongPress() }
+            val warnings = PatchLogCapture.notes { hooked = hookLogoLongPress() }
             assertFalse("$found sites: hooked anyway", hooked)
             assertTrue("$found sites: $warnings", warnings.single().contains("$found places give the Instagram logo"))
             for (original in classes) {
@@ -241,14 +241,14 @@ class LogoLongPressTest {
     private fun hooksMerged(bundle: File, label: String) {
         val bar = FixtureDex.classes(bundle, setOf(MERGED_LOGO_BAR)).values.single()
         val context = PatchContexts.of(listOf(bar))
-        val store = context.mergedLogoStores().singleOrNull()
-            ?: throw AssertionError("$label: expected the newer header to keep its logo once, found ${context.mergedLogoStores().size}")
+        val store = mergedLogoStores().singleOrNull()
+            ?: throw AssertionError("$label: expected the newer header to keep its logo once, found ${mergedLogoStores().size}")
         val stock = bar.methods.single { it.key() == store.method.key() }
         assertEquals("$label: kept in the constructor", "<init>", stock.name)
         val kept = (stock.code()[store.index] as OneRegisterInstruction).registerA
         val original = NeutralNativePath(stock)
 
-        assertTrue("$label: not hooked", context.hookMergedLogoLongPress())
+        assertTrue("$label: not hooked", hookMergedLogoLongPress())
 
         val after = context.mutableClassDefBy(MERGED_LOGO_BAR).methods.single { it.key() == stock.key() }
         val code = after.code()
@@ -262,8 +262,8 @@ class LogoLongPressTest {
     private fun hooks(bundle: File, label: String) {
         val bar = FixtureDex.classes(bundle, setOf(LOGO_BAR)).values.single()
         val context = PatchContexts.of(listOf(bar))
-        val site = context.logoLongPressSites().singleOrNull()
-            ?: throw AssertionError("$label: expected one long press on the title view, found ${context.logoLongPressSites().size}")
+        val site = logoLongPressSites().singleOrNull()
+            ?: throw AssertionError("$label: expected one long press on the title view, found ${logoLongPressSites().size}")
         val stock = bar.methods.single { it.key() == site.method.key() }
         assertFalse("$label: the header's draw is static", AccessFlags.STATIC.isSet(stock.accessFlags))
         assertEquals("$label: the header's draw takes the session second", "Lcom/instagram/common/session/UserSession;",
@@ -279,7 +279,7 @@ class LogoLongPressTest {
         val longPresses = bar.methods.sumOf { method -> method.code().count { it.referenceText() == setLongPress } }
         val original = NeutralNativePath(stock)
 
-        assertTrue("$label: not hooked", context.hookLogoLongPress())
+        assertTrue("$label: not hooked", hookLogoLongPress())
 
         val after = context.mutableClassDefBy(LOGO_BAR).methods.single { it.key() == stock.key() }
         val code = after.code()

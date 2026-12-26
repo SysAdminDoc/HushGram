@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.stories.swipereply
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -95,7 +95,7 @@ internal class ReelShareSite(
  * Finds the sticker controller's shared reel call, or null after the patch log says why, so the rest
  * of Stop swipe up to reply still goes in. Throws when the extension lacks the hook or its stubs.
  */
-internal fun BytecodePatchContext.findReelShareTap(): ReelShareSite? {
+internal fun findReelShareTap(): ReelShareSite? {
     fun skip(why: String): ReelShareSite? {
         patchLog.info("$SHARED_REEL: $why. A tap on a reel shared in a story still opens the reel.")
         return null
@@ -154,7 +154,7 @@ internal fun BytecodePatchContext.findReelShareTap(): ReelShareSite? {
  * The controller's own instance methods [tap] hands on to in a direct call that hand a shared reel to a
  * listener themselves (0704.A02(View, ReelItem, x, String, float, float) on 386513489).
  */
-private fun BytecodePatchContext.helpersOpeningSharedReels(tap: Method): List<Method> {
+private fun helpersOpeningSharedReels(tap: Method): List<Method> {
     val called = tap.sharedReelCode()
         .filter { it.opcode == Opcode.INVOKE_DIRECT || it.opcode == Opcode.INVOKE_DIRECT_RANGE }
         .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
@@ -173,7 +173,7 @@ private fun BytecodePatchContext.helpersOpeningSharedReels(tap: Method): List<Me
  * register range, its answer into the free local, and a yes jumps to the return after the call. Then
  * fills the extension's stubs to read the controller's fragment and to tell the story viewer apart.
  */
-internal fun BytecodePatchContext.pauseOnSharedReelTap(site: ReelShareSite) {
+internal fun pauseOnSharedReelTap(site: ReelShareSite) {
     val tap = mutableClassDefBy(site.type).methods.single { it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters }
     tap.addInstructions(
         site.call,

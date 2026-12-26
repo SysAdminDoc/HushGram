@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.misc.comment
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
 import app.morphe.patches.instagram.download.usernameBridge
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -51,7 +51,7 @@ internal class LabelSite(val at: Int, val row: Int, val id: Int, val context: In
  * row's own text. Copy comment goes in without Copy username on a build where any of it can't be
  * told, and nothing of it is written.
  */
-internal fun BytecodePatchContext.findCopyAuthor(surface: CommentSurface, classes: Map<String, ClassDef>): CopyAuthorPlan? = try {
+internal fun findCopyAuthor(surface: CommentSurface, classes: Map<String, ClassDef>): CopyAuthorPlan? = try {
     fun clazz(type: String) = classes[type] ?: refuse("missing native class $type")
     for (type in listOf(AUTHOR_NATIVE, AUTHOR_ROW, COMMENT_AUTHOR, INSTAGRAM_MEDIA)) {
         if (type !in classes) refuse("missing extension boundary $type")
@@ -74,7 +74,7 @@ internal fun BytecodePatchContext.findCopyAuthor(surface: CommentSurface, classe
 }
 
 /** Only called once [findCopyAuthor] found every boundary, after Copy's own row is written. */
-internal fun BytecodePatchContext.applyCopyAuthor(surface: CommentSurface, plan: CopyAuthorPlan, icon: Int, label: Int) {
+internal fun applyCopyAuthor(surface: CommentSurface, plan: CopyAuthorPlan, icon: Int, label: Int) {
     val holder = mutableClassDefBy(plan.labelIn.definingClass).methods.single { it.matches(plan.labelIn) }
     // Found again here: the shared hook may have gone in since discovery and moved it.
     val site = labelSite(holder, plan.label)

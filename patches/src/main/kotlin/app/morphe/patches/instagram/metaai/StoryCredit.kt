@@ -7,8 +7,8 @@ package app.morphe.patches.instagram.metaai
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -45,7 +45,7 @@ internal class StoryCreditCheck(val type: String, val name: String, val paramete
  * ordinal. It's the one such method that calls ordinal and switches. Fails when there isn't
  * exactly one, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findStoryCreditCheck(patch: String = "Hide Meta AI"): StoryCreditCheck {
+internal fun findStoryCreditCheck(patch: String = "Hide Meta AI"): StoryCreditCheck {
     // A new fingerprint each time: it searches the patcher's current run, and a test makes several.
     val matches = Fingerprint(returnType = "Z", custom = { method, _ -> method.isStoryCreditCheck() })
         .matchAllOrNull().orEmpty().map { it.originalMethod }
@@ -78,7 +78,7 @@ internal fun Method.isStoryCreditCheck(): Boolean {
  * (#866) puts its own [ask] in the same way for its header line switches, ahead of whichever went
  * in first.
  */
-internal fun BytecodePatchContext.holdStoryCredit(check: StoryCreditCheck, ask: String = STORY_CREDIT, patch: String = "Hide Meta AI") {
+internal fun holdStoryCredit(check: StoryCreditCheck, ask: String = STORY_CREDIT, patch: String = "Hide Meta AI") {
     val method = mutableClassDefBy(check.type).methods.single {
         it.name == check.name && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == check.parameters
     }

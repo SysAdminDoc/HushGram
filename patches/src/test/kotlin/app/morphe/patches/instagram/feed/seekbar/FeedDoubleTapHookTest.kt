@@ -67,10 +67,10 @@ class FeedDoubleTapHookTest {
     fun theHookGoesInFirst() {
         val context = PatchContexts.of(classes())
         val before = context.method(listener, "onDoubleTap").code().map { it.describe() }
-        val site = context.findFeedDoubleTap()
+        val site = findFeedDoubleTap()
         assertEquals("$listener->holder:$holder", site.holderField.text())
         assertEquals("$holder->frame:$MEDIA_FRAME", site.frameField.text())
-        context.hookFeedDoubleTap(site)
+        hookFeedDoubleTap(site)
 
         val tap = context.method(listener, "onDoubleTap")
         val code = tap.code()
@@ -93,8 +93,8 @@ class FeedDoubleTapHookTest {
     @Test
     fun aSecondRunRefuses() {
         val context = PatchContexts.of(classes())
-        context.hookFeedDoubleTap(context.findFeedDoubleTap())
-        val failure = assertThrows(PatchException::class.java) { context.findFeedDoubleTap() }
+        hookFeedDoubleTap(findFeedDoubleTap())
+        val failure = assertThrows(PatchException::class.java) { findFeedDoubleTap() }
         assertTrue(failure.message, failure.message!!.contains("already calls $FEED_DOUBLE_TAP_SKIP"))
     }
 
@@ -109,7 +109,7 @@ class FeedDoubleTapHookTest {
         )
         for ((shape, message) in cases) {
             val context = PatchContexts.of(classes(shape))
-            val failure = assertThrows(shape.name, PatchException::class.java) { context.findFeedDoubleTap() }
+            val failure = assertThrows(shape.name, PatchException::class.java) { findFeedDoubleTap() }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains(message))
         }
     }
@@ -142,14 +142,14 @@ class FeedDoubleTapHookTest {
                 val classes = classesOf(apk, wanted).values
                 val context = PatchContexts.of(classes)
 
-                val site = context.findFeedDoubleTap()
+                val site = findFeedDoubleTap()
                 assertEquals("$what: the listener's double tap", "onDoubleTap", site.tap.name)
                 assertTrue("$what: the holder keeps a media frame", site.holderField.type in keeping)
                 assertEquals("$what: the frame", MEDIA_FRAME, site.frameField.type)
                 val owners = setOf(site.tap.definingClass, site.holderField.type)
                 val originals = owners.flatMap { context.mutableClassDefBy(it).methods }.filter { it.implementation != null }
                     .associateWith(::NeutralNativePath)
-                context.hookFeedDoubleTap(site)
+                hookFeedDoubleTap(site)
 
                 val asking = classes.filter { !it.type.startsWith("Lapp/hushgram/") }.flatMap { c ->
                     context.mutableClassDefBy(c.type).methods.filter { m -> m.code().any { it.referenceText() == FEED_DOUBLE_TAP_HOOK } }

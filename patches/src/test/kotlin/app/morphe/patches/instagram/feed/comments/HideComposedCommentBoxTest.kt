@@ -59,29 +59,29 @@ class HideComposedCommentBoxTest {
     @Test
     fun withoutBothHostsTheFindStops() {
         val classes = composerClasses(Fixtures.oneBuild())
-        val plan = PatchContexts.of(classes).findComposedCommentBox()
+        val plan = PatchContexts.of(classes).let { _ -> findComposedCommentBox() }
         val without = classes.filter { it.type != plan.checkType }
-        val failure = runCatching { PatchContexts.of(without).findComposedCommentBox() }.exceptionOrNull()
+        val failure = runCatching { PatchContexts.of(without).let { _ -> findComposedCommentBox() } }.exceptionOrNull()
         assertTrue("the find went on: $failure", failure is PatchException)
         assertTrue(failure!!.message!!, failure.message!!.startsWith("Hide comments: ") && failure.message!!.contains(COMPOSER_PAGE))
-        assertNull(PatchContexts.of(without).findComposedCommentBoxOrWarn())
+        assertNull(PatchContexts.of(without).let { _ -> findComposedCommentBoxOrWarn() })
     }
 
     /** Without the composable drawing the box there's nothing to put the check in: the find stops. */
     @Test
     fun withoutTheBoxsComposableTheFindStops() {
         val classes = composerClasses(Fixtures.oneBuild())
-        val plan = PatchContexts.of(classes).findComposedCommentBox()
+        val plan = PatchContexts.of(classes).let { _ -> findComposedCommentBox() }
         val without = classes.filter { it.type != plan.bodyType }
-        val failure = runCatching { PatchContexts.of(without).findComposedCommentBox() }.exceptionOrNull()
+        val failure = runCatching { PatchContexts.of(without).let { _ -> findComposedCommentBox() } }.exceptionOrNull()
         assertTrue("the find went on: $failure", failure is PatchException)
-        assertNull(PatchContexts.of(without).findComposedCommentBoxOrWarn())
+        assertNull(PatchContexts.of(without).let { _ -> findComposedCommentBoxOrWarn() })
     }
 
     private fun leavesOutTheBox(bundle: File, label: String) {
         val classes = composerClasses(bundle)
         val context = PatchContexts.of(classes)
-        val plan = context.findComposedCommentBox()
+        val plan = findComposedCommentBox()
 
         val host = context.mutableClassDefBy(plan.checkType).methods.single {
             it.name == plan.checkName && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == plan.checkParameters
@@ -97,7 +97,7 @@ class HideComposedCommentBoxTest {
         assertEquals("$label: a no branches on it", Opcode.IF_EQZ to plan.checkRegister, branch.opcode to (branch as OneRegisterInstruction).registerA)
         assertEquals("$label: nothing jumps onto the branch", 0, stock.jumpsInto(plan.checkAt + 1))
         val skipTo = (branch as BuilderOffsetInstruction).target.location.index
-        val page = stock.indices.filter { context.stringLoadedAt(stock, it) == COMPOSER_PAGE }
+        val page = stock.indices.filter { stringLoadedAt(stock, it) == COMPOSER_PAGE }
         assertTrue("$label: a yes loads the box's page, a no skips it: $page, branch ${plan.checkAt + 1} to $skipTo",
             page.any { it in plan.checkAt + 2 until skipTo })
 
@@ -117,7 +117,7 @@ class HideComposedCommentBoxTest {
             bodyStock.take(opens).none { it is BuilderOffsetInstruction || (it.reference() is MethodReference && (it.opcode != Opcode.INVOKE_STATIC || (it.reference() as MethodReference).returnType != "V")) })
         assertEquals("$label: nothing jumps onto its start", 0, bodyStock.jumpsInto(0))
 
-        context.hideComposedCommentBox(plan)
+        hideComposedCommentBox(plan)
 
         val code = host.code()
         val asks = code.indices.filter { code[it].referenceText() == COMPOSER_SHOWN }

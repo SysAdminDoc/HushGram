@@ -108,11 +108,11 @@ class AskBeforeFollowHookTest {
         assertTrue("$label: the action checks the button is on screen", stock.implementation!!.instructions.any {
             it.referencedOrNull() == "Landroid/view/View;->isAttachedToWindow()Z"
         })
-        val found = context.findFollowButton()
+        val found = findFollowButton()
         assertEquals(label, stock.name, found.action.name)
-        val tap = context.findFollowTap(found)
+        val tap = findFollowTap(found)
         assertEquals(label, listenerTypes.single(), tap.listener)
-        context.askBeforeFollow(found)
+        askBeforeFollow(found)
         askBeforeFollowTap(tap)
 
         // The arguments go into an array in v3, then the helper, session and user into v0..v2, and hold takes the four.

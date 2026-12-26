@@ -6,9 +6,9 @@ package app.morphe.patches.instagram.feed.commentphotoback
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.imageBridges
@@ -51,7 +51,7 @@ internal class PhotoZoomSite(
  * more than one ImageUrl, switches (a Redex build may have merged several methods into it) or
  * jumps back to its start.
  */
-internal fun BytecodePatchContext.findPhotoZoom(): PhotoZoomSite {
+internal fun findPhotoZoom(): PhotoZoomSite {
     val (viewer, open) = findPhotoOpen(ZOOM_PATCH)
     val method = viewer.methods.singleOrNull {
         it.name == open.name && it.returnType == open.returnType && it.implementation != null &&
@@ -76,7 +76,7 @@ internal fun BytecodePatchContext.findPhotoZoom(): PhotoZoomSite {
  * On 1 the photo opened full screen in HushGram's viewer and the method returns at once, so
  * Instagram's own viewer, which can't zoom, never opens. On 0 it goes on as before.
  */
-internal fun BytecodePatchContext.openZoomable(site: PhotoZoomSite) {
+internal fun openZoomable(site: PhotoZoomSite) {
     val open = mutableClassDefBy(site.viewer).methods.single {
         it.name == site.open.name && it.returnType == site.open.returnType && it.implementation != null &&
             it.parameterTypes.map(Any::toString) == site.open.parameterTypes.map(Any::toString)
@@ -107,7 +107,7 @@ internal fun BytecodePatchContext.openZoomable(site: PhotoZoomSite) {
  * screen uses, and the overlay doesn't open. Starts off.
  */
 @Suppress("unused")
-val commentPhotoZoomPatch = bytecodePatch(
+val commentPhotoZoomPatch = patch(
     name = "Zoom comment photos",
     description = "Tapping a photo in a comment opens it full screen, where you can zoom in. " +
         "Starts off. Turn it on in HushGram settings > Comments.",

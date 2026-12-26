@@ -67,7 +67,7 @@ class SaveDmMediaHookTest {
     @Test
     fun theStubsReadWhatTheMessageAndVisualMediaParsersWrite() {
         val context = context()
-        context.applyDmMediaReads(context.findDmMediaReads())
+        applyDmMediaReads(findDmMediaReads())
 
         val hasPlain = context.method(DM_MEDIA_SAVE, "hasPlainMedia").instructions()
         assertTrue(hasPlain.any { it.opcode == Opcode.INSTANCE_OF && it.referenceText() == MESSAGE })
@@ -90,10 +90,10 @@ class SaveDmMediaHookTest {
     @Test
     fun aMissingOrMismatchedPlainMediaFieldFailsThePatch() {
         refuses("doesn't load \"media\" once") {
-            context(includePlainMedia = false).findDmMediaReads()
+            context(includePlainMedia = false).let { _ -> findDmMediaReads() }
         }
         refuses("isn't $MEDIA") {
-            context(plainMediaType = "Ljava/lang/String;").findDmMediaReads()
+            context(plainMediaType = "Ljava/lang/String;").let { _ -> findDmMediaReads() }
         }
     }
 
@@ -119,7 +119,7 @@ class SaveDmMediaHookTest {
                 val held = FixtureDex.withStringPools(bundle, holding + FixtureDex.classes(bundle, actions).values).distinctBy { it.type }
                 val dmExtension = ExtensionDex.classDef(DM_MEDIA_SAVE)
                 val menuExtension = ExtensionDex.classDef(DIRECT_SAVE_MENU)
-                val (messageType, flag) = PatchContexts.of(held + dmExtension + menuExtension).findSaveFlag()
+                val (messageType, flag) = PatchContexts.of(held + dmExtension + menuExtension).let { _ -> findSaveFlag() }
                 val model = flag.definingClass
                 val builders = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == model } }) { method ->
                     method.instructions().any { it.opcode == Opcode.NEW_INSTANCE && (it.reference() as TypeReference).type == model }
@@ -130,10 +130,10 @@ class SaveDmMediaHookTest {
                 val extra = FixtureDex.classes(bundle, (builders + model + ancestors).toSet()).values
                 val context = PatchContexts.of((held + extra).distinctBy { it.type } + dmExtension + menuExtension)
 
-                val reads = context.findDmMediaReads()
-                context.hookDirectSaveMenu()
-                context.hookDirectSaveMenu() // Idempotent when both voice and DM media patches run.
-                context.applyDmMediaReads(reads)
+                val reads = findDmMediaReads()
+                hookDirectSaveMenu()
+                hookDirectSaveMenu() // Idempotent when both voice and DM media patches run.
+                applyDmMediaReads(reads)
 
                 val hookedCount = builders.sumOf { builderType ->
                     context.mutableClassDefBy(builderType).methods.sumOf { m ->

@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.metaai
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -83,7 +84,7 @@ internal class MuseButtonTest(
  * what it tests isn't what the walk of its list took next, or when something else jumps into the
  * branch.
  */
-internal fun BytecodePatchContext.findMuseButtonTest(): MuseButtonTest {
+internal fun findMuseButtonTest(): MuseButtonTest {
     val bar = classDefByOrNull(PROFILE_ACTION_BAR)
         ?: throw PatchException("Hide Meta AI: the profile's top bar $PROFILE_ACTION_BAR is missing")
     val calls = bar.methods.flatMap { it.code() }.mapNotNull { it.staticCall() }.filter { it.fillsBar() }
@@ -152,7 +153,7 @@ private fun itemLoop(filler: Method, code: List<Instruction>, where: String, ite
  * filled, so off and Pause add it the way Instagram does. The answer goes in a local that nothing
  * reads from the branch's start or from the loop's head.
  */
-internal fun BytecodePatchContext.holdMuseButton(test: MuseButtonTest) {
+internal fun holdMuseButton(test: MuseButtonTest) {
     val method = mutableClassDefBy(test.type).methods.single {
         it.name == test.name && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == test.parameters
     }
@@ -174,7 +175,7 @@ internal fun BytecodePatchContext.holdMuseButton(test: MuseButtonTest) {
 }
 
 /** Whether [call]'s own code makes one of the [views]. */
-private fun BytecodePatchContext.makesView(call: MethodReference, views: Set<String>): Boolean {
+private fun makesView(call: MethodReference, views: Set<String>): Boolean {
     val parameters = call.parameterTypes.map(CharSequence::toString)
     val callee = classDefByOrNull(call.definingClass)?.methods?.firstOrNull {
         it.name == call.name && it.returnType == call.returnType && it.parameterTypes.map(CharSequence::toString) == parameters

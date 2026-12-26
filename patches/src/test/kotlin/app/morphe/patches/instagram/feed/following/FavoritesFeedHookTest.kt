@@ -65,9 +65,9 @@ class FavoritesFeedHookTest {
     @Test
     fun aBuildWithoutTheSwitchOnlyWarns() {
         val none = PatchContexts.of(listOf(ExtensionDex.classDef(FAVORITES_TARGETS)))
-        val failure = assertThrows(PatchException::class.java) { none.findFavoritesSwitch(emptyList()) }
+        val failure = assertThrows(PatchException::class.java) { findFavoritesSwitch(emptyList()) }
         assertTrue(failure.message, failure.message!!.contains("expected one feed switch built for an activity, found 0"))
-        assertFalse(none.favoritesOrWarn(emptyList()))
+        assertFalse(favoritesOrWarn(emptyList()))
     }
 
     @Test
@@ -92,9 +92,9 @@ class FavoritesFeedHookTest {
         FixtureDex.classesLoading(bundle, FEED_TAG).forEach { holders.putIfAbsent(it.type, it) }
 
         val first = PatchContexts.of(holders.values.toList())
-        val switch = first.findFavoritesSwitch(first.findFeedSwitches(first.findFlagReads("test", FEED_PICKER_FLAGS)))
-        val check = first.findTabRootCheck()
-        val hosts = first.findTabHosts(check.method)
+        val switch = findFavoritesSwitch(findFeedSwitches(findFlagReads("test", FEED_PICKER_FLAGS)))
+        val check = findTabRootCheck()
+        val hosts = findTabHosts(check.method)
         val manager = hosts.map { it.manager }.distinctBy { it.toString() }.single()
         val owners = FixtureDex.classes(
             bundle,
@@ -106,10 +106,10 @@ class FavoritesFeedHookTest {
         }
 
         val context = PatchContexts.of(holders.values.toList())
-        val switches = context.findFeedSwitches(context.findFlagReads("test", FEED_PICKER_FLAGS))
+        val switches = findFeedSwitches(findFlagReads("test", FEED_PICKER_FLAGS))
         // The reel profile's patch goes first here, so Favorites' hook has to find the read past it.
-        context.findTabHosts(context.findTabRootCheck().method).forEach { context.keepProfileAsTabRoot(it) }
-        assertTrue("$label: Favorites is in", context.favoritesOrWarn(switches))
+        findTabHosts(findTabRootCheck().method).forEach { keepProfileAsTabRoot(it) }
+        assertTrue("$label: Favorites is in", favoritesOrWarn(switches))
 
         val built = context.mutableClassDefBy(switch.type).methods.filter {
             it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == "Landroidx/fragment/app/FragmentActivity;"

@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.reels.cleanup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCallingInto
 import app.morphe.patches.instagram.misc.extension.classesLoading
@@ -61,7 +62,7 @@ internal class FriendsTabSite(val method: Method, val at: Int, val tab: Int, val
  * Another method that only swaps the icon of the tab already added (it looks the tab up by its
  * place) adds nothing and doesn't count.
  */
-internal fun BytecodePatchContext.findFriendsTab(): FriendsTabSite {
+internal fun findFriendsTab(): FriendsTabSite {
     val known = sitesIn(classesLoading(FRIENDS_TAB_ICON.toLong()), { it == FRIENDS_TAB_ICON })
     // An APK whose resource table numbers the facepile differently (#533 failed with none, on a
     // file that may not be one of the builds checked here) still builds the tab the same way, so
@@ -80,7 +81,7 @@ private const val APP_PACKAGE = 0x7f
 
 private const val FACES_SESSION = "Lcom/instagram/common/session/UserSession;"
 
-private fun BytecodePatchContext.sitesIn(
+private fun sitesIn(
     classes: List<ClassDef>,
     icon: (Int) -> Boolean,
     keep: (List<Instruction>, FriendsTabSite) -> Boolean = { _, _ -> true },
@@ -89,7 +90,7 @@ private fun BytecodePatchContext.sitesIn(
         .mapNotNull { method -> friendsTabIn(method, icon, keep) }
 }
 
-private fun BytecodePatchContext.friendsTabIn(
+private fun friendsTabIn(
     method: Method,
     icon: (Int) -> Boolean,
     keep: (List<Instruction>, FriendsTabSite) -> Boolean,
@@ -118,7 +119,7 @@ private fun loadsFaces(code: List<Instruction>, site: FriendsTabSite): Boolean {
     }
 }
 
-private fun BytecodePatchContext.siteAt(
+private fun siteAt(
     method: Method,
     code: List<Instruction>,
     at: Int,
@@ -167,7 +168,7 @@ private fun BytecodePatchContext.siteAt(
 }
 
 /** Whether [type] is a view, by its superclasses up to the first Android one. */
-private fun BytecodePatchContext.isView(type: String): Boolean {
+private fun isView(type: String): Boolean {
     var at: String? = type
     var steps = 0
     while (at != null && steps++ < 10) {
@@ -182,7 +183,7 @@ private fun BytecodePatchContext.isView(type: String): Boolean {
  * through the read gets there: a jump to the instruction after it keeps its label there and skips
  * the call.
  */
-internal fun BytecodePatchContext.markFriendsTab(site: FriendsTabSite) {
+internal fun markFriendsTab(site: FriendsTabSite) {
     val found = site.method
     val method = mutableClassDefBy(found.definingClass).methods.single {
         it.name == found.name && it.parameterTypes.map(Any::toString) == found.parameterTypes.map(Any::toString) &&

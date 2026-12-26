@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.feed.confirm
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -67,7 +67,7 @@ private const val ICON_PARAMETER = 5
 private fun refusePeek(why: String): Nothing = throw PatchException("$PEEK_PATCH: $why")
 
 /** The controller of a post held up from a grid. */
-private fun BytecodePatchContext.peekController(): ClassDef = classesLoadingString(PEEK_CONTROLLER).singleOrNull()
+private fun peekController(): ClassDef = classesLoadingString(PEEK_CONTROLLER).singleOrNull()
     ?: refusePeek("expected one class loading \"$PEEK_CONTROLLER\", found ${classesLoadingString(PEEK_CONTROLLER).size}")
 
 /** The Like of a post held up from a grid and the extension's stub calling it again. */
@@ -80,7 +80,7 @@ internal class PeekLikeTargets(val like: MutableMethod, val likeAgain: MutableMe
  * and the heart under the post both run it (`LX/0Amd;->A01` on 386614099). It needs a local for the
  * answer and nothing may jump to its first instruction.
  */
-internal fun BytecodePatchContext.findPeekLike(): PeekLikeTargets {
+internal fun findPeekLike(): PeekLikeTargets {
     val controller = peekController()
     val likers = classesLoadingString(SOURCE_OF_LIKE).map { it.type }.toSet()
     val helpers = controller.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.type }.distinct()
@@ -106,7 +106,7 @@ internal fun BytecodePatchContext.findPeekLike(): PeekLikeTargets {
 }
 
 /** [findPeekLike], or null with a note, so Ask before a like goes in without the held post's Like. */
-internal fun BytecodePatchContext.findPeekLikeOrWarn(): PeekLikeTargets? = try {
+internal fun findPeekLikeOrWarn(): PeekLikeTargets? = try {
     findPeekLike()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PEEK_PATCH goes in without asking for a post held up from a grid.")
@@ -156,7 +156,7 @@ internal class PeekItemsTargets(val maker: MutableMethod, val sites: List<Triple
  *   method reading that popup: in the controller and where it refreshes the rows.
  * Nothing may jump to an index the hooks go in front of.
  */
-internal fun BytecodePatchContext.findPeekItems(): PeekItemsTargets {
+internal fun findPeekItems(): PeekItemsTargets {
     val controller = peekController()
     val makers = controller.methods.filter { method ->
         method.parameterTypes.map(Any::toString) == ITEM_MAKER_PARAMETERS && method.returnType.startsWith("L") &&
@@ -198,7 +198,7 @@ internal fun BytecodePatchContext.findPeekItems(): PeekItemsTargets {
 }
 
 /** [findPeekItems], or null with a note, so Ask before a like goes in without leaving the held post's items out. */
-internal fun BytecodePatchContext.findPeekItemsOrWarn(): PeekItemsTargets? = try {
+internal fun findPeekItemsOrWarn(): PeekItemsTargets? = try {
     findPeekItems()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PEEK_PATCH goes in with every item in the menu of a post held up from a grid.")
@@ -209,7 +209,7 @@ internal fun BytecodePatchContext.findPeekItemsOrWarn(): PeekItemsTargets? = try
  * Asks [PEEK_LEFT_OUT] first thing in the maker, with the icon: a yes answers null instead of a row.
  * Then each popup call first hands its list to [PEEK_ROWS], which drops those nulls.
  */
-internal fun BytecodePatchContext.leavePeekItemsOut(found: PeekItemsTargets) {
+internal fun leavePeekItemsOut(found: PeekItemsTargets) {
     val maker = found.maker
     maker.addInstructions(
         0,

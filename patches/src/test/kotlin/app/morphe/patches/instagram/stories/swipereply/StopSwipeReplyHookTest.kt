@@ -70,7 +70,7 @@ class StopSwipeReplyHookTest {
         val stock = classes()
         val context = PatchContexts.of(stock)
 
-        context.stopSwipeReply()
+        stopSwipeReply()
 
         val before = stock.single { it.type == composer }.methods.single { it.name == "GKf" }.code()
         val guarded = context.mutableClassDefBy(composer).methods.single { it.name == "GKf" }.code()
@@ -111,10 +111,10 @@ class StopSwipeReplyHookTest {
         val stock = classes(forwarded = true)
         val context = PatchContexts.of(stock)
 
-        val sites = context.findSwipeReply()
+        val sites = findSwipeReply()
         assertEquals(composer, sites.composer)
         assertEquals("A0O", sites.composerMethod)
-        context.hookSwipeReply(sites)
+        hookSwipeReply(sites)
 
         val guarded = context.mutableClassDefBy(composer).methods.single { it.name == "A0O" }.code()
         assertEquals(KEEPS_SWIPE, guarded[0].referenceText())
@@ -127,8 +127,8 @@ class StopSwipeReplyHookTest {
     @Test
     fun aSecondRunRefuses() {
         val context = PatchContexts.of(classes())
-        context.stopSwipeReply()
-        val failure = assertThrows(PatchException::class.java) { context.stopSwipeReply() }
+        stopSwipeReply()
+        val failure = assertThrows(PatchException::class.java) { stopSwipeReply() }
         assertTrue(failure.message, failure.message!!.contains("$gestureAt already calls $KEEPS_SWIPE"))
     }
 
@@ -156,7 +156,7 @@ class StopSwipeReplyHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.stopSwipeReply() }
+            val failure = assertThrows(expected, PatchException::class.java) { stopSwipeReply() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == KEEPS_SWIPE } }
@@ -234,7 +234,7 @@ class StopSwipeReplyHookTest {
         val classes = first + second
         val context = PatchContexts.of(classes)
 
-        val sites = context.findSwipeReply()
+        val sites = findSwipeReply()
         assertEquals("$label: the delegate", delegates.single().type, sites.delegate)
         val listenerType = classes.single { it.type == sites.listenerManager.definingClass }.methods
             .single { it.name == sites.listenerManager.name && it.parameterTypes.isEmpty() }.code()
@@ -280,7 +280,7 @@ class StopSwipeReplyHookTest {
         }
         assertEquals("$label: the composer rule's method", listOf("${sites.composer}->${sites.composerMethod}"), focusers.map { "${it.definingClass}->${it.name}" })
 
-        context.hookSwipeReply(sites)
+        hookSwipeReply(sites)
 
         val gesture = context.mutableClassDefBy(sites.delegate).methods.single { it.name == sites.gesture && it.parameterTypes.map(CharSequence::toString) == GESTURE_PARAMETERS }.code()
         assertEquals("$label: the delegate's guard", KEEPS_SWIPE, gesture[sites.sheet].referenceText())

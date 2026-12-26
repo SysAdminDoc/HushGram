@@ -6,9 +6,11 @@ package app.morphe.patches.instagram.stories.sound
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -67,7 +69,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * couldn't find.
  */
 @Suppress("unused")
-val startStoriesWithSoundPatch = bytecodePatch(
+val startStoriesWithSoundPatch = patch(
     name = "Start stories with sound",
     description = "Opens stories with their sound on, the same as tapping Instagram's speaker. Your phone's ringer " +
         "and volume still count, unless `Even on silent` under it is on. Starts off. Turn it on in HushGram " +
@@ -112,7 +114,7 @@ internal class StorySoundSite(
  * proves before anything changes. The hook goes in the viewer's `onCreate` right after its super
  * call, where the session getter works and no jump lands.
  */
-internal fun BytecodePatchContext.findStorySoundSite(): StorySoundSite {
+internal fun findStorySoundSite(): StorySoundSite {
     val viewer = classDefByOrNull(STORY_VIEWER) ?: refuse("Instagram has no $STORY_VIEWER")
     val onCreate = viewer.methods.singleOrNull {
         it.name == "onCreate" && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(BUNDLE) &&
@@ -186,7 +188,7 @@ private fun ClassDef.lifecycle(name: String): Method {
  * user session in the viewer's superclass chain. It's called from the viewer as
  * `STORY_VIEWER->name()`, so only the name and that it's public matter.
  */
-private fun BytecodePatchContext.findSessionGetter(start: String?): MethodReference {
+private fun findSessionGetter(start: String?): MethodReference {
     val found = mutableListOf<Method>()
     var type = start
     var depth = 0
@@ -210,7 +212,7 @@ private fun BytecodePatchContext.findSessionGetter(start: String?): MethodRefere
  * hands the result to a boolean setter on the same object. Found once, or the patch stops.
  * `Start reels with sound` sets the same state.
  */
-internal fun BytecodePatchContext.findAudioState(): Triple<MethodReference, MethodReference, MethodReference> {
+internal fun findAudioState(): Triple<MethodReference, MethodReference, MethodReference> {
     val toggle = reelsAudioToggle(::refuse)
     val code = toggle.code()
     val found = mutableListOf<Triple<MethodReference, MethodReference, MethodReference>>()
@@ -227,7 +229,7 @@ internal fun BytecodePatchContext.findAudioState(): Triple<MethodReference, Meth
  * the story sound check, and that method reads the audio state through [factory]. Without both the
  * state isn't what a story plays by, and the patch stops.
  */
-private fun BytecodePatchContext.requireViewerReadsIt(factory: MethodReference) {
+private fun requireViewerReadsIt(factory: MethodReference) {
     val viewer = classDefBy(STORY_VIEWER)
     val checks = viewer.methods.flatMap { method -> method.code().mapNotNull { it.methodReference() } }
         .filter {
@@ -249,7 +251,7 @@ private fun BytecodePatchContext.requireViewerReadsIt(factory: MethodReference) 
  * off on a yes from [PAUSED]; at the top of `onResume`, set it to on again on a yes from [RESUMING].
  * Anything missing along the way, no yes or no session, goes on to Instagram's own code.
  */
-internal fun BytecodePatchContext.applyStorySound(site: StorySoundSite) {
+internal fun applyStorySound(site: StorySoundSite) {
     fun setter(state: Int, value: Int, extra: Int) = if (site.setter.parameterTypes.size == 2) {
         "const/4 v$extra, 0x0\n                invoke-virtual { v$state, v$value, v$extra }, ${site.setter}"
     } else {
@@ -324,7 +326,7 @@ internal fun BytecodePatchContext.applyStorySound(site: StorySoundSite) {
     }
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

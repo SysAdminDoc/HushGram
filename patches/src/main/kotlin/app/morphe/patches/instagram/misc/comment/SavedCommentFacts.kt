@@ -4,7 +4,6 @@
  */
 package app.morphe.patches.instagram.misc.comment
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -33,7 +32,7 @@ internal class SavedCommentFacts(val getters: Map<String, MethodReference>)
  * selected comment keeps answers. A build where any of them can't be told keeps Save comment without
  * a post link or posting time, and nothing of it is written.
  */
-internal fun BytecodePatchContext.findSavedCommentFacts(surface: CommentSurface, classes: Map<String, ClassDef>): SavedCommentFacts? = try {
+internal fun findSavedCommentFacts(surface: CommentSurface, classes: Map<String, ClassDef>): SavedCommentFacts? = try {
     if (SAVED_COMMENT_NATIVE !in classes) refuse("missing extension boundary $SAVED_COMMENT_NATIVE")
     for ((stub, _, returns) in SAVED_COMMENT_FIELDS) stub(SAVED_COMMENT_NATIVE, stub, listOf(OBJECT), returns)
     val raw = classes[surface.raw] ?: refuse("missing native class ${surface.raw}")
@@ -53,7 +52,7 @@ internal fun BytecodePatchContext.findSavedCommentFacts(surface: CommentSurface,
 }
 
 /** Only called once Copy username's reads went in, which keep the raw comment on every selected comment. */
-internal fun BytecodePatchContext.applySavedCommentFacts(surface: CommentSurface, facts: SavedCommentFacts) {
+internal fun applySavedCommentFacts(surface: CommentSurface, facts: SavedCommentFacts) {
     for ((stub, getter) in facts.getters) {
         val returns = SAVED_COMMENT_FIELDS.single { it.first == stub }.third
         replace(stub(SAVED_COMMENT_NATIVE, stub, listOf(OBJECT), returns), 2, """

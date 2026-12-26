@@ -5,7 +5,8 @@
 package app.morphe.patches.instagram.direct.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
@@ -50,7 +51,7 @@ private const val OPEN_THREAD = "open_thread_id"
  * is found among that string's loaders, pooled or not. 457 pools the scheduled send's name too
  * (`LX/0061;->A00(I)` on 386314341).
  */
-private fun BytecodePatchContext.composerSends(): List<Method> = classesLoadingString(COMPOSER_SEND).flatMap { owner ->
+private fun composerSends(): List<Method> = classesLoadingString(COMPOSER_SEND).flatMap { owner ->
     owner.methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
             method.parameterTypes.map(Any::toString) == listOf(EDITABLE, LONG_TYPE, STRING) &&
@@ -86,7 +87,7 @@ private fun ClassDef.publicClass() = AccessFlags.PUBLIC.isSet(accessFlags)
  * with nothing to hook: the receipt then stays held, as it does when a reply can't be matched.
  * Throws when two methods answer for the composer.
  */
-internal fun BytecodePatchContext.findReplySeen(seen: ThreadSeenTargets): ReplySeenTargets? {
+internal fun findReplySeen(seen: ThreadSeenTargets): ReplySeenTargets? {
     val matches = composerSends()
     if (matches.isEmpty()) return null
     if (matches.size != 1) {
@@ -232,7 +233,7 @@ internal data class SentSeenTargets(
  * The queue's dispatch: an instance method taking a [task], the class the seen receipt's handler
  * takes its task as, and answering whether the queue took it, traced as MutationManager.dispatch.
  */
-private fun BytecodePatchContext.mutationDispatches(task: String): List<Method> = classesLoadingString(DISPATCH_ANCHOR).flatMap { owner ->
+private fun mutationDispatches(task: String): List<Method> = classesLoadingString(DISPATCH_ANCHOR).flatMap { owner ->
     owner.methods.filter { method ->
         !method.static() && method.returnType == "Z" && method.parameterTypes.map(Any::toString) == listOf(task) &&
             loadsString(method, DISPATCH_ANCHOR)
@@ -247,7 +248,7 @@ private fun BytecodePatchContext.mutationDispatches(task: String): List<Method> 
  * seen receipt or a forward is a task of another kind. Null unless all of that holds and the class
  * and the field are public, so the extension can read them.
  */
-private fun BytecodePatchContext.messageBase(task: String, classes: Map<String, ClassDef>): Pair<ClassDef, FieldReference>? {
+private fun messageBase(task: String, classes: Map<String, ClassDef>): Pair<ClassDef, FieldReference>? {
     val texts = classesLoadingString(SEND_TEXT_MESSAGE).filter { text ->
         text.methods.any { !it.static() && it.parameterTypes.isEmpty() && it.returnType == STRING && loadsString(it, SEND_TEXT_MESSAGE) }
     }
@@ -283,7 +284,7 @@ private fun Method.storesOneChat(list: FieldReference): Boolean {
  * methods answer for the dispatch, or when the dispatch rewrites the task or itself before it
  * answers, since the hook reads both there.
  */
-internal fun BytecodePatchContext.findSentSeen(seen: ThreadSeenTargets): SentSeenTargets? {
+internal fun findSentSeen(seen: ThreadSeenTargets): SentSeenTargets? {
     val matches = mutationDispatches(seen.handler.parameterTypes[2].toString())
     if (matches.isEmpty()) return null
     if (matches.size != 1) {

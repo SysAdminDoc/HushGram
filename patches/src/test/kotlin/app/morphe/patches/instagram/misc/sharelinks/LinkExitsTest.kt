@@ -64,7 +64,7 @@ class LinkExitsTest {
         val instagram = "Lfixture/Launcher;"
         val context = PatchContexts.of(listOf(launcher(instagram), launcher(cleaner)))
 
-        val sent = context.rerouteLinkExits(DIRECT_SHARE_EXITS)
+        val sent = rerouteLinkExits(DIRECT_SHARE_EXITS)
 
         assertEquals("calls sent", DIRECT_SHARE_EXITS.size, sent)
         val rewritten = context.mutableClassDefBy(instagram).methods.single().instructions()
@@ -127,7 +127,7 @@ class LinkExitsTest {
         assertTrue("${label}: no method loading copy_link sets clipboard text", copyLinks.isNotEmpty())
 
         val context = PatchContexts.of(callers)
-        assertEquals("${label}: calls sent", calls.size, context.rerouteLinkExits(exits))
+        assertEquals("${label}: calls sent", calls.size, rerouteLinkExits(exits))
 
         for (before in callers) {
             val after = context.mutableClassDefBy(before.type).methods

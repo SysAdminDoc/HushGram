@@ -50,7 +50,7 @@ class MenuIconsTest {
     @Test
     fun theMenuRowsHandTheirIconsColorsOn() {
         val context = PatchContexts.of(listOf(adapter(), ExtensionDex.classDef(ACCENT_THEME)))
-        context.tintMenuIcons()
+        tintMenuIcons()
         val methods = context.mutableClassDefBy(ADAPTER).methods.associateBy { it.name }
 
         val code = methods.getValue("A0g").code()
@@ -72,8 +72,8 @@ class MenuIconsTest {
         for ((case, icons) in listOf("two binders" to listOf(true, true), "one coloring no icon" to listOf(true, false))) {
             val stock = adapter(icons)
             val both = PatchContexts.of(listOf(stock, ExtensionDex.classDef(ACCENT_THEME)))
-            assertEquals("$case: found", icons.count { it }, both.findMenuRowIcons().size)
-            both.tintMenuIcons()
+            assertEquals("$case: found", icons.count { it }, findMenuRowIcons().size)
+            tintMenuIcons()
             val patched = both.mutableClassDefBy(ADAPTER).methods.associateBy { it.name }
             for ((at, colors) in icons.withIndex()) {
                 val name = if (at == 0) "A0g" else "A1$at"
@@ -87,10 +87,10 @@ class MenuIconsTest {
             "no icon" to listOf(adapter(listOf(false))),
         )) {
             val untouched = PatchContexts.of(classes + ExtensionDex.classDef(ACCENT_THEME))
-            assertTrue("$case: not found", untouched.findMenuRowIcons().isEmpty())
-            untouched.tintMenuIcons()
+            assertTrue("$case: not found", findMenuRowIcons().isEmpty())
+            tintMenuIcons()
         }
-        refuses { PatchContexts.of(listOf(adapter(), noHooks())).tintMenuIcons() }
+        refuses { PatchContexts.of(listOf(adapter(), noHooks())).let { _ -> tintMenuIcons() } }
     }
 
     /**
@@ -106,7 +106,7 @@ class MenuIconsTest {
             val byType = stock.associateBy { it.type }
             val context = PatchContexts.of(stock + ExtensionDex.classDef(ACCENT_THEME))
 
-            context.tintMenuIcons()
+            tintMenuIcons()
 
             val hooked = stock.map { it.type }.flatMap { type -> context.mutableClassDefBy(type).methods.filter { method -> method.code().any { it.calls(MENU_ICON) } } }
             assertTrue("$build: a binder hooked", hooked.isNotEmpty())

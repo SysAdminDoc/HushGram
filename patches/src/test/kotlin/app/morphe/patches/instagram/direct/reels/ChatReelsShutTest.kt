@@ -79,7 +79,7 @@ class ChatReelsShutTest {
     @Test
     fun theOpenerAsksRightAfterItsLookupAndTheBridgesReadItsTest() {
         val context = context()
-        val found = context.findChatReelOpener(context.findChatReels(), collector())
+        val found = findChatReelOpener(findChatReels(), collector())
         assertEquals("$wrapper->message:$message", "${found.message}")
         assertEquals("$message->media:$MEDIA", "${found.media}")
         assertEquals("$MEDIA->productName()$string", "${found.product}")
@@ -91,7 +91,7 @@ class ChatReelsShutTest {
         assertEquals("the lookup's answer comes just before", Opcode.MOVE_RESULT_OBJECT, stock[found.index - 1].opcode)
         assertEquals("Instagram's next step tests the wrapper", Opcode.IF_EQZ, stock[found.index].opcode)
         assertEquals("the wrapper is what the lookup answered", (stock[found.index - 1] as OneRegisterInstruction).registerA, found.wrapper)
-        context.keepChatReelsShut(found)
+        keepChatReelsShut(found)
 
         val code = found.opener.implementation!!.instructions.toList()
         assertEquals("added", stock.size + 4, code.size)
@@ -140,10 +140,10 @@ class ChatReelsShutTest {
     @Test
     fun aFirstCardPickedAsObjectIsCastInTheLinkBridge() {
         val context = context(objectFirst = true)
-        val found = context.findChatReelOpener(context.findChatReels(), collector())
+        val found = findChatReelOpener(findChatReels(), collector())
         assertEquals("$cards->first(Ljava/util/List;)Ljava/lang/Object;", "${found.firstCard}")
         assertEquals("$card->link:$string", "${found.link}")
-        context.keepChatReelsShut(found)
+        keepChatReelsShut(found)
 
         val link = context.mutableClassDefBy(CHAT_REELS).methods.single { it.name == "shareLink" }.visualCode()
         assertEquals(listOf("${found.message}", "${found.cards}", "${found.firstCard}", card, "${found.link}"),
@@ -161,11 +161,11 @@ class ChatReelsShutTest {
     @Test
     fun aProductTypeHeldBesideTheMediaIsReadThroughAWrittenGetter() {
         val context = context(heldProduct = true)
-        val found = context.findChatReelOpener(context.findChatReels(), collector())
+        val found = findChatReelOpener(findChatReels(), collector())
         val written = "$HELD_GETTER_PREFIX$productField"
         assertEquals("$message->media:$MEDIA", "${found.media}")
         assertEquals("$MEDIA->$written()$string", "${found.product}")
-        context.keepChatReelsShut(found)
+        keepChatReelsShut(found)
 
         val getter = context.mutableClassDefBy(MEDIA).methods.single { it.name == written }
         assertTrue("the extension can call it", AccessFlags.PUBLIC.isSet(getter.accessFlags) && !AccessFlags.STATIC.isSet(getter.accessFlags))
@@ -183,11 +183,11 @@ class ChatReelsShutTest {
     @Test
     fun theOpenersRebuildReadAsksTheExtension() {
         val context = context()
-        val found = context.findChatReelOpener(context.findChatReels(), collector())
+        val found = findChatReelOpener(findChatReels(), collector())
         val flag = findChainRebuild(found)
         assertEquals("$chain->rebuilt:Z", "$flag")
         val stock = found.opener.implementation!!.instructions.toList()
-        context.keepChatReelsShut(found)
+        keepChatReelsShut(found)
         rebuildChainForSentTaps(found, flag)
 
         val code = found.opener.implementation!!.instructions.toList()
@@ -215,11 +215,11 @@ class ChatReelsShutTest {
     @Test
     fun aReadAboveTheScreensTestIsAskedAtTheFlagsTest() {
         val context = context(chainHoisted = true)
-        val found = context.findChatReelOpener(context.findChatReels(), collector())
+        val found = findChatReelOpener(findChatReels(), collector())
         val flag = findChainRebuild(found)
         assertEquals("$chain->rebuilt:Z", "$flag")
         val stock = found.opener.implementation!!.instructions.toList()
-        context.keepChatReelsShut(found)
+        keepChatReelsShut(found)
         rebuildChainForSentTaps(found, flag)
 
         val code = found.opener.implementation!!.instructions.toList()
@@ -252,7 +252,7 @@ class ChatReelsShutTest {
         )
         for ((context, expected) in cases) {
             PatchContexts.use(context)
-            val found = context.findChatReelOpener(context.findChatReels(), collector())
+            val found = findChatReelOpener(findChatReels(), collector())
             val failure = assertThrows(expected, PatchException::class.java) { findChainRebuild(found) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
@@ -276,7 +276,7 @@ class ChatReelsShutTest {
         )
         for ((context, expected) in cases) {
             PatchContexts.use(context)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findChatReelOpener(context.findChatReels(), collector()) }
+            val failure = assertThrows(expected, PatchException::class.java) { findChatReelOpener(findChatReels(), collector()) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }

@@ -48,7 +48,7 @@ class CommentSearchPromptHookTest {
     @Test
     fun thePromptsRunnableAsksFirst() {
         val context = PatchContexts.of(listOf(runnable()))
-        val found = context.findCommentSearchPrompt()
+        val found = findCommentSearchPrompt()
         assertEquals(RUNNABLE_TYPE, found.method.definingClass)
         val stock = found.method.code()
 
@@ -60,8 +60,8 @@ class CommentSearchPromptHookTest {
     @Test
     fun aRunnableDoingMoreThanRunIsRefused() {
         val context = PatchContexts.of(listOf(runnable(merged = true)))
-        assertThrows(PatchException::class.java) { context.findCommentSearchPrompt() }
-        assertNull(context.findCommentSearchPromptOrWarn())
+        assertThrows(PatchException::class.java) { findCommentSearchPrompt() }
+        assertNull(findCommentSearchPromptOrWarn())
     }
 
     @Test
@@ -78,7 +78,7 @@ class CommentSearchPromptHookTest {
         val loading = FixtureDex.classesLoading(bundle, COMMENT_PROMPT_HOLDER)
         val context = PatchContexts.of(loading)
         val found = try {
-            context.findCommentSearchPrompt()
+            findCommentSearchPrompt()
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }

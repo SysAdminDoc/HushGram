@@ -73,7 +73,7 @@ class HideCaughtUpCardTest {
         val kinds = classes.filter { it.superclass == "Ljava/lang/Enum;" && it.methods.any { m -> m.code().any { i -> i.loads(TOP_OF_FEED) } } }
         assertTrue("the kind enum is among the card's classes", kinds.isNotEmpty())
         val failure = assertThrows(PatchException::class.java) {
-            PatchContexts.of(classes.filter { it !in kinds } + ExtensionDex.classDef(CAUGHT_UP_CARD)).findHideCaughtUpCard()
+            PatchContexts.of(classes.filter { it !in kinds } + ExtensionDex.classDef(CAUGHT_UP_CARD)).let { _ -> findHideCaughtUpCard() }
         }
         assertTrue(failure.message!!, failure.message!!.contains("found 0"))
     }
@@ -102,12 +102,12 @@ class HideCaughtUpCardTest {
         val context = PatchContexts.of(
             cardClasses(bundle) + ExtensionDex.classDef(CAUGHT_UP_CARD) + ExtensionDex.classDef(FEED_SUGGESTIONS),
         )
-        val title = context.findCaughtUpCardTitle()
-        val found = context.findHideCaughtUpCard()
+        val title = findCaughtUpCardTitle()
+        val found = findHideCaughtUpCard()
         assertEquals("$label: the title's binder", title.binder, found.binder)
         assertEquals("$label: the title's card", title.cardType, found.cardType)
-        title.write(context, itemsFilled = false)
-        found.write(context)
+        title.write(itemsFilled = false)
+        found.write()
 
         val bind = context.mutableClassDefBy(found.binder).methods.single {
             it.name == "bindView" && it.parameterTypes.map(CharSequence::toString) == BIND_VIEW

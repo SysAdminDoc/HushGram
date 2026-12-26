@@ -5,11 +5,11 @@
 package app.morphe.patches.instagram.misc.settingsrows
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -70,7 +70,7 @@ private const val APPEND_OBJECT = "Ljava/lang/StringBuilder;->append(Ljava/lang/
  * in the extension. Nothing is hidden until rows are picked, so it's in the default selection.
  */
 @Suppress("unused")
-val hideSettingsRowsPatch = bytecodePatch(
+val hideSettingsRowsPatch = patch(
     name = "Hide rows in Instagram's settings",
     description = "Lets you take the rows you don't use off Instagram's own Settings and activity screen. Open " +
         "that screen once, then untick rows in HushGram settings > Layout > Rows in Instagram's settings. Every " +
@@ -117,7 +117,7 @@ internal class SettingsRowTargets(
  * one static (Resources, FbtModel)String method among the classes calling into [FBT_TOKEN]. Fails
  * when any of it isn't so.
  */
-internal fun BytecodePatchContext.findSettingsRows(): SettingsRowTargets {
+internal fun findSettingsRows(): SettingsRowTargets {
     val rows = classesLoadingString(ROW_TEXT).filter { holder -> holder.methods.any { it.name == "toString" } }
     val row = rows.singleOrNull() ?: refuse("expected one row class loading \"$ROW_TEXT\", found ${rows.size}")
 
@@ -184,7 +184,7 @@ private fun Field.reference(): FieldReference = ImmutableFieldReference(defining
  * has a local for the answer, nothing jumps to its first instruction, and nothing that can run after
  * the call jumps right after it.
  */
-private fun BytecodePatchContext.builderOf(method: Method, model: String, row: String): RowBuilder {
+private fun builderOf(method: Method, model: String, row: String): RowBuilder {
     val where = "$UI_STATE->${method.name}"
     val parameters = method.parameterTypes.map(Any::toString)
     val at = parameters.indexOf(model)
@@ -240,7 +240,7 @@ private fun Method.jumpsBackAfter(made: Int): Boolean {
 }
 
 /** The row field the row's toString appends right after it appends [LABEL_TEXT]. It has to hold a FbtModel. */
-private fun BytecodePatchContext.titleField(row: ClassDef): FieldReference {
+private fun titleField(row: ClassDef): FieldReference {
     val code = row.methods.single { it.name == "toString" && it.parameterTypes.isEmpty() }.implementation!!.instructions.toList()
     val label = code.indices.firstOrNull { stringLoadedAt(code, it) == LABEL_TEXT }
         ?: refuse("${row.type}'s toString loads no \"$LABEL_TEXT\"")
@@ -257,7 +257,7 @@ private fun BytecodePatchContext.titleField(row: ClassDef): FieldReference {
 }
 
 /** Instagram's renderer of a title model: the one static (Resources, FbtModel)String among the classes calling into [FBT_TOKEN]. */
-private fun BytecodePatchContext.findRenderer(): Method {
+private fun findRenderer(): Method {
     val renderers = classesCallingInto(FBT_TOKEN).flatMap { holder ->
         holder.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == STRING &&
@@ -273,7 +273,7 @@ private fun BytecodePatchContext.findRenderer(): Method {
  * makes to [ROW_BUILT] right after its constructor, then asks [ROW_HIDDEN] first thing in each
  * builder with its row model. A yes answers null, as the builder does for a row that shouldn't show.
  */
-internal fun BytecodePatchContext.hideSettingsRows(found: SettingsRowTargets = findSettingsRows()) {
+internal fun hideSettingsRows(found: SettingsRowTargets = findSettingsRows()) {
     found.idOfModel.addInstructions(
         0,
         """

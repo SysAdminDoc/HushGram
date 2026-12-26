@@ -8,10 +8,11 @@ package app.morphe.patches.instagram.media.quality
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -45,7 +46,7 @@ private const val STRING = "Ljava/lang/String;"
  * so a build that differs stops the patch naming what it couldn't find, and nothing is half done.
  */
 @Suppress("unused")
-val defaultPlaybackQualityPatch = bytecodePatch(
+val defaultPlaybackQualityPatch = patch(
     name = "Default playback quality",
     description = "Plays videos, reels and video stories at the quality you choose, instead of the one Instagram " +
         "picks as it plays. When your connection can't keep up, a video drops to the next lower quality instead " +
@@ -99,7 +100,7 @@ internal class QualityAnchors(
  * things are read from the Hero method, with the track's id field the setter to write needs.
  * Changes nothing.
  */
-internal fun BytecodePatchContext.findQualityAnchors(): QualityAnchors {
+internal fun findQualityAnchors(): QualityAnchors {
     val holding = classDefByStrings(SET_CUSTOM_QUALITY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_ROOT) }
         .flatMap { holder -> holder.methods.filter { holdsString(it, SET_CUSTOM_QUALITY) } }
@@ -235,7 +236,7 @@ private fun ClassDef.stub(name: String, parameters: List<String>, answer: String
  * branch back to the old first instruction stays on it. That goes in second, so the first hook's
  * index still holds. Then the stubs are filled in.
  */
-internal fun BytecodePatchContext.applyQualityAnchors(anchors: QualityAnchors) {
+internal fun applyQualityAnchors(anchors: QualityAnchors) {
     val register = anchors.evaluatorRegister
     val choice = mutable(anchors.firstChoice)
     choice.addInstructions(anchors.hookAt, "invoke-static/range { v$register .. v$register }, $FIRST_CHOICE")
@@ -250,7 +251,7 @@ internal fun BytecodePatchContext.applyQualityAnchors(anchors: QualityAnchors) {
  * first track carrying it, or no track when none does, and an evaluator with no tracks yet is left
  * as it is. Six locals, all its own.
  */
-private fun BytecodePatchContext.writeSetter(anchors: QualityAnchors, trackId: FieldReference) {
+private fun writeSetter(anchors: QualityAnchors, trackId: FieldReference) {
     val owner = mutableClassDefBy(anchors.evaluator.type)
     owner.methods.add(
         ImmutableMethod(
@@ -291,7 +292,7 @@ private fun BytecodePatchContext.writeSetter(anchors: QualityAnchors, trackId: F
 }
 
 /** Fills the extension's stubs. Each works in its parameter registers, cast to Instagram's own type. */
-private fun BytecodePatchContext.fillStubs(anchors: QualityAnchors) {
+private fun fillStubs(anchors: QualityAnchors) {
     val reader = mutableClassDefBy(QUALITY_READER)
     fun stub(name: String): MutableMethod = reader.methods.single { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) }
     val evaluator = anchors.evaluator.type
@@ -341,7 +342,7 @@ private fun BytecodePatchContext.fillStubs(anchors: QualityAnchors) {
     )
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.explore
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.feed.requireOneKindField
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -93,7 +93,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * nothing jumps back to its start or the section's. Fails before anything changes when any of it
  * isn't so, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findSearchSuggestions(): SearchSuggestionSites {
+internal fun findSearchSuggestions(): SearchSuggestionSites {
     val holders = classesLoadingString(NULL_STATE_SUGGESTED).flatMap { classDef ->
         classDef.methods.filter { loadsString(it, NULL_STATE_SUGGESTED) && loadsString(it, FOLLOW_CHAINING_UNIT) }
     }
@@ -179,7 +179,7 @@ private fun Method.suggestedBlockGuard(): Pair<Int, Int> {
  * on. Without them the builder draws no Suggested for you header or See all row either, since it
  * draws those for a group of suggested accounts only.
  */
-internal fun BytecodePatchContext.hideSearchSuggestions(sites: SearchSuggestionSites) {
+internal fun hideSearchSuggestions(sites: SearchSuggestionSites) {
     sites.section?.let { found ->
         val section = mutableClassDefBy(found.type).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
@@ -209,7 +209,7 @@ internal fun BytecodePatchContext.hideSearchSuggestions(sites: SearchSuggestionS
 }
 
 /** Whether [type] has an instance field of an enum whose setup names SUGGESTED_USERS. */
-private fun BytecodePatchContext.namesSuggestedUsers(type: String): Boolean {
+private fun namesSuggestedUsers(type: String): Boolean {
     val classDef = classDefByOrNull(type) ?: return false
     return classDef.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.any { field ->
         val enum = classDefByOrNull(field.type)?.takeIf { it.superclass == "Ljava/lang/Enum;" } ?: return@any false

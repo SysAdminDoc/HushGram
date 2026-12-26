@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.media.hdr
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -64,7 +65,7 @@ internal data class VideoHdrSite(
 )
 
 @Suppress("unused")
-val keepHdrOnVideoUploadsPatch = bytecodePatch(
+val keepHdrOnVideoUploadsPatch = patch(
     name = "Keep HDR on video uploads",
     description = "Encodes an HDR video you post in HDR on Android 13 and newer, on phones where Instagram " +
         "would make it SDR. Experimental. Starts off. Turn it on in HushGram settings > Playback.",
@@ -99,7 +100,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * lands on the 0. Nothing in the method writes that parameter, so it still holds the caller's value
  * at the mark.
  */
-internal fun BytecodePatchContext.findHdrVideos(): VideoHdrSite {
+internal fun findHdrVideos(): VideoHdrSite {
     val extension = classDefByOrNull(HDR_VIDEOS) ?: refuse("the extension has no $HDR_VIDEOS")
     if (extension.methods.none { it.descriptor() == HDR_VIDEOS_HLG && it.isPublicStatic() }) refuse("the extension has no public static $HDR_VIDEOS_HLG")
 
@@ -156,7 +157,7 @@ internal fun BytecodePatchContext.findHdrVideos(): VideoHdrSite {
  * Hands whether HLG is asked for to [HDR_VIDEOS_HLG] right after the SDR mark, and puts its answer
  * in the mark. With the switch off the extension answers 0, the SDR mark Instagram wrote.
  */
-internal fun BytecodePatchContext.keepHdrOnVideoUploads(site: VideoHdrSite) {
+internal fun keepHdrOnVideoUploads(site: VideoHdrSite) {
     mutableClassMethod(site.search).addInstructions(
         site.markedAt,
         """
@@ -169,7 +170,7 @@ internal fun BytecodePatchContext.keepHdrOnVideoUploads(site: VideoHdrSite) {
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 private val CONSTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
 
-private fun BytecodePatchContext.mutableClassMethod(site: VideoMethod) =
+private fun mutableClassMethod(site: VideoMethod) =
     mutableClassDefBy(site.type).methods.single { it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters }
 
 private fun Method.site() = VideoMethod(definingClass, name, parameterTypes.map(CharSequence::toString))

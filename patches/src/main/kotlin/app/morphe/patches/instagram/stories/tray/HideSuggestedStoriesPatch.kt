@@ -6,9 +6,12 @@ package app.morphe.patches.instagram.stories.tray
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.feed.requireOneKindField
@@ -144,7 +147,7 @@ internal val MADE_REELS = listOf(
  * floating tray away (#677), and Keep your place in Home names it because a kept feed is the one Instagram floats
  * the tray over on a return (#1163). Declared before the patches naming it, which read it as they're built.
  */
-internal val floatingTrayGuardPatch = bytecodePatch {
+internal val floatingTrayGuardPatch = patch {
     dependsOn(settingsPatch, instagramExtensionPatch)
 
     execute {
@@ -153,7 +156,7 @@ internal val floatingTrayGuardPatch = bytecodePatch {
 }
 
 @Suppress("unused")
-val hideSuggestedStoriesPatch = bytecodePatch(
+val hideSuggestedStoriesPatch = patch(
     name = "Hide suggested stories",
     description = "Removes stories from accounts you don't follow from the row at the top of Home. More switches " +
         "hide rewinds, memories and stories you've watched, keep only verified or unverified accounts, or hide " +
@@ -193,12 +196,12 @@ val hideSuggestedStoriesPatch = bytecodePatch(
 }
 
 /** Finds the Music for you card's flag reads with [findMusicCardReads] and has the extension answer each through [MUSIC_CARD]. */
-internal fun BytecodePatchContext.hideMusicCard() {
+internal fun hideMusicCard() {
     answerFlagLoads(findMusicCardReads().map { it to MUSIC_CARD })
 }
 
 /** The Music for you card's own check, the first of [findMusicCardReads]. */
-internal fun BytecodePatchContext.findMusicCard(): FlagLoad = findMusicCardReads().first()
+internal fun findMusicCard(): FlagLoad = findMusicCardReads().first()
 
 /**
  * Finds the reads of [MUSIC_CARD_FLAG], the card's own check first. The check has to be the flag's
@@ -212,7 +215,7 @@ internal fun BytecodePatchContext.findMusicCard(): FlagLoad = findMusicCardReads
  * on 386513489, handed a boolean too). Fails before anything changes when any of it isn't so, since that's an
  * update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findMusicCardReads(): List<FlagLoad> {
+internal fun findMusicCardReads(): List<FlagLoad> {
     val flag = MUSIC_CARD_FLAG.toString(16)
     val repositories = musicCardRepositories()
     if (repositories.isEmpty()) refuse("no class holds $MUSIC_CARD_REPOSITORY, so $flag isn't the Music for you card's flag")
@@ -247,7 +250,7 @@ private fun FlagLoad.handedTheViewersList(): Boolean =
  * inlines the repository's constructor into its factory (`08PT.A00` builds `08PV`), which then
  * also makes the repository's own java.util lists and set, so those don't count.
  */
-private fun BytecodePatchContext.musicCardRepositories(): Set<String> =
+private fun musicCardRepositories(): Set<String> =
     classesHolding(MUSIC_CARD_REPOSITORY).filterNot { it.type.startsWith(EXTENSION_ROOT) }.flatMapTo(HashSet()) { holder ->
         holder.methods.filter { MUSIC_CARD_REPOSITORY in it.strings() }.mapNotNull { method ->
             val made = method.implementation?.instructions?.toList().orEmpty().mapNotNull { instruction ->
@@ -269,7 +272,7 @@ internal class MethodSite(val type: String, val name: String, val parameters: Li
  * the tray's row to Home's list through the row builder it takes first. Fails when there isn't
  * exactly one, or it adds no row that way, since that's an update the patch hasn't seen.
  */
-internal fun BytecodePatchContext.findTrayRowBuild(): MethodSite {
+internal fun findTrayRowBuild(): MethodSite {
     val found = mutableListOf<Pair<String, Method>>()
     val holders = classesHolding(TRAY_ROWS).mapTo(HashSet()) { it.type }
     classDefForEach { classDef ->
@@ -298,7 +301,7 @@ internal fun BytecodePatchContext.findTrayRowBuild(): MethodSite {
  * building its row again (#88). Fails when there isn't exactly one, it isn't an instance method
  * taking two views, a reason and a number, or it has no register of its own.
  */
-internal fun BytecodePatchContext.findFloatingTrayShow(): MethodSite {
+internal fun findFloatingTrayShow(): MethodSite {
     val found = mutableListOf<Pair<String, Method>>()
     // Some 454 builds pool both strings, so the show asks a pool for them by number.
     val failing = classesLoadingString(FLOATING_TRAY_FAILED).mapTo(HashSet()) { it.type }
@@ -322,7 +325,7 @@ internal fun BytecodePatchContext.findFloatingTrayShow(): MethodSite {
 }
 
 /** Asks [HIDE_TRAY] first thing in the method at [site], and on a yes returns before it shows the tray. */
-internal fun BytecodePatchContext.guardTray(site: MethodSite) {
+internal fun guardTray(site: MethodSite) {
     mutableMethod(site).addInstructions(
         0,
         """
@@ -342,7 +345,7 @@ internal fun BytecodePatchContext.guardTray(site: MethodSite) {
  * up), and on a yes returns before it moves the tray. The reason is read at the method's entry, by a range call
  * so its register's number doesn't matter.
  */
-internal fun BytecodePatchContext.guardFloatingTray(site: MethodSite) {
+internal fun guardFloatingTray(site: MethodSite) {
     mutableMethod(site).addInstructions(
         0,
         """
@@ -366,7 +369,7 @@ internal class TrayItemParse(val site: MethodSite, val moveResult: Int, val regi
  * it, so a null item is skipped. Checks the item's reel type is an enum field the extension can read,
  * naming every kind a switch takes out.
  */
-internal fun BytecodePatchContext.findTrayItemParse(): TrayItemParse {
+internal fun findTrayItemParse(): TrayItemParse {
     val found = mutableListOf<Pair<String, Method>>()
     val holders = classesHolding(TRAY_ITEMS, TRAY_TOKEN, TRAY_REMAINING).mapTo(HashSet()) { it.type }
     classDefForEach { classDef ->
@@ -391,7 +394,7 @@ internal fun BytecodePatchContext.findTrayItemParse(): TrayItemParse {
  * [TRAY_BROADCAST_INTF], its move-result-object, and a null test of it, so a null broadcast is
  * skipped the way a null tray item is (#886).
  */
-internal fun BytecodePatchContext.findTrayLiveParse(site: MethodSite): TrayItemParse {
+internal fun findTrayLiveParse(site: MethodSite): TrayItemParse {
     val method = classDefBy(site.type).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
@@ -399,7 +402,7 @@ internal fun BytecodePatchContext.findTrayLiveParse(site: MethodSite): TrayItemP
 }
 
 /** [findTrayLiveParse], or null with a note: the patch goes in, and Hide lives in the Stories tray keeps every live. */
-internal fun BytecodePatchContext.findTrayLiveParseOrWarn(site: MethodSite): TrayItemParse? = try {
+internal fun findTrayLiveParseOrWarn(site: MethodSite): TrayItemParse? = try {
     findTrayLiveParse(site)
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. Hide suggested stories goes in without Hide lives in the Stories tray.")
@@ -411,7 +414,7 @@ internal fun BytecodePatchContext.findTrayLiveParseOrWarn(site: MethodSite): Tra
  * move-result-object and a null test of it, read through a parser singleton whose
  * `parseFromJsonParser` casts to one class implementing [intf]. Answers the read and that class.
  */
-private fun BytecodePatchContext.readUnderKey(
+private fun readUnderKey(
     site: MethodSite,
     method: Method,
     key: String,
@@ -453,7 +456,7 @@ internal class TrayRemainingRead(val site: MethodSite, val moveResult: Int, val 
  * next: a call answering an ArrayList, and its move-result-object. Fails when there isn't exactly
  * one, since then Stop loading stories and highlights would leave those reels to load.
  */
-internal fun BytecodePatchContext.findTrayRemaining(site: MethodSite): TrayRemainingRead {
+internal fun findTrayRemaining(site: MethodSite): TrayRemainingRead {
     val method = classDefBy(site.type).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
@@ -470,7 +473,7 @@ internal fun BytecodePatchContext.findTrayRemaining(site: MethodSite): TrayRemai
 }
 
 /** Passes the ids of the reels left to fetch through [TRAY_REMAINING_FILTER] right after the parser reads them. */
-internal fun BytecodePatchContext.trimTrayRemaining(read: TrayRemainingRead) {
+internal fun trimTrayRemaining(read: TrayRemainingRead) {
     val ids = read.register
     mutableMethod(read.site).addInstructions(
         read.moveResult + 1,
@@ -485,7 +488,7 @@ internal fun BytecodePatchContext.trimTrayRemaining(read: TrayRemainingRead) {
  * Every tray parser hook, [live]'s too when it was found, the later one first, so writing one
  * doesn't move where another goes.
  */
-internal fun BytecodePatchContext.hookTrayParser(parse: TrayItemParse, remaining: TrayRemainingRead, live: TrayItemParse? = null) {
+internal fun hookTrayParser(parse: TrayItemParse, remaining: TrayRemainingRead, live: TrayItemParse? = null) {
     val hooks = listOfNotNull<Pair<Int, () -> Unit>>(
         remaining.moveResult to { trimTrayRemaining(remaining) },
         parse.moveResult to { filterTrayItems(parse) },
@@ -495,12 +498,12 @@ internal fun BytecodePatchContext.hookTrayParser(parse: TrayItemParse, remaining
 }
 
 /** Passes each tray item through [TRAY_FILTER] right after the parser reads it, ahead of its null test. */
-internal fun BytecodePatchContext.filterTrayItems(parse: TrayItemParse) = passTrayRead(parse, TRAY_FILTER)
+internal fun filterTrayItems(parse: TrayItemParse) = passTrayRead(parse, TRAY_FILTER)
 
 /** Passes each live broadcast through [TRAY_LIVE_FILTER] right after the parser reads it, ahead of its null test (#886). */
-internal fun BytecodePatchContext.filterTrayLive(parse: TrayItemParse) = passTrayRead(parse, TRAY_LIVE_FILTER)
+internal fun filterTrayLive(parse: TrayItemParse) = passTrayRead(parse, TRAY_LIVE_FILTER)
 
-private fun BytecodePatchContext.passTrayRead(parse: TrayItemParse, hook: String) {
+private fun passTrayRead(parse: TrayItemParse, hook: String) {
     val item = parse.register
     mutableMethod(parse.site).addInstructions(
         parse.moveResult + 1,
@@ -523,7 +526,7 @@ internal class TrayCacheRead(val site: MethodSite, val cast: Int, val register: 
  * the entry's constructor are typed [TRAY_ITEM] up to 457 and [TRAY_ITEM_INTF] on 458 (LX/02r8;
  * there), and the extension's StoriesTray reads either.
  */
-internal fun BytecodePatchContext.findTrayCacheRead(): TrayCacheRead {
+internal fun findTrayCacheRead(): TrayCacheRead {
     val cache = classDefByOrNull(TRAY_CACHE) ?: refuse("there's no $TRAY_CACHE")
     val reads = cache.methods.filter { loadsString(it, TRAY_CACHE_READ) }
     val method = reads.singleOrNull() ?: refuse("expected one method of $TRAY_CACHE loading $TRAY_CACHE_READ, found ${reads.size}")
@@ -555,7 +558,7 @@ internal fun BytecodePatchContext.findTrayCacheRead(): TrayCacheRead {
 }
 
 /** [findTrayCacheRead], or null with a note: the patch goes in, and a stored tray shows as Instagram kept it. */
-internal fun BytecodePatchContext.findTrayCacheReadOrWarn(): TrayCacheRead? = try {
+internal fun findTrayCacheReadOrWarn(): TrayCacheRead? = try {
     findTrayCacheRead()
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. Hide suggested stories goes in without filtering the tray stored on the phone.")
@@ -563,7 +566,7 @@ internal fun BytecodePatchContext.findTrayCacheReadOrWarn(): TrayCacheRead? = tr
 }
 
 /** Passes the list the stored tray's read hands back through [TRAY_CACHE_FILTER] right after its cast to a List (#991). */
-internal fun BytecodePatchContext.filterStoredTray(read: TrayCacheRead) {
+internal fun filterStoredTray(read: TrayCacheRead) {
     val list = read.register
     mutableMethod(read.site).addInstructions(
         read.cast + 1,
@@ -574,7 +577,7 @@ internal fun BytecodePatchContext.filterStoredTray(read: TrayCacheRead) {
     )
 }
 
-private val BytecodePatchContext.TRAY_USER: String get() = modelUser
+private val TRAY_USER: String get() = modelUser
 private const val STORIES_TRAY = "$EXTENSION_PACKAGE/stories/StoriesTray;"
 
 /**
@@ -588,7 +591,7 @@ internal class TrayOwner(val owner: Method, val verified: Method, val id: Method
  * Finds [TrayOwner]: the one no-argument User getter [TRAY_ITEM_INTF] declares (452.1's Dy7, which
  * both tray item classes answer), User's Boolean getter of `is_verified`, and its id getter.
  */
-internal fun BytecodePatchContext.findTrayOwner(): TrayOwner {
+internal fun findTrayOwner(): TrayOwner {
     val items = classDefByOrNull(TRAY_ITEM_INTF) ?: refuse("$TRAY_ITEM_INTF isn't present")
     if (!AccessFlags.PUBLIC.isSet(items.accessFlags)) refuse("$TRAY_ITEM_INTF isn't public")
     val owners = items.methods.filter { it.parameterTypes.isEmpty() && it.returnType == TRAY_USER }
@@ -602,7 +605,7 @@ internal fun BytecodePatchContext.findTrayOwner(): TrayOwner {
 }
 
 /** [findTrayOwner], or null with a note: the patch goes in, and the verified filter keeps every story. */
-internal fun BytecodePatchContext.findTrayOwnerOrWarn(): TrayOwner? = try {
+internal fun findTrayOwnerOrWarn(): TrayOwner? = try {
     findTrayOwner()
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. Hide suggested stories goes in without Filter the Stories tray by verified accounts.")
@@ -610,7 +613,7 @@ internal fun BytecodePatchContext.findTrayOwnerOrWarn(): TrayOwner? = try {
 }
 
 /** Writes StoriesTray's trayOwner, userVerified and userId stubs to call [found]'s getters. */
-internal fun BytecodePatchContext.fillTrayOwnerStubs(found: TrayOwner) {
+internal fun fillTrayOwnerStubs(found: TrayOwner) {
     val tray = mutableClassDefBy(STORIES_TRAY)
     val reads = listOf(
         Triple("trayOwner", TRAY_ITEM_INTF, found.owner),
@@ -681,7 +684,7 @@ internal class ViewerNextReel(
  * (01bQ.A0b's A1K), logs the mark and closes the viewer, reels after it or not. Fails when the
  * checks, the close or the registers aren't as on 457, or the extension can't reach what it reads.
  */
-internal fun BytecodePatchContext.findViewerNextReel(): ViewerNextReel {
+internal fun findViewerNextReel(): ViewerNextReel {
     val steps = classesLoadingString(VIEWER_SUGGESTED_STOP).filterNot { it.type.startsWith(EXTENSION_ROOT) }.flatMap { classDef ->
         classDef.methods.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null && method.returnType == "V" &&
@@ -803,7 +806,7 @@ internal fun BytecodePatchContext.findViewerNextReel(): ViewerNextReel {
 }
 
 /** [findViewerNextReel], or null with a note: the patch goes in, and the story viewer closes on reels with no stories as Instagram has it. */
-internal fun BytecodePatchContext.findViewerNextReelOrWarn(): ViewerNextReel? = try {
+internal fun findViewerNextReelOrWarn(): ViewerNextReel? = try {
     findViewerNextReel()
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. Hide suggested stories goes in without going past reels with no stories in the story viewer.")
@@ -816,7 +819,7 @@ internal fun BytecodePatchContext.findViewerNextReelOrWarn(): ViewerNextReel? = 
  * reel's register, the index into the next one's, and goes on to it through Instagram's own step;
  * -1, or no reel there, closes as before.
  */
-internal fun BytecodePatchContext.hookViewerNextReel(found: ViewerNextReel) {
+internal fun hookViewerNextReel(found: ViewerNextReel) {
     fillViewerReelStubs(found)
     val method = mutableMethod(found.site)
     val list = found.list.text()
@@ -840,7 +843,7 @@ internal fun BytecodePatchContext.hookViewerNextReel(found: ViewerNextReel) {
 }
 
 /** Writes StoriesTray's viewerReelCount, viewerReelAt and emptySuggestedReel to read what [found] names. */
-private fun BytecodePatchContext.fillViewerReelStubs(found: ViewerNextReel) {
+private fun fillViewerReelStubs(found: ViewerNextReel) {
     val viewer = found.list.definingClass
     val list = found.list.text()
     val reel = found.model.definingClass
@@ -901,7 +904,7 @@ private fun MethodReference.signature() = "$definingClass->$name(${parameterType
 
 private fun FieldReference.text() = "$definingClass->$name:$type"
 
-private fun BytecodePatchContext.mutableMethod(site: MethodSite) = mutableClassDefBy(site.type).methods.single {
+private fun mutableMethod(site: MethodSite) = mutableClassDefBy(site.type).methods.single {
     it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
 }
 

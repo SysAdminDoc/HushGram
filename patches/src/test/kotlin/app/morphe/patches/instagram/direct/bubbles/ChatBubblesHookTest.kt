@@ -79,9 +79,9 @@ class ChatBubblesHookTest {
     private fun screens(name: String, bundle: File) {
         val classes = FixtureDex.classesHolding(bundle, SCREEN_BACKSTACK) + ExtensionDex.classDef(CHAT_BUBBLES)
         val context = PatchContexts.of(classes)
-        val screen = context.findScreenIntent()
+        val screen = findScreenIntent()
         val before = screen.method.visualCode().map(::text)
-        context.keepScreensInBubbles(screen)
+        keepScreensInBubbles(screen)
         val method = context.mutableClassDefBy(screen.method.definingClass).methods.single {
             it.name == screen.method.name && it.parameterTypes == screen.method.parameterTypes
         }
@@ -101,9 +101,9 @@ class ChatBubblesHookTest {
     @Test
     fun theLockStillWorksWhenItGoesInFirst() = fixtures { bundle ->
         val context = PatchContexts.of(pushClasses(bundle).values)
-        val before = stock(context.findChatBubbles().method)
-        hookChatLocks(context.findChatLockTargets())
-        val bubbles = context.findChatBubbles()
+        val before = stock(findChatBubbles().method)
+        hookChatLocks(findChatLockTargets())
+        val bubbles = findChatBubbles()
         bubbles.hookFirst(bubbles.hookCalling(CHAT_BUBBLE, answers = false))
         bothHooksKept(bundle.name, bubbles.method, before)
     }
@@ -111,10 +111,10 @@ class ChatBubblesHookTest {
     @Test
     fun theLockStillWorksWhenItGoesInSecond() = fixtures { bundle ->
         val context = PatchContexts.of(pushClasses(bundle).values)
-        val bubbles = context.findChatBubbles()
+        val bubbles = findChatBubbles()
         val before = stock(bubbles.method)
         bubbles.hookFirst(bubbles.hookCalling(CHAT_BUBBLE, answers = false))
-        val lock = context.findChatLockTargets()
+        val lock = findChatLockTargets()
         hookChatLocks(lock)
         assertEquals("${bundle.name}: both patches hook one method", bubbles.method, lock.display)
         bothHooksKept(bundle.name, bubbles.method, before)
@@ -136,14 +136,14 @@ class ChatBubblesHookTest {
     /** The patch refuses in its own name for the reason given on each declared build with these classes left out. */
     private fun refuses(reason: String, keep: (ClassDef) -> Boolean) = fixtures { bundle ->
         val context = PatchContexts.of(pushClasses(bundle).values.filter(keep))
-        val refusal = assertThrows(PatchException::class.java) { context.findChatBubbles() }
+        val refusal = assertThrows(PatchException::class.java) { findChatBubbles() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         assertTrue("refused in another patch's name: ${refusal.message}", refusal.message.orEmpty().startsWith("$BUBBLES_PATCH: "))
     }
 
     private fun check(name: String, classes: Map<String, ClassDef>) {
         val context = PatchContexts.of(classes.values)
-        val found = context.findChatBubbles()
+        val found = findChatBubbles()
         val display = found.method
         val before = classes.mapValues { (_, classDef) -> classDef.methods.map { method -> method.visualCode().map(::text) } }
         val stock = stock(display)

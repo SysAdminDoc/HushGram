@@ -65,10 +65,10 @@ class HideReelFastPlayLabelHookTest {
         val context = PatchContexts.of(classes())
         val stock = context.render().code()
 
-        val found = context.findFastPlayLabel()
+        val found = findFastPlayLabel()
         assertEquals("the draw's class", part, found.render.definingClass)
         assertEquals("the label builder's type", label, found.type)
-        context.hideFastPlayLabel(found)
+        hideFastPlayLabel(found)
 
         val patched = context.render().code()
         assertFiltered("fixture", patched, label)
@@ -91,7 +91,7 @@ class HideReelFastPlayLabelHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.hideFastPlayLabel(context.findFastPlayLabel()) }
+            val failure = assertThrows(expected, PatchException::class.java) { hideFastPlayLabel(findFastPlayLabel()) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == FAST_PLAY_LABEL } }
@@ -140,10 +140,10 @@ class HideReelFastPlayLabelHookTest {
         val stock = context.lockInvoke().code()
         val elsewhere = context.mutableClassDefBy(other).methods.single().code()
 
-        val found = context.findLockToasts()
+        val found = findLockToasts()
         assertEquals("the toasts found", listOf("invoke", "invoke"), found.map { it.method.name })
         assertEquals("the toasts' registers", listOf(2, 4), found.map { it.register })
-        context.hideLockToasts(found)
+        hideLockToasts(found)
 
         val shows = stock.indices.filter { stock[it].referenceText() == SHOW }
         assertEquals("stock shows", 3, shows.size)
@@ -161,10 +161,10 @@ class HideReelFastPlayLabelHookTest {
         val context = PatchContexts.of(lockClasses(shared = true))
         val stock = context.lockInvoke().code()
 
-        val found = context.findLockToasts()
+        val found = findLockToasts()
         assertEquals("one show for both toasts", listOf("invoke"), found.map { it.method.name })
         assertEquals("the toast's register", 2, found.single().register)
-        context.hideLockToasts(found)
+        hideLockToasts(found)
 
         val shows = stock.indices.filter { stock[it].referenceText() == SHOW }
         assertEquals("stock shows", 2, shows.size)
@@ -181,16 +181,16 @@ class HideReelFastPlayLabelHookTest {
         val context = PatchContexts.of(lockClasses(shared = true) + replay(0x7f131985))
         val stock = listOf(lambda, replayed).associateWith { context.mutableClassDefBy(it).methods.single().code() }
 
-        val found = context.findLockToasts()
+        val found = findLockToasts()
         assertEquals("the toasts found", setOf(lambda, replayed), found.map { it.method.definingClass }.toSet())
-        context.hideLockToasts(found)
+        hideLockToasts(found)
         for (show in found) {
             val type = show.method.definingClass
             assertHandedOver(type, stock.getValue(type), context.mutableClassDefBy(type).methods.single().code(), listOf(show.at to show.register))
         }
 
         val another = PatchContexts.of(lockClasses(shared = true) + replay(0x7f131990))
-        val failure = assertThrows(PatchException::class.java) { another.findLockToasts() }
+        val failure = assertThrows(PatchException::class.java) { findLockToasts() }
         assertTrue("${failure.message}", failure.message!!.contains("expected one method showing a toast placed at gravity 0x31, found 2"))
     }
 
@@ -205,7 +205,7 @@ class HideReelFastPlayLabelHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.hideLockToasts(context.findLockToasts()) }
+            val failure = assertThrows(expected, PatchException::class.java) { hideLockToasts(findLockToasts()) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.flatMap { type -> context.mutableClassDefBy(type).methods }
                 .filter { method -> method.code().any { it.referenceText() == LOCK_TOAST } }
@@ -251,7 +251,7 @@ class HideReelFastPlayLabelHookTest {
         val classes = placing.values.toList()
         val context = PatchContexts.of(classes)
 
-        val found = context.findLockToasts()
+        val found = findLockToasts()
         val methods = found.map { it.method }.distinctBy { it.definingClass }
         assertEquals("$label: the reel's lock and a live replay's", listOf(0, 1), methods.map { it.parameterTypes.size }.sorted())
         val stocks = methods.associate { it.definingClass to it.code() }
@@ -267,7 +267,7 @@ class HideReelFastPlayLabelHookTest {
                 stock[at].opcode == Opcode.CONST && ((stock[at] as NarrowLiteralInstruction).narrowLiteral ushr 24) == 0x7f
             })
         }
-        context.hideLockToasts(found)
+        hideLockToasts(found)
 
         for (method in methods) {
             val patched = context.mutableClassDefBy(method.definingClass).methods.single {
@@ -436,10 +436,10 @@ class HideReelFastPlayLabelHookTest {
         val classes = FixtureDex.withStringPools(bundle, loading.distinctBy { it.type })
         val context = PatchContexts.of(classes)
 
-        val found = context.findFastPlayLabel()
+        val found = findFastPlayLabel()
         val stock = found.render.code()
         assertEquals("$label: one label call", 1, stock.count { it.referenceText()?.let { text -> text.endsWith(")${found.type}") && text.startsWith(found.render.definingClass) } == true })
-        context.hideFastPlayLabel(found)
+        hideFastPlayLabel(found)
 
         val patched = context.mutableClassDefBy(found.render.definingClass).methods.single {
             it.name == found.render.name && it.parameterTypes.map(Any::toString) == found.render.parameterTypes.map(Any::toString)

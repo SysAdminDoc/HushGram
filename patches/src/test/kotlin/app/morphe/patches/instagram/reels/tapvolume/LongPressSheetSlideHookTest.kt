@@ -54,11 +54,11 @@ class LongPressSheetSlideHookTest {
     fun theSheetsOnViewCreatedHandsItsViewOverFirst() {
         val classes = classes()
         val patch = PatchContexts.of(classes)
-        val found = patch.findLongPressSheetView()
+        val found = findLongPressSheetView()
         assertNotNull("the stand-in sheet", found)
         assertEquals(sheet, found!!.definingClass)
         val stock = classes.associate { it.type to it.methods.associate { method -> method.key() to method.code() } }
-        patch.applyLongPressSheetSlide(found)
+        applyLongPressSheetSlide(found)
         patch.viewCreated(sheet).assertHandsOverFirst(sheet, stock.getValue(sheet).getValue(VIEW_CREATED_KEY))
         for (owner in classes) {
             for (method in patch.mutableClassDefBy(owner.type).methods) {
@@ -71,13 +71,13 @@ class LongPressSheetSlideHookTest {
     /** A sheet whose onViewCreated something jumps back to the start of isn't hooked: no hook at a branch target. */
     @Test
     fun aJumpToTheStartLeavesTheSheetAlone() {
-        assertNull(PatchContexts.of(classes(jumpToStart = true)).findLongPressSheetView())
+        assertNull(PatchContexts.of(classes(jumpToStart = true)).let { _ -> findLongPressSheetView() })
     }
 
     /** With no fragment answering the module name, nothing is found and nothing changes. */
     @Test
     fun noSheetFragmentFindsNothing() {
-        assertNull(PatchContexts.of(classes(moduleName = false)).findLongPressSheetView())
+        assertNull(PatchContexts.of(classes(moduleName = false)).let { _ -> findLongPressSheetView() })
     }
 
     /** In each declared build the sheet's onViewCreated is found and starts with the hook, its own code kept after it. */
@@ -86,10 +86,10 @@ class LongPressSheetSlideHookTest {
         for (bundle in bundles()) {
             val name = bundle.label()
             val patch = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, LONG_PRESS_SHEET_MODULE)))
-            val found = patch.findLongPressSheetView()
+            val found = findLongPressSheetView()
             assertNotNull("$name: the long press sheet's onViewCreated", found)
             val stock = found!!.code()
-            patch.applyLongPressSheetSlide(found)
+            applyLongPressSheetSlide(found)
             patch.viewCreated(found.definingClass).assertHandsOverFirst("$name: ${found.definingClass}", stock)
         }
     }
@@ -102,8 +102,7 @@ class LongPressSheetSlideHookTest {
     fun theContractRulePicksTheHookedMethodAlone() {
         for (bundle in bundles()) {
             val name = bundle.label()
-            val hooked = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, LONG_PRESS_SHEET_MODULE)))
-                .findLongPressSheetView()!!.id()
+            val hooked = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, LONG_PRESS_SHEET_MODULE))).let { _ -> findLongPressSheetView() }!!.id()
             val picked = FixtureDex.classesHolding(bundle, LONG_PRESS_SHEET_MODULE).flatMap { it.methods }.filter {
                 !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
                     it.parameterTypes.map(Any::toString) == listOf(view, bundleType) && it.implementation != null

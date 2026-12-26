@@ -52,10 +52,10 @@ class LoadedReelsViewerHookTest {
     @Test
     fun aBuildWithoutTheViewerLeavesItOutWithoutFailing() {
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(LOADED_POSTS)))
-        val refused = assertThrows(PatchException::class.java) { context.findReelsViewer() }
+        val refused = assertThrows(PatchException::class.java) { findReelsViewer() }
         assertTrue(refused.message, refused.message!!.startsWith("$LOADED_ORDER_PATCH: "))
         assertTrue(refused.message, refused.message!!.contains(VIEWER_SEED))
-        assertNull(context.reelsViewerOrNull())
+        assertNull(reelsViewerOrNull())
     }
 
     @Test
@@ -90,7 +90,7 @@ class LoadedReelsViewerHookTest {
 
     private fun hooks(bundle: File, label: String) {
         val context = PatchContexts.of(FixtureDex.classesLoading(bundle, VIEWER_SEED) + ExtensionDex.classDef(LOADED_POSTS))
-        val sites = runCatching { context.findReelsViewer() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+        val sites = runCatching { findReelsViewer() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
         val seedOf = { mutable(context, sites.seed) }
         val pageOf = { mutable(context, sites.page) }
         val seedBefore = NeutralNativePath(seedOf())
@@ -110,7 +110,7 @@ class LoadedReelsViewerHookTest {
         // The fetch answers a singleton as it returns with nothing to fetch.
         assertEquals("$label: the singleton is of its own type", sites.unit.definingClass, sites.unit.type)
 
-        context.applyReelsViewer(sites)
+        applyReelsViewer(sites)
 
         val seed = seedOf()
         val seedCode = seed.code()

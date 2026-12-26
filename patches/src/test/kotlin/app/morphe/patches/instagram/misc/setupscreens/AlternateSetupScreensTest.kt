@@ -51,7 +51,7 @@ class AlternateSetupScreensTest {
     fun theSharedVoidPresenterAsksWithTheSecondStringAndKeepsEveryNativeOperation() {
         val classes = AlternateSetupFixture.classes()
         val context = PatchContexts.of(classes)
-        assertNull(context.skipSetupScreens(SKIP_SETUP))
+        assertNull(skipSetupScreens(SKIP_SETUP))
         val original = classes.single { it.type == AlternateSetupFixture.PRESENTER }.methods.single()
         val changed = context.classDefBy(original.definingClass).methods.single()
         AlternateSetupFixture.assertGuard(changed.code(), changed.implementation!!.registerCount - 5,
@@ -65,7 +65,7 @@ class AlternateSetupScreensTest {
     fun anInstanceActionStillLeadsToTheSharedPresenter() {
         val classes = AlternateSetupFixture.classes("instance action")
         val context = PatchContexts.of(classes)
-        assertNull(context.skipSetupScreens(SKIP_SETUP))
+        assertNull(skipSetupScreens(SKIP_SETUP))
         AlternateSetupFixture.assertGuard(context.classDefBy(AlternateSetupFixture.PRESENTER).methods.single().code(), 14,
             "${AlternateSetupFixture.MODEL}->appId:Ljava/lang/String;")
     }
@@ -74,7 +74,7 @@ class AlternateSetupScreensTest {
     fun aCopiedModelCanCrossBranchesWhenEveryPathKeepsTheSameObject() {
         val classes = AlternateSetupFixture.classes("safe branch")
         val context = PatchContexts.of(classes)
-        assertNull(context.skipSetupScreens(SKIP_SETUP))
+        assertNull(skipSetupScreens(SKIP_SETUP))
         AlternateSetupFixture.assertGuard(context.classDefBy(AlternateSetupFixture.PRESENTER).methods.single().code(), 14,
             "${AlternateSetupFixture.MODEL}->appId:Ljava/lang/String;")
     }
@@ -82,7 +82,7 @@ class AlternateSetupScreensTest {
     @Test
     fun theGuardProofRejectsWrongFieldsWrongModelsAndMissingOrMisplacedCalls() {
         val context = PatchContexts.of(AlternateSetupFixture.classes())
-        assertNull(context.skipSetupScreens(SKIP_SETUP))
+        assertNull(skipSetupScreens(SKIP_SETUP))
         val correct = context.classDefBy(AlternateSetupFixture.PRESENTER).methods.single().code()
         val field = "${AlternateSetupFixture.MODEL}->appId:Ljava/lang/String;"
         AlternateSetupFixture.assertGuard(correct, 14, field)
@@ -107,7 +107,7 @@ class AlternateSetupScreensRefusalTest(private val variant: String) {
         val classes = AlternateSetupFixture.classes(variant)
         val context = PatchContexts.of(classes)
         val before = AlternateSetupFixture.snapshot(classes)
-        assertNotNull(variant, context.skipSetupScreens(SKIP_SETUP))
+        assertNotNull(variant, skipSetupScreens(SKIP_SETUP))
         assertEquals(variant, before, AlternateSetupFixture.snapshot(classes.map { context.classDefBy(it.type) }))
     }
 
@@ -268,7 +268,7 @@ internal object AlternateSetupFixture {
         val context = PatchContexts.of(pooled)
         val models = pooled.flatMap { it.methods }.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 6 &&
-                DIRECT_SCREEN_PRESENTER.all { context.loadsString(method, it) }
+                DIRECT_SCREEN_PRESENTER.all { loadsString(method, it) }
         }.map { it.parameterTypes[1].toString() }.toSet()
         assertEquals("${bundle.name}: one presenter's screen data", 1, models.size)
         val all = (pooled + FixtureDex.classes(bundle, models).values).distinctBy { it.type }

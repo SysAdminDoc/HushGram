@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.reels.topbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -71,7 +72,7 @@ private val MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
  * switch. In the default selection with its switch off.
  */
 @Suppress("unused")
-val keepReelsTopBarPatch = bytecodePatch(
+val keepReelsTopBarPatch = patch(
     name = "Keep the Reels top bar",
     description = "Keeps the Reels title, the Friends tab and the buttons beside them at the top while you " +
         "swipe through reels. Starts off. Turn it on in HushGram settings > Reels.",
@@ -82,7 +83,7 @@ val keepReelsTopBarPatch = bytecodePatch(
 
     execute {
         requireStatusMethod(KEEP_REELS_TOP_BAR_STATUS)
-        findReelScroll().write(this)
+        findReelScroll().write()
         enableStatus(KEEP_REELS_TOP_BAR_STATUS)
     }
 }
@@ -93,8 +94,8 @@ internal class ReelScroll(val type: String, val name: String, val parameters: Li
      * Puts the flag through [KEEP_IN_PLACE] before the method's first instruction, keeping the answer
      * in the same register. Nothing jumps to the start (checked when it was found).
      */
-    fun write(context: BytecodePatchContext) {
-        val method = context.mutableClassDefBy(type).methods.single { it.name == name && it.parameters() == parameters }
+    fun write() {
+        val method = mutableClassDefBy(type).methods.single { it.name == name && it.parameters() == parameters }
         method.addInstructions(
             0,
             """
@@ -111,7 +112,7 @@ internal class ReelScroll(val type: String, val name: String, val parameters: Li
  * checks onReelScroll hands its second flag, or a copy of it, to update as the flag that keeps a view
  * in place. Anything else is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findReelScroll(): ReelScroll {
+internal fun findReelScroll(): ReelScroll {
     val scrolls = classDefByOrNull(ACTION_BAR)?.methods?.filter { it.isReelScroll() } ?: emptyList()
     val scroll = scrolls.singleOrNull() ?: refuse(
         "expected one instance method of $ACTION_BAR taking a session, the scroll state, two ints and five flags, " +

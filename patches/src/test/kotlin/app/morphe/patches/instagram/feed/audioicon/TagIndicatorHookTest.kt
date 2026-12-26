@@ -52,7 +52,7 @@ class TagIndicatorHookTest {
 
     @Test
     fun theBindIsFoundByItsNullTestedState() {
-        val found = PatchContexts.of(TagIndicatorFixture.classes()).findTagIndicatorBind()
+        val found = PatchContexts.of(TagIndicatorFixture.classes()).let { _ -> findTagIndicatorBind() }
 
         assertEquals(TagIndicatorFixture.BINDER, found.type)
         assertEquals("bind", found.name)
@@ -67,9 +67,9 @@ class TagIndicatorHookTest {
     fun theHookFrontsTheBind() {
         val context = PatchContexts.of(TagIndicatorFixture.classes())
         val stock = context.bind().code()
-        val found = context.findTagIndicatorBind()
+        val found = findTagIndicatorBind()
 
-        found.write(context)
+        found.write()
 
         val code = context.bind().code()
         assertHooked("fixture", code, stock, register = 5, found)
@@ -102,7 +102,7 @@ class TagIndicatorHookTest {
         for (bundle in bundles) {
             val label = "${bundle.parentFile.name}/${bundle.name}"
             val context = PatchContexts.of(TagIndicatorFixture.slice(bundle))
-            val found = context.findTagIndicatorBind()
+            val found = findTagIndicatorBind()
             assertTrue("$label: a click listener", "Landroid/view/View\$OnClickListener;" in found.parameters)
             val bind = context.mutableClassDefBy(found.type).methods.single {
                 it.name == found.name && it.parameterTypes.map(Any::toString) == found.parameters
@@ -110,7 +110,7 @@ class TagIndicatorHookTest {
             val stock = bind.code()
             val register = bind.parameterRegisterNumber(found.stateParameter)
 
-            found.write(context)
+            found.write()
 
             assertHooked(label, bind.code(), stock, register, found)
             checked++
@@ -141,7 +141,7 @@ class TagIndicatorHookTest {
     }
 
     private fun refused(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findTagIndicatorBind() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findTagIndicatorBind() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 
@@ -239,7 +239,7 @@ internal object TagIndicatorFixture {
      */
     fun slice(bundle: File): List<ClassDef> {
         val holders = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, INDICATOR_KIND_NAME))
-        val kind = PatchContexts.of(holders).tagIndicatorKinds().type
+        val kind = PatchContexts.of(holders).let { _ -> tagIndicatorKinds() }.type
         val have = holders.mapTo(HashSet()) { it.type }
         val readers = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->

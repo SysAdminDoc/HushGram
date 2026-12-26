@@ -48,7 +48,7 @@ class SavedTileUnsaveHookTest {
         val name = bundle.parentFile.name
         val context = PatchContexts.of(tileClasses(bundle).values)
         val found = try {
-            context.findSavedTileUnsave()
+            findSavedTileUnsave()
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
@@ -64,7 +64,7 @@ class SavedTileUnsaveHookTest {
             assertEquals("$name: the post", found.media, bind.media.type)
         }
 
-        context.hookSavedTileUnsave(found)
+        hookSavedTileUnsave(found)
 
         for (bind in found.binds) {
             val code = bind.method.visualCode()
@@ -91,9 +91,9 @@ class SavedTileUnsaveHookTest {
 
     /** A build where neither side matches refuses naming the patch, and the patch goes on without the button. */
     @Test fun anEmptyBuildRefusesNamingThePatchAndTheRestGoesOn() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList<ClassDef>()).findSavedTileUnsave() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList<ClassDef>()).let { _ -> findSavedTileUnsave() } }
         assertTrue(failure.message, failure.message!!.startsWith("$SAVED_PATCH: "))
-        assertNull(PatchContexts.of(emptyList<ClassDef>()).findSavedTileUnsaveOrSkip())
+        assertNull(PatchContexts.of(emptyList<ClassDef>()).let { _ -> findSavedTileUnsaveOrSkip() })
 
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(SAVED_UNSAVE)))
         savedOnProfilePatch.execute(context)

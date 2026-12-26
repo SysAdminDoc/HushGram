@@ -6,8 +6,10 @@ package app.morphe.patches.instagram.stories.speed
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.media.taptoplay.REEL_VIEWER_FRAGMENT
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -147,7 +149,7 @@ private fun holdGuard(method: Method, code: List<Instruction>, hold: Int): Tripl
  * scrubber. The viewer's check in front of the pause ([holdGuard]) when there is one. Null when the
  * method has no such pair.
  */
-private fun BytecodePatchContext.holdSpots(method: Method): HoldSpots? {
+private fun holdSpots(method: Method): HoldSpots? {
     val code = method.holdCode()
     for (at in code.indices) {
         val call = code[at].holdCall() ?: continue
@@ -182,7 +184,7 @@ private fun BytecodePatchContext.holdSpots(method: Method): HoldSpots? {
  * nothing but compare that field, one of an enum's values, with one of them (ReelItem.A1E on 460's
  * 386614099, A1F against 0CgW.A07). Null for any other call.
  */
-private fun BytecodePatchContext.holdKind(instruction: Instruction): FieldReference? {
+private fun holdKind(instruction: Instruction): FieldReference? {
     val call = instruction.holdCall() ?: return null
     if (instruction.opcode != Opcode.INVOKE_VIRTUAL || call.definingClass != STORY_ITEM || call.returnType != "Z" || call.parameterTypes.isNotEmpty()) return null
     val body = classDefByOrNull(STORY_ITEM)?.methods?.firstOrNull {
@@ -205,7 +207,7 @@ private fun BytecodePatchContext.holdKind(instruction: Instruction): FieldRefere
  * and that the extension and the story's media type method are reachable. The handler's first parameter is the
  * finger's place across the screen, a float, which Only at the sides reads. Changes nothing.
  */
-internal fun BytecodePatchContext.findHoldSpeed(): HoldSpeedSites {
+internal fun findHoldSpeed(): HoldSpeedSites {
     val playback = findViewerPlayback(HOLD_PATCH)
     val pause = playback.pause
     val item = classDefByOrNull(STORY_ITEM) ?: refuseHold("this build has no $STORY_ITEM")
@@ -313,7 +315,7 @@ internal fun BytecodePatchContext.findHoldSpeed(): HoldSpeedSites {
 private val READER_STUBS = listOf("mediaType" to HOLD_OBJECT, "resume" to "Z", "view" to HOLD_VIEW)
 
 /** [findHoldSpeed], or null with a note: the patch goes in, and Hold for 2x on video stories isn't offered. */
-internal fun BytecodePatchContext.findHoldSpeedOrWarn(): HoldSpeedSites? = try {
+internal fun findHoldSpeedOrWarn(): HoldSpeedSites? = try {
     findHoldSpeed()
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. Speed button on stories goes in without Hold for 2x on video stories.")
@@ -330,7 +332,7 @@ internal fun BytecodePatchContext.findHoldSpeedOrWarn(): HoldSpeedSites? = try {
  * onto the check land on it. Every place is counted again on the method as it is now, from the last
  * to the first, so each insert leaves the places before it where they were.
  */
-internal fun BytecodePatchContext.hookHoldSpeed(found: HoldSpeedSites) {
+internal fun hookHoldSpeed(found: HoldSpeedSites) {
     // The story's MediaType, which the extension reads by its name (VIDEO, PHOTO, LIVE and the rest).
     val mediaType = found.mediaType
     fillStub(

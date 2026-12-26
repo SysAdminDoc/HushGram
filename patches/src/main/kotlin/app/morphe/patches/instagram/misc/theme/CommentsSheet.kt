@@ -5,8 +5,10 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.originalName
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -40,7 +42,7 @@ private fun Method.parameters() = parameterTypes.map(CharSequence::toString)
  * can paint the container again. Fails when either isn't exactly one, since that's an update this
  * patch hasn't seen.
  */
-internal fun BytecodePatchContext.findBottomSheetHooks(): BottomSheetHooks {
+internal fun findBottomSheetHooks(): BottomSheetHooks {
     val host = classDefByOrNull(BOTTOM_SHEET_HOST) ?: throw PatchException("$PATCH_NAME: $BOTTOM_SHEET_HOST is gone")
     val live = host.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" }
     val setUp = live.filter { it.parameters() == listOf(CONTEXT, FRAGMENT, "I") }
@@ -58,7 +60,7 @@ private const val PATCH_NAME = "Pure black dark mode"
  * [REPAINT_COMMENTS_SHEET]. The comments sheet's gray belongs to the host's container, not to a
  * theme attribute, so the colors the patch changes don't reach it (#108).
  */
-internal fun BytecodePatchContext.blackenCommentsSheet(hooks: BottomSheetHooks) {
+internal fun blackenCommentsSheet(hooks: BottomSheetHooks) {
     val host = mutableClassDefBy(BOTTOM_SHEET_HOST)
     fun Method.same(other: Method) = name == other.name && parameters() == other.parameters() && returnType == other.returnType
     host.methods.single { it.same(hooks.setUp) }.hookReturns("invoke-static { p0, p2 }, $PAINT_COMMENTS_SHEET")
@@ -83,7 +85,7 @@ internal fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.hookReturn
  * creation is reached every time the sheet shows, from Reels, the feed and a post's page alike.
  * Fails when there are none.
  */
-internal fun BytecodePatchContext.findCommentsScreens(patch: String = PATCH_NAME): List<String> {
+internal fun findCommentsScreens(patch: String = PATCH_NAME): List<String> {
     val screens = mutableListOf<String>()
     classDefForEach { classDef ->
         if (classDef.originalName()?.startsWith(COMMENTS_SCREEN_PREFIX) != true) return@classDefForEach
@@ -100,7 +102,7 @@ internal fun Method.isViewCreated() = name == "onViewCreated" && returnType == "
  * First thing in each of [screens]' onViewCreated, hands the screen and its view to
  * [COMMENTS_CONTENT], which walks up to the sheet and paints it.
  */
-internal fun BytecodePatchContext.blackenCommentsScreens(screens: List<String>) {
+internal fun blackenCommentsScreens(screens: List<String>) {
     for (type in screens) {
         mutableClassDefBy(type).methods.single { it.isViewCreated() }
             .addInstructions(0, "invoke-static/range { p0 .. p1 }, $COMMENTS_CONTENT")

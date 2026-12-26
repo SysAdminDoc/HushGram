@@ -90,7 +90,7 @@ class OpenReelLinksHookTest {
                 val what = "$name ($read)"
                 val classes = classesOf(apk, wanted).values
                 val context = PatchContexts.of(classes)
-                val site = context.findReelLinksSite()
+                val site = findReelLinksSite()
                 val stockCode = site.method.code()
                 val check = stockCode[site.index]
                 assertEquals("$what: the config's check", Opcode.IF_NEZ, check.opcode)
@@ -156,8 +156,8 @@ class OpenReelLinksHookTest {
                 val what = "$name ($read)"
                 val classes = classesOf(apk, (chunks + inserts).toSet()).values
                 val context = PatchContexts.of(classes)
-                val site = context.findReelChunkSite()
-                val insert = context.findLinkInsertSite(site.adapter)
+                val site = findReelChunkSite()
+                val insert = findLinkInsertSite(site.adapter)
                 val stockCall = site.method.code()[site.index] as RegisterRangeInstruction
                 assertEquals("$what: the call's adapter, head, reels and five flags", 8, stockCall.registerCount)
                 assertEquals("$what: the call's first register", site.first, stockCall.startRegister)
@@ -225,7 +225,7 @@ class OpenReelLinksHookTest {
                 val what = "$name ($read)"
                 val classes = classesOf(apk, loading.toSet()).values
                 val context = PatchContexts.of(classes)
-                val site = context.findSharedCommentSite()
+                val site = findSharedCommentSite()
                 val stockCode = site.method.code()
                 val typeRead = stockCode[site.index - 2]
                 assertEquals("$what: the read", "Landroid/net/Uri;->getQueryParameter(Ljava/lang/String;)Ljava/lang/String;",
@@ -286,7 +286,7 @@ class OpenReelLinksHookTest {
                 val what = "$name ($read)"
                 val classes = classesOf(apk, types).values
                 val context = PatchContexts.of(classes)
-                val site = context.findLoadedReelsPlaceSite()
+                val site = findLoadedReelsPlaceSite()
                 val stockCode = site.method.code()
                 val cast = stockCode[site.index - 1]
                 assertEquals("$what: the config's cast", Opcode.CHECK_CAST to VIEWER_CONFIG, cast.opcode to cast.referenceText())
@@ -360,9 +360,9 @@ class OpenReelLinksHookTest {
                 val what = "$name ($read)"
                 val classes = classesOf(apk, loading.toSet()).values
                 val context = PatchContexts.of(classes)
-                val site = context.findSharerLookupSite()
+                val site = findSharerLookupSite()
                 val stockCode = site.method.code()
-                val path = stockCode.indices.single { context.stringLoadedAt(stockCode, it) == SHARER_LOOKUP }
+                val path = stockCode.indices.single { stringLoadedAt(stockCode, it) == SHARER_LOOKUP }
                 assertTrue("$what: sent after the path is set", path < site.marker)
                 assertEquals("$what: the marker right before the send", site.send - 1, site.marker)
                 assertEquals("$what: a static send", Opcode.INVOKE_STATIC, stockCode[site.send].opcode)
@@ -401,10 +401,10 @@ class OpenReelLinksHookTest {
      */
     @Test
     fun aSendFollowedByAGotoIsReadThroughIt() {
-        val site = PatchContexts.of(listOf(sharerLookup("sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;"))).findSharerLookupSite()
+        val site = PatchContexts.of(listOf(sharerLookup("sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;"))).let { _ -> findSharerLookupSite() }
         assertEquals("the marker's register", 0, site.register)
         val failure = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(sharerLookup("invoke-static { v0 }, Lfixture/Other;->call(I)V"))).findSharerLookupSite()
+            PatchContexts.of(listOf(sharerLookup("invoke-static { v0 }, Lfixture/Other;->call(I)V"))).let { _ -> findSharerLookupSite() }
         }
         assertTrue(failure.message, failure.message!!.contains("goes on past the send of \"$SHARER_LOOKUP\""))
     }
@@ -443,7 +443,7 @@ class OpenReelLinksHookTest {
     fun aBuildWithoutTheSharerLookupFailsThePatch() {
         val apk = bundles().first()
         val classes = FixtureDex.classes(apk, FixtureDex.classesLoading(apk, COMMENT_ID).map { it.type }.toSet()).values
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findSharerLookupSite() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findSharerLookupSite() } }
         assertTrue(failure.message, failure.message!!.contains("\"$SHARER_LOOKUP\"") && failure.message!!.contains("found 0"))
     }
 
@@ -457,7 +457,7 @@ class OpenReelLinksHookTest {
     fun theSharedCommentTapIsFoundWithOrWithoutAnotherComparisonFirst() {
         val glimmerFirst = listOf("const-string v0, \"glimmer\"", "invoke-virtual {v0, v2}, $EQUALS", "move-result v3")
         for ((what, before) in listOf("458" to emptyList(), "459" to glimmerFirst)) {
-            val site = PatchContexts.of(listOf(commentTap(before))).findSharedCommentSite()
+            val site = PatchContexts.of(listOf(commentTap(before))).let { _ -> findSharedCommentSite() }
             assertEquals("$what: the tap", "onTap", site.method.name)
             assertEquals("$what: right after the read", 6, site.index)
             assertEquals("$what: the type's register", 2, site.type)
@@ -468,7 +468,7 @@ class OpenReelLinksHookTest {
             "a call in between" to listOf("invoke-static {}, Lfixture/Other;->call()V"),
         )) {
             val failure = assertThrows(what, PatchException::class.java) {
-                PatchContexts.of(listOf(commentTap(before))).findSharedCommentSite()
+                PatchContexts.of(listOf(commentTap(before))).let { _ -> findSharedCommentSite() }
             }
             assertTrue("$what: ${failure.message}", failure.message!!.contains("\"$COMMENT_ON_REEL\"") && failure.message!!.contains("found 0"))
         }

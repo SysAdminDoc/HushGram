@@ -39,9 +39,9 @@ class VisualSeenHookTest {
     @Test fun aHeldVisualMutationCompletesOnceAndOtherHandlersAreUnchanged() {
         val input = classes()
         val context = PatchContexts.of(input)
-        val found = context.findVisualSeen()
+        val found = findVisualSeen()
         val before = input.associate { it.type to snapshot(it.methods) }
-        context.holdBackVisualSeen()
+        holdBackVisualSeen()
         val patched = context.mutableClassDefBy(HANDLER).methods.single { it.name == "send" }
         assertVisualGuard(patched, found.complete.toString())
         for (candidate in input.filter { it.type != HANDLER }) {
@@ -57,7 +57,7 @@ class VisualSeenHookTest {
     @Test fun completionLeavesVoiceAndOrdinaryTasksForTheNativeQueue() {
         val disk = linkedSetOf("visual", "voice", "thread")
         val context = PatchContexts.of(classes())
-        context.holdBackVisualSeen()
+        holdBackVisualSeen()
         val patched = context.mutableClassDefBy(HANDLER).methods.single { it.name == "send" }
         val queueAfterRestart = disk.toMutableSet()
         traceGuard(patched, true) {
@@ -139,7 +139,7 @@ class VisualSeenHookTest {
     private fun refuses(input: List<ClassDef>) {
         val context = PatchContexts.of(input)
         val before = input.associate { it.type to snapshot(it.methods) }
-        assertThrows(PatchException::class.java) { context.holdBackVisualSeen() }
+        assertThrows(PatchException::class.java) { holdBackVisualSeen() }
         input.forEach { assertEquals("${it.type} was edited before refusal", before[it.type], snapshot(context.mutableClassDefBy(it.type).methods)) }
     }
 

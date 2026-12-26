@@ -5,10 +5,11 @@
 package app.morphe.patches.instagram.reels.speed
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.media.PlayerStep
 import app.morphe.patches.instagram.media.receiverPath
@@ -89,9 +90,9 @@ internal const val LOCKED_EVENT = "locked"
 internal const val HOLD_ENDED_EVENT = "ended"
 
 /** maybeResumePlayer: every method loading [RESUME_PLAYER_TRACE], one in a build the patch fits. */
-internal fun BytecodePatchContext.reelsResumePlayers(): List<Method> = methodsLoading(RESUME_PLAYER_TRACE)
+internal fun reelsResumePlayers(): List<Method> = methodsLoading(RESUME_PLAYER_TRACE)
 
-private fun BytecodePatchContext.methodsLoading(value: String): List<Method> =
+private fun methodsLoading(value: String): List<Method> =
     classesLoadingString(value).sortedBy { it.type }.flatMap { it.methods }.filter { loadsString(it, value) }
 
 /** The reasons the reset logs a lock ending with, each a string of its own. A fourth, a scroll, comes from elsewhere or, on 456, a string of its own too. */
@@ -122,7 +123,7 @@ private const val OBJECT = "Ljava/lang/Object;"
  * nothing is half done.
  */
 @Suppress("unused")
-val keepReelSpeedPatch = bytecodePatch(
+val keepReelSpeedPatch = patch(
     name = "Keep the reel speed",
     description = "Keeps the 2x speed on for the next reels after you lock a reel at 2x (hold its edge, then " +
         "slide down), until you slide the lock off. On by default. Turn it off in HushGram settings > Reels.",
@@ -144,7 +145,7 @@ val keepReelSpeedPatch = bytecodePatch(
  * Finds and checks every hook and both stubs, then writes them. A build that fails any check is left
  * as it was. Whether Slide to change the hold speed went in too.
  */
-internal fun BytecodePatchContext.keepReelSpeed(): Boolean {
+internal fun keepReelSpeed(): Boolean {
     val found = findReelSpeedHooks()
     val stubs = reelSpeedStubs()
     applyReelSpeedHooks(found)
@@ -160,7 +161,7 @@ internal fun BytecodePatchContext.keepReelSpeed(): Boolean {
  * the lock never takes then. A build where either can't be told keeps everything else of the patch,
  * with a note, and its settings don't offer the switch. Whether the hooks went in.
  */
-internal fun BytecodePatchContext.addHoldSlide(): Boolean = try {
+internal fun addHoldSlide(): Boolean = try {
     applyHoldSlide(findHoldSlideSites())
     true
 } catch (unknown: PatchException) {
@@ -184,7 +185,7 @@ internal class HoldSlideSites(
  * 457's x86_64 386314286 the statics Redex moved its cases into. Read as the class stands now, since
  * the lock's and the hold end's hooks may already be in it.
  */
-internal fun BytecodePatchContext.findHoldSlideSites(): HoldSlideSites {
+internal fun findHoldSlideSites(): HoldSlideSites {
     val declared = classDefByOrNull(HOLD_SLIDE)?.methods?.toList() ?: emptyList()
     fun declares(name: String, parameters: List<String>, returns: String) = declared.any {
         it.name == name && it.parameterTypes.map(Any::toString) == parameters && it.returnType == returns &&
@@ -253,7 +254,7 @@ internal fun BytecodePatchContext.findHoldSlideSites(): HoldSlideSites {
 }
 
 /** Writes both hooks, the later index first where both go in one method. */
-internal fun BytecodePatchContext.applyHoldSlide(sites: HoldSlideSites) {
+internal fun applyHoldSlide(sites: HoldSlideSites) {
     val distance = sites.distance
     val writes = listOf<Triple<Method, Int, (MutableMethod) -> Unit>>(
         // The goto from the other direction lands on the compare, so the hook takes its label.
@@ -303,7 +304,7 @@ private fun holdCompareAt(code: List<Instruction>, flow: ControlFlow, at: Int): 
  * Number.floatValue(), or through another static (Object)F. Null for any other call. 459's
  * armeabi-v7a 386513438 reads the hold's start through `LX/0D4F;->A01(LX/01OB;)F`.
  */
-private fun BytecodePatchContext.pairFloatField(call: Instruction, called: MethodReference): FieldReference? {
+private fun pairFloatField(call: Instruction, called: MethodReference): FieldReference? {
     if (call.opcode != Opcode.INVOKE_STATIC && call.opcode != Opcode.INVOKE_STATIC_RANGE) return null
     val parameters = called.parameterTypes.map(Any::toString)
     val pair = parameters.singleOrNull() ?: return null
@@ -378,7 +379,7 @@ internal class ReelSpeedHooks(
     val adFlag: FieldReference,
 )
 
-internal fun BytecodePatchContext.findReelSpeedHooks(): ReelSpeedHooks {
+internal fun findReelSpeedHooks(): ReelSpeedHooks {
     fun single(value: String): Method {
         val found = methodsLoading(value)
         return found.singleOrNull() ?: refuse("expected one method loading \"$value\", found ${found.size}")
@@ -475,7 +476,7 @@ internal fun BytecodePatchContext.findReelSpeedHooks(): ReelSpeedHooks {
  * calling A02 on 386513438). That caller calls the reset before its own setter call, so the lock's end
  * still reaches the extension before the speed is asked for.
  */
-private fun BytecodePatchContext.resetSetter(reset: Method, setter: Method): Method {
+private fun resetSetter(reset: Method, setter: Method): Method {
     fun Method.setterCalls(): List<Int> {
         val code = code()
         return code.indices.filter { code[it].methodReference()?.text() == setter.text() }
@@ -501,7 +502,7 @@ private fun BytecodePatchContext.resetSetter(reset: Method, setter: Method): Met
 }
 
 /** Throws unless the extension can reach the speed call along [path]: every class, field and the call public. */
-private fun BytecodePatchContext.requireReachable(call: MethodReference, onInterface: Boolean, path: List<PlayerStep>) {
+private fun requireReachable(call: MethodReference, onInterface: Boolean, path: List<PlayerStep>) {
     unreachableAlong(path).firstOrNull()?.let { refuse("the extension can't reach $it on the way to the player's speed") }
     val callClass = classDefByOrNull(call.definingClass) ?: refuse("the player's speed ${call.definingClass} isn't in the app")
     if (!AccessFlags.PUBLIC.isSet(callClass.accessFlags)) refuse("the player's speed ${callClass.type} isn't public")
@@ -518,7 +519,7 @@ private fun BytecodePatchContext.requireReachable(call: MethodReference, onInter
  * the one path; one going in front of a call takes that call's label, so every path to it runs it.
  * Within a method the later index goes first, so the earlier ones still point where they did.
  */
-internal fun BytecodePatchContext.applyReelSpeedHooks(found: ReelSpeedHooks) {
+internal fun applyReelSpeedHooks(found: ReelSpeedHooks) {
     mutable(found.setter).addInstructions(0, "invoke-static/range { ${found.speedParameter} .. ${found.speedParameter} }, $SPEED_SET")
 
     val item = found.resume.parameterRegister(0)
@@ -588,7 +589,7 @@ internal class ReelSpeedStubs(val setPlayerSpeed: MutableMethod, val adItem: Mut
     }
 }
 
-internal fun BytecodePatchContext.reelSpeedStubs(): ReelSpeedStubs {
+internal fun reelSpeedStubs(): ReelSpeedStubs {
     val extension = mutableClassDefBy(REEL_SPEED)
     fun stub(name: String, parameters: List<String>, returns: String): MutableMethod = extension.methods.singleOrNull {
         it.name == name && it.returnType == returns && AccessFlags.STATIC.isSet(it.accessFlags) &&
@@ -705,7 +706,7 @@ private fun Instruction.writes(register: Int): Boolean {
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
             it.returnType == method.returnType

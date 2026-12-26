@@ -50,8 +50,8 @@ class HideInstantsHookTest {
     fun theCheckAsksTheExtensionFirst() {
         val context = PatchContexts.of(listOf(gate()))
 
-        val found = context.findInstantsGate()
-        context.holdInstantsGate(found)
+        val found = findInstantsGate()
+        holdInstantsGate(found)
 
         assertEquals(GATE, found.type)
         assertAnswersNoFirst(GATE, context.mutableClassDefBy(GATE).methods.single { it.name == "A0O" })
@@ -61,28 +61,28 @@ class HideInstantsHookTest {
     @Test
     fun aCheckWithOneFlagFailsThePatch() {
         val context = PatchContexts.of(listOf(gate(flags = listOf(INSTANTS_FLAG))))
-        refuses("0 Instants checks") { context.findInstantsGate() }
+        refuses("0 Instants checks") { findInstantsGate() }
     }
 
     @Test
     fun twoChecksFailThePatch() {
         val context = PatchContexts.of(listOf(gate(), gate("Lfixture/OtherGate;")))
-        refuses("2 Instants checks") { context.findInstantsGate() }
+        refuses("2 Instants checks") { findInstantsGate() }
     }
 
     /** The flags in an instance method, or one taking other arguments, are no Instants check. */
     @Test
     fun aCheckOfAnotherShapeFailsThePatch() {
-        refuses("0 Instants checks") { PatchContexts.of(listOf(gate(static = false))).findInstantsGate() }
-        refuses("0 Instants checks") { PatchContexts.of(listOf(gate(parameters = listOf(GATE_PARAMETERS[0])))).findInstantsGate() }
+        refuses("0 Instants checks") { PatchContexts.of(listOf(gate(static = false))).let { _ -> findInstantsGate() } }
+        refuses("0 Instants checks") { PatchContexts.of(listOf(gate(parameters = listOf(GATE_PARAMETERS[0])))).let { _ -> findInstantsGate() } }
     }
 
     /** With no local register to spare, the early answer has nowhere to go. */
     @Test
     fun aCheckWithoutALocalFailsThePatch() {
         val context = PatchContexts.of(listOf(gate(registers = 2)))
-        val gate = context.findInstantsGate()
-        refuses("needs 1") { context.holdInstantsGate(gate) }
+        val gate = findInstantsGate()
+        refuses("needs 1") { holdInstantsGate(gate) }
     }
 
     /** In each declared build: the one Instants check, asking the extension first. */
@@ -116,8 +116,8 @@ class HideInstantsHookTest {
         }
         val context = PatchContexts.of(kept)
 
-        val gate = context.findInstantsGate()
-        context.holdInstantsGate(gate)
+        val gate = findInstantsGate()
+        holdInstantsGate(gate)
 
         val method = context.mutableClassDefBy(gate.type).methods.single {
             it.name == gate.name && it.parameterTypes.map(CharSequence::toString) == GATE_PARAMETERS

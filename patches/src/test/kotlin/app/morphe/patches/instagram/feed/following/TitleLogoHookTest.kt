@@ -44,7 +44,7 @@ class TitleLogoHookTest {
     @Test
     fun aBuildWithoutTheTitleViewFailsBeforeAnythingChanges() {
         val none = PatchContexts.of(listOf(ExtensionDex.classDef(extensionType)))
-        val failure = assertThrows(PatchException::class.java) { none.findTitleLabel() }
+        val failure = assertThrows(PatchException::class.java) { findTitleLabel() }
         assertTrue(failure.message, failure.message!!.contains("this Instagram build has no $TITLE_SWITCHER"))
     }
 
@@ -53,7 +53,7 @@ class TitleLogoHookTest {
         val bare = ImmutableClassDef(
             TITLE_SWITCHER, AccessFlags.PUBLIC.value, "Landroid/widget/FrameLayout;", null, null, null, emptyList(), emptyList(),
         )
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(bare)).findTitleLabel() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(bare)).let { _ -> findTitleLabel() } }
         assertTrue(failure.message, failure.message!!.contains("not a ViewAnimator"))
     }
 
@@ -62,7 +62,7 @@ class TitleLogoHookTest {
         val bare = ImmutableClassDef(
             TITLE_SWITCHER, AccessFlags.PUBLIC.value, "Landroid/widget/ViewAnimator;", null, null, null, emptyList(), emptyList(),
         )
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(bare)).findTitleLabel() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(bare)).let { _ -> findTitleLabel() } }
         assertTrue(failure.message, failure.message!!.contains("showing the feed's name, found 0"))
     }
 
@@ -82,12 +82,12 @@ class TitleLogoHookTest {
             val switcher = FixtureDex.classes(bundle, setOf(TITLE_SWITCHER)).values.single()
             val context = PatchContexts.of(listOf(switcher, ExtensionDex.classDef(extensionType)))
 
-            val title = context.findTitleLabel()
+            val title = findTitleLabel()
             val original = context.mutableClassDefBy(TITLE_SWITCHER).methods
                 .single { it.name == title.name && it.parameterTypes.map(CharSequence::toString) == title.parameters }
             val before = original.code().map { it.describe() }
             val locals = original.localRegisterCount()
-            context.keepLogoInTitle(title)
+            keepLogoInTitle(title)
 
             val method = context.mutableClassDefBy(TITLE_SWITCHER).methods
                 .single { it.name == title.name && it.parameterTypes.map(CharSequence::toString) == title.parameters }

@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.download.reel
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.comment.replace
@@ -111,7 +112,7 @@ internal class DontSuggestSites(val sheet: FollowUpSheet, val handler: Method, v
  * plain call can name and a local nothing reads after the put or after the show. Fails naming
  * what's missing.
  */
-internal fun BytecodePatchContext.findFollowUpSheet(): FollowUpSheet {
+internal fun findFollowUpSheet(): FollowUpSheet {
     val found = classesLoadingString(FOLLOW_UP_MARKER).flatMap { owner ->
         owner.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.implementation != null &&
@@ -191,7 +192,7 @@ private fun showsSheet(instruction: Instruction, sheet: Int): Boolean {
 private val SHOW_RESULTS = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_RESULT_WIDE)
 
 /** Each put in [code] of an object into a field whose type has a pick handler ([pickHandler]): its index and that handler. */
-private fun BytecodePatchContext.handlerPuts(code: List<Instruction>): List<Pair<Int, String>> = code.indices.mapNotNull { at ->
+private fun handlerPuts(code: List<Instruction>): List<Pair<Int, String>> = code.indices.mapNotNull { at ->
     val instruction = code[at]
     if (instruction.opcode != Opcode.IPUT_OBJECT) return@mapNotNull null
     val field = (instruction as ReferenceInstruction).reference as FieldReference
@@ -203,7 +204,7 @@ private fun BytecodePatchContext.handlerPuts(code: List<Instruction>): List<Pair
  * own that it calls on an object, returning nothing and taking an Activity and the sheet's dict.
  * Null when it calls none or more than one.
  */
-private fun BytecodePatchContext.sheetOpener(listed: List<Instruction>): Method? {
+private fun sheetOpener(listed: List<Instruction>): Method? {
     val calls = listed.filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
         .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
         .filter { call ->
@@ -219,7 +220,7 @@ private fun BytecodePatchContext.sheetOpener(listed: List<Instruction>): Method?
 }
 
 /** The pick handler of [type] when it's an interface with exactly one, as a method reference, else null. */
-private fun BytecodePatchContext.pickHandler(type: String): String? {
+private fun pickHandler(type: String): String? {
     val owner = classDefByOrNull(type) ?: return null
     if (!AccessFlags.INTERFACE.isSet(owner.accessFlags)) return null
     val handlers = owner.methods.filter { method ->
@@ -234,7 +235,7 @@ private fun BytecodePatchContext.pickHandler(type: String): String? {
  * ([findFollowUpSheet]), and the reel menu's handler of a tapped option and adder of one row, which
  * Download any reel hooks too. Changes nothing.
  */
-internal fun BytecodePatchContext.findDontSuggestSites(): DontSuggestSites {
+internal fun findDontSuggestSites(): DontSuggestSites {
     val extension = classDefByOrNull(REEL_DONT_SUGGEST) ?: refuse("the extension has no $REEL_DONT_SUGGEST")
     val shapes = listOf(DONT_SUGGEST_ROW, DONT_SUGGEST_ASKED, DONT_SUGGEST_PICK).map { it.substringAfter("->") } +
         DONT_SUGGEST_STUBS.map { (name, shape) -> "$name$shape" }
@@ -264,7 +265,7 @@ internal fun BytecodePatchContext.findDontSuggestSites(): DontSuggestSites {
  * the sheet itself, and then the call that shows it is skipped. The stubs read the dict's answers
  * and their ids and call the pick handler. Only called once [findDontSuggestSites] found everything.
  */
-internal fun BytecodePatchContext.addDontSuggest(sites: DontSuggestSites) {
+internal fun addDontSuggest(sites: DontSuggestSites) {
     val found = sites.sheet
     val sheet = mutable(found.method)
     val after = sheet.getInstruction(found.show + 1)
@@ -342,7 +343,7 @@ internal fun BytecodePatchContext.addDontSuggest(sites: DontSuggestSites) {
  * Not interested, or whose menu, has moved goes in without it, after the patch log says why, and the
  * switch isn't offered. Called after the rest of Download any reel is written.
  */
-internal fun BytecodePatchContext.addDontSuggestWhereItFits() {
+internal fun addDontSuggestWhereItFits() {
     val sites = try {
         findDontSuggestSites()
     } catch (moved: PatchException) {
@@ -353,7 +354,7 @@ internal fun BytecodePatchContext.addDontSuggestWhereItFits() {
     enableStatus(REEL_DONT_SUGGEST_STATUS)
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType &&
             it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)

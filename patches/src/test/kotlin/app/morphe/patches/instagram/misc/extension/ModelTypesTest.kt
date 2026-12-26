@@ -27,8 +27,8 @@ class ModelTypesTest {
 
     private fun resolved(): WeakReference<BytecodePatchContext> {
         val context = PatchContexts.of(emptyList())
-        assertEquals(NAMED_MEDIA, context.modelMedia)
-        assertEquals(NAMED_USER, context.modelUser)
+        assertEquals(NAMED_MEDIA, modelMedia)
+        assertEquals(NAMED_USER, modelUser)
         return WeakReference(context)
     }
 

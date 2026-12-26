@@ -69,10 +69,10 @@ class ReelPagesHookTest {
     @Test
     fun eachStoreOfTheCurrentPageReportsIt() {
         val context = PatchContexts.of(listOf(pager(), callback))
-        val stores = context.findPageStores()
+        val stores = findPageStores()
         assertEquals(3, stores.size)
 
-        context.reportPages(stores)
+        reportPages(stores)
 
         val adapter = context.mutableClassDefBy(VIEW_PAGER).methods.single { it.name == "setAdapter" }.code()
         assertEquals("the other field's store has no hook", Opcode.IPUT, adapter[1].opcode)
@@ -87,7 +87,7 @@ class ReelPagesHookTest {
 
     @Test
     fun aBuildWhereOnlyThePagerStoresItsPageFails() {
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(pager())).findPageStores() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(pager())).let { _ -> findPageStores() } }
     }
 
     @Test
@@ -99,7 +99,7 @@ class ReelPagesHookTest {
                     ImmutableInstruction11x(Opcode.RETURN, 0), returns = "I"),
             )
         }
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(odd, callback)).findPageStores() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(odd, callback)).let { _ -> findPageStores() } }
     }
 
     /**
@@ -137,11 +137,11 @@ class ReelPagesHookTest {
             }
         }
         val context = PatchContexts.of(classes)
-        val stores = context.findPageStores()
+        val stores = findPageStores()
         assertTrue("${label}: a store outside the pager", stores.any { it.type != VIEW_PAGER })
         assertTrue("${label}: a store in the pager", stores.any { it.type == VIEW_PAGER })
 
-        context.reportPages(stores)
+        reportPages(stores)
 
         stores.groupBy { it.type to it.name }.forEach { (where, inMethod) ->
             val code = context.mutableClassDefBy(where.first).methods.filter { it.name == where.second }

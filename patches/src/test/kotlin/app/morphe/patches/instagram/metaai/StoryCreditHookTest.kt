@@ -62,7 +62,7 @@ class StoryCreditHookTest {
 
     @Test
     fun aBuildWithoutTheCheckFailsThePatch() {
-        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findStoryCreditCheck() }
+        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findStoryCreditCheck() } }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("0 methods decide a story header's lines"))
     }
 
@@ -76,7 +76,7 @@ class StoryCreditHookTest {
             check.annotations, check.fields,
             check.methods.map { ImmutableMethod("Lfixture/SecondStoryCreditCheck;", it.name, it.parameters, it.returnType, it.accessFlags, it.annotations, it.hiddenApiRestrictions, it.implementation) },
         )
-        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(holders + copy).findStoryCreditCheck() }
+        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(holders + copy).let { _ -> findStoryCreditCheck() } }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("2 methods decide a story header's lines"))
     }
 
@@ -96,7 +96,7 @@ class StoryCreditHookTest {
     private fun builds(bundle: File, label: String) {
         val holders = shaped(bundle)
         val patch = PatchContexts.of(holders)
-        val found = patch.findStoryCreditCheck()
+        val found = findStoryCreditCheck()
         assertEquals("$label: (Context, session, kind, story, ...)", STORY_CREDIT_PARAMETERS, found.parameters.take(STORY_CREDIT_PARAMETERS.size))
         val stock = holders.single { it.type == found.type }.methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
@@ -104,7 +104,7 @@ class StoryCreditHookTest {
         val kind = stock.parameterRegisterNumber(STORY_CREDIT_PARAMETERS.indexOf(ATTRIBUTION_TYPE))
         val before = stock.code()
 
-        patch.holdStoryCredit(found)
+        holdStoryCredit(found)
 
         val method = patch.mutableClassDefBy(found.type).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters

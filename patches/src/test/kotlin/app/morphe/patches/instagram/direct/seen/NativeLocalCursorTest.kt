@@ -37,8 +37,8 @@ class NativeLocalCursorTest {
     private fun hookTheReaderOn(bundle: File) {
         val classes = NativeMarkReadTest.markReadClasses(bundle) + cursorClasses(bundle)
         val context = PatchContexts.of(classes.values)
-        val messages = context.findMarkRead(context.findThreadSeen()).messageClass
-        val found = context.findLocalCursor(messages)
+        val messages = findMarkRead(findThreadSeen()).messageClass
+        val found = findLocalCursor(messages)
         assertNotNull("no cursor reader in the slice", found)
         found!!
         val before = found.read.visualCode().filter { it.opcode != Opcode.NOP }.map { it.opcode }

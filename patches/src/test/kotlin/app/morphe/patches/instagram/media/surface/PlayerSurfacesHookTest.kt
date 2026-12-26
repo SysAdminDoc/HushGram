@@ -49,8 +49,8 @@ class PlayerSurfacesHookTest {
     @Test
     fun theSurfaceGoesOverRightAfterTheStore() {
         val context = PatchContexts.of(listOf(listener()))
-        val before = context.findPlayerSurfaceStore()!!.method.code()
-        val hooked = context.tellPlayerSurfaces()
+        val before = findPlayerSurfaceStore()!!.method.code()
+        val hooked = tellPlayerSurfaces()
         assertNotNull(hooked)
         assertHooked("fixture", before, hooked!!.code(), STORE)
     }
@@ -58,20 +58,20 @@ class PlayerSurfacesHookTest {
     @Test
     fun twoSurfaceViewsLeaveTheListenerAlone() {
         val context = PatchContexts.of(listOf(listener(secondView = true)))
-        assertNull(context.findPlayerSurfaceStore())
-        assertNull(context.tellPlayerSurfaces())
+        assertNull(findPlayerSurfaceStore())
+        assertNull(tellPlayerSurfaces())
     }
 
     /** A Surface kept in the listener's own field, as it clears its spare, isn't the one its player draws into. */
     @Test
     fun aSurfaceInTheListenersOwnFieldIsNotThePlayers() {
-        assertNull(PatchContexts.of(listOf(listener(ownField = true))).findPlayerSurfaceStore())
+        assertNull(PatchContexts.of(listOf(listener(ownField = true))).let { _ -> findPlayerSurfaceStore() })
     }
 
     /** Something jumping to the instruction after the store would skip the hook, so it stays out. */
     @Test
     fun aJumpToTheNextInstructionKeepsTheHookOut() {
-        assertNull(PatchContexts.of(listOf(listener(jumpAfterStore = true))).tellPlayerSurfaces())
+        assertNull(PatchContexts.of(listOf(listener(jumpAfterStore = true))).let { _ -> tellPlayerSurfaces() })
     }
 
     @Test
@@ -94,10 +94,10 @@ class PlayerSurfacesHookTest {
 
     private fun builds(bundle: File, label: String) {
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, GROOT_SURFACE_CREATED)))
-        val found = context.findPlayerSurfaceStore()
+        val found = findPlayerSurfaceStore()
         assertNotNull("$label: no one Groot surfaceCreated storing its player's Surface", found)
         val before = found!!.method.code()
-        val hooked = context.tellPlayerSurfaces()
+        val hooked = tellPlayerSurfaces()
         assertNotNull("$label: the store can't take the hook", hooked)
         assertHooked(label, before, hooked!!.code(), found.store)
     }

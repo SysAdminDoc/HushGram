@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.explore
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.feed.back.enumConstantName
 import app.morphe.patches.instagram.feed.sound.writesReaching
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -114,7 +114,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * the page's answer, where the hooks go. Fails before anything changes when any of it isn't so,
  * since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findSearchRecommendations(): SearchRecommendationSites {
+internal fun findSearchRecommendations(): SearchRecommendationSites {
     val checks = classesLoadingString(END_OF_SERP_RECOMMENDATION).flatMap { classDef ->
         classDef.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && method.parameterTypes.size == 1 &&
@@ -232,7 +232,7 @@ internal fun BytecodePatchContext.findSearchRecommendations(): SearchRecommendat
  * of the argument to a list, later ones first so the earlier indexes hold. The page's answer to whether more
  * pages come after it starts by asking [LAST_PAGE] about its units, and answers no when told to.
  */
-internal fun BytecodePatchContext.hideSearchRecommendations(sites: SearchRecommendationSites) {
+internal fun hideSearchRecommendations(sites: SearchRecommendationSites) {
     // D8 compiles a stub's `return false` into p0 alone, so each gets the locals it answers in.
     val methods = mutableClassDefBy(SEARCH_RECOMMENDATION_READER).methods
     fun fill(name: String, locals: Int, code: String) {

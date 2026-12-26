@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
@@ -104,7 +104,7 @@ internal class CaughtUpCardTitle(
     val items: String,
 ) {
     /** [itemsFilled] when the header's hook already filled FeedSuggestions.sectionItems. */
-    fun write(context: BytecodePatchContext, itemsFilled: Boolean) = with(context) {
+    fun write(itemsFilled: Boolean) = run {
         val bind = mutableClassDefBy(binder).methods.single { it.isBindView() }
         // Found before the patch's other steps wrote anything: if one moved the link, leave the card be.
         val code = bind.implementation?.instructions?.toList()
@@ -112,7 +112,7 @@ internal class CaughtUpCardTitle(
         if (read?.smali() != linkRead || code.getOrNull(callAt)?.methodReference()?.toString() != linkCall) {
             patchLog.info("$PATCH: the caught up card's link moved before it was hooked. " +
                 "The card keeps its Suggested for you title when nothing is left under it.")
-            return@with
+            return@run
         }
         val extension = mutableClassDefBy(FEED_SUGGESTIONS)
         val stub = staticStub(FEED_SUGGESTIONS, CAUGHT_UP_SECTION_STUB, OBJECT)
@@ -199,7 +199,7 @@ internal class CaughtUpCardTitle(
  *
  * Anything else is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findCaughtUpCardTitle(): CaughtUpCardTitle {
+internal fun findCaughtUpCardTitle(): CaughtUpCardTitle {
     val binds = mutableListOf<Pair<ClassDef, Method>>()
     classesHolding(END_CARD_HOLDER, END_CARD_UNIT).forEach { classDef ->
         classDef.methods.filter { it.isBindView() && it.loads(END_CARD_HOLDER) && it.loads(END_CARD_UNIT) }
@@ -329,7 +329,7 @@ internal fun BytecodePatchContext.findCaughtUpCardTitle(): CaughtUpCardTitle {
  * title. [header] is the Suggested for you header's hook when it was found: its section class has to
  * be the card's, since both read their items through the same stub.
  */
-internal fun BytecodePatchContext.caughtUpCardTitleOrWarn(header: SuggestedSectionHeader?): CaughtUpCardTitle? = try {
+internal fun caughtUpCardTitleOrWarn(header: SuggestedSectionHeader?): CaughtUpCardTitle? = try {
     findCaughtUpCardTitle().also {
         if (header != null && header.sectionType != it.sectionType) {
             refuse("its section ${it.sectionType} isn't the header's ${header.sectionType}")

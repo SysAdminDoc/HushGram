@@ -42,22 +42,22 @@ class HomeHeaderTextPatchTest {
     @Test
     fun eitherHeadersHookedLogoIsEnough() {
         val older = PatchContexts.of(listOf(olderBar(withLongPress = true)))
-        assertFalse("nothing hooked yet", older.headerLogoHooked())
-        assertTrue(older.hookLogoLongPress())
-        assertTrue("the older header's logo", older.headerLogoHooked())
+        assertFalse("nothing hooked yet", headerLogoHooked())
+        assertTrue(hookLogoLongPress())
+        assertTrue("the older header's logo", headerLogoHooked())
 
         val newer = PatchContexts.of(listOf(newerBar()))
-        assertFalse("nothing hooked yet", newer.headerLogoHooked())
-        assertTrue(newer.hookMergedLogoLongPress())
-        assertTrue("the newer header's logo", newer.headerLogoHooked())
+        assertFalse("nothing hooked yet", headerLogoHooked())
+        assertTrue(hookMergedLogoLongPress())
+        assertTrue("the newer header's logo", headerLogoHooked())
     }
 
     @Test
     fun noHeaderOrOneThatWasntHookedLeavesNothingToDress() {
         val bare = PatchContexts.of(listOf(olderBar(withLongPress = false)))
-        PatchLogCapture.notes { assertFalse(bare.hookLogoLongPress()) }
-        PatchLogCapture.notes { assertFalse(bare.hookMergedLogoLongPress()) }
-        assertFalse(bare.headerLogoHooked())
+        PatchLogCapture.notes { assertFalse(hookLogoLongPress()) }
+        PatchLogCapture.notes { assertFalse(hookMergedLogoLongPress()) }
+        assertFalse(headerLogoHooked())
     }
 
     /** Both stand-ins reach HeaderText: the older one calls it, the newer one goes through the older. */

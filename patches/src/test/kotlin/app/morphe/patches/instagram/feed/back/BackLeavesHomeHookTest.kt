@@ -47,7 +47,7 @@ class BackLeavesHomeHookTest {
     /** The finder names Home's handler, the call that scrolls, and a free local up to v15, then the handler for the top. */
     @Test
     fun theFinderFindsTheScrollBackGives() {
-        val site = PatchContexts.of(classes()).findBackOnHome()
+        val site = PatchContexts.of(classes()).let { _ -> findBackOnHome() }
         assertEquals("onBackPressed", site.handler.name)
         val call = site.handler.code()[site.scroll]
         assertEquals("scroll", (call as ReferenceInstruction).reference.toString().substringAfter("->").substringBefore("("))
@@ -65,9 +65,9 @@ class BackLeavesHomeHookTest {
         val context = PatchContexts.of(classes())
         val before = context.root().code().map { it.opcode }
         val original = NeutralNativePath(context.root())
-        val site = context.findBackOnHome()
+        val site = findBackOnHome()
 
-        context.backLeavesHome(site)
+        backLeavesHome(site)
 
         val root = context.root()
         val code = root.code()
@@ -95,9 +95,9 @@ class BackLeavesHomeHookTest {
         val context = PatchContexts.of(classes())
         val before = context.handler().code().map { it.opcode }
         val original = NeutralNativePath(context.handler())
-        val site = context.findBackOnHome()
+        val site = findBackOnHome()
 
-        context.backLeavesHome(site)
+        backLeavesHome(site)
 
         val handler = context.handler()
         val code = handler.code()
@@ -146,7 +146,7 @@ class BackLeavesHomeHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findBackOnHome() }
+            val failure = assertThrows(expected, PatchException::class.java) { findBackOnHome() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             for (original in classes) {
                 val now = context.mutableClassDefBy(original.type).methods.associateBy { it.key() }

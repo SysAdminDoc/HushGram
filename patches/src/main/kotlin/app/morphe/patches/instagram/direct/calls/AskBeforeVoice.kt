@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.direct.calls
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.download.reel.rewriteStub
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -59,7 +60,7 @@ internal class VoiceSendTargets(
  * Everything else the method does, putting the message bar back among it, stays as it is. Fails when
  * there isn't exactly one of each, or the call has other registers than the host and the task.
  */
-internal fun BytecodePatchContext.findVoiceSend(): VoiceSendTargets {
+internal fun findVoiceSend(): VoiceSendTargets {
     val sends = classesLoadingString(VOICE_SEND_TAG).flatMap { holder ->
         holder.methods.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
@@ -106,7 +107,7 @@ internal fun BytecodePatchContext.findVoiceSend(): VoiceSendTargets {
  * local, the path its namer made (0Bdk.A01 on 460 arm64, an absolute audio_<time>_voice_message.mp4), where its other
  * Strings come straight from parameters. Null when there isn't exactly one, or the extension can't read it.
  */
-internal fun BytecodePatchContext.recordingPathField(recording: String): FieldReference? {
+internal fun recordingPathField(recording: String): FieldReference? {
     val holder = classDefByOrNull(recording) ?: return null
     val written = holder.methods.filter { it.name == "<init>" }.flatMap { init ->
         val code = init.implementation?.instructions?.toList().orEmpty()
@@ -128,7 +129,7 @@ internal fun BytecodePatchContext.recordingPathField(recording: String): FieldRe
  * Fills the stub with Instagram's own hand-off, then puts the extension's [SEND_VOICE] in its place,
  * on the same two registers, so with the switch on the send waits for a question.
  */
-internal fun BytecodePatchContext.askBeforeVoice(found: VoiceSendTargets = findVoiceSend()) {
+internal fun askBeforeVoice(found: VoiceSendTargets = findVoiceSend()) {
     found.sendNow.addInstructions(
         0,
         """

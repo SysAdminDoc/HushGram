@@ -77,7 +77,7 @@ class EmptyFeedEndTest {
     fun theEndCardRulesQuestionsGoPastTheExtension() {
         val context = PatchContexts.of(listOf(followingState(), feedNames()))
 
-        context.endFollowingAtItsCard()
+        endFollowingAtItsCard()
 
         val shows = context.classDefBy(following).methods.single { it.name == "shows" }.implementation!!.instructions.toList()
         for ((question, hook) in listOf("Ljava/lang/String;->equals(Ljava/lang/Object;)Z" to END_CARD_RULE,
@@ -98,7 +98,7 @@ class EmptyFeedEndTest {
     @Test
     fun anIsLoadingSharingNoQuestionFailsThePatch() {
         val context = PatchContexts.of(listOf(followingState(shared = false), feedNames()))
-        assertThrows(PatchException::class.java) { context.endFollowingAtItsCard() }
+        assertThrows(PatchException::class.java) { endFollowingAtItsCard() }
     }
 
     /**
@@ -109,11 +109,11 @@ class EmptyFeedEndTest {
     fun everyReadOfTheFlagGoesPastTheExtension() {
         val context = PatchContexts.of(listOf(adapter()))
 
-        val end = context.findFeedEnd()
+        val end = findFeedEnd()
         assertEquals(adapter, end.adapter)
         assertEquals(ended, end.flag.toString())
         assertEquals("$feed->isEmpty()Z", end.empty.toString())
-        context.endEmptiedFeed(end)
+        endEmptiedFeed(end)
 
         for (name in listOf("buildModels", "isEmptyFeed", "branchesToTheRead")) {
             val code = context.code(name)
@@ -148,7 +148,7 @@ class EmptyFeedEndTest {
     @Test
     fun theStubAsksTheFeedWhetherItsEmpty() {
         val context = PatchContexts.of(listOf(adapter(), feedClass(), ExtensionDex.classDef(FEED_SUGGESTIONS)))
-        context.endEmptiedFeed(context.findFeedEnd())
+        endEmptiedFeed(findFeedEnd())
 
         val stub = context.classDefBy(FEED_SUGGESTIONS).methods.single { it.name == FEED_EMPTY_STUB }.implementation!!.instructions.toList()
         assertEquals(listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.RETURN), stub.take(4).map { it.opcode })
@@ -160,9 +160,9 @@ class EmptyFeedEndTest {
         for (hidden in listOf(feedClass(publicClass = false), feedClass(publicCheck = false))) {
             val closed = PatchContexts.of(listOf(adapter(), hidden, ExtensionDex.classDef(FEED_SUGGESTIONS)))
             val before = closed.classDefBy(FEED_SUGGESTIONS).methods.single { it.name == FEED_EMPTY_STUB }.implementation!!.instructions.toList()
-            val end = closed.findFeedEnd()
-            closed.endEmptiedFeed(end)
-            assertFalse(closed.tellFeedEmptiness(end))
+            val end = findFeedEnd()
+            endEmptiedFeed(end)
+            assertFalse(tellFeedEmptiness(end))
             val after = closed.classDefBy(FEED_SUGGESTIONS).methods.single { it.name == FEED_EMPTY_STUB }.implementation!!.instructions.toList()
             assertEquals("the stub is left as it was", before.map { it.opcode }, after.map { it.opcode })
         }
@@ -171,7 +171,7 @@ class EmptyFeedEndTest {
     @Test
     fun aBuilderThatDoesntAskWhetherTheFeedIsEmptyFailsThePatch() {
         val context = PatchContexts.of(listOf(adapter(asks = false)))
-        assertThrows(PatchException::class.java) { context.findFeedEnd() }
+        assertThrows(PatchException::class.java) { findFeedEnd() }
     }
 
     /**
@@ -185,7 +185,7 @@ class EmptyFeedEndTest {
             read = "move-object v0, v1\niget-boolean v0, v0, $ended",
             asked = "invoke-virtual/range { v1 .. v1 }, $feed->isEmpty()Z",
         )))
-        val end = context.findFeedEnd()
+        val end = findFeedEnd()
         assertEquals(ended, end.flag.toString())
         assertEquals("$feed->isEmpty()Z", end.empty.toString())
     }
@@ -197,13 +197,13 @@ class EmptyFeedEndTest {
             read = "move-object v0, v1\niget-boolean v1, v0, $ended",
             asked = "invoke-virtual { v1 }, $feed->isEmpty()Z",
         )))
-        assertThrows(PatchException::class.java) { context.findFeedEnd() }
+        assertThrows(PatchException::class.java) { findFeedEnd() }
     }
 
     @Test
     fun twoBuildersFailThePatch() {
         val context = PatchContexts.of(listOf(adapter(), adapter("Lfixture/SecondAdapter;")))
-        assertThrows(PatchException::class.java) { context.findFeedEnd() }
+        assertThrows(PatchException::class.java) { findFeedEnd() }
     }
 
     /**
@@ -226,7 +226,7 @@ class EmptyFeedEndTest {
             // Some builds ask a string pool for the Following feed's name, so the slice takes those askers and the pool.
             val classes = (FixtureDex.classesHolding(bundle, BUILD_MODELS) + FixtureDex.classesLoading(bundle, FOLLOWING_FEED))
                 .distinctBy { it.type }.toMutableList()
-            val found = PatchContexts.of(classes.distinctBy { it.type }).findFeedEnd()
+            val found = PatchContexts.of(classes.distinctBy { it.type }).let { _ -> findFeedEnd() }
             // The feed's class and its supers, for the stub's empty check.
             val feedTypes = generateSequence(found.empty.definingClass) { type ->
                 FixtureDex.classes(bundle, setOf(type))[type]?.superclass?.takeIf { it.startsWith("LX/") }
@@ -235,8 +235,8 @@ class EmptyFeedEndTest {
             val all = (classes + feedClasses + FixtureDex.loadMoreState(bundle) + ExtensionDex.classDef(FEED_SUGGESTIONS)).distinctBy { it.type }
             val context = PatchContexts.of(all)
 
-            val end = context.findFeedEnd()
-            context.endEmptiedFeed(end)
+            val end = findFeedEnd()
+            endEmptiedFeed(end)
 
             val reads = context.classDefBy(end.adapter).methods.flatMap { method ->
                 val code = method.implementation?.instructions?.toList().orEmpty()
@@ -252,7 +252,7 @@ class EmptyFeedEndTest {
             val stub = context.classDefBy(FEED_SUGGESTIONS).methods.single { it.name == FEED_EMPTY_STUB }.implementation!!.instructions.toList()
             assertTrue("$where: the stub asks ${end.empty}", stub[1].calls(end.empty.toString()))
 
-            context.endFollowingAtItsCard()
+            endFollowingAtItsCard()
             for (hook in listOf(END_CARD_RULE, MORE_AFTER_FOLLOWING)) {
                 val asked = classes.map { it.type }.distinct().flatMap { type ->
                     context.classDefBy(type).methods.flatMap { method ->
@@ -262,7 +262,7 @@ class EmptyFeedEndTest {
                 }
                 assertEquals("$where: $hook asked once", 1, asked.size)
                 val (shows, code, at) = asked.single()
-                assertTrue("$where: in the show check", context.loadsString(shows, FOLLOWING_FEED))
+                assertTrue("$where: in the show check", loadsString(shows, FOLLOWING_FEED))
                 assertEquals(Opcode.MOVE_RESULT, code[at - 1].opcode)
                 val question = (code[at - 2] as ReferenceInstruction).reference as MethodReference
                 val expected = if (hook == END_CARD_RULE) "Ljava/lang/String;" else shows.definingClass
@@ -321,9 +321,9 @@ class EmptyFeedEndTest {
     fun theContextualFeedsLoadingAnswerGoesPastTheExtension() {
         val context = PatchContexts.of(listOf(policyImplementation(), feedNames(), contextualBuilder(contextual), contextualBuilder(contextualToo), otherAsker()))
 
-        val rows = context.findLoadingRows()
+        val rows = findLoadingRows()
         assertEquals(setOf(contextual, contextualToo), rows.map { it.type }.toSet())
-        context.endOlderPostsSpinner(rows)
+        endOlderPostsSpinner(rows)
 
         for (type in listOf(contextual, contextualToo)) {
             val code = context.classDefBy(type).methods.single { it.name == "build" }.implementation!!.instructions.toList()
@@ -353,8 +353,8 @@ class EmptyFeedEndTest {
             listOf(classDef(following, followingState().methods.toList()), feedNames(), contextualBuilder(contextual)),
         )) {
             val context = PatchContexts.of(classes)
-            assertThrows(PatchException::class.java) { context.findLoadingRows() }
-            context.endOlderPostsSpinnerOrWarn()
+            assertThrows(PatchException::class.java) { findLoadingRows() }
+            endOlderPostsSpinnerOrWarn()
             if (classes.any { it.type == contextual }) {
                 val code = context.classDefBy(contextual).methods.single { it.name == "build" }.implementation!!.instructions
                 assertTrue("left as it was", code.none { it.calls(OLDER_PAGE_LOADING) })
@@ -367,7 +367,7 @@ class EmptyFeedEndTest {
         val context = PatchContexts.of(listOf(
             policyImplementation(), feedNames(), contextualBuilder(contextual), contextualBuilder(contextualToo), contextualBuilder("Lfixture/ThirdAdapter;"),
         ))
-        assertThrows(PatchException::class.java) { context.findLoadingRows() }
+        assertThrows(PatchException::class.java) { findLoadingRows() }
     }
 
     /**
@@ -388,8 +388,8 @@ class EmptyFeedEndTest {
             val policies = FixtureDex.classesLoading(bundle, FOLLOWING_FEED)
             val state = FixtureDex.loadMoreState(bundle)
             val slice = PatchContexts.of((policies + state).distinctBy { it.type })
-            val policy = slice.findLoadMoreRow().first
-            val question = slice.loadingQuestion(policy)
+            val policy = findLoadMoreRow().first
+            val question = loadingQuestion(policy)
             val interfaces = policy.interfaces.toSet()
             assertTrue("$where: the load more row implements an interface", interfaces.isNotEmpty())
             val askers = mutableListOf<ClassDef>()
@@ -405,9 +405,9 @@ class EmptyFeedEndTest {
                 }
             }
             val context = PatchContexts.of((policies + state + askers).distinctBy { it.type })
-            val rows = context.findLoadingRows()
+            val rows = findLoadingRows()
             assertTrue("$where: ${rows.size} builders", rows.size in 1..2)
-            context.endOlderPostsSpinner(rows)
+            endOlderPostsSpinner(rows)
             for (row in rows) {
                 val code = context.classDefBy(row.type).methods
                     .single { it.name == row.name && it.parameterTypes.map(CharSequence::toString) == row.parameters }
@@ -450,7 +450,7 @@ class EmptyFeedEndTest {
         val context = PatchContexts.of(listOf(feedPages()))
         val before = context.pageCode()
 
-        context.guardNewPostsHeader()
+        guardNewPostsHeader()
 
         val code = context.pageCode()
         assertEquals(before.size, code.size)
@@ -473,7 +473,7 @@ class EmptyFeedEndTest {
             """),
         ))))
 
-        context.guardNewPostsHeader()
+        guardNewPostsHeader()
 
         val call = context.classDefBy(type).methods.single().implementation!!.instructions.toList()[1]
         assertEquals(Opcode.INVOKE_STATIC_RANGE, call.opcode)
@@ -503,7 +503,7 @@ class EmptyFeedEndTest {
             """))),
         ))
 
-        context.guardNewPostsHeader()
+        guardNewPostsHeader()
 
         val code = context.classDefBy(type).methods.single().implementation!!.instructions.toList()
         assertEquals("the insert after the making", listOf(5), code.indices.filter { code[it].calls(ADD_PAGE_HEADER) })
@@ -522,11 +522,11 @@ class EmptyFeedEndTest {
             """),
         ))))
 
-        context.guardNewPostsHeader()
+        guardNewPostsHeader()
 
         val code = context.classDefBy(type).methods.single().implementation!!.instructions.toList()
         assertTrue("an insert before the title isn't the header's", code[0].calls(HEADER_INSERT))
-        PatchContexts.of(listOf(feedNames())).guardNewPostsHeader()
+        PatchContexts.of(listOf(feedNames())).let { _ -> guardNewPostsHeader() }
     }
 
     @Test
@@ -559,14 +559,14 @@ class EmptyFeedEndTest {
             val classes = (loading + FixtureDex.classes(bundle, makers).values).distinctBy { it.type }
             val context = PatchContexts.of(classes)
 
-            context.guardNewPostsHeader()
+            guardNewPostsHeader()
 
             val guarded = classes.flatMap { context.classDefBy(it.type).methods }.filter { method ->
                 method.implementation?.instructions?.any { it.calls(ADD_PAGE_HEADER) } == true
             }
             assertEquals("$where: one method guarded", 1, guarded.size)
             val method = guarded.single()
-            assertTrue("$where: the one naming the header", context.loadsString(method, NEW_POSTS_HEADER) || method.makesHeader())
+            assertTrue("$where: the one naming the header", loadsString(method, NEW_POSTS_HEADER) || method.makesHeader())
             assertEquals("$where: one insert", 1, method.implementation!!.instructions.count { it.calls(ADD_PAGE_HEADER) })
         }
     }

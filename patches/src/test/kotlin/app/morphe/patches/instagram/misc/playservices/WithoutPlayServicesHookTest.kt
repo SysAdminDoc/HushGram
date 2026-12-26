@@ -71,7 +71,7 @@ class WithoutPlayServicesHookTest {
         val kept = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, PLACEHOLDER_PACKAGE))
             .map { ImmutableClassDef.of(it) }
         val context = PatchContexts.of(kept.distinctBy { it.type })
-        val found = context.firebaseRequestSender()
+        val found = firebaseRequestSender()
         val sender = context.mutableClassDefBy(found.definingClass).methods.single { it.toString() == found.toString() }
         val what = "$label ${sender.definingClass}->${sender.name}"
 

@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.stories.time
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -85,7 +86,7 @@ internal class AboveNameSites(
  * patch log says why, so the rest of Show a story's exact time still goes in. Throws when the
  * extension lacks the hooks.
  */
-internal fun BytecodePatchContext.findAboveName(): AboveNameSites? {
+internal fun findAboveName(): AboveNameSites? {
     fun skip(why: String): AboveNameSites? {
         patchLog.info("$ABOVE: $why. Show a story's exact time goes in without putting the time above the name.")
         return null
@@ -146,7 +147,7 @@ internal fun BytecodePatchContext.findAboveName(): AboveNameSites? {
 }
 
 /** Asks [PLACE_TIME] with the time view right before the binder's return. The flag is answered with the header's. */
-internal fun BytecodePatchContext.placeTimeAboveName(sites: AboveNameSites) {
+internal fun placeTimeAboveName(sites: AboveNameSites) {
     val binder = mutableClassDefBy(sites.type).methods.single {
         it.name == sites.binder && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == sites.parameters
     }

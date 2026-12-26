@@ -65,21 +65,21 @@ class StoryRingComposeHookTest {
     @Test
     fun theGroupRingIsFoundOrLeftOut() {
         for (boxed in listOf(false, true)) {
-            val ring = PatchContexts.of(listOf(StoryRingFixtures.groupRing(boxed = boxed))).findRingGroup()
+            val ring = PatchContexts.of(listOf(StoryRingFixtures.groupRing(boxed = boxed))).let { _ -> findRingGroup() }
             assertEquals("boxed $boxed", listOf(StoryRingFixtures.GROUP_RING, "A01", listOf("Lfixture/Group;")),
                 listOf(ring?.type, ring?.name, ring?.parameters))
             assertEquals("boxed $boxed, a jump onto a pairing", null,
-                PatchContexts.of(listOf(StoryRingFixtures.groupRing(jumps = true, boxed = boxed))).findRingGroup())
+                PatchContexts.of(listOf(StoryRingFixtures.groupRing(jumps = true, boxed = boxed))).let { _ -> findRingGroup() })
         }
-        assertEquals("no ring", null, PatchContexts.of(listOf(composeRing())).findRingGroup())
-        assertEquals("two rings", null, PatchContexts.of(listOf(StoryRingFixtures.groupRing(rings = 2))).findRingGroup())
+        assertEquals("no ring", null, PatchContexts.of(listOf(composeRing())).let { _ -> findRingGroup() })
+        assertEquals("two rings", null, PatchContexts.of(listOf(StoryRingFixtures.groupRing(rings = 2))).let { _ -> findRingGroup() })
         assertEquals("three stops", null,
-            PatchContexts.of(listOf(StoryRingFixtures.groupRing(stops = COMPOSE_RING_STOPS.drop(1)))).findRingGroup())
+            PatchContexts.of(listOf(StoryRingFixtures.groupRing(stops = COMPOSE_RING_STOPS.drop(1)))).let { _ -> findRingGroup() })
         assertEquals("stops out of order", null,
-            PatchContexts.of(listOf(StoryRingFixtures.groupRing(stops = COMPOSE_RING_STOPS.reversed()))).findRingGroup())
-        assertEquals("a jump onto a pairing", null, PatchContexts.of(listOf(StoryRingFixtures.groupRing(jumps = true))).findRingGroup())
+            PatchContexts.of(listOf(StoryRingFixtures.groupRing(stops = COMPOSE_RING_STOPS.reversed()))).let { _ -> findRingGroup() })
+        assertEquals("a jump onto a pairing", null, PatchContexts.of(listOf(StoryRingFixtures.groupRing(jumps = true))).let { _ -> findRingGroup() })
         val refusal = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(StoryRingFixtures.groupRing(jumps = true))).findGroupRing()
+            PatchContexts.of(listOf(StoryRingFixtures.groupRing(jumps = true))).let { _ -> findGroupRing() }
         }
         assertEquals("Story ring size: something jumps onto a stop's pairing in ${StoryRingFixtures.GROUP_RING}->A01", refusal.message)
     }
@@ -95,10 +95,10 @@ class StoryRingComposeHookTest {
             val what = if (boxed) "boxed" else "float"
             val hook = if (boxed) RING_GROUP_BOXED_COLORS else RING_GROUP_COLORS
             val context = PatchContexts.of(listOf(StoryRingFixtures.groupRing(boxed = boxed)))
-            val ring = context.findGroupRing()
+            val ring = findGroupRing()
             fun method() = context.mutableClassDefBy(ring.type).methods.single { it.name == ring.name }
             val original = NeutralNativePath(method())
-            context.colorGroupRing(ring, RING_GROUP_COLORS, RING_GROUP_BOXED_COLORS)
+            colorGroupRing(ring, RING_GROUP_COLORS, RING_GROUP_BOXED_COLORS)
 
             val code = method().implementation!!.instructions.toList()
             val pairings = method().stopPairings()!!
@@ -133,12 +133,12 @@ class StoryRingComposeHookTest {
      */
     @Test
     fun theChatListsBrushIsFoundOrLeftOut() {
-        val brush = PatchContexts.of(listOf(StoryRingFixtures.composeBrush())).findRingBrush()
+        val brush = PatchContexts.of(listOf(StoryRingFixtures.composeBrush())).let { _ -> findRingBrush() }
         assertEquals(listOf(StoryRingFixtures.RING_BRUSH, "A01", 13), listOf(brush?.type, brush?.name, brush?.register))
-        assertEquals("no brush", null, PatchContexts.of(listOf(composeRing())).findRingBrush())
-        assertEquals("two brushes", null, PatchContexts.of(listOf(StoryRingFixtures.composeBrush(builders = 2))).findRingBrush())
+        assertEquals("no brush", null, PatchContexts.of(listOf(composeRing())).let { _ -> findRingBrush() })
+        assertEquals("two brushes", null, PatchContexts.of(listOf(StoryRingFixtures.composeBrush(builders = 2))).let { _ -> findRingBrush() })
         assertEquals("a brush something loops back to", null,
-            PatchContexts.of(listOf(StoryRingFixtures.composeBrush(loops = true))).findRingBrush())
+            PatchContexts.of(listOf(StoryRingFixtures.composeBrush(loops = true))).let { _ -> findRingBrush() })
     }
 
     /** The hook goes right after the array lands, takes it, and answers into the same register. */
@@ -146,14 +146,14 @@ class StoryRingComposeHookTest {
     fun theDefaultRingsColorsGoThroughTheHook() {
         val context = PatchContexts.of(listOf(composeRing()))
 
-        val ring = context.findComposeRing()
+        val ring = findComposeRing()
         assertEquals(COMPOSE_RING, ring.type)
         assertEquals("A00", ring.name)
         assertEquals(emptyList<String>(), ring.parameters)
         assertEquals(4, ring.at)
         assertEquals(6, ring.register)
         val original = NeutralNativePath(context.method(ring))
-        context.colorComposeRing(ring, RING_DEFAULT_COLORS)
+        colorComposeRing(ring, RING_DEFAULT_COLORS)
 
         val method = context.method(ring)
         assertHooked("stand-in", method, RING_DEFAULT_COLORS, ring.at, ring.register)
@@ -166,9 +166,9 @@ class StoryRingComposeHookTest {
     fun aRangeCallIntoAHighRegisterIsHookedToo() {
         val context = PatchContexts.of(listOf(composeRing(range = true)))
 
-        val ring = context.findComposeRing()
+        val ring = findComposeRing()
         assertEquals(HIGH_RESULT, ring.register)
-        context.colorComposeRing(ring, RING_DEFAULT_COLORS)
+        colorComposeRing(ring, RING_DEFAULT_COLORS)
         assertHooked("range", context.method(ring), RING_DEFAULT_COLORS, ring.at, HIGH_RESULT)
     }
 
@@ -180,14 +180,14 @@ class StoryRingComposeHookTest {
     fun aStaticTakingTheDefaultRingIsFoundAndHooked() {
         val context = PatchContexts.of(listOf(ringMaker(), composeRingTaker()))
 
-        val ring = context.findComposeRing()
+        val ring = findComposeRing()
         assertEquals(COMPOSE_RING_TAKER, ring.type)
         assertEquals("A00", ring.name)
         assertEquals(listOf(RING_HOLDER), ring.parameters)
         assertEquals(3, ring.at)
         assertEquals(6, ring.register)
         val original = NeutralNativePath(context.method(ring))
-        context.colorComposeRing(ring, RING_DEFAULT_COLORS)
+        colorComposeRing(ring, RING_DEFAULT_COLORS)
 
         val method = context.method(ring)
         assertHooked("taker", method, RING_DEFAULT_COLORS, ring.at, ring.register)
@@ -212,14 +212,14 @@ class StoryRingComposeHookTest {
     @Test
     fun aMethodLoadingTheNameWithoutTheCallIsLeftAlone() {
         val context = PatchContexts.of(listOf(composeRing(), composeRing(type = "Lfixture/Sibling;", calls = 0)))
-        assertEquals(COMPOSE_RING, context.findComposeRing().type)
+        assertEquals(COMPOSE_RING, findComposeRing().type)
     }
 
     /** The same call in a method of the class that doesn't load the ring's name isn't the ring's. */
     @Test
     fun theCallInAMethodNotLoadingTheNameIsLeftAlone() {
         val context = PatchContexts.of(listOf(composeRing(unnamedCaller = true)))
-        assertEquals("A00", context.findComposeRing().name)
+        assertEquals("A00", findComposeRing().name)
     }
 
     @Test
@@ -244,7 +244,7 @@ class StoryRingComposeHookTest {
 
     @Test
     fun aRefusalNamesThePatchAsking() {
-        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(composeRing(calls = 0))).findComposeRing("Accent color") }
+        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(composeRing(calls = 0))).let { _ -> findComposeRing("Accent color") } }
         assertTrue(refusal.message, refusal.message.orEmpty().startsWith("Accent color: expected one place"))
     }
 
@@ -269,16 +269,16 @@ class StoryRingComposeHookTest {
 
     private fun hooks(bundle: File, label: String) {
         val context = PatchContexts.of(StoryRingFixtures.composeRingClasses(bundle))
-        val ring = context.findComposeRing()
+        val ring = findComposeRing()
         val original = NeutralNativePath(context.method(ring))
-        context.colorComposeRing(ring, RING_DEFAULT_COLORS)
+        colorComposeRing(ring, RING_DEFAULT_COLORS)
         val method = context.method(ring)
         assertHooked("$label ${ring.type}->${ring.name}", method, RING_DEFAULT_COLORS, ring.at, ring.register)
         original.assertPreserved("$label ${ring.type}->${ring.name}", method, setOf(ring.at, ring.at + 1))
     }
 
     private fun refuses(why: String, classes: List<ClassDef>) {
-        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findComposeRing() }
+        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findComposeRing() } }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(why))
     }
 

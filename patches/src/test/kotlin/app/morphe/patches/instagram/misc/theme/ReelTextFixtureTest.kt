@@ -69,9 +69,9 @@ class ReelTextFixtureTest {
     private fun tintsTheText(bundle: File, label: String) {
         val classes = FixtureDex.classesLoadingAny(bundle, setOf(REEL_NAME_TEXT, REEL_CAPTION_TEXT))
         val context = PatchContexts.of(classes + ExtensionDex.classDef(ACCENT_THEME))
-        val sites = context.findReelTextColors().groupBy { it.method }
-        val name = sites.keys.filter { context.loadsString(it, REEL_NAME_TEXT) }
-        val caption = sites.keys.filter { context.loadsString(it, REEL_CAPTION_TEXT) }
+        val sites = findReelTextColors().groupBy { it.method }
+        val name = sites.keys.filter { loadsString(it, REEL_NAME_TEXT) }
+        val caption = sites.keys.filter { loadsString(it, REEL_CAPTION_TEXT) }
         assertEquals("$label: one method builds the name", 1, name.size)
         // The caption's two looks, one calling 02Di.A00 and one calling A0A, are in every 457 build's dex
         // (0Iqv.A02 and 0Txr.A00 on 386314341). Which of the tags a build asks a string pool for varies:
@@ -100,7 +100,7 @@ class ReelTextFixtureTest {
             }
         }
 
-        context.tintReelText()
+        tintReelText()
         for ((method, found) in sites) {
             val code = stock.getValue(method)
             val patched = context.patched(method)
@@ -133,7 +133,7 @@ class ReelTextFixtureTest {
 
         // Without the hook in the extension the patch refuses rather than call nothing.
         val without = PatchContexts.of(classes)
-        val failure = assertThrows(PatchException::class.java) { without.findReelTextColors() }
+        val failure = assertThrows(PatchException::class.java) { findReelTextColors() }
         assertTrue("$label: ${failure.message}", failure.message!!.contains("reelText"))
     }
 

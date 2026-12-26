@@ -74,7 +74,7 @@ class HideCaptionsPatchTest {
 
     @Test
     fun theRenderIsFound() {
-        val found = PatchContexts.of(classes()).findFeedCaption()
+        val found = PatchContexts.of(classes()).let { _ -> findFeedCaption() }
 
         assertEquals(CAPTION_TYPE, found.type)
         assertEquals("A0o", found.name)
@@ -89,11 +89,11 @@ class HideCaptionsPatchTest {
     @Test
     fun theHookReturnsNullBeforeTheRender() {
         val context = PatchContexts.of(classes())
-        val found = context.findFeedCaption()
+        val found = findFeedCaption()
         val before = context.render(found).size
         val comment = context.classDefBy(COMMENT_TYPE).methods.single().code()
 
-        found.write(context)
+        found.write()
 
         val code = context.render(found)
         assertEquals("five instructions in front", before + 5, code.size)
@@ -107,7 +107,7 @@ class HideCaptionsPatchTest {
     @Test
     fun theReelRendersAreFound() {
         val context = PatchContexts.of(classes())
-        val found = context.findReelCaptions(context.findFeedCaption())
+        val found = findReelCaptions(findFeedCaption())
 
         assertEquals(setOf(REEL_TYPE, OTHER_REEL_TYPE), found.map { it.type }.toSet())
         assertEquals("each found once", 2, found.size)
@@ -138,7 +138,7 @@ class HideCaptionsPatchTest {
     /** The one parser of a comments sheet's arguments is found by its two keys and its read of the caption key (#893). */
     @Test
     fun theCommentsParserIsFound() {
-        val found = PatchContexts.of(classes() + parser()).findCaptionInComments()
+        val found = PatchContexts.of(classes() + parser()).let { _ -> findCaptionInComments() }
 
         assertEquals(PARSER_TYPE, found.type)
         assertEquals("A01", found.name)
@@ -260,10 +260,10 @@ class HideCaptionsPatchTest {
         val parserHolders = FixtureDex.classesLoading(bundle, SHOW_CAPTION_AS_COMMENT)
         val sliced = (holders + reelHolders + parserHolders).distinctBy { it.type }
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + FixtureDex.withStringPools(bundle, sliced))
-        val found = context.findFeedCaption()
-        val reels = context.findReelCaptions(found)
+        val found = findFeedCaption()
+        val reels = findReelCaptions(found)
         assertTrue("$label: no reel caption render", reels.isNotEmpty())
-        val comments = context.findCaptionInComments()
+        val comments = findCaptionInComments()
 
         hideCaptionsPatch.execute(context)
 
@@ -303,7 +303,7 @@ class HideCaptionsPatchTest {
 
     /** The finder refuses the parser [variant] and the whole patch goes in without the comments hook. */
     private fun refusedComments(why: String, variant: String) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes() + parser(variant)).findCaptionInComments() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes() + parser(variant)).let { _ -> findCaptionInComments() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + classes() + parser(variant))
         hideCaptionsPatch.execute(context)
@@ -335,7 +335,7 @@ class HideCaptionsPatchTest {
     }
 
     private fun refused(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findFeedCaption() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findFeedCaption() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 

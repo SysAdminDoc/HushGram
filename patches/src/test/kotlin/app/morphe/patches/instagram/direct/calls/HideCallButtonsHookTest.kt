@@ -45,7 +45,7 @@ class HideCallButtonsHookTest {
     @Test
     fun withoutTheHeaderBindersThePatchRefuses() {
         val refusal = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(ExtensionDex.classDef(CALL_BUTTONS))).findCallButtons()
+            PatchContexts.of(listOf(ExtensionDex.classDef(CALL_BUTTONS))).let { _ -> findCallButtons() }
         }
         assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().contains("expected one pill button binder"))
     }
@@ -98,9 +98,9 @@ class HideCallButtonsHookTest {
             FixtureDex.classesLoading(bundle, "VIDEO_CALL") + FixtureDex.classesLoading(bundle, "AUDIO_CALL")
         val context = PatchContexts.of(kept.distinctBy { it.type } + ExtensionDex.classDef(CALL_BUTTONS))
 
-        val found = context.findCallButtons()
+        val found = findCallButtons()
         val stockHeader = found.header.implementation!!.instructions.toList()
-        context.hideCallButtons()
+        hideCallButtons()
 
         // The header model's constructor hands its left button to the extension first and keeps the answer in its place.
         val made = found.header.implementation!!.instructions.toList()

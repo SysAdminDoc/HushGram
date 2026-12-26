@@ -58,11 +58,11 @@ class HideCommentAiLabelTest {
     @Test
     fun theNameLineAsksBeforeItTestsItsFlag() {
         val context = context()
-        val plan = context.findCommentAiLabel()
+        val plan = findCommentAiLabel()
         assertEquals(line, plan.type)
         assertEquals("$line->ai:Z", plan.flag)
         val stock = context.lineCode(plan)
-        context.hideCommentAiLabel(plan)
+        hideCommentAiLabel(plan)
         assertAsks("fixture", context.lineCode(plan), stock, plan)
     }
 
@@ -76,16 +76,16 @@ class HideCommentAiLabelTest {
         refuses("found 0", context(sameEnd = false))
         refuses("jumps to the test of its AI label flag", context(jumpOntoTheTest = true))
         val empty = PatchContexts.of(emptyList<ClassDef>())
-        assertThrows(PatchException::class.java) { empty.findCommentAiLabel() }
-        assertNull(empty.findCommentAiLabelOrWarn())
+        assertThrows(PatchException::class.java) { findCommentAiLabel() }
+        assertNull(findCommentAiLabelOrWarn())
     }
 
     /** A line changed between the find and the hook refuses rather than hooking something else. */
     @Test
     fun aLineThatChangedRefusesTheHook() {
-        val plan = context().findCommentAiLabel()
+        val plan = context().let { _ -> findCommentAiLabel() }
         val moved = CommentAiLabelPlan(plan.type, plan.name, plan.parameters, plan.returnType, plan.readAt + 1, plan.flag, plan.register)
-        val failure = assertThrows(PatchException::class.java) { context().hideCommentAiLabel(moved) }
+        val failure = assertThrows(PatchException::class.java) { context().let { _ -> hideCommentAiLabel(moved) } }
         assertTrue(failure.message, failure.message!!.startsWith("Hide comments: ") && "changed before its AI label" in failure.message!!)
     }
 
@@ -111,12 +111,12 @@ class HideCommentAiLabelTest {
         // 458 pools the time tag in a class of its own, so the slice carries every pool the line asks.
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, COMMENT_USERNAME_TAG)))
         val plan = try {
-            context.findCommentAiLabel()
+            findCommentAiLabel()
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
         val stock = context.lineCode(plan)
-        context.hideCommentAiLabel(plan)
+        hideCommentAiLabel(plan)
         assertAsks(name, context.lineCode(plan), stock, plan)
     }
 
@@ -141,10 +141,10 @@ class HideCommentAiLabelTest {
     }
 
     private fun refuses(reason: String, context: BytecodePatchContext) {
-        val failure = assertThrows(PatchException::class.java) { context.findCommentAiLabel() }
+        val failure = assertThrows(PatchException::class.java) { findCommentAiLabel() }
         assertTrue(failure.message, failure.message!!.startsWith("Hide comments: "))
         assertTrue(failure.message, reason in failure.message!!)
-        assertNull(context.findCommentAiLabelOrWarn())
+        assertNull(findCommentAiLabelOrWarn())
     }
 
     private fun BytecodePatchContext.lineCode(plan: CommentAiLabelPlan): List<Instruction> =

@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
@@ -86,7 +87,7 @@ internal class HomeAccount(
  * Finds the account hook, or answers null after the patch log says why. Hidden accounts then keeps
  * one list for every account, and the rest of the patch goes in as it is.
  */
-internal fun BytecodePatchContext.homeAccountOrWarn(): HomeAccount? = try {
+internal fun homeAccountOrWarn(): HomeAccount? = try {
     classDefByOrNull(MAIN_FEED_CACHE_SOURCE) ?: throw PatchException("Hidden accounts: Instagram has no $MAIN_FEED_CACHE_SOURCE")
     val constructors = mutableClassDefBy(MAIN_FEED_CACHE_SOURCE).methods.filter {
         it.name == "<init>" && it.parameterTypes.map(Any::toString).sorted() == listOf(SESSION, "Z")
@@ -117,7 +118,7 @@ internal fun BytecodePatchContext.homeAccountOrWarn(): HomeAccount? = try {
  * and it has to have a local to carry the session in. The field is the source's one instance field
  * of the session's type, which its constructor writes.
  */
-internal fun BytecodePatchContext.homeStartOrWarn(): HomeStart? = try {
+internal fun homeStartOrWarn(): HomeStart? = try {
     val source = mutableClassDefBy(MAIN_FEED_CACHE_SOURCE)
     val starts = source.methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.name != "<init>" && method.returnType == "V" &&

@@ -44,7 +44,7 @@ class InterestQuestionTest {
 
     @Test
     fun theAddIsFound() {
-        val found = PatchContexts.of(classes()).findInterestQuestion()
+        val found = PatchContexts.of(classes()).let { _ -> findInterestQuestion() }
 
         assertEquals(BUILDER_TYPE, found.type)
         assertEquals("buildRowViewTypes", found.name)
@@ -59,7 +59,7 @@ class InterestQuestionTest {
     @Test
     fun theGroupedAddIsFound() {
         val context = PatchContexts.of(groupedClasses())
-        val found = context.findGroupedInterestQuestion(context.findInterestQuestion())
+        val found = findGroupedInterestQuestion(findInterestQuestion())
 
         assertEquals(GROUP_TYPE, found.type)
         assertEquals("A05", found.name)
@@ -72,11 +72,11 @@ class InterestQuestionTest {
     @Test
     fun theGroupedHookSkipsTheAdd() {
         val context = PatchContexts.of(groupedClasses())
-        val home = context.findInterestQuestion()
-        val found = context.findGroupedInterestQuestion(home)
+        val home = findInterestQuestion()
+        val found = findGroupedInterestQuestion(home)
 
-        home.write(context)
-        found.write(context)
+        home.write()
+        found.write()
 
         assertHooked("stand-in", context, home)
         assertGroupedHooked("stand-in", context, found)
@@ -104,9 +104,9 @@ class InterestQuestionTest {
     @Test
     fun theHookGoesWhereTheModuleChecksMeet() {
         val context = PatchContexts.of(classes())
-        val found = context.findInterestQuestion()
+        val found = findInterestQuestion()
 
-        found.write(context)
+        found.write()
 
         assertHooked("stand-in", context, found)
     }
@@ -115,13 +115,13 @@ class InterestQuestionTest {
     @Test
     fun aQuestionKeptInAWrapperIsFoundAndHooked() {
         val context = PatchContexts.of(classes(variant = "wrapped"))
-        val found = context.findInterestQuestion()
+        val found = findInterestQuestion()
 
         assertEquals(BUILDER_TYPE, found.type)
         assertEquals("the sget of the row type", 33, found.rowAt)
         assertEquals("the register the module check left behind", 1, found.register)
         assertEquals("the builder's return", 4, found.endAt)
-        found.write(context)
+        found.write()
         assertHooked("stand-in", context, found)
     }
 
@@ -130,7 +130,7 @@ class InterestQuestionTest {
     fun aSecondAdapterThatChecksNoQuestionIsPassedOver() {
         val both = classes(second = true, secondVariant = "noquestion", variant = "wrapped")
 
-        assertEquals(BUILDER_TYPE, PatchContexts.of(both).findInterestQuestion().type)
+        assertEquals(BUILDER_TYPE, PatchContexts.of(both).let { _ -> findInterestQuestion() }.type)
     }
 
     @Test
@@ -222,8 +222,8 @@ class InterestQuestionTest {
         val holders = FixtureDex.classesHolding(bundle, HOME_MODULE)
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders))
 
-        val found = context.findInterestQuestion()
-        val grouped = context.findGroupedInterestQuestion(found)
+        val found = findInterestQuestion()
+        val grouped = findGroupedInterestQuestion(found)
         val before = context.mutableClassDefBy(found.type).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }.implementation!!.instructions.toList()
@@ -235,8 +235,8 @@ class InterestQuestionTest {
         assertEquals("$label: the binder group", "buildRowViewTypes", grouped.name)
         assertTrue("$label: the binder group isn't Home's builder", grouped.type != found.type)
         assertEquals("$label: after the binder group's add", grouped.rowAt + 4, grouped.endAt)
-        found.write(context)
-        grouped.write(context)
+        found.write()
+        grouped.write()
 
         assertHooked("$label ${found.type}->${found.name}", context, found)
         assertGroupedHooked("$label ${grouped.type}->${grouped.name}", context, grouped)
@@ -312,14 +312,14 @@ class InterestQuestionTest {
     private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 
     private fun refused(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findInterestQuestion() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findInterestQuestion() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 
     private fun groupedRefused(why: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
-        val home = context.findInterestQuestion()
-        val failure = assertThrows(PatchException::class.java) { context.findGroupedInterestQuestion(home) }
+        val home = findInterestQuestion()
+        val failure = assertThrows(PatchException::class.java) { findGroupedInterestQuestion(home) }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 

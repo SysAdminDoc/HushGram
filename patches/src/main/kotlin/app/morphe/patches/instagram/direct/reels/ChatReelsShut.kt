@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.direct.reels
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
@@ -81,7 +82,7 @@ private fun MethodReference.takesOnly(vararg types: String) = parameterTypes.map
  * and parses that card's string field as a [PARSED_URI], next to the strings "reel" and "reels". Every
  * piece has to be public, since the extension's bridges read them. Fails when any of it isn't so.
  */
-internal fun BytecodePatchContext.findChatReelOpener(read: FlagLoad, collector: ReelCollector): ChatReelOpener {
+internal fun findChatReelOpener(read: FlagLoad, collector: ReelCollector): ChatReelOpener {
     val wrapper = collector.message.definingClass
     val message = collector.message
     val found = methodsCalling(read.type, read.name).filter { caller ->
@@ -126,7 +127,7 @@ private class ProductRead(val media: FieldReference, val getter: MethodReference
  * media's holder ([read], 458): the one [heldGetter] writes for the media's `product_type`, once the
  * opener's two reads are the holder and the value [heldField] finds for that field.
  */
-private fun BytecodePatchContext.heldProductGetter(read: ProductRead, where: String): MethodReference {
+private fun heldProductGetter(read: ProductRead, where: String): MethodReference {
     val held = heldField(MEDIA, PRODUCT_NAME_FIELD)
     if (held == null || "${held.holder}" != "${read.holder}" || "${held.value}" != "${read.value}") {
         refuseShut("$where reads a reel's product type from ${read.holder?.name}.${read.value?.name}, not where $MEDIA keeps its $PRODUCT_NAME_FIELD")
@@ -232,13 +233,13 @@ private fun linkRead(code: List<Instruction>, at: Int, message: FieldReference):
     return Triple(cards, firstCard, link)
 }
 
-private fun BytecodePatchContext.isPublicField(field: FieldReference): Boolean {
+private fun isPublicField(field: FieldReference): Boolean {
     val owner = classDefByOrNull(field.definingClass) ?: return false
     val declared = owner.fields.singleOrNull { it.name == field.name && it.type == field.type } ?: return false
     return AccessFlags.PUBLIC.isSet(owner.accessFlags) && AccessFlags.PUBLIC.isSet(declared.accessFlags)
 }
 
-private fun BytecodePatchContext.isPublicMethod(method: MethodReference): Boolean {
+private fun isPublicMethod(method: MethodReference): Boolean {
     val owner = classDefByOrNull(method.definingClass) ?: return false
     val declared = owner.methods.singleOrNull {
         it.name == method.name && it.returnType == method.returnType &&
@@ -255,7 +256,7 @@ private fun BytecodePatchContext.isPublicMethod(method: MethodReference): Boolea
  * makes there, each answering null where a piece is missing, and of its `openedMessage` bridge,
  * answering the wrapper's message, which the extension notes as the one tapped (#979).
  */
-internal fun BytecodePatchContext.keepChatReelsShut(found: ChatReelOpener) {
+internal fun keepChatReelsShut(found: ChatReelOpener) {
     val opener = found.opener
     opener.addInstructions(
         found.index,

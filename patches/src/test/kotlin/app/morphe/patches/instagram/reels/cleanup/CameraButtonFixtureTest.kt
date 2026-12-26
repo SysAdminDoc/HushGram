@@ -69,7 +69,7 @@ class CameraButtonFixtureTest {
     private fun asksFirst(bundle: File, label: String) {
         val classes = barClasses(bundle)
         val context = PatchContexts.of(classes)
-        val site = context.findCameraButton()
+        val site = findCameraButton()
         val before = site.method.code()
 
         // Stock: the method keeps a built view in its own class, and the source is a field of the setup.
@@ -82,7 +82,7 @@ class CameraButtonFixtureTest {
         assertTrue("$label: the source is the setup's", site.sourceField.startsWith("$holderType->"))
         assertTrue("$label: of the source's type", site.sourceField.endsWith(":$CLIPS_VIEWER_SOURCE"))
 
-        context.hideCameraButton(site)
+        hideCameraButton(site)
         val patched = context.mutableClassDefBy(owner).methods.single {
             it.name == site.method.name && it.parameterTypes.isEmpty() && it.returnType == "V"
         }
@@ -115,7 +115,7 @@ class CameraButtonFixtureTest {
 
         // The same classes without the bar's: nowhere to ask, so the patch fails.
         val without = PatchContexts.of(classes.filter { it.type != owner })
-        val failure = assertThrows(PatchException::class.java) { without.findCameraButton() }
+        val failure = assertThrows(PatchException::class.java) { findCameraButton() }
         assertTrue("$label: ${failure.message}", failure.message!!.contains("found 0"))
     }
 

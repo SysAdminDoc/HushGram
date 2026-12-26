@@ -71,7 +71,7 @@ class HideHighlightsHookTest {
     fun theTrayIsAskedForAndEveryJumpStillLands() {
         val context = PatchContexts.of(classes())
 
-        context.hide()
+        hide()
 
         val rows = context.mutableClassDefBy(header).methods.single { it.name == BUILD_ROWS }
         assertTrayAsked("the stand-in", rows, register = 1)
@@ -112,7 +112,7 @@ class HideHighlightsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.hide() }
+            val failure = assertThrows(expected, PatchException::class.java) { hide() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             for (original in classes) {
                 val now = context.mutableClassDefBy(original.type).methods.associateBy { it.key() }
@@ -133,7 +133,7 @@ class HideHighlightsHookTest {
     fun aReorderedSetupStillFindsTheTraysOwnField() {
         val context = PatchContexts.of(classes(setup = siblingStoredFirst, bioRow = true))
 
-        context.hide()
+        hide()
 
         val rows = context.mutableClassDefBy(header).methods.single { it.name == BUILD_ROWS }
         assertTrayAsked("the reordered stand-in", rows, register = 1)
@@ -159,13 +159,13 @@ class HideHighlightsHookTest {
     private fun builds(bundle: File, label: String) {
         val holders = listOf(HEADER_BIND, REEL_TRAY).flatMap { FixtureDex.classesHolding(bundle, it) }.distinctBy { it.type }
         val context = PatchContexts.of(holders)
-        val site = context.findHighlightsRow()
+        val site = findHighlightsRow()
         val stockRows = context.mutableClassDefBy(site.type).methods.single {
             it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
         }
         val original = NeutralNativePath(stockRows)
 
-        context.hide()
+        hide()
 
         val written = holders.flatMap { context.mutableClassDefBy(it.type).methods }
             .filter { method -> method.code().any { it.referenceText() == KEEP_TRAY } }
@@ -197,11 +197,11 @@ class HideHighlightsHookTest {
             .flatMap { FixtureDex.classesHolding(bundle, it) }
         val button = FixtureDex.classes(bundle, setOf(FOLLOW_CHAINING_BUTTON)).values
         val classes = (holders + button).distinctBy { it.type }
-        val highlights: BytecodePatchContext.() -> Unit = { hide() }
-        val suggestions: BytecodePatchContext.() -> Unit = { hideProfileSuggestions(findProfileSuggestions()) }
+        val highlights: () -> Unit = { hide() }
+        val suggestions: () -> Unit = { hideProfileSuggestions(findProfileSuggestions()) }
         for ((order, steps) in listOf(listOf(highlights, suggestions), listOf(suggestions, highlights)).withIndex()) {
             val context = PatchContexts.of(classes)
-            steps.forEach { step -> step(context) }
+            steps.forEach { step -> step() }
 
             val rows = classes.flatMap { context.mutableClassDefBy(it.type).methods }
                 .single { method -> method.code().any { it.referenceText() == KEEP_TRAY } }
@@ -248,7 +248,7 @@ class HideHighlightsHookTest {
         assertFalse("$what: a jump lands between the question and the add", (keep + 1..keep + 5).any { it in rows.jumpTargets() })
     }
 
-    private fun BytecodePatchContext.hide() = hideHighlights(findHighlightsRow())
+    private fun hide() = hideHighlights(findHighlightsRow())
 
     // ---- stand-ins shaped like Instagram 449's -------------------------------------------------
 

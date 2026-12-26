@@ -43,11 +43,11 @@ class HideTypingHookTest {
     @Test fun aStartIsHeldBeforeAnythingIsSentAndNothingElseChanges() {
         val input = TypingFixture.classes()
         val context = PatchContexts.of(input)
-        val found = context.findTyping()
+        val found = findTyping()
         assertEquals(TypingFixture.SENDER, found.sender.definingClass)
         val before = input.associate { it.type to snapshot(it.methods) }
         val first = TypingFixture.service().methods.single { it.name == "report" }.code().first()
-        context.holdBackTyping()
+        holdBackTyping()
         val patched = context.mutableClassDefBy(TypingFixture.SERVICE).methods.single { it.name == "report" }
         assertTypingGuard(patched, first)
         for (candidate in input.filter { it.type != TypingFixture.SERVICE }) {
@@ -61,7 +61,7 @@ class HideTypingHookTest {
             if (it.type == TypingFixture.SERVICE) TypingFixture.service(nonZeroJumps = true) else it
         }
         val context = PatchContexts.of(input)
-        context.holdBackTyping()
+        holdBackTyping()
         assertTypingGuard(context.mutableClassDefBy(TypingFixture.SERVICE).methods.single { it.name == "report" },
             TypingFixture.text(0, TYPING_SERVICE))
     }
@@ -98,8 +98,8 @@ class HideTypingHookTest {
     @Test fun aServiceThatSendsTheCommandItselfIsHeld() {
         val input = listOf(TypingFixture.inlinedService(), TypingFixture.listener(), TypingFixture.extension("I"))
         val context = PatchContexts.of(input)
-        assertEquals(TypingFixture.SERVICE, context.findTyping().sender.definingClass)
-        context.holdBackTyping()
+        assertEquals(TypingFixture.SERVICE, findTyping().sender.definingClass)
+        holdBackTyping()
         assertTypingGuard(context.mutableClassDefBy(TypingFixture.SERVICE).methods.single { it.name == "report" },
             TypingFixture.text(0, TYPING_SERVICE))
     }
@@ -123,7 +123,7 @@ class HideTypingHookTest {
     private fun refuses(reason: String, input: List<ClassDef>) {
         val context = PatchContexts.of(input)
         val before = input.associate { it.type to snapshot(it.methods) }
-        val refusal = assertThrows(PatchException::class.java) { context.holdBackTyping() }
+        val refusal = assertThrows(PatchException::class.java) { holdBackTyping() }
         assertTrue(refusal.message, refusal.message!!.startsWith("$TYPING_PATCH: ") && reason in refusal.message!!)
         input.forEach { assertEquals("${it.type} was edited before refusal", before[it.type], snapshot(context.mutableClassDefBy(it.type).methods)) }
     }

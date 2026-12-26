@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.instagram.download.reel
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -22,7 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
  * Download's ordinal and icon is drawn and handled like Download. Answers the getter's name, for
  * [newOption]. A build where either differs stops the patch [patch] before anything changes.
  */
-internal fun BytecodePatchContext.optionIcon(patch: String): String {
+internal fun optionIcon(patch: String): String {
     val option = classDefBy(OPTION)
     val constructor = option.methods.singleOrNull {
         it.name == "<init>" && AccessFlags.PUBLIC.isSet(it.accessFlags) && it.returnType == "V" &&

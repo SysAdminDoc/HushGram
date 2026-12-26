@@ -6,9 +6,10 @@ package app.morphe.patches.instagram.reels.captionwords
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.direct.reels.chatViewerModulesPatch
 import app.morphe.patches.instagram.download.authorBridges
@@ -76,7 +77,7 @@ private const val LIST = "Ljava/util/List;"
  * nothing changes until the user picks words. Asked for in #192.
  */
 @Suppress("unused")
-val hideCaptionWordReelsPatch = bytecodePatch(
+val hideCaptionWordReelsPatch = patch(
     name = "Hide reels by caption words",
     description = "Leaves out reels whose caption holds a word or phrase from your list, or is in a language " +
         "you don't keep. Also on Home does the same for Home's posts, Also in comments hides matching " +
@@ -115,7 +116,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * the list's @names match (#807). Fails before anything changes when the caption can't be told,
  * since without it there's nothing to match. Without the author the @names match captions only.
  */
-internal fun BytecodePatchContext.findCaptionWordReels(): () -> Unit {
+internal fun findCaptionWordReels(): () -> Unit {
     val extension = classDefByOrNull(CAPTION_WORD_REELS) ?: refuse("the extension has no $CAPTION_WORD_REELS")
     if (extension.methods.none { it.isStaticStub("page", listOf(LIST, STRING), LIST) }) {
         refuse("the extension has no static page(List, String)List")
@@ -137,7 +138,7 @@ internal fun BytecodePatchContext.findCaptionWordReels(): () -> Unit {
  * its fallback meet, each list the viewer's data source takes in to [CAPTION_ADDED_FILTER] first
  * thing, and each reel the Reels adapter inserts on its own to [CAPTION_SINGLE_FILTER].
  */
-internal fun BytecodePatchContext.hideCaptionWordReels(
+internal fun hideCaptionWordReels(
     page: ReelsPageSites,
     writeCaption: () -> Unit,
     inserts: ReelsItemInserts,
@@ -174,7 +175,7 @@ private fun Method.text() = "$definingClass->$name(${parameterTypes.joinToString
  * hook in the builder, before or after this one, doesn't change what's found. Refuses when any of it
  * can't be told.
  */
-internal fun BytecodePatchContext.findCommentWords(): CommentWordsPlan = discovering(PATCH) {
+internal fun findCommentWords(): CommentWordsPlan = discovering(PATCH) {
     val classes = classPool()
     val builder = classesLoadingString(ROW_MISSING_INFO).flatMap { it.methods }
         .filter { loadsString(it, ROW_MISSING_INFO) && loadsString(it, ROW_SOURCE_MEDIA) }
@@ -197,7 +198,7 @@ internal fun BytecodePatchContext.findCommentWords(): CommentWordsPlan = discove
     CommentWordsPlan(builder.definingClass, builder.name, types, builder.returnType, comment, text.text(), user.text())
 }
 
-internal fun BytecodePatchContext.findCommentWordsOrWarn(): CommentWordsPlan? = try {
+internal fun findCommentWordsOrWarn(): CommentWordsPlan? = try {
     findCommentWords()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in leaving comments alone.")
@@ -209,7 +210,7 @@ internal fun BytecodePatchContext.findCommentWordsOrWarn(): CommentWordsPlan? = 
  * answers no row for a comment it drops. [COMMENTS_ON] comes first, so with Also in comments off
  * nothing is read.
  */
-internal fun BytecodePatchContext.hideCommentWords(plan: CommentWordsPlan) = discovering(PATCH) {
+internal fun hideCommentWords(plan: CommentWordsPlan) = discovering(PATCH) {
     val method = mutableClassDefBy(plan.type).methods.single {
         it.name == plan.name && it.returnType == plan.returnType && it.parameterTypes.map(CharSequence::toString) == plan.parameters
     }

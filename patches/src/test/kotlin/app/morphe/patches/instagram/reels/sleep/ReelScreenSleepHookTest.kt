@@ -68,30 +68,30 @@ class ReelScreenSleepHookTest {
 
     @Test
     fun anExtensionWithoutTheHooksFailsThePatch() {
-        refuses("the extension has no") { PatchContexts.of(emptyList()).findReelScreenSleep() }
+        refuses("the extension has no") { PatchContexts.of(emptyList()).let { _ -> findReelScreenSleep() } }
     }
 
     @Test
     fun noKeepAwakeHelperFailsThePatch() {
-        refuses("expected one keep-awake helper, found 0") { PatchContexts.of(listOf(ExtensionDex.classDef(REEL_SCREEN_SLEEP))).findReelScreenSleep() }
+        refuses("expected one keep-awake helper, found 0") { PatchContexts.of(listOf(ExtensionDex.classDef(REEL_SCREEN_SLEEP))).let { _ -> findReelScreenSleep() } }
     }
 
     /** A helper that does something else with getWindow's answer isn't the one the hook was written for. */
     @Test
     fun aHelperThatDoesNotKeepTheWindowFailsThePatch() {
         val context = firstOtherBuild()
-        val site = context.findReelScreenSleep().keepAwake
+        val site = findReelScreenSleep().keepAwake
         context.mutable(site.method).addInstructions(site.index - 1, "nop")
-        refuses("doesn't keep the window") { context.findReelScreenSleep() }
+        refuses("doesn't keep the window") { findReelScreenSleep() }
     }
 
     /** The hook reads the helper's boolean, so a helper writing over it first would hand over the wrong one. */
     @Test
     fun aHelperThatWritesOverItsBooleanFailsThePatch() {
         val context = firstOtherBuild()
-        val site = context.findReelScreenSleep().keepAwake
+        val site = findReelScreenSleep().keepAwake
         context.mutable(site.method).addInstructions(0, "const/4 v${site.keep}, 0x0")
-        refuses("writes over parameter 0") { context.findReelScreenSleep() }
+        refuses("writes over parameter 0") { findReelScreenSleep() }
     }
 
     private fun firstOtherBuild(): BytecodePatchContext {
@@ -119,7 +119,7 @@ class ReelScreenSleepHookTest {
     private fun letsItSleep(bundle: File, label: String): String {
         val kept = keptFrom(bundle)
         val context = PatchContexts.of(kept + ExtensionDex.classDef(REEL_SCREEN_SLEEP))
-        val sites = runCatching { context.findReelScreenSleep() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+        val sites = runCatching { findReelScreenSleep() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
 
         // Read off the stock code apart from the finder: the helper is the one instance (boolean)
         // void method that both adds and clears FLAG_KEEP_SCREEN_ON on a window, and the player is
@@ -144,13 +144,13 @@ class ReelScreenSleepHookTest {
         // makes with its tag, which ExoPlayer's partial lock shares. 460's player makes none itself:
         // the tag is gone from every build of it, and so is the player's wake lock field.
         val lockMethods = kept.flatMap { it.methods }.filter { m -> m.code().any { it.reference() == NEW_WAKE_LOCK } }
-        val ownLocks = lockMethods.filter { context.loadsString(it, PLAYER_LOCK_TAG) }
+        val ownLocks = lockMethods.filter { loadsString(it, PLAYER_LOCK_TAG) }
         assertEquals(
             "$label: IgVideoPlayerImpl makes a lock when it keeps one or its tag is there",
             players.single().fields.any { it.type == "Landroid/os/PowerManager\$WakeLock;" } || FixtureDex.classesHolding(bundle, PLAYER_LOCK_TAG).isNotEmpty(),
             ownLocks.isNotEmpty(),
         )
-        val managers = kept.flatMap { it.methods }.filter { context.loadsString(it, GROOT_LOCK_TAG) }
+        val managers = kept.flatMap { it.methods }.filter { loadsString(it, GROOT_LOCK_TAG) }
             .flatMap { m -> m.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference } }
             .filter { it.name == "<init>" && it.parameterTypes.map(Any::toString) == listOf(CONTEXT, STRING, "I") }
             .map { it.definingClass }.distinct()
@@ -163,7 +163,7 @@ class ReelScreenSleepHookTest {
 
         val helperBefore = context.mutable(helper).code()
         val playBefore = context.mutable(sites.playInternal).code()
-        context.letTheScreenSleep(sites)
+        letTheScreenSleep(sites)
 
         for (method in lockHooks) {
             val stock = locksBefore.getValue(method.key())

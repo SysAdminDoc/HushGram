@@ -63,10 +63,10 @@ class CommentAdsHookTest {
     fun theConstructorsWriteIsAnswered() {
         val context = PatchContexts.of(classes())
 
-        val found = context.findCommentAds()
+        val found = findCommentAds()
         assertEquals(flag, found.field)
         assertEquals(sheet, found.type)
-        context.hideCommentAds(found)
+        hideCommentAds(found)
 
         val init = context.mutableClassDefBy(sheet).methods.single { it.name == "<init>" }
         assertAnswered("stand-in", init)
@@ -80,23 +80,23 @@ class CommentAdsHookTest {
 
     @Test
     fun noFieldBehindTheKeyFailsThePatch() {
-        refuses("found 0") { PatchContexts.of(classes(saved = false)).findCommentAds() }
+        refuses("found 0") { PatchContexts.of(classes(saved = false)).let { _ -> findCommentAds() } }
     }
 
     @Test
     fun twoFieldsBehindTheKeyFailThePatch() {
-        refuses("found 2") { PatchContexts.of(classes(secondField = true)).findCommentAds() }
+        refuses("found 2") { PatchContexts.of(classes(secondField = true)).let { _ -> findCommentAds() } }
     }
 
     @Test
     fun aFlagNobodyWritesFailsThePatch() {
-        refuses("never writes") { PatchContexts.of(classes(written = false)).findCommentAds() }
+        refuses("never writes") { PatchContexts.of(classes(written = false)).let { _ -> findCommentAds() } }
     }
 
     /** A build where the flag moved leaves the rest of Hide ads to go in. */
     @Test
     fun aMovedFlagOnlyWarns() {
-        assertNull(PatchContexts.of(classes(saved = false)).findCommentAdsOrWarn())
+        assertNull(PatchContexts.of(classes(saved = false)).let { _ -> findCommentAdsOrWarn() })
     }
 
     /**
@@ -119,8 +119,8 @@ class CommentAdsHookTest {
             }
             val context = PatchContexts.of(classes.values.toList())
 
-            val found = context.findCommentAds()
-            context.hideCommentAds(found)
+            val found = findCommentAds()
+            hideCommentAds(found)
 
             assertTrue("${bundle.name}: ${found.field} isn't a boolean", found.field.endsWith(":Z"))
             val methods = context.mutableClassDefBy(found.type).methods
@@ -148,10 +148,10 @@ class CommentAdsHookTest {
     fun theConstructorsCardWritesAreAnswered() {
         val context = PatchContexts.of(classes())
 
-        val found = context.findCommentCards()
+        val found = findCommentCards()
         assertEquals(listOf("$sheet->d:Ljava/lang/String;", "$sheet->e:Ljava/lang/String;"), found.fields)
         assertEquals(sheet, found.type)
-        context.hideCommentCards(found)
+        hideCommentCards(found)
 
         val init = context.mutableClassDefBy(sheet).methods.single { it.name == "<init>" }
         found.fields.forEach { assertCardAnswered("stand-in", init, it) }
@@ -163,8 +163,8 @@ class CommentAdsHookTest {
 
     @Test
     fun aMissingCardFailsTheCardSearch() {
-        refuses("found 0") { PatchContexts.of(classes(cardSaved = false)).findCommentCards() }
-        assertNull(PatchContexts.of(classes(cardSaved = false)).findCommentCardsOrWarn())
+        refuses("found 0") { PatchContexts.of(classes(cardSaved = false)).let { _ -> findCommentCards() } }
+        assertNull(PatchContexts.of(classes(cardSaved = false)).let { _ -> findCommentCardsOrWarn() })
     }
 
     /**
@@ -187,9 +187,9 @@ class CommentAdsHookTest {
             }
             val context = PatchContexts.of(classes.values.toList())
 
-            val flag = context.findCommentAds()
-            val found = context.findCommentCards()
-            context.hideCommentCards(found)
+            val flag = findCommentAds()
+            val found = findCommentCards()
+            hideCommentCards(found)
 
             assertEquals("${bundle.name}: the cards' class", flag.type, found.type)
             assertEquals("${bundle.name}: ${found.fields}", 2, found.fields.size)

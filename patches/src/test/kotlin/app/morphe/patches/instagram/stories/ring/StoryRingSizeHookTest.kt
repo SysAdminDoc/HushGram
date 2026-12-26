@@ -57,11 +57,11 @@ class StoryRingSizeHookTest {
     fun eachSettledSizeIsScaledOnce() {
         val context = PatchContexts.of(listOf(sizingClass()))
 
-        val sizings = context.findRingSizes()
+        val sizings = findRingSizes()
         assertEquals(1, sizings.size)
         assertEquals(listOf(4, 8, 10), sizings.single().settled)
         assertEquals(4, sizings.single().register)
-        context.scaleRingSizes(sizings)
+        scaleRingSizes(sizings)
 
         assertScaled("stand-in", context.mutableClassDefBy(TYPE).methods.single { it.name == "size" })
     }
@@ -69,20 +69,20 @@ class StoryRingSizeHookTest {
     @Test
     fun aMethodSettlingTheSizeTwiceFailsThePatch() {
         val context = PatchContexts.of(listOf(sizingClass(settles = 2)))
-        assertThrows(PatchException::class.java) { context.findRingSizes() }
+        assertThrows(PatchException::class.java) { findRingSizes() }
     }
 
     @Test
     fun aMethodSettlingIntoTwoRegistersFailsThePatch() {
         val context = PatchContexts.of(listOf(sizingClass(splitRegisters = true)))
-        assertThrows(PatchException::class.java) { context.findRingSizes() }
+        assertThrows(PatchException::class.java) { findRingSizes() }
     }
 
     /** Without 3.75 items a screen, the two sizes alone are some other part of the app. */
     @Test
     fun noMethodHoldingAllThreeFailsThePatch() {
         val context = PatchContexts.of(listOf(sizingClass(itemsLiteral = false)))
-        assertThrows(PatchException::class.java) { context.findRingSizes() }
+        assertThrows(PatchException::class.java) { findRingSizes() }
     }
 
     /**
@@ -116,14 +116,14 @@ class StoryRingSizeHookTest {
         }
         val context = PatchContexts.of(holders.distinctBy { it.type })
 
-        val sizings = context.findRingSizes()
+        val sizings = findRingSizes()
         val originals = sizings.map { sizing ->
             context.mutableClassDefBy(sizing.type).methods.single {
                 it.name == sizing.name && it.parameterTypes.map(CharSequence::toString) == sizing.parameters
             }
         }.associateWith(::NeutralNativePath)
         assertEquals("${label}: sizing methods", 3, sizings.size)
-        context.scaleRingSizes(sizings)
+        scaleRingSizes(sizings)
         for (sizing in sizings) {
             val method = context.mutableClassDefBy(sizing.type).methods.single {
                 it.name == sizing.name && it.parameterTypes.map(CharSequence::toString) == sizing.parameters

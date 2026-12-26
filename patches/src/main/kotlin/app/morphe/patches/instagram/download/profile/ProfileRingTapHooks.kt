@@ -5,10 +5,11 @@
 package app.morphe.patches.instagram.download.profile
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
@@ -90,7 +91,7 @@ private const val RING_PATCH = "$PROFILE_PICTURE_PATCH: A story ring opens the s
  * why, so the rest of Save profile picture goes in without it. The read is the flag's only read in
  * the method loading both [TAP_PICTURE] and [PROFILE_HEADER].
  */
-internal fun BytecodePatchContext.findRingTap(): FlagRead? {
+internal fun findRingTap(): FlagRead? {
     fun skip(why: String): FlagRead? {
         patchLog.info("$RING_PATCH: $why. The patch goes in without it.")
         return null
@@ -116,7 +117,7 @@ internal fun BytecodePatchContext.findRingTap(): FlagRead? {
 }
 
 /** Passes the tap's read of the flag through [RING_TAP_HOOK], which answers yes while the switch is on. */
-internal fun BytecodePatchContext.applyRingTap(read: FlagRead) = answerFlagReads(listOf(read), RING_TAP_HOOK)
+internal fun applyRingTap(read: FlagRead) = answerFlagReads(listOf(read), RING_TAP_HOOK)
 
 /** The tap's ask whether the story it found in the store has nothing loaded: that answer's move-result and register, and the store's look at [lookup]. */
 internal class StoredStoryCheck(val moveResult: Int, val register: Int, val lookup: Int)
@@ -129,7 +130,7 @@ internal class StoredStoryCheck(val moveResult: Int, val register: Int, val look
  * stories loaded, all the store holds for an account you don't follow. Null, after the patch log
  * says why, so the flag's answer still goes in.
  */
-internal fun BytecodePatchContext.findStoredStoryCheck(read: FlagRead): StoredStoryCheck? {
+internal fun findStoredStoryCheck(read: FlagRead): StoredStoryCheck? {
     val method = classDefBy(read.type).methods.single { it.isRead(read) }
     val code = method.implementation?.instructions?.toList().orEmpty()
     val last = minOf(code.size - 6, read.moveResult + STORED_WITHIN)
@@ -141,7 +142,7 @@ internal fun BytecodePatchContext.findStoredStoryCheck(read: FlagRead): StoredSt
 }
 
 /** Passes the tap's [check] through [RING_TAP_LOADED_HOOK], which answers no while the switch is on. Before [applyRingTap]: it sits later in the tap. */
-internal fun BytecodePatchContext.applyStoredStoryCheck(read: FlagRead, check: StoredStoryCheck) {
+internal fun applyStoredStoryCheck(read: FlagRead, check: StoredStoryCheck) {
     mutableClassDefBy(read.type).methods.single { it.isRead(read) }.addInstructions(
         check.moveResult + 1,
         """
@@ -185,7 +186,7 @@ internal class LiveRingCheck(val test: Int, val state: Int, val live: Int)
  * where a no from the flag goes too. Instagram skips the look in its store for a live ring, so a
  * tap before the header has the live opens the picture. Null, after the patch log says why.
  */
-internal fun BytecodePatchContext.findLiveRingCheck(read: FlagRead): LiveRingCheck? {
+internal fun findLiveRingCheck(read: FlagRead): LiveRingCheck? {
     fun skip(why: String): LiveRingCheck? {
         patchLog.info("$RING_PATCH: $why. A live ring still opens the picture before the profile loads.")
         return null
@@ -212,7 +213,7 @@ internal fun BytecodePatchContext.findLiveRingCheck(read: FlagRead): LiveRingChe
 }
 
 /** Hands the ring's state and LIVE to [RING_TAP_LIVE_HOOK] right before the [check]'s test, which lets a live ring through while the switch is on. */
-internal fun BytecodePatchContext.applyLiveRingCheck(read: FlagRead, check: LiveRingCheck) {
+internal fun applyLiveRingCheck(read: FlagRead, check: LiveRingCheck) {
     mutableClassDefBy(read.type).methods.single { it.isRead(read) }.addInstructionsAtControlFlowLabel(
         check.test,
         """
@@ -252,7 +253,7 @@ internal class LiveFallback(
  * answer over the id (`invoke-virtual {v0, v2}`, `move-result-object v2`), so there the id needs a
  * copy from before the look. Null, after the patch log says why.
  */
-internal fun BytecodePatchContext.findLiveFallback(read: FlagRead, check: StoredStoryCheck): LiveFallback? {
+internal fun findLiveFallback(read: FlagRead, check: StoredStoryCheck): LiveFallback? {
     fun skip(why: String): LiveFallback? {
         patchLog.info("$RING_PATCH: $why. A live ring still opens the picture when the store has no story.")
         return null
@@ -305,7 +306,7 @@ internal fun BytecodePatchContext.findLiveFallback(read: FlagRead, check: Stored
  * of the id, the copy is made in front of the look, and the finder is called on the store the look
  * used, with the copy moved onto the answer's register.
  */
-internal fun BytecodePatchContext.applyLiveFallback(read: FlagRead, fallback: LiveFallback) {
+internal fun applyLiveFallback(read: FlagRead, fallback: LiveFallback) {
     val method = mutableClassDefBy(read.type).methods.single { it.isRead(read) }
     val reel = fallback.reel
     val find = if (fallback.kept == null) {
@@ -347,7 +348,7 @@ private fun Method.findsLive(): Boolean {
 }
 
 /** Whether [field]'s class sets it from Integer.valueOf(0) in its static initializer. */
-private fun BytecodePatchContext.holdsZero(field: FieldReference): Boolean {
+private fun holdsZero(field: FieldReference): Boolean {
     val code = classDefByOrNull(field.definingClass)?.methods?.firstOrNull { it.name == "<clinit>" }
         ?.implementation?.instructions?.toList() ?: return false
     val put = code.indexOfFirst { instruction ->
@@ -409,7 +410,7 @@ internal class CoinSideCheck(
  * state (0CZr.A03, a 0CZO) is the ring's one enum field whose static initializer names
  * [NO_STORY_STATE].
  */
-internal fun BytecodePatchContext.findCoinSide(): CoinSideCheck? {
+internal fun findCoinSide(): CoinSideCheck? {
     fun skip(why: String): CoinSideCheck? {
         patchLog.info("$RING_PATCH: $why. A tap on the avatar side of a turning picture still opens the avatar.")
         return null
@@ -432,7 +433,7 @@ private fun Method.isFunction0Invoke() =
     !AccessFlags.STATIC.isSet(accessFlags) && name == "invoke" && parameterTypes.isEmpty() && returnType == "Ljava/lang/Object;"
 
 /** Where [method] compares the [side] showing with the photo's side and sends only the photo's side to the ring's tap, or null. */
-private fun BytecodePatchContext.coinSideIn(method: Method, side: Field): CoinSideCheck? {
+private fun coinSideIn(method: Method, side: Field): CoinSideCheck? {
     val code = method.implementation?.instructions?.toList() ?: return null
     val sites = code.indices.mapNotNull { read ->
         val get = code[read].takeIf { it.opcode == Opcode.IGET_OBJECT } ?: return@mapNotNull null
@@ -490,7 +491,7 @@ private fun BytecodePatchContext.coinSideIn(method: Method, side: Field): CoinSi
 }
 
 /** The state of a ring of type [ring]: its one instance field of an enum naming [NO_STORY_STATE], or null when it has none or several. */
-private fun BytecodePatchContext.ringStateOf(ring: String): Field? =
+private fun ringStateOf(ring: String): Field? =
     classDefByOrNull(ring)?.fields?.filter { field ->
         !AccessFlags.STATIC.isSet(field.accessFlags) && classDefByOrNull(field.type)?.namesNoStory() == true
     }?.singleOrNull()
@@ -548,7 +549,7 @@ internal class CoinHeaderBuild(
  * holds: the one constructor storing the ring, where nothing writes the ring's register between that
  * store and the constructor's one return-void, its last instruction, which nothing jumps to.
  */
-internal fun BytecodePatchContext.findCoinHeaderBuild(check: CoinSideCheck): CoinHeaderBuild? {
+internal fun findCoinHeaderBuild(check: CoinSideCheck): CoinHeaderBuild? {
     fun skip(why: String): CoinHeaderBuild? {
         patchLog.info("$RING_PATCH: $why. A turning picture's tap reads the profile as it first drew.")
         return null
@@ -586,7 +587,7 @@ internal fun BytecodePatchContext.findCoinHeaderBuild(check: CoinSideCheck): Coi
  * Right before the header's [build] returns: the account's id, off the ring it just stored, goes to
  * [RING_TAP_COIN_BOUND_HOOK] with the header, past it when the ring is null.
  */
-internal fun BytecodePatchContext.applyCoinHeaderBuild(build: CoinHeaderBuild) {
+internal fun applyCoinHeaderBuild(build: CoinHeaderBuild) {
     val method = mutableClassDefBy(build.type).methods.single {
         it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == build.parameters
     }
@@ -609,7 +610,7 @@ internal fun BytecodePatchContext.applyCoinHeaderBuild(build: CoinHeaderBuild) {
  * [RING_TAP_COIN_SIDE_HOOK] with the side showing and the photo's side, and its answer comes back on
  * the side's register, cast to the side's enum, for Instagram's own test.
  */
-internal fun BytecodePatchContext.applyCoinSide(check: CoinSideCheck, fresh: CoinHeaderBuild? = null) {
+internal fun applyCoinSide(check: CoinSideCheck, fresh: CoinHeaderBuild? = null) {
     val method = mutableClassDefBy(check.type).methods.single {
         it.name == check.name && it.returnType == check.returnType && it.parameterTypes.map(CharSequence::toString) == check.parameters
     }

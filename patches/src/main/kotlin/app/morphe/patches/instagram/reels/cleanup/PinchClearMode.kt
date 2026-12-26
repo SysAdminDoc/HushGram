@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.reels.cleanup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -82,7 +83,7 @@ private fun stopPinch(detail: String): Nothing = throw PatchException("$PINCH_CL
  * goes in without Pinch for clear mode rather than not at all. An exit button that doesn't fit
  * leaves only Hide the exit button in clear mode out.
  */
-internal fun BytecodePatchContext.findPinchClearModeWhereItFits(clearMode: ClearModeHooks?): PinchClearModeHooks? = try {
+internal fun findPinchClearModeWhereItFits(clearMode: ClearModeHooks?): PinchClearModeHooks? = try {
     findPinchClearMode(clearMode)
 } catch (unknown: PatchException) {
     patchLog.info("${unknown.message}. Clean up Reels goes in without Pinch for clear mode.")
@@ -97,7 +98,7 @@ internal fun BytecodePatchContext.findPinchClearModeWhereItFits(clearMode: Clear
  * listener isn't so, or when Keep clear mode on wasn't found, since its handler is what turns clear
  * mode on and off.
  */
-internal fun BytecodePatchContext.findPinchClearMode(clearMode: ClearModeHooks?): PinchClearModeHooks {
+internal fun findPinchClearMode(clearMode: ClearModeHooks?): PinchClearModeHooks {
     if (clearMode == null) stopPinch("Keep clear mode on's places weren't found, so nothing can turn clear mode on and off for a pinch")
     val button = clearMode.button
     val (listener, item) = findPinchScaleEnd(clearMode.item)
@@ -114,7 +115,7 @@ internal fun BytecodePatchContext.findPinchClearMode(clearMode: ClearModeHooks?)
 }
 
 /** The pinch listener's type and its one instance field holding a reel of type [item], checked as [findPinchClearMode] says. */
-internal fun BytecodePatchContext.findPinchScaleEnd(item: String): Pair<String, FieldReference> {
+internal fun findPinchScaleEnd(item: String): Pair<String, FieldReference> {
     val listeners = pinchListeners()
     val listener = listeners.singleOrNull() ?: stopPinch("expected one pinch listener logging $PINCH_TO_ZOOM, found ${listeners.size}")
     val ends = listener.methods.filter { it.isScaleEnd() }
@@ -150,7 +151,7 @@ private fun Method.requireScaleEndHookable(listener: String) {
  * Goes in after Keep clear mode on's hooks, so the render's places are found again in the hooked
  * render, and stops when they aren't the ones found before.
  */
-internal fun BytecodePatchContext.pinchClearMode(found: PinchClearModeHooks) {
+internal fun pinchClearMode(found: PinchClearModeHooks) {
     val end = mutableClassDefBy(found.listener).methods.filter { it.isScaleEnd() }.singleOrNull()
         ?: stopPinch("${found.listener}'s scale end changed after it was found")
     end.requireScaleEndHookable(found.listener)

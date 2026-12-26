@@ -74,7 +74,7 @@ class MarkViewOnceHookTest {
         var checked = 0
         for (bundle in bundles()) {
             val context = PatchContexts.of(slice(bundle))
-            val bind = context.findViewOnceBind()
+            val bind = findViewOnceBind()
             val before = bind.method.implementation!!.instructions.count { it.opcode != Opcode.NOP }
             bind.markBubble()
             val after = context.mutableClassDefBy(bind.method.definingClass).methods.single {
@@ -113,7 +113,7 @@ class MarkViewOnceHookTest {
         val noMakers = slice(bundle, withMakers = false)
         refuses("nothing that makes", noMakers)
 
-        val bind = PatchContexts.of(full).findViewOnceBind()
+        val bind = PatchContexts.of(full).let { _ -> findViewOnceBind() }
         val holder = bind.frame.definingClass
         val bare = full.map { classDef ->
             if (classDef.type != holder) classDef else ImmutableClassDef(
@@ -127,7 +127,7 @@ class MarkViewOnceHookTest {
 
     private fun refuses(reason: String, classes: List<ClassDef>) {
         val context: BytecodePatchContext = PatchContexts.of(classes)
-        val refusal = assertThrows(PatchException::class.java) { context.findViewOnceBind() }
+        val refusal = assertThrows(PatchException::class.java) { findViewOnceBind() }
         assertNotNull(refusal.message)
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
     }

@@ -103,8 +103,8 @@ class SaveInPostMenuHookTest {
         HideRowAsserts.loadMenuClasses(bundle, classes)
         val context = PatchContexts.of(classes)
 
-        val check = context.findSavedCheck()
-        context.findFeedSaveRow().write()
+        val check = findSavedCheck()
+        findFeedSaveRow().write()
 
         // Up to 459 a static lookup taking the post. 460 inlines it: the post's own read of the part, then the state around it.
         val state = check.state

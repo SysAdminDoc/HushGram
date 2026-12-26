@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.direct.lock
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
@@ -43,7 +43,7 @@ internal class CollectionTileSite(val method: MutableMethod, val at: Int, val ti
  * the long press is a shortcut to Locked collections in settings, and the rest of the lock goes on
  * without it.
  */
-internal fun BytecodePatchContext.findCollectionTilesOrSkip(): List<CollectionTileSite> = try {
+internal fun findCollectionTilesOrSkip(): List<CollectionTileSite> = try {
     findCollectionTiles()
 } catch (e: PatchException) {
     patchLog.info("${e.message}. Saved's collections get no Lock collection long press, and the rest of the lock goes on.")
@@ -59,7 +59,7 @@ internal fun BytecodePatchContext.findCollectionTilesOrSkip(): List<CollectionTi
  * accessibility query, so a listener set after that lost its long press whenever an accessibility
  * service (uiautomator included) read the screen. All are proved before any changes.
  */
-internal fun BytecodePatchContext.findCollectionTiles(): List<CollectionTileSite> {
+internal fun findCollectionTiles(): List<CollectionTileSite> {
     val makers = classesLoading(SAVED_COLLECTION_THUMBNAIL.toLong()).flatMap { owner ->
         owner.methods.filter { it.loadsThumbnail() }
     }

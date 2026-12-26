@@ -81,7 +81,7 @@ class ExploreMenuHookTest {
 
     @Test
     fun noTimerFailsThePatch() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findExploreTimer() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findExploreTimer() } }
         assertTrue(failure.message!!, failure.message!!.contains("expected one timer loading $DSA_EXPIRED, found 0"))
     }
 
@@ -91,8 +91,8 @@ class ExploreMenuHookTest {
         val bundle = declaredBundle()
         val context = PatchContexts.of(slice(bundle).filter { it.type != EXPLORE_ACTION_BAR })
 
-        val resume = context.findExploreResume(context.findExploreTimer())
-        val failure = assertThrows(PatchException::class.java) { context.findExploreMenuButtons(resume) }
+        val resume = findExploreResume(findExploreTimer())
+        val failure = assertThrows(PatchException::class.java) { findExploreMenuButtons(resume) }
         assertTrue(failure.message!!, failure.message!!.contains("$EXPLORE_ACTION_BAR is gone"))
     }
 
@@ -105,13 +105,13 @@ class ExploreMenuHookTest {
     fun anUnseenResumeFailsThePatch() {
         val bundle = declaredBundle()
         val classes = slice(bundle)
-        val timer = PatchContexts.of(classes).findExploreTimer()
-        val resume = PatchContexts.of(classes).findExploreResume(timer)
+        val timer = PatchContexts.of(classes).let { _ -> findExploreTimer() }
+        val resume = PatchContexts.of(classes).let { _ -> findExploreResume(timer) }
         val changed = classes.map {
             if (it.type == resume.holder) withoutInstruction(it, resume.method, resume.parameters, resume.hookAt) else it
         }
 
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(changed).findExploreResume(timer) }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(changed).let { _ -> findExploreResume(timer) } }
         assertTrue(failure.message!!, failure.message!!.contains("doesn't read the personalized flag first"))
     }
 
@@ -122,13 +122,13 @@ class ExploreMenuHookTest {
     @Test
     fun aControllerAskingTheTimerTakesTheHook() {
         val context = PatchContexts.of(listOf(fragment(callsController()), controller(CONTROLLER)))
-        val resume = context.findExploreResume(STAND_IN_TIMER)
+        val resume = findExploreResume(STAND_IN_TIMER)
         assertEquals(CONTROLLER, resume.holder)
         assertEquals("resume", resume.method)
         assertEquals(0, resume.hookAt)
         assertEquals("this", 4, resume.controller)
 
-        context.unpersonalizeExploreResume(STAND_IN_TIMER, resume)
+        unpersonalizeExploreResume(STAND_IN_TIMER, resume)
         assertReloadedOnResume("$CONTROLLER->resume", context, STAND_IN_TIMER, resume, branchedOnto = false)
         val onResume = onResume(context, FRAGMENT).implementation!!.instructions
         assertTrue("onResume itself is left alone", onResume.none { referenceText(it) == UNPERSONALIZE })
@@ -137,14 +137,14 @@ class ExploreMenuHookTest {
     @Test
     fun twoMethodsAskingTheTimerFailThePatch() {
         val context = PatchContexts.of(listOf(fragment(callsController(), callsController(OTHER)), controller(CONTROLLER), controller(OTHER)))
-        val failure = assertThrows(PatchException::class.java) { context.findExploreResume(STAND_IN_TIMER) }
+        val failure = assertThrows(PatchException::class.java) { findExploreResume(STAND_IN_TIMER) }
         assertTrue(failure.message!!, failure.message!!.contains("$FRAGMENT->onResume asks the timer through 2 methods it calls, expected one"))
     }
 
     @Test
     fun aControllerAskingTheTimerTwiceFailsThePatch() {
         val context = PatchContexts.of(listOf(fragment(callsController()), controller(CONTROLLER, twice = true)))
-        val failure = assertThrows(PatchException::class.java) { context.findExploreResume(STAND_IN_TIMER) }
+        val failure = assertThrows(PatchException::class.java) { findExploreResume(STAND_IN_TIMER) }
         assertTrue(failure.message!!, failure.message!!.contains("$CONTROLLER->resume asks the timer 2 times, expected once"))
     }
 
@@ -152,7 +152,7 @@ class ExploreMenuHookTest {
     @Test
     fun aControllerThatNeverWritesTheFlagFailsThePatch() {
         val context = PatchContexts.of(listOf(fragment(callsController()), controller(CONTROLLER, writes = false)))
-        val failure = assertThrows(PatchException::class.java) { context.findExploreResume(STAND_IN_TIMER) }
+        val failure = assertThrows(PatchException::class.java) { findExploreResume(STAND_IN_TIMER) }
         assertTrue(failure.message!!, failure.message!!.contains("$CONTROLLER->resume doesn't write the personalized flag after the timer"))
     }
 
@@ -161,7 +161,7 @@ class ExploreMenuHookTest {
     fun aStaticMethodAskingTheTimerIsNotFollowed() {
         val call = "invoke-static { v0 }, $CONTROLLER->resume($CONTROLLER)V"
         val context = PatchContexts.of(listOf(fragment(call), controller(CONTROLLER, static = true)))
-        val failure = assertThrows(PatchException::class.java) { context.findExploreResume(STAND_IN_TIMER) }
+        val failure = assertThrows(PatchException::class.java) { findExploreResume(STAND_IN_TIMER) }
         assertTrue(failure.message!!, failure.message!!.contains("$FRAGMENT->onResume asks the timer 0 times, expected once"))
     }
 
@@ -169,13 +169,13 @@ class ExploreMenuHookTest {
     private fun unpersonalizes(bundle: File, label: String): Boolean {
         val context = PatchContexts.of(slice(bundle))
 
-        val timer = context.findExploreTimer()
-        val resume = context.findExploreResume(timer)
-        val buttons = context.findExploreMenuButtons(resume)
+        val timer = findExploreTimer()
+        val resume = findExploreResume(timer)
+        val buttons = findExploreMenuButtons(resume)
         val branchedOnto = resume.hookAt in asker(context, resume).jumpTargets()
-        context.keepExploreUnpersonalized(timer)
-        context.unpersonalizeExploreResume(timer, resume)
-        context.hideExploreMenuButtons(buttons)
+        keepExploreUnpersonalized(timer)
+        unpersonalizeExploreResume(timer, resume)
+        hideExploreMenuButtons(buttons)
 
         assertTimerKept("$label ${timer.type}->${timer.method}", context, timer)
         assertReloadedOnResume("$label ${resume.holder}->${resume.method}", context, timer, resume, branchedOnto)

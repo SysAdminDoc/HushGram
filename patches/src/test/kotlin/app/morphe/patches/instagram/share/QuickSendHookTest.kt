@@ -55,12 +55,12 @@ class QuickSendHookTest {
     @Test
     fun aFaceMakerThatNoLongerThrowsLeavesTheSwitchOut() {
         val context = firstOtherBuild()
-        val slots = context.findQuickSend().slots
+        val slots = findQuickSend().slots
         val maker = context.mutable(slots.slot)
         val throwAt = maker.code().indices.first { it > slots.ranks && maker.code()[it].opcode == Opcode.THROW }
         maker.replaceInstruction(throwAt, "nop")
-        refuses("doesn't throw past the ranks it knows") { context.findQuickSend() }
-        assertNull(context.findQuickSendOrWarn())
+        refuses("doesn't throw past the ranks it knows") { findQuickSend() }
+        assertNull(findQuickSendOrWarn())
     }
 
     @Test
@@ -77,27 +77,27 @@ class QuickSendHookTest {
     @Test
     fun aBuildWithoutTheRowLeavesTheSwitchOut() {
         val context = PatchContexts.of(emptyList())
-        refuses("found 0") { context.findQuickSend() }
-        assertNull(context.findQuickSendOrWarn())
+        refuses("found 0") { findQuickSend() }
+        assertNull(findQuickSendOrWarn())
     }
 
     /** A clamp that no longer cuts the size to four isn't the one the hook was written for. */
     @Test
     fun aClampThatNoLongerCutsTheSizeLeavesTheSwitchOut() {
         val context = firstOtherBuild()
-        val sites = context.findQuickSend()
+        val sites = findQuickSend()
         context.mutable(sites.clamp).replaceInstruction(2, "nop")
-        refuses("doesn't open by keeping the size at four") { context.findQuickSend() }
-        assertNull(context.findQuickSendOrWarn())
+        refuses("doesn't open by keeping the size at four") { findQuickSend() }
+        assertNull(findQuickSendOrWarn())
     }
 
     /** A four that isn't the take's count is left alone. */
     @Test
     fun aTakeOfAnotherCountLeavesTheSwitchOut() {
         val context = firstOtherBuild()
-        val sites = context.findQuickSend()
+        val sites = findQuickSend()
         context.mutable(sites.fill).replaceInstruction(sites.four, "const/4 v${sites.count}, 0x5")
-        refuses("found 0") { context.findQuickSend() }
+        refuses("found 0") { findQuickSend() }
     }
 
     private fun firstOtherBuild(): BytecodePatchContext {
@@ -127,12 +127,12 @@ class QuickSendHookTest {
 
     private fun asks(bundle: File, label: String): String {
         val context = PatchContexts.of(keptFrom(bundle))
-        val sites = runCatching { context.findQuickSend() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+        val sites = runCatching { findQuickSend() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
         val fillBefore = context.mutable(sites.fill).code()
         val clampBefore = context.mutable(sites.clamp).code()
         val buildBefore = context.mutable(sites.build).code()
         val slotBefore = context.mutable(sites.slots.slot).code()
-        context.askQuickSendPeople(sites)
+        askQuickSendPeople(sites)
 
         // The fill: the stock four stays where the loop over the list ends, and the answer goes into its register before the take.
         val fill = context.mutable(sites.fill).code()
@@ -254,12 +254,12 @@ class QuickSendHookTest {
     @Test
     fun aRowThatNoLongerDrawsFourFacesLeavesTheSwitchOut() {
         val context = firstOtherBuild()
-        val sites = context.findQuickSend()
+        val sites = findQuickSend()
         val build = context.mutable(sites.build)
         val four = build.code().take(sites.cap).indexOfLast { it.opcode.setsRegister() && it is OneRegisterInstruction && it.registerA == sites.faces }
         build.replaceInstruction(four, "const/4 v${sites.faces}, 0x5")
-        refuses("keeping four faces, found 0") { context.findQuickSend() }
-        assertNull(context.findQuickSendOrWarn())
+        refuses("keeping four faces, found 0") { findQuickSend() }
+        assertNull(findQuickSendOrWarn())
     }
 
     /** The patch refuses, for the reason given. */

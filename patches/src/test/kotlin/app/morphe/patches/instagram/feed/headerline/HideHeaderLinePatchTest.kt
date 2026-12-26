@@ -61,7 +61,7 @@ class HideHeaderLinePatchTest {
         val extension = ExtensionDex.classDef(REEL_KINDS.substringBefore("->"))
         for (bundle in bundles()) {
             val context = PatchContexts.of(reelClasses(bundle) + extension)
-            val site = context.findReelLine()
+            val site = findReelLine()
             val byKind = site.kinds.associate { (type, kind) -> kind to type }
             for (kind in listOf("TRANSLATED_WITH_AI", "MUSIC", SPONSORED_KIND)) {
                 val type = byKind[kind] ?: error("${bundle.name}: no line class read for $kind in ${site.kinds}")
@@ -71,7 +71,7 @@ class HideHeaderLinePatchTest {
             assertTrue("${bundle.name}: Translated with AI has a class of its own",
                 site.kinds.none { (type, kind) -> type == byKind["TRANSLATED_WITH_AI"] && kind != "TRANSLATED_WITH_AI" })
 
-            context.fillReelKinds(site)
+            fillReelKinds(site)
             val stub = context.mutableClassDefBy(extension.type).methods.single {
                 "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == REEL_KINDS.substringAfter("->")
             }.code()
@@ -94,7 +94,7 @@ class HideHeaderLinePatchTest {
         var checked = 0
         for (bundle in bundles()) {
             val context = PatchContexts.of(FixtureDex.classesLoading(bundle, TRANSLATE_PILL_NAME))
-            val site = context.findTranslatePill()
+            val site = findTranslatePill()
             val stock = context.pillMethod(site).code()
 
             // Read from the stock code: the ordinal of the kind, kept and switched on, the default a field read and returned.
@@ -108,7 +108,7 @@ class HideHeaderLinePatchTest {
             assertEquals("${bundle.name}: and returns it", Opcode.RETURN_OBJECT, stock[site.none + 1].opcode)
             assertTrue("${bundle.name}: nothing branches onto the ordinal", branchesOnto(stock, site.ordinal).isEmpty())
 
-            context.hideTranslatePill(site)
+            hideTranslatePill(site)
             val code = context.pillMethod(site).code()
             val hook = code[site.ordinal]
             assertEquals("${bundle.name}: the kind reaches the extension", TRANSLATE_PILL, hook.reference().toString())
@@ -142,7 +142,7 @@ class HideHeaderLinePatchTest {
         var checked = 0
         for (bundle in bundles()) {
             val context = PatchContexts.of(reelClasses(bundle))
-            val site = context.findReelLine()
+            val site = findReelLine()
             val stock = context.constructor(site).code()
 
             // The register is the line's own: Instagram stores it in a field of the line's type.
@@ -158,7 +158,7 @@ class HideHeaderLinePatchTest {
             }
             assertTrue("${bundle.name}: nothing branches onto the first instruction", branchesOnto(stock, 0).isEmpty())
 
-            context.hideReelLine(site)
+            hideReelLine(site)
             val code = context.constructor(site).code()
             val first = 2 * site.kept.size + 4
             site.kept.forEachIndexed { index, kept ->
@@ -205,8 +205,8 @@ class HideHeaderLinePatchTest {
                 }
             }
         }.filter { it.startsWith("L") }.toSet()
-        val touched = named(first.classesLoadingString(REEL_LINE_BUILDER).flatMap { it.methods }.filter { method ->
-            first.loadsString(method, REEL_LINE_BUILDER)
+        val touched = named(classesLoadingString(REEL_LINE_BUILDER).flatMap { it.methods }.filter { method ->
+            loadsString(method, REEL_LINE_BUILDER)
         })
         for ((type, classDef) in FixtureDex.classes(bundle, touched - found.keys)) found[type] = classDef
         val factories = found.values.filter { it.type in touched }.flatMap { it.methods }.filter { method ->
@@ -227,7 +227,7 @@ class HideHeaderLinePatchTest {
         var checked = 0
         for (bundle in bundles()) {
             val context = PatchContexts.of(FixtureDex.classesLoading(bundle, FEED_HEADER_BUILDER))
-            val site = context.findHeaderLine()
+            val site = findHeaderLine()
             val stock = context.method(site).code()
 
             // The site is Instagram's own count against 2, read from the stock code. 456.1's armeabi-v7a
@@ -253,7 +253,7 @@ class HideHeaderLinePatchTest {
             assertEquals("${bundle.name}: against 2", 2, (stock[set] as NarrowLiteralInstruction).narrowLiteral)
             assertTrue("${bundle.name}: nothing branches onto the count's compare", branchesOnto(stock, site.at).isEmpty())
 
-            context.hideHeaderLine(site)
+            hideHeaderLine(site)
             val code = context.method(site).code()
             val hook = code[site.at]
             assertEquals("${bundle.name}: the kinds reach the extension", HEADER_LINE_KINDS, hook.reference().toString())

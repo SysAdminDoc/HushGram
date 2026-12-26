@@ -68,7 +68,7 @@ class SpotifyAppLoginHookTest {
         val kept = FixtureDex.withStringPools(bundle, FixtureDex.classesCreating(bundle, setOf(SPOTIFY_AUTH_REQUEST)))
             .map { ImmutableClassDef.of(it) }
         val context = PatchContexts.of(kept.distinctBy { it.type })
-        val found = context.spotifyAppLogins()
+        val found = spotifyAppLogins()
         val names = found.map { "${it.definingClass}->${it.name}" }
 
         // The Notes music link and Meta's third party sign-in helper, each asking about Spotify.
@@ -77,7 +77,7 @@ class SpotifyAppLoginHookTest {
         for (each in found) {
             val method = context.mutableClassDefBy(each.definingClass).methods.single { it.toString() == each.toString() }
             val what = "$label ${method.definingClass}->${method.name}"
-            assertTrue("$what: asks about the Spotify app", context.loadsString(method, "com.spotify.music"))
+            assertTrue("$what: asks about the Spotify app", loadsString(method, "com.spotify.music"))
 
             val stock = method.code()
             val at = method.appInstalledChecks().single()

@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.feed.captions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -60,7 +60,7 @@ internal fun isCaptionTap(type: String, method: Method): Boolean {
  * which nothing jumps to, so both registers must fit a plain invoke. Fails before anything changes
  * otherwise, since that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findCaptionInPlace(): CaptionInPlaceSite {
+internal fun findCaptionInPlace(): CaptionInPlaceSite {
     val found = classesLoadingString(CAPTION_TAP_SCHEMA).flatMap { classDef ->
         classDef.methods.filter { method ->
             isCaptionTap(classDef.type, method) && loadsString(method, CAPTION_TAP_SCHEMA) &&
@@ -87,7 +87,7 @@ internal fun BytecodePatchContext.findCaptionInPlace(): CaptionInPlaceSite {
 }
 
 /** [findCaptionInPlace], or null with a note, so the rest of Expand captions still goes in. */
-internal fun BytecodePatchContext.findCaptionInPlaceOrWarn(): CaptionInPlaceSite? = try {
+internal fun findCaptionInPlaceOrWarn(): CaptionInPlaceSite? = try {
     findCaptionInPlace()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $CAPTION_IN_PLACE_PATCH goes in without opening captions on the post.")
@@ -99,7 +99,7 @@ internal fun BytecodePatchContext.findCaptionInPlaceOrWarn(): CaptionInPlaceSite
  * puts the answer back in the boolean: Instagram's own, or true for a feed's caption with Open
  * captions on the post on, which takes the branch that opens the caption on the post.
  */
-internal fun BytecodePatchContext.writeCaptionInPlace(site: CaptionInPlaceSite) {
+internal fun writeCaptionInPlace(site: CaptionInPlaceSite) {
     val method = mutableClassDefBy(site.type).methods.single { it.name == site.name && isCaptionTap(site.type, it) }
     method.addInstructions(
         0,

@@ -62,10 +62,10 @@ class AskBeforeVoiceHookTest {
             .map { it.parameterTypes[0].toString() }.toSet()
         val context = PatchContexts.of(kept.distinctBy { it.type } + FixtureDex.classes(bundle, recordings).values + ExtensionDex.classDef(VOICE_CONFIRM))
 
-        val found = context.findVoiceSend()
+        val found = findVoiceSend()
         val before = found.send.instructions()
         val was = before[found.at] as FiveRegisterInstruction
-        context.askBeforeVoice(found)
+        askBeforeVoice(found)
 
         val send = context.mutableClassDefBy(found.send.definingClass).methods.single {
             it.name == found.send.name && it.parameterTypes.map(CharSequence::toString) == found.send.parameterTypes.map(CharSequence::toString)

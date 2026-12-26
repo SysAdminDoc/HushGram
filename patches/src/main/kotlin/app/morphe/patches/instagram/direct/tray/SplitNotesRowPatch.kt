@@ -4,9 +4,9 @@
  */
 package app.morphe.patches.instagram.direct.tray
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -56,7 +56,7 @@ private val INBOX_OPEN = listOf("Landroid/os/Bundle;")
  * Instagram's own answer otherwise.
  */
 @Suppress("unused")
-val splitNotesRowPatch = bytecodePatch(
+val splitNotesRowPatch = patch(
     name = "Split the notes row",
     description = "Splits the row of notes at the top of your messages into three stacks, Instants, Notes and " +
         "Stories, the layout Instagram is trying out. It takes a restart. Starts off. Turn it on in HushGram " +
@@ -79,7 +79,7 @@ val splitNotesRowPatch = bytecodePatch(
  * launch's, and every read of [SPLIT_NOTES_STORIES_OFF_FLAG] through [SPLIT_NOTES_STORIES]. A build
  * without the second test keeps the split row as it is.
  */
-internal fun BytecodePatchContext.splitNotesRow() {
+internal fun splitNotesRow() {
     val row = findSplitNotesRow().filterNot { it.isNoteTapLaunch() }
     answerFlagLoads(row.map { it to SPLIT_NOTES_ROW } + findSplitNotesStories().map { it to SPLIT_NOTES_STORIES })
 }
@@ -97,7 +97,7 @@ private const val OPENER = "Lkotlin/jvm/functions/Function0;"
 private fun FlagLoad.isNoteTapLaunch() = returnType == "V" && parameters.firstOrNull() == ACTIVITY && OPENER in parameters
 
 /** Every read of [SPLIT_NOTES_STORIES_OFF_FLAG], none shared with another flag, or none at all. */
-internal fun BytecodePatchContext.findSplitNotesStories(): List<FlagLoad> {
+internal fun findSplitNotesStories(): List<FlagLoad> {
     val reads = findFlagLoads(PATCH, SPLIT_NOTES_STORIES_OFF_FLAG, "Z")
     reads.firstOrNull { it.shared }?.let {
         refuse("the read of ${SPLIT_NOTES_STORIES_OFF_FLAG.toString(16)} in ${it.type}->${it.name} is shared with another flag")
@@ -112,7 +112,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * the open of your messages ([INBOX_OPEN]). Fails before anything changes when that isn't so, since
  * that's an update this patch hasn't seen.
  */
-internal fun BytecodePatchContext.findSplitNotesRow(): List<FlagLoad> {
+internal fun findSplitNotesRow(): List<FlagLoad> {
     val flag = SPLIT_NOTES_ROW_FLAG.toString(16)
     val reads = findFlagLoads(PATCH, SPLIT_NOTES_ROW_FLAG, "Z")
     if (reads.isEmpty()) refuse("nothing reads the split notes row flag $flag")
@@ -123,7 +123,7 @@ internal fun BytecodePatchContext.findSplitNotesRow(): List<FlagLoad> {
 }
 
 /** Whether the onCreate of [read]'s class hands its Bundle to the method [read] is in. */
-private fun BytecodePatchContext.openedBy(read: FlagLoad) = classDefByOrNull(read.type)?.methods?.toList().orEmpty()
+private fun openedBy(read: FlagLoad) = classDefByOrNull(read.type)?.methods?.toList().orEmpty()
     .filter { it.name == "onCreate" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == INBOX_OPEN }
     .any { onCreate ->
         onCreate.implementation?.instructions?.toList().orEmpty().any {

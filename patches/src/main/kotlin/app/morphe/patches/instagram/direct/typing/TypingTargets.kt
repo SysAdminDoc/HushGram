@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.direct.typing
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -65,7 +65,7 @@ private fun MethodReference.key() = "$definingClass->$name(${parameterTypes.join
  * sender sits on the flag's non-zero side and can't be reached from its zero side; and nothing
  * else in Instagram calls that sender.
  */
-internal fun BytecodePatchContext.findTyping(): TypingTargets {
+internal fun findTyping(): TypingTargets {
     val service = uniqueMethod(TYPING_PATCH, "typing status service", TypingStatusFingerprint)
     if (!AccessFlags.PUBLIC.isSet(service.accessFlags) || service.localRegisterCount() < 1) {
         refuse("typing status service needs public access and a local")

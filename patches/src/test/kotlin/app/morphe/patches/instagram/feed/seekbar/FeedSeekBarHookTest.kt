@@ -90,8 +90,8 @@ class FeedSeekBarHookTest {
     fun aSecondRunRefuses() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val context = PatchContexts.of(classes(bundle))
-        context.hookFeedSeek(context.findFeedSeek())
-        val failure = assertThrows(PatchException::class.java) { context.findFeedSeek() }
+        hookFeedSeek(findFeedSeek())
+        val failure = assertThrows(PatchException::class.java) { findFeedSeek() }
         assertTrue(failure.message, failure.message!!.contains("already calls $FEED_SEEK_BAR"))
     }
 
@@ -108,7 +108,7 @@ class FeedSeekBarHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findFeedSeek() }
+            val failure = assertThrows(expected, PatchException::class.java) { findFeedSeek() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             if (classes.any { it.type == player }) {
                 val methods = context.mutableClassDefBy(player).methods
@@ -128,8 +128,8 @@ class FeedSeekBarHookTest {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val FEED_MEDIA = FixtureDex.models(bundle).media
         val all = classes(bundle)
-        val sites = PatchContexts.of(all).findFeedSeek()
-        val builder = PatchContexts.of(all).findFeedSeekSheet(sites).builder.definingClass
+        val sites = PatchContexts.of(all).let { _ -> findFeedSeek() }
+        val builder = PatchContexts.of(all).let { _ -> findFeedSeekSheet(sites) }.builder.definingClass
         val handCut = all.filter { it.type != FEED_MEDIA }.map {
             ImmutableClassDef(it.type, it.accessFlags, it.superclass, it.interfaces, it.sourceFile, it.annotations, it.fields, it.methods)
         }
@@ -139,7 +139,7 @@ class FeedSeekBarHookTest {
             all.filter { it.type != builder } to "turning a $SPRITESHEET_INFO into a map, found 0",
         )
         for ((classes, expected) in cases) {
-            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.of(classes).findFeedSeekSheet(sites) }
+            val failure = assertThrows(expected, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findFeedSeekSheet(sites) } }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -150,10 +150,10 @@ class FeedSeekBarHookTest {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
         val classes = classes(bundle).filter { it.type != PANDO_SPRITE_CANDIDATES }
         val context = PatchContexts.of(classes)
-        val sites = context.findFeedSeek()
-        val sheet = context.findFeedSeekSheet(sites)
+        val sites = findFeedSeek()
+        val sheet = findFeedSeekSheet(sites)
         assertEquals("no chain without the tree-backed candidates", null, sheet.scrubber)
-        context.hookFeedSeekSheet(sites, sheet)
+        hookFeedSeekSheet(sites, sheet)
         val reader = context.mutableClassDefBy(FEED_SEEK_READER)
         fun first(name: String) = reader.methods.single { it.name == name }.code().first().opcode
         assertEquals("the post's own strip is still read", Opcode.CHECK_CAST, first("sheet"))
@@ -165,12 +165,12 @@ class FeedSeekBarHookTest {
         val FEED_MEDIA = FixtureDex.models(bundle).media
         val classes = classes(bundle)
         val context = PatchContexts.of(classes)
-        val sites = context.findFeedSeek()
-        val sheet = context.findFeedSeekSheet(sites)
-        context.hookFeedSeek(sites)
-        context.hookFeedSeekSheet(sites, sheet)
+        val sites = findFeedSeek()
+        val sheet = findFeedSeekSheet(sites)
+        hookFeedSeek(sites)
+        hookFeedSeekSheet(sites, sheet)
         for (key in listOf(SPRITE_URLS, "thumbnail_width", "thumbnail_height", "thumbnails_per_row", "max_thumbnails_per_sprite", "thumbnail_duration")) {
-            assertTrue("$label: the map holds $key", context.loadsString(sheet.builder, key))
+            assertTrue("$label: the map holds $key", loadsString(sheet.builder, key))
         }
         if (label.contains("386614099")) {
             assertEquals(

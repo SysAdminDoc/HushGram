@@ -6,9 +6,10 @@ package app.morphe.patches.instagram.stories.swipereply
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -90,7 +91,7 @@ internal val GESTURE_PARAMETERS = listOf(MOTION_EVENT, MOTION_EVENT, "Ljava/lang
  * Everything is found before anything changes.
  */
 @Suppress("unused")
-val stopSwipeReplyPatch = bytecodePatch(
+val stopSwipeReplyPatch = patch(
     name = "Stop swipe up to reply",
     description = "Stops a swipe up on someone's story from opening the reply box and its reactions. Tapping " +
         "Send message still replies. More switches stop a tap on the left or right of a story from moving to " +
@@ -118,7 +119,7 @@ val stopSwipeReplyPatch = bytecodePatch(
 }
 
 /** The swipe half alone: finds everything first, so a build missing any of it changes nothing, then puts both guards in. */
-internal fun BytecodePatchContext.stopSwipeReply() = hookSwipeReply(findSwipeReply())
+internal fun stopSwipeReply() = hookSwipeReply(findSwipeReply())
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
@@ -154,7 +155,7 @@ internal class SwipeReplySites(
  * Fails before anything changes when any of it isn't so, since that's an update this patch hasn't
  * seen, or when code the guards go in front of is something jumps to.
  */
-internal fun BytecodePatchContext.findSwipeReply(): SwipeReplySites {
+internal fun findSwipeReply(): SwipeReplySites {
     val gestures = classesLoadingString(LISTENER_MANAGER).filter { it.originalName() == ITEM_DELEGATE }.flatMap { classDef ->
         classDef.methods.filter {
             !it.isStatic() && it.parameters() == GESTURE_PARAMETERS && it.returnType == "Z" && loadsString(it, LISTENER_MANAGER)
@@ -264,7 +265,7 @@ internal fun BytecodePatchContext.findSwipeReply(): SwipeReplySites {
  * jumps to the listener block instead of the sheet. The one local it borrows there is one nothing
  * reads afterwards on either way on.
  */
-internal fun BytecodePatchContext.hookSwipeReply(sites: SwipeReplySites) {
+internal fun hookSwipeReply(sites: SwipeReplySites) {
     val composer = mutableClassDefBy(sites.composer).methods.single {
         it.name == sites.composerMethod && it.parameterTypes.isEmpty() && it.returnType == "Z"
     }
@@ -301,7 +302,7 @@ internal fun BytecodePatchContext.hookSwipeReply(sites: SwipeReplySites) {
  * object of [target]'s class from a field of its own, asks it [target] and answers that, the four
  * instructions 455's composer listener is.
  */
-private fun BytecodePatchContext.forwardersTo(target: Method, listenerCall: MethodReference): List<Method> =
+private fun forwardersTo(target: Method, listenerCall: MethodReference): List<Method> =
     classesCalling(target.definingClass, target.name).filter { listenerCall.definingClass in it.interfaces }.flatMap { classDef ->
         classDef.methods.filter { method ->
             !method.isStatic() && method.name == listenerCall.name && method.parameterTypes.isEmpty() && method.returnType == "Z" &&

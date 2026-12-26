@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.reels.origin
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.heldField
@@ -37,8 +38,8 @@ internal const val FEED_HEADER = "media_username"
 
 /** The key a post's author has in the server's tree. */
 private const val AUTHOR_KEY = "user"
-internal val BytecodePatchContext.POST_AUTHOR: String get() = modelUser
-internal val BytecodePatchContext.AUTHOR_LOOKUPS: String get() = modelMediaHelpers
+internal val POST_AUTHOR: String get() = modelUser
+internal val AUTHOR_LOOKUPS: String get() = modelMediaHelpers
 
 /** A header tap's read of its post's media: the method, the read's index, and the register it reads into. */
 internal class FeedHeaderTap(val type: String, val name: String, val parameters: List<String>, val read: Int, val register: Int)
@@ -54,7 +55,7 @@ private fun refuseTap(why: String): Nothing = throw PatchException("$REEL_ORIGIN
  * Each reads it once, and nothing jumps to just past the read, where the hook goes. The extension
  * has openingFromFeed.
  */
-internal fun BytecodePatchContext.findFeedHeaderTaps(): List<FeedHeaderTap> {
+internal fun findFeedHeaderTaps(): List<FeedHeaderTap> {
     val methods = classesLoadingString(FEED_HEADER).flatMap { it.methods }.filter { loadsString(it, FEED_HEADER) }
     val taps = methods.mapNotNull { method ->
         val code = method.implementation?.instructions?.toList() ?: return@mapNotNull null
@@ -72,7 +73,7 @@ internal fun BytecodePatchContext.findFeedHeaderTaps(): List<FeedHeaderTap> {
 }
 
 /** The extension's openingFromFeed, which every feed hook calls. */
-private fun BytecodePatchContext.requireFeedOpening() {
+private fun requireFeedOpening() {
     classDefByOrNull(REEL_ORIGIN)?.methods?.singleOrNull {
         it.name == "openingFromFeed" && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;") &&
             AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
@@ -80,7 +81,7 @@ private fun BytecodePatchContext.requireFeedOpening() {
 }
 
 /** [findFeedHeaderTaps], or none after the patch log says why: the patch still goes in for reels opened from Reels. */
-internal fun BytecodePatchContext.findFeedHeaderTapsOrWarn(): List<FeedHeaderTap> = try {
+internal fun findFeedHeaderTapsOrWarn(): List<FeedHeaderTap> = try {
     findFeedHeaderTaps()
 } catch (unknown: PatchException) {
     patchLog.info("${unknown.message}. $REEL_ORIGIN_PATCH goes in for reels opened from Reels alone.")
@@ -92,7 +93,7 @@ internal fun BytecodePatchContext.findFeedHeaderTapsOrWarn(): List<FeedHeaderTap
  * register the read just wrote and returns nothing, so nothing of Instagram's changes. The read is
  * found again on the method being written, where another patch may have put code in front of it.
  */
-internal fun BytecodePatchContext.hookFeedHeaderTap(tap: FeedHeaderTap) {
+internal fun hookFeedHeaderTap(tap: FeedHeaderTap) {
     val method = mutableClassDefBy(tap.type).methods.single {
         it.name == tap.name && it.parameterTypes.map(Any::toString) == tap.parameters
     }
@@ -135,7 +136,7 @@ internal class FeedProfileOpen(
  * the main feed of 456 at least. A labelled method taking no Media, as both are on 459, is hooked
  * where it's called instead ([mediaHandedTo]). The extension has openingFromFeed.
  */
-internal fun BytecodePatchContext.findFeedProfileOpens(): List<FeedProfileOpen> {
+internal fun findFeedProfileOpens(): List<FeedProfileOpen> {
     val methods = classesLoadingString(FEED_PROFILE_OPEN).flatMap { it.methods }.filter { loadsString(it, FEED_PROFILE_OPEN) }
     if (methods.isEmpty()) refuseTap("no method loads $FEED_PROFILE_OPEN")
     val opens = methods.flatMap { method ->
@@ -163,7 +164,7 @@ internal fun BytecodePatchContext.findFeedProfileOpens(): List<FeedProfileOpen> 
  * sponsor, gets a part of the post's tree, and it opens the sponsor's profile, not the author's.
  * Fails when nothing calls [open], or no caller has a Media, or one holds no one Media where it calls it.
  */
-private fun BytecodePatchContext.mediaHandedTo(open: Method): List<FeedProfileOpen> {
+private fun mediaHandedTo(open: Method): List<FeedProfileOpen> {
     val where = "${open.definingClass}->${open.name}"
     val target = open.descriptor()
     val callers = classesCalling(open.definingClass, open.name, open.parameterTypes.map(Any::toString), open.returnType)
@@ -191,7 +192,7 @@ private fun Instruction.readsField(type: String): Boolean =
  * [caller]'s one read of a [MEDIA] field, when every way to the call at [at] goes through it and
  * nothing jumps to just past it, where the hook goes. Null when there are several, or a way around it.
  */
-private fun BytecodePatchContext.mediaReadBefore(caller: Method, code: List<Instruction>, at: Int): Int? {
+private fun mediaReadBefore(caller: Method, code: List<Instruction>, at: Int): Int? {
     val media = MEDIA
     val read = code.indices.filter { code[it].readsField(media) }.singleOrNull() ?: return null
     if (read + 1 !in code.indices || read + 1 in caller.jumpTargets()) return null
@@ -212,7 +213,7 @@ private fun BytecodePatchContext.mediaReadBefore(caller: Method, code: List<Inst
  * parameter when nothing writes over it before there, else the one register that every write
  * reaching there fills from a [MEDIA] field. Null when it holds neither, or several.
  */
-private fun BytecodePatchContext.heldMedia(caller: Method, code: List<Instruction>, at: Int): Int? {
+private fun heldMedia(caller: Method, code: List<Instruction>, at: Int): Int? {
     val media = MEDIA
     val parameters = caller.parameterTypes.map(Any::toString).withIndex().filter { it.value == media }.map { it.index }
     if (parameters.size == 1) {
@@ -230,7 +231,7 @@ private fun BytecodePatchContext.heldMedia(caller: Method, code: List<Instructio
 }
 
 /** [findFeedProfileOpens], or none after the patch log says why: the header taps and Reels still get theirs. */
-internal fun BytecodePatchContext.findFeedProfileOpensOrWarn(): List<FeedProfileOpen> = try {
+internal fun findFeedProfileOpensOrWarn(): List<FeedProfileOpen> = try {
     findFeedProfileOpens()
 } catch (unknown: PatchException) {
     patchLog.info("${unknown.message}. $REEL_ORIGIN_PATCH goes in without the feed's name taps.")
@@ -244,7 +245,7 @@ internal fun BytecodePatchContext.findFeedProfileOpensOrWarn(): List<FeedProfile
  * read of the media. The call reads only that register and returns nothing, so nothing of
  * Instagram's changes.
  */
-internal fun BytecodePatchContext.hookFeedProfileOpen(open: FeedProfileOpen) {
+internal fun hookFeedProfileOpen(open: FeedProfileOpen) {
     val method = mutableClassDefBy(open.type).methods.single {
         it.name == open.name && it.parameterTypes.map(Any::toString) == open.parameters
     }
@@ -280,7 +281,7 @@ private fun Instruction.calledDescriptor(): String? = ((this as? ReferenceInstru
  * 460 writes that look-up into its callers: the tap reads the Media's holder, then the holder's field
  * for the server's `user` ([heldField]), so a read of that field is traced back the same way.
  */
-private fun BytecodePatchContext.headerReads(code: List<Instruction>): List<Pair<Int, Int>> {
+private fun headerReads(code: List<Instruction>): List<Pair<Int, Int>> {
     val author by lazy { heldField(MEDIA, AUTHOR_KEY) }
     return code.indices.mapNotNull { at ->
         val call = code[at].lookup(AUTHOR_LOOKUPS)?.takeIf { it.returnType == POST_AUTHOR }
@@ -300,7 +301,7 @@ private fun writerBefore(code: List<Instruction>, at: Int, register: Int): Int? 
     (at - 1 downTo 0).firstOrNull { code[it].opcode.setsRegister() && code[it].namedRegisters().firstOrNull() == register }
 
 /** Where the Media in [register], handed on at [at], comes from, as [headerReads] traces it, or null. */
-private tailrec fun BytecodePatchContext.mediaSource(code: List<Instruction>, at: Int, register: Int): Pair<Int, Int>? {
+private tailrec fun mediaSource(code: List<Instruction>, at: Int, register: Int): Pair<Int, Int>? {
     val writer = writerBefore(code, at, register) ?: return null
     val written = code[writer]
     if (written.opcode == Opcode.IGET_OBJECT) {
@@ -319,7 +320,7 @@ private fun Instruction.lookup(helpers: String): MethodReference? {
 }
 
 /** The register [call] hands its one [MEDIA] in, or null when it takes none or several. */
-private fun BytecodePatchContext.mediaArgument(instruction: Instruction, call: MethodReference): Int? {
+private fun mediaArgument(instruction: Instruction, call: MethodReference): Int? {
     val types = call.parameterTypes.map(Any::toString)
     val at = types.indexOf(MEDIA).takeIf { it >= 0 && types.lastIndexOf(MEDIA) == it } ?: return null
     return instruction.namedRegisters().getOrNull(types.take(at).sumOf { if (it == "J" || it == "D") 2 else 1 })

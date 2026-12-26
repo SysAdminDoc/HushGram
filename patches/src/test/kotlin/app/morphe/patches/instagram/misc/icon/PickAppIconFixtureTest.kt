@@ -66,7 +66,7 @@ class PickAppIconFixtureTest {
 
             val types = callers.map { it.definingClass }.toSet()
             val context = PatchContexts.of(FixtureDex.classes(build, types).values + extension)
-            assertEquals("$label: every call moves", sites.size, context.routeComponentCalls())
+            assertEquals("$label: every call moves", sites.size, routeComponentCalls())
             for (type in types) {
                 for (method in context.mutableClassDefBy(type).methods) {
                     assertEquals("$label: $type->${method.name} still calls PackageManager", emptyList<Any>(), method.componentCalls())
@@ -89,11 +89,11 @@ class PickAppIconFixtureTest {
             it.componentCalls().isNotEmpty()
         }
         val classes = FixtureDex.classes(build, setOf(callers.first().definingClass)).values
-        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(classes).routeComponentCalls() }
+        val missing = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> routeComponentCalls() } }
         assertTrue(missing.message, missing.message.orEmpty().contains("the extension has no public static"))
 
         val extension = ExtensionDex.classDef(componentStandIn(COMPONENT_CALLS.keys.first()).substringBefore("->"))
-        val none = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(extension)).routeComponentCalls() }
+        val none = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(extension)).let { _ -> routeComponentCalls() } }
         assertTrue(none.message, none.message.orEmpty().contains("found no PackageManager.setComponentEnabledSetting"))
     }
 }

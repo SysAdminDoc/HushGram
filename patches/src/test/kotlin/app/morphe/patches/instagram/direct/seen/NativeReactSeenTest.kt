@@ -39,8 +39,8 @@ class NativeReactSeenTest {
     private fun check(bundle: File) {
         val classes = NativeMarkReadTest.markReadClasses(bundle) + reactClasses(bundle)
         val context = PatchContexts.of(classes.values)
-        val marks = context.findMarkRead(context.findThreadSeen())
-        val found = context.findReactSeen(marks)
+        val marks = findMarkRead(findThreadSeen())
+        val found = findReactSeen(marks)
         assertNotNull("${bundle.parentFile.name}: the reaction sender resolves", found)
         found!!
         val stock = found.send.visualCode()

@@ -50,7 +50,7 @@ class LikesOpenerHookTest {
         val name = bundle.parentFile.name
         val context = PatchContexts.of(openerClasses(bundle).values)
         val found = try {
-            context.findLikesOpener()
+            findLikesOpener()
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
@@ -69,7 +69,7 @@ class LikesOpenerHookTest {
 
         val before = context.stub().visualCode()
         assertEquals("$name: unpatched, the stub answers false", listOf(Opcode.CONST_4, Opcode.RETURN), before.map { it.opcode })
-        context.writeLikesOpener(found)
+        writeLikesOpener(found)
 
         val stub = context.stub()
         val code = stub.visualCode()
@@ -93,9 +93,9 @@ class LikesOpenerHookTest {
 
     /** A build whose link handler has moved refuses naming the patch, and the patch goes on without Likes. */
     @Test fun anEmptyBuildRefusesNamingThePatchAndTheRestGoesOn() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList<ClassDef>()).findLikesOpener() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList<ClassDef>()).let { _ -> findLikesOpener() } }
         assertTrue(failure.message, failure.message!!.startsWith("$SAVED_PATCH: "))
-        assertNull(PatchContexts.of(emptyList<ClassDef>()).findLikesOpenerOrSkip())
+        assertNull(PatchContexts.of(emptyList<ClassDef>()).let { _ -> findLikesOpenerOrSkip() })
 
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(LIKES_SHORTCUT)))
         savedOnProfilePatch.execute(context)

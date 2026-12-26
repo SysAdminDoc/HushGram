@@ -39,7 +39,7 @@ class NativeMarkReadButtonTest {
 
     private fun check(bundle: File) {
         val name = bundle.parentFile.name
-        val alone = slice(bundle).findMarkReadButton()
+        val alone = slice(bundle).let { _ -> findMarkReadButton() }
         assertNotNull("$name: the chat screen's onResume and onPause", alone)
         val resumeBefore = alone!!.resume.calls().size
         val pauseBefore = alone.pause.calls().size
@@ -50,7 +50,7 @@ class NativeMarkReadButtonTest {
         assertEquals("$name: first in onPause", BUTTON_CLOSED, alone.pause.called(0))
 
         // Patches apply in name order, so the chat lock's own calls are already first.
-        val locked = slice(bundle).findMarkReadButton()!!
+        val locked = slice(bundle).let { _ -> findMarkReadButton() }!!
         locked.resume.addInstructions(0, "invoke-static/range { p0 .. p0 }, $CHAT_OPENED")
         locked.pause.addInstructions(0, "invoke-static/range { p0 .. p0 }, $CHAT_CLOSED")
         hookMarkReadButton(locked)
@@ -66,6 +66,6 @@ class NativeMarkReadButtonTest {
 
     /** A build without the chat screen still holds receipts: the check mark is just left out. */
     @Test fun withoutTheChatScreenThereIsNoCheckMark() {
-        assertNull(PatchContexts.of(emptyList<ClassDef>()).findMarkReadButton())
+        assertNull(PatchContexts.of(emptyList<ClassDef>()).let { _ -> findMarkReadButton() })
     }
 }

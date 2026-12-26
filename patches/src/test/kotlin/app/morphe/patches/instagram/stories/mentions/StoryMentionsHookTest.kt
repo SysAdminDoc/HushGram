@@ -240,7 +240,7 @@ class StoryMentionsHookTest {
     @Test
     fun theListHoldsTheStoryThroughTheViewersOwnPauseAndResume() {
         val context = PatchContexts.of(standIns() + viewer())
-        context.hookStoryHold(context.findStoryHold(), context.storyHoldStubs())
+        hookStoryHold(findStoryHold(), storyHoldStubs())
 
         val methods = context.mutableClassDefBy(STORY_VIEWER).methods
         val shown = methods.single { it.name == "onResume" }.instructions()
@@ -274,25 +274,25 @@ class StoryMentionsHookTest {
     }
 
     @Test
-    fun noViewerFailsTheHold() = refuses("no $STORY_VIEWER loads") { PatchContexts.of(standIns()).findStoryHold() }
+    fun noViewerFailsTheHold() = refuses("no $STORY_VIEWER loads") { PatchContexts.of(standIns()).let { _ -> findStoryHold() } }
 
     @Test
     fun aResumeWithNoLocalFailsTheHold() =
-        refuses("no local register for the hold's answer") { PatchContexts.of(standIns() + viewer(resumeLocals = 0)).findStoryHold() }
+        refuses("no local register for the hold's answer") { PatchContexts.of(standIns() + viewer(resumeLocals = 0)).let { _ -> findStoryHold() } }
 
     @Test
     fun aResumeJumpingBackToItsStartFailsTheHold() =
-        refuses("jumps back to its first instruction") { PatchContexts.of(standIns() + viewer(jumpsBack = true)).findStoryHold() }
+        refuses("jumps back to its first instruction") { PatchContexts.of(standIns() + viewer(jumpsBack = true)).let { _ -> findStoryHold() } }
 
     @Test
     fun aViewerWithoutItsOwnOnResumeFailsTheHold() =
-        refuses("has no onResume() of its own") { PatchContexts.of(standIns() + viewer(onResume = false)).findStoryHold() }
+        refuses("has no onResume() of its own") { PatchContexts.of(standIns() + viewer(onResume = false)).let { _ -> findStoryHold() } }
 
     /** The stubs cast to the viewer and call its pause and resume from the extension's package. */
     @Test
     fun whatTheHoldsStubsCantReachFailsTheHold() {
         for ((part, named) in mapOf("viewer" to STORY_VIEWER, "pause" to "$STORY_VIEWER->A18", "resume" to "$STORY_VIEWER->A19")) {
-            refuses("$named isn't public") { PatchContexts.of(standIns() + viewer(closed = setOf(part))).findStoryHold() }
+            refuses("$named isn't public") { PatchContexts.of(standIns() + viewer(closed = setOf(part))).let { _ -> findStoryHold() } }
         }
     }
 
@@ -301,7 +301,7 @@ class StoryMentionsHookTest {
         val built = standIns() + viewer(onResume = false)
         val context = PatchContexts.of(built)
         val before = built.associate { it.type to it.methods.sumOf { m -> m.instructions().size } }
-        assertThrows(PatchException::class.java) { context.findStoryHold() }
+        assertThrows(PatchException::class.java) { findStoryHold() }
         val after = built.associate { c -> c.type to context.classDefBy(c.type).methods.sumOf { it.instructions().size } }
         assertEquals(before, after)
     }
@@ -311,9 +311,9 @@ class StoryMentionsHookTest {
     fun bothBindersHandThePageAndStoryOver() {
         val context = PatchContexts.of(standIns())
 
-        val found = context.findStoryMentions()
-        context.storyMentionStubs().fill(found)
-        context.hookStoryBinds(found)
+        val found = findStoryMentions()
+        storyMentionStubs().fill(found)
+        hookStoryBinds(found)
 
         assertEquals(2, found.binds.size)
         for (owner in listOf(mainBinder, catchUpBinder)) {
@@ -370,7 +370,7 @@ class StoryMentionsHookTest {
     @Test
     fun aTapOnThePillIsCaughtFirstThingInTheActivity() {
         val context = PatchContexts.of(standIns() + activity())
-        val touch = context.findPillTouch()
+        val touch = findPillTouch()
         hookPillTouch(touch)
 
         val code = touch.implementation!!.instructions.toList()
@@ -390,7 +390,7 @@ class StoryMentionsHookTest {
     @Test
     fun withTapToPlaysHookInThePillsGoesRightAfterIt() {
         val context = PatchContexts.of(standIns() + activity(tapClock = true))
-        val touch = context.findPillTouch()
+        val touch = findPillTouch()
         hookPillTouch(touch)
 
         val code = touch.implementation!!.instructions.toList()
@@ -402,54 +402,54 @@ class StoryMentionsHookTest {
 
     @Test
     fun anActivityWithNoLocalFailsThePatch() = refuses("no local register") {
-        PatchContexts.of(standIns() + activity(locals = 0)).findPillTouch()
+        PatchContexts.of(standIns() + activity(locals = 0)).let { _ -> findPillTouch() }
     }
 
     @Test
     fun noActivityFailsThePatch() = refuses("this build has no") {
-        PatchContexts.of(standIns()).findPillTouch()
+        PatchContexts.of(standIns()).let { _ -> findPillTouch() }
     }
 
     @Test
-    fun noBinderFailsThePatch() = refuses("no method loads") { PatchContexts.of(standIns(binders = false)).findStoryMentions() }
+    fun noBinderFailsThePatch() = refuses("no method loads") { PatchContexts.of(standIns(binders = false)).let { _ -> findStoryMentions() } }
 
     @Test
-    fun aBinderPuttingTheStoryTwiceFailsThePatch() = refuses("found 2") { PatchContexts.of(standIns(puts = 2)).findStoryMentions() }
+    fun aBinderPuttingTheStoryTwiceFailsThePatch() = refuses("found 2") { PatchContexts.of(standIns(puts = 2)).let { _ -> findStoryMentions() } }
 
     /** 458's binder doesn't read the story's Media itself, so the field is the one the story's own getters answer. */
     @Test
     fun aBinderLeavingTheMediaAloneTakesTheFieldTheStorysGettersAnswer() {
         val context = PatchContexts.of(standIns(bindersReadMedia = false, itemGetters = listOf("A17", "A17")))
-        val found = context.findStoryMentions()
-        context.storyMentionStubs().fill(found)
+        val found = findStoryMentions()
+        storyMentionStubs().fill(found)
         assertEquals("$STORY_ITEM->A17:$MEDIA", context.stub("media")[1].referenceText())
     }
 
     @Test
     fun aStoryWhoseGettersAnswerTwoMediaFailsThePatch() = refuses("to read one Media field of $STORY_ITEM, found 2") {
-        PatchContexts.of(standIns(bindersReadMedia = false, itemGetters = listOf("A17", "A08"))).findStoryMentions()
+        PatchContexts.of(standIns(bindersReadMedia = false, itemGetters = listOf("A17", "A08"))).let { _ -> findStoryMentions() }
     }
 
     @Test
     fun aStoryWhoseMediaNothingReadsFailsThePatch() = refuses("to read one Media field of $STORY_ITEM, found 0") {
-        PatchContexts.of(standIns(bindersReadMedia = false)).findStoryMentions()
+        PatchContexts.of(standIns(bindersReadMedia = false)).let { _ -> findStoryMentions() }
     }
 
     @Test
     fun mentionsOfTwoTypesFailThePatch() =
-        refuses("one type of mention, found 2") { PatchContexts.of(standIns(mentionTypes = listOf(mention, USER))).findStoryMentions() }
+        refuses("one type of mention, found 2") { PatchContexts.of(standIns(mentionTypes = listOf(mention, USER))).let { _ -> findStoryMentions() } }
 
     @Test
     fun aMentionWithNoSharedInterfaceFailsThePatch() =
-        refuses("found 0") { PatchContexts.of(standIns(interfaces = emptyList())).findStoryMentions() }
+        refuses("found 0") { PatchContexts.of(standIns(interfaces = emptyList())).let { _ -> findStoryMentions() } }
 
     @Test
     fun aMentionWithTwoSharedInterfacesFailsThePatch() =
-        refuses("found 2") { PatchContexts.of(standIns(interfaces = listOf(shared, otherShared))).findStoryMentions() }
+        refuses("found 2") { PatchContexts.of(standIns(interfaces = listOf(shared, otherShared))).let { _ -> findStoryMentions() } }
 
     @Test
     fun aPrivateMediaViewFailsThePatch() =
-        refuses("isn't public") { PatchContexts.of(standIns(viewFlags = AccessFlags.PRIVATE.value)).findStoryMentions() }
+        refuses("isn't public") { PatchContexts.of(standIns(viewFlags = AccessFlags.PRIVATE.value)).let { _ -> findStoryMentions() } }
 
     /** Every type a stub casts to and every getter it calls is reached from the extension's package. */
     @Test
@@ -458,7 +458,7 @@ class StoryMentionsHookTest {
             "item" to STORY_ITEM, "media" to MEDIA, "mentions" to "$MEDIA->A9U", "holder" to shared,
             "user" to USER, "fullName" to "$USER->B0x",
         )) {
-            refuses("$named isn't public") { PatchContexts.of(standIns(closed = setOf(part))).findStoryMentions() }
+            refuses("$named isn't public") { PatchContexts.of(standIns(closed = setOf(part))).let { _ -> findStoryMentions() } }
         }
     }
 
@@ -468,7 +468,7 @@ class StoryMentionsHookTest {
         val built = standIns(puts = 2)
         val context = PatchContexts.of(built)
         val before = built.associate { it.type to it.methods.sumOf { m -> m.instructions().size } }
-        assertThrows(PatchException::class.java) { context.findStoryMentions() }
+        assertThrows(PatchException::class.java) { findStoryMentions() }
         val after = built.associate { c -> c.type to context.classDefBy(c.type).methods.sumOf { it.instructions().size } }
         assertEquals(before, after)
     }
@@ -517,20 +517,20 @@ class StoryMentionsHookTest {
                     ExtensionDex.classDef(STORY_MENTIONS) + ExtensionDex.classDef(INSTAGRAM_MEDIA)).distinctBy { it.type }
                 val context = PatchContexts.of(classes)
 
-                val found = context.findStoryMentions()
-                val touch = context.findPillTouch()
-                val stubs = context.storyMentionStubs()
-                val hold = context.findStoryHold()
-                val holdStubs = context.storyHoldStubs()
-                val pictures = context.accountBridges(PATCH)
+                val found = findStoryMentions()
+                val touch = findPillTouch()
+                val stubs = storyMentionStubs()
+                val hold = findStoryHold()
+                val holdStubs = storyHoldStubs()
+                val pictures = accountBridges(PATCH)
                 val cast = { context.mutableClassDefBy(INSTAGRAM_MEDIA).methods
                     .filter { it.instructions().firstOrNull()?.opcode == Opcode.CHECK_CAST }.map { it.name }.toSet() }
                 val castBefore = cast()
                 stubs.fill(found)
                 pictures()
-                context.hookStoryBinds(found)
+                hookStoryBinds(found)
                 hookPillTouch(touch)
-                context.hookStoryHold(hold, holdStubs)
+                hookStoryHold(hold, holdStubs)
 
                 val viewerMethods = context.mutableClassDefBy(STORY_VIEWER).methods
                 val shown = viewerMethods.single { it.name == "onResume" && it.parameterTypes.isEmpty() }.instructions()
@@ -712,8 +712,8 @@ class StoryMentionsHookTest {
     @Test
     fun aTapOnAnAccountOpensTheProfileTheWayTheStorysMentionDoes() {
         val context = PatchContexts.of(profileRoute())
-        val route = context.findMentionProfileRoute()
-        context.writeProfileOpen(route)
+        val route = findMentionProfileRoute()
+        writeProfileOpen(route)
         val code = context.stub("openInApp")
         assertEquals(
             listOf(
@@ -743,9 +743,9 @@ class StoryMentionsHookTest {
     @Test
     fun aBuildWhoseOneCallBuildsTheProfileOpensItTheSameWay() {
         val context = PatchContexts.of(profileRoute(helper = true))
-        val route = context.findMentionProfileRoute()
+        val route = findMentionProfileRoute()
         assertEquals(listOf(ProfilePart.SESSION, ProfilePart.FACTORY, ProfilePart.BUILDER), route.parts)
-        context.writeProfileOpen(route)
+        writeProfileOpen(route)
         val code = context.stub("openInApp")
         val start = "$builder->A02($SESSION$string$string$string)$builder"
         val helper = "$builder->A05($SESSION$factory$builder)$profile"
@@ -765,20 +765,20 @@ class StoryMentionsHookTest {
             listOf(resultOf("$STORY_VIEWER->getSession()$SESSION"), resultOf("$factories->A0Q()$factory"), resultOf(start)),
             listOf(built.registerC, built.registerD, built.registerE),
         )
-        refuses("$helper isn't public") { PatchContexts.of(profileRoute(helper = true, closed = "helper")).findMentionProfileRoute() }
+        refuses("$helper isn't public") { PatchContexts.of(profileRoute(helper = true, closed = "helper")).let { _ -> findMentionProfileRoute() } }
     }
 
     @Test
     fun twoStartsFromAUsernameLeaveTheLink() =
-        refuses("expected one start of $builder from a username, found 2") { PatchContexts.of(profileRoute(twoStarts = true)).findMentionProfileRoute() }
+        refuses("expected one start of $builder from a username, found 2") { PatchContexts.of(profileRoute(twoStarts = true)).let { _ -> findMentionProfileRoute() } }
 
     @Test
     fun aPushThatBranchesLeavesTheLink() =
-        refuses("the story viewer's push of a profile branches") { PatchContexts.of(profileRoute(branches = true)).findMentionProfileRoute() }
+        refuses("the story viewer's push of a profile branches") { PatchContexts.of(profileRoute(branches = true)).let { _ -> findMentionProfileRoute() } }
 
     @Test
     fun aPushHandingItsNavigatorOnLeavesTheLink() =
-        refuses("hands its navigator to $controller->A00") { PatchContexts.of(profileRoute(leaks = true)).findMentionProfileRoute() }
+        refuses("hands its navigator to $controller->A00") { PatchContexts.of(profileRoute(leaks = true)).let { _ -> findMentionProfileRoute() } }
 
     /** The stub calls each part from the extension's package, so a part that isn't public leaves the link. */
     @Test
@@ -787,7 +787,7 @@ class StoryMentionsHookTest {
             "build" to "$builder->A03()", "start" to "$builder->A02(", "getter" to "$factories->A0Q()",
             "navigator" to "$navigator-><init>", "step" to "$navigator->A01()V", "flag" to "$navigator->A01:Z",
         )) {
-            refuses(named) { PatchContexts.of(profileRoute(closed = part)).findMentionProfileRoute() }
+            refuses(named) { PatchContexts.of(profileRoute(closed = part)).let { _ -> findMentionProfileRoute() } }
         }
     }
 
@@ -795,7 +795,7 @@ class StoryMentionsHookTest {
     @Test
     fun aRouteNotFoundLeavesTheStubAnsweringFalse() {
         val context = PatchContexts.of(profileRoute(branches = true))
-        assertEquals(null, context.mentionProfileRouteOrLink())
+        assertEquals(null, mentionProfileRouteOrLink())
         assertEquals(listOf(Opcode.CONST_4, Opcode.RETURN), context.stub("openInApp").map { it.opcode })
     }
 
@@ -836,8 +836,8 @@ class StoryMentionsHookTest {
             val have = (creating + story).map { it.type }.toSet()
             val classes = (creating + story + FixtureDex.classes(bundle, wanted - have).values + ExtensionDex.classDef(STORY_MENTIONS)).distinctBy { it.type }
             val context = PatchContexts.of(classes)
-            val route = context.findMentionProfileRoute()
-            context.writeProfileOpen(route)
+            val route = findMentionProfileRoute()
+            writeProfileOpen(route)
             val code = context.stub("openInApp")
             val calls = code.mapNotNull { it.referenceText() }
             assertEquals("${buildOf(bundle)}: the stub reads the viewer first", STORY_VIEWER, calls[0])

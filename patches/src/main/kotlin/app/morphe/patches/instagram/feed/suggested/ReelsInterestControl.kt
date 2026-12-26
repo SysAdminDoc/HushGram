@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.instagram.feed.suggested
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.markers
@@ -47,8 +48,8 @@ internal class ReelsInterestControl(
     val register: Int,
     val controlType: String,
 ) {
-    fun write(context: BytecodePatchContext) {
-        val method = context.mutableClassDefBy(type).methods.single {
+    fun write() {
+        val method = mutableClassDefBy(type).methods.single {
             it.name == name && it.returnType == returnType && it.parameterTypes.map(CharSequence::toString) == parameters
         }
         // At the store's own label, so the server's control and the method's own fallback both pass it.
@@ -75,7 +76,7 @@ internal class ReelsInterestControl(
  * between builds. A build without the marker (456 dropped it) is read through [controlByFooter]
  * instead. Anything else is an update this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findReelsInterestControl(): ReelsInterestControl {
+internal fun findReelsInterestControl(): ReelsInterestControl {
     val found = mutableListOf<Method>()
     typesMarked(REELS_CONTROL_MARKER).forEach { type ->
         classDefByOrNull(type)?.methods?.forEach { method -> if (REELS_CONTROL_MARKER in method.markers()) found += method }
@@ -112,7 +113,7 @@ internal fun BytecodePatchContext.findReelsInterestControl(): ReelsInterestContr
  * loads [REELS_CONTROLS_LAYOUT], the ranking controls component. On 456's 386214574 that's
  * LX/0DwQ;->A02(LX/0Eo0;LX/0Enp;)LX/0ER1;, storing v14 into LX/0ER1;->A0A at instruction 57.
  */
-private fun BytecodePatchContext.controlByFooter(): Method {
+private fun controlByFooter(): Method {
     val components = HashMap<String, Boolean>()
     fun drawsControls(type: String): Boolean = components.getOrPut(type) {
         classDefByOrNull(type)?.methods?.any { loadsString(it, REELS_CONTROLS_LAYOUT) } == true
@@ -128,7 +129,7 @@ private fun BytecodePatchContext.controlByFooter(): Method {
 }
 
 /** [findReelsInterestControl], or null with a note: Reels keeps its question and Home is still hooked. */
-internal fun BytecodePatchContext.reelsInterestControlOrWarn(): ReelsInterestControl? = try {
+internal fun reelsInterestControlOrWarn(): ReelsInterestControl? = try {
     findReelsInterestControl()
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. Reels keep their 'Are you interested?' row in this build.")

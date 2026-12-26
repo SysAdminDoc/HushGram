@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.profile.threads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.util.ControlFlow
@@ -66,7 +67,7 @@ internal class EmptyRowSite(
  * nothing jumping in right after. The first test of the config on the way on is the null test
  * that adds the empty row only for a config, with the register untouched till then.
  */
-internal fun BytecodePatchContext.findEmptyProfilePrompt(): List<EmptyRowSite> {
+internal fun findEmptyProfilePrompt(): List<EmptyRowSite> {
     val extension = classDefByOrNull(THREADS_BUTTON) ?: refuse("the extension has no $THREADS_BUTTON")
     for (hook in listOf(FIRST_POST_PROMPT, EMPTY_ROW)) {
         if (extension.methods.none { it.sig() == hook && it.isPublicStatic() }) refuse("the extension has no public static $hook")
@@ -84,7 +85,7 @@ internal fun BytecodePatchContext.findEmptyProfilePrompt(): List<EmptyRowSite> {
     return sites
 }
 
-private fun BytecodePatchContext.siteIn(method: Method): EmptyRowSite {
+private fun siteIn(method: Method): EmptyRowSite {
     val where = "${method.definingClass}->${method.name}"
     val code = method.body()
     val fills = code.indices.mapNotNull { at -> promptFill(code[at])?.let { at to it } }
@@ -137,7 +138,7 @@ private fun firstTests(code: List<Instruction>, flow: ControlFlow, build: Int, c
  * adapter takes its own way for no empty row. The test's hook takes over the labels on the test,
  * so every way to it passes the hook. Only called once [findEmptyProfilePrompt] found everything.
  */
-internal fun BytecodePatchContext.hideEmptyProfilePrompt(sites: List<EmptyRowSite>) {
+internal fun hideEmptyProfilePrompt(sites: List<EmptyRowSite>) {
     for (site in sites) {
         val method = mutableClassDefBy(site.owner).methods.single {
             it.name == site.name && it.parameterTypes.map { type -> type.toString() } == site.parameters && it.returnType == site.returns
@@ -167,7 +168,7 @@ private class PromptFill(val call: MethodReference, val config: Int)
  * The static void call taking a Context, the config and the line (an Integer or an enum constant, before
  * or after the config) [instruction] makes, or null for anything else.
  */
-private fun BytecodePatchContext.promptFill(instruction: Instruction): PromptFill? {
+private fun promptFill(instruction: Instruction): PromptFill? {
     if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return null
     val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return null
     val parameters = call.parameterTypes.map { it.toString() }

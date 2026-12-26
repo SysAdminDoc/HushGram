@@ -4,9 +4,9 @@
  */
 package app.morphe.patches.instagram.misc.location
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -45,7 +45,7 @@ internal fun locationStandIn(name: String): String {
 }
 
 @Suppress("unused")
-val spoofLocationPatch = bytecodePatch(
+val spoofLocationPatch = patch(
     name = "Spoof location",
     description = "Tells Instagram your phone is at a place you pick, for the location sticker, nearby places and " +
         "maps. Photos keep their own places. You need to pick a place too. Starts off. Turn it on in HushGram " +
@@ -78,7 +78,7 @@ internal fun Instruction.locationRead(): String? {
  * latitude or no longitude read, since then a spoofed place would never reach Instagram. The
  * extension's own reads are the real ones the stand-ins make, so they stay.
  */
-internal fun BytecodePatchContext.spoofLocationReads(): Map<String, Int> {
+internal fun spoofLocationReads(): Map<String, Int> {
     val found = LOCATION_READS.keys.flatMap { classesCalling(LOCATION, it) }.distinctBy { it.type }
     val counts = LOCATION_READS.keys.associateWith { name ->
         found.sumOf { classDef ->

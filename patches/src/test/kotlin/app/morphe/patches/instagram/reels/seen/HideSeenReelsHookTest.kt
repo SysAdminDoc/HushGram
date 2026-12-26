@@ -74,13 +74,13 @@ class HideSeenReelsHookTest {
         assertTrue("no fixture was checked", bundles.isNotEmpty())
         for (bundle in bundles) {
             val classes = FixtureDex.classes(bundle, setOf(FixtureDex.models(bundle).media)).values.toList() + ExtensionDex.classDef(SEEN_REELS)
-            PatchContexts.of(classes).requireSeenStubs()
+            PatchContexts.of(classes).let { _ -> requireSeenStubs() }
         }
     }
 
     @Test
     fun withoutTheExtensionThePatchFails() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).requireSeenStubs() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> requireSeenStubs() } }
         assertTrue(failure.message!!, failure.message!!.contains(SEEN_REELS))
     }
 
@@ -89,11 +89,11 @@ class HideSeenReelsHookTest {
             val holders = holders(bundle)
             val context = PatchContexts.of(holders)
             if (seenFirst) {
-                tellWatched(context.findWatchedRecord())
-                context.holdBackWatchedReels()
+                tellWatched(findWatchedRecord())
+                holdBackWatchedReels()
             } else {
-                context.holdBackWatchedReels()
-                tellWatched(context.findWatchedRecord())
+                holdBackWatchedReels()
+                tellWatched(findWatchedRecord())
             }
             val where = "$label, ${if (seenFirst) "seen first" else "hold back first"}"
             val batch = context.batchType()

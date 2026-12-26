@@ -44,7 +44,7 @@ class BrowserMenuLinkTest {
     fun bothAddressesGoThroughTheLinkFilterBeforeTheyLeave() {
         val context = PatchContexts.of(listOf(handler()))
 
-        assertNull(context.cleanBrowserMenu())
+        assertNull(cleanBrowserMenu())
 
         val code = context.handlerCode()
         assertEquals(
@@ -132,7 +132,7 @@ class BrowserMenuLinkTest {
         }.toSet()
         val context = PatchContexts.of(handlers + FixtureDex.classes(bundle, pools).values.filter { it.type != type })
 
-        assertNull(label, context.cleanBrowserMenu())
+        assertNull(label, cleanBrowserMenu())
 
         val code = context.mutableClassDefBy(type).methods.single { it.name == "handleMessage" }.implementation!!.instructions.toList()
         assertEquals("${label}: two calls and their results added", before.size + 4, code.size)
@@ -155,7 +155,7 @@ class BrowserMenuLinkTest {
         assertEquals(label, "Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;", put.reference())
         assertEquals("${label}: the shared text is the address", (code[share] as RegisterRangeInstruction).startRegister, (put as FiveRegisterInstruction).registerE)
         assertTrue("${label}: its key", code[share - 1].loads("android.intent.extra.TEXT") ||
-            (code[share - 1].opcode == Opcode.MOVE_RESULT_OBJECT && context.stringLoadedAt(code, share - 2) == "android.intent.extra.TEXT"))
+            (code[share - 1].opcode == Opcode.MOVE_RESULT_OBJECT && stringLoadedAt(code, share - 2) == "android.intent.extra.TEXT"))
         assertTrue("${label}: Copy link's after its failure line", (share until copy).any { code[it].loads(BROWSER_COPY_FAILURE) })
         val helper = code[copy + 2]
         assertEquals(label, Opcode.INVOKE_STATIC, helper.opcode)
@@ -171,7 +171,7 @@ class BrowserMenuLinkTest {
     private fun leftAlone(case: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
         val before = classes.map { it.type }.associateWith { context.handlerCode(it).map(::shape) }
-        assertNotNull(case, context.cleanBrowserMenu())
+        assertNotNull(case, cleanBrowserMenu())
         before.forEach { (type, code) -> assertEquals(case, code, context.handlerCode(type).map(::shape)) }
     }
 

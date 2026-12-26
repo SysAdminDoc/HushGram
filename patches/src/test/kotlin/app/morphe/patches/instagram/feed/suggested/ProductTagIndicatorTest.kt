@@ -59,7 +59,7 @@ class ProductTagIndicatorTest {
 
     @Test
     fun theCheckIsFound() {
-        val found = PatchContexts.of(classes()).findProductTagIndicators().single()
+        val found = PatchContexts.of(classes()).let { _ -> findProductTagIndicators() }.single()
 
         assertEquals(DECIDER, found.type)
         assertEquals("A06", found.name)
@@ -72,9 +72,9 @@ class ProductTagIndicatorTest {
     @Test
     fun theAnswerGoesPastTheExtension() {
         val context = PatchContexts.of(classes())
-        val found = context.findProductTagIndicators().single()
+        val found = findProductTagIndicators().single()
 
-        found.write(context)
+        found.write()
 
         assertHooked("stand-in", context, found)
     }
@@ -83,10 +83,10 @@ class ProductTagIndicatorTest {
     @Test
     fun aSecondPickerIsHookedToo() {
         val context = PatchContexts.of(classes(secondPicker = true))
-        val found = context.findProductTagIndicators()
+        val found = findProductTagIndicators()
 
         assertEquals(listOf(DECIDER to "A06", OTHER_DECIDER to "A07"), found.map { it.type to it.name })
-        found.forEach { it.write(context) }
+        found.forEach { it.write() }
         found.forEach { assertHooked("${it.type}->${it.name}", context, it) }
     }
 
@@ -110,10 +110,10 @@ class ProductTagIndicatorTest {
     @Test
     fun answersJumpedToAtTheEndAreHookedAtEachBranch() {
         val context = PatchContexts.of(classes(shape = Shape.JUMPED))
-        val found = context.findProductTagIndicators().single()
+        val found = findProductTagIndicators().single()
 
         assertEquals(listOf(3 to 0, 6 to 2), found.branches.map { it.at to it.register })
-        found.write(context)
+        found.write()
         assertHooked("jumped to", context, found)
     }
 
@@ -121,10 +121,10 @@ class ProductTagIndicatorTest {
     @Test
     fun aStaticCheckAnsweredAFewInstructionsUpIsHookedAtItsBranch() {
         val context = PatchContexts.of(classes(shape = Shape.JUMPED_SPACED))
-        val found = context.findProductTagIndicators().single()
+        val found = findProductTagIndicators().single()
 
         assertEquals(listOf(5 to 0, 8 to 2), found.branches.map { it.at to it.register })
-        found.write(context)
+        found.write()
         assertHooked("spaced", context, found)
     }
 
@@ -155,7 +155,7 @@ class ProductTagIndicatorTest {
     /** A no may go on to an indicator further down, as 456's A09 jumps to a block Redex moved. */
     @Test
     fun aNoThatGoesFurtherOnIsFine() {
-        val found = PatchContexts.of(classes(branchOffset = 8)).findProductTagIndicators().single()
+        val found = PatchContexts.of(classes(branchOffset = 8)).let { _ -> findProductTagIndicators() }.single()
         assertEquals(listOf(3), found.branches.map { it.at })
     }
 
@@ -172,7 +172,7 @@ class ProductTagIndicatorTest {
     /** The same jumps, aimed anywhere else in the method, leave the branch alone. */
     @Test
     fun aJumpPastTheBranchIsFine() {
-        val found = PatchContexts.of(classes(entry = Entry.ELSEWHERE)).findProductTagIndicators().single()
+        val found = PatchContexts.of(classes(entry = Entry.ELSEWHERE)).let { _ -> findProductTagIndicators() }.single()
         assertEquals("the if-eqz, behind the jump that came first", listOf(4), found.branches.map { it.at })
     }
 
@@ -236,8 +236,8 @@ class ProductTagIndicatorTest {
         }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders + readers))
 
-        val found = context.findProductTagIndicators()
-        found.forEach { it.write(context) }
+        val found = findProductTagIndicators()
+        found.forEach { it.write() }
 
         if (label == "instagram-460.0.0.45.74-386614099.apks") {
             // Read off the dex by hand: only the newer feed model's picker is left, its answer at the
@@ -293,7 +293,7 @@ class ProductTagIndicatorTest {
     private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 
     private fun refused(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findProductTagIndicators() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findProductTagIndicators() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 

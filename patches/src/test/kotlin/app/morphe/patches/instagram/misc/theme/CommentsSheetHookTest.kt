@@ -55,10 +55,10 @@ class CommentsSheetHookTest {
             ImmutableClassDef(BOTTOM_SHEET_HOST, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), methods.toList())
 
         val whole = PatchContexts.of(listOf(host(method("A0W", ctx, fragment, "I"), method("F5J", "I", "I"))))
-        val found = whole.findBottomSheetHooks()
+        val found = findBottomSheetHooks()
         assertEquals("A0W", found.setUp.name)
         assertEquals("F5J", found.dragged.name)
-        whole.blackenCommentsSheet(found)
+        blackenCommentsSheet(found)
         for (name in listOf("A0W", "F5J")) {
             val calls = whole.mutableClassDefBy(BOTTOM_SHEET_HOST).methods.single { it.name == name }
                 .implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
@@ -66,10 +66,10 @@ class CommentsSheetHookTest {
         }
 
         val noDrag = PatchContexts.of(listOf(host(method("A0W", ctx, fragment, "I"))))
-        assertThrows(PatchException::class.java) { noDrag.findBottomSheetHooks() }
+        assertThrows(PatchException::class.java) { findBottomSheetHooks() }
         val private = PatchContexts.of(listOf(host(method("A0W", ctx, fragment, "I"), method("A09", "I", "I", flags = AccessFlags.PRIVATE.value))))
-        assertThrows(PatchException::class.java) { private.findBottomSheetHooks() }
-        assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findBottomSheetHooks() }
+        assertThrows(PatchException::class.java) { findBottomSheetHooks() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findBottomSheetHooks() } }
     }
 
     /**
@@ -85,13 +85,13 @@ class CommentsSheetHookTest {
             val host = FixtureDex.classes(build, setOf(BOTTOM_SHEET_HOST))[BOTTOM_SHEET_HOST]
                 ?: throw AssertionError("${build.parentFile.name}/${build.name}: no $BOTTOM_SHEET_HOST")
             val context = PatchContexts.of(listOf(host))
-            val hooks = context.findBottomSheetHooks()
+            val hooks = findBottomSheetHooks()
             val returns = listOf(hooks.setUp, hooks.dragged).map { method ->
                 method.implementation!!.instructions.count { it.opcode == Opcode.RETURN_VOID }
             }
             assertTrue("${build.name}: a method without a return", returns.all { it > 0 })
 
-            context.blackenCommentsSheet(hooks)
+            blackenCommentsSheet(hooks)
 
             val patched = context.mutableClassDefBy(BOTTOM_SHEET_HOST)
             val label = "${build.parentFile.name}/${build.name}"
@@ -133,11 +133,11 @@ class CommentsSheetHookTest {
             listOf(branching("A0W", 4, ctx, fragment, "I"), branching("F5J", 3, "I", "I")),
         )
         val context = PatchContexts.of(listOf(host))
-        val hooks = context.findBottomSheetHooks()
+        val hooks = findBottomSheetHooks()
         assertEquals(1, jumpsOntoAReturn(hooks.setUp))
         assertEquals(1, jumpsOntoAReturn(hooks.dragged))
 
-        context.blackenCommentsSheet(hooks)
+        blackenCommentsSheet(hooks)
 
         for (name in listOf("A0W", "F5J")) {
             val method = context.mutableClassDefBy(BOTTOM_SHEET_HOST).methods.single { it.name == name }
@@ -200,11 +200,11 @@ class CommentsSheetHookTest {
             val label = "${build.parentFile.name}/${build.name}"
             assertTrue("$label: no CommentListBottomsheetFragment", screens.any { it.originalName() == "CommentListBottomsheetFragment" })
             val context = PatchContexts.of(screens)
-            val found = context.findCommentsScreens()
+            val found = findCommentsScreens()
             for (name in listOf("CommentListBottomsheetFragment", "CommentListBottomsheetComposeFragment")) {
                 assertTrue("$label: $name has no onViewCreated", screens.single { it.originalName() == name }.type in found)
             }
-            context.blackenCommentsScreens(found)
+            blackenCommentsScreens(found)
             for (type in found) {
                 val hooked = context.mutableClassDefBy(type).methods.single { it.name == "onViewCreated" }.implementation!!.instructions.toList()
                 val calls = hooked.withIndex().filter { (it.value as? ReferenceInstruction)?.reference?.toString() == COMMENTS_CONTENT }
@@ -216,6 +216,6 @@ class CommentsSheetHookTest {
 
     @Test
     fun noCommentsScreenFailsThePatch() {
-        assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findCommentsScreens() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findCommentsScreens() } }
     }
 }

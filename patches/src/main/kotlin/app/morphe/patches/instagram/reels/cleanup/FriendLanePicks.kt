@@ -4,8 +4,11 @@
  */
 package app.morphe.patches.instagram.reels.cleanup
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.USER
 import app.morphe.patches.instagram.download.pandoGetter
@@ -75,7 +78,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * user as the one getter answering a user and the faces as the list getter its writer calls right
  * before writing their key. Fails before anything changes when any of it can't be told.
  */
-internal fun BytecodePatchContext.findFriendPicks(): FriendPicksReads {
+internal fun findFriendPicks(): FriendPicksReads {
     val extension = classDefByOrNull(FRIEND_LANE_PICKS) ?: refuse("the extension has no $FRIEND_LANE_PICKS")
     if (extension.methods.none { it.isStaticStub("page", listOf(LIST, STRING), LIST) }) {
         refuse("the extension has no static page(List, String)List")
@@ -118,7 +121,7 @@ internal fun BytecodePatchContext.findFriendPicks(): FriendPicksReads {
 }
 
 /** The social context's getter for its faces: the last list getter its writer calls before their key. */
-private fun BytecodePatchContext.facesGetter(): String {
+private fun facesGetter(): String {
     // 457's JSON writer takes the interface too, and reads the faces after their key, so it's the map writer.
     val writers = classesLoadingString(FACEPILE_KEY).flatMap { it.methods }.filter { method ->
         method.parameterTypes.any { it.toString() == SOCIAL_CONTEXT_INFO } && method.returnType == "Ljava/util/Map;" &&
@@ -129,7 +132,7 @@ private fun BytecodePatchContext.facesGetter(): String {
     return facesCalledIn(writer)
 }
 
-private fun BytecodePatchContext.facesCalledIn(writer: Method): String {
+private fun facesCalledIn(writer: Method): String {
     val code = writer.implementation?.instructions?.toList().orEmpty()
     val key = code.indices.firstOrNull { stringLoadedAt(code, it) == FACEPILE_KEY }
         ?: refuse("${writer.definingClass}->${writer.name} doesn't load $FACEPILE_KEY where it can be read")
@@ -161,7 +164,7 @@ private fun interfaceBody(name: String, returns: String) = """
 """
 
 /** Fills the stubs that read the friends named on a post. */
-internal fun BytecodePatchContext.fillFriendPicks(page: ReelsPageSites, reads: FriendPicksReads) {
+internal fun fillFriendPicks(page: ReelsPageSites, reads: FriendPicksReads) {
     fillReelsItemMedia(FRIEND_LANE_PICKS, page)
     fillStub(FRIEND_LANE_PICKS, "socialContexts", LIST, 1, reads.socialContexts)
     fillStub(FRIEND_LANE_PICKS, "faces", LIST, 1, reads.faces)
@@ -175,7 +178,7 @@ internal fun BytecodePatchContext.fillFriendPicks(page: ReelsPageSites, reads: F
  * meet, and each list the viewer's data source takes in to [FRIEND_PICKS_ADDED] first thing. With
  * [pages], the stubs that ask the Friends tab for its next page are filled too.
  */
-internal fun BytecodePatchContext.pickFriends(
+internal fun pickFriends(
     page: ReelsPageSites,
     reads: FriendPicksReads,
     inserts: ReelsItemInserts,
@@ -234,7 +237,7 @@ internal class ReelsViewerPages(
  * runs it in place. Everything the extension reads is public. A failure names
  * [patch].
  */
-internal fun BytecodePatchContext.findReelsViewerPages(inserts: ReelsItemInserts, patch: String = PATCH): ReelsViewerPages {
+internal fun findReelsViewerPages(inserts: ReelsItemInserts, patch: String = PATCH): ReelsViewerPages {
     fun refuse(detail: String): Nothing = throw PatchException("$patch: $detail")
     val extension = classDefByOrNull(REELS_ADDS) ?: refuse("the extension has no $REELS_ADDS")
     for ((stub, shape) in REELS_VIEWER_PAGE_STUBS) {
@@ -310,7 +313,7 @@ internal fun BytecodePatchContext.findReelsViewerPages(inserts: ReelsItemInserts
  * [findReelsViewerPages] for [patch], or null with a note saying [without], what that patch does
  * instead when a list leaves its viewer no reel.
  */
-internal fun BytecodePatchContext.findReelsViewerPagesOrWarn(
+internal fun findReelsViewerPagesOrWarn(
     inserts: ReelsItemInserts,
     patch: String = PATCH,
     without: String = "a Friends tab list with none of the picks keeps a reel",
@@ -326,14 +329,14 @@ internal fun BytecodePatchContext.findReelsViewerPagesOrWarn(
  * (#921): fills [REELS_ADDS]' stubs, once for every filter that shares them. A build where the viewer
  * can't be found gets a note, and such an add leaves the tab on its loading placeholder.
  */
-internal fun BytecodePatchContext.askForReelsPages(inserts: ReelsItemInserts, patch: String) {
+internal fun askForReelsPages(inserts: ReelsItemInserts, patch: String) {
     if (reelsViewerPagesFilled()) return
     findReelsViewerPagesOrWarn(inserts, patch, "a list that leaves the Reels tab no reel leaves it on its loading placeholder")
         ?.let { fillReelsViewerPages(it, inserts) }
 }
 
 /** Whether another patch filled [REELS_ADDS]' stubs already: its registries stub reads the map. */
-private fun BytecodePatchContext.reelsViewerPagesFilled(): Boolean {
+private fun reelsViewerPagesFilled(): Boolean {
     if (classDefByOrNull(REELS_ADDS) == null) return false
     val stub = mutableClassDefBy(REELS_ADDS).methods.firstOrNull { it.name == "viewerRegistries" } ?: return false
     return stub.implementation?.instructions?.any { it.opcode == Opcode.SGET_OBJECT } == true
@@ -364,7 +367,7 @@ private fun runRead(context: String, read: Instruction, run: Instruction): Strin
  * through [inserts]' module field when it's the Reels viewer's, and a viewer's load, run when it has
  * one.
  */
-internal fun BytecodePatchContext.fillReelsViewerPages(pages: ReelsViewerPages, inserts: ReelsItemInserts) {
+internal fun fillReelsViewerPages(pages: ReelsViewerPages, inserts: ReelsItemInserts) {
     fillStub(
         REELS_ADDS, "viewerRegistries", OBJECT, 1,
         """

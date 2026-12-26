@@ -7,8 +7,9 @@ package app.morphe.patches.instagram.feed.photos
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.download.IMAGE_URL
@@ -119,7 +120,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * instructions of [SCREEN_FORMAT] and kept by the very next instruction, with nothing jumping in
  * right after it. Fails before anything changes when any of it isn't there exactly once.
  */
-internal fun BytecodePatchContext.findLargerSizes(): LargerSizeSites {
+internal fun findLargerSizes(): LargerSizeSites {
     val picker = uniqueMethod(PATCH, "size picker taking a mode, the sizes and a width", SizePickerFingerprint)
     val width = picker.implementation!!.registerCount - 1
     val report = uniqueMethod(PATCH, "user agent part writing the screen's size", ScreenReportFingerprint)
@@ -164,7 +165,7 @@ internal class StartSite(val method: MutableMethod, val after: Int)
  * extension patch puts first, before Instagram's own startup opens its cache. Fails before anything
  * changes when it isn't there exactly once.
  */
-internal fun BytecodePatchContext.findStart(): StartSite {
+internal fun findStart(): StartSite {
     val onCreate = declaredInHierarchy(INSTAGRAM_APPLICATION, "onCreate")
     val code = onCreate.instructions()
     val calls = code.indices.filter { code[it].methodText() == SET_CONTEXT }
@@ -200,7 +201,7 @@ internal class DecodeSite(
  * after, and never write over the picture it's handed. Fails before anything changes when any of
  * it doesn't hold, or the hooks can't have the low registers they need.
  */
-internal fun BytecodePatchContext.findDecodes(): List<DecodeSite> {
+internal fun findDecodes(): List<DecodeSite> {
     val view = classDefByOrNull(IG_IMAGE_VIEW) ?: refuse("$IG_IMAGE_VIEW isn't there")
     val getters = view.methods.filter {
         it.name.startsWith(MAX_SAMPLE_SIZE_GETTER) && it.parameterTypes.isEmpty() && it.returnType == "I"

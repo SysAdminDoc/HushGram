@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.instagram.profile.friendship
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
@@ -58,7 +58,7 @@ internal class ScreenAnswer(
  * The profile screen's answer, or null with a note in the patch log when this build's can't be
  * told. The label then goes by the status Instagram keeps on the account, as it did before.
  */
-internal fun BytecodePatchContext.screenAnswerOrWarn(): ScreenAnswer? = try {
+internal fun screenAnswerOrWarn(): ScreenAnswer? = try {
     findScreenAnswer()
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. The label goes by the follow status Instagram keeps on the account.")
@@ -74,7 +74,7 @@ internal fun BytecodePatchContext.screenAnswerOrWarn(): ScreenAnswer? = try {
  * asks that for its value and answers it cast to what the getter returns. Fails when any of that
  * isn't there, can't be reached from the extension, or there's more than one such place.
  */
-internal fun BytecodePatchContext.findScreenAnswer(): ScreenAnswer {
+internal fun findScreenAnswer(): ScreenAnswer {
     val fragment = classDefByOrNull(PROFILE_FRAGMENT) ?: refuse("$PROFILE_FRAGMENT isn't in this build")
     val getters = fragment.methods.mapNotNull { it.answerGetter() }
     if (getters.isEmpty()) refuse("no getter in $PROFILE_FRAGMENT answers a value its $VIEW_MODEL keeps")
@@ -136,7 +136,7 @@ private fun Method.answerGetter(): AnswerGetter? {
  * a tree under the friendship status's key and a Boolean under [FOLLOWED_BY]'s, each with one
  * getter of the tree's interface.
  */
-private fun BytecodePatchContext.sheetReads(method: Method, getter: AnswerGetter): List<ScreenAnswer> {
+private fun sheetReads(method: Method, getter: AnswerGetter): List<ScreenAnswer> {
     val code = method.implementation?.instructions?.toList() ?: return emptyList()
     return code.indices.mapNotNull { at ->
         val called = code[at].methodReference()
@@ -189,7 +189,7 @@ private val CONSTANTS = setOf(Opcode.CONST, Opcode.CONST_16, Opcode.CONST_HIGH16
 private const val BOOLEAN_OBJECT = "Ljava/lang/Boolean;"
 
 /** Whether [type], or a class it extends, is [holder]. */
-private fun BytecodePatchContext.keeps(type: String, holder: String): Boolean =
+private fun keeps(type: String, holder: String): Boolean =
     generateSequence(type) { classDefByOrNull(it)?.superclass }.take(16).any { it == holder }
 
 /** A call on the tree's interface [tree], taking [parameters] and answering a tree. */
@@ -201,7 +201,7 @@ private fun MethodReference.isTreeCall(tree: String, vararg parameters: String) 
  * of the getter's call that writes that register loads, a const-string or a static string pool's
  * answer, as 450's Redex has it on some builds. Null for anything else.
  */
-private fun BytecodePatchContext.clientIn(code: List<Instruction>, before: Int, register: Int): String? {
+private fun clientIn(code: List<Instruction>, before: Int, register: Int): String? {
     val writer = (before - 1 downTo 0).firstOrNull { at ->
         code[at].opcode.setsRegister() && (code[at] as? OneRegisterInstruction)?.registerA == register
     } ?: return null
@@ -225,7 +225,7 @@ private fun BytecodePatchContext.clientIn(code: List<Instruction>, before: Int, 
  * types a second fragment by another constant and wraps it in `LX/0Euh;`, whose status getter it
  * never asks); empty when the fragment isn't wrapped.
  */
-private fun BytecodePatchContext.wrappedSubtrees(method: Method, code: List<Instruction>, retypeAt: Int, tree: String): Set<String> {
+private fun wrappedSubtrees(method: Method, code: List<Instruction>, retypeAt: Int, tree: String): Set<String> {
     if (method.implementation == null) return emptySet()
     val typed = (code.getOrNull(retypeAt + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction)?.registerA
         ?: return emptySet()

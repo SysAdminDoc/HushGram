@@ -4,8 +4,10 @@
  */
 package app.morphe.patches.instagram.reels.cleanup
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.classesReadingObjects
@@ -138,7 +140,7 @@ internal val ANCHOR_LITERALS = RENDER_LITERALS.values.toSet() + setOf(AFFILIATE_
  * anchor names. Holding a marker twice fails the patch, and so does an anchor naming no method or
  * more than one.
  */
-internal class ReelPartFinder(private val context: BytecodePatchContext) {
+internal class ReelPartFinder {
     /** The methods holding each of [CLEANUP_MARKERS], by marker. */
     val found: Map<String, List<Method>>
 
@@ -148,8 +150,8 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
     init {
         val wanted = CLEANUP_MARKERS.toSet()
         val holders = mutableMapOf<String, MutableList<Method>>()
-        val marked = context.typesMarked(*CLEANUP_MARKERS.toTypedArray())
-        context.classDefForEach { classDef ->
+        val marked = typesMarked(*CLEANUP_MARKERS.toTypedArray())
+        classDefForEach { classDef ->
             if (classDef.type !in marked) return@classDefForEach
             // A string pool loads the markers Redex shares, the social context's among them on 456, for
             // the methods asking it; it holds no part.
@@ -191,12 +193,12 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
     private fun Method.isRender(): Boolean = !AccessFlags.STATIC.isSet(accessFlags) && implementation != null &&
         parameterTypes.size == 1 && parameterTypes.single().toString() == renderShape.first && returnType == renderShape.second
 
-    private fun methodsLoading(value: String): List<Method> = with(context) {
+    private fun methodsLoading(value: String): List<Method> = run {
         classesLoadingString(value).flatMap { classDef -> classDef.methods.filter { loadsString(it, value) } }
     }
 
     private fun methodsLoading(value: Long): List<Method> =
-        context.classesLoading(value).flatMap { classDef -> classDef.methods.filter { it.loadsLiteral(value) } }
+        classesLoading(value).flatMap { classDef -> classDef.methods.filter { it.loadsLiteral(value) } }
 
     private fun rendersLoading(value: String) = methodsLoading(value).filter { it.isRender() }
 
@@ -219,7 +221,7 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
             }
         }.distinct()
 
-    private fun classOf(method: Method): ClassDef = context.classDefBy(method.definingClass)
+    private fun classOf(method: Method): ClassDef = classDefBy(method.definingClass)
 
     private fun one(methods: List<Method>, what: String): Method = methods.singleOrNull()
         ?: throw PatchException("expected one $what, found ${if (methods.isEmpty()) "none" else methods.joinToString { it.at() }}")
@@ -245,22 +247,22 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
             BUBBLES_CHECK -> bubblesCheck()
             LIKE_PARTS[0].marker -> ufiBuilders().filter { it.returnType == component(LIKE_BUTTON) }
             LIKE_PARTS[1].marker -> ufiBuilders().filter {
-                !it.isRender() && it.returnType == renderShape.second && context.loadsString(it, UFI_COUNT)
+                !it.isRender() && it.returnType == renderShape.second && loadsString(it, UFI_COUNT)
             }
             SAVE_PARTS[0].marker -> ufiBuilders().filter { it.returnType == component(SAVE_BUTTON) }
-            SAVE_PARTS[1].marker -> ufiBuilders().filter { context.loadsString(it, SAVE_COUNT) }
+            SAVE_PARTS[1].marker -> ufiBuilders().filter { loadsString(it, SAVE_COUNT) }
             COMMENT_BUTTON_RENDER -> rendersLoading(COMMENT_BUTTON_NAME)
             SHARE_COUNT_MARKER -> listOf(ufiRender)
             PAUSE_PARTS[0].marker -> methodsLoading(PAUSE_ICON)
             PAUSE_PARTS[1].marker -> methodsLoading(PAUSE_SOUND)
-            PRODUCT_CTA.marker -> context.classesLoadingString(PAUSE_CTA).filter { classDef -> classDef.methods.any { it.isRender() } }
+            PRODUCT_CTA.marker -> classesLoadingString(PAUSE_CTA).filter { classDef -> classDef.methods.any { it.isRender() } }
                 .flatMap { classDef ->
                     classDef.methods.filter {
                         !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.parameterTypes.size == 2 &&
                             it.parameterTypes[1].toString() == "Ljava/lang/String;" && it.returnType.startsWith("L")
                     }.ifEmpty { classDef.methods.filter { it.isRender() && inlinedProductCta(it) != null } }
                 }
-            FLOATING_BUBBLES -> context.classesLoadingString(BUBBLES_NAME).ifEmpty { return unnamedBubbles() }.flatMap { classDef ->
+            FLOATING_BUBBLES -> classesLoadingString(BUBBLES_NAME).ifEmpty { return unnamedBubbles() }.flatMap { classDef ->
                 classDef.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && noBubbleStates(it).size == 1 }
             }
             COMMENT_BAR_CREATED -> methodsLoading(COMMENT_BAR_LAYOUT).filter { it.name == "onViewCreated" }
@@ -282,7 +284,7 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
      * classes reading the config's source are the ones read.
      */
     private fun unnamedBubbles(): List<Method> =
-        context.classesReadingObjects(BUBBLES_TAKES.first(), CLIPS_VIEWER_SOURCE).filter { classDef ->
+        classesReadingObjects(BUBBLES_TAKES.first(), CLIPS_VIEWER_SOURCE).filter { classDef ->
             AccessFlags.FINAL.isSet(classDef.accessFlags) &&
                 classDef.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.type } == listOf(BUBBLES_SESSION)
         }.flatMap { classDef ->
@@ -295,7 +297,7 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
     private fun Method.takesBubbles(): Boolean {
         val types = parameterTypes.map(Any::toString)
         val before = types.getOrNull(types.indexOf(BUBBLES_TAKES.last()) - 1) ?: return false
-        return types.containsAll(BUBBLES_TAKES) && context.classDefByOrNull(before)?.superclass == "Ljava/lang/Enum;"
+        return types.containsAll(BUBBLES_TAKES) && classDefByOrNull(before)?.superclass == "Ljava/lang/Enum;"
     }
 
     /**
@@ -309,7 +311,7 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
      */
     private fun directReplyBarOverride(spotlight: List<Method>): List<Method> {
         val controller = holding(DIRECT_REPLY_BAR_CREATED).definingClass
-        fun chain(type: String) = generateSequence(context.classDefByOrNull(type)) { it.superclass?.let(context::classDefByOrNull) }
+        fun chain(type: String) = generateSequence(classDefByOrNull(type)) { it.superclass?.let(::classDefByOrNull) }
         return spotlight.map { merged ->
             val own = chain(controller).firstNotNullOfOrNull { owner ->
                 owner.methods.firstOrNull {
@@ -337,7 +339,7 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
         return classOf(author).methods.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) && !method.isRender() && method.returnType.startsWith("L") &&
                 method.code().any { it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == method.returnType }
-        }.map { it.returnType }.distinct().flatMap { type -> context.classDefByOrNull(type)?.methods?.filter { it.isRender() }.orEmpty() }
+        }.map { it.returnType }.distinct().flatMap { type -> classDefByOrNull(type)?.methods?.filter { it.isRender() }.orEmpty() }
     }
 
     /**
@@ -348,7 +350,7 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
         render.code().filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
             .map { (it as ReferenceInstruction).reference as MethodReference }
     }.distinctBy { it.toString() }.mapNotNull { called ->
-        context.classDefByOrNull(called.definingClass)?.methods?.firstOrNull {
+        classDefByOrNull(called.definingClass)?.methods?.firstOrNull {
             it.name == called.name && it.returnType == called.returnType &&
                 it.parameterTypes.map(Any::toString) == called.parameterTypes.map(Any::toString)
         }

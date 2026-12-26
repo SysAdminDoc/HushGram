@@ -62,10 +62,10 @@ class CaptionWordCommentsTest {
                 val name = "${bundle.name}, ${if (wordsFirst) "words" else "GIFs"} first"
                 val context = PatchContexts.of(classes)
                 val plan = if (wordsFirst) {
-                    context.findCommentWords().also { context.hideCommentWords(it) }.also { context.hideCommentRowGifs(context.findCommentRow()) }
+                    findCommentWords().also { hideCommentWords(it) }.also { hideCommentRowGifs(findCommentRow()) }
                 } else {
-                    context.hideCommentRowGifs(context.findCommentRow())
-                    context.findCommentWords().also { context.hideCommentWords(it) }
+                    hideCommentRowGifs(findCommentRow())
+                    findCommentWords().also { hideCommentWords(it) }
                 }
                 val builder = context.mutableClassDefBy(plan.type).methods.single {
                     it.name == plan.name && it.returnType == plan.returnType && it.parameterTypes.map(CharSequence::toString) == plan.parameters

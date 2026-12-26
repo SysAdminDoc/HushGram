@@ -158,7 +158,7 @@ class HomeHeaderHookTest {
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
         val none = PatchContexts.of(listOf(ExtensionDex.classDef(extensionType)))
-        val missing = assertThrows(PatchException::class.java) { none.findHomeHeader() }
+        val missing = assertThrows(PatchException::class.java) { findHomeHeader() }
         assertTrue(missing.message, missing.message!!.contains("this Instagram build has no $MAIN_FEED_ACTION_BAR"))
 
         val bare = ImmutableClassDef(
@@ -166,7 +166,7 @@ class HomeHeaderHookTest {
             listOf(stand("A08", listOf("Ljava/lang/Object;"))),
         )
         val context = PatchContexts.of(listOf(bare, ExtensionDex.classDef(extensionType)))
-        val failure = assertThrows(PatchException::class.java) { context.findHomeHeader() }
+        val failure = assertThrows(PatchException::class.java) { findHomeHeader() }
         assertTrue(failure.message, failure.message!!.contains("expected one method in $MAIN_FEED_ACTION_BAR drawing the header from a state, found 0"))
 
         // Flags may follow the state (459 added a boolean), an object may not; two draws are refused.
@@ -177,7 +177,7 @@ class HomeHeaderHookTest {
             listOf(trailing("A0A", "Ljava/lang/Object;")),
         )
         val afterObject = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(objectAfter, ExtensionDex.classDef(extensionType))).findHomeHeader()
+            PatchContexts.of(listOf(objectAfter, ExtensionDex.classDef(extensionType))).let { _ -> findHomeHeader() }
         }
         assertTrue(afterObject.message, afterObject.message!!.contains("drawing the header from a state, found 0"))
         val twoDraws = ImmutableClassDef(
@@ -185,7 +185,7 @@ class HomeHeaderHookTest {
             listOf(trailing("A0A", "Z"), stand("A0B", listOf("LX/0hst;", session, "LX/0hsu;"))),
         )
         val two = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(twoDraws, ExtensionDex.classDef(extensionType))).findHomeHeader()
+            PatchContexts.of(listOf(twoDraws, ExtensionDex.classDef(extensionType))).let { _ -> findHomeHeader() }
         }
         assertTrue(two.message, two.message!!.contains("drawing the header from a state, found 2"))
     }
@@ -214,12 +214,12 @@ class HomeHeaderHookTest {
             val classes = buttons + FixtureDex.classes(bundle, kinds).values
             val context = PatchContexts.of((listOf(bar) + classes + ExtensionDex.classDef(extensionType) + ExtensionDex.classDef(GHOST_BUTTON.substringBefore("->"))).distinctBy { it.type })
 
-            val hook = context.findHomeHeader()
+            val hook = findHomeHeader()
             val before = hook.state.code().map { it.describe() }
             val drawBefore = hook.draw.code().map { it.describe() }
             val drawThis = hook.draw.localRegisterCount()
 
-            context.hideHomeHeaderButtons(hook)
+            hideHomeHeaderButtons(hook)
 
             assertNotEquals("$name: image button and heart", hook.image, hook.badge)
             val state = context.mutableClassDefBy(hook.state.definingClass).methods.single { it.name == "<init>" && it.parameterTypes.size == 5 }
@@ -280,9 +280,9 @@ class HomeHeaderHookTest {
             // keeps the answer in the same register and its own code around it (#602).
             val titleView = FixtureDex.classes(bundle, setOf(TITLE_VIEW)).values.single()
             val titleContext = PatchContexts.of(listOf(titleView, ExtensionDex.classDef(CHEVRON_ROOM.substringBefore("->"))))
-            val chevron = titleContext.findChevronRoom()
+            val chevron = findChevronRoom()
             val measureBefore = chevron.method.code().map { it.describe() }
-            titleContext.keepChevronRoom(chevron)
+            keepChevronRoom(chevron)
             val measure = titleContext.mutableClassDefBy(TITLE_VIEW).methods.single { it.name == "onMeasure" }.code()
             assertEquals("$name: the chevron's hook", CHEVRON_ROOM, measure[chevron.index].referenceText())
             assertEquals(

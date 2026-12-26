@@ -49,7 +49,7 @@ class ReelAttributionsFixtureTest {
 
     private fun skips(bundle: File, label: String) {
         val context = PatchContexts.of(rowClasses(bundle))
-        val site = context.findAttributionSkipWhereItFits()
+        val site = findAttributionSkipWhereItFits()
         assertNotNull("$label: the row's loop", site)
         site!!
         val before = site.method.implementation!!.instructions.toList()
@@ -61,7 +61,7 @@ class ReelAttributionsFixtureTest {
         assertEquals("$label: the loop's hasNext", "Ljava/util/Iterator;->hasNext()Z", before[site.next].method())
         assertTrue("$label: a free local an iget can name", site.free in 0..15)
 
-        context.skipPromotedAttributions(site)
+        skipPromotedAttributions(site)
         val after = context.mutableClassDefBy(site.method.definingClass).methods.single {
             it.name == site.method.name && it.parameterTypes.map(CharSequence::toString) == site.method.parameterTypes.map(CharSequence::toString)
         }.implementation!!.instructions.toList()

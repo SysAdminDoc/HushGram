@@ -49,11 +49,11 @@ class RemoveBottomSpaceHookTest {
     fun theGuessPassesThroughTheSwitch() {
         val context = PatchContexts.of(listOf(listenerClass(), dimensionsClass()))
 
-        val guess = context.findGuessedNavigationBar()
+        val guess = findGuessedNavigationBar()
         assertEquals(LISTENER, guess.type)
         assertEquals(3, guess.at)
         assertEquals(1, guess.register)
-        context.dropGuessedNavigationBar(guess)
+        dropGuessedNavigationBar(guess)
 
         assertDropped("stand-in", context.mutableClassDefBy(LISTENER).methods.single { it.name == "onInsets" })
     }
@@ -61,20 +61,20 @@ class RemoveBottomSpaceHookTest {
     @Test
     fun aListenerReadingTheGuessTwiceFailsThePatch() {
         val context = PatchContexts.of(listOf(listenerClass(reads = 2), dimensionsClass()))
-        assertThrows(PatchException::class.java) { context.findGuessedNavigationBar() }
+        assertThrows(PatchException::class.java) { findGuessedNavigationBar() }
     }
 
     /** A Context-to-int helper that doesn't load the dimension is some other size. */
     @Test
     fun aHelperNotReadingTheDimensionFailsThePatch() {
         val context = PatchContexts.of(listOf(listenerClass(), dimensionsClass(dimension = "status_bar_height")))
-        assertThrows(PatchException::class.java) { context.findGuessedNavigationBar() }
+        assertThrows(PatchException::class.java) { findGuessedNavigationBar() }
     }
 
     @Test
     fun noListenerFailsThePatch() {
         val context = PatchContexts.of(listOf(listenerClass(notFound = false), dimensionsClass()))
-        assertThrows(PatchException::class.java) { context.findGuessedNavigationBar() }
+        assertThrows(PatchException::class.java) { findGuessedNavigationBar() }
     }
 
     /**
@@ -85,11 +85,11 @@ class RemoveBottomSpaceHookTest {
     fun aCheckMovedIntoAStaticOfItsOwnIsFollowedToItsCaller() {
         val context = PatchContexts.of(listOf(checkClass(), callingListenerClass(), dimensionsClass()))
 
-        val guess = context.findGuessedNavigationBar()
+        val guess = findGuessedNavigationBar()
         assertEquals(LISTENER, guess.type)
         assertEquals(3, guess.at)
         assertEquals(1, guess.register)
-        context.dropGuessedNavigationBar(guess)
+        dropGuessedNavigationBar(guess)
 
         assertDropped("moved check", context.mutableClassDefBy(LISTENER).methods.single { it.name == "onInsets" })
     }
@@ -102,7 +102,7 @@ class RemoveBottomSpaceHookTest {
             "no caller" to listOf(checkClass(), dimensionsClass()),
         )) {
             val context = PatchContexts.of(classes)
-            val failure = runCatching { context.findGuessedNavigationBar() }.exceptionOrNull()
+            val failure = runCatching { findGuessedNavigationBar() }.exceptionOrNull()
             assertTrue("$case: $failure", failure is PatchException)
         }
     }
@@ -122,7 +122,7 @@ class RemoveBottomSpaceHookTest {
             "a moved check loading the dimension itself" to listOf(checkClass(dimension = true), callingListenerClass(), dimensionsClass()),
         )) {
             val context = PatchContexts.of(classes)
-            val failure = runCatching { context.findGuessedNavigationBar() }.exceptionOrNull()
+            val failure = runCatching { findGuessedNavigationBar() }.exceptionOrNull()
             assertTrue("$case: $failure", failure is PatchException)
         }
     }
@@ -142,8 +142,8 @@ class RemoveBottomSpaceHookTest {
                 }
                 val context = PatchContexts.of(holders.distinctBy { it.type })
 
-                val guess = context.findGuessedNavigationBar()
-                context.dropGuessedNavigationBar(guess)
+                val guess = findGuessedNavigationBar()
+                dropGuessedNavigationBar(guess)
                 val method = context.mutableClassDefBy(guess.type).methods.single {
                     it.name == guess.name && it.parameterTypes.map(CharSequence::toString) == guess.parameters
                 }
@@ -174,8 +174,8 @@ class RemoveBottomSpaceHookTest {
             }
             val context = PatchContexts.of((holders + FixtureDex.classes(bundle, callers.mapTo(HashSet()) { it.definingClass }).values).distinctBy { it.type })
 
-            val guess = context.findGuessedNavigationBar()
-            context.dropGuessedNavigationBar(guess)
+            val guess = findGuessedNavigationBar()
+            dropGuessedNavigationBar(guess)
             val method = context.mutableClassDefBy(guess.type).methods.single {
                 it.name == guess.name && it.parameterTypes.map(CharSequence::toString) == guess.parameters
             }

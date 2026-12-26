@@ -32,7 +32,7 @@ class SettingsStateTest {
 
     @Test fun bothRemovalsUseTheProvedBundleAndKey() {
         val context = PatchContexts.of(SettingsPatchHosts.all())
-        context.preserveSettingsState()
+        preserveSettingsState()
         val code = context.mutableClassDefBy(SettingsPatchHosts.STATE_HOST).methods.single().implementation!!.instructions
         assertEquals(2, code.count { (it as? ReferenceInstruction)?.reference.toString() == REMOVE_FRAMEWORK_STATE })
         assertTrue(code.filter { (it as? ReferenceInstruction)?.reference.toString() == REMOVE_FRAMEWORK_STATE }
@@ -45,7 +45,7 @@ class SettingsStateTest {
             val method = context.mutableClassDefBy(SettingsPatchHosts.STATE_HOST).methods.single()
             if (replacement == "nop") method.replaceInstruction(5, replacement)
             else method.addInstruction(5, replacement)
-            assertThrows(replacement, PatchException::class.java) { context.preserveSettingsState() }
+            assertThrows(replacement, PatchException::class.java) { preserveSettingsState() }
             assertFalse(method.implementation!!.instructions.any {
                 (it as? ReferenceInstruction)?.reference.toString() == REMOVE_FRAMEWORK_STATE
             })
@@ -59,7 +59,7 @@ class SettingsStateTest {
         method.addInstruction(0, com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t(
             Opcode.IF_EQZ, 3, method.implementation!!.newLabelForIndex(4),
         ))
-        assertThrows(PatchException::class.java) { context.preserveSettingsState() }
+        assertThrows(PatchException::class.java) { preserveSettingsState() }
     }
 
     @Test fun eachDeclaredBuildReplacesBothNativePathsWithoutChangingRegisters() {
@@ -103,7 +103,7 @@ class SettingsStateTest {
         }
         val before = original.implementation!!.instructions.toList()
         val context = PatchContexts.of(candidates)
-        context.preserveSettingsState()
+        preserveSettingsState()
         val after = context.mutableClassDefBy(original.definingClass).methods.single { it.name == original.name }
             .implementation!!.instructions
         assertEquals(before.size, after.size)

@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.download.profile
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.profile.friendship.ProfileUser
@@ -98,7 +98,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$PROFILE_PICTUR
  * screen's account is reached through its one [USER_DETAIL_MODEL] field, and the model's account is
  * read the way Show if a profile follows you reads it.
  */
-internal fun BytecodePatchContext.findProfileExtras(): ProfileExtrasSite {
+internal fun findProfileExtras(): ProfileExtrasSite {
     val bar = classDefByOrNull(PROFILE_ACTION_BAR) ?: refuse("this Instagram build has no $PROFILE_ACTION_BAR")
     val binders = bar.methods.filter { it.profileBarFills().isNotEmpty() }
     val binder = binders.singleOrNull() ?: refuse("expected one method of $PROFILE_ACTION_BAR filling its rows, found ${binders.size}")
@@ -153,7 +153,7 @@ internal fun BytecodePatchContext.findProfileExtras(): ProfileExtrasSite {
     return ProfileExtrasSite(binder.name, parameters, binder.returnType, "${bar.type}->${right.name}:$BAR_GROUP", ties, user, findAboutAccount().takeIf { binder.parameterTypes.firstOrNull()?.toString() == USER_SESSION })
 }
 
-private fun BytecodePatchContext.tieAt(method: Method, steps: List<Instruction>, call: Int, barField: String): ProfileExtrasTie {
+private fun tieAt(method: Method, steps: List<Instruction>, call: Int, barField: String): ProfileExtrasTie {
     val where = "${method.definingClass}->${method.name}"
     val bar = steps[call].arguments().firstOrNull() ?: refuse("$where's bind has no bar")
     val read = (call - 1 downTo 0).firstOrNull { steps[it].writes(bar) }
@@ -182,7 +182,7 @@ private fun BytecodePatchContext.tieAt(method: Method, steps: List<Instruction>,
  * of the static hands it the bar read off [barField] of the screen it hands with it, right before.
  * Null when [read] isn't such a copy; fails when a call hands it anything else.
  */
-private fun BytecodePatchContext.handedScreen(method: Method, steps: List<Instruction>, read: Int, barField: String): Int? {
+private fun handedScreen(method: Method, steps: List<Instruction>, read: Int, barField: String): Int? {
     val copy = steps[read]
     if (copy.opcode != Opcode.MOVE_OBJECT && copy.opcode != Opcode.MOVE_OBJECT_FROM16 && copy.opcode != Opcode.MOVE_OBJECT_16) return null
     val parameters = method.parameterTypes.map { it.toString() }
@@ -266,7 +266,7 @@ private fun Instruction.writes(register: Int): Boolean {
  * is handed the bar and its right row, and right after each call that binds it the profile screen
  * goes to the extension with the bar, which reads the screen's account off it.
  */
-internal fun BytecodePatchContext.applyProfileExtras(site: ProfileExtrasSite) {
+internal fun applyProfileExtras(site: ProfileExtrasSite) {
     val binder = mutableClassDefBy(PROFILE_ACTION_BAR).methods.single {
         it.name == site.name && it.parameterTypes.map { type -> type.toString() } == site.parameters && it.returnType == site.returnType
     }

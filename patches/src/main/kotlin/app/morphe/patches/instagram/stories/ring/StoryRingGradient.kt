@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.stories.ring
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -97,7 +98,7 @@ internal class RingGradient(val name: String, val parameters: List<String>, val 
  * app must also still build its default ring with [DEFAULT_RING_STOPS], which is what the
  * extension knows a story's gradient by. A refusal names [patch], the patch asking.
  */
-internal fun BytecodePatchContext.findRingGradients(patch: String = PATCH): List<RingGradient> {
+internal fun findRingGradients(patch: String = PATCH): List<RingGradient> {
     val spinner = classDefByOrNull(GRADIENT_SPINNER) ?: refuse("the build has no $GRADIENT_SPINNER", patch)
     val builders = spinner.methods.filter { it.isRingBuilder() }
     val builder = builders.singleOrNull()
@@ -149,7 +150,7 @@ private fun Method.makesGradientFromArrays() =
  * 455's arm64, x86 and x86_64 builds have two, a RingSpec and a ring with its angle, in two
  * lambda classes, both with the same stops.
  */
-internal fun BytecodePatchContext.findDefaultRingStops(): List<String> =
+internal fun findDefaultRingStops(): List<String> =
     classesLoadingString(DEFAULT_RING).flatMap { classDef ->
         classDef.methods.filter { it.loadsEveryStop() }.map { "${classDef.type}->${it.name}" }
     }
@@ -169,7 +170,7 @@ private fun Method.loadsEveryStop(): Boolean {
  * With [behind], the hook goes right after a call to it that a builder already starts with, and
  * that call's answer, so a guard another patch put first stays first whichever patch runs first.
  */
-internal fun BytecodePatchContext.colorRingGradients(
+internal fun colorRingGradients(
     gradients: List<RingGradient>,
     hook: String = RING_COLORS,
     behind: String? = null,
@@ -216,7 +217,7 @@ internal class ComposeRing(
  * one such method, is what the patch can be sure of. The hook goes right after the array lands, so
  * nothing may jump there.
  */
-internal fun BytecodePatchContext.findComposeRing(patch: String = PATCH): ComposeRing {
+internal fun findComposeRing(patch: String = PATCH): ComposeRing {
     val named = classesLoadingString(DEFAULT_RING).flatMap { classDef ->
         classDef.methods.filter { loadsString(it, DEFAULT_RING) }.map { classDef.type to it }
     }
@@ -268,7 +269,7 @@ private fun Method.defaultRingsMade(): List<String> =
  * Passes the default ring's colors through [hook] right after Compose screens turn them into an
  * array, and lets the screen make its colors from the answer.
  */
-internal fun BytecodePatchContext.colorComposeRing(ring: ComposeRing, hook: String) {
+internal fun colorComposeRing(ring: ComposeRing, hook: String) {
     val method = mutableClassDefBy(ring.type).methods.single {
         it.name == ring.name && it.parameterTypes.map(CharSequence::toString) == ring.parameters
     }
@@ -300,7 +301,7 @@ internal class ComposeRingBrush(val type: String, val name: String, val register
  * of stops is what the patch can be sure of. The hook goes first in it, so nothing may jump back to
  * its first instruction.
  */
-internal fun BytecodePatchContext.findComposeRingBrush(patch: String = PATCH): ComposeRingBrush {
+internal fun findComposeRingBrush(patch: String = PATCH): ComposeRingBrush {
     val found = classesLoading(COMPOSE_RING_STOPS.last().toLong()).flatMap { classDef ->
         val stops = classDef.methods.filter { it.name == "<clinit>" }.flatMap { it.stopListsStored(classDef.type) }.toSet()
         if (stops.isEmpty()) return@flatMap emptyList()
@@ -350,7 +351,7 @@ internal class GroupRing(val type: String, val name: String, val parameters: Lis
  * static is what the patch can be sure of; a build with none or more, or one where something jumps
  * onto a pairing, is refused, and the patches go in without that ring.
  */
-internal fun BytecodePatchContext.findGroupRing(patch: String = PATCH): GroupRing {
+internal fun findGroupRing(patch: String = PATCH): GroupRing {
     val found = classesLoading(COMPOSE_RING_STOPS.last().toLong()).flatMap { classDef ->
         classDef.methods.filter { it.name != "<clinit>" && it.stopPairings() != null }.map { classDef.type to it }
     }
@@ -450,7 +451,7 @@ private const val WRITE_LOOKBACK = 8
  * pairing, and pairs the answer: [boxedHook] where the stop comes boxed. A hook put in later goes
  * after one already there, right before the pairing.
  */
-internal fun BytecodePatchContext.colorGroupRing(ring: GroupRing, hook: String, boxedHook: String, patch: String = PATCH) {
+internal fun colorGroupRing(ring: GroupRing, hook: String, boxedHook: String, patch: String = PATCH) {
     val method = mutableClassDefBy(ring.type).methods.single {
         it.name == ring.name && it.parameterTypes.map(CharSequence::toString) == ring.parameters
     }
@@ -472,7 +473,7 @@ internal fun BytecodePatchContext.colorGroupRing(ring: GroupRing, hook: String, 
 }
 
 /** Passes the list of colors a Compose story ring's brush is made from through [hook] first, and makes the brush from the answer. */
-internal fun BytecodePatchContext.colorComposeRingBrush(brush: ComposeRingBrush, hook: String) {
+internal fun colorComposeRingBrush(brush: ComposeRingBrush, hook: String) {
     val method = mutableClassDefBy(brush.type).methods.single {
         it.name == brush.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(CharSequence::toString) == listOf(LIST)
     }

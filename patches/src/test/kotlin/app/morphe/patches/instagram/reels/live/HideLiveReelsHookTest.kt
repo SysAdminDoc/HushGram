@@ -103,8 +103,8 @@ class HideLiveReelsHookTest {
     fun theKeyIsTheOneTheLivePreviewCodeAsksForAndTheStubIsFilled() {
         val context = PatchContexts.of(classes())
 
-        val live = context.findLivePreviewKey(item)
-        context.fillLivePreview(item, live)
+        val live = findLivePreviewKey(item)
+        fillLivePreview(item, live)
 
         assertEquals("$holder->KEY:$keyType", live.key.toString())
         assertEquals("$item->part($keyInterface)$objectType", live.lookup.toString())
@@ -122,8 +122,8 @@ class HideLiveReelsHookTest {
     fun aCaseLoadedBeforeTheLookupIsRead() {
         val context = PatchContexts.of(classes(caseFirst = true))
 
-        val live = context.findLivePreviewKey(item)
-        context.fillLivePreview(item, live)
+        val live = findLivePreviewKey(item)
+        fillLivePreview(item, live)
 
         assertEquals(0, live.check.fallbackCase)
         assertEquals(0xeae4559, live.check.id)
@@ -138,8 +138,8 @@ class HideLiveReelsHookTest {
     fun aReadThroughAStaticHelperIsFollowed() {
         val context = PatchContexts.of(classes(helperRead = true))
 
-        val live = context.findLivePreviewKey(item)
-        context.fillLivePreview(item, live)
+        val live = findLivePreviewKey(item)
+        fillLivePreview(item, live)
 
         assertEquals("$holder->KEY:$keyType", live.key.toString())
         assertEquals("$part->tree:$tree", live.check.tree.toString())
@@ -159,8 +159,8 @@ class HideLiveReelsHookTest {
     fun aTreeThePartsSuperclassHoldsIsRead() {
         val context = PatchContexts.of(classes(helperRead = true, treeInherited = true))
 
-        val live = context.findLivePreviewKey(item)
-        context.fillLivePreview(item, live)
+        val live = findLivePreviewKey(item)
+        fillLivePreview(item, live)
 
         assertEquals(part, live.check.part)
         assertEquals("$partBase->tree:$tree", live.check.tree.toString())
@@ -197,7 +197,7 @@ class HideLiveReelsHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.fillLivePreview(item, context.findLivePreviewKey(item))
+                fillLivePreview(item, findLivePreviewKey(item))
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
@@ -238,8 +238,8 @@ class HideLiveReelsHookTest {
                 ExtensionDex.classDef(LIVE_REELS)
             val context = PatchContexts.of(kept)
 
-            val live = context.findLivePreviewKey(itemType)
-            context.fillLivePreview(itemType, live)
+            val live = findLivePreviewKey(itemType)
+            fillLivePreview(itemType, live)
 
             assertEquals("${bundle.name}: the lookup's class", itemType, live.lookup.definingClass)
             val taken = live.lookup.parameterTypes.single().toString()
@@ -271,8 +271,8 @@ class HideLiveReelsHookTest {
     fun thePlaceholderIsToldTheWayTheAdapterTellsItAndTheStubIsFilled() {
         val context = PatchContexts.of(placeholderClasses())
 
-        val found = context.findReelsPlaceholder(item)
-        context.fillReelsPlaceholder(item, found)
+        val found = findReelsPlaceholder(item)
+        fillReelsPlaceholder(item, found)
 
         assertEquals("$item->kind:$kindType", found.kind.toString())
         assertEquals("$kindType->PLACEHOLDER:$kindType", found.placeholder.toString())
@@ -292,7 +292,7 @@ class HideLiveReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findReelsPlaceholder(item) }
+            val failure = assertThrows(expected, PatchException::class.java) { findReelsPlaceholder(item) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -321,8 +321,8 @@ class HideLiveReelsHookTest {
                 ExtensionDex.classDef(LIVE_REELS)
             val context = PatchContexts.of(kept)
 
-            val found = context.findReelsPlaceholder(itemType)
-            context.fillReelsPlaceholder(itemType, found)
+            val found = findReelsPlaceholder(itemType)
+            fillReelsPlaceholder(itemType, found)
 
             assertEquals("${bundle.name}: the kind is the item's", itemType, found.kind.definingClass)
             assertEquals("${bundle.name}: the placeholder is a kind", found.kind.type, found.placeholder.type)
@@ -354,8 +354,8 @@ class HideLiveReelsHookTest {
         val stock = dataSourceClasses()
         val context = PatchContexts.of(stock)
 
-        val sites = context.findReelsItemInserts()
-        context.filterReelsItemInserts(sites)
+        val sites = findReelsItemInserts()
+        filterReelsItemInserts(sites)
 
         assertEquals(dataSource, sites.dataSource)
         assertEquals("$dataSource->module:$stringType", sites.moduleField.toString())
@@ -370,8 +370,8 @@ class HideLiveReelsHookTest {
         val stock = dataSourceClasses(addSplit = true)
         val context = PatchContexts.of(stock)
 
-        val sites = context.findReelsItemInserts()
-        context.filterReelsItemInserts(sites)
+        val sites = findReelsItemInserts()
+        filterReelsItemInserts(sites)
 
         assertEquals(listOf("add($listType)V" to 0, "insert(I$listType)Z" to 1), sites.inserts)
         assertInsertsFiltered("the split add", stock.single { it.type == dataSource }, context, sites)
@@ -387,9 +387,9 @@ class HideLiveReelsHookTest {
     @Test
     fun theFriendsTabPicksHookTheSameAddAndInsertAheadOfTheLives() {
         val context = PatchContexts.of(dataSourceClasses() + ExtensionDex.classDef(FRIEND_LANE_PICKS))
-        context.filterReelsItemInserts(context.findReelsItemInserts())
-        val friends = context.findReelsItemInserts("Clean up Reels", FRIEND_LANE_PICKS)
-        context.filterReelsItemInserts(friends, FRIEND_PICKS_ADDED)
+        filterReelsItemInserts(findReelsItemInserts())
+        val friends = findReelsItemInserts("Clean up Reels", FRIEND_LANE_PICKS)
+        filterReelsItemInserts(friends, FRIEND_PICKS_ADDED)
 
         val patched = context.mutableClassDefBy(dataSource).methods
         for ((descriptor, _) in friends.inserts) {
@@ -402,7 +402,7 @@ class HideLiveReelsHookTest {
         }
 
         val bare = PatchContexts.of(dataSourceClasses(extension = false))
-        val failure = assertThrows(PatchException::class.java) { bare.findReelsItemInserts("Clean up Reels", FRIEND_LANE_PICKS) }
+        val failure = assertThrows(PatchException::class.java) { findReelsItemInserts("Clean up Reels", FRIEND_LANE_PICKS) }
         assertEquals("Clean up Reels: the extension has no static added(List, String, int)List", failure.message)
     }
 
@@ -416,10 +416,10 @@ class HideLiveReelsHookTest {
         val context = PatchContexts.of(
             dataSourceClasses() + ExtensionDex.classDef(FRIEND_LANE_PICKS) + ExtensionDex.classDef(LOW_VIEW_REELS),
         )
-        context.filterReelsItemInserts(context.findReelsItemInserts())
-        context.filterReelsItemInserts(context.findReelsItemInserts("Clean up Reels", FRIEND_LANE_PICKS), FRIEND_PICKS_ADDED)
-        val fewViews = context.findReelsItemInserts("Hide reels with few views", LOW_VIEW_REELS)
-        context.filterReelsItemInserts(fewViews, LOW_VIEW_ADDED_FILTER)
+        filterReelsItemInserts(findReelsItemInserts())
+        filterReelsItemInserts(findReelsItemInserts("Clean up Reels", FRIEND_LANE_PICKS), FRIEND_PICKS_ADDED)
+        val fewViews = findReelsItemInserts("Hide reels with few views", LOW_VIEW_REELS)
+        filterReelsItemInserts(fewViews, LOW_VIEW_ADDED_FILTER)
 
         assertEquals(listOf("add($listType)V" to 0, "insert(I$listType)Z" to 1), fewViews.inserts)
         val patched = context.mutableClassDefBy(dataSource).methods
@@ -433,7 +433,7 @@ class HideLiveReelsHookTest {
         }
 
         val bare = PatchContexts.of(dataSourceClasses(extension = false))
-        val failure = assertThrows(PatchException::class.java) { bare.findReelsItemInserts("Hide reels with few views", LOW_VIEW_REELS) }
+        val failure = assertThrows(PatchException::class.java) { findReelsItemInserts("Hide reels with few views", LOW_VIEW_REELS) }
         assertEquals("Hide reels with few views: the extension has no static added(List, String, int)List", failure.message)
     }
 
@@ -453,11 +453,11 @@ class HideLiveReelsHookTest {
     @Test
     fun theAiCaptionAndSoundFiltersHookTheSameAddAndInsert() {
         val context = PatchContexts.of(dataSourceClasses() + headFilters.map { ExtensionDex.classDef(it.second) })
-        context.filterReelsItemInserts(context.findReelsItemInserts())
+        filterReelsItemInserts(findReelsItemInserts())
         for ((patch, extension, filter) in headFilters) {
-            val sites = context.findReelsItemInserts(patch, extension)
+            val sites = findReelsItemInserts(patch, extension)
             assertEquals(patch, listOf("add($listType)V" to 0, "insert(I$listType)Z" to 1), sites.inserts)
-            context.filterReelsItemInserts(sites, filter)
+            filterReelsItemInserts(sites, filter)
         }
 
         val patched = context.mutableClassDefBy(dataSource).methods
@@ -472,7 +472,7 @@ class HideLiveReelsHookTest {
 
         for ((patch, extension, _) in headFilters) {
             val bare = PatchContexts.of(dataSourceClasses())
-            val failure = assertThrows(PatchException::class.java) { bare.findReelsItemInserts(patch, extension) }
+            val failure = assertThrows(PatchException::class.java) { findReelsItemInserts(patch, extension) }
             assertEquals("$patch: the extension has no static added(List, String, int)List", failure.message)
         }
     }
@@ -492,14 +492,14 @@ class HideLiveReelsHookTest {
             val kept = markers.flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
             val context = PatchContexts.of(kept + ExtensionDex.classDef(LIVE_REELS) + headFilters.map { ExtensionDex.classDef(it.second) })
 
-            val sites = context.findReelsItemInserts()
-            val lives = context.findReelsSingleInserts(sites)
-            context.filterReelsSingleInserts(sites, lives)
+            val sites = findReelsItemInserts()
+            val lives = findReelsSingleInserts(sites)
+            filterReelsSingleInserts(sites, lives)
             val singleFilters = listOf(AI_SINGLE_FILTER, CAPTION_SINGLE_FILTER, SOUND_SINGLE_FILTER)
             for ((filter, named) in singleFilters.zip(headFilters)) {
-                val own = context.findReelsSingleInserts(sites, named.first, named.second)
+                val own = findReelsSingleInserts(sites, named.first, named.second)
                 assertEquals("${bundle.name}: ${named.first} takes the same inserts", lives.map { it.descriptor }, own.map { it.descriptor })
-                context.filterReelsSingleInserts(sites, own, filter)
+                filterReelsSingleInserts(sites, own, filter)
             }
 
             assertSingleInsertsFiltered(
@@ -532,7 +532,7 @@ class HideLiveReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.findReelsItemInserts() }
+            val failure = assertThrows(expected, PatchException::class.java) { findReelsItemInserts() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -552,8 +552,8 @@ class HideLiveReelsHookTest {
             val kept = listOf(REELS_INSERT_TRACE, REELS_ADD_ITEM).flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
             val context = PatchContexts.of(kept + ExtensionDex.classDef(LIVE_REELS))
 
-            val sites = context.findReelsItemInserts()
-            context.filterReelsItemInserts(sites)
+            val sites = findReelsItemInserts()
+            filterReelsItemInserts(sites)
 
             assertEquals("${bundle.name}: the module name's type", stringType, sites.moduleField.type)
             assertEquals("${bundle.name}: the size", "${sites.dataSource}->size()I", sites.size.toString())
@@ -573,9 +573,9 @@ class HideLiveReelsHookTest {
         val stock = singleInsertClasses()
         val context = PatchContexts.of(stock)
 
-        val sites = context.findReelsItemInserts()
-        val singles = context.findReelsSingleInserts(sites)
-        context.filterReelsSingleInserts(sites, singles)
+        val sites = findReelsItemInserts()
+        val singles = findReelsSingleInserts(sites)
+        filterReelsSingleInserts(sites, singles)
 
         assertEquals(listOf("insertItem($item" + "I)Z", "insertItemGranular($item" + "I)Z"), singles.map { it.descriptor })
         assertEquals(listOf(adapter, adapter), singles.map { it.type })
@@ -599,8 +599,8 @@ class HideLiveReelsHookTest {
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
-            val sites = context.findReelsItemInserts()
-            val failure = assertThrows(expected, PatchException::class.java) { context.findReelsSingleInserts(sites) }
+            val sites = findReelsItemInserts()
+            val failure = assertThrows(expected, PatchException::class.java) { findReelsSingleInserts(sites) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -621,9 +621,9 @@ class HideLiveReelsHookTest {
             val kept = markers.flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
             val context = PatchContexts.of(kept + ExtensionDex.classDef(LIVE_REELS))
 
-            val sites = context.findReelsItemInserts()
-            val singles = context.findReelsSingleInserts(sites)
-            context.filterReelsSingleInserts(sites, singles)
+            val sites = findReelsItemInserts()
+            val singles = findReelsSingleInserts(sites)
+            filterReelsSingleInserts(sites, singles)
 
             assertEquals("${bundle.name}: one adapter", 1, singles.map { it.type }.distinct().size)
             assertEquals("${bundle.name}: one field", 1, singles.map { it.dataSource.toString() }.distinct().size)
@@ -649,12 +649,12 @@ class HideLiveReelsHookTest {
             val kept = markers.flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
             val context = PatchContexts.of(kept + ExtensionDex.classDef(LIVE_REELS) + ExtensionDex.classDef(LOW_VIEW_REELS))
 
-            val sites = context.findReelsItemInserts()
-            val lives = context.findReelsSingleInserts(sites)
-            val fewViews = context.findReelsSingleInserts(sites, "Hide reels with few views", LOW_VIEW_REELS)
+            val sites = findReelsItemInserts()
+            val lives = findReelsSingleInserts(sites)
+            val fewViews = findReelsSingleInserts(sites, "Hide reels with few views", LOW_VIEW_REELS)
             assertEquals("${bundle.name}: the same inserts", lives.map { it.descriptor }, fewViews.map { it.descriptor })
-            context.filterReelsSingleInserts(sites, lives)
-            context.filterReelsSingleInserts(sites, fewViews, LOW_VIEW_SINGLE_FILTER)
+            filterReelsSingleInserts(sites, lives)
+            filterReelsSingleInserts(sites, fewViews, LOW_VIEW_SINGLE_FILTER)
 
             assertSingleInsertsFiltered(
                 bundle.name, kept.single { it.type == lives[0].type }, context, sites, fewViews,

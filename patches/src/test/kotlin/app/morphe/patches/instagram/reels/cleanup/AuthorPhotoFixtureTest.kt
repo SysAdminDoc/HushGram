@@ -71,7 +71,7 @@ class AuthorPhotoFixtureTest {
     private fun leavesThePhotoOut(bundle: File, label: String) {
         val classes = photoClasses(bundle)
         val context = PatchContexts.of(classes)
-        val found = context.findAuthorPhoto()
+        val found = findAuthorPhoto()
         val before = found.render.code()
 
         // Stock: the render loads the author info's name, and adds the photo it makes to a list once.
@@ -89,7 +89,7 @@ class AuthorPhotoFixtureTest {
         // A guard put first in the render since moves the add one on; the hook still goes right after it.
         val render = context.mutableClassDefBy(found.render.definingClass).methods.single { it.sameAs(found.render) }
         render.addInstructions(0, "nop")
-        context.leaveOutAuthorPhoto(found)
+        leaveOutAuthorPhoto(found)
         val after = context.mutableClassDefBy(found.render.definingClass).methods.single { it.sameAs(found.render) }.code()
 
         assertEquals("$label: the nop and the hook added", before.size + 2, after.size)
@@ -111,7 +111,7 @@ class AuthorPhotoFixtureTest {
         val bundle = declaredBundle()
         val classes = photoClasses(bundle)
         val context = PatchContexts.of(classes)
-        val found = context.findAuthorPhoto()
+        val found = findAuthorPhoto()
         // The classes whose instance methods load the picture's name, the renders among them; the pools stay.
         val photoRenders = classes.filter { classDef ->
             classDef.type != found.photoType && classDef.type != found.render.definingClass && classDef.methods.any { method ->
@@ -120,7 +120,7 @@ class AuthorPhotoFixtureTest {
         }.map { it.type }.toSet()
         assertTrue("the picture's render is among them", photoRenders.isNotEmpty())
         val without = PatchContexts.of(classes.filter { it.type !in photoRenders })
-        val failure = assertThrows(PatchException::class.java) { without.findAuthorPhoto() }
+        val failure = assertThrows(PatchException::class.java) { findAuthorPhoto() }
         assertTrue(failure.message, failure.message!!.contains("loads \"$AUTHOR_PHOTO_RENDER\""))
     }
 
@@ -129,9 +129,9 @@ class AuthorPhotoFixtureTest {
     fun aRenderMakingNoPhotoFailsThePatch() {
         val bundle = declaredBundle()
         val classes = photoClasses(bundle)
-        val photoType = PatchContexts.of(classes).findAuthorPhoto().photoType
+        val photoType = PatchContexts.of(classes).let { _ -> findAuthorPhoto() }.photoType
         val without = PatchContexts.of(classes.filter { it.type != photoType })
-        val failure = assertThrows(PatchException::class.java) { without.findAuthorPhoto() }
+        val failure = assertThrows(PatchException::class.java) { findAuthorPhoto() }
         assertTrue(failure.message, failure.message!!.contains("found 0"))
     }
 

@@ -82,7 +82,7 @@ class TurnOffSyntheticHdrHookTest {
     fun theConstructorsWriteAsksHdrBoostFirst() {
         val context = PatchContexts.of(listOf(settings(), settings(other, ImmutableFieldReference(other, "enhancementMode", "I"))))
 
-        assertEquals(1, context.holdSyntheticHdrOff())
+        assertEquals(1, holdSyntheticHdrOff())
 
         val code = context.mutableClassDefBy(DAV1D_SETTING).methods.single { it.name == "<init>" }.instructions()
         assertEquals(
@@ -105,7 +105,7 @@ class TurnOffSyntheticHdrHookTest {
     @Test
     fun withoutTheSettingsNothingChanges() {
         val context = PatchContexts.of(listOf(settings(other, ImmutableFieldReference(other, "enhancementMode", "I"))))
-        assertEquals(0, context.holdSyntheticHdrOff())
+        assertEquals(0, holdSyntheticHdrOff())
         assertEquals(5, context.mutableClassDefBy(other).methods.single { it.name == "<init>" }.instructions().size)
     }
 
@@ -146,7 +146,7 @@ class TurnOffSyntheticHdrHookTest {
         assertEquals("$label: the writers of the mode", listOf("<init>"), writers.map { it.name })
 
         val context = PatchContexts.of(kept)
-        assertEquals("$label: writes sent", 1, context.holdSyntheticHdrOff())
+        assertEquals("$label: writes sent", 1, holdSyntheticHdrOff())
         val shape = writers.single().parameterTypes.map { it.toString() }
         val code = context.mutableClassDefBy(DAV1D_SETTING).methods
             .single { it.name == "<init>" && it.parameterTypes.map { type -> type.toString() } == shape }.instructions()

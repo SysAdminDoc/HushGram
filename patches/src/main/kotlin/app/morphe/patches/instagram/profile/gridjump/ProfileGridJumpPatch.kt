@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.profile.gridjump
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.download.profile.profileBarFills
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -115,7 +115,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$GRID_JUMP_PATC
  * selection with its switch off.
  */
 @Suppress("unused")
-val profileGridJumpPatch = bytecodePatch(
+val profileGridJumpPatch = patch(
     name = "Jump a profile's posts to a date",
     description = "Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, " +
         "with older posts as you scroll. On the Reels tab it scrolls down to that day's reels. Pull down for " +
@@ -132,7 +132,7 @@ val profileGridJumpPatch = bytecodePatch(
 }
 
 /** Finds everything the jump needs and proves the extension has its methods, before any edit. */
-internal fun BytecodePatchContext.findGridJump(): GridJumpSite {
+internal fun findGridJump(): GridJumpSite {
     val extension = classDefByOrNull(GRID_JUMP) ?: refuse("the extension has no $GRID_JUMP")
     for (hook in listOf(JUMP_RESUMED, JUMP_BOUND, JUMP_REST_MAX_ID, JUMP_REST_PATH, JUMP_REELS_RESUMED)) {
         if (extension.methods.none {
@@ -177,7 +177,7 @@ internal fun BytecodePatchContext.findGridJump(): GridJumpSite {
  * still held there. The extension reads the tab's one public RecyclerView field, its tiles' transition
  * names, and Fragment's public isResumed.
  */
-private fun BytecodePatchContext.findReelsTabResume(): Method {
+private fun findReelsTabResume(): Method {
     val creates = classesLoadingString(USER_KEY).flatMap { it.methods }.filter {
         it.name == "onCreate" && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(BUNDLE) &&
             !AccessFlags.STATIC.isSet(it.accessFlags) && loadsString(it, USER_KEY)
@@ -235,7 +235,7 @@ private fun Method.afterReelsSuperResume(): Int {
  * straight to the fetch. The reads before that call say where the user's id, the session, the paging
  * state and its cursor are.
  */
-private fun BytecodePatchContext.findGridJumpRest(): GridJumpRest {
+private fun findGridJumpRest(): GridJumpRest {
     val fetches = classesLoadingString(REST_SOURCE).flatMap { host ->
         host.methods.filter { loadsString(it, REST_SOURCE) && loadsString(it, REST_SOURCE_KEY) }.map { host to it }
     }
@@ -314,7 +314,7 @@ private fun BytecodePatchContext.findGridJumpRest(): GridJumpRest {
  * methods. The Reels tab goes to it right after its super call, leaving the first spot to Find the reel
  * you came from. The reload's stub is written from the arguments the extension passes as spare.
  */
-internal fun BytecodePatchContext.applyGridJump(site: GridJumpSite) {
+internal fun applyGridJump(site: GridJumpSite) {
     val rest = site.rest
     mutableClassDefBy(rest.entry.definingClass).methods.single { it.isSameAs(rest.entry) }.addInstructions(
         0,
@@ -386,7 +386,7 @@ internal fun BytecodePatchContext.applyGridJump(site: GridJumpSite) {
 }
 
 /** The class [type]'s one public field holding the profile screen, when the extension can reach it. */
-private fun BytecodePatchContext.screenFieldOf(type: String): Field? {
+private fun screenFieldOf(type: String): Field? {
     if (!type.startsWith("L")) return null
     val holder = classDefByOrNull(type) ?: return null
     if (!AccessFlags.PUBLIC.isSet(holder.accessFlags)) return null

@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesTouching
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -62,7 +63,7 @@ internal class PaletteStore(val method: Method, val store: Int, val register: In
  * 451 keeps them in BasePrismColors, BasePrismColorsV2 and a holder of the dark link alone. Refuses
  * unless [NEEDED_PALETTE_BLUES] are among them, or without the extension's hook.
  */
-internal fun BytecodePatchContext.findPaletteStores(): List<PaletteStore> {
+internal fun findPaletteStores(): List<PaletteStore> {
     val classes = ACCENT_BLUES.keys.flatMap { classesLoading(0xff000000L or it.toLong()) }.distinctBy { it.type }
     val stores = classes.flatMap { classDef -> classDef.methods.filter { it.name == "<clinit>" }.flatMap { it.paletteStores() } }
     for (needed in NEEDED_PALETTE_BLUES) {
@@ -83,7 +84,7 @@ internal fun BytecodePatchContext.findPaletteStores(): List<PaletteStore> {
  * store's own label, so the palette holds the picked color's shade from the start. Each palette is
  * read again as it stands now, in case another patch changed it after it was found.
  */
-internal fun BytecodePatchContext.swapComposePalettes(stores: List<PaletteStore> = findPaletteStores()) {
+internal fun swapComposePalettes(stores: List<PaletteStore> = findPaletteStores()) {
     for (type in stores.map { it.method.definingClass }.distinct()) {
         val setUp = mutableClassDefBy(type).methods.single { it.name == "<clinit>" }
         val now = setUp.paletteStores()
@@ -101,7 +102,7 @@ internal fun BytecodePatchContext.swapComposePalettes(stores: List<PaletteStore>
 }
 
 /** Refuses unless every palette holds its [PALETTE_SURFACES] and a set-up to repaint them in, and the extension has the hook. */
-internal fun BytecodePatchContext.requirePaletteSurfaces() {
+internal fun requirePaletteSurfaces() {
     for ((type, fields) in PALETTE_SURFACES) {
         val palette = classDefByOrNull(type) ?: refuse("$type is gone")
         val held = palette.fields.map { it.name }.toSet()
@@ -123,7 +124,7 @@ internal fun BytecodePatchContext.requirePaletteSurfaces() {
  * back through AccentTheme.composeSurface and stored again as the set-up ends, after every store and
  * Pure black's rewrite. The registers are free there, right before the return.
  */
-internal fun BytecodePatchContext.swapComposeSurfaces() {
+internal fun swapComposeSurfaces() {
     for ((type, fields) in PALETTE_SURFACES) {
         val setUp = mutableClassDefBy(type).methods.single { it.name == "<clinit>" }
         val returns = setUp.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }
@@ -173,7 +174,7 @@ internal class ColorScheme(val method: Method, val dark: Boolean, val reads: Lis
  * index names for reading a dark gray, which both read. Refuses without one of each, or without the
  * extension's hooks.
  */
-internal fun BytecodePatchContext.findColorSchemes(): List<ColorScheme> {
+internal fun findColorSchemes(): List<ColorScheme> {
     val classes = PALETTE_SURFACES.flatMap { (type, fields) ->
         fields.filter { it !in LIGHT_PALETTE_SURFACES }.flatMap { classesTouching(type, it) }
     }.distinctBy { it.type }
@@ -205,7 +206,7 @@ internal fun BytecodePatchContext.findColorSchemes(): List<ColorScheme> {
  * other branch reads its own color and jumps back onto that next instruction, past this hook, and is
  * hooked after its own read. Each set-up is read again as it stands now, in case another patch changed it.
  */
-internal fun BytecodePatchContext.hookColorSchemes(schemes: List<ColorScheme> = findColorSchemes()) {
+internal fun hookColorSchemes(schemes: List<ColorScheme> = findColorSchemes()) {
     for (scheme in schemes.distinctBy { it.method.definingClass }) {
         val type = scheme.method.definingClass
         val setUp = mutableClassDefBy(type).methods.single { it.name == "<clinit>" }

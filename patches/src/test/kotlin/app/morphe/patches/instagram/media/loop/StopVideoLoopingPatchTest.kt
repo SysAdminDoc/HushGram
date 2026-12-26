@@ -70,7 +70,7 @@ class StopVideoLoopingPatchTest {
     @Test
     fun eachLoopFlagGoesThroughTheHook() {
         val context = PatchContexts.of(classes())
-        assertNull(context.stopVideoLooping())
+        assertNull(stopVideoLooping())
 
         val internal = context.method(player, "A0I").code()
         val hook = internal.indexOfFirst { it.referenceText() == LOOP }
@@ -95,7 +95,7 @@ class StopVideoLoopingPatchTest {
     @Test
     fun reelsReadsThePlayersLogger() {
         val context = PatchContexts.of(classes())
-        assertNull(context.stopVideoLooping())
+        assertNull(stopVideoLooping())
         val reels = context.method(STOP_LOOPING, "reels").code()
         assertEquals(
             "a player, cast, its logger, the Reels viewer's",
@@ -112,7 +112,7 @@ class StopVideoLoopingPatchTest {
     @Test
     fun videoIdReadsThePlayersMediaId() {
         val context = PatchContexts.of(classes())
-        assertNull(context.stopVideoLooping())
+        assertNull(stopVideoLooping())
         val videoId = context.method(STOP_LOOPING, "videoId").code()
         assertEquals(
             "a player, cast, its settings, their source, the media ID",
@@ -134,7 +134,7 @@ class StopVideoLoopingPatchTest {
     @Test
     fun reloopHandsTheSetterItsOwnFlag() {
         val context = PatchContexts.of(classes())
-        assertNull(context.stopVideoLooping())
+        assertNull(stopVideoLooping())
         val reloop = context.method(STOP_LOOPING, "reloop").code()
         assertEquals(
             "a player, cast, its kept flag, its setter",
@@ -155,7 +155,7 @@ class StopVideoLoopingPatchTest {
     @Test
     fun restartSeeksToTheStartAndPlays() {
         val context = PatchContexts.of(classes())
-        assertNull(context.stopVideoLooping())
+        assertNull(stopVideoLooping())
         for ((name, reader) in listOf("position" to "BxZ", "length" to "A0L")) {
             val stub = context.method(STOP_LOOPING, name).code()
             assertEquals(name, listOf(player, player, "$player->$reader()I"), stub.mapNotNull { it.referenceText() })
@@ -184,7 +184,7 @@ class StopVideoLoopingPatchTest {
     @Test
     fun withoutASeekTheLoopStillGoesIn() {
         val context = PatchContexts.of(classes(Variant(noSeek = true)))
-        assertNull(context.stopVideoLooping())
+        assertNull(stopVideoLooping())
         assertTrue("the setter is hooked", context.method(player, "A0i").code().any { it.referenceText() == LOOP })
         assertEquals("reloop was filled", "$player->A0i(Z)V", context.method(STOP_LOOPING, "reloop").code().mapNotNull { it.referenceText() }.last())
         assertEquals("restart stays empty", 1, context.method(STOP_LOOPING, "restart").code().size)
@@ -202,7 +202,7 @@ class StopVideoLoopingPatchTest {
     fun theEndCallbackTellsPlayedToEndAndViewAsksTheGetter() {
         var offered = 0
         val context = PatchContexts.of(classes())
-        assertNull(context.stopVideoLooping { offered++ })
+        assertNull(stopVideoLooping { offered++ })
         assertEquals("the switch is offered once", 1, offered)
 
         val ended = context.method(player, "FP5").code()
@@ -231,7 +231,7 @@ class StopVideoLoopingPatchTest {
         for (variant in listOf(Variant(noEnder = true), Variant(noView = true), Variant(enderOverwritesThis = true), Variant(noSeek = true))) {
             var offered = 0
             val context = PatchContexts.of(classes(variant))
-            assertNull("$variant", context.stopVideoLooping { offered++ })
+            assertNull("$variant", stopVideoLooping { offered++ })
             assertEquals("$variant: the switch isn't offered", 0, offered)
             assertTrue("$variant: the loop is in", context.method(player, "A0i").code().any { it.referenceText() == LOOP })
             for (method in context.classDefBy(player).methods) {
@@ -256,7 +256,7 @@ class StopVideoLoopingPatchTest {
             Variant(hiddenFlag = true) to "keeps its flag in a public field",
         )) {
             val context = PatchContexts.of(classes(variant))
-            val reason = context.stopVideoLooping()
+            val reason = stopVideoLooping()
             assertTrue("$variant: $reason", reason != null && why in reason)
             for (method in context.classDefBy(player).methods) {
                 assertTrue("$variant: ${method.name} changed", method.code().none { it.referenceText() == LOOP })
@@ -319,7 +319,7 @@ class StopVideoLoopingPatchTest {
         val classes = (players + engines + madeWithConfig + cores + dumps + extra + ExtensionDex.classDef(STOP_LOOPING))
             .distinctBy { it.type }
         val context = PatchContexts.of(classes)
-        val sites = context.findLoopSites()
+        val sites = findLoopSites()
         assertEquals("$label: the player", players.single().type, sites.player)
         // playInternal, the setter, and the step 458 added, which takes the engine it is handed and sets the kept flag on it.
         assertEquals("$label: the methods calling setLooping", 3, sites.sites.size)
@@ -331,7 +331,7 @@ class StopVideoLoopingPatchTest {
         val setters = sites.sites.map { it.first }.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf("Z") }
         assertEquals("$label: one is the setter", 1, setters.size)
 
-        assertNull("$label", context.stopVideoLooping())
+        assertNull("$label", stopVideoLooping())
         var hooks = 0
         for (method in context.classDefBy(sites.player).methods) {
             val code = method.code()

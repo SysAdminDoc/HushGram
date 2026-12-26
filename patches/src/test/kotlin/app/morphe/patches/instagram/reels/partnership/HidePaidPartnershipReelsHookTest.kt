@@ -93,8 +93,8 @@ class HidePaidPartnershipReelsHookTest {
     fun theCallbackFiltersEachPageWithItsModuleAndTheStubsAreFilled() {
         val context = PatchContexts.of(classes())
 
-        val sites = context.findPaidPartnershipReels()
-        context.hidePaidPartnershipReels(sites)
+        val sites = findPaidPartnershipReels()
+        hidePaidPartnershipReels(sites)
 
         assertEquals(source, sites.pageInterface)
         assertEquals(callback, sites.callback)
@@ -123,8 +123,8 @@ class HidePaidPartnershipReelsHookTest {
     fun pagesCallingTheConverterThroughAWrapperAreStillPages() {
         val context = PatchContexts.of(classes(pageWrapped = true))
 
-        val sites = context.findPaidPartnershipReels()
-        context.hidePaidPartnershipReels(sites)
+        val sites = findPaidPartnershipReels()
+        hidePaidPartnershipReels(sites)
 
         assertEquals(source, sites.pageInterface)
         assertEquals(item, sites.itemType)
@@ -144,8 +144,8 @@ class HidePaidPartnershipReelsHookTest {
     fun aFetcherAskingAProviderForTheCallbackStillFindsTheModule() {
         val context = PatchContexts.of(classes(fetchThroughProvider = true))
 
-        val sites = context.findPaidPartnershipReels()
-        context.hidePaidPartnershipReels(sites)
+        val sites = findPaidPartnershipReels()
+        hidePaidPartnershipReels(sites)
 
         assertEquals("module", sites.moduleField)
         assertHookAtJoin("the provided stand-in", context.mutableClassDefBy(callback).methods.single { it.name == "success" }, sites, "page")
@@ -160,14 +160,14 @@ class HidePaidPartnershipReelsHookTest {
     @Test
     fun hideAiLabeledReelsFiltersTheSamePageFirst() {
         val context = PatchContexts.of(classes())
-        val sites = context.findPaidPartnershipReels()
-        context.hidePaidPartnershipReels(sites)
+        val sites = findPaidPartnershipReels()
+        hidePaidPartnershipReels(sites)
 
-        val again = context.findReelsPage("Hide AI-labeled reels")
+        val again = findReelsPage("Hide AI-labeled reels")
         assertEquals("the join", sites.join, again.join)
         assertEquals("the page's register", sites.list, again.list)
         assertEquals("the module field", sites.moduleField, again.moduleField)
-        context.filterReelsPage(again, AI_PAGE_FILTER)
+        filterReelsPage(again, AI_PAGE_FILTER)
 
         val success = context.mutableClassDefBy(callback).methods.single { it.name == "success" }
         val code = success.code()
@@ -191,14 +191,14 @@ class HidePaidPartnershipReelsHookTest {
     @Test
     fun hideCaptionWordReelsFiltersTheSamePageFirst() {
         val context = PatchContexts.of(classes())
-        val sites = context.findPaidPartnershipReels()
-        context.hidePaidPartnershipReels(sites)
-        context.filterReelsPage(context.findReelsPage("Hide AI-labeled reels"), AI_PAGE_FILTER)
+        val sites = findPaidPartnershipReels()
+        hidePaidPartnershipReels(sites)
+        filterReelsPage(findReelsPage("Hide AI-labeled reels"), AI_PAGE_FILTER)
 
-        val again = context.findReelsPage("Hide reels by caption words")
+        val again = findReelsPage("Hide reels by caption words")
         assertEquals("the join", sites.join, again.join)
         assertEquals("the page's register", sites.list, again.list)
-        context.filterReelsPage(again, CAPTION_PAGE_FILTER)
+        filterReelsPage(again, CAPTION_PAGE_FILTER)
 
         val success = context.mutableClassDefBy(callback).methods.single { it.name == "success" }
         val code = success.code()
@@ -253,7 +253,7 @@ class HidePaidPartnershipReelsHookTest {
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) {
-                context.hidePaidPartnershipReels(context.findPaidPartnershipReels())
+                hidePaidPartnershipReels(findPaidPartnershipReels())
             }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().flatMap { type -> context.mutableClassDefBy(type).methods }
@@ -355,8 +355,8 @@ class HidePaidPartnershipReelsHookTest {
                 ExtensionDex.classDef(PAID_PARTNERSHIP_REELS)
             val context = PatchContexts.of(kept)
 
-            val sites = context.findPaidPartnershipReels()
-            context.hidePaidPartnershipReels(sites)
+            val sites = findPaidPartnershipReels()
+            hidePaidPartnershipReels(sites)
 
             val hooked = kept.filter { it.type != PAID_PARTNERSHIP_REELS }.flatMap { context.mutableClassDefBy(it.type).methods }
                 .filter { method -> method.code().any { it.referenceText() == PARTNERSHIP_PAGE_FILTER } }

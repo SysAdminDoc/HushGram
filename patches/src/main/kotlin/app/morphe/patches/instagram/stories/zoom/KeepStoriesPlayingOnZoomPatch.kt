@@ -5,11 +5,10 @@
 package app.morphe.patches.instagram.stories.zoom
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -56,7 +55,7 @@ private const val STRING = "Ljava/lang/String;"
  * and plays it again when the fingers lift.
  */
 @Suppress("unused")
-val keepStoriesPlayingOnZoomPatch = bytecodePatch(
+val keepStoriesPlayingOnZoomPatch = patch(
     name = "Keep stories playing while zooming",
     description = "Keeps a story playing while you pinch to zoom it, instead of pausing it. A story you hold still " +
         "first stays paused. Starts off. Turn it on in HushGram settings > Stories.",
@@ -116,7 +115,7 @@ internal fun Method.viewerInvoke() = if (AccessFlags.STATIC.isSet(accessFlags)) 
  * instance `(String, boolean)V`, so either form counts, the viewer in `p0` both ways. Fails naming
  * [patch] before anything changes when either is missing or found more than once.
  */
-internal fun BytecodePatchContext.findViewerPlayback(patch: String): ViewerPlayback {
+internal fun findViewerPlayback(patch: String): ViewerPlayback {
     fun stop(detail: String): Nothing = throw PatchException("$patch: $detail")
     fun inViewer(mark: String, parameters: List<String>, what: String): Method {
         val found = classesLoadingString(mark).filter { it.type == STORY_VIEWER }.flatMap { classDef ->
@@ -143,7 +142,7 @@ internal fun BytecodePatchContext.findViewerPlayback(patch: String): ViewerPlayb
  * of the three is missing or found more than once, when the pinch's pause doesn't read the viewer
  * from one field, or when the drag check isn't where it's looked for.
  */
-internal fun BytecodePatchContext.findStoryZoomPause(): StoryZoomPause {
+internal fun findStoryZoomPause(): StoryZoomPause {
     val runs = classesLoadingString(PINCH_REASON).flatMap { classDef ->
         classDef.methods.filter { method ->
             method.name == "run" && method.returnType == "V" && method.parameterTypes.isEmpty() &&
@@ -191,7 +190,7 @@ private fun dragAnswer(resume: Method): Int {
     return check + 1
 }
 
-private fun BytecodePatchContext.mutable(at: Located) = mutableClassDefBy(at.type).methods.single {
+private fun mutable(at: Located) = mutableClassDefBy(at.type).methods.single {
     it.name == at.name && it.returnType == at.returnType && it.parameterTypes.map(CharSequence::toString) == at.parameters
 }
 
@@ -207,7 +206,7 @@ private fun BytecodePatchContext.mutable(at: Located) = mutableClassDefBy(at.typ
  * its hold in front of it after [StoryZoomPause.dragAnswer] was counted, and its hook goes in
  * before the resume's first hook so that count still holds.
  */
-internal fun BytecodePatchContext.keepPlayingOnZoom(found: StoryZoomPause) {
+internal fun keepPlayingOnZoom(found: StoryZoomPause) {
     mutable(found.pause).addInstructions(0, "invoke-static/range { p1 .. p1 }, $ZOOM_PAUSED")
     val resume = mutable(found.resume)
     val dragAnswer = dragAnswer(resume)

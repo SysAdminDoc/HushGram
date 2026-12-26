@@ -6,8 +6,9 @@ package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -48,7 +49,7 @@ internal class MenuRowIcons(val method: MutableMethod, val calls: List<Int>)
  * reached them (#187). Answers an empty list with a note when no such method colors an icon.
  * Refuses when the extension lacks [MENU_ICON].
  */
-internal fun BytecodePatchContext.findMenuRowIcons(): List<MenuRowIcons> {
+internal fun findMenuRowIcons(): List<MenuRowIcons> {
     val binders = classesLoadingString(MENU_SWITCH_ROW).flatMap { it.methods }.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
             method.parameterTypes.map(Any::toString).let { it.size == 2 && it[0].startsWith("L") && it[1] == "I" } &&
@@ -82,7 +83,7 @@ private fun Instruction.setsColorFilter(): Boolean {
  * and icon color, and every other color as it is (#187). Each call becomes the extension's with the
  * same registers, so nothing around it moves.
  */
-internal fun BytecodePatchContext.tintMenuIcons() {
+internal fun tintMenuIcons() {
     for (found in findMenuRowIcons()) {
         for (at in found.calls) {
             val call = found.method.getInstruction<Instruction>(at)
@@ -95,7 +96,7 @@ internal fun BytecodePatchContext.tintMenuIcons() {
     }
 }
 
-private fun BytecodePatchContext.requireHook(hook: String) {
+private fun requireHook(hook: String) {
     val present = classDefByOrNull(ACCENT_THEME)?.methods?.any {
         "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook &&
             AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)

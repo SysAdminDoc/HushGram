@@ -59,12 +59,12 @@ class AccentColorHookTest {
     fun everyReturnGoesThroughTheExtension() {
         val context = PatchContexts.of(listOf(loader(), themes(), colors(), fallback(), resources(), resources(OTHER_RESOURCES, lists = false), extension()))
 
-        val found = context.findAccentReads()
+        val found = findAccentReads()
         assertEquals("$LOADER->A01", "${found.loader.definingClass}->${found.loader.name}")
         assertEquals(setOf("$THEMES->A0Y", "$COLORS->A03"), found.colorReads.map { "${it.definingClass}->${it.name}" }.toSet())
         assertEquals(setOf("$THEMES->A0c", "$FALLBACK->A05"), found.fallbackReads.map { "${it.definingClass}->${it.name}" }.toSet())
         assertEquals("$THEMES->A0Z", "${found.valueRead.definingClass}->${found.valueRead.name}")
-        context.swapAccentColors()
+        swapAccentColors()
 
         assertListsSwapped("stand-in", context.loaderMethod(), 2)
         assertColorSwapped("stand-in with a check first", context.method(THEMES, "A0Y"))
@@ -83,9 +83,9 @@ class AccentColorHookTest {
     fun aLoaderTakingTheThemeIsFound() {
         val context = PatchContexts.of(listOf(loader(themed = true), themes(), colors(), fallback(), resources(), extension()))
 
-        val found = context.findAccentReads()
+        val found = findAccentReads()
         assertEquals("$LOADER->A01", "${found.loader.definingClass}->${found.loader.name}")
-        context.swapAccentColors()
+        swapAccentColors()
 
         assertListsSwapped("themed stand-in", context.method(LOADER, "A01", THEMED_LOADER_SHAPE), 2)
     }
@@ -98,9 +98,9 @@ class AccentColorHookTest {
     fun aLoneReadOutsideTheResolversClassIsFound() {
         val context = PatchContexts.of(listOf(loader(), themes(inClassRead = false), colors(), fallback(), resources(), extension()))
 
-        val found = context.findAccentReads()
+        val found = findAccentReads()
         assertEquals(listOf("$COLORS->A03"), found.colorReads.map { "${it.definingClass}->${it.name}" })
-        context.swapAccentColors()
+        swapAccentColors()
 
         assertColorSwapped("lone read", context.method(COLORS, "A03"))
     }
@@ -113,9 +113,9 @@ class AccentColorHookTest {
     fun anInlinedFallbackResolverIsFound() {
         val context = PatchContexts.of(listOf(loader(), themes(inlinedFallback = true), colors(), fallback(), resources(), extension()))
 
-        val found = context.findAccentReads()
+        val found = findAccentReads()
         assertEquals(setOf("$THEMES->A0c", "$FALLBACK->A05"), found.fallbackReads.map { "${it.definingClass}->${it.name}" }.toSet())
-        context.swapAccentColors()
+        swapAccentColors()
 
         assertColorSwapped("fallback stand-in with a check first", context.method(THEMES, "A0c", FALLBACK_SHAPE))
         assertColorSwapped("fallback stand-in", context.method(FALLBACK, "A05", FALLBACK_SHAPE))
@@ -126,7 +126,7 @@ class AccentColorHookTest {
     @Test
     fun noResourcesOfItsOwnFailsThePatch() {
         val context = PatchContexts.of(listOf(loader(), themes(), colors(), fallback(), resources(getColorWithTheme = false), extension()))
-        val failure = assertThrows(PatchException::class.java) { context.swapAccentColors() }
+        val failure = assertThrows(PatchException::class.java) { swapAccentColors() }
         assertTrue(failure.message!!, failure.message!!.startsWith("Accent color: found no class extending Resources"))
     }
 
@@ -157,7 +157,7 @@ class AccentColorHookTest {
             "two value reads" to listOf(loader(), themes(secondValueRead = true), colors(), fallback(), extension()),
             "no hook in the extension" to listOf(loader(), themes(), colors(), fallback()),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findAccentReads() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findAccentReads() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Accent color:"))
         }
     }
@@ -170,9 +170,9 @@ class AccentColorHookTest {
     fun twoCopiesOfTheFallbackReadElsewhereAreBothSwapped() {
         val more = "Lfixture/MoreFallback;"
         val context = PatchContexts.of(listOf(loader(), themes(), colors(), fallback(), fallback(type = more), resources(), extension()))
-        val found = context.findAccentReads()
+        val found = findAccentReads()
         assertEquals(setOf("$THEMES->A0c", "$FALLBACK->A05", "$more->A05"), found.fallbackReads.map { "${it.definingClass}->${it.name}" }.toSet())
-        context.swapAccentColors()
+        swapAccentColors()
         assertColorSwapped("fallback stand-in with a check first", context.method(THEMES, "A0c", FALLBACK_SHAPE))
         assertColorSwapped("fallback stand-in", context.method(FALLBACK, "A05", FALLBACK_SHAPE))
         assertColorSwapped("its copy", context.method(more, "A05", FALLBACK_SHAPE))
@@ -184,7 +184,7 @@ class AccentColorHookTest {
         val stub = loader()
         val context = PatchContexts.of(listOf(stub, themes(), extension()))
         val before = stub.methods.single().code().map { it.opcode }
-        assertThrows(PatchException::class.java) { context.swapAccentColors() }
+        assertThrows(PatchException::class.java) { swapAccentColors() }
         assertEquals(before, context.classDefBy(LOADER).methods.single().code().map { it.opcode })
     }
 
@@ -230,14 +230,14 @@ class AccentColorHookTest {
         FixtureDex.forEach(bundle) { dex -> dex.classes.filterTo(ownResources) { it.superclass == RESOURCES } }
         val context = PatchContexts.of((holders + FixtureDex.classes(bundle, types).values + ownResources).distinctBy { it.type } + extension())
 
-        val found = context.findAccentReads()
+        val found = findAccentReads()
         val loader = found.loader.definingClass to found.loader.name
         val colorReads = found.colorReads.map { it.definingClass to it.name }
         val fallbackReads = found.fallbackReads.map { it.definingClass to it.name }
         val valueRead = found.valueRead.definingClass to found.valueRead.name
         val returns = found.loader.code().count { it.opcode == Opcode.RETURN_OBJECT }
         assertEquals("$label: the loader's returns", 3, returns)
-        context.swapAccentColors()
+        swapAccentColors()
 
         // 454's loader takes the theme and its resources (`LX/00Pr;->A01` on 386014758), 453's a Context.
         val loaderShape = found.loader.parameterTypes.map(Any::toString)
@@ -389,7 +389,7 @@ class AccentColorHookTest {
     fun theTextViewConstructorsThatBuildHandTheirViewOn() {
         val context = PatchContexts.of(TEXT_VIEWS.map { textView(it) })
 
-        context.swapTextViewColors()
+        swapTextViewColors()
 
         for (type in TEXT_VIEWS) {
             assertEquals("$type: it only passes on", 0, context.method(type, "<init>", listOf(CONTEXT)).hooks(SWAP_TEXT).size)
@@ -411,7 +411,7 @@ class AccentColorHookTest {
     @Test
     fun aMissingTextViewOrALostViewStopsThePatch() {
         val missing = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(textView(TEXT_VIEWS.first()))).swapTextViewColors()
+            PatchContexts.of(listOf(textView(TEXT_VIEWS.first()))).let { _ -> swapTextViewColors() }
         }
         assertTrue(missing.message, missing.message!!.contains(TEXT_VIEWS.last()))
 
@@ -427,7 +427,7 @@ class AccentColorHookTest {
             ),
         )
         val context = PatchContexts.of(listOf(textView(TEXT_VIEWS.first()), overwrites))
-        val lost = assertThrows(PatchException::class.java) { context.swapTextViewColors() }
+        val lost = assertThrows(PatchException::class.java) { swapTextViewColors() }
         assertTrue(lost.message, lost.message!!.contains(TEXT_VIEWS.last()))
         val untouched = context.method(TEXT_VIEWS.first(), "<init>", listOf(CONTEXT, ATTRIBUTE_SET))
         assertEquals("nothing changed in the class that was fine", 0, untouched.hooks(SWAP_TEXT).size)
@@ -444,7 +444,7 @@ class AccentColorHookTest {
         val stock = tintBuilder().methods.single().code().map { it.opcode }
         val context = PatchContexts.of(listOf(simpleImageView(), tintBuilder()))
 
-        context.swapImageTints()
+        swapImageTints()
 
         val builder = context.mutableClassDefBy(TINT_BUILDER).methods.single()
         // Two locals, then the normal color in v2 and the active one in v3.
@@ -456,7 +456,7 @@ class AccentColorHookTest {
             "a jump onto the start" to listOf(simpleImageView(), tintBuilder(jumpOnto = true)),
         )) {
             val untouched = PatchContexts.of(classes)
-            untouched.swapImageTints()
+            swapImageTints()
             assertEquals("$case: no hook", 0, untouched.mutableClassDefBy(TINT_BUILDER).methods.sumOf { it.hooks(SWAP_COLOR).size })
         }
     }
@@ -486,7 +486,7 @@ class AccentColorHookTest {
             val stock = owner.methods.single(isBuilder).code().map { it.opcode }
             val context = PatchContexts.of(listOf(view, owner))
 
-            context.swapImageTints()
+            swapImageTints()
 
             val builder = context.mutableClassDefBy(type).methods.single(isBuilder)
             assertTintsSwapped("$label $type->${builder.name}", builder, stock, builder.parameterRegisterNumber(0), builder.parameterRegisterNumber(1))
@@ -510,7 +510,7 @@ class AccentColorHookTest {
             assertEquals("$label: the image views", IMAGE_VIEWS.toSet(), views.keys)
             val context = PatchContexts.of(views.values.toList())
 
-            context.swapImageViewTints()
+            swapImageViewTints()
 
             for (type in IMAGE_VIEWS) {
                 val constructors = context.mutableClassDefBy(type).methods.filter { it.name == "<init>" }

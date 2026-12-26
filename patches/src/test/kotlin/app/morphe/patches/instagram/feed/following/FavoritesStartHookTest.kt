@@ -58,9 +58,9 @@ class FavoritesStartHookTest {
     @Test
     fun aBuildWithoutThePageOnlyWarns() {
         val none = PatchContexts.of(listOf(ExtensionDex.classDef(FOLLOWING_FEED_CLASS)))
-        val failure = assertThrows(PatchException::class.java) { none.findFollowingPage() }
+        val failure = assertThrows(PatchException::class.java) { findFollowingPage() }
         assertTrue(failure.message, failure.message!!.startsWith("Start Home on Favorites: "))
-        assertFalse(none.favoritesStartOrWarn())
+        assertFalse(favoritesStartOrWarn())
     }
 
     /** A build without Home's header setup as the patch knows it warns, and the header keeps the logo over Favorites. */
@@ -68,9 +68,9 @@ class FavoritesStartHookTest {
     fun aBuildWithoutTheHeaderSetupOnlyWarns() {
         val title = TitleLabel(TITLE_SWITCHER, "A07", listOf("Z", "Ljava/lang/String;"), "A06", 0)
         val none = PatchContexts.of(listOf(ExtensionDex.classDef(FOLLOWING_FEED_CLASS)))
-        val failure = assertThrows(PatchException::class.java) { none.findHeaderFollowingTest(title) }
+        val failure = assertThrows(PatchException::class.java) { findHeaderFollowingTest(title) }
         assertTrue(failure.message, failure.message!!.startsWith("Favorites in Home's header: "))
-        assertFalse(none.favoritesHeaderOrWarn(title))
+        assertFalse(favoritesHeaderOrWarn(title))
     }
 
     /**
@@ -101,11 +101,11 @@ class FavoritesStartHookTest {
         }
         val context = PatchContexts.of(holders + ExtensionDex.classDef(FOLLOWING_FEED_CLASS))
         // As the patch runs: the header setup's flag reads are answered before its test is found.
-        context.answerFlagReads(context.findFlagReads("test", FEED_PICKER_FLAGS), FEED_FLAG)
-        val title = context.findTitleLabel()
+        answerFlagReads(findFlagReads("test", FEED_PICKER_FLAGS), FEED_FLAG)
+        val title = findTitleLabel()
         val name = "${title.type}->${title.name}(ZLjava/lang/String;)V"
 
-        val header = context.findHeaderFollowingTest(title)
+        val header = findHeaderFollowingTest(title)
         val method = header.method
         assertTrue("$label: a static", AccessFlags.STATIC.isSet(method.accessFlags))
         assertEquals("$label: taking Home's header first", MAIN_FEED_BAR, method.parameterTypes.first().toString())
@@ -194,12 +194,12 @@ class FavoritesStartHookTest {
         val loading = FixtureDex.classesLoadingAny(bundle, setOf(PAGE_FOLLOWING_KEY, PAGE_SELECTED_KEY, FOR_YOU_FEED, FEED_TYPE_KEY))
         val context = PatchContexts.of(loading + ExtensionDex.classDef(FOLLOWING_FEED_CLASS))
 
-        val page = context.findFollowingPage()
+        val page = findFollowingPage()
         val type = page.field.definingClass
         val stock = page.onCreate.implementation!!.instructions.toList()
         assertEquals("$label: the page's feed is an enum constant", "Ljava/lang/Enum;", context.classDefBy(page.field.type).superclass)
         // 386314340 loads this key with const-string/jumbo and asks Redex's string pool for FEED_TYPE_KEY.
-        val restored = stock.indices.firstOrNull { context.stringLoadedAt(stock, it) == PAGE_SELECTED_KEY } ?: -1
+        val restored = stock.indices.firstOrNull { stringLoadedAt(stock, it) == PAGE_SELECTED_KEY } ?: -1
         assertTrue("$label: the page reads its saved feed before it stores one", restored in 0 until page.storeAt)
 
         page.write()
@@ -230,7 +230,7 @@ class FavoritesStartHookTest {
         assertEquals("$label: and is done", Opcode.RETURN_VOID, stub[4].opcode)
         val shown = page.show.implementation!!.instructions.mapNotNull { ((it as? ReferenceInstruction)?.reference)?.toString() }
         assertTrue("$label: the switch makes Home's feed fragment", shown.any { it.endsWith("-><init>()V") })
-        assertTrue("$label: names it by the feed", context.loadsString(page.show, FEED_TYPE_KEY))
+        assertTrue("$label: names it by the feed", loadsString(page.show, FEED_TYPE_KEY))
     }
 
     private companion object {

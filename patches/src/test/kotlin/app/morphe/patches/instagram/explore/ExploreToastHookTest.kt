@@ -54,7 +54,7 @@ class ExploreToastHookTest {
 
     @Test
     fun noPreferenceKeyFailsThePatch() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).findExploreToastCounts() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList()).let { _ -> findExploreToastCounts() } }
         assertTrue(failure.message!!, failure.message!!.contains("expected one preference key for $TOAST_COUNT, found 0"))
     }
 
@@ -63,20 +63,20 @@ class ExploreToastHookTest {
     fun noCountCheckFailsThePatch() {
         val bundle = Fixtures.files { it.extension == "apks" && it.name.contains("-${Fixtures.VERSION}-") }.first()
         val holders = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, TOAST_COUNT))
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(holders).findExploreToastCounts() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(holders).let { _ -> findExploreToastCounts() } }
         assertTrue(failure.message!!, failure.message!!.contains("nothing compares the count in"))
     }
 
     private fun handsTheCountOver(bundle: File, label: String) {
         val context = PatchContexts.of(slice(bundle))
-        val sites = context.findExploreToastCounts()
+        val sites = findExploreToastCounts()
         assertEquals("$label: the places that read the toast's count", 2, sites.size)
         val stock = sites.associateWith { site ->
             context.classDefBy(site.holder).methods.single { it.name == site.method && it.parameterTypes.map(CharSequence::toString) == site.parameters }
                 .implementation!!.instructions.toList()
         }
 
-        context.skipExploreToasts(sites)
+        skipExploreToasts(sites)
 
         for (site in sites) {
             val what = "$label ${site.holder}->${site.method}"

@@ -46,12 +46,12 @@ class MuseBannerHookTest {
     @Test
     fun theBuilderAnswersNullWhileTheSwitchIsOn() {
         val patch = PatchContexts.of(classes())
-        val found = patch.findMuseBannerBuilder()
+        val found = findMuseBannerBuilder()
         assertEquals(owner, found.type)
         assertEquals("muse", found.name)
         val before = patch.mutableClassDefBy(owner).methods.single { it.name == "muse" }.code()
 
-        patch.holdMuseBanner(found)
+        holdMuseBanner(found)
 
         val after = patch.mutableClassDefBy(owner).methods.single { it.name == "muse" }.code()
         assertAsked("synthetic", before, after)
@@ -61,15 +61,15 @@ class MuseBannerHookTest {
     @Test
     fun noBuilderOrTwoFailThePatch() {
         for (case in listOf(classes(events = listOf("tap_muse_banner")), classes(builders = 2), classes(parameters = listOf(banner)))) {
-            assertThrows(PatchException::class.java) { PatchContexts.of(case).findMuseBannerBuilder() }
+            assertThrows(PatchException::class.java) { PatchContexts.of(case).let { _ -> findMuseBannerBuilder() } }
         }
     }
 
     @Test
     fun aBuilderWithNoLocalsFailsThePatch() {
         val patch = PatchContexts.of(classes(registers = 2))
-        val found = patch.findMuseBannerBuilder()
-        assertThrows(PatchException::class.java) { patch.holdMuseBanner(found) }
+        val found = findMuseBannerBuilder()
+        assertThrows(PatchException::class.java) { holdMuseBanner(found) }
     }
 
     /**
@@ -95,12 +95,12 @@ class MuseBannerHookTest {
     private fun builds(bundle: File, label: String) {
         val holders = MUSE_BANNER_EVENTS.flatMap { FixtureDex.classesHolding(bundle, it) }.distinctBy { it.type }
         val patch = PatchContexts.of(FixtureDex.withStringPools(bundle, holders))
-        val found = patch.findMuseBannerBuilder()
+        val found = findMuseBannerBuilder()
         val before = holders.single { it.type == found.type }.methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }.code()
 
-        patch.holdMuseBanner(found)
+        holdMuseBanner(found)
 
         val after = patch.mutableClassDefBy(found.type).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters

@@ -7,9 +7,9 @@
 package app.morphe.patches.instagram.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.INSTAGRAM_APPLICATION
@@ -31,7 +31,7 @@ internal const val MAIN_ACTIVITY = "Lcom/instagram/mainactivity/InstagramMainAct
  * The first class in [type]'s hierarchy, as far as the APK carries it, that declares this
  * method with a body.
  */
-internal fun BytecodePatchContext.declaredInHierarchy(
+internal fun declaredInHierarchy(
     type: String,
     name: String,
     vararg parameters: String,
@@ -55,7 +55,7 @@ internal fun BytecodePatchContext.declaredInHierarchy(
  * call. Nothing is added to the manifest.
  */
 @Suppress("unused")
-val settingsPatch = bytecodePatch(
+val settingsPatch = patch(
     name = "HushGram settings",
     description = "Adds a HushGram settings page to Instagram. Open it by long-pressing the Instagram logo at the top " +
         "of your feed or Instagram's icon, or from the top of Settings and activity. Turn features on or off there, " +

@@ -91,7 +91,7 @@ class GlassTabBarHookTest {
             val context = PatchContexts.of(classes)
             val stock = classes.flatMap { it.methods }.associate { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})" to it.code().size }
 
-            context.askBeforeTheSolidBar()
+            askBeforeTheSolidBar()
 
             val changed = classes.flatMap { context.mutableClassDefBy(it.type).methods }
                 .filter { it.code().size != stock["${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})"] }
@@ -137,7 +137,7 @@ class GlassTabBarHookTest {
     }
 
     private fun refusesSolid(why: String, context: BytecodePatchContext) {
-        val failure = assertThrows(PatchException::class.java) { context.askBeforeTheSolidBar() }
+        val failure = assertThrows(PatchException::class.java) { askBeforeTheSolidBar() }
         assertTrue(failure.message, failure.message!!.startsWith("Glass tab bar: ") && why in failure.message!!)
     }
 
@@ -206,10 +206,10 @@ class GlassTabBarHookTest {
         context: BytecodePatchContext,
         store: Int,
         hook: String,
-        give: BytecodePatchContext.(FieldReference) -> Unit,
+        give: (FieldReference) -> Unit,
     ) {
         val label = if (bundle.extension == "apks") bundle.name else bundle.parentFile.name
-        val kept = context.findBarHeights().barHeightStores()[store].field
+        val kept = findBarHeights().barHeightStores()[store].field
         val method = cameraLayout(context)
         val before = method.code()
         val read = before.indexOfFirst {
@@ -223,7 +223,7 @@ class GlassTabBarHookTest {
         val build = before.indexOfFirst { it.buildsTheLayout() }
         val native = NeutralNativePath(method)
 
-        context.give(kept)
+        give(kept)
 
         val code = method.code()
         val what = "$label: the camera's layout"
@@ -244,13 +244,13 @@ class GlassTabBarHookTest {
     fun aJumpToTheBuildRefuses() {
         val bundle = declaredBundles().first()
         val context = PatchContexts.of(FixtureDex.classes(bundle, cameraTypes(bundle)).values)
-        val nav = context.findBarHeights().barHeightStores()[1].field
+        val nav = findBarHeights().barHeightStores()[1].field
         val method = context.mutableClassDefBy(CAMERA_LAYOUT).methods.single {
             it.name == "<init>" && it.parameterTypes.map(Any::toString) == listOf("Landroid/content/Context;", "Z", "Z")
         }
         val build = method.code().indexOfFirst { (it.reference() as? MethodReference)?.let { call -> call.definingClass == CAMERA_LAYOUT && call.name == "<init>" } == true }
         method.addInstructions(build, "goto :build", ExternalLabel("build", method.getInstruction(build)))
-        val failure = assertThrows(PatchException::class.java) { context.giveTheCameraTheNavBar(nav) }
+        val failure = assertThrows(PatchException::class.java) { giveTheCameraTheNavBar(nav) }
         assertTrue(failure.message, failure.message!!.contains("jumps"))
     }
 
@@ -267,7 +267,7 @@ class GlassTabBarHookTest {
      */
     private fun cameraTypes(bundle: File): Set<String> {
         val types = FixtureDex.classesHolding(bundle, STATUS_BAR_CHANGED).map { it.type }.toSet()
-        val holder = PatchContexts.of(FixtureDex.classes(bundle, types).values).findBarHeights().barHeightStores()[1].field.definingClass
+        val holder = PatchContexts.of(FixtureDex.classes(bundle, types).values).let { _ -> findBarHeights() }.barHeightStores()[1].field.definingClass
         val kept = FixtureDex.classes(bundle, setOf(holder)).values.single().fields
             .filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type.startsWith("L") && it.type != holder }.map { it.type }
         return types + holder + kept + CAMERA_LAYOUT

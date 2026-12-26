@@ -51,7 +51,7 @@ class ShortcutChatOpenerHookTest {
         val name = bundle.parentFile.name
         val context = PatchContexts.of(openerClasses(bundle).values)
         val found = try {
-            context.findShortcutChatOpener()
+            findShortcutChatOpener()
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
@@ -72,7 +72,7 @@ class ShortcutChatOpenerHookTest {
 
         val before = context.stub().visualCode()
         assertEquals("$name: unpatched, the stub answers false", listOf(Opcode.CONST_4, Opcode.RETURN), before.map { it.opcode })
-        context.writeShortcutChatOpener(found)
+        writeShortcutChatOpener(found)
 
         val stub = context.stub()
         val code = stub.visualCode()
@@ -127,9 +127,9 @@ class ShortcutChatOpenerHookTest {
 
     /** A build whose link screen has moved refuses naming the lock, and the lock goes on with the stub's false. */
     @Test fun anEmptyBuildRefusesNamingTheLockAndTheRestGoesOn() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList<ClassDef>()).findShortcutChatOpener() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(emptyList<ClassDef>()).let { _ -> findShortcutChatOpener() } }
         assertTrue(failure.message, failure.message!!.startsWith("$LOCK_PATCH: "))
-        assertNull(PatchContexts.of(emptyList<ClassDef>()).findShortcutChatOpenerOrSkip())
+        assertNull(PatchContexts.of(emptyList<ClassDef>()).let { _ -> findShortcutChatOpenerOrSkip() })
     }
 
     private fun BytecodePatchContext.stub(): Method = mutableClassDefBy(SHORTCUT_CHAT).methods.single {

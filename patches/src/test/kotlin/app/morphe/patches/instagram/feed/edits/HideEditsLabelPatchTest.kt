@@ -51,8 +51,8 @@ class HideEditsLabelPatchTest {
             val kept = (headers + kinds + FixtureDex.classes(bundle, states).values).distinctBy { it.type }
             val context = PatchContexts.of(kept)
 
-            val site = context.findEditsLabel()
-            context.hideEditsLabel(site)
+            val site = findEditsLabel()
+            hideEditsLabel(site)
 
             var stores = 0
             for (constructor in context.mutableClassDefBy(site.state).methods.filter { it.name == "<init>" }) {

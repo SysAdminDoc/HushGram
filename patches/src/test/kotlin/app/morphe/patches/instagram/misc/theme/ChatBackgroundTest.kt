@@ -73,11 +73,11 @@ class ChatBackgroundTest {
     /** The site found but no hook in the extension refuses under the patch's name, and no site changes nothing. */
     @Test
     fun withoutTheHookItRefuses() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(chat())).paintChatBackground() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(chat())).let { _ -> paintChatBackground() } }
         assertTrue(failure.message, failure.message!!.startsWith("Accent color"))
         val none = PatchContexts.of(listOf(ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME))))
-        assertNull(none.findChatBackground())
-        none.paintChatBackground()
+        assertNull(findChatBackground())
+        paintChatBackground()
     }
 
     /**
@@ -88,11 +88,11 @@ class ChatBackgroundTest {
     @Test
     fun everyWayOntoTheCallGoesThroughTheHook() {
         val context = PatchContexts.of(listOf(chat(), ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME))))
-        val site = context.findChatBackground()
+        val site = findChatBackground()
         assertNotNull(site)
         assertEquals(listOf("paint", 4, 1), listOf(site!!.method.name, site.call, site.layers))
 
-        context.paintChatBackground()
+        paintChatBackground()
 
         val code = context.mutableClassDefBy(CHAT).methods.single { it.name == "paint" }.code()
         val hook = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == CHAT_BACKGROUND }
@@ -112,7 +112,7 @@ class ChatBackgroundTest {
     private fun hooks(bundle: File, label: String) {
         val classes = chatClasses(bundle)
         val context = PatchContexts.of(classes + ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME)))
-        val site = context.findChatBackground()
+        val site = findChatBackground()
         assertNotNull("$label: the chat background", site)
         val before = site!!.method.code()
         val built = before.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).reference.toString() == "Landroid/graphics/drawable/LayerDrawable;" }
@@ -120,7 +120,7 @@ class ChatBackgroundTest {
         assertTrue("$label: built before the call", built in 0 until site.call)
         val call = before[site.call]
 
-        context.paintChatBackground()
+        paintChatBackground()
 
         val code = context.mutableClassDefBy(site.method.definingClass).methods.single {
             it.name == site.method.name && it.parameterTypes.map(Any::toString) == site.method.parameterTypes.map(Any::toString)
@@ -156,14 +156,14 @@ class ChatBackgroundTest {
      * with the header that call took, and keeps Instagram's code around it.
      */
     private fun hooksHeader(context: BytecodePatchContext, label: String) {
-        val site = context.findChatHeader()
+        val site = findChatHeader()
         assertNotNull("$label: the chat header", site)
         val before = site!!.method.code()
         val call = before[site.call] as FiveRegisterInstruction
         assertEquals("$label: the header the call colors", site.header, call.registerC)
         assertEquals("$label: the trace key", CHAT_HEADER_TRACE, before.take(site.call).last { it.loadsId() }.let { (it as NarrowLiteralInstruction).narrowLiteral.toLong() and 0xffffffffL })
 
-        context.paintChatHeader()
+        paintChatHeader()
 
         val code = context.mutableClassDefBy(site.method.definingClass).methods.single {
             it.name == site.method.name && it.parameterTypes.map(Any::toString) == site.method.parameterTypes.map(Any::toString)
@@ -235,18 +235,18 @@ class ChatBackgroundTest {
     @Test
     fun theHeaderHookFollowsTheCallUnlessSomethingJumpsPastIt() {
         val context = PatchContexts.of(listOf(header(), ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME))))
-        val site = context.findChatHeader()
+        val site = findChatHeader()
         assertNotNull(site)
         assertEquals(listOf("color", 1, 1), listOf(site!!.method.name, site.call, site.header))
 
-        context.paintChatHeader()
+        paintChatHeader()
 
         val methods = context.mutableClassDefBy(HEADER).methods.associateBy { it.name }
         val code = methods.getValue("color").code()
         assertEquals("the hook after the call", listOf(2), code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == CHAT_HEADER })
         assertEquals("the header", 1, (code[2] as RegisterRangeInstruction).startRegister)
         assertTrue("jumped onto: no hook", methods.getValue("jumped").code().none { it.opcode == Opcode.INVOKE_STATIC_RANGE })
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(header())).paintChatHeader() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(header())).let { _ -> paintChatHeader() } }
         assertTrue(failure.message, failure.message!!.startsWith("Accent color"))
     }
 

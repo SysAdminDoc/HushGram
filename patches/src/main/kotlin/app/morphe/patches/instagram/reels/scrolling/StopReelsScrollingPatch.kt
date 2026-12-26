@@ -5,11 +5,12 @@
 package app.morphe.patches.instagram.reels.scrolling
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.direct.reels.viewerChatPatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -81,7 +82,7 @@ private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
  * is the user's pick. The reel you opened plays as before, and everything on it still works.
  */
 @Suppress("unused")
-val stopReelsScrollingPatch = bytecodePatch(
+val stopReelsScrollingPatch = patch(
     name = "Stop Reels scrolling",
     description = "Stops a swipe in Reels from moving to the next reel, so you stay on the one you opened, with " +
         "switches that leave reels from a profile, Search and Explore or a song page free to scroll. Play only " +
@@ -119,7 +120,7 @@ internal class ReelsPager(val owner: String, val field: String)
  * one static method of the class taking just the class, which reads that field and calls
  * [SET_USER_INPUT] (`LX/091c;->A01(LX/091c;)V` on 386214574).
  */
-internal fun BytecodePatchContext.reelsPager(refuse: (String) -> Nothing): ReelsPager {
+internal fun reelsPager(refuse: (String) -> Nothing): ReelsPager {
     val lookups = classesLoadingString(PAGER_VIEW_LOOKUP).sortedBy { it.type }.flatMap { it.methods }
         .filter { loadsString(it, PAGER_VIEW_LOOKUP) }
     val lookup = lookups.singleOrNull() ?: refuse("expected one method loading \"$PAGER_VIEW_LOOKUP\", found ${lookups.size}")
@@ -147,7 +148,7 @@ internal fun BytecodePatchContext.reelsPager(refuse: (String) -> Nothing): Reels
  * Reels viewer on 456 (`LX/06ZV;->A0R` on 386214574), the viewer's onViewCreated on 451 and the
  * pager's own setupView on 452.
  */
-internal fun BytecodePatchContext.reelsPagerSetup(pager: ReelsPager, refuse: (String) -> Nothing): Method {
+internal fun reelsPagerSetup(pager: ReelsPager, refuse: (String) -> Nothing): Method {
     val name = pager.field.substringAfter("->").substringBefore(":")
     val setups = classesAccessing(pager.owner, name, Opcode.IPUT_OBJECT).flatMap { it.methods }.filter { method ->
         ANDROID_VIEW in method.parameterTypes.map(CharSequence::toString) &&
@@ -189,7 +190,7 @@ internal class ReelsScrollingSite(
  * field. The pull-down layout declares both [PULL_TOUCHES] itself. The object the pager is stored in
  * holds one [VIEWER_CONFIG], and that holds one [VIEWER_SOURCE].
  */
-internal fun BytecodePatchContext.findReelsScrolling(): ReelsScrollingSite {
+internal fun findReelsScrolling(): ReelsScrollingSite {
     val found = reelsPager(::refuse)
     val field = found.field
     val viewer = reelsPagerSetup(found, ::refuse)
@@ -275,7 +276,7 @@ private fun findSetter(pagerClass: ClassDef): Int {
  * At the start of each touch handler of the pull-down layout, [PULL_HOOK] gets the layout and answers
  * 0 to have it return false and let the touch go by, and 1 to run it as before.
  */
-internal fun BytecodePatchContext.stopReelsScrolling(site: ReelsScrollingSite) {
+internal fun stopReelsScrolling(site: ReelsScrollingSite) {
     val viewer = mutableClassDefBy(site.viewer).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }

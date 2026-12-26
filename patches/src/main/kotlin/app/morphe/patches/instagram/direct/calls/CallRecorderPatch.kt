@@ -6,9 +6,10 @@ package app.morphe.patches.instagram.direct.calls
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.feed.confirm.publicInstance
@@ -83,7 +84,7 @@ internal val SINK_BRIDGES = listOf(
  * the default selection with its switch off, so recording is the user's pick.
  */
 @Suppress("unused")
-val callRecorderPatch = bytecodePatch(
+val callRecorderPatch = patch(
     name = "Record calls",
     description = "Adds a record button to the call screen that saves the call's sound, both sides, to your " +
         "phone. Starts off. Turn it on in HushGram settings > Messages.",
@@ -128,7 +129,7 @@ internal class CallRecorderTargets(
  * Both constructors have to return and keep `this` to every return, and neither may call the
  * extension yet. Anything else is a build this patch hasn't seen, and it stops.
  */
-internal fun BytecodePatchContext.findCallRecorder(): CallRecorderTargets {
+internal fun findCallRecorder(): CallRecorderTargets {
     val recorder = classDefByOrNull(CALL_RECORDER_CLASS) ?: refuse("the extension has no $CALL_RECORDER_CLASS")
     for (hook in listOf(AUDIO_API_HOOK, CALL_MODEL_HOOK)) {
         recorder.publicStatic(hook) ?: refuse("the extension has no public static $hook")
@@ -200,7 +201,7 @@ internal fun BytecodePatchContext.findCallRecorder(): CallRecorderTargets {
  * [AUDIO_SOURCE_SINK]: its superclass, its constructor's super call and the methods the engine
  * calls on it.
  */
-internal fun BytecodePatchContext.recordCalls(found: CallRecorderTargets) {
+internal fun recordCalls(found: CallRecorderTargets) {
     hookReturns(mutableClassDefBy(AUDIO_API_PROXY), found.audioApi, AUDIO_API_HOOK)
     hookReturns(mutableClassDefBy(CALL_MODEL), found.callModel, CALL_MODEL_HOOK)
 

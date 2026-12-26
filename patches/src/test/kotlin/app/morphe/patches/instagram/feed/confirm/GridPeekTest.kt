@@ -55,7 +55,7 @@ class GridPeekTest {
             listOf(ExtensionDex.classDef(LIKE_CONFIRM), ExtensionDex.classDef(PEEK_ITEMS))
         val context = PatchContexts.of(classes)
 
-        val like = context.findPeekLike()
+        val like = findPeekLike()
         val likeRegisters = like.like.implementation!!.registerCount
         askBeforePeekLike(like)
         val code = like.like.code()
@@ -66,11 +66,11 @@ class GridPeekTest {
         assertTrue("$label: the stub calls the Like again",
             like.likeAgain.code().any { it.calls("${like.like.definingClass}->${like.like.name}()V") })
 
-        val items = context.findPeekItems()
+        val items = findPeekItems()
         val makerRegisters = items.maker.implementation!!.registerCount
         assertTrue("$label: the menu's rows go to its popup from the controller and where it refreshes: ${items.sites}",
             items.sites.size >= 2 && items.sites.any { it.first == controller } && items.sites.any { it.first != controller })
-        context.leavePeekItemsOut(items)
+        leavePeekItemsOut(items)
         val made = items.maker.code()
         assertTrue("$label: the maker asks first", made[0].calls(PEEK_LEFT_OUT))
         assertEquals("$label: with the icon, p5", makerRegisters - 7 + 5, (made[0] as RegisterRangeInstruction).startRegister)

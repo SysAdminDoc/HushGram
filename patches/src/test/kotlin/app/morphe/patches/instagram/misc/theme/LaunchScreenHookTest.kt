@@ -49,9 +49,9 @@ class LaunchScreenHookTest {
     fun bothAnswersGoThroughTheExtension() {
         val context = PatchContexts.of(listOf(activity(), extension()))
 
-        val found = context.findLogoAnswers()
+        val found = findLogoAnswers()
         assertEquals("A0p", found.method.name)
-        context.skipInstagramLogo()
+        skipInstagramLogo()
 
         assertHooked("stand-in", context.method("A0p"))
         assertEquals("the other method is left alone", 0, context.method("onCreate", listOf("Landroid/os/Bundle;")).hooks().size)
@@ -71,7 +71,7 @@ class LaunchScreenHookTest {
             "a check whose answer isn't taken in" to listOf(activity(takesGate = false), extension()),
             "no hook in the extension" to listOf(activity()),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).findLogoAnswers() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findLogoAnswers() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("HushGram launch screen:"))
         }
     }
@@ -82,7 +82,7 @@ class LaunchScreenHookTest {
         val stub = activity()
         val context = PatchContexts.of(listOf(stub))
         val before = context.method("A0p").code().map { it.opcode }
-        assertThrows(PatchException::class.java) { context.skipInstagramLogo() }
+        assertThrows(PatchException::class.java) { skipInstagramLogo() }
         assertEquals(before, context.method("A0p").code().map { it.opcode })
     }
 
@@ -103,12 +103,12 @@ class LaunchScreenHookTest {
                 .filter { it.parameterTypes.map(Any::toString) == listOf(CONTEXT, USER_SESSION) && it.returnType.startsWith("LX/") }
                 .map { it.returnType }.toSet()
             val context = PatchContexts.of(loading + FixtureDex.classes(bundle, answers).values + extension())
-            val found = context.findLogoAnswers()
+            val found = findLogoAnswers()
             val name = found.method.name
             val shape = found.method.parameterTypes.map(Any::toString)
             assertTrue("$label: the method takes the session: $shape", USER_SESSION in shape && shape.last() == "Z")
             assertTrue("$label: the check answers with an enum constant, ${found.gateType}", found.gateType in answers)
-            context.skipInstagramLogo()
+            skipInstagramLogo()
             assertHooked("$label ${found.method.definingClass}->$name", context.method(found.method.definingClass, name, shape), found.gateType)
         }
     }

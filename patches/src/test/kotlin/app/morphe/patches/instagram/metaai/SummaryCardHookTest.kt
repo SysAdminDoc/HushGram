@@ -50,10 +50,10 @@ class SummaryCardHookTest {
     @Test
     fun eachRowMakerPassesItsRowThroughTheExtension() {
         val context = PatchContexts.of(classes())
-        val rows = context.findSummaryRows()
+        val rows = findSummaryRows()
         assertEquals(listOf(CARD, PLUGIN), rows.map { it.type })
         val before = rows.map { context.code(it) }
-        context.foldSummaryRows(rows)
+        foldSummaryRows(rows)
         rows.forEachIndexed { index, row -> assertFolds(row.type, context, row, before[index]) }
     }
 
@@ -112,15 +112,15 @@ class SummaryCardHookTest {
             method.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral in SUMMARY_LAYOUTS } == true
         }.map { it.definingClass }.toSet()
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classes(bundle, types).values))
-        val rows = context.findSummaryRows()
+        val rows = findSummaryRows()
         assertEquals("$label: one maker per layout", SUMMARY_LAYOUTS.size, rows.size)
         val card = context.code(rows[0])
         assertTrue(
             "$label: the first is Meta AI's card's maker",
-            card.indices.any { context.stringLoadedAt(card, it) == "MetaAIHCMDefinitionCreationCount" },
+            card.indices.any { stringLoadedAt(card, it) == "MetaAIHCMDefinitionCreationCount" },
         )
         val before = rows.map { context.code(it) }
-        context.foldSummaryRows(rows)
+        foldSummaryRows(rows)
         rows.forEachIndexed { index, row -> assertFolds("$label ${row.type}->${row.name}", context, row, before[index]) }
     }
 
@@ -148,7 +148,7 @@ class SummaryCardHookTest {
     private fun Instruction.reference(): String? = (this as? ReferenceInstruction)?.reference?.toString()
 
     private fun refused(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findSummaryRows() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findSummaryRows() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 

@@ -71,20 +71,20 @@ class ShorterActiveNowHookTest {
 
     @Test
     fun anExtensionWithoutTheHookFailsThePatch() {
-        refuses(ACTIVE_NOW) { PatchContexts.of(emptyList()).findActiveNow() }
+        refuses(ACTIVE_NOW) { PatchContexts.of(emptyList()).let { _ -> findActiveNow() } }
     }
 
     @Test
     fun noPresenceTextMethodFailsThePatch() {
-        refuses("found 0") { PatchContexts.of(listOf(ExtensionDex.classDef(ACTIVE_NOW))).findActiveNow() }
+        refuses("found 0") { PatchContexts.of(listOf(ExtensionDex.classDef(ACTIVE_NOW))).let { _ -> findActiveNow() } }
     }
 
     /** A limit something besides the initializer could set can't be trusted to be the one Instagram keeps. */
     @Test
     fun aLimitThatIsNotFinalFailsThePatch() {
-        val kept = PatchContexts.of(fieldForm(isFinal = true)).findActiveNow().stored
+        val kept = PatchContexts.of(fieldForm(isFinal = true)).let { _ -> findActiveNow() }.stored
         assertEquals("the field form is read off the stand-in's long", LIMIT_FIELD, kept?.field?.name)
-        refuses("isn't static final") { PatchContexts.of(fieldForm(isFinal = false)).findActiveNow() }
+        refuses("isn't static final") { PatchContexts.of(fieldForm(isFinal = false)).let { _ -> findActiveNow() } }
     }
 
     /**
@@ -142,7 +142,7 @@ class ShorterActiveNowHookTest {
         val check = targets.checks.first()
         val context = PatchContexts.of(kept + ExtensionDex.classDef(ACTIVE_NOW))
         context.mutable(check.method).addInstructions(check.index + 1, "nop")
-        refuses("as soon as it loads it") { context.findActiveNow() }
+        refuses("as soon as it loads it") { findActiveNow() }
     }
 
     private val keptCache = mutableMapOf<File, List<ClassDef>>()
@@ -163,13 +163,13 @@ class ShorterActiveNowHookTest {
     private fun firstOtherBuild(what: String, form: (ActiveNowTargets) -> Boolean): Pair<List<ClassDef>, ActiveNowTargets> =
         (Fixtures.otherBuilds().ifEmpty { listOf(Fixtures.oneBuild()) }).asSequence()
             .map { keptFrom(it) }
-            .map { kept -> kept to PatchContexts.of(kept + ExtensionDex.classDef(ACTIVE_NOW)).findActiveNow() }
+            .map { kept -> kept to PatchContexts.of(kept + ExtensionDex.classDef(ACTIVE_NOW)).let { _ -> findActiveNow() } }
             .firstOrNull { form(it.second) } ?: throw AssertionError("no other build $what")
 
     private fun shortens(bundle: File, label: String): String {
         val kept = keptFrom(bundle)
         val context = PatchContexts.of(kept + ExtensionDex.classDef(ACTIVE_NOW))
-        val targets = runCatching { context.findActiveNow() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
+        val targets = runCatching { findActiveNow() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
 
         // Read off the stock code apart from the finder. The presence text method either reads the
         // limit off a static long, which only the initializer's store sets, or loads it itself. Every
@@ -187,7 +187,7 @@ class ShorterActiveNowHookTest {
         val clinit = { type: String -> context.mutableClassDefBy(type).methods.single { it.name == "<clinit>" } }
         val initBefore = targets.stored?.let { clinit(it.type).code() }
 
-        context.shortenActiveNow(targets)
+        shortenActiveNow(targets)
 
         targets.stored?.let { site -> assertStoreHooked(label, site, initBefore!!, clinit(site.type).code()) }
         for (method in checked) {

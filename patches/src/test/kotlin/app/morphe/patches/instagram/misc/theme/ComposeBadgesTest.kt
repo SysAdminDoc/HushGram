@@ -58,9 +58,9 @@ class ComposeBadgesTest {
     @Test
     fun withoutTheHookItRefuses() {
         val bundle = Fixtures.oneBuild()
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(chips(bundle)).tintChipDot() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(chips(bundle)).let { _ -> tintChipDot() } }
         assertTrue(failure.message, failure.message!!.startsWith("Accent color"))
-        PatchContexts.of(listOf(ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME)))).tintChipDot()
+        PatchContexts.of(listOf(ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME)))).let { _ -> tintChipDot() }
     }
 
     /**
@@ -70,11 +70,11 @@ class ComposeBadgesTest {
      */
     private fun paints(bundle: File, label: String) {
         val context = PatchContexts.of(chips(bundle) + ImmutableClassDef.of(ExtensionDex.classDef(ACCENT_THEME)))
-        val dot = context.findChipDot()
+        val dot = findChipDot()
         assertNotNull("$label: no folder chip dot", dot)
         val stock = dot!!.method.code()
         val painted = (stock[dot.call] as ReferenceInstruction).reference.toString()
-        context.tintChipDot()
+        tintChipDot()
         val code = context.mutableClassDefBy(dot.method.definingClass).methods.single {
             it.name == dot.method.name && it.parameterTypes.map(Any::toString) == dot.method.parameterTypes.map(Any::toString)
         }.code()

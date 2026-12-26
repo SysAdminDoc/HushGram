@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesCalling
@@ -64,7 +65,7 @@ private const val COMPARATOR = "Ljava/util/Comparator;"
 
 /** A method of the app, by what tells it apart in its class. */
 internal class MethodName(val type: String, val name: String, val parameters: List<String>, val returnType: String) {
-    fun mutable(context: BytecodePatchContext): MutableMethod = context.mutableClassDefBy(type).methods.single {
+    fun mutable(): MutableMethod = mutableClassDefBy(type).methods.single {
         it.name == name && it.returnType == returnType && it.parameterTypes.map(CharSequence::toString) == parameters
     }
 
@@ -86,9 +87,9 @@ internal class MethodName(val type: String, val name: String, val parameters: Li
  * post, where you tag products yourself, comes through it.
  */
 internal class ProductTagLists(val methods: List<MethodName>) {
-    fun write(context: BytecodePatchContext) = with(context) {
+    fun write() = run {
         for (name in methods) {
-            val method = name.mutable(this)
+            val method = name.mutable()
             // Read again off the method as it is now, the last call first, so the indexes of the ones
             // before it stay put.
             for ((at, list) in tagListCalls(method.current()).sortedByDescending { it.first }) {
@@ -117,7 +118,7 @@ internal class ProductTagLists(val methods: List<MethodName>) {
  * The hook goes right before each call, so nothing may jump onto a call. A build without
  * [PRODUCT_TAG], or without such a call, keeps the products.
  */
-internal fun BytecodePatchContext.findProductTagLists(): ProductTagLists {
+internal fun findProductTagLists(): ProductTagLists {
     val tag = classDefByOrNull(PRODUCT_TAG) ?: refuse("the product tags", "$PRODUCT_TAG isn't in this build")
     if (!AccessFlags.PUBLIC.isSet(tag.accessFlags)) refuse("the product tags", "$PRODUCT_TAG isn't public")
     val methods = classesCalling(TAGS_LAYOUT, "setTags")
@@ -136,7 +137,7 @@ internal fun BytecodePatchContext.findProductTagLists(): ProductTagLists {
 }
 
 /** [findProductTagLists], or null after the patch log says why, and Hide shopping leaves a post's tagged products. */
-internal fun BytecodePatchContext.productTagListsOrWarn(): ProductTagLists? = try {
+internal fun productTagListsOrWarn(): ProductTagLists? = try {
     findProductTagLists()
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. Hide shopping leaves the products a tap on a post shows.")
@@ -168,8 +169,8 @@ private fun tagListCalls(code: List<Instruction>): List<Pair<Int, Int>> = code.m
  * post with no shop and adds no bar.
  */
 internal class ShopBarBranch(val method: MethodName, val constant: String) {
-    fun write(context: BytecodePatchContext) {
-        val mutable = method.mutable(context)
+    fun write() {
+        val mutable = method.mutable()
         // Read again off the method as it is now: the branch is the instruction before the read.
         val (branchAt, register) = shopBarBranch(mutable.current(), constant)
             ?: throw PatchException("$PATCH: the View shop bar: $method no longer reads $SHOPPING after its check")
@@ -190,7 +191,7 @@ internal class ShopBarBranch(val method: MethodName, val constant: String) {
  * On 460's 386614099 that's LX/05wX;->A04 reading LX/09tu;->A02 after LX/06eQ;->A01. A no there
  * returns with no bar added. Anything else is an update this part hasn't seen.
  */
-internal fun BytecodePatchContext.findShopBarBranch(): ShopBarBranch {
+internal fun findShopBarBranch(): ShopBarBranch {
     val what = "the View shop bar"
     val (enum, constant) = enumConstant(SHOPPING, SHOP_BAR_KINDS, what)
     val reads = classesAccessing(enum.type, constant.name, Opcode.SGET_OBJECT).filter { it.type != enum.type }.flatMap { classDef ->
@@ -206,7 +207,7 @@ internal fun BytecodePatchContext.findShopBarBranch(): ShopBarBranch {
 }
 
 /** [findShopBarBranch], or null after the patch log says why, and Hide shopping leaves the bar. */
-internal fun BytecodePatchContext.shopBarBranchOrWarn(): ShopBarBranch? = try {
+internal fun shopBarBranchOrWarn(): ShopBarBranch? = try {
     findShopBarBranch()
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. Hide shopping leaves the View shop bar under posts.")
@@ -240,8 +241,8 @@ private fun shopBarBranch(code: List<Instruction>, constant: String): Pair<Int, 
  * the next button takes it.
  */
 internal class ProfileButtonSplit(val method: MethodName, val list: Int) {
-    fun write(context: BytecodePatchContext) {
-        val mutable = method.mutable(context)
+    fun write() {
+        val mutable = method.mutable()
         val register = mutable.parameterRegister(list)
         mutable.addInstructions(
             0,
@@ -261,7 +262,7 @@ internal class ProfileButtonSplit(val method: MethodName, val list: Int) {
  * of LX/0Bg3 with LX/0Bg8, whose first three make the row. Both profile headers hand their buttons to
  * it. Anything else is an update this part hasn't seen.
  */
-internal fun BytecodePatchContext.findProfileButtonSplit(): ProfileButtonSplit {
+internal fun findProfileButtonSplit(): ProfileButtonSplit {
     val what = "the profile's Shop button"
     val (enum, _) = enumConstant(SHOP, PROFILE_BUTTON_KINDS, what)
     val orders = enum.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "I" }
@@ -283,7 +284,7 @@ internal fun BytecodePatchContext.findProfileButtonSplit(): ProfileButtonSplit {
 }
 
 /** [findProfileButtonSplit], or null after the patch log says why, and Hide shopping leaves the button. */
-internal fun BytecodePatchContext.profileButtonSplitOrWarn(): ProfileButtonSplit? = try {
+internal fun profileButtonSplitOrWarn(): ProfileButtonSplit? = try {
     findProfileButtonSplit()
 } catch (moved: PatchException) {
     patchLog.info("${moved.message}. Hide shopping leaves the Shop button on profiles.")
@@ -294,7 +295,7 @@ internal fun BytecodePatchContext.profileButtonSplitOrWarn(): ProfileButtonSplit
  * The one enum naming [name] and [others], and the constant its static initializer writes right after
  * loading [name], with no other name loaded between.
  */
-private fun BytecodePatchContext.enumConstant(name: String, others: List<String>, what: String): Pair<ClassDef, FieldReference> {
+private fun enumConstant(name: String, others: List<String>, what: String): Pair<ClassDef, FieldReference> {
     val enums = classesHolding(name, *others.toTypedArray()).filter { it.superclass == ENUM }
     val enum = enums.singleOrNull() ?: refuse(what, "expected one enum naming $name and ${others.joinToString()}, found ${enums.map { it.type }}")
     val clinit = enum.methods.singleOrNull { it.name == "<clinit>" } ?: refuse(what, "${enum.type} has no static initializer")

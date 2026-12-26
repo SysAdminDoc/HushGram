@@ -61,7 +61,7 @@ class ChatViewerModulesTest {
         val loading = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, HOMECOMING_MODULE))
         val context = PatchContexts.of(loading + ImmutableClassDef.of(ExtensionDex.classDef(VIEWER_CHAT)))
 
-        val found = context.findViewerModuleStore()
+        val found = findViewerModuleStore()
         assertEquals("$label: the module name's builder", "getModuleName", found.method.name)
         val stock = found.method.code()
         assertEquals("$label: the name is kept in a text field", Opcode.IPUT_OBJECT, stock[found.store].opcode)
@@ -70,7 +70,7 @@ class ChatViewerModulesTest {
         val onStore = landings.count { it == found.store }
         assertTrue("$label: the ways to the store jump onto it", onStore > 0)
 
-        context.keepChatViewerModules(found)
+        keepChatViewerModules(found)
         val patched = context.mutableClassDefBy(found.method.definingClass).methods
             .single { it.name == found.method.name && it.parameterTypes.isEmpty() && it.returnType == found.method.returnType }.code()
         assertEquals("$label: only the hook was added", stock.size + 2, patched.size)

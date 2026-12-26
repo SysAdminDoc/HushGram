@@ -68,7 +68,7 @@ class KeepOnlineHistoryHookTest {
     @Test
     fun theStandInMergeAsksFirst() {
         val context = PatchContexts.of(standIns())
-        val site = context.findOnlineHistory()
+        val site = findOnlineHistory()
         assertEquals(STORE, site.store)
         assertEquals("A05", site.merge.name)
         assertEquals("$STORE->A10:$ONLINE_SESSION", site.session)
@@ -129,7 +129,7 @@ class KeepOnlineHistoryHookTest {
         val classes = FixtureDex.withStringPools(bundle, sliced) + FixtureDex.classes(bundle, setOf(USER_CACHE, models.user)).values +
             ExtensionDex.classDef(ONLINE_HISTORY)
         val context = PatchContexts.of(classes.distinctBy { it.type })
-        val site = context.findOnlineHistory()
+        val site = findOnlineHistory()
         assertEquals("$label: the merge takes the store and a map", listOf(site.store, "Ljava/util/Map;"),
             site.merge.parameterTypes.map(Any::toString).take(2))
         // What scripts/injected-mutation-contracts.txt picks for the update hook: the instance (LX/*;)V
@@ -180,7 +180,7 @@ class KeepOnlineHistoryHookTest {
         val registers = site.merge.implementation!!.registerCount
         val stockUpdate = site.update.code().kept()
         val self = site.update.implementation!!.registerCount - site.update.parameterTypes.size - 1
-        context.keepOnlineHistory(site)
+        keepOnlineHistory(site)
         val merge = context.mutableClassDefBy(site.store).methods.single {
             it.name == site.merge.name && it.parameterTypes.map(Any::toString) == site.merge.parameterTypes.map(Any::toString)
         }
@@ -243,7 +243,7 @@ class KeepOnlineHistoryHookTest {
     private fun refuses(reason: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to it.methods.map { method -> method.code().map(::text) } }
-        val refusal = assertThrows(PatchException::class.java) { context.keepOnlineHistory(context.findOnlineHistory()) }
+        val refusal = assertThrows(PatchException::class.java) { keepOnlineHistory(findOnlineHistory()) }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         for (classDef in classes) {
             val after = context.mutableClassDefBy(classDef.type).methods.map { method -> method.code().map(::text) }

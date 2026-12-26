@@ -7,8 +7,9 @@ package app.morphe.patches.instagram.misc.theme
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -76,7 +77,7 @@ internal class ActionBarIcons(val filters: List<Pair<MutableMethod, Int>>, val t
  * Answers null with a note when there isn't one such class or it makes no icon's color, so the top
  * bars keep Instagram's colors. Refuses when the extension lacks a hook.
  */
-internal fun BytecodePatchContext.findActionBarIcons(): ActionBarIcons? {
+internal fun findActionBarIcons(): ActionBarIcons? {
     fun skip(why: String): ActionBarIcons? {
         patchLog.info("$PATCH: $why, so the icons on a screen's top bar keep Instagram's colors")
         return null
@@ -115,7 +116,7 @@ internal fun BytecodePatchContext.findActionBarIcons(): ActionBarIcons? {
  * ImageView.setColorFilter(int) a call to the extension's with the view and the color, which lays its
  * answer on that view. The registers stay as they were.
  */
-internal fun BytecodePatchContext.tintActionBarIcons() {
+internal fun tintActionBarIcons() {
     val found = findActionBarIcons() ?: return
     for ((method, at) in found.filters) method.callBarIconFilter(at)
     for ((method, at) in found.tints) {
@@ -144,7 +145,7 @@ private fun MutableMethod.callBarIconFilter(at: Int) {
  * there isn't one such class or it lays no such filter, so the header keeps Instagram's colors. Refuses
  * when the extension lacks [BAR_ICON_FILTER].
  */
-internal fun BytecodePatchContext.findChatHeaderIcons(): List<Pair<MutableMethod, Int>>? {
+internal fun findChatHeaderIcons(): List<Pair<MutableMethod, Int>>? {
     fun skip(why: String): List<Pair<MutableMethod, Int>>? {
         patchLog.info("$PATCH: $why, so the icons on a chat's header keep Instagram's colors")
         return null
@@ -180,7 +181,7 @@ private fun List<Instruction>.filtersImageView(at: Int): Boolean {
  * place of each call making their filter, as [tintActionBarIcons] does a screen's top bar's, so with
  * Icons in the accent color on they take the picked color too (#187). The registers stay as they were.
  */
-internal fun BytecodePatchContext.tintChatHeaderIcons() {
+internal fun tintChatHeaderIcons() {
     for ((method, at) in findChatHeaderIcons() ?: return) method.callBarIconFilter(at)
 }
 
@@ -197,7 +198,7 @@ private val COLOR_SETTERS = listOf("setNormalColor", "setActiveColor")
  * reaches. Answers null with a note when either is missing, so those buttons keep Instagram's colors.
  * Refuses when the extension lacks [COMPOSER_ICON].
  */
-internal fun BytecodePatchContext.findComposerIconSetters(): List<MutableMethod>? {
+internal fun findComposerIconSetters(): List<MutableMethod>? {
     fun skip(why: String): List<MutableMethod>? {
         patchLog.info("$PATCH: $why, so a chat composer's buttons keep Instagram's colors")
         return null
@@ -220,7 +221,7 @@ internal fun BytecodePatchContext.findComposerIconSetters(): List<MutableMethod>
  * composer's voice, gallery, sticker and + buttons take the picked color (#187). The extension answers
  * every other view's color as it came. The range form takes any registers.
  */
-internal fun BytecodePatchContext.tintComposerIcons() {
+internal fun tintComposerIcons() {
     for (setter in findComposerIconSetters() ?: return) {
         setter.addInstructions(0, "invoke-static/range { p0 .. p1 }, $COMPOSER_ICON\nmove-result p1")
     }
@@ -235,7 +236,7 @@ internal class ProfileTabColors(val method: MutableMethod, val reads: List<Int>)
  * class or method, so the profile's tabs keep Instagram's colors. Refuses when the extension lacks
  * [BAR_ICONS].
  */
-internal fun BytecodePatchContext.findProfileTabColors(): ProfileTabColors? {
+internal fun findProfileTabColors(): ProfileTabColors? {
     fun skip(why: String): ProfileTabColors? {
         patchLog.info("$PATCH: $why, so a profile's tabs keep Instagram's colors")
         return null
@@ -260,7 +261,7 @@ internal fun BytecodePatchContext.findProfileTabColors(): ProfileTabColors? {
  * Reels, Reposts and Tagged take the picked color whether you're on them or not (#187). The range form
  * takes any register.
  */
-internal fun BytecodePatchContext.tintProfileTabs() {
+internal fun tintProfileTabs() {
     val found = findProfileTabColors() ?: return
     val method = found.method
     for (at in found.reads.sortedDescending()) {
@@ -280,7 +281,7 @@ internal class SearchSavedStore(val method: MutableMethod, val at: Int, val view
  * when there isn't one such method or store, so the bookmark keeps Instagram's color. Refuses when the
  * extension lacks [SEARCH_SAVED].
  */
-internal fun BytecodePatchContext.findSearchSavedStore(): SearchSavedStore? {
+internal fun findSearchSavedStore(): SearchSavedStore? {
     fun skip(why: String): SearchSavedStore? {
         patchLog.info("$PATCH: $why, so the Search tab's Saved bookmark keeps Instagram's color")
         return null
@@ -308,7 +309,7 @@ internal fun BytecodePatchContext.findSearchSavedStore(): SearchSavedStore? {
  * the picked icon color over it with Icons in the accent color on (#187). The range form takes any
  * register.
  */
-internal fun BytecodePatchContext.tintSearchSaved() {
+internal fun tintSearchSaved() {
     val found = findSearchSavedStore() ?: return
     found.method.addInstructions(found.at + 1, "invoke-static/range { v${found.view} .. v${found.view} }, $SEARCH_SAVED")
 }
@@ -332,7 +333,7 @@ internal class TaggedTabColors(val method: MutableMethod, val at: Int, val first
  * (#187). Answers null with a note when there isn't one such call. Refuses when the extension lacks
  * [BAR_ICONS].
  */
-internal fun BytecodePatchContext.findTaggedTabColors(): TaggedTabColors? {
+internal fun findTaggedTabColors(): TaggedTabColors? {
     fun skip(why: String): TaggedTabColors? {
         patchLog.info("$PATCH: $why, so a profile's Tagged tab keeps Instagram's gray")
         return null
@@ -365,7 +366,7 @@ private fun List<Instruction>.makesTabTint(at: Int): Boolean {
  * call making it, at that call's own label, the gray of a tab you aren't on and the color of the one
  * you are, so with Icons in the accent color on Tagged takes the picked color like the other tabs (#187).
  */
-internal fun BytecodePatchContext.tintTaggedTab() {
+internal fun tintTaggedTab() {
     val found = findTaggedTabColors() ?: return
     val (gray, color) = found.first to found.first + 1
     found.method.addInstructionsAtControlFlowLabel(
@@ -433,7 +434,7 @@ private class IconDraw(val bar: Method, val at: Int, val given: Boolean)
  * note when a bar draws either icon another way or a wrapper reads its color another way. Refuses
  * when the extension lacks a hook.
  */
-internal fun BytecodePatchContext.findSearchBarIcons(): SearchBarIcons? {
+internal fun findSearchBarIcons(): SearchBarIcons? {
     fun skip(why: String): SearchBarIcons? {
         patchLog.info("$PATCH: $why, so a search bar's search icon keeps Instagram's gray")
         return null
@@ -523,7 +524,7 @@ private fun List<Instruction>.defaultColorRead(): Int? {
  * with Icons in the accent color on the search icon atop your messages takes the picked color (#187).
  * A wrapper's hook answers every other icon's color as it came.
  */
-internal fun BytecodePatchContext.tintSearchBarIcons() {
+internal fun tintSearchBarIcons() {
     val found = findSearchBarIcons() ?: return
     val sites = found.named.map { (method, at) -> Triple(method, at, "invoke-static {}, $SEARCH_ICON_NEXT") } +
         found.given.map { (method, at) ->
@@ -542,7 +543,7 @@ internal fun BytecodePatchContext.tintSearchBarIcons() {
  * [tintActionBarIcons], [tintProfileTabs], [tintTaggedTab], [tintSearchSaved], [tintSearchBarIcons],
  * [tintChatHeaderIcons] and [tintComposerIcons].
  */
-internal fun BytecodePatchContext.tintBarIcons() {
+internal fun tintBarIcons() {
     tintActionBarIcons()
     tintProfileTabs()
     tintTaggedTab()
@@ -556,7 +557,7 @@ private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANG
 private val VIRTUAL_CALLS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
 
 /** Whether [type] is ImageView or a class of the app extending it, however far down. */
-private fun BytecodePatchContext.isImageView(type: String): Boolean {
+private fun isImageView(type: String): Boolean {
     var current: String? = type
     repeat(8) {
         if (current == IMAGE) return true
@@ -573,12 +574,12 @@ private fun Method.makesSrcAtopFilter(): Boolean {
 }
 
 /** Whether [called] names a static method of the app making a PorterDuffColorFilter in SRC_ATOP mode, the top bar's filter maker. */
-private fun BytecodePatchContext.makesBarFilter(called: MethodReference): Boolean =
+private fun makesBarFilter(called: MethodReference): Boolean =
     classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
         it.name == called.name && it.sameShape(called) && AccessFlags.STATIC.isSet(it.accessFlags)
     }?.makesSrcAtopFilter() == true
 
-private fun BytecodePatchContext.requireHook(hook: String) {
+private fun requireHook(hook: String) {
     val present = classDefByOrNull(ACCENT_THEME)?.methods?.any {
         "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook &&
             AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)

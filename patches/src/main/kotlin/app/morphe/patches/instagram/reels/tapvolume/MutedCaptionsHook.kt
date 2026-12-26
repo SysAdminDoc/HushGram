@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.reels.tapvolume
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.reel.rewriteStub
 import app.morphe.patches.instagram.feed.sound.FEED_CONTROLLER_STRING
@@ -46,7 +46,7 @@ private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
  * has no local to borrow, or something jumps to its start: the rest of the patch still goes in, and
  * captions keep Instagram's switch.
  */
-internal fun BytecodePatchContext.findCaptionsRead(): Method? {
+internal fun findCaptionsRead(): Method? {
     val found = classesLoading(SHOW_VIDEO_CAPTIONS.toLong()).flatMap { it.methods }.filter { it.readsCaptionsSwitch() }
     val method = found.singleOrNull()
     val refusal = when {
@@ -77,7 +77,7 @@ internal fun Method.readsCaptionsSwitch(): Boolean {
  * Asks the extension first thing in the Captions read whether captions show because the sound is off;
  * a yes returns true there, a no goes on to Instagram's own read.
  */
-internal fun BytecodePatchContext.applyMutedCaptions(read: Method) {
+internal fun applyMutedCaptions(read: Method) {
     val method = mutableClassDefBy(read.definingClass).methods.single {
         it.name == read.name && it.returnType == "Z" && it.parameterTypes.map(Any::toString) == listOf(USER_SESSION) &&
             AccessFlags.STATIC.isSet(it.accessFlags)
@@ -128,7 +128,7 @@ internal class FeedCaptionsSite(
  * Null with a warning when any of it doesn't match, can't be reached from the extension, or something
  * jumps to the setter's start: reels still get their captions, feed videos keep Instagram's.
  */
-internal fun BytecodePatchContext.findFeedCaptionsSite(): FeedCaptionsSite? {
+internal fun findFeedCaptionsSite(): FeedCaptionsSite? {
     fun leftOut(why: String): FeedCaptionsSite? {
         patchLog.warning("$MUTED_CAPTIONS_PATCH: $why. Feed videos keep Instagram's own captions in this build.")
         return null
@@ -193,7 +193,7 @@ internal fun BytecodePatchContext.findFeedCaptionsSite(): FeedCaptionsSite? {
  * call reaches the player, and Instagram's Captions read ([read], the one [applyMutedCaptions] asks
  * first) with the controller's session, -1 when there is none.
  */
-internal fun BytecodePatchContext.applyFeedCaptions(site: FeedCaptionsSite, read: Method) {
+internal fun applyFeedCaptions(site: FeedCaptionsSite, read: Method) {
     val setter = mutableClassDefBy(site.setter.definingClass).methods.single {
         it.name == site.setter.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("Z", "I")
     }

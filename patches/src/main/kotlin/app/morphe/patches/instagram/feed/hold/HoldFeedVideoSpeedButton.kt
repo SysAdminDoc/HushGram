@@ -5,9 +5,9 @@
 package app.morphe.patches.instagram.feed.hold
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.ads.adDetailsGetter
 import app.morphe.patches.instagram.download.video.RESTING_SPEED
 import app.morphe.patches.instagram.feed.seekbar.COVER_REPORT
@@ -100,7 +100,7 @@ private fun refuseButton(detail: String): Nothing = throw PatchException("$BUTTO
  *   field it reads and at once casts to a Media (the post);
  * - Media's ad details getter, all of it public so the stubs may reach it, and the stubs themselves.
  */
-internal fun BytecodePatchContext.findFeedSpeedButton(lock: FeedLock): FeedSpeedSites {
+internal fun findFeedSpeedButton(lock: FeedLock): FeedSpeedSites {
     requireStatusMethod(FEED_SPEED_STATUS)
     val resetType = lock.reset.substringBefore("->")
     val reset = classDefByOrNull(resetType)?.methods?.singleOrNull { it.reference() == lock.reset }
@@ -195,7 +195,7 @@ internal fun BytecodePatchContext.findFeedSpeedButton(lock: FeedLock): FeedSpeed
  * Fills the stubs and hands the progress callback to the extension: first thing, or right after the seek bar's call
  * when that's first there already. Refuses when something jumps onto that spot, before anything is written.
  */
-internal fun BytecodePatchContext.hookFeedSpeedButton(found: FeedSpeedSites) {
+internal fun hookFeedSpeedButton(found: FeedSpeedSites) {
     val callback = mutableClassDefBy(found.player).methods
         .single { it.name == found.progress && it.shape() == "(IIZ)V" && !AccessFlags.STATIC.isSet(it.accessFlags) }
     val first = callback.instructions().firstOrNull()
@@ -268,7 +268,7 @@ internal fun BytecodePatchContext.hookFeedSpeedButton(found: FeedSpeedSites) {
  * moved goes in without it, after the patch log says why, and the switch isn't offered. Called after the rest of
  * Hold for 2x on feed videos is written.
  */
-internal fun BytecodePatchContext.addFeedSpeedButtonWhereItFits(lock: FeedLock) {
+internal fun addFeedSpeedButtonWhereItFits(lock: FeedLock) {
     val sites = try {
         findFeedSpeedButton(lock)
     } catch (moved: PatchException) {

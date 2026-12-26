@@ -67,7 +67,7 @@ class ChatMediaWalkHookTest {
 
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
-        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(ExtensionDex.classDef(MEDIA_WALK))).findMediaWalk() }
+        val refused = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(ExtensionDex.classDef(MEDIA_WALK))).let { _ -> findMediaWalk() } }
         assertTrue(refused.message, refused.message!!.contains(MEDIA_VIEWER))
     }
 
@@ -92,7 +92,7 @@ class ChatMediaWalkHookTest {
     private fun hooks(bundle: File, label: String) {
         val MEDIA = FixtureDex.models(bundle).media
         val context = PatchContexts.of(load(bundle) + ExtensionDex.classDef(MEDIA_WALK))
-        val site = context.findMediaWalk()
+        val site = findMediaWalk()
 
         val open = { context.mutableClassDefBy(MEDIA_VIEWER).methods.single { it.name == site.open.name && it.parameterTypes.map(Any::toString) == site.open.parameterTypes.map(Any::toString) } }
         val hold = { context.mutableClassDefBy(site.hold.definingClass).methods.single { it.name == site.hold.name && it.parameterTypes.map(Any::toString) == site.hold.parameterTypes.map(Any::toString) } }
@@ -119,7 +119,7 @@ class ChatMediaWalkHookTest {
         assertTrue("$label: the pager's readied in the opener", site.open.code()[site.pagerWrite].fieldText()!!.startsWith("$REBOUND_VIEW_PAGER->"))
         assertTrue("$label: the opener reads that mode itself", site.open.code().any { it.opcode == Opcode.SGET_OBJECT && it.fieldText() == site.albumMode })
 
-        context.applyMediaWalk(site)
+        applyMediaWalk(site)
 
         // The opener: the chat's pages go in the list, the tapped slot in the index, the album mode in the mode.
         val steps = open().code()
@@ -219,7 +219,7 @@ class ChatMediaWalkHookTest {
         assertTrue("$label: messages reads the store", calls("messages").last().endsWith("($THREAD_KEY" + "Z)Ljava/util/List;"))
         assertEquals("$label: the viewer's session", 1, calls("session").count { it.endsWith(":Lcom/instagram/common/session/UserSession;") })
         assertTrue("$label: factory takes the viewer's activity", calls("factory").any { it.endsWith(":Landroidx/fragment/app/FragmentActivity;") })
-        assertTrue("$label: itemId reads the page's media id", calls("itemId").last() == "${context.mediaIdGetter()}")
+        assertTrue("$label: itemId reads the page's media id", calls("itemId").last() == "${mediaIdGetter()}")
         assertTrue("$label: scroll names a direction", calls("scroll").any { it.contains("->valueOf(Ljava/lang/String;)") })
         assertTrue("$label: scroll sets it", calls("scroll").last().startsWith("$REBOUND_VIEW_PAGER->setScrollDirection("))
         assertEquals("$label: forward turns the pager's reverse layout off", "$REBOUND_VIEW_PAGER->setReverseLayout(Z)V", calls("forward").last())
@@ -397,9 +397,9 @@ class ChatMediaWalkHookTest {
             val MEDIA = FixtureDex.models(bundle).media
             val classes = load(bundle)
             val context = PatchContexts.of(classes + ExtensionDex.classDef(MEDIA_WALK))
-            val site = context.findMediaWalk()
+            val site = findMediaWalk()
             if (site.stubs.any { it.name == "previewMedia" }) continue
-            context.applyMediaWalk(site)
+            applyMediaWalk(site)
             val walk = context.mutableClassDefBy(MEDIA_WALK)
             fun code(name: String) = walk.methods.single { it.name == name }.code()
             val shared = code("sharedItem")
@@ -417,7 +417,7 @@ class ChatMediaWalkHookTest {
                 ?: error("${bundle.name}: no maker of the pager's page to plant a second make with: ${pageMakers.map { it.definingClass }}")
 
             val second = PatchContexts.of(classes + ExtensionDex.classDef(MEDIA_WALK) + secondPager(attachment, parts, pageMaker))
-            val twice = assertThrows(PatchException::class.java) { second.findMediaWalk() }
+            val twice = assertThrows(PatchException::class.java) { findMediaWalk() }
             assertTrue("${bundle.name}: ${twice.message}", twice.message!!.contains("no one page of a shared post's attachment"))
             assertTrue("${bundle.name}: both makes are named: ${twice.message}", twice.message!!.contains(SECOND_IMAGE) && twice.message!!.contains(parts.image.definingClass))
 
@@ -429,7 +429,7 @@ class ChatMediaWalkHookTest {
                 )
             }
             val none = PatchContexts.of(unmade + ExtensionDex.classDef(MEDIA_WALK))
-            val missing = assertThrows(PatchException::class.java) { none.findMediaWalk() }
+            val missing = assertThrows(PatchException::class.java) { findMediaWalk() }
             assertTrue("${bundle.name}: ${missing.message}", missing.message!!.contains("no one page of a shared post's attachment"))
             checked++
         }

@@ -8,7 +8,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -42,7 +42,7 @@ private const val SKIP_LEAVE_PREFETCH = "$EXTENSION_PACKAGE/misc/Heartbeat;->ski
  * through the package manager as Instagram starts (#341). In the default selection with every switch off.
  */
 @Suppress("unused")
-val stopHeartbeatPatch = bytecodePatch(
+val stopHeartbeatPatch = patch(
     name = "Stop background wake-ups",
     description = "Stops seven things that keep Instagram busy while it's in the background. One alarm goes off " +
         "every minute or two only to note that Instagram is still running, another wakes it five minutes later to " +

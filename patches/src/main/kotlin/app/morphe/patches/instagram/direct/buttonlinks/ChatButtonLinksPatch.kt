@@ -7,9 +7,11 @@ package app.morphe.patches.instagram.direct.buttonlinks
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -91,7 +93,7 @@ private const val PARSE_REACH = 60
  * happens before anything changes.
  */
 @Suppress("unused")
-val chatButtonLinksPatch = bytecodePatch(
+val chatButtonLinksPatch = patch(
     name = "Copy links from chat buttons",
     description = "Adds Copy link to the menu you get when you hold a chat message with link buttons, like the " +
         "ones automated accounts send. It copies where a button goes without opening it. Starts off. Turn it on " +
@@ -191,7 +193,7 @@ internal val BUTTON_STUBS = listOf(
 )
 
 /** Throws unless the extension has both hooks and every stub. */
-internal fun BytecodePatchContext.requireButtonLinkHooks() {
+internal fun requireButtonLinkHooks() {
     val extension = classDefByOrNull(CHAT_BUTTON_LINKS) ?: refuse("the extension has no $CHAT_BUTTON_LINKS")
     for (hook in listOf(BUTTON_ROWS, BUTTON_PICKED)) {
         if (extension.methods.none { it.signature() == hook && AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }) {
@@ -229,7 +231,7 @@ internal class RowFields(val words: FieldReference, val icon: FieldReference, va
 private const val OBJECT_INIT = "Ljava/lang/Object;-><init>()V"
 
 /** The first card row [code] makes after [load], by constructor or inline, or null when it makes none. */
-private fun BytecodePatchContext.rowAfter(code: List<Instruction>, load: Int): MadeRow? {
+private fun rowAfter(code: List<Instruction>, load: Int): MadeRow? {
     for (at in load + 1 until code.size) {
         val call = code[at].call()
         if (code[at].opcode == Opcode.INVOKE_DIRECT && call?.name == "<init>" && call.returnType == "V" &&
@@ -248,7 +250,7 @@ private fun BytecodePatchContext.rowAfter(code: List<Instruction>, load: Int): M
  * stores of two strings and an Integer into three fields of its own class, as 459's 386513438 makes
  * LX/09Op; in LX/06ZF;->A0G. Null when [at] starts no such row.
  */
-private fun BytecodePatchContext.inlineRowAt(code: List<Instruction>, at: Int): MadeRow? {
+private fun inlineRowAt(code: List<Instruction>, at: Int): MadeRow? {
     if (code[at].opcode != Opcode.NEW_INSTANCE) return null
     val made = (code[at] as OneRegisterInstruction).registerA
     val type = (code[at].reference() as TypeReference).type
@@ -274,7 +276,7 @@ private fun BytecodePatchContext.inlineRowAt(code: List<Instruction>, at: Int): 
  * 386513440's constructor of LX/0lR9; stores its words, its first parameter, in A02, and its hashCode
  * reads the same order). Fails when the hashCode doesn't read both.
  */
-private fun BytecodePatchContext.wordsAndText(type: String, strings: List<FieldReference>): Pair<FieldReference, FieldReference> {
+private fun wordsAndText(type: String, strings: List<FieldReference>): Pair<FieldReference, FieldReference> {
     val hash = classDefByOrNull(type)?.methods?.singleOrNull { it.name == "hashCode" && it.parameterTypes.isEmpty() && it.returnType == "I" }
         ?: refuse("the card row $type made inline has no hashCode to tell its words from its text by")
     val names = strings.map { "$it" }
@@ -302,7 +304,7 @@ private class RowMaker(val builder: Method, val at: Int, val maker: Method, val 
 }
 
 /** [method] as a maker of card rows: itself reading two lists before the word, or its one caller in its own class doing so. */
-private fun BytecodePatchContext.rowMaker(method: Method): RowMaker? {
+private fun rowMaker(method: Method): RowMaker? {
     val code = method.code()
     val load = code.indices.firstOrNull { stringLoadedAt(code, it) == LONG_PRESS_BUTTON } ?: return null
     val row = rowAfter(code, load) ?: return null
@@ -318,7 +320,7 @@ private fun BytecodePatchContext.rowMaker(method: Method): RowMaker? {
 }
 
 /** Finds every place the patch changes and every read the stubs make, before anything changes. */
-internal fun BytecodePatchContext.findChatButtonLinks(): ButtonLinkSite {
+internal fun findChatButtonLinks(): ButtonLinkSite {
     requireButtonLinkHooks()
     // The string pool and code asking it for the word load it too, so the maker is the one that
     // also makes a card row after the word, where it or its caller reads a card's buttons before it.
@@ -494,7 +496,7 @@ private fun requireMessageHeld(
  * 08p6.A1M), so a list field of the message that such a static stores counts as stored there. One
  * field across every such method.
  */
-private fun BytecodePatchContext.findTextButtons(messageType: String): FieldReference {
+private fun findTextButtons(messageType: String): FieldReference {
     val owners = mutableSetOf<String>()
     var type: String? = messageType
     while (type != null && type.startsWith("L") && owners.add(type)) type = classDefByOrNull(type)?.superclass
@@ -529,7 +531,7 @@ private fun BytecodePatchContext.findTextButtons(messageType: String): FieldRefe
  * menu's action (the enum naming [CARD_ROW_ACTION]) and a row's text. Answers the method and the
  * action enum.
  */
-private fun BytecodePatchContext.findMenuHandler(): Pair<Method, String> {
+private fun findMenuHandler(): Pair<Method, String> {
     val enums = classesLoadingString(CARD_ROW_ACTION).filter { action ->
         action.superclass == ENUM && action.methods.any { it.name == "<clinit>" && loadsString(it, CARD_ROW_ACTION) }
     }
@@ -620,7 +622,7 @@ private fun carries(method: Method, at: Int, register: Int, source: Int): Boolea
  * a call to the dispatcher, hands on with the row's action. Throws when a row's action reaches the
  * dispatcher any other way, when the text isn't one field, or when a guard can't go first in one.
  */
-private fun BytecodePatchContext.rowHandlers(dispatcher: ActionDispatcher, menu: Method, actions: String): List<RowHandler> {
+private fun rowHandlers(dispatcher: ActionDispatcher, menu: Method, actions: String): List<RowHandler> {
     class Kept(val method: Method, val row: FieldReference, val activity: FieldReference, val action: FieldReference)
     val kept = mutableListOf<Kept>()
     val texts = HashMap<String, FieldReference>()
@@ -744,7 +746,7 @@ private class Reads(private val method: Method) {
 }
 
 /** Only called once [findChatButtonLinks] found everything. */
-internal fun BytecodePatchContext.applyChatButtonLinks(site: ButtonLinkSite) {
+internal fun applyChatButtonLinks(site: ButtonLinkSite) {
     val builder = mutableClassDefBy(site.builderType).methods.single {
         it.name == site.builderName && it.returnType == site.builderReturns && it.parameters() == site.builderParameters
     }
@@ -888,7 +890,7 @@ internal fun BytecodePatchContext.applyChatButtonLinks(site: ButtonLinkSite) {
 }
 
 /** Replaces the stub [name]'s body with [body], which uses [locals] registers of its own. */
-private fun BytecodePatchContext.fill(name: String, locals: Int, body: String) {
+private fun fill(name: String, locals: Int, body: String) {
     val (_, parameters, returns) = BUTTON_STUBS.single { it.first == name }
     val owner = mutableClassDefBy(CHAT_BUTTON_LINKS)
     val stub = owner.methods.single { it.name == name && it.parameters() == parameters && it.returnType == returns }

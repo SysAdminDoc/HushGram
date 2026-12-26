@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.misc.resignedtrust
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -52,7 +52,7 @@ internal class SameKeyAnswer(val call: Int, val context: Int, val target: Int, v
  * the Intent and the apps that answered it, and returns the Intent to start. Exactly one, or the
  * patch stops.
  */
-internal fun BytecodePatchContext.externalLaunchFilter(): Method {
+internal fun externalLaunchFilter(): Method {
     val found = classesLoadingString(EXTERNAL_INTENT_SCOPE).flatMap { owner ->
         owner.methods.filter { method ->
             method.returnType == "Landroid/content/Intent;" &&
@@ -70,7 +70,7 @@ internal fun BytecodePatchContext.externalLaunchFilter(): Method {
  * PackageManager.checkSignatures(int, int) itself, or through a static method it calls, as Meta's
  * same-key check does through its PackageManagerCompat step (02mP.A03 to 06RZ.A00 on 457 arm64).
  */
-internal fun BytecodePatchContext.comparesSigners(reference: MethodReference, hops: Int = 1): Boolean {
+internal fun comparesSigners(reference: MethodReference, hops: Int = 1): Boolean {
     val method = classDefByOrNull(reference.definingClass)?.methods?.firstOrNull {
         it.name == reference.name && it.returnType == reference.returnType &&
             it.parameterTypes.map(CharSequence::toString) == reference.parameterTypes.map(CharSequence::toString)

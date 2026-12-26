@@ -5,7 +5,9 @@
 package app.morphe.patches.instagram.misc.icon
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.resourceFile
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.io.File
@@ -290,7 +292,7 @@ internal fun artFiles(): Map<String, ByteArray> = HUSHGRAM_ICONS.mapNotNull { ic
  * Adds the aliases and their icons. Instagram's icon is read for where its adaptive version lives and
  * for its glyph. Refuses before anything changes when a file the patch adds is already there.
  */
-internal fun ResourcePatchContext.addAppIcons() {
+internal fun addAppIcons() {
     document("AndroidManifest.xml").use { manifest ->
         val icon = applicationIcon(manifest)
         val (type, name) = icon.split('/', limit = 2)
@@ -300,7 +302,7 @@ internal fun ResourcePatchContext.addAppIcons() {
             "res/$type*/$name.xml", "res/drawable*/hushgram_icon_*.xml", "res/drawable*/hushgram_icon_*.png",
             "res/mipmap*/hushgram_icon_*.xml",
         )
-        val res = get("res")
+        val res = resourceFile("res")
         val instagram = readInstagramIcon(res, icon)
         val (glyphType, glyphName) = instagram.glyph.removePrefix("@").split('/', limit = 2)
         decode("res/$glyphType*/$glyphName.xml")

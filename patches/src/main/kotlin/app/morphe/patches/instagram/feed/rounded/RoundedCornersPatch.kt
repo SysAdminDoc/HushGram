@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.feed.rounded
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.feed.carousel.REBOUND_VIEW_PAGER
@@ -73,7 +74,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * couldn't find.
  */
 @Suppress("unused")
-val roundedPostCornersPatch = bytecodePatch(
+val roundedPostCornersPatch = patch(
     name = "Rounded post corners",
     description = "Rounds the corners of a post's photo, video and carousel pages in Home and Following, and of " +
         "reels and stories if you like, at a small or large size. Profiles and Explore stay as Instagram draws them. " +
@@ -104,7 +105,7 @@ private fun Method.parameterWords() = parameterTypes.sumOf { if (it.toString() =
  * kept in two fields of the pager. The call goes first, so nothing may jump to its start, and the call
  * names the pager and the parameter in the short form, which reaches v15.
  */
-internal fun BytecodePatchContext.findPagerBuffer(): BufferSite {
+internal fun findPagerBuffer(): BufferSite {
     val pager = classDefByOrNull(REBOUND_VIEW_PAGER) ?: refuse("no $REBOUND_VIEW_PAGER, Instagram's carousel pager")
     val sites = pager.methods.mapNotNull(::bufferSite)
     val site = sites.singleOrNull()
@@ -145,7 +146,7 @@ private fun bufferSite(method: Method): BufferSite? {
 }
 
 /** First thing in the buffer setter: the pager and the buffer go to [PEEK_BUFFER], whose answer is the buffer kept. */
-internal fun BytecodePatchContext.applyPagerBuffer(site: BufferSite) {
+internal fun applyPagerBuffer(site: BufferSite) {
     val set: MutableMethod = mutableClassDefBy(REBOUND_VIEW_PAGER).methods.single {
         it.name == site.set.name && it.parameterTypes.map(Any::toString) == site.set.parameterTypes.map(Any::toString)
     }
@@ -170,7 +171,7 @@ private fun ClassDef.instanceFields() = fields.filter { !AccessFlags.STATIC.isSe
  * return. The call hands over `this`, so the constructor has to be done with it: it never writes the
  * register `this` sits in, and nothing jumps to a return, where the call would be skipped.
  */
-internal fun BytecodePatchContext.findRoundedSite(): RoundedSite {
+internal fun findRoundedSite(): RoundedSite {
     val holders = classesCalling(GESTURE_DETECTOR, "<init>").filter { classDef ->
         val types = classDef.instanceFields().map { it.type }
         MEDIA_FRAME in types && MEDIA in types
@@ -200,7 +201,7 @@ private fun Instruction.writes(register: Int): Boolean =
         (registerA == register || (opcode.setsWideRegister() && registerA + 1 == register))
 
 /** Before each return of the constructor: hand the new holder to [ROUNDED_MADE]. Then write the stub that reads the frame. */
-internal fun BytecodePatchContext.applyRoundedCorners(site: RoundedSite) {
+internal fun applyRoundedCorners(site: RoundedSite) {
     val make: MutableMethod = mutableClassDefBy(site.make.definingClass).methods.single {
         it.name == "<init>" && it.parameterTypes.map(Any::toString) == site.make.parameterTypes.map(Any::toString)
     }

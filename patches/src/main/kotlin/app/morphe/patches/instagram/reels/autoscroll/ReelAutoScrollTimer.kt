@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.instagram.reels.autoscroll
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -44,7 +44,7 @@ private fun refuseTimer(detail: String): Nothing = throw PatchException("Keep Re
  * Proves its captured preferences, each future-time expression and the setter's wide argument
  * through its boxing helper before any hook is written. The setter and zero-reset paths stay stock.
  */
-internal fun BytecodePatchContext.findTimerChoices(check: Method, click: Method, prefs: String): TimerChoices {
+internal fun findTimerChoices(check: Method, click: Method, prefs: String): TimerChoices {
     val timers = classesHolding(AUTOSCROLL_EXPIRATION).filter { type ->
         !type.type.startsWith(EXTENSION_ROOT) &&
             type.methods.any { it.name == "<clinit>" && it.timerCode().any { code -> code.timerString() == AUTOSCROLL_EXPIRATION } }
@@ -252,7 +252,7 @@ private fun proveInlineExpirationSetter(setter: Method, check: Method, code: Lis
     return null
 }
 
-private fun BytecodePatchContext.proveBoxedTimestamp(call: MethodReference) {
+private fun proveBoxedTimestamp(call: MethodReference) {
     val helper = classDefBy(call.definingClass).methods.singleOrNull { it.toString() == call.toString() }
         ?: refuseTimer("$call has no declared timestamp boxing helper")
     val code = helper.timerCode()

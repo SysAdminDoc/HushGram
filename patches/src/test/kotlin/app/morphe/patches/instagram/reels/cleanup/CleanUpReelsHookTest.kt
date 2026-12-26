@@ -77,7 +77,7 @@ class CleanUpReelsHookTest {
     fun eachPartAsksItsHookFirst() {
         val context = PatchContexts.of(classes())
 
-        context.hideReelParts()
+        hideReelParts()
 
         REEL_PARTS.forEach { part ->
             val method = context.mutableClassDefBy(owner(part.marker)).methods.single()
@@ -138,7 +138,7 @@ class CleanUpReelsHookTest {
     fun aHideTheControllerDeclaresIsCalledThroughTheClassItExtends() {
         val context = PatchContexts.of(classes(replyBar = "hide in the controller"))
 
-        context.hideReelParts()
+        hideReelParts()
 
         val show = context.mutableClassDefBy(REPLY_BASE).methods.single { it.name == "A0u" }
         val created = context.mutableClassDefBy(REPLY).methods.single { it.name == "onViewCreated" }
@@ -153,7 +153,7 @@ class CleanUpReelsHookTest {
     fun aShowReadingTheFlagOverTheControllerKeepsTheController() {
         val context = PatchContexts.of(classes(replyBar = "kept over the controller"))
 
-        context.hideReelParts()
+        hideReelParts()
 
         val show = context.mutableClassDefBy(REPLY_BASE).methods.single { it.name == "A0u" }
         val created = context.mutableClassDefBy(REPLY).methods.single { it.name == "onViewCreated" }
@@ -179,7 +179,7 @@ class CleanUpReelsHookTest {
         )) {
             val context = PatchContexts.of(classes(replyBar = case))
 
-            context.hideReelParts()
+            hideReelParts()
 
             val show = context.mutableClassDefBy(REPLY_BASE).methods.single { it.name == "A0u" }
             val created = context.mutableClassDefBy(REPLY).methods.single { it.name == "onViewCreated" }
@@ -201,7 +201,7 @@ class CleanUpReelsHookTest {
             "no source", "two flags", "over the controller", "jumped", "read twice", "no hide", "hide on another register",
             "show elsewhere", "no chat source", "hide overridden",
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes(replyBar = case)).hideReelParts() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes(replyBar = case)).let { _ -> hideReelParts() } }
             assertTrue("$case: ${failure.message}", failure.message!!.contains("direct reply bar"))
         }
     }
@@ -220,7 +220,7 @@ class CleanUpReelsHookTest {
             "unVanish's hide reading what's written after the trace" to classes(unVanish = "rewritten"),
             "a hide with one local" to classes(barHide = "one local"),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).hideReelParts() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> hideReelParts() } }
             assertTrue("$case: ${failure.message}", failure.message!!.contains("comment bar"))
         }
     }
@@ -232,18 +232,18 @@ class CleanUpReelsHookTest {
     @Test
     fun onlyAWriteOnTheWayToTheHideFailsThePatch() {
         val context = PatchContexts.of(classes(unVanish = "shown rewrites"))
-        context.hideReelParts()
+        hideReelParts()
         assertUnVanishGuarded("shown rewrites", context.mutableClassDefBy(UNVANISH).methods.single(), 5, 2,
             "$BAR->source:$CLIPS_VIEWER_SOURCE", "$BAR->A0r()V", 0)
 
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(unVanish = "rewritten")).hideReelParts() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(unVanish = "rewritten")).let { _ -> hideReelParts() } }
         assertTrue(failure.message!!, failure.message!!.contains("writes v1 between its trace and the hide"))
     }
 
     @Test
     fun aBubblesUseCaseWithoutItsOwnNoneStateFailsThePatch() {
         val context = PatchContexts.of(classes(noneOfItsOwn = false))
-        val failure = assertThrows(PatchException::class.java) { context.hideReelParts() }
+        val failure = assertThrows(PatchException::class.java) { hideReelParts() }
         assertTrue(failure.message!!, failure.message!!.contains(FLOATING_BUBBLES))
     }
 
@@ -257,7 +257,7 @@ class CleanUpReelsHookTest {
     fun aBubblesUseCaseNamedNowhereIsFoundByItsShape() {
         val context = PatchContexts.of(classes(bubblesShape = "unnamed"))
 
-        context.hideReelParts()
+        hideReelParts()
 
         assertBubblesGuarded("unnamed", context.mutableClassDefBy(BUBBLES).methods.single(), "$NO_BUBBLES->A00:$NO_BUBBLES")
     }
@@ -266,7 +266,7 @@ class CleanUpReelsHookTest {
     @Test
     fun anUnnamedBubblesUseCaseItCantTellFailsThePatch() {
         for (case in listOf("unnamed twice", "unnamed keeping more", "unnamed without its enum", "unnamed without the source")) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes(bubblesShape = case)).hideReelParts() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes(bubblesShape = case)).let { _ -> hideReelParts() } }
             assertTrue("$case: ${failure.message}", failure.message!!.contains(FLOATING_BUBBLES))
         }
     }
@@ -275,7 +275,7 @@ class CleanUpReelsHookTest {
     @Test
     fun aLineTypeNamingNeitherFailsThePatch() {
         val context = PatchContexts.of(classes(typeNames = listOf("FOLLOWER_COUNT")))
-        val failure = assertThrows(PatchException::class.java) { context.hideReelParts() }
+        val failure = assertThrows(PatchException::class.java) { hideReelParts() }
         assertTrue(failure.message!!, failure.message!!.contains("FOLLOWED_BY"))
     }
 
@@ -288,7 +288,7 @@ class CleanUpReelsHookTest {
     fun aCheckHandedTheLineAnswersYesToLeaveItOut() {
         val context = PatchContexts.of(classes(handsLine = true))
 
-        context.hideReelParts()
+        hideReelParts()
 
         assertLineGuarded("handed", context.mutableClassDefBy(VIEW_UTIL).methods.single(), 1, 2, 1)
     }
@@ -297,13 +297,13 @@ class CleanUpReelsHookTest {
     @Test
     fun aCheckReadingAnotherLineFailsThePatch() {
         val context = PatchContexts.of(classes(overwritesLine = true))
-        assertThrows(PatchException::class.java) { context.hideReelParts() }
+        assertThrows(PatchException::class.java) { hideReelParts() }
     }
 
     @Test
     fun aMissingPartFailsThePatch() {
         val context = PatchContexts.of(classes(leaveOut = "ClipsMetaAiPillComponent_render"))
-        val failure = assertThrows(PatchException::class.java) { context.hideReelParts() }
+        val failure = assertThrows(PatchException::class.java) { hideReelParts() }
         assertTrue(failure.message!!, failure.message!!.contains("ClipsMetaAiPillComponent_render"))
     }
 
@@ -317,7 +317,7 @@ class CleanUpReelsHookTest {
             "no save button" to classes(leaveOut = SAVE_PARTS[0].marker),
             "no save count" to classes(leaveOut = SAVE_PARTS[1].marker),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).hideReelParts() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> hideReelParts() } }
             assertTrue("$case: ${failure.message}", failure.message!!.contains("maybeCreateSave"))
         }
     }
@@ -326,7 +326,7 @@ class CleanUpReelsHookTest {
     @Test
     fun aSingleMethodHoldingBothSaveMarkersFailsThePatch() {
         val both = classes(saveShape = "both")
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(both).hideReelParts() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(both).let { _ -> hideReelParts() } }
         assertTrue(failure.message!!, failure.message!!.contains("held by one method"))
     }
 
@@ -351,7 +351,7 @@ class CleanUpReelsHookTest {
             Triple("instance More button", classes(ufiShape = "instance more"), "is not a static builder"),
             Triple("paged More on its own", classes(ufiShape = "paged more alone"), "doesn't call A0H"),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).hideReelParts() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> hideReelParts() } }
             assertTrue("$case: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -368,7 +368,7 @@ class CleanUpReelsHookTest {
             Triple("sound button elsewhere", classes(pauseShape = "apart"), "not in the same component"),
             Triple("another scope", classes(pauseShape = "scope"), "same component scope"),
         )) {
-            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).hideReelParts() }
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> hideReelParts() } }
             assertTrue("$case: ${failure.message}", failure.message!!.contains(expected))
         }
     }
@@ -377,13 +377,13 @@ class CleanUpReelsHookTest {
     fun aMarkerInTwoMethodsFailsThePatch() {
         val copy = render("Lfixture/Copy;", "ClipsFollowButtonComponent_render")
         val context = PatchContexts.of(classes() + copy)
-        assertThrows(PatchException::class.java) { context.hideReelParts() }
+        assertThrows(PatchException::class.java) { hideReelParts() }
     }
 
     @Test
     fun aRenderOfAnotherShapeFailsThePatch() {
         val context = PatchContexts.of(classes(staticRender = "ClipsFriendlyViewerComponent_render"))
-        assertThrows(PatchException::class.java) { context.hideReelParts() }
+        assertThrows(PatchException::class.java) { hideReelParts() }
     }
 
     /**
@@ -413,7 +413,7 @@ class CleanUpReelsHookTest {
         )
         val other = "Lfixture/PollVotes;"
         val context = PatchContexts.of(classes(leaveOut = marker) + outlined + classOf(other, "Ljava/lang/Object;", counts(other)))
-        val found = context.findReelParts().renders.entries.single { it.key.marker == marker }.value
+        val found = findReelParts().renders.entries.single { it.key.marker == marker }.value
         assertEquals("the outlined poll's render", "$poll->A0p", "${found.definingClass}->${found.name}")
     }
 
@@ -431,13 +431,13 @@ class CleanUpReelsHookTest {
     @Test
     fun aProductButtonOfAnotherShapeFailsThePatch() {
         val context = PatchContexts.of(classes(productCtaLabel = "I"))
-        assertThrows(PatchException::class.java) { context.hideReelParts() }
+        assertThrows(PatchException::class.java) { hideReelParts() }
     }
 
     @Test
     fun aCheckThatIsNotABooleanFailsThePatch() {
         val context = PatchContexts.of(classes(checkReturns = "I"))
-        assertThrows(PatchException::class.java) { context.hideReelParts() }
+        assertThrows(PatchException::class.java) { hideReelParts() }
     }
 
     /**
@@ -525,15 +525,15 @@ class CleanUpReelsHookTest {
         ).distinctBy { it.type }
         // And the classes of the reply bar controller's fields, one of them the viewer's state holding its
         // config (#804). The controller's marker is gone from 456 on, so a first look finds it.
-        val replyController = PatchContexts.of(first).findReelParts().replyBar.created.definingClass
+        val replyController = PatchContexts.of(first).let { _ -> findReelParts() }.replyBar.created.definingClass
         val stateTypes = first.single { it.type == replyController }.fields
             .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type.startsWith("L") }.map { it.type }.toSet() - first.map { it.type }.toSet()
         val classes = first + FixtureDex.classes(bundle, stateTypes).values.map { ImmutableClassDef.of(it) }
         val byType = classes.associateBy { it.type }
         val context = PatchContexts.of(classes)
 
-        val sites = context.findReelParts()
-        context.hideReelParts(sites)
+        val sites = findReelParts()
+        hideReelParts(sites)
 
         fun after(before: Method) = context.mutableClassDefBy(before.definingClass).methods.single {
             it.name == before.name && it.parameterTypes.map(Any::toString) == before.parameterTypes.map(Any::toString)

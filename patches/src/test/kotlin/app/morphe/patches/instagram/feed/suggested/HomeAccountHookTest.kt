@@ -109,7 +109,7 @@ class HomeAccountHookTest {
     fun theSessionGoesOverFirstThingInTheConstructor() {
         val context = PatchContexts.of(classes())
 
-        requireNotNull(context.homeAccountOrWarn()).write()
+        requireNotNull(homeAccountOrWarn()).write()
 
         val code = context.mutableClassDefBy(MAIN_FEED_CACHE_SOURCE).methods.single().instructions()
         assertEquals(4, code.size)
@@ -127,7 +127,7 @@ class HomeAccountHookTest {
     fun aSessionTakenFirstGoesOverFromItsOwnRegister() {
         val context = PatchContexts.of(classes(source(constructor(listOf(session, "Z")))))
 
-        requireNotNull(context.homeAccountOrWarn()).write()
+        requireNotNull(homeAccountOrWarn()).write()
 
         val code = context.mutableClassDefBy(MAIN_FEED_CACHE_SOURCE).methods.single().instructions()
         assertEquals(HOME_SESSION, ((code[0] as ReferenceInstruction).reference as MethodReference).text())
@@ -142,7 +142,7 @@ class HomeAccountHookTest {
     fun theStubAnswersTheSessionsUserId() {
         val context = PatchContexts.of(classes())
 
-        requireNotNull(context.homeAccountOrWarn()).write()
+        requireNotNull(homeAccountOrWarn()).write()
 
         val code = context.mutableClassDefBy(HIDDEN_ACCOUNTS).methods.single { it.name == "accountOf" }.instructions()
         assertEquals(
@@ -172,7 +172,7 @@ class HomeAccountHookTest {
             val context = PatchContexts.of(built)
             val before = built.associate { it.type to it.methods.sumOf { m -> m.instructions().size } }
 
-            assertNull(case, context.homeAccountOrWarn())
+            assertNull(case, homeAccountOrWarn())
 
             val after = built.associate { c -> c.type to context.classDefBy(c.type).methods.sumOf { it.instructions().size } }
             assertEquals(case, before, after)
@@ -229,7 +229,7 @@ class HomeAccountHookTest {
     fun theStartHandsTheSessionOverEveryTimeHomeComesUp() {
         val context = PatchContexts.of(classes(sourceWith(listOf(storingConstructor(), start()))))
 
-        requireNotNull(context.homeAccountOrWarn()).write()
+        requireNotNull(homeAccountOrWarn()).write()
 
         val code = context.mutableClassDefBy(MAIN_FEED_CACHE_SOURCE).methods.single { it.name == "A0C" }.instructions()
         assertEquals(listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC), code.take(2).map { it.opcode })
@@ -258,7 +258,7 @@ class HomeAccountHookTest {
         )) {
             val everything = classes(built)
             val context = PatchContexts.of(everything)
-            val account = context.homeAccountOrWarn()
+            val account = homeAccountOrWarn()
             assertNotNull("$case: the constructor hook still goes in", account)
             account!!.write()
 
@@ -291,7 +291,7 @@ class HomeAccountHookTest {
             assertEquals(where, setOf(MAIN_FEED_CACHE_SOURCE, session), found.keys)
             val context = PatchContexts.of(found.values + ExtensionDex.classDef(HIDDEN_ACCOUNTS))
 
-            val account = context.homeAccountOrWarn()
+            val account = homeAccountOrWarn()
             assertNotNull("$where: the account hook wasn't found", account)
             account!!.write()
 

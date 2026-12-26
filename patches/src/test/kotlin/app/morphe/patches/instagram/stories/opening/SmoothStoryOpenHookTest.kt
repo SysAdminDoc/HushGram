@@ -63,11 +63,11 @@ class SmoothStoryOpenHookTest {
         val classes = listOf(spring(), animator())
         val context = PatchContexts.of(classes)
 
-        val found = context.findStorySpring()
+        val found = findStorySpring()
         assertEquals(ANIMATOR, found.type)
         assertEquals(1, found.stiffness.register)
         assertEquals(2, found.damping.register)
-        context.easeStorySpring(found)
+        easeStorySpring(found)
 
         assertEased("fixture", context, found, classes.single { it.type == ANIMATOR })
         assertUnchanged(context, spring())
@@ -79,9 +79,9 @@ class SmoothStoryOpenHookTest {
         val classes = listOf(spring(), animator(range = true))
         val context = PatchContexts.of(classes)
 
-        val found = context.findStorySpring()
+        val found = findStorySpring()
         assertEquals(1, found.stiffness.register)
-        context.easeStorySpring(found)
+        easeStorySpring(found)
 
         assertEased("range", context, found, classes.single { it.type == ANIMATOR })
     }
@@ -125,9 +125,9 @@ class SmoothStoryOpenHookTest {
             .flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes))
 
-        val found = context.findStorySpring()
+        val found = findStorySpring()
         val before = classes.single { it.type == found.type }
-        context.easeStorySpring(found)
+        easeStorySpring(found)
 
         assertEased(label, context, found, before)
     }
@@ -188,7 +188,7 @@ class SmoothStoryOpenHookTest {
     /** The patch refuses for the reason given, and nothing has changed. */
     private fun refuses(reason: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
-        val refusal = assertThrows(PatchException::class.java) { context.easeStorySpring(context.findStorySpring()) }
+        val refusal = assertThrows(PatchException::class.java) { easeStorySpring(findStorySpring()) }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))
         for (classDef in classes) assertUnchanged(context, classDef)
     }

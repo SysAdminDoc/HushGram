@@ -47,7 +47,7 @@ class TranslatedStartTest {
     fun everyCallAsksFirstAndIsSkippedOnANo() {
         val context = PatchContexts.of(classes())
 
-        assertEquals(3, context.guardCodeProtection())
+        assertEquals(3, guardCodeProtection())
 
         for ((type, name) in listOf(tasks to "run", later to "start", later to "branched")) {
             val code = context.code(type, name)
@@ -65,7 +65,7 @@ class TranslatedStartTest {
     fun aCallItCantGuardIsLeftAndTheRestAreGuarded() {
         val context = PatchContexts.of(classes() + bareCaller())
 
-        assertEquals(3, context.guardCodeProtection())
+        assertEquals(3, guardCodeProtection())
 
         assertTrue(context.code(bare, "protect").none { it.reference() == PROTECT_CODE })
     }
@@ -78,7 +78,7 @@ class TranslatedStartTest {
     fun aCallerWithNoLocalBorrowsAParameterNothingReadsAgain() {
         val context = PatchContexts.of(classes() + selfOnlyCaller() + readingCaller())
 
-        assertEquals(4, context.guardCodeProtection())
+        assertEquals(4, guardCodeProtection())
 
         val code = context.code(selfOnly, "protect")
         val call = code.indices.single { code[it].reference() == MPROTECT_EXEC_CODE }
@@ -91,7 +91,7 @@ class TranslatedStartTest {
     fun aBuildThatNeverCallsTheStepStopsThePatch() {
         val context = PatchContexts.of(listOf(bareCaller()).map { it.renamedCall() })
 
-        val failure = assertThrows(PatchException::class.java) { context.guardCodeProtection() }
+        val failure = assertThrows(PatchException::class.java) { guardCodeProtection() }
 
         assertTrue(failure.message, failure.message!!.contains("never calls"))
     }
@@ -127,7 +127,7 @@ class TranslatedStartTest {
         val calls = classes.sumOf { classDef -> classDef.methods.sumOf { method -> method.instructionsOrEmpty().count { it.reference() == MPROTECT_EXEC_CODE } } }
         val context = PatchContexts.of(classes)
 
-        assertEquals(label, calls, context.guardCodeProtection())
+        assertEquals(label, calls, guardCodeProtection())
 
         assertTrue("${label}: no call to guard", calls >= 1)
         for (classDef in classes) {

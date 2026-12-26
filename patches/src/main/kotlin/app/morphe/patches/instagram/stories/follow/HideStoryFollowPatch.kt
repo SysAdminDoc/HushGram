@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.stories.follow
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -54,7 +55,7 @@ private const val VIEW = "Landroid/view/View;"
  * changes anything.
  */
 @Suppress("unused")
-val hideStoryFollowPatch = bytecodePatch(
+val hideStoryFollowPatch = patch(
     name = "Hide Follow on stories",
     description = "Takes the Follow button off the top of stories from accounts you don't follow. The name, " +
         "time and menu stay. Two more switches take the camera credit (like Layout or Boomerang) and See " +
@@ -75,7 +76,7 @@ val hideStoryFollowPatch = bytecodePatch(
 }
 
 /** Finds everything first, so a build missing any of it changes nothing, then hooks the binder. */
-internal fun BytecodePatchContext.hideStoryFollow() {
+internal fun hideStoryFollow() {
     val found = findStoryFollow()
     hookStoryFollow(found)
 }
@@ -101,7 +102,7 @@ internal class StoryFollowTargets(
  * parameter, then the item view the view holder base keeps. Fails before anything changes when any
  * of it isn't there exactly once, or the extension can't reach it.
  */
-internal fun BytecodePatchContext.findStoryFollow(): StoryFollowTargets {
+internal fun findStoryFollow(): StoryFollowTargets {
     val binder = uniqueMethod(PATCH, "story item binder's toolbar bind", StoryHeaderBinderFingerprint)
     val where = "${binder.definingClass}->${binder.name}"
     if (!AccessFlags.STATIC.isSet(binder.accessFlags)) refuse("$where isn't static, as the story item binder's toolbar bind is")
@@ -140,7 +141,7 @@ internal fun BytecodePatchContext.findStoryFollow(): StoryFollowTargets {
  * Either way the method starts with its hook, then this one, then Instagram's code. Nothing in
  * either hook branches, and the locals they borrow are free until Instagram's first instruction.
  */
-internal fun BytecodePatchContext.hookStoryFollow(found: StoryFollowTargets) {
+internal fun hookStoryFollow(found: StoryFollowTargets) {
     val binder = mutableClassDefBy(found.binder).methods.single {
         it.name == found.binderName && it.parameterTypes.map(Any::toString) == found.binderParameters
     }

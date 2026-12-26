@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.instagram.misc.commentsearch
 
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -43,7 +43,7 @@ internal const val COMMENT_SEARCH_SHOWN = "$EXTENSION_PACKAGE/comment/CommentSea
  * the patch goes in without it and settings leave its switch out.
  */
 @Suppress("unused")
-val searchCommentsPatch = bytecodePatch(
+val searchCommentsPatch = patch(
     name = "Search comments",
     description = "Adds a search box above a post's comments. Type a word or a name and the comments scroll to " +
         "the next one that has it, loading more as they go. The arrows step forward and back through the " +
@@ -68,7 +68,7 @@ val searchCommentsPatch = bytecodePatch(
 }
 
 /** Before each return-void of each of [screens]' onViewCreated, hands the screen and its view to [COMMENT_SEARCH_SHOWN]. */
-internal fun BytecodePatchContext.addCommentSearch(screens: List<String>) {
+internal fun addCommentSearch(screens: List<String>) {
     val methods = screens.map { type -> mutableClassDefBy(type).methods.single { it.isViewCreated() } }
     for (method in methods) {
         val returns = method.implementation!!.instructions.withIndex()

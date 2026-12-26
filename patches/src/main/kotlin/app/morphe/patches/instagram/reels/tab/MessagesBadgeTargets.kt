@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.instagram.reels.tab
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesCreating
@@ -60,7 +60,7 @@ internal class MessagesBadgeHook(val controller: Method, val store: Int, val cou
  *    `if-lez`, calling the update above zero and hiding the badge otherwise. The write is where the
  *    hook goes, so the field, the test and the call all see the answer.
  */
-internal fun BytecodePatchContext.findMessagesBadge(): MessagesBadgeHook {
+internal fun findMessagesBadge(): MessagesBadgeHook {
     val updates = classesCreating(BADGE_UPDATE).flatMap { it.methods }.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
             method.parameterTypes.map(CharSequence::toString) == UPDATE_PARAMETERS &&
@@ -104,7 +104,7 @@ internal fun BytecodePatchContext.findMessagesBadge(): MessagesBadgeHook {
  * there), so the hook takes the write's label and every way in goes through it. [findMessagesBadge]
  * already made sure nothing jumps to the test itself, past the hook.
  */
-internal fun BytecodePatchContext.hideMessagesBadge(hook: MessagesBadgeHook) {
+internal fun hideMessagesBadge(hook: MessagesBadgeHook) {
     val controller = mutableClassDefBy(hook.controller.definingClass).methods.single {
         it.name == hook.controller.name && it.returnType == hook.controller.returnType &&
             it.parameterTypes.map(CharSequence::toString) == hook.controller.parameterTypes.map(CharSequence::toString)

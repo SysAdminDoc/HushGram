@@ -5,12 +5,14 @@
 package app.morphe.patches.instagram.download.story
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
@@ -117,7 +119,7 @@ private val CLICK_PARAMETERS = listOf("Landroid/content/DialogInterface;", "I")
  * what it couldn't find, and nothing is half done.
  */
 @Suppress("unused")
-val downloadStoryPatch = bytecodePatch(
+val downloadStoryPatch = patch(
     name = "Download any story",
     description = "Adds Download to the menu of anyone's story. Videos save at the quality you choose and photos " +
         "at their largest size, and Download as photo saves a still from a video story. " +
@@ -138,7 +140,7 @@ val downloadStoryPatch = bytecodePatch(
     }
 }
 
-internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean = false) {
+internal fun offerDownloadOnEveryStory(withButton: Boolean = false) {
     val helpers = mutableListOf<ClassDef>()
     val listeners = mutableListOf<Method>()
     classDefForEach { classDef ->
@@ -343,7 +345,7 @@ internal class StoryButtonTargets(
  * The method of [type] listing a reel's stories for a session, when [type] is the viewer's model of
  * a reel: it holds a story, and has one public instance method taking the session and answering a list.
  */
-private fun BytecodePatchContext.reelItemsOf(type: String): Method? {
+private fun reelItemsOf(type: String): Method? {
     if (!type.startsWith("L")) return null
     val owner = classDefByOrNull(type) ?: return null
     if (owner.fields.none { it.type == REEL_ITEM && !AccessFlags.STATIC.isSet(it.accessFlags) }) return null
@@ -354,7 +356,7 @@ private fun BytecodePatchContext.reelItemsOf(type: String): Method? {
 }
 
 /** Finds all of it, or stops the patch naming what is missing, before anything changes. */
-internal fun BytecodePatchContext.findStoryButton(media: String): StoryButtonTargets {
+internal fun findStoryButton(media: String): StoryButtonTargets {
     val binder = uniqueMethod(PATCH, "story item binder's toolbar bind", StoryHeaderBinderFingerprint)
     val where = "${binder.definingClass}->${binder.name}"
     if (!AccessFlags.STATIC.isSet(binder.accessFlags)) throw PatchException("$PATCH: $where isn't static, as the story item binder's toolbar bind is")
@@ -413,7 +415,7 @@ internal fun BytecodePatchContext.findStoryButton(media: String): StoryButtonTar
  * already there; applied earlier, it's pushed back by them. None of the hooks branches, and the
  * locals they borrow are free until Instagram's first instruction.
  */
-internal fun BytecodePatchContext.hookStoryButton(found: StoryButtonTargets) {
+internal fun hookStoryButton(found: StoryButtonTargets) {
     val binder = mutableClassDefBy(found.binder).methods.single {
         it.name == found.binderName && it.parameterTypes.map(Any::toString) == found.binderParameters
     }
@@ -475,7 +477,7 @@ internal fun BytecodePatchContext.hookStoryButton(found: StoryButtonTargets) {
 internal class StoryListHoldTargets(val playback: ViewerPlayback, val pauseStub: MutableMethod, val playStub: MutableMethod)
 
 /** Finds all of it, or stops the patch naming what is missing, before anything changes. */
-internal fun BytecodePatchContext.findStoryListHold(): StoryListHoldTargets {
+internal fun findStoryListHold(): StoryListHoldTargets {
     val playback = findViewerPlayback(PATCH)
     val viewer = classDefBy(STORY_VIEWER)
     // The stubs sit in the extension's package, so what they call has to be public.
@@ -508,7 +510,7 @@ private fun Method.isStaticOf(name: String, parameters: Int) =
  * viewer comes back, right after onResume hands on to its superclass's. Start reels' sound hook
  * needs the very start of onResume to itself, and the viewer's other hooks sit at this same spot.
  */
-internal fun BytecodePatchContext.hookStoryListHold(found: StoryListHoldTargets) {
+internal fun hookStoryListHold(found: StoryListHoldTargets) {
     val viewer = mutableClassDefBy(STORY_VIEWER)
     val at = viewer.listHoldSite()
     found.pauseStub.addInstructions(
@@ -632,7 +634,7 @@ internal fun Method.labelReturns(): List<Int> =
  * words Instagram found in a story (#789). Only that row needs it, so a build where it can't be told
  * answers null, after the patch log says why, and the row sends every story to Google Lens.
  */
-private fun BytecodePatchContext.findAltTextBridge(): (() -> Unit)? = try {
+private fun findAltTextBridge(): (() -> Unit)? = try {
     altTextBridge(PATCH)
 } catch (unknown: PatchException) {
     patchLog.info("${unknown.message}. $PATCH goes in with Copy text sending every story to Google Lens.")
@@ -644,7 +646,7 @@ private fun BytecodePatchContext.findAltTextBridge(): (() -> Unit)? = try {
  * Only that row needs them, so a build where they can't be told answers null, after the patch log
  * says why, and no story's menu gets Links.
  */
-private fun BytecodePatchContext.findStoryLinkBridges(): (() -> Unit)? = try {
+private fun findStoryLinkBridges(): (() -> Unit)? = try {
     storyLinkBridges(PATCH)
 } catch (unknown: PatchException) {
     patchLog.warning("${unknown.message}. $PATCH goes in without Links in the story menu.")
@@ -652,14 +654,14 @@ private fun BytecodePatchContext.findStoryLinkBridges(): (() -> Unit)? = try {
 }
 
 /** The one instance field of [type] in [owner], the story menu's class, as a field reference. */
-private fun BytecodePatchContext.instanceField(owner: String, type: String): String {
+private fun instanceField(owner: String, type: String): String {
     val fields = classDefBy(owner).fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == type }
     val field = fields.singleOrNull()
         ?: throw PatchException("$PATCH: expected one $type field in $owner, the story menu's class, found ${fields.size}")
     return "$owner->${field.name}:$type"
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType &&
             it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)

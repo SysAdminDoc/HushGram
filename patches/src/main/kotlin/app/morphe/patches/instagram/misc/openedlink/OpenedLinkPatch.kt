@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.misc.openedlink
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.download.mediaIdBridge
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -54,7 +55,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PART: $deta
  * tab doesn't lose a link's reel with the tab. A part it can't find leaves a warning, and the
  * patches depending on it still go in.
  */
-internal val openedLinkPatch = bytecodePatch {
+internal val openedLinkPatch = patch {
     dependsOn(instagramExtensionPatch)
 
     execute {
@@ -81,7 +82,7 @@ internal val openedLinkPatch = bytecodePatch {
  * The URL launcher's onCreate(Bundle), which the hook goes first in. Fails when the launcher or the
  * one method is missing, or something jumps back to its start, which would run the hook again.
  */
-internal fun BytecodePatchContext.findLinkLauncher(): Method {
+internal fun findLinkLauncher(): Method {
     val launcher = classDefByOrNull(URL_LAUNCHER) ?: refuse("$URL_LAUNCHER isn't in this build")
     val creates = launcher.methods.filter {
         it.name == "onCreate" && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("Landroid/os/Bundle;") &&
@@ -93,7 +94,7 @@ internal fun BytecodePatchContext.findLinkLauncher(): Method {
 }
 
 /** Puts the [LINK_LAUNCHED] call first in [create], reading only this, so nothing of Instagram's changes. */
-internal fun BytecodePatchContext.hookLinkLauncher(create: Method) {
+internal fun hookLinkLauncher(create: Method) {
     mutable(create).addInstructions(0, "invoke-static/range { p0 .. p0 }, $LINK_LAUNCHED")
 }
 
@@ -109,7 +110,7 @@ internal class LinkTabRead(val method: Method, val hookAt: Int, val answer: Int,
  * (`LX/0QjI;->Gon` on 386614099). The hook goes right after the move-result keeping the answer, so
  * the answer and the link have to be in registers a four-bit call takes, and nothing may jump there.
  */
-internal fun BytecodePatchContext.findLinkTabRead(): LinkTabRead {
+internal fun findLinkTabRead(): LinkTabRead {
     val reads = classesLoadingString(OPEN_IN_TAB).flatMap { holder ->
         holder.methods.filter { loadsString(it, OPEN_IN_TAB) }.flatMap { method -> openInTabReads(method).map { method to it } }
     }
@@ -131,7 +132,7 @@ internal fun BytecodePatchContext.findLinkTabRead(): LinkTabRead {
 }
 
 /** Hands [read]'s answer and link to [LINK_IN_TAB], whose answer takes its place. */
-internal fun BytecodePatchContext.hookLinkTabRead(read: LinkTabRead) {
+internal fun hookLinkTabRead(read: LinkTabRead) {
     mutable(read.method).addInstructions(
         read.hookAt,
         """
@@ -142,7 +143,7 @@ internal fun BytecodePatchContext.hookLinkTabRead(read: LinkTabRead) {
 }
 
 /** The indices of [method]'s getBooleanQueryParameter calls whose key is [OPEN_IN_TAB]. */
-private fun BytecodePatchContext.openInTabReads(method: Method): List<Int> {
+private fun openInTabReads(method: Method): List<Int> {
     val code = method.implementation?.instructions?.toList() ?: return emptyList()
     return code.indices.filter { at ->
         code[at].opcode == Opcode.INVOKE_VIRTUAL && (code[at] as ReferenceInstruction).reference.toString() == BOOLEAN_QUERY &&
@@ -154,7 +155,7 @@ private fun BytecodePatchContext.openInTabReads(method: Method): List<Int> {
  * The string the call at [at] hands as its key: what the last write of the key's register, a few
  * instructions back, loads, a const-string or a pool's answer. Null for anything else.
  */
-private fun BytecodePatchContext.keyAt(code: List<Instruction>, at: Int): String? {
+private fun keyAt(code: List<Instruction>, at: Int): String? {
     val key = (code[at] as FiveRegisterInstruction).registerD
     for (back in at - 1 downTo maxOf(0, at - 4)) {
         val step = code[back]
@@ -171,7 +172,7 @@ private fun BytecodePatchContext.keyAt(code: List<Instruction>, at: Int): String
     return null
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod = mutableClassDefBy(method.definingClass).methods.single {
+private fun mutable(method: Method): MutableMethod = mutableClassDefBy(method.definingClass).methods.single {
     it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
         it.returnType == method.returnType
 }

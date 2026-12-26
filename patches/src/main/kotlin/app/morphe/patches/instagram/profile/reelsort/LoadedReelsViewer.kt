@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.profile.reelsort
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.coexist.writes
@@ -62,7 +62,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$LOADED_ORDER_P
  * The viewer's sites, or null with the reason logged: the order still goes in on the grid, and the
  * viewer keeps Instagram's order and paging.
  */
-internal fun BytecodePatchContext.reelsViewerOrNull(): ReelsViewerSites? = try {
+internal fun reelsViewerOrNull(): ReelsViewerSites? = try {
     findReelsViewer()
 } catch (unknown: PatchException) {
     patchLog.info("${unknown.message}. The full screen reels opened from Most viewed keep Instagram's order.")
@@ -81,7 +81,7 @@ internal fun BytecodePatchContext.reelsViewerOrNull(): ReelsViewerSites? = try {
  * the reels, so all three must be in reach of a 4-bit register, the viewer's own register must never be
  * written, and nothing may jump to where it goes. The fetch's hook goes first thing, borrowing a local.
  */
-internal fun BytecodePatchContext.findReelsViewer(): ReelsViewerSites {
+internal fun findReelsViewer(): ReelsViewerSites {
     val extension = classDefByOrNull(LOADED_POSTS) ?: refuse("the extension has no $LOADED_POSTS")
     for (hook in listOf(VIEWER_REELS, MAY_VIEWER_PAGE)) {
         if (extension.methods.none { it.signature() == hook && AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }) {
@@ -134,7 +134,7 @@ internal fun BytecodePatchContext.findReelsViewer(): ReelsViewerSites {
  * next page asks the extension first thing and answers the singleton at once when it answers 0, as it
  * does with nothing to fetch.
  */
-internal fun BytecodePatchContext.applyReelsViewer(sites: ReelsViewerSites) {
+internal fun applyReelsViewer(sites: ReelsViewerSites) {
     mutableOf(sites.seed).addInstructions(
         sites.read + 2,
         """
@@ -157,7 +157,7 @@ internal fun BytecodePatchContext.applyReelsViewer(sites: ReelsViewerSites) {
     )
 }
 
-private fun BytecodePatchContext.mutableOf(method: Method): MutableMethod = mutableClassDefBy(method.definingClass).methods.single {
+private fun mutableOf(method: Method): MutableMethod = mutableClassDefBy(method.definingClass).methods.single {
     it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString) &&
         it.returnType == method.returnType
 }

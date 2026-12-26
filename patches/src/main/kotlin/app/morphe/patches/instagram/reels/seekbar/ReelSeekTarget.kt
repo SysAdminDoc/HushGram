@@ -6,8 +6,8 @@ package app.morphe.patches.instagram.reels.seekbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.media.taptoplay.REELS_PLAYER_PAUSE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -68,7 +68,7 @@ internal data class SeekTargetSite(
  * writes its position to an int field of an object it got from `this.<getter>().<getter>()`, then makes one
  * `(IZZ)V` call with the position and its two flags as they came. Nothing changes here.
  */
-internal fun BytecodePatchContext.findSeekTargetSite(): SeekTargetSite {
+internal fun findSeekTargetSite(): SeekTargetSite {
     val controllers = classesLoadingString(REELS_PLAYER_PAUSE)
         .filter { classDef -> !classDef.type.startsWith(EXTENSION_ROOT) && classDef.methods.any { loadsString(it, REELS_PLAYER_PAUSE) } }
     val controller = controllers.singleOrNull()
@@ -94,7 +94,7 @@ internal fun BytecodePatchContext.findSeekTargetSite(): SeekTargetSite {
  * Asks [FORGET_SEEK_TARGET] in front of the player seek and, on yes, gets the reel again the way the seek did and
  * puts 0, the field's "none", in its start position. No, or no reel, goes on to the seek as it was.
  */
-internal fun BytecodePatchContext.applySeekTarget(site: SeekTargetSite) {
+internal fun applySeekTarget(site: SeekTargetSite) {
     val method = mutableClassDefBy(site.method.definingClass).findMutableMethodOf(site.method)
     val seek = method.getInstruction(site.seekAt)
     if (seek.methodReference()?.let { it.parameterTypes.map(CharSequence::toString) } != listOf("I", "Z", "Z")) {

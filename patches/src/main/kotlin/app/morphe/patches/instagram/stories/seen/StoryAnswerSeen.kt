@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.stories.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.download.mediaIdCall
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -48,7 +49,7 @@ internal const val STORY_TEXT_REPLY = "reply_with_text_message"
 internal const val STORY_SEEN_FLUSH = "STORIES_SEEN_STATE_FLUSH"
 
 /** What a story reply's send starts with: the account, the story, who it goes to and a flag. */
-internal val BytecodePatchContext.STORY_REPLY_SHAPE: List<String> get() = listOf(
+internal val STORY_REPLY_SHAPE: List<String> get() = listOf(
     USER_SESSION,
     modelMedia,
     "Lcom/instagram/model/direct/DirectShareTarget;",
@@ -113,7 +114,7 @@ internal class StoryAnswerStubs(
  *   [found]'s send. The constructor returns once, where no branch lands, with the flusher still in
  *   its parameter's register.
  */
-internal fun BytecodePatchContext.findStoryAnswers(found: StorySeenTargets): StoryAnswerTargets {
+internal fun findStoryAnswers(found: StorySeenTargets): StoryAnswerTargets {
     val like = storyLikeBuilder()
     val likeWhere = "${like.definingClass}->${like.name}"
     if (AccessFlags.STATIC.isSet(like.accessFlags)) refuseAnswer("$likeWhere is static, but the story like store's builder is an instance method")
@@ -207,7 +208,7 @@ internal fun BytecodePatchContext.findStoryAnswers(found: StorySeenTargets): Sto
  * button's handler loads both names too (07V6.Fqq on 386314341, 081r.Fqy on 386314286) and calls
  * the builder, so it's left out.
  */
-private fun BytecodePatchContext.storyLikeBuilder(): MutableMethod {
+private fun storyLikeBuilder(): MutableMethod {
     val loading = classesLoadingString(STORY_LIKE_SEND).flatMap { owner ->
         owner.methods.filter { method ->
             !method.answerPool() && loadsString(method, STORY_LIKE_SEND) && loadsString(method, STORY_UNLIKE_SEND)
@@ -231,7 +232,7 @@ private fun MethodReference.isStoryReplySend(shape: List<String>): Boolean {
     return returnType == "V" && parameters.size >= shape.size && parameters.subList(0, shape.size) == shape
 }
 
-private fun BytecodePatchContext.storyAnswerStubs(): StoryAnswerStubs {
+private fun storyAnswerStubs(): StoryAnswerStubs {
     val answer = classDefByOrNull(STORY_ANSWER_SEEN)?.let { mutableClassDefBy(STORY_ANSWER_SEEN) }
         ?: refuseAnswer("$STORY_ANSWER_SEEN isn't in the extension")
     for (hook in listOf(STORY_LIKED, STORY_ANSWERED, STORY_VIEWER_OPENED)) {

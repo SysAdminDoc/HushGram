@@ -47,7 +47,7 @@ class LikeButtonHookTest {
     fun theLikeButtonGoesThroughTheHookRightBeforeItsNullCheck() {
         val context = PatchContexts.of(fixture())
 
-        val found = context.findFeedLikeButton()
+        val found = findFeedLikeButton()
         assertEquals("$ROW->render", "${found.method.definingClass}->${found.method.name}")
         assertEquals("the like's null check", LIKE_CHECK, found.at)
         assertEquals("the like's register", 1, found.register)
@@ -76,8 +76,8 @@ class LikeButtonHookTest {
             "the answer checked but not added" to fixture().filter { it.type != ROW } + row(added = false),
         )) {
             val context = PatchContexts.of(classes)
-            assertThrows(case, PatchException::class.java) { context.findFeedLikeButton() }
-            assertNull(case, context.findFeedLikeButtonOrWarn())
+            assertThrows(case, PatchException::class.java) { findFeedLikeButton() }
+            assertNull(case, findFeedLikeButtonOrWarn())
         }
     }
 
@@ -111,7 +111,7 @@ class LikeButtonHookTest {
         val madeClasses = FixtureDex.classes(bundle, made).values
         val context = PatchContexts.of(loading + madeClasses + FixtureDex.classes(bundle, enumsIn(loading) + enumsIn(madeClasses)).values)
 
-        val found = context.findFeedLikeButton()
+        val found = findFeedLikeButton()
         val stock = found.method.code()
         if (found.heart != null) {
             assertEquals("$label: the button is the heart", found.heart, found.type)
@@ -141,7 +141,7 @@ class LikeButtonHookTest {
     fun aLikeButtonMadeWholeIsLeftOutByTheHooksOwnCheck() {
         val context = PatchContexts.of(madeFixture())
 
-        val found = context.findFeedLikeButton()
+        val found = findFeedLikeButton()
         assertEquals("the heart", HEART, found.heart)
         assertEquals("the heart's type", HEART, found.type)
         assertEquals("the add", MADE_ADD, found.at)
@@ -165,8 +165,8 @@ class LikeButtonHookTest {
             "the made class wrapping another click area" to madeFixture(wraps = "b"),
         )) {
             val context = PatchContexts.of(classes)
-            assertThrows(case, PatchException::class.java) { context.findFeedLikeButton() }
-            assertNull(case, context.findFeedLikeButtonOrWarn())
+            assertThrows(case, PatchException::class.java) { findFeedLikeButton() }
+            assertNull(case, findFeedLikeButtonOrWarn())
         }
     }
 

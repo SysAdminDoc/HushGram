@@ -5,7 +5,8 @@
 package app.morphe.patches.instagram.misc.extension
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -67,11 +68,11 @@ private fun Instruction.asksTree(): Boolean = methodRef()?.let { it.definingClas
  * it (08aH.A09 calls 009H.ABf for a post's ad details on 386614098), so the setter names the field.
  * Two cases for one hash, or one whose write isn't found, answer null.
  */
-internal fun BytecodePatchContext.heldField(type: String, field: String): HeldField? =
+internal fun heldField(type: String, field: String): HeldField? =
     classDefByOrNull(type)?.let { heldFieldIn(it, field, ::classDefByOrNull) }
 
 /**
- * [heldField] read off the model's class itself, for code that has the class but no patch context.
+ * [heldField] read off the model's class itself, for code that has the class but no patcher run.
  * [classOf] answers the holder's class, whose setters say which field they store.
  */
 internal fun heldFieldIn(model: ClassDef, field: String, classOf: (String) -> ClassDef?): HeldField? =
@@ -195,7 +196,7 @@ private fun Instruction.writesRegister(register: Int): Boolean {
  * hooks in the same refresh move its steps. Answers false, changing nothing, when there isn't
  * exactly one such case or its write isn't of an object.
  */
-internal fun BytecodePatchContext.filterHeldWrite(type: String, field: String, call: String): Boolean {
+internal fun filterHeldWrite(type: String, field: String, call: String): Boolean {
     val refresh = refreshMethods(type, mutableClassDefBy(type).methods)
     val cases = refresh.flatMap { method -> heldCases(type, field, method, ::classDefByOrNull).map { method to it } }
     val (method, held) = cases.singleOrNull() ?: return false
@@ -212,7 +213,7 @@ internal fun BytecodePatchContext.filterHeldWrite(type: String, field: String, c
  * is one [heldGetter] wrote for a 458 held field, it reads that field off the holder straight, as
  * Instagram's own code does there (06Wz.A0L reads 05uN.A09's A8I, the carousel's pages, on 386421780).
  */
-internal fun BytecodePatchContext.asksModelField(method: Method, getter: Method): Boolean {
+internal fun asksModelField(method: Method, getter: Method): Boolean {
     val code = method.implementation?.instructions ?: return false
     if (code.any { step ->
             (step as? ReferenceInstruction)?.reference.let { it is MethodReference && it.definingClass == getter.definingClass &&
@@ -240,7 +241,7 @@ private val BOXES = mapOf(
  * had to anything that looks for one by the hash, then reads the holder the way Instagram's own code
  * does, boxing a primitive into [answers] when that's its box.
  */
-internal fun BytecodePatchContext.heldGetter(type: String, field: String, answers: String? = null): Method? {
+internal fun heldGetter(type: String, field: String, answers: String? = null): Method? {
     val held = heldField(type, field) ?: return null
     val stored = held.value.type
     val returns = answers ?: stored.takeIf { it.startsWith("L") || it.startsWith("[") } ?: return null
@@ -276,7 +277,7 @@ internal fun BytecodePatchContext.heldGetter(type: String, field: String, answer
  * the first time a patch asks and reused after that. For a held field a patch found in Instagram's own
  * code rather than by its server name, which [heldGetter] needs.
  */
-internal fun BytecodePatchContext.holderGetter(type: String, name: String, holder: FieldReference, value: FieldReference): Method {
+internal fun holderGetter(type: String, name: String, holder: FieldReference, value: FieldReference): Method {
     val getter = "$HELD_GETTER_PREFIX$name"
     val owner = mutableClassDefBy(type)
     owner.methods.firstOrNull { it.name == getter && it.parameterTypes.isEmpty() && it.returnType == value.type }?.let { return it }

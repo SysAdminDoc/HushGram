@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.refreshrate
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.media.surface.videoSurfacePatch
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -25,7 +25,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
  * SurfaceView while it's on (#868).
  */
 @Suppress("unused")
-val refreshRatePatch = bytecodePatch(
+val refreshRatePatch = patch(
     name = "Use the highest refresh rate",
     description = "Asks Android to run Instagram at your screen's fastest refresh rate, at the same resolution, " +
         "so scrolling looks smoother on a 90 or 120 Hz phone. Some phones keep their own limit for apps. " +

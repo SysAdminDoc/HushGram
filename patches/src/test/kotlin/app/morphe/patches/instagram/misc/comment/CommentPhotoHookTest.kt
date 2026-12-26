@@ -43,7 +43,7 @@ class CommentPhotoHookTest {
         for ((salt, pooled) in listOf("First" to false, "Renamed" to true)) {
             val native = CommentWorld.nativeClasses(salt, photo = PhotoWorld(pooledSave = pooled))
             val patch = PatchContexts.of(native + extension())
-            val plan = patch.findCommentPhoto()
+            val plan = findCommentPhoto()
             assertEquals(listOf("gif", "info", "media", "kind", "gif", "videos", "duration"),
                 listOf(plan.gif, plan.info, plan.media, plan.kind, plan.mediaGif, plan.videoVersions, plan.videoDuration).map { it.name })
             assertEquals("Ltest/${salt}Raw;", plan.info.definingClass)
@@ -56,7 +56,7 @@ class CommentPhotoHookTest {
             assertEquals(GIF_KEYS.map { "${salt}_$it" }, gif.reads.map { it.second.name })
             val unchangedTypes = native.map { it.type }.filter { it != plan.surface.renderer.definingClass }
             val unchanged = CommentWorld.snapshot(patch, unchangedTypes)
-            patch.applyCommentPhoto(plan)
+            applyCommentPhoto(plan)
             assertPhotoWiring(patch, plan)
             assertEquals("Copy's bridges stay as the extension wrote them", stubs(patch, COMMENT_NATIVE),
                 stubs(PatchContexts.of(native + extension()), COMMENT_NATIVE))
@@ -67,10 +67,10 @@ class CommentPhotoHookTest {
     @Test fun copyAndPhotoShareTheRenderersOneCallInEitherOrder() {
         for (copyFirst in listOf(true, false)) {
             val patch = PatchContexts.of(CommentWorld.nativeClasses("Both", photo = PhotoWorld()) + extension())
-            val steps = listOf<() -> Unit>({ patch.applyCommentMenu(patch.findCommentMenu()) },
-                { patch.applyCommentPhoto(patch.findCommentPhoto()) })
+            val steps = listOf<() -> Unit>({ applyCommentMenu(findCommentMenu()) },
+                { applyCommentPhoto(findCommentPhoto()) })
             (if (copyFirst) steps else steps.reversed()).forEach { it() }
-            val plan = patch.findCommentPhoto()
+            val plan = findCommentPhoto()
             assertPhotoWiring(patch, plan)
             assertEquals(plan.surface.rowConstructor.definingClass, patch.mutableClassDefBy(COPY_ROW).superclass)
             val copyRows = patch.mutableClassDefBy(COMMENT_NATIVE).methods.single { it.name == "callback" }
@@ -88,16 +88,16 @@ class CommentPhotoHookTest {
         for (copyFirst in listOf(true, false)) {
             val native = CommentWorld.nativeClasses("Flat", photo = PhotoWorld(), keepsRaw = false)
             val patch = PatchContexts.of(native + extension())
-            if (copyFirst) patch.applyCommentMenu(patch.findCommentMenu())
-            val plan = patch.findCommentPhoto()
+            if (copyFirst) applyCommentMenu(findCommentMenu())
+            val plan = findCommentPhoto()
             val keeping = plan.surface.keeping ?: error("the patch doesn't keep the raw comment")
             assertEquals("Ltest/FlatConverter;->convert(Ltest/FlatRaw;)Ltest/FlatView;" to 0, keeping.conversion.toString() to keeping.rawAt)
             assertEquals(listOf("Ltest/FlatView;->copy(Ltest/FlatView;Ljava/lang/String;)Ltest/FlatView;" to 0),
                 keeping.copies.map { (copy, from) -> copy.toString() to from })
             assertEquals(ImmutableFieldReference("Ltest/FlatView;", KEPT_RAW, "Ltest/FlatRaw;").toString(), plan.surface.rawField.toString())
-            patch.applyCommentPhoto(plan)
-            if (!copyFirst) patch.applyCommentMenu(patch.findCommentMenu())
-            patch.keepRawComment(plan.surface)
+            applyCommentPhoto(plan)
+            if (!copyFirst) applyCommentMenu(findCommentMenu())
+            keepRawComment(plan.surface)
             assertPhotoWiring(patch, plan)
             CommentWorld.assertKeptRaw(patch, plan.surface, native, "copy first $copyFirst")
         }
@@ -121,7 +121,7 @@ class CommentPhotoHookTest {
             val classes = native + extension()
             val patch = PatchContexts.of(classes)
             val before = CommentWorld.snapshot(patch, classes.map { it.type })
-            val failure = runCatching { patch.applyCommentPhoto(patch.findCommentPhoto()) }.exceptionOrNull()
+            val failure = runCatching { applyCommentPhoto(findCommentPhoto()) }.exceptionOrNull()
             assertTrue("$case: $failure", failure?.message?.startsWith("Save comment photo: ") == true)
             assertEquals(case, before, CommentWorld.snapshot(patch, classes.map { it.type }))
             assertTrue(case, patch.mutableClassDefBy(view).fields.none { it.name == KEPT_RAW })
@@ -132,20 +132,20 @@ class CommentPhotoHookTest {
         val copyRefuses = PatchContexts.of(CommentWorld.nativeClasses("NoCopy", textKey = "text_translation",
             photo = PhotoWorld()) + extension())
         val untouched = CommentWorld.snapshot(copyRefuses, listOf(COMMENT_NATIVE, COPY_ROW))
-        val copy = runCatching { copyRefuses.applyCommentMenu(copyRefuses.findCommentMenu()) }.exceptionOrNull()
+        val copy = runCatching { applyCommentMenu(findCommentMenu()) }.exceptionOrNull()
         assertTrue("$copy", copy?.message?.startsWith("Copy comment: ") == true)
-        val plan = copyRefuses.findCommentPhoto()
-        copyRefuses.applyCommentPhoto(plan)
+        val plan = findCommentPhoto()
+        applyCommentPhoto(plan)
         assertPhotoWiring(copyRefuses, plan)
         assertEquals(untouched, CommentWorld.snapshot(copyRefuses, listOf(COMMENT_NATIVE, COPY_ROW)))
 
         val photoRefuses = PatchContexts.of(CommentWorld.nativeClasses("NoPhoto",
             photo = PhotoWorld(commentKey = "media_info")) + extension())
         val photoStubs = CommentWorld.snapshot(photoRefuses, listOf(PHOTO_NATIVE, PHOTO_ROW, INSTAGRAM_MEDIA))
-        val photo = runCatching { photoRefuses.applyCommentPhoto(photoRefuses.findCommentPhoto()) }.exceptionOrNull()
+        val photo = runCatching { applyCommentPhoto(findCommentPhoto()) }.exceptionOrNull()
         assertTrue("$photo", photo?.message?.startsWith("Save comment photo: ") == true)
-        val menu = photoRefuses.findCommentMenu()
-        photoRefuses.applyCommentMenu(menu)
+        val menu = findCommentMenu()
+        applyCommentMenu(menu)
         assertEquals(1, renderer(photoRefuses, menu.surface).code().count { it.call()?.toString() == COMMENT_HOOK })
         assertEquals(photoStubs, CommentWorld.snapshot(photoRefuses, listOf(PHOTO_NATIVE, PHOTO_ROW, INSTAGRAM_MEDIA)))
     }
@@ -186,7 +186,7 @@ class CommentPhotoHookTest {
         for ((case, classes) in cases) {
             val patch = PatchContexts.of(classes)
             val before = CommentWorld.snapshot(patch, classes.map { it.type })
-            val failure = runCatching { patch.applyCommentPhoto(patch.findCommentPhoto()) }.exceptionOrNull()
+            val failure = runCatching { applyCommentPhoto(findCommentPhoto()) }.exceptionOrNull()
             assertTrue("$case: $failure", failure?.message?.startsWith("Save comment photo: ") == true)
             assertEquals(case, before, CommentWorld.snapshot(patch, classes.map { it.type }))
         }
@@ -209,11 +209,11 @@ class CommentPhotoHookTest {
             val native = CommentWorld.nativeClasses("NoGif", photo = PhotoWorld(gif = gif))
             val patch = PatchContexts.of(native + extension())
             val stubs = gifBridges(patch)
-            val plan = patch.findCommentPhoto()
+            val plan = findCommentPhoto()
             assertNull(case, plan.gifModel)
             val failure = runCatching { discovering(PHOTO_PATCH) { commentGif(native.associateBy { it.type }) } }.exceptionOrNull()
             assertTrue("$case: $failure", failure?.message?.startsWith("Save comment photo: ") == true)
-            patch.applyCommentPhoto(plan)
+            applyCommentPhoto(plan)
             assertPhotoWiring(patch, plan)
             assertEquals(case, stubs, gifBridges(patch))
         }
@@ -270,12 +270,12 @@ class CommentPhotoHookTest {
             val patch = PatchContexts.of(native + extension())
             var found: GifPickPlan? = null
             val warnings = PatchLogCapture.notes {
-                found = discovering(PHOTO_PATCH) { patch.gifPickOrNull(pickReply(select), patch.classPool()) }
+                found = discovering(PHOTO_PATCH) { gifPickOrNull(pickReply(select), classPool()) }
             }
             assertEquals(label, emptyList<String>(), warnings)
             val pick = found ?: error("$label: the comment box's gallery pick wasn't found")
             assertEquals(label, select.definingClass, pick.pick.definingClass)
-            discovering(PHOTO_PATCH) { patch.applyGifPick(pick) }
+            discovering(PHOTO_PATCH) { applyGifPick(pick) }
             assertGifPickWiring(patch, pick)
         }
     }
@@ -340,11 +340,11 @@ class CommentPhotoHookTest {
             assertTrue("fixture lost the separate legacy surface", legacy.isNotEmpty())
             for (families in listOf("photo", "copy+photo", "photo+copy")) {
                 val patch = PatchContexts.of(classes + extension())
-                val stockRenderer = renderer(patch, patch.findCommentPhoto().surface)
+                val stockRenderer = renderer(patch, findCommentPhoto().surface)
                 val original = NeutralNativePath(stockRenderer)
                 val unchanged = CommentWorld.snapshot(patch, legacy)
-                if (families == "copy+photo") patch.applyCommentMenu(patch.findCommentMenu())
-                val plan = patch.findCommentPhoto()
+                if (families == "copy+photo") applyCommentMenu(findCommentMenu())
+                val plan = findCommentPhoto()
                 assertEquals("media_type 1 is a photo", 1, plan.photo)
                 assertEquals(MEDIA, plan.kind.definingClass)
                 // A video is told apart by these when media_type is missing: each getter names its own field.
@@ -390,8 +390,8 @@ class CommentPhotoHookTest {
                 val model = classes.single { it.type == plan.surface.selectedType }
                 assertEquals("${bundle.name}: the patch keeps the raw comment", model.fields.none { it.type == plan.surface.raw },
                     plan.surface.keeping != null)
-                patch.applyCommentPhoto(plan)
-                if (families == "photo+copy") patch.applyCommentMenu(patch.findCommentMenu())
+                applyCommentPhoto(plan)
+                if (families == "photo+copy") applyCommentMenu(findCommentMenu())
                 assertPhotoWiring(patch, plan, MEDIA)
                 CommentWorld.assertKeptRaw(patch, plan.surface, classes, "${bundle.name} $families")
                 val hook = stockRenderer.code().indexOfFirst { it.call()?.toString() == COMMENT_HOOK }
@@ -550,7 +550,7 @@ class CommentPhotoHookTest {
         fun read(name: String) = bridges.single { it.name == name }.code()
         val reply = plan.gifReply
         if (reply == null) {
-            val select = patch.commentSelect()
+            val select = commentSelect()
             val code = patch.mutableClassDefBy(select.definingClass).methods.single { it.matches(select) }.code()
             assertTrue("no selection hook without the GIF reply", code.none { it.call()?.toString() == GIF_REPLY_SELECTING })
             assertEquals("the GIF reply's bridges stay stubs", stubs(PatchContexts.of(extension()), GIF_REPLY_NATIVE),

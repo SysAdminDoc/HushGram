@@ -5,8 +5,9 @@
 package app.morphe.patches.instagram.misc.profilesaved
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.direct.lock.requirePublic
 import app.morphe.patches.instagram.direct.lock.signature
@@ -61,7 +62,7 @@ internal class LikesOpenerTarget(val launch: MethodReference, val flag: Int)
  * [findLikesOpener], or null with a note in the patch log when this build's link handler has moved:
  * Likes in the profile menu then isn't offered, and the rest of the patch goes on.
  */
-internal fun BytecodePatchContext.findLikesOpenerOrSkip(): LikesOpenerTarget? = try {
+internal fun findLikesOpenerOrSkip(): LikesOpenerTarget? = try {
     findLikesOpener()
 } catch (e: PatchException) {
     patchLog.info("${e.message}. Likes in the profile menu isn't offered, and the rest of the patch goes on.")
@@ -74,7 +75,7 @@ internal fun BytecodePatchContext.findLikesOpenerOrSkip(): LikesOpenerTarget? = 
  * compares the host with "bloks" it hands the launch the activity, the link, the session and a number.
  * Proved reachable from the extension before any edit.
  */
-internal fun BytecodePatchContext.findLikesOpener(): LikesOpenerTarget {
+internal fun findLikesOpener(): LikesOpenerTarget {
     val handlers = classesLoadingString(BLOKS_QUERY_HOST).flatMap { classDef ->
         classDef.methods.filter { method ->
             method.parameterTypes.map(Any::toString) == HANDLER_SHAPE && method.returnType == "Z" &&
@@ -138,7 +139,7 @@ private fun Instruction.registerList(): List<Int> = when (this) {
  * Writes LikesShortcut.openBloks(context, link, session): Instagram's Bloks launch handed the context,
  * the link and the session with the handler's own number, then true. The stub has one local.
  */
-internal fun BytecodePatchContext.writeLikesOpener(found: LikesOpenerTarget) {
+internal fun writeLikesOpener(found: LikesOpenerTarget) {
     val owner = mutableClassDefBy(LIKES_SHORTCUT)
     val stub = owner.methods.single {
         it.name == LIKES_OPEN_NAME && it.parameterTypes.map(Any::toString) == LIKES_OPEN_PARAMETERS && it.returnType == "Z"

@@ -4,9 +4,10 @@
  */
 package app.morphe.patches.instagram.direct.bubbles
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.direct.lock.PushDisplay
 import app.morphe.patches.instagram.direct.lock.findPushDisplay
 import app.morphe.patches.instagram.direct.lock.hookFirst
@@ -52,7 +53,7 @@ private const val CONTEXT = "Landroid/content/Context;"
  * are the user's pick.
  */
 @Suppress("unused")
-val chatBubblesPatch = bytecodePatch(
+val chatBubblesPatch = patch(
     name = "Chat bubbles",
     description = "Lets a chat's message notification open as an Android bubble that floats over other apps " +
         "(Android 11 or newer). Hidden and locked chats never get one. Starts off. Turn it on in HushGram " +
@@ -78,7 +79,7 @@ val chatBubblesPatch = bytecodePatch(
  * the hook. The hook reads the push before Instagram posts it, so the bubble goes out with the
  * notification, and answers nothing: a push it skips goes on as it was.
  */
-internal fun BytecodePatchContext.findChatBubbles(): PushDisplay {
+internal fun findChatBubbles(): PushDisplay {
     val extension = classDefByOrNull(CHAT_BUBBLES) ?: throw PatchException("$BUBBLES_PATCH: the extension has no $CHAT_BUBBLES")
     extension.publicStatic(CHAT_BUBBLE) ?: throw PatchException("$BUBBLES_PATCH: the extension has no public static $CHAT_BUBBLE")
     return findPushDisplay(BUBBLES_PATCH)
@@ -92,7 +93,7 @@ internal class ScreenIntent(val method: Method, val returns: Int, val context: I
  * ModalActivity (LX/02CE;.A00 on 386614099). A chat's shortcut opens its chat through it, with the
  * flags sending the chat to the app's own task, which is where a bubble's chat went (#1072, #1242).
  */
-internal fun BytecodePatchContext.findScreenIntent(): ScreenIntent {
+internal fun findScreenIntent(): ScreenIntent {
     val extension = classDefByOrNull(CHAT_BUBBLES) ?: throw PatchException("$BUBBLES_PATCH: the extension has no $CHAT_BUBBLES")
     extension.publicStatic(BUBBLE_STAY) ?: throw PatchException("$BUBBLES_PATCH: the extension has no public static $BUBBLE_STAY")
     val builders = classesHolding(SCREEN_BACKSTACK, SCREEN_SOURCE).flatMap { it.methods }.filter { method ->
@@ -112,7 +113,7 @@ internal fun BytecodePatchContext.findScreenIntent(): ScreenIntent {
 }
 
 /** Hands [screen]'s finished intent to the extension right before it's returned. */
-internal fun BytecodePatchContext.keepScreensInBubbles(screen: ScreenIntent) {
+internal fun keepScreensInBubbles(screen: ScreenIntent) {
     val method = mutableClassDefBy(screen.method.definingClass).methods.single {
         it.name == screen.method.name && it.returnType == screen.method.returnType && it.parameterTypes == screen.method.parameterTypes
     }

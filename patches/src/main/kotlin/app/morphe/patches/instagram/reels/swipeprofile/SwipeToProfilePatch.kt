@@ -6,12 +6,13 @@ package app.morphe.patches.instagram.reels.swipeprofile
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
@@ -106,7 +107,7 @@ private val MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
  * switch off: it changes what a swipe on a reel does, so it's the user's pick.
  */
 @Suppress("unused")
-val swipeToProfilePatch = bytecodePatch(
+val swipeToProfilePatch = patch(
     name = "Swipe left to open the profile",
     description = "Makes a left swipe on a reel open the profile of the person who posted it, like Instagram used " +
         "to. Tap Friends at the top to reach your friends' reels. Starts off. Turn it on in HushGram settings > Reels.",
@@ -149,7 +150,7 @@ internal class SwipeGate(
  * exactly one such call, its move-result has to come straight after it and the branch straight after
  * that, on the same register, with nothing jumping between them.
  */
-internal fun BytecodePatchContext.findSwipeGate(): SwipeGate {
+internal fun findSwipeGate(): SwipeGate {
     val checks = classesLoadingString(REELS_MEGAPHONE).sortedBy { it.type }.flatMap { it.methods }.filter {
         it.isSwipeCheckShape() && loadsString(it, REELS_MEGAPHONE)
     }
@@ -189,7 +190,7 @@ private fun Instruction.isSessionGate(): Boolean {
  * an ordinary reel, and Instagram's own answer otherwise. The call takes the register as a range
  * because it can sit above v15.
  */
-internal fun BytecodePatchContext.hookSwipeGate(gate: SwipeGate) {
+internal fun hookSwipeGate(gate: SwipeGate) {
     val method: MutableMethod = mutableClassDefBy(gate.type).methods.single {
         it.name == gate.name && it.isSwipeCheckShape() && loadsString(it, REELS_MEGAPHONE)
     }
@@ -258,7 +259,7 @@ internal class ProfilePanel(
  *   taking the controller, which the host keeps in one field and which keeps the container in one.
  *   The controller is the panel setter's first parameter.
  */
-internal fun BytecodePatchContext.findProfilePanel(): ProfilePanel {
+internal fun findProfilePanel(): ProfilePanel {
     val container = classDefByOrNull(SWIPE_CONTAINER) ?: refuse("this Instagram build has no $SWIPE_CONTAINER")
     requirePublic(container)
 
@@ -419,7 +420,7 @@ private fun Method.isPanelUpdate(): Boolean =
  * The one tab-change method calling [update], the controller's panel update that asks the gate from
  * 455 (04sL.A0S calling 04sV.A0I on 386113969).
  */
-private fun BytecodePatchContext.tabChangeCalling(update: Method): Method {
+private fun tabChangeCalling(update: Method): Method {
     val where = "${update.definingClass}->${update.name}"
     val changes = classesCalling(update.definingClass, update.name).flatMap { holder ->
         holder.methods.filter { method ->
@@ -477,7 +478,7 @@ private fun panelFlag(container: ClassDef, code: List<Instruction>, gate: Int): 
  * call, which keeps the return's label, and a new return follows it. Then writes the stubs the
  * extension reaches Instagram's pieces through. The touch check's camera gate stays Instagram's.
  */
-internal fun BytecodePatchContext.hookProfilePanel(found: ProfilePanel) {
+internal fun hookProfilePanel(found: ProfilePanel) {
     val change = mutable(found.tabChange)
     val returns = change.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }
     for (at in returns.reversed()) {
@@ -533,7 +534,7 @@ internal class PanelSetUp(
  * the holder have to sit in v0 to v15, the hook's call takes both; nothing may jump onto the flip or
  * onto the instruction after the setter call, where the hooks go, and this has to be intact there.
  */
-internal fun BytecodePatchContext.findPanelSetUp(found: ProfilePanel): PanelSetUp {
+internal fun findPanelSetUp(found: ProfilePanel): PanelSetUp {
     val host = classDefBy(found.tabChange.definingClass)
     val setUps = host.methods.filter { method -> method.implementation?.instructions?.any { it.called()?.matches(found.setter) == true } == true }
     val setUp = setUps.singleOrNull() ?: refuse("expected one method of ${host.type} to hand the container its panels, found ${setUps.size}")
@@ -590,7 +591,7 @@ internal fun BytecodePatchContext.findPanelSetUp(found: ProfilePanel): PanelSetU
  * right after the panels go to the setter, which turns the right panel off away from Reels. A panel
  * starts on. Then writes the stub reading the right panel's view.
  */
-internal fun BytecodePatchContext.hookPanelSetUp(found: PanelSetUp) {
+internal fun hookPanelSetUp(found: PanelSetUp) {
     val method = mutable(found.method)
     method.addInstruction(found.setterCall + 1, "invoke-static/range { p0 .. p0 }, $TAB_CHANGED_HOOK")
     val register = "v${found.register}"
@@ -638,7 +639,7 @@ internal class PagerHandling(
  * - The pager's input flag is the one boolean field of the pager setUserInputEnabled writes, and the
  *   walk reads it.
  */
-internal fun BytecodePatchContext.findPagerHandling(touch: Method): PagerHandling {
+internal fun findPagerHandling(touch: Method): PagerHandling {
     val container = classDefBy(SWIPE_CONTAINER)
     val setter = container.methods.singleOrNull {
         it.name == PAGER_CHECK_SETTER && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Z")
@@ -727,7 +728,7 @@ private fun holds(code: List<Instruction>, read: Int, call: Int, register: Int):
  * and the call turning that on or off. The walk takes six registers, always a range; the input call
  * takes two, never above v15. The first hook goes in last, as it moves every index after it.
  */
-internal fun BytecodePatchContext.hookPagerHandling(touch: Method, found: PagerHandling) {
+internal fun hookPagerHandling(touch: Method, found: PagerHandling) {
     val method = mutable(touch)
     val code = method.implementation!!.instructions
     val walk = code[found.walkCall] as RegisterRangeInstruction
@@ -755,7 +756,7 @@ internal class ProfileClose(val touch: Method, val resume: Method, val pause: Me
  * hook goes, its start or right after Tap to play's call. [PROFILE_FRAGMENT] has to have an onResume
  * and an onPause of its own, instance methods taking nothing.
  */
-internal fun BytecodePatchContext.findProfileClose(): ProfileClose {
+internal fun findProfileClose(): ProfileClose {
     val activity = classDefByOrNull(FRAGMENT_ACTIVITY) ?: refuse("this build has no $FRAGMENT_ACTIVITY")
     val touches = activity.methods.filter {
         it.name == "dispatchTouchEvent" && it.returnType == "Z" &&
@@ -780,7 +781,7 @@ internal fun BytecodePatchContext.findProfileClose(): ProfileClose {
  * front. First thing in the profile's resume and pause, hands the profile to [PROFILE_RESUMED_HOOK]
  * and [PROFILE_PAUSED_HOOK].
  */
-internal fun BytecodePatchContext.hookProfileClose(found: ProfileClose) {
+internal fun hookProfileClose(found: ProfileClose) {
     val touch = mutable(found.touch)
     val at = touch.closeHookAt()
     touch.addInstructions(
@@ -803,14 +804,14 @@ private fun Method.closeHookAt(): Int {
     return if ("${first.definingClass}->${first.name}(${first.parameterTypes.joinToString("")})${first.returnType}" == TAP_CLOCK) 1 else 0
 }
 
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType &&
             it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
     }
 
 /** Writes [smali] first in the static stub [name] of [SWIPE_TARGETS], which takes [parameters] and answers [returns]. */
-private fun BytecodePatchContext.stub(name: String, parameters: List<String>, returns: String, smali: String) {
+private fun stub(name: String, parameters: List<String>, returns: String, smali: String) {
     val stub = mutableClassDefBy(SWIPE_TARGETS).methods.singleOrNull {
         it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == returns &&
             it.parameterTypes.map(CharSequence::toString) == parameters
@@ -847,7 +848,7 @@ private fun requirePublicInstance(method: Method) {
 }
 
 /** Throws unless [field]'s class and the field itself are public, so a stub in the extension's package can read it. */
-private fun BytecodePatchContext.requirePublic(field: FieldReference) {
+private fun requirePublic(field: FieldReference) {
     val owner = classDefByOrNull(field.definingClass) ?: refuse("${field.definingClass} isn't in the app")
     val declared = owner.fields.singleOrNull { it.name == field.name && it.type == field.type }
         ?: refuse("${field.definingClass} doesn't declare $field")
@@ -855,7 +856,7 @@ private fun BytecodePatchContext.requirePublic(field: FieldReference) {
     if (!AccessFlags.PUBLIC.isSet(declared.accessFlags)) refuse("$field isn't public, so the extension can't read it")
 }
 
-private fun BytecodePatchContext.requirePublicMethod(method: MethodReference) {
+private fun requirePublicMethod(method: MethodReference) {
     val owner = classDefByOrNull(method.definingClass) ?: refuse("${method.definingClass} isn't in the app")
     val declared = owner.methods.singleOrNull { it.matches(method) } ?: refuse("${method.definingClass} doesn't declare $method")
     requirePublic(owner)

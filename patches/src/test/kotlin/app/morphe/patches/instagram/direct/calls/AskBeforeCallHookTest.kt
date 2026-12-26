@@ -63,7 +63,7 @@ class AskBeforeCallHookTest {
         val context = PatchContexts.of(listOf(starter(), delegate(), ExtensionDex.classDef(CALL_CONFIRM)))
         val before = starter().methods.single { it.name == "start" }.instructions()
 
-        context.askBeforeCall()
+        askBeforeCall()
 
         val start = context.mutableClassDefBy(STARTER).methods.single { it.name == "start" }
         assertAsksFirst("stand-in", start)
@@ -83,26 +83,26 @@ class AskBeforeCallHookTest {
 
     @Test
     fun aStarterWithoutTheCallDelegateFailsThePatch() =
-        refuses("keeps no call delegate") { PatchContexts.of(listOf(starter(), ExtensionDex.classDef(CALL_CONFIRM))).findChatCall() }
+        refuses("keeps no call delegate") { PatchContexts.of(listOf(starter(), ExtensionDex.classDef(CALL_CONFIRM))).let { _ -> findChatCall() } }
 
     @Test
     fun twoCallStartsFailThePatch() = refuses("expected exactly one chat call start") {
-        PatchContexts.of(listOf(starter(), starter("Lfixture/OtherStarter;"), delegate(), ExtensionDex.classDef(CALL_CONFIRM))).findChatCall()
+        PatchContexts.of(listOf(starter(), starter("Lfixture/OtherStarter;"), delegate(), ExtensionDex.classDef(CALL_CONFIRM))).let { _ -> findChatCall() }
     }
 
     /** A static method of the shape, or one taking other arguments, isn't the call start. */
     @Test
     fun aMethodOfAnotherShapeFailsThePatch() {
-        refuses("found none") { PatchContexts.of(listOf(starter(static = true), delegate(), ExtensionDex.classDef(CALL_CONFIRM))).findChatCall() }
+        refuses("found none") { PatchContexts.of(listOf(starter(static = true), delegate(), ExtensionDex.classDef(CALL_CONFIRM))).let { _ -> findChatCall() } }
         refuses("found none") {
-            PatchContexts.of(listOf(starter(video = "I"), delegate(), ExtensionDex.classDef(CALL_CONFIRM))).findChatCall()
+            PatchContexts.of(listOf(starter(video = "I"), delegate(), ExtensionDex.classDef(CALL_CONFIRM))).let { _ -> findChatCall() }
         }
     }
 
     /** Without the chat screen's read, the question has nowhere to show. */
     @Test
     fun aStartThatReadsNoChatScreenFailsThePatch() = refuses("expected one chat screen") {
-        PatchContexts.of(listOf(starter(readsScreen = false), delegate(), ExtensionDex.classDef(CALL_CONFIRM))).findChatCall()
+        PatchContexts.of(listOf(starter(readsScreen = false), delegate(), ExtensionDex.classDef(CALL_CONFIRM))).let { _ -> findChatCall() }
     }
 
     /** In each declared build: the one chat call start, asking the extension first, and both stubs filled. */
@@ -137,8 +137,8 @@ class AskBeforeCallHookTest {
         kept += FixtureDex.classesHolding(bundle, CALL_DELEGATE_TEXT).map { ImmutableClassDef.of(it) }
         val context = PatchContexts.of(kept.distinctBy { it.type } + ExtensionDex.classDef(CALL_CONFIRM))
 
-        val found = context.findChatCall()
-        context.askBeforeCall()
+        val found = findChatCall()
+        askBeforeCall()
 
         val start = context.mutableClassDefBy(found.start.definingClass).methods.single {
             it.name == found.start.name && it.parameterTypes.map(CharSequence::toString) == found.start.parameterTypes.map(CharSequence::toString)

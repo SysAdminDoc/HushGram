@@ -64,14 +64,14 @@ class NativeFindReelOriginTest {
             val context = PatchContexts.of(classes.values + ExtensionDex.classDef(REEL_ORIGIN) + ExtensionDex.classDef(INSTAGRAM_MEDIA))
             val methods = classes.values.flatMap { it.methods }
             val open = methods.single {
-                !AccessFlags.STATIC.isSet(it.accessFlags) && context.loadsString(it, OPEN_PROFILE_PAGE) && context.loadsString(it, SHORT_DRAMA_PROFILE)
+                !AccessFlags.STATIC.isSet(it.accessFlags) && loadsString(it, OPEN_PROFILE_PAGE) && loadsString(it, SHORT_DRAMA_PROFILE)
             }
-            val tab = classes.getValue(methods.single { it.isTabCreate() && context.loadsString(it, USER_KEY) }.definingClass)
+            val tab = classes.getValue(methods.single { it.isTabCreate() && loadsString(it, USER_KEY) }.definingClass)
             val resume = tab.methods.single { it.name == "onResume" && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags) }
             val gridResume = classes.getValue(POSTS_GRID).methods.single { it.name == "onResume" && it.parameterTypes.isEmpty() }
             // 454's posts tiles bear no transition name: the one method loading the tile's picture name
             // binds a tile, and the media of the item it binds names it to the extension (#689).
-            val binders = methods.filter { context.loadsString(it, POSTS_TILE) }
+            val binders = methods.filter { loadsString(it, POSTS_TILE) }
             assertEquals("$name: one method loads $POSTS_TILE, found $binders", 1, binders.size)
             val tileBind = binders.single()
             val itemMedia = tileBind.code().filter { it.opcode == Opcode.IGET_OBJECT }
@@ -85,7 +85,7 @@ class NativeFindReelOriginTest {
             val held = classes.getValue(open.parameterTypes.single().toString()).fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
             val item = if (held.any { it.type == MEDIA }) null else held.single { field -> classes[field.type]?.fields?.any { it.type == MEDIA } == true }
             val media = (item?.let { classes.getValue(it.type).fields } ?: held).single { it.type == MEDIA && !AccessFlags.STATIC.isSet(it.accessFlags) }
-            context.hookReelOrigin()
+            hookReelOrigin()
 
             assertOpenHook(context.mutableClassDefBy(open.definingClass).methods.single { it.toString() == open.toString() },
                 open.code(), "${media.definingClass}->${media.name}:$MEDIA", item?.let { "${it.definingClass}->${it.name}:${it.type}" })
@@ -126,9 +126,9 @@ class NativeFindReelOriginTest {
 
             // Instagram names each tile of a profile's Reels grid by its reel as it binds it, in the
             // one method that loads the tile's thumbnail prefix and sets a transition name.
-            val bindings = methods.filter { method -> context.loadsString(method, GRID_THUMB) && method.code().any { it.reference() == SET_TRANSITION_NAME } }
+            val bindings = methods.filter { method -> loadsString(method, GRID_THUMB) && method.code().any { it.reference() == SET_TRANSITION_NAME } }
             assertEquals("$name: one method loads $GRID_THUMB and names a tile, found $bindings", 1, bindings.size)
-            assertTilesNamedByTheReelsId(name, bundle, classes, bindings.single(), context.mediaIdGetter()!!)
+            assertTilesNamedByTheReelsId(name, bundle, classes, bindings.single(), mediaIdGetter()!!)
             assertNinePlaceholdersFirst(name, classes, tab)
             checked += name
         }
@@ -292,14 +292,14 @@ class NativeFindReelOriginTest {
             val MEDIA = FixtureDex.models(bundle).media
             val classes = load(bundle) { types -> FixtureDex.classesAsRead(bundle, types) }
             val context = PatchContexts.of(classes.values + ExtensionDex.classDef(REEL_ORIGIN) + ExtensionDex.classDef(INSTAGRAM_MEDIA))
-            val found = context.findReelOriginTargets()
+            val found = findReelOriginTargets()
             assertNotNull("${bundle.name}: a photo reel's posts grid is found", found.photoReels)
             assertEquals("${bundle.name}: Media's trial getter is found where Media has one", knowsTrials(classes, MEDIA), found.writeTrial != null)
             val open = found.openProfile.code()
             val resume = found.tabResume.code()
             val tile = found.photoReels!!.tileBind
             val bound = tile.method.code()
-            context.hookReelOrigin()
+            hookReelOrigin()
             assertTileHook(context.mutableClassDefBy(tile.method.definingClass).methods
                 .single { it.toString() == tile.method.toString() }, bound, tile.media.toString())
             assertOpenHook(context.mutableClassDefBy(found.openProfile.definingClass).methods

@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.instagram.ads
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
@@ -64,7 +65,7 @@ private fun refuseCommentAds(detail: String): Nothing = throw PatchException("$P
  * read into the value of that `putBoolean`. Fails before anything changes when the writes name no
  * field or more than one, or the field's class never writes it.
  */
-internal fun BytecodePatchContext.findCommentAds(): CommentAdsFlag {
+internal fun findCommentAds(): CommentAdsFlag {
     val fields = fieldsPutUnder(ENABLE_COMMENT_ADS, PUT_BOOLEAN, Opcode.IGET_BOOLEAN)
     val field = fields.singleOrNull()
         ?: refuseCommentAds("expected one field behind the comments sheet's $ENABLE_COMMENT_ADS, found ${fields.size}")
@@ -74,7 +75,7 @@ internal fun BytecodePatchContext.findCommentAds(): CommentAdsFlag {
 }
 
 /** [findCommentAds], or null with a note, so the rest of Hide ads still goes in. */
-internal fun BytecodePatchContext.findCommentAdsOrWarn(): CommentAdsFlag? = try {
+internal fun findCommentAdsOrWarn(): CommentAdsFlag? = try {
     findCommentAds()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without hiding the ad in the comments.")
@@ -87,7 +88,7 @@ internal fun BytecodePatchContext.findCommentAdsOrWarn(): CommentAdsFlag? = try 
  * comments. The hook takes the write's label, so a branch onto the write runs it too. Settings
  * restored from a Bundle are built through the same constructor, so they get the answer as well.
  */
-internal fun BytecodePatchContext.hideCommentAds(flag: CommentAdsFlag) {
+internal fun hideCommentAds(flag: CommentAdsFlag) {
     val classDef = mutableClassDefBy(flag.type)
     classDef.methods.forEach { method ->
         val code = method.implementation?.instructions?.toList() ?: return@forEach
@@ -112,7 +113,7 @@ internal fun BytecodePatchContext.hideCommentAds(flag: CommentAdsFlag) {
  * comments under it. Fails before anything changes when a key has no field or more than one, the
  * two are kept in different classes, or a field is never written there.
  */
-internal fun BytecodePatchContext.findCommentCards(): CommentCards {
+internal fun findCommentCards(): CommentCards {
     val fields = listOf(AD_CARD_TYPE, ORGANIC_CARD_TYPE).map { key ->
         val found = fieldsPutUnder(key, PUT_STRING, Opcode.IGET_OBJECT)
         found.singleOrNull() ?: refuseCommentAds("expected one field behind the comments sheet's $key, found ${found.size}")
@@ -126,7 +127,7 @@ internal fun BytecodePatchContext.findCommentCards(): CommentCards {
 }
 
 /** [findCommentCards], or null with a note, so the rest of Hide ads still goes in. */
-internal fun BytecodePatchContext.findCommentCardsOrWarn(): CommentCards? = try {
+internal fun findCommentCardsOrWarn(): CommentCards? = try {
     findCommentCards()
 } catch (refusal: PatchException) {
     patchLog.info("${refusal.message}. $PATCH goes in without taking the card off the top of the comments.")
@@ -138,7 +139,7 @@ internal fun BytecodePatchContext.findCommentCardsOrWarn(): CommentCards? = try 
  * instead. A null type is what a sheet with no card has, so the comments open on their own, with
  * every reader's own check for none. Like [hideCommentAds], the hook takes the write's label.
  */
-internal fun BytecodePatchContext.hideCommentCards(cards: CommentCards) {
+internal fun hideCommentCards(cards: CommentCards) {
     val classDef = mutableClassDefBy(cards.type)
     classDef.methods.forEach { method ->
         val code = method.implementation?.instructions?.toList() ?: return@forEach
@@ -159,7 +160,7 @@ internal fun BytecodePatchContext.hideCommentCards(cards: CommentCards) {
  * The fields put into a Bundle under [key] by one of [puts]: each is the field a [read] puts in the
  * call's value register, within 8 instructions before the call, which takes the key's register.
  */
-private fun BytecodePatchContext.fieldsPutUnder(key: String, puts: Set<String>, read: Opcode): Set<FieldReference> {
+private fun fieldsPutUnder(key: String, puts: Set<String>, read: Opcode): Set<FieldReference> {
     val fields = mutableSetOf<FieldReference>()
     classesLoadingString(key).forEach { classDef ->
         classDef.methods.forEach { method ->
@@ -180,7 +181,7 @@ private fun BytecodePatchContext.fieldsPutUnder(key: String, puts: Set<String>, 
     return fields
 }
 
-private fun BytecodePatchContext.writesOf(field: FieldReference, write: Opcode): List<Instruction> =
+private fun writesOf(field: FieldReference, write: Opcode): List<Instruction> =
     classDefByOrNull(field.definingClass)?.methods?.flatMap { method ->
         method.implementation?.instructions?.filter { it.writes(field.toString(), write) } ?: emptyList()
     } ?: emptyList()

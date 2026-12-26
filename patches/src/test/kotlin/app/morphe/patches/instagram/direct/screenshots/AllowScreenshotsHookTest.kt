@@ -59,8 +59,8 @@ class AllowScreenshotsHookTest {
     @Test
     fun theHelperAsksFirstAndEveryFlagCallMoves() {
         val context = PatchContexts.of(listOf(helper(), caller(), extensionCaller()))
-        val secure = context.findSecureWindow()
-        assertEquals("the helper's mark and the caller's three", 4, context.routeWindowFlags())
+        val secure = findSecureWindow()
+        assertEquals("the helper's mark and the caller's three", 4, routeWindowFlags())
         liftScreenshotBlock(secure)
         assertHooked("stand-in", context, HELPER)
         val clear = context.mutableClassDefBy(HELPER).methods.single { it.name == "clear" }
@@ -92,7 +92,7 @@ class AllowScreenshotsHookTest {
     @Test
     fun noFlagCallToMoveFailsThePatch() {
         val context = PatchContexts.of(listOf(extensionCaller()))
-        val refusal = assertThrows(PatchException::class.java) { context.routeWindowFlags() }
+        val refusal = assertThrows(PatchException::class.java) { routeWindowFlags() }
         assertTrue(refusal.message, refusal.message.orEmpty().contains("found no Window.setFlags"))
     }
 
@@ -101,7 +101,7 @@ class AllowScreenshotsHookTest {
     fun aCallItCantMoveFailsThePatchBeforeAnyMoves() {
         val context = PatchContexts.of(listOf(helper(), caller(), oddCaller()))
         val screen = caller().methods.single().instructions().map(::text)
-        val refusal = assertThrows(PatchException::class.java) { context.routeWindowFlags() }
+        val refusal = assertThrows(PatchException::class.java) { routeWindowFlags() }
         assertTrue(refusal.message, refusal.message.orEmpty().contains("$ODD_CALLER->show calls window flags in a form it can't move"))
         assertEquals("a call moved", screen, context.mutableClassDefBy(CALLER).methods.single().instructions().map(::text))
         val mark = context.mutableClassDefBy(HELPER).methods.single { it.name == "mark" }
@@ -142,8 +142,8 @@ class AllowScreenshotsHookTest {
         assertEquals("$label: ${marks.map { "${it.definingClass}->${it.name}" }}", 1, marks.size)
         val types = callers.map { it.definingClass }.toSet()
         val context = PatchContexts.of(FixtureDex.classes(bundle, types).values.toList())
-        val secure = context.findSecureWindow()
-        assertEquals("$label: every call moves", callers.sumOf { it.windowFlagCalls().size }, context.routeWindowFlags())
+        val secure = findSecureWindow()
+        assertEquals("$label: every call moves", callers.sumOf { it.windowFlagCalls().size }, routeWindowFlags())
         liftScreenshotBlock(secure)
         assertHooked(label, context, secure.definingClass)
         for (type in types) {
@@ -158,8 +158,8 @@ class AllowScreenshotsHookTest {
         val context = PatchContexts.of(classes)
         val before = classes.associate { it.type to it.methods.map { method -> method.instructions().map(::text) } }
         val refusal = assertThrows(PatchException::class.java) {
-            val secure = context.findSecureWindow()
-            context.routeWindowFlags()
+            val secure = findSecureWindow()
+            routeWindowFlags()
             liftScreenshotBlock(secure)
         }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(reason))

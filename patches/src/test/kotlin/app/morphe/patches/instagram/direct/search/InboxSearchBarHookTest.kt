@@ -70,7 +70,7 @@ class InboxSearchBarHookTest {
     private fun hides(bundle: File, label: String) {
         val classes: List<ClassDef> = (HideNotesRowHookTest().fixtureClasses(bundle) + FixtureDex.classesLoading(bundle, search)).distinctBy { it.type }
         val context = PatchContexts.of(classes + ExtensionDex.classDef(SETTINGS_STATUS))
-        val sections = context.findNotesSections().sections
+        val sections = findNotesSections().sections
 
         hideInboxSearchPatch.execute(context)
 
@@ -80,7 +80,7 @@ class InboxSearchBarHookTest {
             .filter { method -> method.code().any { it.referenceText() == KEEP_SEARCH_SECTIONS } }
         assertEquals("$label: methods asking", 1, asking.size)
         val names = context.classDefBy(sections).methods.single { it.name == "<clinit>" }.code()
-        assertTrue("$label: $sections names no $search", names.indices.any { context.stringLoadedAt(names, it) == search })
+        assertTrue("$label: $sections names no $search", names.indices.any { stringLoadedAt(names, it) == search })
     }
 
     private fun BytecodePatchContext.status(name: String): Int =

@@ -91,7 +91,7 @@ class ReelAboveCommentsHookTest {
     fun everyHookGoesInAndEveryStubIsFilled() {
         val context = PatchContexts.of(classes())
 
-        context.reelAboveComments()
+        reelAboveComments()
 
         val height = context.method(manager, "heightChanged")
         // Four locals, then this and the height.
@@ -178,7 +178,7 @@ class ReelAboveCommentsHookTest {
     fun aHeightCallTakingTheShareFirstGetsItFirst() {
         val context = PatchContexts.of(classes(Shape(shareFirst = true)))
 
-        context.reelAboveComments()
+        reelAboveComments()
 
         val move = context.method(REEL_ABOVE_COMMENTS, "moveSheet")
         assertEquals("quiet", 0, (move[1] as NarrowLiteralInstruction).narrowLiteral)
@@ -192,7 +192,7 @@ class ReelAboveCommentsHookTest {
     fun theSoundButtonHookReadsTheManagerWhereItStays() {
         val context = PatchContexts.of(classes(Shape(managerMoved = false)))
 
-        context.reelAboveComments()
+        reelAboveComments()
 
         val layout = context.method(manager, "layout")
         val placed = layout.indices.single { layout[it].referenceText() == LAID_OUT }
@@ -208,15 +208,15 @@ class ReelAboveCommentsHookTest {
     fun theTouchHookFollowsTapToPlay() {
         val watched = setOf(TAP_CLOCK, SHEET_TOUCH, HIDDEN_CHATS_TAP)
         val first = PatchContexts.of(classes(Shape(tapClock = true)))
-        hookHiddenChatsTouch(first.findHiddenChatsTouch())
-        first.reelAboveComments()
+        hookHiddenChatsTouch(findHiddenChatsTouch())
+        reelAboveComments()
         val before = first.method(FRAGMENT_ACTIVITY, "dispatchTouchEvent").mapNotNull { it.referenceText() }.filter { it in watched }
         assertEquals(listOf(TAP_CLOCK, SHEET_TOUCH, HIDDEN_CHATS_TAP), before)
 
         val second = PatchContexts.of(classes(Shape(tapClock = true)))
-        second.reelAboveComments()
+        reelAboveComments()
         assertEquals(listOf(TAP_CLOCK, SHEET_TOUCH), second.method(FRAGMENT_ACTIVITY, "dispatchTouchEvent").take(2).map { it.referenceText() })
-        hookHiddenChatsTouch(second.findHiddenChatsTouch())
+        hookHiddenChatsTouch(findHiddenChatsTouch())
         val after = second.method(FRAGMENT_ACTIVITY, "dispatchTouchEvent").mapNotNull { it.referenceText() }.filter { it in watched }
         assertEquals("TapClock stays first", TAP_CLOCK, after.first())
         assertEquals("each hook goes in once", watched, after.toSet())
@@ -278,7 +278,7 @@ class ReelAboveCommentsHookTest {
         for ((shape, expected) in cases) {
             val classes = classes(shape)
             val context = PatchContexts.of(classes)
-            val failure = assertThrows(expected, PatchException::class.java) { context.reelAboveComments() }
+            val failure = assertThrows(expected, PatchException::class.java) { reelAboveComments() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             assertTrue("$expected: ${failure.message}", failure.message!!.startsWith("Control the reel above comments: "))
             val written = classes.map { it.type }.distinct().filter { it != REEL_ABOVE_COMMENTS }
@@ -336,7 +336,7 @@ class ReelAboveCommentsHookTest {
                 it.parameterTypes.map(Any::toString) == listOf("Landroid/view/MotionEvent;") && it.implementation != null
         }
 
-        context.reelAboveComments()
+        reelAboveComments()
 
         val after = { method: Method -> context.method(method.definingClass, method.name, method.parameterTypes.map(Any::toString)) }
         val newHeight = after(height)

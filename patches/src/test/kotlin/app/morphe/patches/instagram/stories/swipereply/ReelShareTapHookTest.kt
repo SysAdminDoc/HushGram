@@ -94,7 +94,7 @@ class ReelShareTapHookTest {
     @Test
     fun theGuardCarriesTheControllerAndSkipsOnlyTheCall() {
         val context = PatchContexts.of(listOf(controller(tap())) + extension())
-        val found = context.findReelShareTap()
+        val found = findReelShareTap()
         assertNotNull(found)
         found!!
         assertEquals(CONTROLLER, found.type)
@@ -102,7 +102,7 @@ class ReelShareTapHookTest {
         assertEquals("the controller is this", 8, found.holder)
         assertEquals("v0 is free after the call", 0, found.free)
         assertEquals("$CONTROLLER->A0D0:Ljava/lang/ref/WeakReference;", found.viewer)
-        context.pauseOnSharedReelTap(found)
+        pauseOnSharedReelTap(found)
         val patched = context.mutableClassDefBy(CONTROLLER).methods.single { it.name == "A01" }.instructions()
         guardAt(patched, found, "the fixture")
         assertEquals(Opcode.INVOKE_INTERFACE_RANGE, patched[5].opcode)
@@ -118,7 +118,7 @@ class ReelShareTapHookTest {
     fun aReelHandedOnIsGuardedInTheHelper() {
         val tap = handing()
         val context = PatchContexts.of(listOf(controller(tap, helper())) + extension())
-        val found = context.findReelShareTap()
+        val found = findReelShareTap()
         assertNotNull(found)
         found!!
         assertEquals("the helper", "A02", found.name)
@@ -126,7 +126,7 @@ class ReelShareTapHookTest {
         assertEquals("the call", 2, found.call)
         assertEquals("the controller is this", 7, found.holder)
         assertEquals("v0 is free after the call", 0, found.free)
-        context.pauseOnSharedReelTap(found)
+        pauseOnSharedReelTap(found)
         val methods = context.mutableClassDefBy(CONTROLLER).methods
         guardAt(methods.single { it.name == "A02" }.instructions(), found, "the helper")
         assertEquals("the tap changed", tap.instructions().map(::kind), methods.single { it.name == "A01" }.instructions().map(::kind))
@@ -169,27 +169,27 @@ class ReelShareTapHookTest {
         val static = tap("A02", flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
         val unmarked = tap("A03", marked = false)
         val context = PatchContexts.of(listOf(controller(tap(), static, unmarked)) + extension())
-        assertEquals("A01", context.findReelShareTap()?.name)
+        assertEquals("A01", findReelShareTap()?.name)
     }
 
     @Test
     fun anExtensionWithoutTheStubsFailsThePatch() {
         val context = PatchContexts.of(listOf(controller(tap()), ExtensionDex.classDef(STORY_REEL_SHARE)))
-        val refusal = assertThrows(PatchException::class.java) { context.findReelShareTap() }
+        val refusal = assertThrows(PatchException::class.java) { findReelShareTap() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("the extension has no $STORY_REEL_SHARE_READER"))
     }
 
     private fun guards(bundle: File, label: String) {
         val classes = FixtureDex.classesLoading(bundle, REEL_SHARE_MARK)
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes) + extension())
-        val found = context.findReelShareTap()
+        val found = findReelShareTap()
         assertNotNull("$label: no shared reel tap found", found)
         found!!
 
         // What scripts/injected-mutation-contracts.txt picks the guarded method by is that one method's alone.
         val shaped = classes.flatMap { c ->
             c.methods.filter { m ->
-                !AccessFlags.STATIC.isSet(m.accessFlags) && RULE_SHAPE.matches(m.shape()) && context.loadsString(m, REEL_SHARE_MARK)
+                !AccessFlags.STATIC.isSet(m.accessFlags) && RULE_SHAPE.matches(m.shape()) && loadsString(m, REEL_SHARE_MARK)
             }
         }
         assertEquals("$label: the rule's method", listOf("${found.type}->${found.name}"), shaped.map { "${it.definingClass}->${it.name}" })
@@ -201,7 +201,7 @@ class ReelShareTapHookTest {
         assertEquals("$label: the listener is read off the controller", found.holder, (stock[read] as TwoRegisterInstruction).registerB)
         assertEquals("$label: a field of the controller's own", found.type, ((stock[read] as ReferenceInstruction).reference as FieldReference).definingClass)
 
-        context.pauseOnSharedReelTap(found)
+        pauseOnSharedReelTap(found)
         val patched = context.mutableClassDefBy(found.type).methods
             .single { it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters }.instructions()
         guardAt(patched, found, label)
@@ -251,7 +251,7 @@ class ReelShareTapHookTest {
     /** The patch finds nothing to guard in [controller], says so in the log and changes nothing. */
     private fun skipped(controller: ClassDef) {
         val context = PatchContexts.of(listOf(controller) + extension())
-        assertNull(context.findReelShareTap())
+        assertNull(findReelShareTap())
         val after = context.mutableClassDefBy(controller.type).methods.map { m -> m.instructions().map(::kind) }
         assertEquals("${controller.type} changed", controller.methods.map { m -> m.instructions().map(::kind) }, after)
     }

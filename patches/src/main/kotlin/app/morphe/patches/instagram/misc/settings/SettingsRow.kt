@@ -7,8 +7,9 @@ package app.morphe.patches.instagram.misc.settings
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -44,7 +45,7 @@ private fun Method.isCreateView() = name == "onCreateView" && returnType == "Lan
  * one making a second screen with an onCreateView (0SjC beside the settings screen 0QGT). There the
  * screen is the one whose own class holds a factory, a static making and returning it.
  */
-internal fun BytecodePatchContext.settingsScreenType(): String {
+internal fun settingsScreenType(): String {
     val makers = classesLoadingString(NEW_SETTINGS_SESSION).flatMap { it.methods }.filter { method ->
         method.implementation?.instructions?.any { it.opcode == Opcode.NEW_INSTANCE } == true &&
             loadsString(method, NEW_SETTINGS_SESSION) && loadsString(method, SCREEN_ID)
@@ -73,7 +74,7 @@ internal fun BytecodePatchContext.settingsScreenType(): String {
  * The first injected instruction takes the return's place, so a branch that jumped to the return
  * runs it too. Every name used is androidx's or the framework's.
  */
-internal fun BytecodePatchContext.addSettingsRow() {
+internal fun addSettingsRow() {
     val screen = mutableClassDefBy(settingsScreenType())
     val createView = screen.methods.singleOrNull { it.isCreateView() }
         ?: throw PatchException("$WHAT: ${screen.type} declares no onCreateView($CREATE_VIEW_PARAMETERS)")

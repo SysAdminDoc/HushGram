@@ -54,7 +54,7 @@ class InstagramToastsHookTest {
     @Test
     fun everyToastCallIsSwappedInPlace() {
         val context = PatchContexts.of(listOf(screen(), igToast(), extension()))
-        assertEquals("both makeTexts, two shows and a cancel", 5, context.routeInstagramToasts())
+        assertEquals("both makeTexts, two shows and a cancel", 5, routeInstagramToasts())
 
         val moved = context.mutableClassDefBy(SCREEN).methods.single().implementation!!.instructions.toList()
         assertEquals(
@@ -82,7 +82,7 @@ class InstagramToastsHookTest {
     @Test
     fun noShowToSwapFailsThePatch() {
         val context = PatchContexts.of(listOf(igToast(), extension()))
-        val refusal = assertThrows(PatchException::class.java) { context.routeInstagramToasts() }
+        val refusal = assertThrows(PatchException::class.java) { routeInstagramToasts() }
         assertTrue(refusal.message, refusal.message.orEmpty().contains("found no Toast.show call"))
     }
 
@@ -115,9 +115,9 @@ class InstagramToastsHookTest {
         assertTrue("$label: Instagram has its own toast class", ownShows.isNotEmpty())
         val types = callers.map { it.definingClass }.toSet() + ownShows.map { it.definingClass }
         val context = PatchContexts.of(FixtureDex.classes(bundle, types).values.toList())
-        val lock = context.findLockToasts()
-        context.hideLockToasts(lock)
-        assertEquals("$label: every call but the speed lock's shows is swapped", calls.size - lock.size, context.routeInstagramToasts())
+        val lock = findLockToasts()
+        hideLockToasts(lock)
+        assertEquals("$label: every call but the speed lock's shows is swapped", calls.size - lock.size, routeInstagramToasts())
         var supers = 0
         var lockShows = 0
         for (type in types) {

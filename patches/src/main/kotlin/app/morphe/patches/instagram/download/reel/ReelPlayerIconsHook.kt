@@ -5,10 +5,10 @@
 package app.morphe.patches.instagram.download.reel
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.mediaTypeBridge
@@ -63,7 +63,7 @@ internal const val PLAY_PAUSE_ARRANGE = "$PLAY_PAUSE_ICON_TYPE->arrange(Ljava/ut
  * speeds from 0.5x to 3x. A build where the column can't be told gets a note and keeps everything
  * else of the patch.
  */
-internal fun BytecodePatchContext.addSpeedButtonWhereItFits(site: ReelButtonSite) {
+internal fun addSpeedButtonWhereItFits(site: ReelButtonSite) {
     try {
         addPlayerIcons(site, findPlayerIconStarts(site, SPEED_ICON_TYPE, "speed"), SPEED_ICON_ON, SPEED_ICON_LITHO, SPEED_ICON_LITHO_ABOVE_MORE)
     } catch (unknown: PatchException) {
@@ -76,7 +76,7 @@ internal fun BytecodePatchContext.addSpeedButtonWhereItFits(site: ReelButtonSite
  * Instagram's clear mode, as Full screen in its menu does. A build where the column can't be told
  * gets a note and keeps everything else of the patch.
  */
-internal fun BytecodePatchContext.addFullScreenButtonWhereItFits(site: ReelButtonSite) {
+internal fun addFullScreenButtonWhereItFits(site: ReelButtonSite) {
     try {
         addPlayerIcons(
             site, findPlayerIconStarts(site, FULL_SCREEN_ICON_TYPE, "Full screen"),
@@ -92,7 +92,7 @@ internal fun BytecodePatchContext.addFullScreenButtonWhereItFits(site: ReelButto
  * the reel's sound off or on through Control taps and volume on Reels, so the reel keeps playing. A
  * build where the column can't be told gets a note and keeps everything else of the patch.
  */
-internal fun BytecodePatchContext.addMuteButtonWhereItFits(site: ReelButtonSite) {
+internal fun addMuteButtonWhereItFits(site: ReelButtonSite) {
     try {
         addPlayerIcons(site, findPlayerIconStarts(site, MUTE_ICON_TYPE, "mute"), MUTE_ICON_ON, MUTE_ICON_LITHO, MUTE_ICON_LITHO_ABOVE_MORE)
     } catch (unknown: PatchException) {
@@ -112,7 +112,7 @@ private const val LIST = "Ljava/util/List;"
  * reads it, which moves the view count of Show view counts on reels under the icon. A build where
  * the column can't be told gets a note and keeps everything else of the patch.
  */
-internal fun BytecodePatchContext.addPlayPauseButtonWhereItFits(site: ReelButtonSite) {
+internal fun addPlayPauseButtonWhereItFits(site: ReelButtonSite) {
     try {
         val starts = findPlayerIconStarts(site, PLAY_PAUSE_ICON_TYPE, "play and pause")
         // Checked before anything changes, then found again once the icon's blocks moved them.
@@ -132,7 +132,7 @@ internal fun BytecodePatchContext.addPlayPauseButtonWhereItFits(site: ReelButton
  * register it reads into, as the render is now. Refuses a read whose next instruction something jumps
  * to, since a hook there would be skipped, and a render with none.
  */
-internal fun BytecodePatchContext.findColumnListReads(site: ReelButtonSite): List<Pair<Int, Int>> {
+internal fun findColumnListReads(site: ReelButtonSite): List<Pair<Int, Int>> {
     fun refuse(detail: String): Nothing = throw PatchException("$PLAYER_ICONS_PATCH, play and pause icon: $detail")
     val arranges = classDefByOrNull(PLAY_PAUSE_ICON_TYPE)?.methods?.any {
         it.name == "arrange" && it.parameterNames() == listOf(LIST) && it.returnType == "V"
@@ -152,7 +152,7 @@ internal fun BytecodePatchContext.findColumnListReads(site: ReelButtonSite): Lis
 }
 
 /** Right after each of [reads], hands the list read to arrange(), from the last to the first so each index holds. */
-internal fun BytecodePatchContext.arrangeColumnLists(site: ReelButtonSite, reads: List<Pair<Int, Int>>) {
+internal fun arrangeColumnLists(site: ReelButtonSite, reads: List<Pair<Int, Int>>) {
     val render = columnRender(site)
     reads.sortedByDescending { it.first }.forEach { (at, list) ->
         render.addInstructions(at + 1, "invoke-static/range { v$list .. v$list }, $PLAY_PAUSE_ARRANGE")
@@ -160,7 +160,7 @@ internal fun BytecodePatchContext.arrangeColumnLists(site: ReelButtonSite, reads
 }
 
 /** The column's render as it is now, the mutable one, since the icons' blocks are already in it. */
-private fun BytecodePatchContext.columnRender(site: ReelButtonSite): MutableMethod =
+private fun columnRender(site: ReelButtonSite): MutableMethod =
     mutableClassDefBy(site.column).methods.single {
         it.name == site.render.name && it.parameterNames() == site.render.parameterTypes.map(CharSequence::toString) &&
             it.returnType == site.render.returnType
@@ -172,7 +172,7 @@ private fun BytecodePatchContext.columnRender(site: ReelButtonSite): MutableMeth
  * add the extension may put the speaker in the list too. A build whose render differs gets a note
  * and keeps everything else of the patch.
  */
-internal fun BytecodePatchContext.addMuteButtonToClearMode() {
+internal fun addMuteButtonToClearMode() {
     try {
         val (render, at, list) = findClearModeRowAdd()
         render.addInstructions(at, "invoke-static/range { v$list .. v$list }, $MUTE_CLEAR_MODE")
@@ -188,7 +188,7 @@ internal fun BytecodePatchContext.addMuteButtonToClearMode() {
  * one list it builds, when the next thing it does is build the row whose constructor takes a list.
  * Answers the method, that index and the list's register. Fails before anything changes.
  */
-internal fun BytecodePatchContext.findClearModeRowAdd(): Triple<MutableMethod, Int, Int> {
+internal fun findClearModeRowAdd(): Triple<MutableMethod, Int, Int> {
     fun refuse(detail: String): Nothing = throw PatchException("$PLAYER_ICONS_PATCH, mute icon in clear mode: $detail")
     if (classDefByOrNull(MUTE_ICON_TYPE) == null) refuse("$MUTE_ICON_TYPE is missing")
     val marked = typesMarked(CLEAR_MODE_BUTTON).flatMap { type ->
@@ -239,7 +239,7 @@ internal fun BytecodePatchContext.findClearModeRowAdd(): Triple<MutableMethod, I
  * blocks in front of it, so the walk goes back from Download's a block at a time while the one before
  * is one of those. Fails before anything changes.
  */
-internal fun BytecodePatchContext.findPlayerIconStarts(site: ReelButtonSite, type: String, icon: String): List<Pair<ReelSaveSite, Int>> {
+internal fun findPlayerIconStarts(site: ReelButtonSite, type: String, icon: String): List<Pair<ReelSaveSite, Int>> {
     fun refuse(detail: String): Nothing = throw PatchException("$PLAYER_ICONS_PATCH, $icon icon: $detail")
     if (classDefByOrNull(type) == null) refuse("$type is missing")
     // The mutable class, since the other icons' blocks are already in it.
@@ -273,7 +273,7 @@ internal fun BytecodePatchContext.findPlayerIconStarts(site: ReelButtonSite, typ
  * is adds the icon [litho] (or [lithoAboveMore] where More comes next) answers to the column, as the
  * other blocks do. Those are left as they were, so they still run after it and skip on their own.
  */
-internal fun BytecodePatchContext.addPlayerIcons(
+internal fun addPlayerIcons(
     site: ReelButtonSite,
     starts: List<Pair<ReelSaveSite, Int>>,
     on: String,

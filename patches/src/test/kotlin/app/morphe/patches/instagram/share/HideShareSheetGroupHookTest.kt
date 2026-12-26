@@ -64,12 +64,12 @@ class HideShareSheetGroupHookTest {
     fun theBuildAndTheRevealAreGuarded() {
         val context = PatchContexts.of(sheetClasses())
 
-        val sites = context.findShareSheet()
+        val sites = findShareSheet()
         assertEquals("A0N", sites.build.name)
         assertEquals(listOf("A0D"), sites.reveals.map { it.method.name })
         assertNull("a build of its own", sites.inline)
-        context.guardGroupAction(sites.reveals)
-        context.guardGroupButton(sites)
+        guardGroupAction(sites.reveals)
+        guardGroupButton(sites)
 
         val methods = context.mutableClassDefBy(SHARE_SHEET).methods
         assertBuildGuarded("stand-in", methods.single { it.name == sites.build.name })
@@ -85,7 +85,7 @@ class HideShareSheetGroupHookTest {
     fun aBuildInsideAMethodIsGuardedInFrontOfItsInflate() {
         val context = PatchContexts.of(inlineClasses())
 
-        val sites = context.findShareSheet()
+        val sites = findShareSheet()
         assertEquals("onViewCreated", sites.build.name)
         val inline = sites.inline!!
         assertEquals("the inflate", 3, inline.at)
@@ -93,8 +93,8 @@ class HideShareSheetGroupHookTest {
         assertEquals("the keeper's search box", KEEPER_BOX.toString(), inline.box)
         assertEquals("two locals nothing reads on", listOf(0, 1), inline.free)
         assertEquals(listOf("onViewCreated"), sites.reveals.map { it.method.name })
-        context.guardGroupAction(sites.reveals)
-        context.guardGroupButton(sites)
+        guardGroupAction(sites.reveals)
+        guardGroupButton(sites)
 
         val method = context.mutableClassDefBy(SHARE_SHEET).methods.single { it.name == "onViewCreated" }
         assertInlineBuildGuarded("stand-in", method, inline)
@@ -105,7 +105,7 @@ class HideShareSheetGroupHookTest {
     @Test
     fun aKeeperWithTwoSearchBoxesFailsThePatch() {
         val context = PatchContexts.of(inlineClasses(keeperBoxes = 2))
-        val refused = assertThrows(PatchException::class.java) { context.findShareSheet() }
+        val refused = assertThrows(PatchException::class.java) { findShareSheet() }
         assertTrue(refused.message, refused.message!!.contains("in 0 places"))
     }
 
@@ -113,7 +113,7 @@ class HideShareSheetGroupHookTest {
     @Test
     fun aSecondInlineBuildFailsThePatch() {
         val context = PatchContexts.of(inlineClasses(secondBuild = true))
-        val refused = assertThrows(PatchException::class.java) { context.findShareSheet() }
+        val refused = assertThrows(PatchException::class.java) { findShareSheet() }
         assertTrue(refused.message, refused.message!!.contains("in 2 places"))
     }
 
@@ -121,7 +121,7 @@ class HideShareSheetGroupHookTest {
     @Test
     fun anInlineBuildNeverTestedFailsThePatch() {
         val context = PatchContexts.of(inlineClasses(testsBuilt = false))
-        val refused = assertThrows(PatchException::class.java) { context.findShareSheet() }
+        val refused = assertThrows(PatchException::class.java) { findShareSheet() }
         assertTrue(refused.message, refused.message!!.contains("doesn't test the button it builds"))
     }
 
@@ -129,7 +129,7 @@ class HideShareSheetGroupHookTest {
     @Test
     fun anInlineBuildJumpedIntoFailsThePatch() {
         val context = PatchContexts.of(inlineClasses(jumpsIn = true))
-        val refused = assertThrows(PatchException::class.java) { context.findShareSheet() }
+        val refused = assertThrows(PatchException::class.java) { findShareSheet() }
         assertTrue(refused.message, refused.message!!.contains("is jumped into"))
     }
 
@@ -137,7 +137,7 @@ class HideShareSheetGroupHookTest {
     @Test
     fun aRevealAheadOfTheInlineBuildFailsThePatch() {
         val context = PatchContexts.of(inlineClasses(revealFirst = true))
-        val refused = assertThrows(PatchException::class.java) { context.findShareSheet() }
+        val refused = assertThrows(PatchException::class.java) { findShareSheet() }
         assertTrue(refused.message, refused.message!!.contains("before it builds the button"))
     }
 
@@ -145,7 +145,7 @@ class HideShareSheetGroupHookTest {
     @Test
     fun anInlineBuildWithNoRevealFailsThePatch() {
         val context = PatchContexts.of(inlineClasses(reveals = false))
-        val refused = assertThrows(PatchException::class.java) { context.findShareSheet() }
+        val refused = assertThrows(PatchException::class.java) { findShareSheet() }
         assertTrue(refused.message, refused.message!!.contains("found none"))
     }
 
@@ -157,9 +157,9 @@ class HideShareSheetGroupHookTest {
     fun aRevealCopiedIntoTwoMethodsIsGuardedInBoth() {
         val context = PatchContexts.of(sheetClasses(inlined = true))
 
-        val sites = context.findShareSheet()
+        val sites = findShareSheet()
         assertEquals(listOf("onActivityResult", "onViewCreated"), sites.reveals.map { it.method.name }.sorted())
-        context.guardGroupAction(sites.reveals)
+        guardGroupAction(sites.reveals)
 
         val methods = context.mutableClassDefBy(SHARE_SHEET).methods
         assertRevealGuarded("onActivityResult", methods.single { it.name == "onActivityResult" }, 1)
@@ -170,53 +170,53 @@ class HideShareSheetGroupHookTest {
     @Test
     fun aRevealThatNeverTestsTheButtonFailsThePatch() {
         val context = PatchContexts.of(sheetClasses(testsButton = false))
-        assertThrows(PatchException::class.java) { context.findShareSheet() }
+        assertThrows(PatchException::class.java) { findShareSheet() }
     }
 
     @Test
     fun aSecondMethodKeepingTheButtonFailsThePatch() {
         val context = PatchContexts.of(sheetClasses(secondBuild = true))
-        assertThrows(PatchException::class.java) { context.findShareSheet() }
+        assertThrows(PatchException::class.java) { findShareSheet() }
     }
 
     /** A build that no longer inflates a stub it takes is an update the patch hasn't seen. */
     @Test
     fun aBuildInflatingNoStubFailsThePatch() {
         val context = PatchContexts.of(sheetClasses(inflates = false))
-        assertThrows(PatchException::class.java) { context.findShareSheet() }
+        assertThrows(PatchException::class.java) { findShareSheet() }
     }
 
     /** With no reveal showing the search box's action, the button could still come back that way. */
     @Test
     fun noRevealFailsThePatch() {
         val context = PatchContexts.of(sheetClasses(reveals = false))
-        assertThrows(PatchException::class.java) { context.findShareSheet() }
+        assertThrows(PatchException::class.java) { findShareSheet() }
     }
 
     @Test
     fun aSearchBoxWithoutItsSettersFailsThePatch() {
         val context = PatchContexts.of(sheetClasses(setters = listOf(ACTION_VISIBLE)))
-        assertThrows(PatchException::class.java) { context.findShareSheet() }
+        assertThrows(PatchException::class.java) { findShareSheet() }
     }
 
     @Test
     fun aSheetWithoutTheSearchBoxFieldFailsThePatch() {
         val context = PatchContexts.of(sheetClasses(searchBoxField = false))
-        assertThrows(PatchException::class.java) { context.findShareSheet() }
+        assertThrows(PatchException::class.java) { findShareSheet() }
     }
 
     /** The build's guard needs three registers of its own for the search box, its layout and the width. */
     @Test
     fun aBuildWithTwoRegistersOfItsOwnFailsThePatch() {
         val context = PatchContexts.of(sheetClasses(buildRegisters = 6))
-        assertThrows(PatchException::class.java) { context.findShareSheet() }
+        assertThrows(PatchException::class.java) { findShareSheet() }
     }
 
     /** The reveal's guard needs a free register of its own besides the search box's, for its answer and its false. */
     @Test
     fun aRevealWithOneRegisterOfItsOwnFailsThePatch() {
         val context = PatchContexts.of(sheetClasses(revealRegisters = 2))
-        assertThrows(PatchException::class.java) { context.findShareSheet() }
+        assertThrows(PatchException::class.java) { findShareSheet() }
     }
 
     /** onViewCreated hands the search box to the extension right after it keeps the box it found (#545). */
@@ -224,12 +224,12 @@ class HideShareSheetGroupHookTest {
     fun theSearchBoxIsHandedOverRightAfterTheSheetKeepsIt() {
         val context = PatchContexts.of(sheetClasses())
 
-        val site = context.findSearchBox()
+        val site = findSearchBox()
         assertEquals("onViewCreated", site.method.name)
         assertEquals(1, site.at)
         assertEquals(1, site.box)
         assertEquals(2, site.sheet)
-        context.hookSearchBox(site)
+        hookSearchBox(site)
 
         assertSearchBoxHooked("stand-in", context.mutableClassDefBy(SHARE_SHEET).methods.single { it.name == "onViewCreated" })
     }
@@ -242,12 +242,12 @@ class HideShareSheetGroupHookTest {
     fun thePeopleAreHandedOverRightAfterTheSearchBox() {
         val context = PatchContexts.of(sheetClasses(peopleKept = "before"))
 
-        val search = context.findSearchBox()
+        val search = findSearchBox()
         assertEquals(2, search.at)
-        val people = context.findPeople(search)
+        val people = findPeople(search)
         assertEquals(0, people.list)
-        context.hookPeople(people)
-        context.hookSearchBox(search)
+        hookPeople(people)
+        hookSearchBox(search)
 
         val method = context.mutableClassDefBy(SHARE_SHEET).methods.single { it.name == "onViewCreated" }
         assertSearchBoxHooked("stand-in", method)
@@ -258,34 +258,34 @@ class HideShareSheetGroupHookTest {
     @Test
     fun noPeopleListLeavesTheSwitchOut() {
         val context = PatchContexts.of(sheetClasses(peopleKept = "before", peopleField = false))
-        val search = context.findSearchBox()
-        assertThrows(PatchException::class.java) { context.findPeople(search) }
-        assertNull(context.findPeopleOrWarn(search))
+        val search = findSearchBox()
+        assertThrows(PatchException::class.java) { findPeople(search) }
+        assertNull(findPeopleOrWarn(search))
     }
 
     /** A list kept only after the box would be read before it's there, so the switch stays out. */
     @Test
     fun aPeopleListKeptAfterTheBoxLeavesTheSwitchOut() {
         val context = PatchContexts.of(sheetClasses(peopleKept = "after"))
-        val search = context.findSearchBox()
-        assertThrows(PatchException::class.java) { context.findPeople(search) }
-        assertNull(context.findPeopleOrWarn(search))
+        val search = findSearchBox()
+        assertThrows(PatchException::class.java) { findPeople(search) }
+        assertNull(findPeopleOrWarn(search))
     }
 
     /** Two places keeping a found box is a sheet the patch hasn't seen: the switch stays out, the group buttons still go in. */
     @Test
     fun aSearchBoxKeptTwiceLeavesTheSwitchOut() {
         val context = PatchContexts.of(sheetClasses(searchBoxWrites = 2))
-        assertThrows(PatchException::class.java) { context.findSearchBox() }
-        assertNull(context.findSearchBoxOrWarn())
+        assertThrows(PatchException::class.java) { findSearchBox() }
+        assertNull(findSearchBoxOrWarn())
     }
 
     /** A write of the field with no cast before it isn't the find, so there's nothing to hook. */
     @Test
     fun aSearchBoxNeverCastLeavesTheSwitchOut() {
         val context = PatchContexts.of(sheetClasses(castsSearchBox = false))
-        assertThrows(PatchException::class.java) { context.findSearchBox() }
-        assertNull(context.findSearchBoxOrWarn())
+        assertThrows(PatchException::class.java) { findSearchBox() }
+        assertNull(findSearchBoxOrWarn())
     }
 
     /** The show asks the extension first, and on a yes calls the hide with its session and returns. */
@@ -293,11 +293,11 @@ class HideShareSheetGroupHookTest {
     fun theGroupSendIsGuarded() {
         val context = PatchContexts.of(composerClasses())
 
-        val send = context.findGroupSend()
+        val send = findGroupSend()
         assertEquals("A02", send.show.name)
         assertEquals("A00", send.hide?.name)
         assertEquals(3, send.session)
-        context.guardGroupSend(send)
+        guardGroupSend(send)
 
         assertGroupSendGuarded("stand-in", context.mutableClassDefBy(COMPOSER).methods.single { it.name == "A02" }, send)
     }
@@ -307,13 +307,13 @@ class HideShareSheetGroupHookTest {
     fun aBarWithNoHidePutsAwayTheButtonItShows() {
         val context = PatchContexts.of(composerKeepingViews())
 
-        val send = context.findGroupSend()
+        val send = findGroupSend()
         assertNull(send.hide)
         val shown = send.shown!!
         assertEquals(COMPOSER_VIEWS.toString(), shown.keeper)
         assertEquals(HOLDER, shown.views)
         assertEquals(SHOWN.toString(), shown.button)
-        context.guardGroupSend(send)
+        guardGroupSend(send)
 
         assertGroupSendGuarded("stand-in", context.mutableClassDefBy(COMPOSER).methods.single { it.name == "A02" }, send)
     }
@@ -322,38 +322,38 @@ class HideShareSheetGroupHookTest {
     @Test
     fun aBarWithNoHideReadingTwoButtonsFailsThePatch() {
         val context = PatchContexts.of(composerKeepingViews(twoButtons = true))
-        assertThrows(PatchException::class.java) { context.findGroupSend() }
+        assertThrows(PatchException::class.java) { findGroupSend() }
     }
 
     @Test
     fun aBarWithNoHideNotReachingTheButtonsViewsFailsThePatch() {
         val context = PatchContexts.of(composerKeepingViews(casts = false))
-        assertThrows(PatchException::class.java) { context.findGroupSend() }
+        assertThrows(PatchException::class.java) { findGroupSend() }
     }
 
     @Test
     fun aSecondMethodSettingUpTheGroupSendFailsThePatch() {
         val context = PatchContexts.of(composerClasses(secondShow = true))
-        assertThrows(PatchException::class.java) { context.findGroupSend() }
+        assertThrows(PatchException::class.java) { findGroupSend() }
     }
 
     /** Without the hide or a way to the button from the bar, a yes would leave the button as it was rather than put it away. */
     @Test
     fun noGroupSendHideFailsThePatch() {
         val context = PatchContexts.of(composerClasses(hides = false))
-        assertThrows(PatchException::class.java) { context.findGroupSend() }
+        assertThrows(PatchException::class.java) { findGroupSend() }
     }
 
     @Test
     fun aShowWithoutTheSessionFailsThePatch() {
         val context = PatchContexts.of(composerClasses(showTakesSession = false))
-        assertThrows(PatchException::class.java) { context.findGroupSend() }
+        assertThrows(PatchException::class.java) { findGroupSend() }
     }
 
     @Test
     fun noShareSheetFailsThePatch() {
         val context = PatchContexts.of(sheetClasses().filter { it.type != SHARE_SHEET })
-        assertThrows(PatchException::class.java) { context.findShareSheet() }
+        assertThrows(PatchException::class.java) { findShareSheet() }
     }
 
     /**
@@ -397,15 +397,15 @@ class HideShareSheetGroupHookTest {
         }
         val context = PatchContexts.of(holders)
 
-        val sites = context.findShareSheet()
-        val send = context.findGroupSend()
-        val search = context.findSearchBox()
-        val people = context.findPeople(search)
-        context.guardGroupAction(sites.reveals)
-        context.guardGroupButton(sites)
-        context.guardGroupSend(send)
-        context.hookPeople(people)
-        context.hookSearchBox(search)
+        val sites = findShareSheet()
+        val send = findGroupSend()
+        val search = findSearchBox()
+        val people = findPeople(search)
+        guardGroupAction(sites.reveals)
+        guardGroupButton(sites)
+        guardGroupSend(send)
+        hookPeople(people)
+        hookSearchBox(search)
 
         fun method(site: SheetMethod) = context.mutableClassDefBy(site.type).methods
             .single { it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters }

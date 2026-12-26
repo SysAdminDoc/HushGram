@@ -64,7 +64,7 @@ class KeepHomeTopBarPatchTest {
     @Test
     fun theHandOffIsFound() {
         val code = PatchContexts.of(classes()).classDefBy(HOME).methods.single().code()
-        val found = PatchContexts.of(classes()).findHeaderHandOff()
+        val found = PatchContexts.of(classes()).let { _ -> findHeaderHandOff() }
 
         assertEquals(HOME, found.type)
         assertEquals("A0g", found.name)
@@ -77,10 +77,10 @@ class KeepHomeTopBarPatchTest {
     @Test
     fun theListGoesThroughTheHookBeforeTheCall() {
         val context = PatchContexts.of(classes())
-        val found = context.findHeaderHandOff()
+        val found = findHeaderHandOff()
         val before = context.home(found).size
 
-        found.write(context)
+        found.write()
 
         val code = context.home(found)
         assertEquals("two instructions in front of the call", before + 2, code.size)
@@ -91,10 +91,10 @@ class KeepHomeTopBarPatchTest {
     @Test
     fun aRangeCallIsHookedOnItsThirdRegister() {
         val context = PatchContexts.of(classes(variant = "range"))
-        val found = context.findHeaderHandOff()
+        val found = findHeaderHandOff()
         assertEquals(4, found.list)
 
-        found.write(context)
+        found.write()
 
         assertHooked("range", context.home(found), 4)
     }
@@ -115,7 +115,7 @@ class KeepHomeTopBarPatchTest {
     @Test
     fun theSlideStepIsFound() {
         val context = PatchContexts.of(classes())
-        val step = context.findSlideStep(context.findHeaderHandOff().setup)
+        val step = findSlideStep(findHeaderHandOff().setup)
 
         assertEquals(CONTROLLER, step.type)
         assertEquals("step", step.name)
@@ -128,7 +128,7 @@ class KeepHomeTopBarPatchTest {
         val context = PatchContexts.of(classes())
         val stock = context.stepCode("step")
 
-        context.findSlideStep(context.findHeaderHandOff().setup).write(context)
+        findSlideStep(findHeaderHandOff().setup).write()
 
         assertStepHooked("stand-in", context.stepCode("step"), STEP_REGISTERS, VIEWS, stock)
         assertEquals("the sibling step is left alone", 0, context.stepCode("nudge").count { it.reference()?.toString() == SLIDE_BY })
@@ -152,7 +152,7 @@ class KeepHomeTopBarPatchTest {
         val context = PatchContexts.of(classes())
         val elsewhere = context.classDefBy(ELSEWHERE).methods.single().code().map { it.opcode }
 
-        context.findHeaderHandOff().write(context)
+        findHeaderHandOff().write()
 
         assertEquals(elsewhere, context.mutableClassDefBy(ELSEWHERE).methods.single().code().map { it.opcode })
     }
@@ -190,11 +190,11 @@ class KeepHomeTopBarPatchTest {
         val holders = FixtureDex.classesHolding(bundle, NAVBAR_HIDDEN_ARGUMENT)
         assertTrue("$label: nothing holds $NAVBAR_HIDDEN_ARGUMENT", holders.isNotEmpty())
         val sliced = FixtureDex.withStringPools(bundle, holders)
-        val controllerType = PatchContexts.of(sliced).findHeaderHandOff().setup.definingClass
+        val controllerType = PatchContexts.of(sliced).let { _ -> findHeaderHandOff() }.setup.definingClass
         val controller = FixtureDex.classes(bundle, setOf(controllerType)).values.filter { c -> sliced.none { it.type == c.type } }
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(SETTINGS_STATUS)) + sliced + controller)
-        val found = context.findHeaderHandOff()
-        val step = context.findSlideStep(found.setup)
+        val found = findHeaderHandOff()
+        val step = findSlideStep(found.setup)
         val stock = context.stepCode(step.name, step.type)
         val registers = context.classDefBy(step.type).methods.single { it.name == step.name && it.isStep(step.type) }.implementation!!.registerCount
 
@@ -259,14 +259,14 @@ class KeepHomeTopBarPatchTest {
     }
 
     private fun refused(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findHeaderHandOff() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).let { _ -> findHeaderHandOff() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 
     private fun refusedStep(why: String, classes: List<ClassDef>) {
         val context = PatchContexts.of(classes)
-        val setup = context.findHeaderHandOff().setup
-        val failure = assertThrows(PatchException::class.java) { context.findSlideStep(setup) }
+        val setup = findHeaderHandOff().setup
+        val failure = assertThrows(PatchException::class.java) { findSlideStep(setup) }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 

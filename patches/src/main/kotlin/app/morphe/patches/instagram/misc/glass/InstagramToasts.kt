@@ -5,8 +5,8 @@
 package app.morphe.patches.instagram.misc.glass
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCallingInto
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
@@ -64,7 +64,7 @@ internal fun Method.toastCalls(): List<Int> =
  * first call is swapped, so a call in a form it can't swap fails the patch with nothing changed.
  * Returns how many calls were swapped.
  */
-internal fun BytecodePatchContext.routeInstagramToasts(): Int {
+internal fun routeInstagramToasts(): Int {
     fun refuse(why: String): Nothing = throw PatchException("Glass tab bar: $why")
     val swaps = classesCallingInto(TOAST).filterNot { it.type.startsWith(EXTENSION_ROOT) }.flatMap { owner ->
         mutableClassDefBy(owner.type).methods.mapNotNull { method ->

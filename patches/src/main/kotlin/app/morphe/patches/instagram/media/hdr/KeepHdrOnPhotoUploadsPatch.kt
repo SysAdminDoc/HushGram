@@ -5,9 +5,10 @@
 package app.morphe.patches.instagram.media.hdr
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -90,7 +91,7 @@ internal data class PhotoHdrSites(
 )
 
 @Suppress("unused")
-val keepHdrOnPhotoUploadsPatch = bytecodePatch(
+val keepHdrOnPhotoUploadsPatch = patch(
     name = "Keep HDR on photo uploads",
     description = "Lets an Ultra HDR photo you post keep its HDR gain map on Android 14 and newer. " +
         "Experimental. Starts off. Turn it on in HushGram settings > Playback.",
@@ -121,7 +122,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * [PHOTO_SAVE_MARKER] that reads [JPEG_FORMAT]: its one JPEG write takes the picture, and the file
  * it writes to is made from the path just before.
  */
-internal fun BytecodePatchContext.findHdrPhotos(): PhotoHdrSites {
+internal fun findHdrPhotos(): PhotoHdrSites {
     val extension = classDefByOrNull(HDR_PHOTOS) ?: refuse("the extension has no $HDR_PHOTOS")
     for (hook in listOf(HDR_PHOTOS_ULTRA_HDR, HDR_PHOTOS_COLOR_GAINMAP, HDR_PHOTOS_SAVED)) {
         if (extension.methods.none { it.descriptor() == hook && it.isPublicStatic() }) refuse("the extension has no public static $hook")
@@ -207,7 +208,7 @@ internal fun BytecodePatchContext.findHdrPhotos(): PhotoHdrSites {
  * its own register, and tells [HDR_PHOTOS_SAVED] of each JPEG the save step writes. With the switch
  * off the extension answers what Instagram did.
  */
-internal fun BytecodePatchContext.keepHdrOnPhotoUploads(sites: PhotoHdrSites) {
+internal fun keepHdrOnPhotoUploads(sites: PhotoHdrSites) {
     mutableClassMethod(sites.gate).addInstructionsAtControlFlowLabel(
         sites.gateReturn,
         """
@@ -228,7 +229,7 @@ internal fun BytecodePatchContext.keepHdrOnPhotoUploads(sites: PhotoHdrSites) {
     )
 }
 
-private fun BytecodePatchContext.mutableClassMethod(site: PhotoMethod) =
+private fun mutableClassMethod(site: PhotoMethod) =
     mutableClassDefBy(site.type).methods.single { it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters }
 
 private fun Method.site() = PhotoMethod(definingClass, name, parameterTypes.map(CharSequence::toString))

@@ -56,7 +56,7 @@ class BarIconsTest {
     @Test
     fun theTopBarsIconColorsGoThroughTheExtension() {
         val context = PatchContexts.of(listOf(actionBar(), filterMaker(), otherMaker(), extension()))
-        context.tintActionBarIcons()
+        tintActionBarIcons()
         val methods = context.mutableClassDefBy(ACTION_BAR).methods.associateBy { it.name }
 
         val setter = methods.getValue("A1P").code()
@@ -90,12 +90,12 @@ class BarIconsTest {
             "a maker of another mode" to listOf(actionBar(tints = false), otherMaker(type = FILTER_MAKER), otherMaker(), extension()),
         )) {
             val untouched = PatchContexts.of(classes)
-            untouched.tintActionBarIcons()
+            tintActionBarIcons()
             val hooked = untouched.mutableClassDefBy(ACTION_BAR).methods.filter { method -> method.code().any { it.calls(BAR_ICON_FILTER) || it.calls(SET_BAR_ICON_COLOR) } }
             assertTrue("$case: no hook", hooked.isEmpty())
         }
         val failure = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(actionBar(), filterMaker(), extension(bar = false))).tintActionBarIcons()
+            PatchContexts.of(listOf(actionBar(), filterMaker(), extension(bar = false))).let { _ -> tintActionBarIcons() }
         }
         assertTrue("no hook in the extension: ${failure.message}", failure.message!!.startsWith("Accent color"))
     }
@@ -107,7 +107,7 @@ class BarIconsTest {
     @Test
     fun aProfileTabsColorsGoThroughTheExtension() {
         val context = PatchContexts.of(listOf(profileTab(), extension()))
-        context.tintProfileTabs()
+        tintProfileTabs()
         val code = context.mutableClassDefBy(PROFILE_TAB).methods.single { it.name == "setActiveColor" }.code()
         val hooks = code.indices.filter { code[it].calls(BAR_ICONS) }
         assertEquals("two hooks", 2, hooks.size)
@@ -121,8 +121,8 @@ class BarIconsTest {
         assertEquals("Instagram's code kept", profileTab().methods.single().code().map { it.opcode },
             code.filterIndexed { at, _ -> at !in hooks && at - 1 !in hooks }.map { it.opcode })
 
-        PatchContexts.of(listOf(extension())).tintProfileTabs()
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(profileTab(), extension(bar = false))).tintProfileTabs() }
+        PatchContexts.of(listOf(extension())).let { _ -> tintProfileTabs() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(profileTab(), extension(bar = false))).let { _ -> tintProfileTabs() } }
         assertTrue(failure.message!!.startsWith("Accent color"))
     }
 
@@ -135,7 +135,7 @@ class BarIconsTest {
     @Test
     fun aProfilesTaggedTabColorsGoThroughTheExtension() {
         val context = PatchContexts.of(listOf(taggedTab(), extension()))
-        context.tintTaggedTab()
+        tintTaggedTab()
         val code = context.mutableClassDefBy(TAGGED_TABS).methods.single { it.name == "Apx" }.code()
         val hooks = code.indices.filter { code[it].calls(BAR_ICONS) }
         assertEquals("the gray and the color", 2, hooks.size)
@@ -154,10 +154,10 @@ class BarIconsTest {
             "two tints" to listOf(taggedTab(tints = 2)),
         )) {
             val untouched = PatchContexts.of(classes + extension())
-            untouched.tintTaggedTab()
+            tintTaggedTab()
             assertTrue("$case: no hook", untouched.mutableClassDefBy(TAGGED_TABS).methods.none { method -> method.code().any { it.calls(BAR_ICONS) } })
         }
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(taggedTab(), extension(bar = false))).tintTaggedTab() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(taggedTab(), extension(bar = false))).let { _ -> tintTaggedTab() } }
         assertTrue(failure.message!!.startsWith("Accent color"))
     }
 
@@ -171,7 +171,7 @@ class BarIconsTest {
     @Test
     fun aSearchBarsSearchIconGoesThroughTheExtension() {
         val context = PatchContexts.of(listOf(searchRow(), searchRow(SEARCH_TWIN), icons(), extension()))
-        context.tintSearchBarIcons()
+        tintSearchBarIcons()
         for (type in listOf(SEARCH_ROW, SEARCH_TWIN)) {
             val code = context.mutableClassDefBy(type).methods.single { it.name == "A07" }.code()
             val named = code.indices.single { code[it].calls(SEARCH_ICON_NEXT) }
@@ -204,7 +204,7 @@ class BarIconsTest {
             "a wrapper reading its color past a branch" to listOf(searchRow(), icons(branch = true)),
         )) {
             val untouched = PatchContexts.of(classes + extension())
-            untouched.tintSearchBarIcons()
+            tintSearchBarIcons()
             val hooked = classes.flatMap { owner ->
                 untouched.mutableClassDefBy(owner.type).methods.filter { method ->
                     method.code().any { it.calls(SEARCH_ICON_NEXT) || it.calls(SEARCH_ICON) || it.calls(DEFAULT_ICON) }
@@ -212,7 +212,7 @@ class BarIconsTest {
             }
             assertTrue("$case: no hook", hooked.isEmpty())
         }
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(searchRow(), icons(), extension(bar = false))).tintSearchBarIcons() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(searchRow(), icons(), extension(bar = false))).let { _ -> tintSearchBarIcons() } }
         assertTrue(failure.message!!.startsWith("Accent color"))
     }
 
@@ -224,7 +224,7 @@ class BarIconsTest {
     @Test
     fun aSearchBarDrawingAnIconTheOtherWayGoesThroughTheExtensionToo() {
         val colored = PatchContexts.of(listOf(searchRow(colored = true), icons(), extension()))
-        colored.tintSearchBarIcons()
+        tintSearchBarIcons()
         val code = colored.mutableClassDefBy(SEARCH_ROW).methods.single { it.name == "A07" }.code()
         val given = code.indices.filter { code[it].calls(SEARCH_ICON) }
         assertEquals("both icons' colors", 2, given.size)
@@ -237,7 +237,7 @@ class BarIconsTest {
         assertTrue("no wrapper hooked", colored.mutableClassDefBy(ICONS).methods.none { method -> method.code().any { it.calls(DEFAULT_ICON) } })
 
         val wrapped = PatchContexts.of(listOf(searchRow(wrapped = true), icons(), icons(type = THEME_ICONS, name = "A1F"), extension()))
-        wrapped.tintSearchBarIcons()
+        tintSearchBarIcons()
         val bar = wrapped.mutableClassDefBy(SEARCH_ROW).methods.single { it.name == "A07" }.code()
         val named = bar.indices.filter { bar[it].calls(SEARCH_ICON_NEXT) }
         assertEquals("each right before its own wrapper", listOf(ICONS to "A1O", THEME_ICONS to "A1F"), named.map { at -> bar[at + 1].called()!!.let { it.definingClass to it.name } })
@@ -254,15 +254,15 @@ class BarIconsTest {
     @Test
     fun theSearchTabsSavedBookmarkGoesThroughTheExtension() {
         val context = PatchContexts.of(listOf(exploreBar(), igImageView(), extension()))
-        context.tintSearchSaved()
+        tintSearchSaved()
         val code = context.mutableClassDefBy(EXPLORE_ACTION_BAR).methods.single { it.name == "A0B" }.code()
         val store = code.indexOfFirst { it.opcode == Opcode.IPUT_OBJECT }
         assertTrue("right after the store", code[store + 1].calls(SEARCH_SAVED))
         assertEquals("the bookmark's register", 1, (code[store + 1] as RegisterRangeInstruction).startRegister)
-        context.findExploreSaved()
+        findExploreSaved()
 
         val untouched = PatchContexts.of(listOf(exploreBar(stub = false), igImageView(), extension()))
-        untouched.tintSearchSaved()
+        tintSearchSaved()
         assertTrue("no stub, no hook", untouched.mutableClassDefBy(EXPLORE_ACTION_BAR).methods.none { method -> method.code().any { it.calls(SEARCH_SAVED) } })
     }
 
@@ -300,7 +300,7 @@ class BarIconsTest {
             val stockTints = bar.methods.sumOf { method -> method.code().count { it.callsMethod(IMAGE, "setColorFilter", "I") } }
             assertTrue("$code: the bar makes its back arrow's, buttons' and setter's filters, $stockCalls", stockCalls >= 3)
             assertTrue("$code: the bar tints its back arrow, $stockTints", stockTints >= 1)
-            context.tintBarIcons()
+            tintBarIcons()
 
             val patched = context.mutableClassDefBy(bar.type).methods
             assertEquals("$code: every filter made through the extension", stockCalls, patched.sumOf { method -> method.code().count { it.calls(BAR_ICON_FILTER) } })
@@ -335,7 +335,7 @@ class BarIconsTest {
             assertEquals("$code: right after a store", Opcode.IPUT_OBJECT, store.opcode)
             assertEquals("$code: of the Search tab's bar", EXPLORE_ACTION_BAR, ((store as ReferenceInstruction).reference as FieldReference).definingClass)
             assertEquals("$code: the bookmark handed over", (store as TwoRegisterInstruction).registerA, (explore[saved] as RegisterRangeInstruction).startRegister)
-            context.findExploreSaved()
+            findExploreSaved()
 
             val tagged = badges.flatMap { owner -> context.mutableClassDefBy(owner.type).methods.filter { method -> method.code().any { it.calls(BAR_ICONS) } } }
             assertEquals("$code: one tab maker hands Tagged's colors over, ${tagged.map { "${it.definingClass}->${it.name}" }}", 1, tagged.size)
@@ -383,7 +383,7 @@ class BarIconsTest {
                 bar.code().mapNotNull { it.called() }.filter { it.returnType == "V" && it.parameterTypes.size == 4 && it.parameterTypes.last().toString() == STRING }
             }.map { it.definingClass }.toSet()
             val context = PatchContexts.of(loading + FixtureDex.classes(bundle, drawers - loading.map { it.type }.toSet()).values + ExtensionDex.classDef(ACCENT_THEME))
-            context.tintSearchBarIcons()
+            tintSearchBarIcons()
 
             val wrappers = mutableSetOf<String>()
             for (bar in bars) {
@@ -448,7 +448,7 @@ class BarIconsTest {
     @Test
     fun aChatHeadersIconsGoThroughTheExtension() {
         val context = PatchContexts.of(listOf(chatHeader(), filterMaker(), otherMaker(), extension()))
-        context.tintChatHeaderIcons()
+        tintChatHeaderIcons()
         val methods = context.mutableClassDefBy(CHAT_HEADER_VIEW).methods.associateBy { it.name }
 
         val back = methods.getValue("A0A").code()
@@ -476,13 +476,13 @@ class BarIconsTest {
             "no filter on an icon" to listOf(chatHeader(icons = false), filterMaker(), extension()),
         )) {
             val untouched = PatchContexts.of(classes)
-            untouched.tintChatHeaderIcons()
+            tintChatHeaderIcons()
             val hooked = classes.filter { it.type == CHAT_HEADER_VIEW || it.type == OTHER_HEADER }.flatMap { untouched.mutableClassDefBy(it.type).methods }
                 .filter { method -> method.code().any { it.calls(BAR_ICON_FILTER) } }
             assertTrue("$case: no hook", hooked.isEmpty())
         }
         val failure = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(chatHeader(), filterMaker(), extension(bar = false))).tintChatHeaderIcons()
+            PatchContexts.of(listOf(chatHeader(), filterMaker(), extension(bar = false))).let { _ -> tintChatHeaderIcons() }
         }
         assertTrue("no hook in the extension: ${failure.message}", failure.message!!.startsWith("Accent color"))
     }
@@ -496,7 +496,7 @@ class BarIconsTest {
     @Test
     fun aChatComposersButtonsGoThroughTheExtension() {
         val context = PatchContexts.of(listOf(colorView(), extension()))
-        context.tintComposerIcons()
+        tintComposerIcons()
         val methods = context.mutableClassDefBy(TAB_ICON_VIEW).methods.associateBy { it.name }
         for (name in listOf("setNormalColor", "setActiveColor")) {
             val code = methods.getValue(name).code()
@@ -511,11 +511,11 @@ class BarIconsTest {
         val both = methods.getValue("A03").code()
         assertEquals("the method handing both on kept", colorView().methods.single { it.name == "A03" }.code().map { it.opcode }, both.map { it.opcode })
 
-        PatchContexts.of(listOf(extension())).tintComposerIcons()
+        PatchContexts.of(listOf(extension())).let { _ -> tintComposerIcons() }
         val missing = PatchContexts.of(listOf(colorView(active = false), extension()))
-        missing.tintComposerIcons()
+        tintComposerIcons()
         assertTrue("a missing setter: no hook", missing.mutableClassDefBy(TAB_ICON_VIEW).methods.none { method -> method.code().any { it.calls(COMPOSER_ICON) } })
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(colorView(), extension(bar = false))).tintComposerIcons() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(colorView(), extension(bar = false))).let { _ -> tintComposerIcons() } }
         assertTrue("no hook in the extension: ${failure.message}", failure.message!!.startsWith("Accent color"))
     }
 
@@ -538,10 +538,10 @@ class BarIconsTest {
                 .filter { it.callsStatic(FILTER, listOf("I")) }.map { it.called()!!.definingClass }.toSet()
             val others = FixtureDex.classes(bundle, makers + TAB_ICON_VIEW - loading.map { it.type }.toSet()).values
             val context = PatchContexts.of(loading + others + ExtensionDex.classDef(ACCENT_THEME))
-            val header = context.chatHeaderClasses().single()
+            val header = chatHeaderClasses().single()
             val stock = loading.single { it.type == header }
-            context.tintChatHeaderIcons()
-            context.tintComposerIcons()
+            tintChatHeaderIcons()
+            tintComposerIcons()
 
             var hooked = 0
             for (method in context.mutableClassDefBy(header).methods) {

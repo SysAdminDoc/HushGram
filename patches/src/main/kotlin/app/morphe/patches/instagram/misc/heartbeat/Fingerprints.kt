@@ -5,7 +5,6 @@
 package app.morphe.patches.instagram.misc.heartbeat
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -55,7 +54,7 @@ internal const val BG_FETCH_WORK_FAILED = "scheduleJobWithWorkManager() failed: 
  * through the Redex string pool too, since 450's builds pool strings differently from build to build.
  * The class and the job list come last: 458 put what woke the fetch ahead of them.
  */
-internal fun BytecodePatchContext.findBgFetchScheduler(): MutableMethod {
+internal fun findBgFetchScheduler(): MutableMethod {
     val found = classesLoadingString(BG_FETCH_JOB_FAILED).flatMap { owner ->
         owner.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
@@ -109,7 +108,7 @@ internal const val GALLERY_SCAN_CAPPED = "max scans per session reached: "
  * up. An instance method with no inputs that logs both messages and names the scan job's class. Found
  * through the Redex string pool, since builds pool strings differently.
  */
-internal fun BytecodePatchContext.findGalleryScanScheduler(): MutableMethod {
+internal fun findGalleryScanScheduler(): MutableMethod {
     val found = classesLoadingString(GALLERY_SCAN_QUEUED).flatMap { owner ->
         owner.methods.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.isEmpty() &&
@@ -147,7 +146,7 @@ internal const val LEAVE_PREFETCH_JOB_CLASS = "job_class"
  * the delay and the job class as it queues. Found through the Redex string pool, since builds pool strings
  * differently.
  */
-internal fun BytecodePatchContext.findLeavePrefetchScheduler(): MutableMethod {
+internal fun findLeavePrefetchScheduler(): MutableMethod {
     val found = classesLoadingString(LEAVE_PREFETCH_OBSERVER).flatMap { owner ->
         owner.methods.filter { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
