@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.misc.resignedtrust
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -61,7 +61,7 @@ class SameKeyProvidersTest {
         owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, result,
         AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
         ImmutableMethodImplementation(registers, emptyList(), null, null),
-    )).apply { addInstructionsWithLabels(0, body) }
+    )).apply { addInstructions(0, body) }
 
     private fun classDef(type: String, parent: String, methods: List<Method> = emptyList()): ClassDef =
         ImmutableClassDef(type, AccessFlags.PUBLIC.value, parent, emptyList(), null, null, emptyList(), methods)
@@ -398,7 +398,7 @@ class SameKeyProvidersTest {
             val original = snapshot(target.method)
             val mutants: List<(MutableMethod) -> Unit> = listOf(
                 { it.removeInstructions(target.index, 6) },
-                { it.addInstructionsWithLabels(target.index + 4, """
+                { it.addInstructions(target.index + 4, """
                     invoke-static/range { v${target.context} .. v${target.context} }, $hook
                 """) },
                 { it.replaceInstruction(target.index + 4, """

@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.setupscreens
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -86,7 +86,7 @@ internal fun BytecodePatchContext.skipSetupScreens(hook: String): String? {
     }
     methods.forEach { method ->
         val self = method.implementation!!.registerCount - 3
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 move-object/from16 v0, v$self
@@ -102,7 +102,7 @@ internal fun BytecodePatchContext.skipSetupScreens(hook: String): String? {
     val presenter = mutableClassDefBy(direct.type).methods.single {
         it.name == direct.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == direct.parameters
     }
-    presenter.addInstructionsWithLabels(0, """
+    presenter.addInstructions(0, """
         move-object/from16 v0, v${direct.modelRegister}
         if-eqz v0, :open
         iget-object v0, v0, ${direct.appId}

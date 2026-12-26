@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.direct.reels
 
 import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.direct.history.MessageFields
@@ -503,7 +503,7 @@ class ChatReelsShutTest {
                 ImmutableMethodImplementation(total, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
+        mutable.addInstructions(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
         return ImmutableMethod.of(mutable)
     }
 

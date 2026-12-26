@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.menuitems
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -229,7 +229,7 @@ internal fun BytecodePatchContext.findReelMenuItems(): MenuPart {
             """
             done = "invoke-static { }, $REEL_ROW_ADDED"
         }
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 $told

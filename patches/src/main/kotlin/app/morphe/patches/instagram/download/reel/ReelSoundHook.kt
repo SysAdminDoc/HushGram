@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.download.reel
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -137,7 +137,7 @@ internal fun BytecodePatchContext.addSoundIcons(site: ReelButtonSite, starts: Li
     }
     starts.sortedByDescending { it.second }.forEach { (place, start) ->
         val litho = if (place.aboveMore) SOUND_LITHO_ABOVE_MORE else SOUND_LITHO
-        render.addInstructionsWithLabels(
+        render.addInstructions(
             start,
             columnIconBlock(site, place, SOUND_ON, litho),
             ExternalLabel("skip", render.getInstruction(start)),

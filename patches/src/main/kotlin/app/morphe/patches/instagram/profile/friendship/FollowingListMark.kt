@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.profile.friendship
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -465,7 +465,7 @@ internal class FollowingStubs(
 ) {
     fun fill(found: FollowRow, answers: FollowAnswers) {
         // Answers an Object, so its ways out may meet at one return.
-        listKind.addInstructionsWithLabels(
+        listKind.addInstructions(
             0,
             """
                 check-cast p0, ${found.type}
@@ -479,7 +479,7 @@ internal class FollowingStubs(
             """,
         )
         // Each way out of a stub answering a String returns on its own (see FriendshipStubs).
-        listOwnerId.addInstructionsWithLabels(
+        listOwnerId.addInstructions(
             0,
             """
                 check-cast p0, ${found.type}
@@ -497,7 +497,7 @@ internal class FollowingStubs(
                 return-object p0
             """,
         )
-        viewerId.addInstructionsWithLabels(
+        viewerId.addInstructions(
             0,
             """
                 check-cast p0, ${found.type}
@@ -511,7 +511,7 @@ internal class FollowingStubs(
                 return-object p0
             """,
         )
-        subtitle.addInstructionsWithLabels(
+        subtitle.addInstructions(
             0,
             """
                 check-cast p0, ${found.holder}
@@ -522,7 +522,7 @@ internal class FollowingStubs(
         // The page fetch's list keeps the same data as the binder's config, so the kind and owner are
         // the same fields. These three answer an Object, so their ways out may meet at one return.
         for ((stub, field) in listOf(fetchKind to found.kind, fetchOwnerId to found.owner)) {
-            stub.addInstructionsWithLabels(
+            stub.addInstructions(
                 0,
                 """
                     check-cast p0, ${answers.listType}
@@ -535,7 +535,7 @@ internal class FollowingStubs(
             )
         }
         // Answers an Object too, so its ways out may meet at one return.
-        fetchViewerId.addInstructionsWithLabels(
+        fetchViewerId.addInstructions(
             0,
             """
                 check-cast p0, ${answers.listType}
@@ -547,7 +547,7 @@ internal class FollowingStubs(
                 return-object p0
             """,
         )
-        statusFollowedBy.addInstructionsWithLabels(
+        statusFollowedBy.addInstructions(
             0,
             """
                 check-cast p0, ${answers.followedBy.definingClass}
@@ -555,7 +555,7 @@ internal class FollowingStubs(
                 return-object p0
             """,
         )
-        sessionUserId.addInstructionsWithLabels(
+        sessionUserId.addInstructions(
             0,
             """
                 check-cast p0, $USER_SESSION

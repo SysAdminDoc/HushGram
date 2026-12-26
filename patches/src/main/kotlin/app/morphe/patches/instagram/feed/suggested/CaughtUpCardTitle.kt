@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -124,7 +124,7 @@ internal class CaughtUpCardTitle(
                 stub.annotations, stub.hiddenApiRestrictions, ImmutableMethodImplementation(3, emptyList(), null, null),
             ).toMutable().apply {
                 // Answers an Object: the open section, or null when the card has none.
-                addInstructionsWithLabels(
+                addInstructions(
                     0,
                     """
                         check-cast p0, $cardType

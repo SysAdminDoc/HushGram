@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.reels.origin
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -373,7 +373,7 @@ class FeedReelHeaderHookTest {
                     ImmutableMethodImplementation(registers, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(0, body)
+            method.addInstructions(0, body)
             return ImmutableMethod.of(method)
         }
         val labelled = "const-string v0, \"$FEED_PROFILE_OPEN\"\nreturn-void"
@@ -450,7 +450,7 @@ class FeedReelHeaderHookTest {
                     ImmutableMethodImplementation(9, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(0, "const-string v0, \"$label\"\nconst/4 v1, 0x0\nreturn-void")
+            method.addInstructions(0, "const-string v0, \"$label\"\nconst/4 v1, 0x0\nreturn-void")
             return ImmutableMethod.of(method)
         }
         val instance = listOf(MEDIA, "Lfixture/FeedItem;", "Ljava/lang/String;", "I", "Z")
@@ -532,7 +532,7 @@ class FeedReelHeaderHookTest {
                 AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(7, emptyList(), null, null),
             ),
         )
-        method.addInstructionsWithLabels(0, body)
+        method.addInstructions(0, body)
         return ImmutableClassDef(type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null, null, listOf(ImmutableMethod.of(method)))
     }
 
@@ -544,7 +544,7 @@ class FeedReelHeaderHookTest {
                 AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(1, emptyList(), null, null),
             ),
         )
-        method.addInstructionsWithLabels(0, "return-void")
+        method.addInstructions(0, "return-void")
         return ImmutableClassDef(REEL_ORIGIN, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null, null, listOf(ImmutableMethod.of(method)))
     }
 

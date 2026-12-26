@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.suggested
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
@@ -160,7 +160,7 @@ class HomeFeedTypesHookTest {
                 AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(3, emptyList(), null, null),
             ),
         )
-        parser.addInstructionsWithLabels(
+        parser.addInstructions(
             0,
             """
                 const-string v0, "feed_items"

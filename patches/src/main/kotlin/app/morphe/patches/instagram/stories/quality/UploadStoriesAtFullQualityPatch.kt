@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.stories.quality
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -449,7 +449,7 @@ internal fun BytecodePatchContext.raiseWidth(step: WidthStep) {
     val first = if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
     val upload = "p${first + 2}"
     val asked = "p${first + 3}"
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             const/4 v0, 0x0
@@ -792,7 +792,7 @@ internal fun BytecodePatchContext.raiseUploadSize(settings: UploadSettings) {
     val share = settings.scratch
     val answer = settings.answer
     val route = settings.route
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         settings.at,
         """
             move-object/from16 v$share, v${settings.upload}
@@ -847,7 +847,7 @@ internal fun BytecodePatchContext.raiseStoryUploadQuality(check: QualityCheck) {
     method.requireLocals(PATCH, 1)
     val registers = method.implementation!!.registerCount
     if (registers > 16) refuse("$where has $registers registers, so this isn't in one an instance field read can name")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             iget-object v0, p0, ${check.shareType.definingClass}->${check.shareType.name}:$SHARE_TYPE

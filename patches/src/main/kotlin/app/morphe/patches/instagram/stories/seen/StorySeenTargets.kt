@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.stories.seen
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -889,7 +889,7 @@ internal fun BytecodePatchContext.hookStorySend(found: StorySeenTargets) {
         it.name == found.send && it.parameterTypes.map(Any::toString) == listOf(found.batch) && it.returnType == "V"
     }
     val batch = send.parameterRegister(0)
-    send.addInstructionsWithLabels(
+    send.addInstructions(
         0,
         """
             invoke-static/range { p0 .. $batch }, $TO_SEND
@@ -911,7 +911,7 @@ internal fun BytecodePatchContext.hookStoryHeader(found: StorySeenTargets) {
     val binder = mutableClassDefBy(found.binder).methods.single {
         it.name == found.binderName && it.parameterTypes.map(Any::toString) == found.binderParameters
     }
-    binder.addInstructionsWithLabels(
+    binder.addInstructions(
         0,
         """
             move-object/from16 v0, ${binder.parameterRegister(found.session)}
@@ -924,7 +924,7 @@ internal fun BytecodePatchContext.hookStoryHeader(found: StorySeenTargets) {
 
 /** Fills the extension's stubs in. Each answers on one path, so none joins two ways at one return. */
 internal fun StorySeenTargets.fillStubs() {
-    stubs.emptyBatch.addInstructionsWithLabels(
+    stubs.emptyBatch.addInstructions(
         0,
         """
             new-instance v0, $batch
@@ -932,7 +932,7 @@ internal fun StorySeenTargets.fillStubs() {
             return-object v0
         """,
     )
-    stubs.seenStories.addInstructionsWithLabels(
+    stubs.seenStories.addInstructions(
         0,
         """
             check-cast p0, $batch
@@ -940,7 +940,7 @@ internal fun StorySeenTargets.fillStubs() {
             return-object p0
         """,
     )
-    stubs.sendBatch.addInstructionsWithLabels(
+    stubs.sendBatch.addInstructions(
         0,
         """
             check-cast p0, $USER_SESSION
@@ -951,7 +951,7 @@ internal fun StorySeenTargets.fillStubs() {
             return-void
         """,
     )
-    stubs.storeAccount.addInstructionsWithLabels(
+    stubs.storeAccount.addInstructions(
         0,
         """
             check-cast p0, $sessionOwner
@@ -962,7 +962,7 @@ internal fun StorySeenTargets.fillStubs() {
             return-object p0
         """,
     )
-    stubs.sessionAccount.addInstructionsWithLabels(
+    stubs.sessionAccount.addInstructions(
         0,
         """
             check-cast p0, $USER_SESSION
@@ -971,7 +971,7 @@ internal fun StorySeenTargets.fillStubs() {
             return-object p0
         """,
     )
-    stubs.storyId.addInstructionsWithLabels(
+    stubs.storyId.addInstructions(
         0,
         """
             check-cast p0, $REEL_ITEM
@@ -980,7 +980,7 @@ internal fun StorySeenTargets.fillStubs() {
             return-object p0
         """,
     )
-    stubs.itemView.addInstructionsWithLabels(
+    stubs.itemView.addInstructions(
         0,
         """
             check-cast p0, ${itemView.definingClass}

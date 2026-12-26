@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.direct.blend
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -183,7 +183,7 @@ internal fun BytecodePatchContext.findBlendVisitTime(): BlendVisitTime {
  */
 internal fun skipBlendVisitTime(site: BlendVisitTime) {
     val answer = "v${site.register}"
-    site.method.addInstructionsWithLabels(
+    site.method.addInstructions(
         site.at,
         """
             invoke-static { }, $SKIP_VISIT_TIME

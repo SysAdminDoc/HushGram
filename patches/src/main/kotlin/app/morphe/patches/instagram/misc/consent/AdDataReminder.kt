@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.consent
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -196,7 +196,7 @@ internal fun BytecodePatchContext.skipAdDataReminder(hook: String): String? {
 }
 
 private fun MutableMethod.askFirst(hook: String, route: String, leave: String) {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             const-string v0, "$route"

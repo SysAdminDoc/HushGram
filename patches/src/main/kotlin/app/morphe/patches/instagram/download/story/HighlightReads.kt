@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.download.story
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -189,7 +189,7 @@ internal fun BytecodePatchContext.highlightReads(reelClass: String, menuClass: S
             if (read.walks) {
                 // Nothing else reaches the stub's own code once the body is in front of it, and that
                 // code answers null without reading the parameter.
-                stub.addInstructionsWithLabels(0, read.body(), ExternalLabel(HIGHLIGHT_NONE, stub.getInstruction(0)))
+                stub.addInstructions(0, read.body(), ExternalLabel(HIGHLIGHT_NONE, stub.getInstruction(0)))
             } else {
                 stub.addInstructions(0, read.body())
             }

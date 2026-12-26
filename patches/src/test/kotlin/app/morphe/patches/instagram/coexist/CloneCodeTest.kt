@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.coexist
 
 import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -232,7 +232,7 @@ class CloneCodeTest {
                 invoke-static {v1, v2}, Lx/Launchers;->openPublic(Landroid/content/Context;Landroid/content/Intent;)Z
             """.trimIndent()
         }
-        method.addInstructionsWithLabels(0, """
+        method.addInstructions(0, """
             const/4 v2, 0x0
             const-string v0, "com.instagram.android"
             invoke-virtual {v2, v0}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;

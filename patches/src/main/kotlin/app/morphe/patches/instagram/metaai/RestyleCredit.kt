@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.metaai
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -136,7 +136,7 @@ internal fun Method.isRestylePillCheck(restyle: Map<String, String>): Boolean {
 internal fun BytecodePatchContext.holdRestyleByline(gate: RestyleCreditCheck) {
     val method = restyleMethod(gate)
     val name = method.parameterRegister(RESTYLE_GATE_PARAMETERS.indexOf("Ljava/lang/String;"))
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static/range { $name .. $name }, $RESTYLE_BYLINE
@@ -157,7 +157,7 @@ internal fun BytecodePatchContext.holdRestyleByline(gate: RestyleCreditCheck) {
  */
 internal fun BytecodePatchContext.holdRestylePill(check: RestyleCreditCheck) {
     val method = restyleMethod(check)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $RESTYLE_PILL

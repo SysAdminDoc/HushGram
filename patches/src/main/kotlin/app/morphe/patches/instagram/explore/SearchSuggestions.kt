@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.explore
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -185,7 +185,7 @@ internal fun BytecodePatchContext.hideSearchSuggestions(sites: SearchSuggestionS
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }
         val scratch = found.scratchRegister
-        section.addInstructionsWithLabels(
+        section.addInstructions(
             found.guardIndex,
             """
                 invoke-static { }, $HIDE_SECTION

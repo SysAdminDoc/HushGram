@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.confirm
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -261,7 +261,7 @@ private fun askFirst(handler: StickerHandler) {
         register += width(type)
     }
     val held = if (method.returnType == "V") "return-void" else "sget-object v0, $UNIT->INSTANCE:$UNIT\nreturn-object v0"
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             const/16 v0, $slot

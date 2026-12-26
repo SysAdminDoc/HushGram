@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.stories.ring
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -205,7 +205,7 @@ internal fun BytecodePatchContext.hideRingsOutsideTheRow(draw: Method) {
     val method = mutableClassDefBy(GRADIENT_SPINNER).methods.single {
         it.name == draw.name && it.parameterTypes.map(CharSequence::toString) == RING_DRAW_PARAMETERS
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p0 }, $RING_HIDES

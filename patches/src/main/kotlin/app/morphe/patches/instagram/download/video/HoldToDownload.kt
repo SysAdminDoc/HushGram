@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.download.video
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.download.MEDIA
@@ -226,7 +226,7 @@ internal fun BytecodePatchContext.addHoldToDownload(sites: HoldSites) {
         """,
     )
     // Answers an Object: a detector made before its reel item was set answers null.
-    stub("reelMedia").addInstructionsWithLabels(
+    stub("reelMedia").addInstructions(
         0,
         """
             check-cast p0, ${sites.reelTouch.definingClass}

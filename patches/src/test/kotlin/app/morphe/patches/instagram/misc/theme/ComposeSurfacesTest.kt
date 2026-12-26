@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.misc.theme
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -220,7 +220,7 @@ class ComposeSurfacesTest {
                     type, "<clinit>", emptyList(), "V", AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value, null, null,
                     ImmutableMethodImplementation(2 + (dark + light) * 2 + 2, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, main.toString() + others) },
+            ).apply { addInstructions(0, main.toString() + others) },
         )
         val held = listOf(ImmutableField(type, "A00", "J", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null))
         return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, held, listOf(setUp))
@@ -353,7 +353,7 @@ class ComposeSurfacesTest {
                     type, "<clinit>", emptyList(), "V", AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value, null, null,
                     ImmutableMethodImplementation(5, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body) },
+            ).apply { addInstructions(0, body) },
         )
         val held = fields.map { ImmutableField(type, it, "J", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null) }
         return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, held, listOf(setUp))

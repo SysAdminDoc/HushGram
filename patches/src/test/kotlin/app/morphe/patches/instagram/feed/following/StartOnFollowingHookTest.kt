@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.following
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -583,7 +583,7 @@ class StartOnFollowingHookTest {
                     HOME_SOURCE, "A00", listOf(SESSION, STRING_TYPE, "Z", "Z").map { ImmutableMethodParameter(it, null, null) }, STRING_TYPE,
                     flags, null, null, ImmutableMethodImplementation(7, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body.joinToString("\n")) }
+            ).apply { addInstructions(0, body.joinToString("\n")) }
             return ImmutableClassDef(
                 HOME_SOURCE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null, null,
                 listOf(ImmutableMethod.of(method)),
@@ -604,7 +604,7 @@ class StartOnFollowingHookTest {
                         HOME_SOURCE, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns,
                         flags, null, null, ImmutableMethodImplementation(registers, emptyList(), null, null),
                     ),
-                ).apply { addInstructionsWithLabels(0, body.joinToString("\n")) },
+                ).apply { addInstructions(0, body.joinToString("\n")) },
             )
             val settles = method("A00", listOf(SESSION, STRING_TYPE, "Z", "Z"), STRING_TYPE, 8, listOf(
                 "const/4 v3, 0x0",

@@ -1,6 +1,6 @@
 package app.morphe.util
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -48,7 +48,7 @@ class ControlFlowLabelInjectionTest {
             ImmutableMethodImplementation(1, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 if-eqz p0, :fall_through

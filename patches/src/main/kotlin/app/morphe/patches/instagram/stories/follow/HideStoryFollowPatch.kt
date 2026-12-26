@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.stories.follow
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -149,14 +149,14 @@ internal fun BytecodePatchContext.hookStoryFollow(found: StoryFollowTargets) {
     val at = if (code.seenButtonFirst()) 4 else 0
     if (code.count { it.reference() == BIND_FOLLOW } != 0) refuse("$where already calls $BIND_FOLLOW")
     if (at in binder.jumpTargets()) refuse("a branch in $where lands on its first instruction, where the hook goes")
-    binder.addInstructionsWithLabels(
+    binder.addInstructions(
         at,
         """
             move-object/from16 v0, ${binder.parameterRegister(found.holder)}
             invoke-static { v0 }, $BIND_FOLLOW
         """,
     )
-    found.itemViewStub.addInstructionsWithLabels(
+    found.itemViewStub.addInstructions(
         0,
         """
             check-cast p0, ${found.itemView.definingClass}

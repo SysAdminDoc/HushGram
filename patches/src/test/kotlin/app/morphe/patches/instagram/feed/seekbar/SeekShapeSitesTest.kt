@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.seekbar
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
@@ -215,7 +215,7 @@ class SeekShapeSitesTest {
                 AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(5, emptyList(), null, null),
             ),
         )
-        method.addInstructionsWithLabels(0, body)
+        method.addInstructions(0, body)
         return ImmutableClassDef(
             SEGMENTED_PROGRESS_BAR, AccessFlags.PUBLIC.value, "Landroid/view/View;", null, null, null, null, listOf(ImmutableMethod.of(method)),
         )

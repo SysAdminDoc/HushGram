@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.misc.setupscreens
 
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -347,7 +347,7 @@ internal object AlternateSetupFixture {
     private fun method(type: String, name: String, parameters: List<String>, returns: String, registers: Int, flags: Int, body: String): Method {
         val mutable = MutableMethod(ImmutableMethod(type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags, null, null,
             ImmutableMethodImplementation(registers, emptyList(), null, null)))
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(mutable)
     }
 }

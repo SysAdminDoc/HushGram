@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.captions
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -61,7 +61,7 @@ internal class CaptionRender(
             it.name == name && it.returnType == returnType && it.parameterTypes.map(CharSequence::toString) == listOf(parameter)
         }
         method.requireLocals(PATCH, 1)
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 invoke-static { }, $hook

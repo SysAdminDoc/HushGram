@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.savemenu
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -474,7 +474,7 @@ internal class FeedLikeButton(val method: MutableMethod, val at: Int, val regist
             """.trimIndent())
             return
         }
-        method.addInstructionsWithLabels(at, """
+        method.addInstructions(at, """
             invoke-static/range { v$register .. v$register }, $LIKE_BUTTON
             move-result-object v$register
             check-cast v$register, $type

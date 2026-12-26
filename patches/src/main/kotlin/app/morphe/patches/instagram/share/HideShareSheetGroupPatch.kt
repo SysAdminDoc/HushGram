@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.share
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -1248,7 +1248,7 @@ private fun BytecodePatchContext.askQuickSendRanks(slots: QuickSendSlots) {
     val id = "v${slots.id}"
     val rank = "v${slots.rank}"
     val popup = "v${slots.popup}"
-    slot.addInstructionsWithLabels(
+    slot.addInstructions(
         slots.ranks,
         """
             invoke-static { $rank }, $QUICK_SEND_AVATAR
@@ -1300,7 +1300,7 @@ internal fun BytecodePatchContext.guardGroupButton(sheet: ShareSheetSites) {
         val (answer, layout) = inline.free
         val none = method.getInstruction<BuilderOffsetInstruction>(inline.at + 3).target.location.instruction
             ?: refuse("${sheet.build.type}->${sheet.build.name} tests the button it builds against the method's end")
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             inline.at,
             """
                 invoke-static { }, $HIDE_GROUP_BUTTON
@@ -1351,14 +1351,14 @@ internal fun BytecodePatchContext.guardGroupButton(sheet: ShareSheetSites) {
  * the box that action before the reveal runs, and the box shows its action again whenever it
  * refreshes while the action is on, so hiding it alone isn't enough. A jump to the instruction
  * after the call didn't come through it and skips the guard, as it should. Later sites of one
- * method go first, so writing one doesn't move another. The guard sits mid-method, so its own
- * label goes through addInstructionsWithLabels: plain addInstructions leaves it pointing into the
- * compiled snippet, and the dex then branches to the snippet's offset from the method's start.
+ * method go first, so writing one doesn't move another. The guard sits mid-method, and
+ * addInstructions compiles its own label with the snippet, so the label points where the snippet
+ * lands rather than at the snippet's offset from the method's start.
  */
 internal fun BytecodePatchContext.guardGroupAction(reveals: List<RevealSite>) {
     reveals.sortedByDescending { it.at }.forEach { site ->
         val answer = site.free
-        mutableMethod(site.method).addInstructionsWithLabels(
+        mutableMethod(site.method).addInstructions(
             site.at + 1,
             """
                 invoke-static { }, $HIDE_GROUP_ACTION

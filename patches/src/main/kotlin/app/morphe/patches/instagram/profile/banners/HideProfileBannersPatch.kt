@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.profile.banners
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -572,7 +572,7 @@ internal fun BytecodePatchContext.profileLinksOrWarn(): ProfileLinks? = try {
 internal fun BytecodePatchContext.hideProfileLinks(found: ProfileLinks) {
     // Each way out returns on its own, as FriendshipStatusPatch's stubs do: joined at one return, what
     // p0 held on each path merges, and ART can reject the class for it.
-    stub(LINKS_PROFILE_ID_STUB).addInstructionsWithLabels(
+    stub(LINKS_PROFILE_ID_STUB).addInstructions(
         0,
         """
             check-cast p0, ${found.headerType}
@@ -588,7 +588,7 @@ internal fun BytecodePatchContext.hideProfileLinks(found: ProfileLinks) {
             return-object p0
         """,
     )
-    stub(LINKS_VIEWER_ID_STUB).addInstructionsWithLabels(
+    stub(LINKS_VIEWER_ID_STUB).addInstructions(
         0,
         """
             check-cast p0, ${found.headerType}

@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.comments
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -415,7 +415,7 @@ internal fun BytecodePatchContext.hideCommentRowLikes(plan: CommentRowLikesPlan)
         it.name == plan.name && it.returnType == plan.returnType && it.parameterTypes.map(Any::toString) == plan.parameters
     }
     if (method.getInstruction(plan.addAt).call()?.text() != plan.add) refuse("${method.text()} changed before the like add could be hooked")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         plan.hookAt,
         """
             invoke-static { }, $COMMENT_LIKES_HIDDEN
@@ -491,7 +491,7 @@ internal fun BytecodePatchContext.hideComposedRowLikes(plan: ComposedRowLikesPla
         it.name == plan.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == plan.parameters
     }
     if ((method.getInstruction(0) as? OneRegisterInstruction)?.registerA != plan.free) refuse("${method.text()} changed before its heart could be hooked")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $COMMENT_LIKES_HIDDEN
@@ -592,7 +592,7 @@ internal fun BytecodePatchContext.hideComposedActionRowLikes(plan: ComposedActio
         it.name == plan.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == plan.parameters
     }
     if (method.getInstruction(plan.branchAt).opcode != Opcode.IF_EQZ) refuse("${method.text()} changed before its heart could be hooked")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         plan.branchAt,
         """
             invoke-static { }, $COMMENT_LIKES_HIDDEN

@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.stories.seen
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
@@ -301,7 +301,7 @@ internal fun storyQueueMethod(owner: String, name: String, parameters: List<Stri
         (if (monitor) AccessFlags.DECLARED_SYNCHRONIZED.value else 0) or (if (static) AccessFlags.STATIC.value else 0)
     val method = MutableMethod(ImmutableMethod(owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns,
         flags, null, null, ImmutableMethodImplementation(registers, emptyList(), null, null)))
-    method.addInstructionsWithLabels(0, body.trimIndent())
+    method.addInstructions(0, body.trimIndent())
     val code = method.implementation!!.instructions.toList()
     val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
     val blocks = protected?.let { (start, end) -> listOf(ImmutableTryBlock(addresses[start], addresses[end] - addresses[start],

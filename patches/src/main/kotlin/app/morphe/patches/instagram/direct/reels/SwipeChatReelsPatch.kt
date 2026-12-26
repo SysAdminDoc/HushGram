@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.direct.reels
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -432,7 +432,7 @@ internal fun checkAddTakesReels(placeholders: Placeholders, collector: ReelColle
  */
 internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelCollector()) {
     val collect = found.collect
-    collect.addInstructionsWithLabels(
+    collect.addInstructions(
         0,
         """
             move-object/from16 v1, p1
@@ -451,7 +451,7 @@ internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelC
             AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
     } ?: refuse("the extension has no public static $name bridge")
     val fields = found.fields
-    bridge("sentByViewer", "Z").addInstructionsWithLabels(
+    bridge("sentByViewer", "Z").addInstructions(
         0,
         """
             check-cast p0, ${fields.owner}
@@ -459,7 +459,7 @@ internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelC
             return p0
         """.trimIndent(),
     )
-    bridge("senderId", STRING).addInstructionsWithLabels(
+    bridge("senderId", STRING).addInstructions(
         0,
         """
             check-cast p0, ${fields.owner}
@@ -469,7 +469,7 @@ internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelC
     )
     // No account goes back as a fresh null, so the return never merges a UserSession with a String.
     val session = found.session
-    bridge("viewerId", STRING).addInstructionsWithLabels(
+    bridge("viewerId", STRING).addInstructions(
         0,
         """
             check-cast p0, ${session.definingClass}
@@ -482,7 +482,7 @@ internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelC
             return-object p0
         """.trimIndent(),
     )
-    bridge("itemId", "Ljava/lang/String;").addInstructionsWithLabels(
+    bridge("itemId", "Ljava/lang/String;").addInstructions(
         0,
         """
             check-cast p0, ${fields.owner}
@@ -491,7 +491,7 @@ internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelC
         """.trimIndent(),
     )
     fields.shared?.let { shared ->
-        bridge("sharedMediaId", STRING).addInstructionsWithLabels(
+        bridge("sharedMediaId", STRING).addInstructions(
             0,
             """
                 check-cast p0, ${fields.owner}
@@ -500,7 +500,7 @@ internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelC
             """.trimIndent(),
         )
     }
-    bridge("reel", "Ljava/lang/Object;").addInstructionsWithLabels(
+    bridge("reel", "Ljava/lang/Object;").addInstructions(
         0,
         """
             check-cast p0, ${found.reel.definingClass}
@@ -510,7 +510,7 @@ internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelC
         """.trimIndent(),
     )
     // A null media goes back as a fresh null, so the return never merges a Media with a String.
-    bridge("mediaId", "Ljava/lang/String;").addInstructionsWithLabels(
+    bridge("mediaId", "Ljava/lang/String;").addInstructions(
         0,
         """
             check-cast p0, ${found.media.definingClass}
@@ -771,7 +771,7 @@ private fun BytecodePatchContext.chatReelsBridge(name: String, returns: String):
 internal fun BytecodePatchContext.keepSentReelsOutOfTheChain(found: ChainFilter) {
     val viewer = chatReelsBridge("chainViewerId", STRING)
     val filter = found.filter
-    filter.addInstructionsWithLabels(
+    filter.addInstructions(
         0,
         """
             invoke-static { p${found.message}, p${found.message + 1} }, $IN_CHAIN
@@ -783,7 +783,7 @@ internal fun BytecodePatchContext.keepSentReelsOutOfTheChain(found: ChainFilter)
         ExternalLabel("instagram", filter.getInstruction(0)),
     )
     // No account goes back as a fresh null, so the return never merges a UserSession with a String.
-    viewer.addInstructionsWithLabels(
+    viewer.addInstructions(
         0,
         """
             check-cast p0, ${found.chain}
@@ -892,7 +892,7 @@ internal fun BytecodePatchContext.readChainLookups(found: ChainLookup) {
         val answer = (code[at] as OneRegisterInstruction).registerA
         lookup.addInstructionsAtControlFlowLabel(at, "invoke-static { v$answer, v${found.list} }, $CHAIN_LOOKED")
     }
-    bridge.addInstructionsWithLabels(
+    bridge.addInstructions(
         0,
         """
             check-cast p0, ${found.message.definingClass}
@@ -1054,7 +1054,7 @@ internal fun BytecodePatchContext.findDisappearingChatOrWarn(): DisappearingChat
  * say why it came without the chat's chain (#979).
  */
 internal fun BytecodePatchContext.readDisappearingChats(found: DisappearingChat) {
-    chatReelsBridge("disappearingChat", "Z").addInstructionsWithLabels(
+    chatReelsBridge("disappearingChat", "Z").addInstructions(
         0,
         """
             check-cast p0, $VIEWER_CONFIG
@@ -1081,7 +1081,7 @@ internal fun BytecodePatchContext.readDisappearingChats(found: DisappearingChat)
  */
 internal fun BytecodePatchContext.leaveOutSentReels(found: Placeholders = findPlaceholders()) {
     for (way in listOf(found.add, found.update, found.insert)) {
-        way.addInstructionsWithLabels(
+        way.addInstructions(
             0,
             """
                 move-object/from16 v0, p0
@@ -1134,7 +1134,7 @@ internal fun BytecodePatchContext.leaveOutSingleReels(
     inserts: List<MutableMethod> = findSingleReelInserts(found),
 ) {
     for (insert in inserts) {
-        insert.addInstructionsWithLabels(
+        insert.addInstructions(
             0,
             """
                 move-object/from16 v0, p0
@@ -1194,7 +1194,7 @@ internal fun BytecodePatchContext.findChatMediaTap(read: FlagLoad = findChatReel
  */
 internal fun BytecodePatchContext.guardChatMediaTaps(found: ChatMediaTap = findChatMediaTap()) {
     val tap = found.tap
-    tap.addInstructionsWithLabels(
+    tap.addInstructions(
         0,
         """
             move-object/from16 v0, p${found.message}
@@ -1310,7 +1310,7 @@ private fun BytecodePatchContext.chatReelsPage(builder: Method, source: String):
  */
 internal fun BytecodePatchContext.stopAfterChatReels(found: ChatReelsEnd = findChatReelsEnd()) {
     val paging = found.paging
-    paging.addInstructionsWithLabels(
+    paging.addInstructions(
         0,
         """
             if-eqz p${paging.parameterTypes.size}, :instagram
@@ -1423,7 +1423,7 @@ private fun fetcherRead(code: List<Instruction>, at: Int, receiver: Int, owner: 
  */
 internal fun BytecodePatchContext.stopMoreReels(found: MoreReels = findMoreReels()) {
     val request = found.request
-    request.addInstructionsWithLabels(
+    request.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -1493,7 +1493,7 @@ internal fun BytecodePatchContext.findCachedReels(): CachedReels {
  */
 internal fun BytecodePatchContext.stopCachedReels(found: CachedReels = findCachedReels()) {
     val insert = found.insert
-    insert.addInstructionsWithLabels(
+    insert.addInstructions(
         0,
         """
             move-object/from16 v0, p${found.controller}
@@ -1626,7 +1626,7 @@ internal fun BytecodePatchContext.findPlaceholders(): Placeholders {
  */
 internal fun BytecodePatchContext.skipPlaceholders(found: Placeholders = findPlaceholders()) {
     val add = found.add
-    add.addInstructionsWithLabels(
+    add.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -1640,7 +1640,7 @@ internal fun BytecodePatchContext.skipPlaceholders(found: Placeholders = findPla
         ExternalLabel("instagram", add.getInstruction(0)),
     )
     val shimmer = found.shimmer
-    shimmer.addInstructionsWithLabels(
+    shimmer.addInstructions(
         0,
         """
             if-eqz p1, :instagram
@@ -1740,7 +1740,7 @@ internal fun BytecodePatchContext.refreshFromChats(found: RefreshReads = findRef
         val code = method.implementation!!.instructions.toList()
         code.indices.filter { readsFlag(code[it], found.flag) }.sortedDescending().forEach { at ->
             val read = code[at] as TwoRegisterInstruction
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 at + 1,
                 """
                     if-eqz v${read.registerA}, :done
@@ -1808,7 +1808,7 @@ internal fun BytecodePatchContext.watchChatViewers(found: ChatViewers = findChat
         instruction.opcode == Opcode.IPUT_OBJECT && "${(instruction as ReferenceInstruction).reference}" == found.field
     }
     if (store < 0) refuse("${setup.definingClass}->${setup.name} no longer stores ${found.field}")
-    setup.addInstructionsWithLabels(
+    setup.addInstructions(
         store,
         """
             iget-object v${found.free}, v${found.holder}, ${found.config}

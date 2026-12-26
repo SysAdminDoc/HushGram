@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.direct.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -104,7 +104,7 @@ internal fun BytecodePatchContext.findKeepUnread(seen: ThreadSeenTargets): KeepU
  * Then writes the bridge's body.
  */
 internal fun keepChatsUnread(found: KeepUnreadTargets) {
-    found.lifecycle.addInstructionsWithLabels(
+    found.lifecycle.addInstructions(
         0,
         """
             move-object/from16 v0, p0

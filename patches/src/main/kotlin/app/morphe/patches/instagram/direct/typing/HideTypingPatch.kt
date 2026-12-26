@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.typing
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -48,7 +48,7 @@ val hideTypingPatch = bytecodePatch(
 internal fun BytecodePatchContext.holdBackTyping() {
     val found = findTyping()
     val flag = found.service.parameterRegister(0)
-    found.service.addInstructionsWithLabels(
+    found.service.addInstructions(
         0,
         """
             invoke-static/range { $flag .. $flag }, $HOLD_TYPING

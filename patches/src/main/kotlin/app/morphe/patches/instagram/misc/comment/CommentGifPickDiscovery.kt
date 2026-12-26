@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.comment
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -136,7 +136,7 @@ internal fun BytecodePatchContext.applyGifPick(plan: GifPickPlan) {
     val method = mutableClassDefBy(plan.method.definingClass).methods.single { it.matches(plan.method) }
     if (!method.getInstruction(plan.hookAt - 1).writes(plan.path)) refuse("gallery pick changed before its hook went in")
     val (path, screen) = plan.spares
-    method.addInstructionsWithLabels(plan.hookAt, """
+    method.addInstructions(plan.hookAt, """
         move-object/from16 v$path, v${plan.path}
         move-object/from16 v$screen, v${plan.screen}
         invoke-static { v$path, v$screen }, $GIF_PICKED

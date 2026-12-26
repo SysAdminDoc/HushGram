@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.reels.fullscreen
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -102,7 +102,7 @@ class ReelsLightBarsHookTest {
         val jumped = PatchContexts.of(classes)
         val found = jumped.findReelsDarkLook()
         val look = jumped.mutableClassDefBy(found.look.definingClass).methods.single { it.key() == found.look.key() }
-        look.addInstructionsWithLabels(1, "goto :start", ExternalLabel("start", look.getInstruction(0)))
+        look.addInstructions(1, "goto :start", ExternalLabel("start", look.getInstruction(0)))
         refuses("jumps to its first instruction") { jumped.keepReelsLight(jumped.findReelsDarkLook()) }
         val noTab = PatchContexts.of(classes.filter { it.type != found.tab })
         refuses("loading \"$REELS_TAB_RESUME\"") { noTab.findReelsDarkLook() }

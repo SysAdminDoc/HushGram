@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.reels.seekbar
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -103,7 +103,7 @@ internal fun BytecodePatchContext.applySeekTarget(site: SeekTargetSite) {
     val (flag, cleared) = site.scratch
     val self = method.localRegisterCount()
     val itemCall = if (site.itemInterface) "invoke-interface" else "invoke-virtual"
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         site.seekAt,
         """
             invoke-static { }, $FORGET_SEEK_TARGET

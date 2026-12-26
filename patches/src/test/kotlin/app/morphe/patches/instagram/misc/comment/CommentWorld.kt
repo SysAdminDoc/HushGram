@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.comment
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.download.IMAGE_INFO
@@ -481,7 +481,7 @@ internal object CommentWorld {
                        registers: Int, flags: Int, body: String): Method =
         MutableMethod(ImmutableMethod(type, name, parameters.map { ImmutableMethodParameter(it, null, null) },
             result, flags, null, null, ImmutableMethodImplementation(registers, emptyList(), null, null))).apply {
-            addInstructionsWithLabels(0, body.trimIndent())
+            addInstructions(0, body.trimIndent())
         }.let(ImmutableMethod::of)
 
     /**

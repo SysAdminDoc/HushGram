@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.reels.captionwords
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -214,7 +214,7 @@ internal fun BytecodePatchContext.hideCommentWords(plan: CommentWordsPlan) = dis
         it.name == plan.name && it.returnType == plan.returnType && it.parameterTypes.map(CharSequence::toString) == plan.parameters
     }
     val comment = method.parameterRegisterNumber(plan.comment)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $COMMENTS_ON

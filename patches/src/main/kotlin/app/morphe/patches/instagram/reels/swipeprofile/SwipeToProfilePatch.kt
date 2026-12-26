@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.reels.swipeprofile
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -783,7 +783,7 @@ internal fun BytecodePatchContext.findProfileClose(): ProfileClose {
 internal fun BytecodePatchContext.hookProfileClose(found: ProfileClose) {
     val touch = mutable(found.touch)
     val at = touch.closeHookAt()
-    touch.addInstructionsWithLabels(
+    touch.addInstructions(
         at,
         """
             invoke-static/range { p0 .. p1 }, $CLOSES_PROFILE_HOOK

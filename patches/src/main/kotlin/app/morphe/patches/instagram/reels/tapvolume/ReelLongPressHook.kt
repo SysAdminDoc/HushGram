@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.reels.tapvolume
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -115,7 +115,7 @@ internal fun BytecodePatchContext.applyReelLongPress(presses: List<Method>) {
             it.name == ON_LONG_PRESS && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(RLP_MOTION_EVENT) &&
                 !AccessFlags.STATIC.isSet(it.accessFlags)
         }
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p1 }, $REEL_LONG_PRESS_STALE

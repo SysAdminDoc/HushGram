@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.profile.highlights
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -260,7 +260,7 @@ internal fun BytecodePatchContext.hideHighlights(site: HighlightsRowSite) {
     val register = site.register
     rows.replaceInstruction(site.tray, "invoke-static { }, $KEEP_TRAY")
     val past = rows.getInstruction(site.tray + 3)
-    rows.addInstructionsWithLabels(
+    rows.addInstructions(
         site.tray + 1,
         """
             move-result v$register

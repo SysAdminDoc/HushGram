@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.presence
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -176,7 +176,7 @@ internal fun BytecodePatchContext.showLastActive(site: PresenceTextSite) {
     val scratch = method.freeLocalsAt(
         LAST_ACTIVE_PATCH, site.index, 1, highest = 255, except = listOf(site.time, site.time + 1),
     ).single()
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         site.index,
         """
             invoke-static/range { v${site.time} .. v${site.time + 1} }, $EXACT_ACTIVE

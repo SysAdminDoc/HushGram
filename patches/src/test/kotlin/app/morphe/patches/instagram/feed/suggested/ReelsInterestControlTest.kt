@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.suggested
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -236,7 +236,7 @@ class ReelsInterestControlTest {
             val method = MutableMethod(
                 ImmutableMethod(owner, name, emptyList(), "V", AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(2, emptyList(), null, null)),
             )
-            method.addInstructionsWithLabels(0, "const-string v0, \"$string\"\nreturn-void")
+            method.addInstructions(0, "const-string v0, \"$string\"\nreturn-void")
             return ImmutableMethod.of(method)
         }
 
@@ -250,7 +250,7 @@ class ReelsInterestControlTest {
             )
             // A static method has no this: its parameters are p0 and p1.
             val code = if (static) smali(variant, marked).replace("p1", "p0").replace("p2", "p1") else smali(variant, marked)
-            method.addInstructionsWithLabels(0, code)
+            method.addInstructions(0, code)
             // The footer's render, loading its component key.
             val render = if (marked || !footerKey) emptyList() else listOf(loading(owner, "A0p", REELS_FOOTER_KEY))
             return ImmutableClassDef(

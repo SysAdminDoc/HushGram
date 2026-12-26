@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.explore.recent
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -131,7 +131,7 @@ internal fun BytecodePatchContext.findTypeaheadFetch(): TypeaheadFetch {
  */
 internal fun TypeaheadFetch.askBeforeFetching() {
     val free = method.freeLocalsAt(PATCH, 0, 1).single()
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             iget-object v$free, v$query, $endpoint
@@ -170,7 +170,7 @@ internal fun BytecodePatchContext.findRecentAdd(): MutableMethod {
  */
 internal fun MutableMethod.askFirst() {
     val free = freeLocalsAt(PATCH, 0, 1).single()
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $KEEP

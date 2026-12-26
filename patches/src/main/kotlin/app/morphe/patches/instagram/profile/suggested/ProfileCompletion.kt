@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.profile.suggested
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -78,7 +78,7 @@ internal fun BytecodePatchContext.hideCompletionCards(gate: CompletionGate) {
     }
     method.requireLocals(PATCH, 1)
     if (0 in method.jumpTargets()) refuse("something jumps back to the first instruction of ${gate.type}->${gate.name}")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $COMPLETION_CARDS

@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.direct.lock
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -238,15 +238,15 @@ internal fun BytecodePatchContext.findPushDisplay(patch: String): PushDisplay {
 
 /** Puts [hook] first in the push display, a push with no payload going on to the code that was first. */
 internal fun PushDisplay.hookFirst(hook: String) {
-    method.addInstructionsWithLabels(0, hook, ExternalLabel("skip", method.getInstruction(0)))
+    method.addInstructions(0, hook, ExternalLabel("skip", method.getInstruction(0)))
 }
 
 /** Writes the thread id bridge and puts the hooks in: both lifecycle methods, and the push display. */
 internal fun hookChatLocks(targets: ChatLockTargets) {
-    targets.bridge.addInstructionsWithLabels(0, targets.bridgeBody)
+    targets.bridge.addInstructions(0, targets.bridgeBody)
     targets.resume.addInstructions(0, "invoke-static/range { p0 .. p0 }, $CHAT_OPENED")
     targets.pause.addInstructions(0, "invoke-static/range { p0 .. p0 }, $CHAT_CLOSED")
-    targets.display.addInstructionsWithLabels(
+    targets.display.addInstructions(
         0,
         targets.displayHook,
         ExternalLabel("skip", targets.display.getInstruction(0)),

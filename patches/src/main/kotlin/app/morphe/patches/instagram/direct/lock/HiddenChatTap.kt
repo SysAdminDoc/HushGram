@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.lock
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -49,7 +49,7 @@ internal fun BytecodePatchContext.findHiddenChatsTouch(): MutableMethod {
 internal fun hookHiddenChatsTouch(touch: MutableMethod) {
     val first = (touch.getInstruction(0) as? ReferenceInstruction)?.reference as? MethodReference
     val at = if (first != null && "${first.definingClass}->${first.name}(${first.parameterTypes.joinToString("")})${first.returnType}" == TAP_CLOCK) 1 else 0
-    touch.addInstructionsWithLabels(
+    touch.addInstructions(
         at,
         """
             invoke-static/range { p0 .. p1 }, $HIDDEN_CHATS_TAP

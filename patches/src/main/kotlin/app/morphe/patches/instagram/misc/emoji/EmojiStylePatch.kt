@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.misc.emoji
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -309,7 +309,7 @@ internal fun BytecodePatchContext.findEmojiSpanDraw(compat: String): EmojiSpanDr
 internal fun drawEmojiSpans(found: EmojiSpanDraw) {
     val method = found.method
     val last = method.parameterRegister(SPAN_DRAW.lastIndex)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         found.at,
         """
             move-object/from16 $last, v${found.paint}

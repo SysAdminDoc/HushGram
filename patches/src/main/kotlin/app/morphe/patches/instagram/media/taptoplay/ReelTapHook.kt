@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.media.taptoplay
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -167,7 +167,7 @@ internal fun BytecodePatchContext.hookReelTap(found: ReelTap) {
     fun stub(name: String): MutableMethod = extension.methods.single { it.isStub(name, REEL_STUBS.toMap().getValue(name)) }
 
     // The stubs first: the tap calls into the extension only once everything it asks is in place.
-    stub("controllerOf").addInstructionsWithLabels(
+    stub("controllerOf").addInstructions(
         0,
         """
             check-cast p0, ${found.tap.definingClass}
@@ -177,7 +177,7 @@ internal fun BytecodePatchContext.hookReelTap(found: ReelTap) {
             return-object p0
         """,
     )
-    stub("holderOf").addInstructionsWithLabels(
+    stub("holderOf").addInstructions(
         0,
         """
             check-cast p0, ${found.controller}
@@ -186,7 +186,7 @@ internal fun BytecodePatchContext.hookReelTap(found: ReelTap) {
             return-object p0
         """,
     )
-    stub("playersOf").addInstructionsWithLabels(
+    stub("playersOf").addInstructions(
         0,
         """
             check-cast p0, ${found.controller}
@@ -195,7 +195,7 @@ internal fun BytecodePatchContext.hookReelTap(found: ReelTap) {
         """,
     )
     val invoke = if (found.playerForIsInterface) "invoke-interface" else "invoke-virtual"
-    stub("playerFor").addInstructionsWithLabels(
+    stub("playerFor").addInstructions(
         0,
         """
             check-cast p0, ${found.players.type}
@@ -207,7 +207,7 @@ internal fun BytecodePatchContext.hookReelTap(found: ReelTap) {
     )
     val stateCast = if (found.statePath.firstOrNull()?.type != null) "" else "check-cast p0, ${found.player}\n"
     val stateInvoke = if (found.stateIsInterface) "invoke-interface" else "invoke-virtual"
-    stub("stateOf").addInstructionsWithLabels(
+    stub("stateOf").addInstructions(
         0,
         """
             $stateCast${found.statePath.walk("p0", ":none")}$stateInvoke { p0 }, ${found.state}

@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.reels.fullscreen
 import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -137,7 +137,7 @@ internal fun BytecodePatchContext.fillReelScreen() {
     val at = multiply + 1
     decision.requireParameterIntact(FULL_SCREEN_BARS_PATCH, source, listOf(at))
     val answer = decision.freeLocalsAt(FULL_SCREEN_BARS_PATCH, at, 1, except = listOf(percent)).first()
-    decision.addInstructionsWithLabels(
+    decision.addInstructions(
         at,
         """
             move-object/from16 v$answer, v${decision.parameterRegisterNumber(source)}
@@ -162,7 +162,7 @@ internal fun BytecodePatchContext.fitReelScreen() {
     if (0 in decision.jumpTargets()) {
         throw PatchException("$FULL_SCREEN_BARS_PATCH: something jumps back to the reel crop decision's first instruction")
     }
-    decision.addInstructionsWithLabels(
+    decision.addInstructions(
         0,
         """
             invoke-static { }, $FIT_HOOK
@@ -397,7 +397,7 @@ internal fun BytecodePatchContext.fitReelVideo() {
     val across = free[1]
     val width = free[2]
     val views = if (wide) free[3] else box.views
-    bind.addInstructionsWithLabels(
+    bind.addInstructions(
         box.gravity,
         """
             invoke-static { }, $FIT_VIDEO_HOOK
@@ -451,7 +451,7 @@ internal fun BytecodePatchContext.fillWideReelScreen() {
     val answer = render.freeLocalsAt(
         FULL_SCREEN_BARS_PATCH, wide.constant, 1, targets = listOf(plain), highest = 255, except = listOf(wide.shape),
     ).first()
-    render.addInstructionsWithLabels(
+    render.addInstructions(
         wide.constant,
         """
             invoke-static/range { v${wide.shape} .. v${wide.shape} }, $WIDE_HOOK
@@ -606,7 +606,7 @@ internal fun BytecodePatchContext.fillStoryScreen() {
         }
     }
     for ((_, method) in checks) {
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 invoke-static { }, $STORY_HOOK
@@ -808,7 +808,7 @@ internal fun BytecodePatchContext.layStoriesOutAsTheyBind() {
         })
     }
 
-    binder.addInstructionsWithLabels(
+    binder.addInstructions(
         0,
         """
             const/4 v1, 0x0

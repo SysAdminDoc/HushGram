@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.profile.tabs
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -283,7 +283,7 @@ internal fun BytecodePatchContext.hideProfileTabs(site: TabListSite) {
             return-object p0
         """,
     )
-    viewerId.addInstructionsWithLabels(
+    viewerId.addInstructions(
         0,
         """
             check-cast p0, ${site.type}

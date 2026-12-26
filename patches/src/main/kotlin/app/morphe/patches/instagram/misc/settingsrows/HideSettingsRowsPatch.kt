@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.misc.settingsrows
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -312,7 +312,7 @@ internal fun BytecodePatchContext.hideSettingsRows(found: SettingsRowTargets = f
         val method = builder.method
         // The later insertion first, so the first one doesn't move the constructor call.
         method.addInstructions(builder.made + 1, "invoke-static/range { v${builder.rowRegister} .. v${builder.rowRegister} }, $ROW_BUILT")
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 invoke-static/range { ${builder.modelRegister} .. ${builder.modelRegister} }, $ROW_HIDDEN

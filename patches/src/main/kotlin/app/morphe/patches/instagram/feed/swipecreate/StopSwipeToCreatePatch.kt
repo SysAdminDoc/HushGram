@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.swipecreate
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -152,7 +152,7 @@ internal fun BytecodePatchContext.findHomeLeftSwipeTouch(): MutableMethod {
 internal fun hookHomeLeftSwipe(touch: MutableMethod) {
     val first = (touch.getInstruction(0) as? ReferenceInstruction)?.reference as? MethodReference
     val at = if (first != null && "${first.definingClass}->${first.name}(${first.parameterTypes.joinToString("")})${first.returnType}" == TAP_CLOCK) 1 else 0
-    touch.addInstructionsWithLabels(
+    touch.addInstructions(
         at,
         """
             invoke-static/range { p0 .. p1 }, $HOME_LEFT_SWIPE
@@ -370,7 +370,7 @@ internal fun BytecodePatchContext.stopSwipeToCreate(site: SwipeToCreateSite) {
     val held = if (site.flagAt == site.at) {
         "const/16 v${site.flag}, 0x0\ngoto :past"
     } else {
-        setter.addInstructionsWithLabels(
+        setter.addInstructions(
             site.flagAt + 1,
             """
                 if-eqz v${site.current}, :past
@@ -381,7 +381,7 @@ internal fun BytecodePatchContext.stopSwipeToCreate(site: SwipeToCreateSite) {
         ""
     }
     val clamp = if (site.self > 15) "invoke-direct/range { v${site.self} .. v${site.self} }" else "invoke-direct { v${site.self} }"
-    setter.addInstructionsWithLabels(
+    setter.addInstructions(
         site.at,
         """
             invoke-static { }, $ENABLED

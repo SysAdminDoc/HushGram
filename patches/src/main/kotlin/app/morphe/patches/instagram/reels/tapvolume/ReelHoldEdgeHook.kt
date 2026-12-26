@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.reels.tapvolume
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -80,7 +80,7 @@ internal fun BytecodePatchContext.applyReelHoldEdge(test: Method) {
         it.name == test.name && it.returnType == "Z" && it.parameterTypes.map(Any::toString) == test.parameterTypes.map(Any::toString) &&
             AccessFlags.STATIC.isSet(it.accessFlags)
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static/range { p1 .. p1 }, $LONG_PRESS_MIDDLE_HOLD

@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.direct.history
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -152,7 +152,7 @@ internal fun writeChatHistory(found: ChatHistoryTargets) {
 
 /** Writes the bodies of the message readers [messageStubs] found, each reading its field off [f]'s message class. */
 internal fun writeMessageBridges(f: MessageFields, bridges: Map<String, MutableMethod>) {
-    fun body(name: String, text: String) = bridges.getValue(name).addInstructionsWithLabels(0, text.trimIndent())
+    fun body(name: String, text: String) = bridges.getValue(name).addInstructions(0, text.trimIndent())
     body("isMessage", """
         instance-of p0, p0, ${f.owner}
         return p0

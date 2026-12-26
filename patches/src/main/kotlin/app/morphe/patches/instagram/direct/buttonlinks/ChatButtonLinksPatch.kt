@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.buttonlinks
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -754,7 +754,7 @@ internal fun BytecodePatchContext.applyChatButtonLinks(site: ButtonLinkSite) {
     val scratch = site.scratch
     if (scratch == null) {
         builder.replaceInstruction(site.hookAt, "invoke-static { v${site.list}, v${site.message} }, $BUTTON_ROWS")
-        builder.addInstructionsWithLabels(
+        builder.addInstructions(
             site.hookAt + 1,
             """
                 move-result-object v${site.list}
@@ -764,7 +764,7 @@ internal fun BytecodePatchContext.applyChatButtonLinks(site: ButtonLinkSite) {
         )
     } else {
         builder.replaceInstruction(site.hookAt, "move-object/from16 v$scratch, v${site.list}")
-        builder.addInstructionsWithLabels(
+        builder.addInstructions(
             site.hookAt + 1,
             """
                 move-object/from16 v${scratch + 1}, v${site.message}
@@ -783,7 +783,7 @@ internal fun BytecodePatchContext.applyChatButtonLinks(site: ButtonLinkSite) {
     if (0 in dispatcher.jumpTargets()) refuse("${site.dispatcherType}->${site.dispatcherName} jumps back to its first instruction")
     val static = AccessFlags.STATIC.isSet(dispatcher.accessFlags)
     fun parameter(index: Int) = "p${slot(site.dispatcherParameters, index, static)}"
-    dispatcher.addInstructionsWithLabels(
+    dispatcher.addInstructions(
         0,
         """
             move-object/from16 v0, ${parameter(site.activityParameter)}
@@ -803,7 +803,7 @@ internal fun BytecodePatchContext.applyChatButtonLinks(site: ButtonLinkSite) {
             it.name == handler.name && it.returnType == handler.returns && it.parameters() == handler.parameters
         }
         val back = handler.unit?.let { "sget-object v0, $it\nreturn-object v0" } ?: "return-void"
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 move-object/from16 v0, p0
@@ -895,7 +895,7 @@ private fun BytecodePatchContext.fill(name: String, locals: Int, body: String) {
     val replacement = ImmutableMethod(stub.definingClass, stub.name, stub.parameters, stub.returnType,
         stub.accessFlags, stub.annotations, stub.hiddenApiRestrictions,
         ImmutableMethodImplementation(locals + parameters.size, emptyList(), null, null)).toMutable().apply {
-        addInstructionsWithLabels(0, body.trimIndent())
+        addInstructions(0, body.trimIndent())
     }
     owner.methods.remove(stub)
     owner.methods.add(replacement)

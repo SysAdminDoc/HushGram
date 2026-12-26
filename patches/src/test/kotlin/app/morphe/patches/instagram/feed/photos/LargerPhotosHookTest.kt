@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.photos
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -409,7 +409,7 @@ class LargerPhotosHookTest {
                 ImmutableMethodImplementation(2, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(mutable)
     }
 
@@ -424,7 +424,7 @@ class LargerPhotosHookTest {
                 ImmutableMethodImplementation(locals + parameters.size, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(mutable)
     }
 
@@ -502,7 +502,7 @@ class LargerPhotosHookTest {
                 ImmutableMethodImplementation(registers, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         val built = ImmutableMethod.of(mutable)
         if (tried == null) return built
         val code = built.code()

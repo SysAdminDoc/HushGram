@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.reels.tab
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -330,7 +330,7 @@ class HomeHeaderHookTest {
                 ImmutableMethodImplementation(registers, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, smali)
+        mutable.addInstructions(0, smali)
         return ImmutableMethod.of(mutable).code()
     }
 
@@ -341,7 +341,7 @@ class HomeHeaderHookTest {
                 AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(parameters.size + 1, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, "return-void")
+        mutable.addInstructions(0, "return-void")
         return ImmutableMethod.of(mutable)
     }
 

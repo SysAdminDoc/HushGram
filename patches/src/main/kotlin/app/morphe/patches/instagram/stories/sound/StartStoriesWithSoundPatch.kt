@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.stories.sound
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -257,7 +257,7 @@ internal fun BytecodePatchContext.applyStorySound(site: StorySoundSite) {
     }
     val (flag, state, viewer, setterExtra) = site.scratch
     mutable(site.onCreate).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             site.index,
             """
                 invoke-static/range { p0 .. p0 }, $START_WITH_SOUND
@@ -280,7 +280,7 @@ internal fun BytecodePatchContext.applyStorySound(site: StorySoundSite) {
     }
     val (pFlag, pState, pViewer, pSetterExtra) = site.pauseScratch
     mutable(site.onPause).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p0 }, $PAUSING
@@ -305,7 +305,7 @@ internal fun BytecodePatchContext.applyStorySound(site: StorySoundSite) {
     }
     val (rFlag, rState, rSetterExtra) = site.resumeScratch
     mutable(site.onResume).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p0 }, $RESUMING

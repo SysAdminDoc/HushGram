@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.profile.friendship
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -600,7 +600,7 @@ internal class FriendshipStubs(
 ) {
     fun fill(found: ProfileName) {
         // Answers an Object, so its ways out may meet at one return.
-        profileUser.addInstructionsWithLabels(
+        profileUser.addInstructions(
             0,
             """
                 check-cast p0, ${found.headerType}
@@ -613,7 +613,7 @@ internal class FriendshipStubs(
         )
         // Each way out returns on its own: joined at one return, a status and a Boolean in p0 merge
         // to Object, and ART rejects the whole class for answering that where a Boolean is declared.
-        friendshipFollowedBy.addInstructionsWithLabels(
+        friendshipFollowedBy.addInstructions(
             0,
             """
                 check-cast p0, $userType
@@ -631,7 +631,7 @@ internal class FriendshipStubs(
         // Left answering null when the build's getter can't be told, so the chip never says you
         // follow each other on a guess.
         found.relationshipFollowing?.let { following ->
-            friendshipFollowing.addInstructionsWithLabels(
+            friendshipFollowing.addInstructions(
                 0,
                 """
                     check-cast p0, $userType
@@ -648,7 +648,7 @@ internal class FriendshipStubs(
             )
         }
         fillUserFlag(found)
-        followedBy.addInstructionsWithLabels(
+        followedBy.addInstructions(
             0,
             """
                 check-cast p0, $userType
@@ -657,7 +657,7 @@ internal class FriendshipStubs(
                 return-object p0
             """,
         )
-        userId.addInstructionsWithLabels(
+        userId.addInstructions(
             0,
             """
                 check-cast p0, $userType
@@ -666,7 +666,7 @@ internal class FriendshipStubs(
                 return-object p0
             """,
         )
-        viewerId.addInstructionsWithLabels(
+        viewerId.addInstructions(
             0,
             """
                 check-cast p0, ${found.headerType}
@@ -680,7 +680,7 @@ internal class FriendshipStubs(
                 return-object p0
             """,
         )
-        slotView.addInstructionsWithLabels(
+        slotView.addInstructions(
             0,
             """
                 check-cast p0, ${found.slot}
@@ -690,7 +690,7 @@ internal class FriendshipStubs(
             """,
         )
         // The stub's own registers are its two parameters, so the plain invoke names them.
-        setSlotVisibility.addInstructionsWithLabels(
+        setSlotVisibility.addInstructions(
             0,
             """
                 check-cast p0, ${found.slot}
@@ -733,7 +733,7 @@ internal class FriendshipStubs(
             userFlag.definingClass, userFlag.name, userFlag.parameters, userFlag.returnType,
             userFlag.accessFlags, userFlag.annotations, userFlag.hiddenApiRestrictions,
             ImmutableMethodImplementation(USER_FLAG_LOCALS + 2, emptyList(), null, null),
-        ).toMutable().apply { addInstructionsWithLabels(0, body) }
+        ).toMutable().apply { addInstructions(0, body) }
         extension.methods.remove(userFlag)
         extension.methods.add(written)
     }
@@ -779,11 +779,11 @@ internal class FriendshipStubs(
             screenFriendship.definingClass, screenFriendship.name, screenFriendship.parameters, screenFriendship.returnType,
             screenFriendship.accessFlags, screenFriendship.annotations, screenFriendship.hiddenApiRestrictions,
             ImmutableMethodImplementation(SCREEN_LOCALS + 1, emptyList(), null, null),
-        ).toMutable().apply { addInstructionsWithLabels(0, body.trimIndent()) }
+        ).toMutable().apply { addInstructions(0, body.trimIndent()) }
         extension.methods.remove(screenFriendship)
         extension.methods.add(written)
         // The stub's own registers are its two parameters, so the plain invoke names them.
-        statusFlag.addInstructionsWithLabels(
+        statusFlag.addInstructions(
             0,
             """
                 check-cast p0, ${screen.tree.type}

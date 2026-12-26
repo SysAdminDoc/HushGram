@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.media.hdr
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -256,7 +256,7 @@ internal fun BytecodePatchContext.holdHdrOptionsOff(): MutableMethod? {
         patchLog.info("$PATCH: ${method.definingClass}->${method.name} can't take the option hook, so Instagram's HDR options keep their values.")
         return null
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             const-wide v0, ${heldOptions(indexes)}L

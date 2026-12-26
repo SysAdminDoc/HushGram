@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.tap
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -457,7 +457,7 @@ class TapFeedVideoToPauseHookTest {
                 stock.definingClass, stock.name, stock.parameters, stock.returnType, stock.accessFlags, null, null,
                 ImmutableMethodImplementation(9, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, body.joinToString("\n")) }
+        ).apply { addInstructions(0, body.joinToString("\n")) }
         return ImmutableMethod.of(method)
     }
 

@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.scrolling
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -295,7 +295,7 @@ internal fun BytecodePatchContext.stopReelsScrolling(site: ReelsScrollingSite) {
             """,
         )
     }
-    viewer.addInstructionsWithLabels(
+    viewer.addInstructions(
         store + 1,
         """
             iget-object v$answer, v${site.holder}, ${site.config}
@@ -330,7 +330,7 @@ internal fun BytecodePatchContext.stopReelsScrolling(site: ReelsScrollingSite) {
         val handler = layout.methods.single {
             it.name == name && it.parameterTypes.map(CharSequence::toString) == listOf(MOTION_EVENT)
         }
-        handler.addInstructionsWithLabels(
+        handler.addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p0 }, $PULL_HOOK

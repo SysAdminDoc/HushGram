@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.profile.reelsort
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -213,7 +213,7 @@ internal fun BytecodePatchContext.applyLoadedSearch(sites: LoadedSearchSites) {
     for ((target, hook) in listOf(sites.loadMore to MAY_LOAD_MORE, sites.fetchMore to MAY_FETCH_MORE)) {
         val method = mutableOf(target)
         method.requireLocals(LOADED_SEARCH_PATCH, 1)
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p0 }, $hook

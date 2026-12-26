@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.misc.theme
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -190,7 +190,7 @@ class PillsTest {
                         AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null,
                         ImmutableMethodImplementation(registers, emptyList(), null, null),
                     ),
-                ).apply { addInstructionsWithLabels(0, body.trimIndent().trim()) },
+                ).apply { addInstructions(0, body.trimIndent().trim()) },
             )
         }
 

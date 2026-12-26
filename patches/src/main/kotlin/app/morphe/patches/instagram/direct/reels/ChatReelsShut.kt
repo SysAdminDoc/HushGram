@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.reels
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -257,7 +257,7 @@ private fun BytecodePatchContext.isPublicMethod(method: MethodReference): Boolea
  */
 internal fun BytecodePatchContext.keepChatReelsShut(found: ChatReelOpener) {
     val opener = found.opener
-    opener.addInstructionsWithLabels(
+    opener.addInstructions(
         found.index,
         """
             invoke-static/range { v${found.wrapper} .. v${found.wrapper} }, $MAY_OPEN
@@ -277,7 +277,7 @@ internal fun BytecodePatchContext.keepChatReelsShut(found: ChatReelOpener) {
         it.name == "openedMessage" && it.parameterTypes.map(Any::toString) == listOf(OBJECT) && it.returnType == OBJECT &&
             AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
     } ?: refuseShut("the extension has no public static openedMessage bridge")
-    opened.addInstructionsWithLabels(
+    opened.addInstructions(
         0,
         """
             check-cast p0, ${message.definingClass}
@@ -287,7 +287,7 @@ internal fun BytecodePatchContext.keepChatReelsShut(found: ChatReelOpener) {
     )
     // A pick answering Object (456.1's 64-bit builds) hands the card over uncast, so the bridge casts it as Instagram does.
     val castCard = if (found.firstCard.returnType == found.link.definingClass) "" else "check-cast p0, ${found.link.definingClass}"
-    bridge("sharedProduct").addInstructionsWithLabels(
+    bridge("sharedProduct").addInstructions(
         0,
         """
             check-cast p0, ${message.definingClass}
@@ -303,7 +303,7 @@ internal fun BytecodePatchContext.keepChatReelsShut(found: ChatReelOpener) {
             return-object p0
         """.trimIndent(),
     )
-    bridge("shareLink").addInstructionsWithLabels(
+    bridge("shareLink").addInstructions(
         0,
         """
             check-cast p0, ${message.definingClass}

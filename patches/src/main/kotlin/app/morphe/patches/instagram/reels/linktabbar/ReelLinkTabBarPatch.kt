@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.linktabbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -93,7 +93,7 @@ internal fun BytecodePatchContext.askBeforeTheLinkViewer(route: Method) {
         it.name == route.name && it.returnType == route.returnType &&
             it.parameterTypes.map(CharSequence::toString) == LINK_VIEWER_PARAMETERS
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { p0, p1, p2 }, $REEL_LINK_HOOK

@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.ads
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -67,7 +67,7 @@ internal fun BytecodePatchContext.guardAdInjector(injector: AdInjector) {
         it.name == injector.name && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == injector.parameters
     }
     method.requireLocals("Hide ads", 1)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $HIDE_ADS

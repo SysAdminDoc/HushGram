@@ -8,7 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
@@ -60,7 +60,7 @@ class NavigationEntryTest {
             { context -> context.mutableClassDefBy(NavigationEntryHosts.PLAIN).methods.single { it.name == "view" }
                 .replaceInstruction(0, "iget-object v0, p0, ${NavigationEntryHosts.PLAIN}->other:Landroid/view/View;") },
             { context -> context.mutableClassDefBy(MAIN_ACTIVITY).methods.single().apply {
-                addInstructionsWithLabels(2, "if-eqz v0, :early_return", ExternalLabel("early_return", implementation!!.instructions.last()))
+                addInstructions(2, "if-eqz v0, :early_return", ExternalLabel("early_return", implementation!!.instructions.last()))
             } },
         )
         for (change in changes) {
@@ -77,7 +77,7 @@ class NavigationEntryTest {
         val context = PatchContexts.of(NavigationEntryHosts.classes())
         val factory = context.mutableClassDefBy(MAIN_ACTIVITY).methods.single()
         val end = factory.implementation!!.instructions.last()
-        factory.addInstructionsWithLabels(factory.implementation!!.instructions.size - 1,
+        factory.addInstructions(factory.implementation!!.instructions.size - 1,
             "if-eqz v0, :returned_view", ExternalLabel("returned_view", end))
         val found = context.navigationEntryTargets()
         context.addNavigationEntry(found)

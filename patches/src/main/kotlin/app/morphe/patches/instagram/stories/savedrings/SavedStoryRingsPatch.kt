@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.stories.savedrings
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -192,7 +192,7 @@ internal fun BytecodePatchContext.letSavedRingsThrough(site: SavedRingSite) {
     val at = site.read + 1
     if (at in method.jumpTargets()) refuse("${site.where} jumps to just past the surface read, where the hook would go")
     val answer = method.freeLocalsAt(PATCH, at, 1, targets = listOf(site.lookup), highest = 255, except = listOf(site.surface)).single()
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         at,
         """
             invoke-static/range { v${site.surface} .. v${site.surface} }, $SAVED_RING_SHOWS

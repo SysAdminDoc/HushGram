@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.direct.mediawalk
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -1379,7 +1379,7 @@ internal fun BytecodePatchContext.applyMediaWalk(site: MediaWalkSite) {
     val hold = mutableClassDefBy(site.hold.definingClass).methods.single {
         it.name == site.hold.name && it.parameterTypes.map(Any::toString) == site.hold.types()
     }
-    hold.addInstructionsWithLabels(
+    hold.addInstructions(
         0,
         """
             invoke-static { }, $WALK_HOLD
@@ -1395,7 +1395,7 @@ internal fun BytecodePatchContext.applyMediaWalk(site: MediaWalkSite) {
     val tap = mutableClassDefBy(site.tap.definingClass).methods.single {
         it.name == site.tap.name && it.parameterTypes.map(Any::toString) == site.tap.types()
     }
-    tap.addInstructionsWithLabels(
+    tap.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -1414,7 +1414,7 @@ internal fun BytecodePatchContext.applyMediaWalk(site: MediaWalkSite) {
         it.name == site.open.name && it.parameterTypes.map(Any::toString) == site.open.types()
     }
     open.addInstructions(site.pagerWrite + 1, "invoke-static/range { v${site.pagerRegister} .. v${site.pagerRegister} }, $WALK_PAGER")
-    open.addInstructionsWithLabels(
+    open.addInstructions(
         0,
         """
             move-object/from16 v0, p0

@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.reels.tapvolume
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -376,7 +376,7 @@ private fun BytecodePatchContext.publicField(field: FieldReference): FieldRefere
  */
 internal fun BytecodePatchContext.applyLongPressButtons(site: LongPressSite) {
     lpMutable(site.presenter).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p1 }, $LONG_PRESS_SHOW

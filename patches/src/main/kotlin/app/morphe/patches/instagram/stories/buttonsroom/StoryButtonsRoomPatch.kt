@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.stories.buttonsroom
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -249,7 +249,7 @@ internal fun BytecodePatchContext.hookStoryButtonsRoom(sites: StoryButtonsRoomSi
  * 0 for, clipped to its box, and the canvas is put back.
  */
 internal fun hookCardDraw(draw: MutableMethod, cardSuper: String) {
-    draw.addInstructionsWithLabels(
+    draw.addInstructions(
         0,
         """
             invoke-static { p0, p1 }, $CARD_DRAW_START
@@ -277,7 +277,7 @@ internal fun hookHeaderTouch(touch: MutableMethod) {
     val clock = first != null &&
         "${first.definingClass}->${first.name}(${first.parameterTypes.joinToString("")})${first.returnType}" == TAP_CLOCK
     val at = if (clock) 1 else 0
-    touch.addInstructionsWithLabels(
+    touch.addInstructions(
         at,
         """
             invoke-static/range { p0 .. p1 }, $HEADER_TOUCH

@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.misc.sharelinks
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -259,7 +259,7 @@ class PermalinkParserTest {
                     AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
                     ImmutableMethodImplementation(5, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body) }.let(ImmutableMethod::of)
+            ).apply { addInstructions(0, body) }.let(ImmutableMethod::of)
             return ImmutableClassDef(PARSER, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(method))
         }
 

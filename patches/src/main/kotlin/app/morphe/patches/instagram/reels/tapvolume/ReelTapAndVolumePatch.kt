@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.tapvolume
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -393,7 +393,7 @@ internal fun BytecodePatchContext.applyReelTap(site: ReelTapSite) {
         else -> refuse("${site.controller}->${site.toggle.name} takes ${site.toggle.parameterTypes}, not an int or an int and a boolean")
     }
     mutable(site.tap).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             site.index,
             """
                 invoke-static { }, $MUTE_INSTEAD_OF_PAUSE
@@ -770,7 +770,7 @@ internal fun BytecodePatchContext.applyKeepMuted(site: VolumeSite) {
         """
     } ?: "${if (player.holderInterface) "invoke-interface" else "invoke-virtual"} { v$direction }, ${player.holderAt}"
     mutable(site.run).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             site.index,
             """
                 move-object/from16 v$self, p0

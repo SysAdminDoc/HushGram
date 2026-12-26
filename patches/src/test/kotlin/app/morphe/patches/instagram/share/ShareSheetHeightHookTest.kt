@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.share
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -295,7 +295,7 @@ class ShareSheetHeightHookTest {
             val method = MutableMethod(
                 ImmutableMethod(SHARE_SHEET, name, parameters, returns, flags, null, null, ImmutableMethodImplementation(registers, emptyList(), null, null)),
             )
-            method.addInstructionsWithLabels(0, body.trimIndent())
+            method.addInstructions(0, body.trimIndent())
             return ImmutableMethod.of(method)
         }
 

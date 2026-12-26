@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.stories.seekbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -269,7 +269,7 @@ internal fun BytecodePatchContext.hookStoryScrubberBinder(binder: StoryScrubberB
     val answer = (code[compared - 1] as OneRegisterInstruction).registerA
     val spring = (code[read] as TwoRegisterInstruction).registerA
     // The later site first, so the earlier index still holds.
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         read,
         """
             invoke-static {}, $STORY_SCRUBBER_KEEP

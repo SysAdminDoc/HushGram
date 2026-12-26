@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.metaai
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -83,7 +83,7 @@ internal fun BytecodePatchContext.holdBlendButton(check: BlendVisibilityCheck) {
     }
     method.requireLocals("Hide Meta AI", 2)
     if (0 in method.jumpTargets()) throw PatchException("Hide Meta AI: something jumps back to the Blend check's first instruction")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $BLEND_BUTTON

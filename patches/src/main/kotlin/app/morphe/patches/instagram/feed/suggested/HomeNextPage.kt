@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -101,7 +101,7 @@ internal class HomeNextPageTargets(
     fun write(context: BytecodePatchContext) {
         list?.let { path ->
             // Answers an Object: the list's view, or the null list itself.
-            stubs.getValue("listOf").addInstructionsWithLabels(
+            stubs.getValue("listOf").addInstructions(
                 0,
                 """
                     check-cast p0, $adapter

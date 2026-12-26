@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.download.reel
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -268,7 +268,7 @@ internal fun BytecodePatchContext.addDontSuggest(sites: DontSuggestSites) {
     val found = sites.sheet
     val sheet = mutable(found.method)
     val after = sheet.getInstruction(found.show + 1)
-    sheet.addInstructionsWithLabels(
+    sheet.addInstructions(
         found.put + 1,
         """
             invoke-static { v${found.listener}, v${found.dict} }, $DONT_SUGGEST_PICK
@@ -280,7 +280,7 @@ internal fun BytecodePatchContext.addDontSuggest(sites: DontSuggestSites) {
 
     val rows = mutable(sites.adder)
     rows.requireLocals(WHAT, 4)
-    rows.addInstructionsWithLabels(
+    rows.addInstructions(
         0,
         """
             move-object/from16 v0, p2
@@ -301,7 +301,7 @@ internal fun BytecodePatchContext.addDontSuggest(sites: DontSuggestSites) {
     // A tap on our row runs as SEE_FEWER, which 458's handler takes down the same branch as NOT_INTERESTED.
     val menu = mutable(sites.handler)
     menu.requireLocals(WHAT, 1)
-    menu.addInstructionsWithLabels(
+    menu.addInstructions(
         0,
         """
             move-object/from16 v0, p1

@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.profile.follow
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -382,7 +382,7 @@ internal fun BytecodePatchContext.askBeforeFollow(found: FollowButtonTargets) {
             aput-object p${at + 1}, v3, v0
         """
     }
-    action.addInstructionsWithLabels(
+    action.addInstructions(
         0,
         """
             const/16 v0, $count
@@ -514,7 +514,7 @@ internal fun askBeforeFollowTap(found: FollowTapTargets) {
             return-void
         """,
     )
-    found.onClick.addInstructionsWithLabels(
+    found.onClick.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p1 }, $HOLD_FOLLOW_TAP
@@ -567,7 +567,7 @@ internal fun BytecodePatchContext.findReviewSheet(): MutableMethod {
  * locals or more, so the call takes the range form.
  */
 internal fun skipFollowReview(sheet: MutableMethod) {
-    sheet.addInstructionsWithLabels(
+    sheet.addInstructions(
         0,
         """
             invoke-static/range { p1 .. p1 }, $SKIP_REVIEW

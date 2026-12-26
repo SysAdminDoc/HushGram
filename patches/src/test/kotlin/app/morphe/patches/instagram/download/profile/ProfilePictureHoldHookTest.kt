@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.download.profile
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -176,7 +176,7 @@ class ProfilePictureHoldHookTest {
             listOf(ImmutableMethodParameter(MOTION_EVENT, null, null)), "V",
             AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
             ImmutableMethodImplementation(4, emptyList(), null, null)))
-        method.addInstructionsWithLabels(0, """
+        method.addInstructions(0, """
             iget-object v$controller, v2, $LISTENER->A00:$CONTROLLER
             ${if (jump) "goto :read" else "nop"}
             :read

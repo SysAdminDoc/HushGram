@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.direct.seen
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -867,7 +867,7 @@ internal fun markReadByHand(found: MarkReadTargets) {
     val action = found.action
     val (row, markAsRead, session, chat, key) = found.tapRegisters
     val answer = (action.getInstruction(found.tapAt) as OneRegisterInstruction).registerA
-    action.addInstructionsWithLabels(
+    action.addInstructions(
         found.tapAt,
         """
             if-nez v$answer, :blocked

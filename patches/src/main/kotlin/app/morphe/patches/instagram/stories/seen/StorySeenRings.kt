@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.stories.seen
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -214,7 +214,7 @@ internal fun BytecodePatchContext.keepStoriesNew(found: StoryRingTargets) {
         found.at,
         "invoke-static { v${found.reel}, v${found.session}, v${found.time}, v${found.time + 1}, v${found.item} }, $RING_SEEN",
     )
-    found.markSeen.addInstructionsWithLabels(
+    found.markSeen.addInstructions(
         0,
         """
             check-cast p0, ${found.reelClass}

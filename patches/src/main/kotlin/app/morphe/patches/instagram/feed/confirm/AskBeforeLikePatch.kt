@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.feed.confirm
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -204,7 +204,7 @@ internal fun BytecodePatchContext.askBeforeLike() {
             return-void
         """,
     )
-    handler.addInstructionsWithLabels(
+    handler.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p5 }, $HOLD_LIKE
@@ -282,7 +282,7 @@ internal fun askBeforeReelLike(found: ReelLikeTargets) {
             return-void
         """,
     )
-    handler.addInstructionsWithLabels(
+    handler.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p11 }, $HOLD_REEL_LIKE
@@ -357,7 +357,7 @@ internal fun askBeforeCommentLike(found: CommentLikeTargets) {
             return-void
         """,
     )
-    handler.addInstructionsWithLabels(
+    handler.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p4 }, $HOLD_COMMENT_LIKE

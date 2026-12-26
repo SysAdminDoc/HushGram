@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.feed.place
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -378,7 +378,7 @@ internal fun BytecodePatchContext.holdAppReset(site: AppResetSite) {
 /** First thing in [target], ask [hook] and return when it answers true. No local is live yet at the top, so v0 is free. */
 private fun BytecodePatchContext.returnFirstWhen(target: Method, hook: String) {
     val method = mutable(target)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $hook

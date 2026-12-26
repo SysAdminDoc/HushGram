@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.origin
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -76,7 +76,7 @@ internal fun BytecodePatchContext.hookReelOrigin() {
         )
     } else {
         // 458: the argument holds the reel's item, which holds the media. No item hands over null.
-        mutable(targets.openProfile).addInstructionsWithLabels(
+        mutable(targets.openProfile).addInstructions(
             0,
             """
                 move-object/from16 v0, p1
@@ -104,7 +104,7 @@ internal fun BytecodePatchContext.hookReelOrigin() {
  * or branch of Instagram's changes. Another patch's call already in front stays where it is.
  */
 internal fun BytecodePatchContext.hookTileBind(tile: TileBind, hook: String) {
-    mutable(tile.method).addInstructionsWithLabels(
+    mutable(tile.method).addInstructions(
         0,
         """
             move-object/from16 v0, p0

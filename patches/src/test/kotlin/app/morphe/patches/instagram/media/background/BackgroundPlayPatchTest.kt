@@ -8,7 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -168,7 +168,7 @@ class BackgroundPlayPatchTest {
             methods.single { it.name == name }.addInstructions(0, "invoke-static/range { p0 .. p1 }, $STOPPED")
         }
         methods.single { it.name == "A0I" }.apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     iget-object v0, p0, $player->A0F:$groot
@@ -617,7 +617,7 @@ class BackgroundPlayPatchTest {
                 ImmutableMethodImplementation(registers, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(mutable)
     }
 

@@ -8,7 +8,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
@@ -148,7 +148,7 @@ class StoryRetryQueueTest {
         val last = bridge.code().lastIndex
         val register = bridge.code().last().namedRegisters().single()
         bridge.replaceInstruction(last, "const/16 v$register, 0x0")
-        bridge.addInstructionsWithLabels(last + 1, "return-object v$register")
+        bridge.addInstructions(last + 1, "return-object v$register")
         assertEquals(Opcode.CONST_16, bridge.code()[last].opcode)
         assertEquals(Opcode.RETURN_OBJECT, bridge.code().last().opcode)
         val queue = found.queue!!
@@ -460,7 +460,7 @@ class StoryRetryQueueTest {
 
     private fun inserted(classes: List<ClassDef>, method: Method, at: Int, body: String): List<ClassDef> {
         val mutable = MutableMethod(ImmutableMethod.of(method))
-        mutable.addInstructionsWithLabels(at, body)
+        mutable.addInstructions(at, body)
         // Mutate an executed path. Native labels otherwise stay on the old instruction and skip
         // an inserted overwrite, which would be an inert counterexample on the declared build.
         val code = mutable.code().toMutableList()

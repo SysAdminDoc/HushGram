@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.likes
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -539,7 +539,7 @@ class ChangeLikeAnimationHookTest {
         fun define(type: String, name: String, parameters: List<String>, returns: String, registers: Int, flags: Int, body: String): Method =
             MutableMethod(ImmutableMethod(type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns,
                 flags, null, null, ImmutableMethodImplementation(registers, emptyList(), null, null))).apply {
-                addInstructionsWithLabels(0, body.lines().map(String::trim).filter(String::isNotEmpty).joinToString("\n"))
+                addInstructions(0, body.lines().map(String::trim).filter(String::isNotEmpty).joinToString("\n"))
             }.let(ImmutableMethod::of)
 
         /**

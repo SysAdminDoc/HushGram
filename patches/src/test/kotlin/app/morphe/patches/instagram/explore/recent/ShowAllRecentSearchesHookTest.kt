@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.explore.recent
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -148,7 +148,7 @@ class ShowAllRecentSearchesHookTest {
         val init = MutableMethod(
             ImmutableMethod(row, "<init>", emptyList(), "V", AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value, null, null, ImmutableMethodImplementation(2, emptyList(), null, null)),
         )
-        init.addInstructionsWithLabels(0, "const-string v0, \"$SHOW_MORE\"\nreturn-void")
+        init.addInstructions(0, "const-string v0, \"$SHOW_MORE\"\nreturn-void")
         return ImmutableClassDef(row, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(ImmutableMethod.of(init)))
     }
 
@@ -173,7 +173,7 @@ class ShowAllRecentSearchesHookTest {
         val mutable = MutableMethod(
             ImmutableMethod(type, "build", emptyList(), "V", AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(4, emptyList(), null, null)),
         )
-        mutable.addInstructionsWithLabels(0, body)
+        mutable.addInstructions(0, body)
         return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(ImmutableMethod.of(mutable)))
     }
 

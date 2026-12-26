@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.misc.theme
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -230,7 +230,7 @@ class LaunchScreenHookTest {
                     AccessFlags.PRIVATE.value or AccessFlags.FINAL.value, null, null,
                     ImmutableMethodImplementation(registers, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body.trimIndent().lines().map { it.trim() }.filter { it.isNotBlank() }.joinToString("\n")) },
+            ).apply { addInstructions(0, body.trimIndent().lines().map { it.trim() }.filter { it.isNotBlank() }.joinToString("\n")) },
         )
     }
 }

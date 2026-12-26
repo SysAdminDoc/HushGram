@@ -11,7 +11,7 @@ import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.PatcherContext
 import app.morphe.patcher.PatcherResult
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.resource.ResourceMode
@@ -2037,7 +2037,7 @@ class AccentThemeTest {
                         AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null,
                         ImmutableMethodImplementation(registers, emptyList(), null, null),
                     ),
-                ).apply { addInstructionsWithLabels(0, body.trim()) },
+                ).apply { addInstructions(0, body.trim()) },
             )
         }
 

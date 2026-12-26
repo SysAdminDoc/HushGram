@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.media.background
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -705,7 +705,7 @@ internal fun MutableMethod.addAfterLeadingHooks(smali: String, guard: Boolean = 
     val at = afterLeadingHooks()
     val code = implementation!!
     val before = code.instructions.size
-    if (guard) addInstructionsWithLabels(at, smali, ExternalLabel("start", getInstruction(at))) else addInstructions(at, smali)
+    if (guard) addInstructions(at, smali, ExternalLabel("start", getInstruction(at))) else addInstructions(at, smali)
     if (at == 0) return
     val next = at + code.instructions.size - before
     for (index in 0 until at) {

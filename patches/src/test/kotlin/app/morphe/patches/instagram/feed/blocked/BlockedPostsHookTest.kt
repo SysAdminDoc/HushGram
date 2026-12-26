@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.blocked
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -244,7 +244,7 @@ class BlockedPostsHookTest {
                 AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
                 ImmutableMethodImplementation(parameters.size + 2, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, body.joinToString("\n")) },
+        ).apply { addInstructions(0, body.joinToString("\n")) },
     )
 
     @Test

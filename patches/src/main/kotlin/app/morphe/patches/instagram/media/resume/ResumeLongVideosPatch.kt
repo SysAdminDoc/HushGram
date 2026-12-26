@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.media.resume
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -667,7 +667,7 @@ private class ResumeStubs(
         val player = found.player.type
         // Hooks only ever hand it the player. Left alone, the stub answers that it couldn't tell.
         found.reelsLogger?.let { logger ->
-            reelsViewer.addInstructionsWithLabels(
+            reelsViewer.addInstructions(
                 0,
                 """
                     check-cast p0, $player
@@ -678,7 +678,7 @@ private class ResumeStubs(
             )
         }
         listOf(position to found.position, duration to found.length).forEach { (stub, reader) ->
-            stub.addInstructionsWithLabels(
+            stub.addInstructions(
                 0,
                 """
                     check-cast p0, $player
@@ -689,7 +689,7 @@ private class ResumeStubs(
             )
         }
         // Answers an Object, so its ways out may meet at one return.
-        videoSource.addInstructionsWithLabels(
+        videoSource.addInstructions(
             0,
             """
                 check-cast p0, $player
@@ -702,7 +702,7 @@ private class ResumeStubs(
         )
         val source = found.source.type
         listOf(videoId to found.mediaId, productType to found.productType).forEach { (stub, field) ->
-            stub.addInstructionsWithLabels(
+            stub.addInstructions(
                 0,
                 """
                     check-cast p0, $source
@@ -711,7 +711,7 @@ private class ResumeStubs(
                 """,
             )
         }
-        sponsored.addInstructionsWithLabels(
+        sponsored.addInstructions(
             0,
             """
                 check-cast p0, $source
@@ -719,7 +719,7 @@ private class ResumeStubs(
                 return p0
             """,
         )
-        playerSession.addInstructionsWithLabels(
+        playerSession.addInstructions(
             0,
             """
                 check-cast p0, $player
@@ -727,7 +727,7 @@ private class ResumeStubs(
                 return-object p0
             """,
         )
-        sessionUserId.addInstructionsWithLabels(
+        sessionUserId.addInstructions(
             0,
             """
                 check-cast p0, $RESUME_SESSION
@@ -735,7 +735,7 @@ private class ResumeStubs(
                 return-object p0
             """,
         )
-        sessionLoggedOut.addInstructionsWithLabels(
+        sessionLoggedOut.addInstructions(
             0,
             """
                 check-cast p0, $RESUME_SESSION
@@ -745,7 +745,7 @@ private class ResumeStubs(
         )
         // The stub's own registers are its four parameters, p0 to p3, all below v16, so the
         // plain invoke names them.
-        seekPlayer.addInstructionsWithLabels(
+        seekPlayer.addInstructions(
             0,
             """
                 check-cast p0, $player

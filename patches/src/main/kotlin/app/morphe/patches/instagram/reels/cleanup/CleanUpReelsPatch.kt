@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.cleanup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -270,7 +270,7 @@ internal fun BytecodePatchContext.hideReelParts(sites: ReelPartSites = findReelP
         method.requireLocals(PATCH, 1)
         val (at, free) = if (part === PRODUCT_CTA) sites.productCtaAt to sites.productCtaFree else 0 to 0
         val answer = if (part.check) "return v$free" else "return-object v$free"
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             at,
             """
                 invoke-static { }, ${part.hook}
@@ -472,7 +472,7 @@ private fun BytecodePatchContext.hideCommentBar(bar: CommentBar) {
     }
     val show = mutable(bar.show)
     show.requireLocals(PATCH, 1)
-    show.addInstructionsWithLabels(
+    show.addInstructions(
         0,
         """
             iget-object v0, p0, ${bar.source}
@@ -485,7 +485,7 @@ private fun BytecodePatchContext.hideCommentBar(bar: CommentBar) {
         ExternalLabel("show", show.getInstruction(0)),
     )
     val created = mutable(bar.created)
-    created.addInstructionsWithLabels(
+    created.addInstructions(
         bar.stored,
         """
             iget-object v${bar.free}, p0, ${bar.source}
@@ -498,7 +498,7 @@ private fun BytecodePatchContext.hideCommentBar(bar: CommentBar) {
     )
     val back = bar.unVanish
     val unVanish = mutable(back.method)
-    unVanish.addInstructionsWithLabels(
+    unVanish.addInstructions(
         back.at,
         """
             iget-object v${back.free}, v${back.controller}, ${bar.source}
@@ -674,7 +674,7 @@ private fun BytecodePatchContext.hideDirectReplyBar(bar: DirectReplyBar) {
     for ((found, read) in listOf(bar.show to bar.shown, bar.created to bar.made)) {
         val method = mutable(found)
         val after = read.at + 1
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             after,
             """
                 if-nez v${read.flag}, :hidden
@@ -711,7 +711,7 @@ private fun noBubbles(method: Method): String {
 private fun BytecodePatchContext.hideFloatingBubbles(found: Method, none: String) {
     val method = mutable(found)
     method.requireLocals(PATCH, 1)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $HIDE_SOCIAL_FOOTER
@@ -791,7 +791,7 @@ private fun BytecodePatchContext.namesSocialContextTypes(type: String): Boolean 
  */
 private fun BytecodePatchContext.hideFriendsSocialContext(line: SocialContextRead) {
     val method = mutable(line.method)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         line.at,
         """
             invoke-static/range { v${line.type} .. v${line.type} }, $HIDE_SOCIAL_CONTEXT

@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.sound
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -305,7 +305,7 @@ internal fun BytecodePatchContext.applyReelSound(site: ReelSoundSite) {
     // The config stays in the state's register for the ask and the source goes in the setter's
     // extra one, which nothing reads until the setter loads its flag there.
     mutable(site.onCreate).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             site.index,
             """
                 invoke-static { }, $REEL_WANTED
@@ -335,7 +335,7 @@ internal fun BytecodePatchContext.applyReelSound(site: ReelSoundSite) {
     }
     val (pFlag, pState, pViewer, pSetterExtra) = site.pauseScratch
     mutable(site.onPause).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p0 }, $REEL_PAUSING
@@ -360,7 +360,7 @@ internal fun BytecodePatchContext.applyReelSound(site: ReelSoundSite) {
     }
     val (rFlag, rState, rSetterExtra) = site.resumeScratch
     mutable(site.onResume).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p0 }, $REEL_RESUMING
@@ -390,7 +390,7 @@ internal fun BytecodePatchContext.applyReelSound(site: ReelSoundSite) {
             "invoke-static { v${call.value} }, $REEL_LETS_SOUND_ON"
         }
         mutable(call.method).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 call.index,
                 """
                     $ask

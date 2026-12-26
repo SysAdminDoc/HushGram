@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.direct.lock
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -136,7 +136,7 @@ internal fun pageHiddenChats(found: InboxPager) {
         if (found.holds == null) {
             found.init.addInstructionsAtControlFlowLabel(at, "invoke-static/range { p0 .. p0 }, $HIDDEN_PAGER")
         } else {
-            found.init.addInstructionsWithLabels(
+            found.init.addInstructions(
                 at,
                 """
                     instance-of p2, p1, ${found.holds}

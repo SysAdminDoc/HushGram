@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.confirm
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -433,7 +433,7 @@ private fun replaced(stub: Method, registers: Int, body: String): MutableMethod 
     ImmutableMethod(
         stub.definingClass, stub.name, stub.parameters, stub.returnType, stub.accessFlags, null,
         stub.hiddenApiRestrictions, ImmutableMethodImplementation(registers, emptyList(), null, null),
-    ).toMutable().apply { addInstructionsWithLabels(0, body) }
+    ).toMutable().apply { addInstructions(0, body) }
 
 /**
  * Hands the listener each refresh layout just read to the extension, and puts the answer back in its
@@ -505,7 +505,7 @@ internal fun BytecodePatchContext.askBeforeRefresh() {
     // there, so neither that call nor what the button does after it (on Reels, a second reload, #1037)
     // runs behind the question. Refresh runs the button's handler again through a bridge in its class.
     val answer = "v${retap.answer}"
-    retap.method.addInstructionsWithLabels(
+    retap.method.addInstructions(
         retap.call,
         """
             invoke-static { v${retap.button}, v${retap.button + 1} }, $RETAP

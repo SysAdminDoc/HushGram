@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.comments
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -129,7 +129,7 @@ class CommentSearchPromptHookTest {
         fun method(name: String, body: String): Method =
             MutableMethod(ImmutableMethod(RUNNABLE_TYPE, name, emptyList(), "V", FINAL, null, null,
                 ImmutableMethodImplementation(3, emptyList(), null, null))).apply {
-                addInstructionsWithLabels(0, body.trimIndent().lines().map(String::trim).filter(String::isNotEmpty).joinToString("\n"))
+                addInstructions(0, body.trimIndent().lines().map(String::trim).filter(String::isNotEmpty).joinToString("\n"))
             }.let(ImmutableMethod::of)
     }
 }

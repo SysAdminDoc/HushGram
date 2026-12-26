@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.profile.suggested
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -331,7 +331,7 @@ internal fun BytecodePatchContext.hideFollowBackSection(site: FollowBackSectionS
     if (stringLoadedAt(code, site.at) != FOLLOW_BACK_TYPE || code[site.at - 1].opcode != Opcode.IF_NEZ) {
         refuse("${site.type}->${site.name} changed before its \"$FOLLOW_BACK_TYPE\" section could be hooked")
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         site.at,
         """
             invoke-static/range { v${site.section} .. v${site.section} }, $SUGGESTION_SECTION

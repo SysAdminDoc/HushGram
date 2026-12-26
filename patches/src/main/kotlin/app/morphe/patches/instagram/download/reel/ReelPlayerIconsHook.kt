@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.download.reel
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -285,7 +285,7 @@ internal fun BytecodePatchContext.addPlayerIcons(
             it.returnType == site.render.returnType
     }
     starts.sortedByDescending { it.second }.forEach { (place, start) ->
-        render.addInstructionsWithLabels(
+        render.addInstructions(
             start,
             columnIconBlock(site, place, on, if (place.aboveMore) lithoAboveMore else litho),
             ExternalLabel("skip", render.getInstruction(start)),

@@ -9,7 +9,7 @@
 package app.morphe.patches.instagram.download.direct
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -170,7 +170,7 @@ internal fun BytecodePatchContext.findDirectSaver(message: String): DirectSaver 
 internal fun applyDirectSaver(found: DirectSaver) {
     if (found.method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == SAVE_DIRECT } == true) return
     val (held, activity) = found.free
-    found.method.addInstructionsWithLabels(
+    found.method.addInstructions(
         0,
         """
             iget-object v$held, ${found.method.parameterRegister(found.request)}, ${found.message}

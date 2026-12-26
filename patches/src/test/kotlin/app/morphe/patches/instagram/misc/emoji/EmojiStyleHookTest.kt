@@ -8,7 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -671,7 +671,7 @@ class EmojiStyleHookTest {
                         type, "<init>", listOf(ImmutableMethodParameter("Ljava/lang/String;", null, null)), "V",
                         flags, null, null, ImmutableMethodImplementation(7, emptyList(), null, null),
                     ),
-                ).apply { addInstructionsWithLabels(0, body.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")) },
+                ).apply { addInstructions(0, body.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")) },
             )
             return ImmutableClassDef(type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;",
                 null, null, null, null, listOf(method))
@@ -711,7 +711,7 @@ class EmojiStyleHookTest {
                         type, "setText", parameters.map { ImmutableMethodParameter(it, null, null) }, "V",
                         flags, null, null, ImmutableMethodImplementation(registers, emptyList(), null, null),
                     ),
-                ).apply { addInstructionsWithLabels(0, body.lines().joinToString("\n") { it.trim() }.trim()) },
+                ).apply { addInstructions(0, body.lines().joinToString("\n") { it.trim() }.trim()) },
             )
             return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Landroid/widget/TextView;",
                 null, null, null, null, listOf(method))
@@ -766,7 +766,7 @@ class EmojiStyleHookTest {
                         type, "A04", parameters.map { ImmutableMethodParameter(it, null, null) }, "Ljava/lang/CharSequence;",
                         flags, null, null, ImmutableMethodImplementation(registers, emptyList(), null, null),
                     ),
-                ).apply { addInstructionsWithLabels(0, body.trimIndent()) },
+                ).apply { addInstructions(0, body.trimIndent()) },
             )
             val getters = (0 until gets).map { number ->
                 ImmutableMethod.of(
@@ -834,7 +834,7 @@ class EmojiStyleHookTest {
                     type, "draw", SPAN_DRAW.map { ImmutableMethodParameter(it, null, null) }, "V",
                     flags, null, null, ImmutableMethodImplementation(18, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body.lines().joinToString("\n") { it.trim() }.trim()) }
+            ).apply { addInstructions(0, body.lines().joinToString("\n") { it.trim() }.trim()) }
             var method = ImmutableMethod.of(written)
             if (tried) {
                 // The typeface read and everything after it in a try block whose handler returns.
@@ -904,7 +904,7 @@ class EmojiStyleHookTest {
                         AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
                         ImmutableMethodImplementation(2 + parameters.size, emptyList(), null, null),
                     ),
-                ).apply { addInstructionsWithLabels(0, body.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")) },
+                ).apply { addInstructions(0, body.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")) },
             )
             return ImmutableClassDef(type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;",
                 null, null, null, null, listOf(method))
@@ -983,7 +983,7 @@ class EmojiStyleHookTest {
                         type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, answers,
                         flags, null, null, ImmutableMethodImplementation(14 + first + parameters.size, emptyList(), null, null),
                     ),
-                ).apply { addInstructionsWithLabels(0, body.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")) },
+                ).apply { addInstructions(0, body.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")) },
             )
             return ImmutableClassDef(type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;",
                 null, null, null, null, listOf(method))

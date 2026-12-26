@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.direct.lock
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -633,7 +633,7 @@ private fun BytecodePatchContext.findFolderCounts(badge: Method, storeRead: Meth
  * register the list was in, a List where a List was, an ArrayList where an ArrayList was.
  */
 internal fun hideChatsFromInbox(targets: HiddenChatTargets) {
-    targets.bridge.addInstructionsWithLabels(0, targets.bridgeBody)
+    targets.bridge.addInstructions(0, targets.bridgeBody)
     // A compiled stub may have only its parameters' registers, so the body goes in a method of its own size.
     val stub = targets.redraw
     targets.redraw = ImmutableMethod(
@@ -905,7 +905,7 @@ private fun Method.answersNullWithoutChat(): Boolean {
  * cast, and the message matches go through the extension where they are returned.
  */
 internal fun hideChatsFromSearch(targets: SearchTargets) {
-    targets.bridge.addInstructionsWithLabels(0, targets.bridgeBody)
+    targets.bridge.addInstructions(0, targets.bridgeBody)
     for (site in listOf(targets.rows, targets.seeAll)) {
         site.method.addInstructions(
             site.at,

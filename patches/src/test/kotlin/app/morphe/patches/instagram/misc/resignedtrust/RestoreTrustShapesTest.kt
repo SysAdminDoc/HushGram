@@ -6,7 +6,7 @@
  */
 package app.morphe.patches.instagram.misc.resignedtrust
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -43,7 +43,7 @@ class RestoreTrustShapesTest {
             null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, "const/4 v0, 0x0\nreturn-object v0") }
+    ).apply { addInstructions(0, "const/4 v0, 0x0\nreturn-object v0") }
 
     private fun MutableMethod.body(): List<Instruction> = implementation!!.instructions.toList()
 

@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.download.story
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -246,7 +246,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean 
             move-object/from16 v0, v${register(dismiss)}
             invoke-static { v0 }, $MENU_CLOSED
         """
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 move-object/from16 v0, v${register(parameters.lastIndex)}
@@ -267,7 +267,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean 
     lookups.groupBy { it.method }.forEach { (listener, found) ->
         val method = mutable(listener)
         found.sortedByDescending { it.at }.forEach { lookup ->
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 lookup.at + 1,
                 """
                     invoke-static { v${lookup.label}, v${lookup.menu} }, $SAVE_STORY
@@ -281,7 +281,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean 
     }
 
     // Answers an Object, so its ways out may meet at one return.
-    storyMedia.addInstructionsWithLabels(
+    storyMedia.addInstructions(
         0,
         """
             check-cast p0, $type
@@ -294,7 +294,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryStory(withButton: Boolean 
     )
     // The same Media off the story item the loop check is asked about, so Loop this story (#610)
     // reads the ID the menu's row toggled. Answers an Object too, so the null check may share the return.
-    storyItemMedia.addInstructionsWithLabels(
+    storyItemMedia.addInstructions(
         0,
         """
             if-eqz p0, :none
@@ -430,7 +430,7 @@ internal fun BytecodePatchContext.hookStoryButton(found: StoryButtonTargets) {
         (code[at + 1] as ReferenceInstruction).reference.toString() == BIND_FOLLOW
     ) at += 2
     if (at in binder.jumpTargets()) throw PatchException("$PATCH: a branch in $where lands on its first instruction, where the hook goes")
-    binder.addInstructionsWithLabels(
+    binder.addInstructions(
         at,
         """
             move-object/from16 v0, ${binder.parameterRegister(found.item)}
@@ -440,7 +440,7 @@ internal fun BytecodePatchContext.hookStoryButton(found: StoryButtonTargets) {
             invoke-static { v0, v1, v2, v3 }, $BIND_DOWNLOAD
         """,
     )
-    found.itemViewStub.addInstructionsWithLabels(
+    found.itemViewStub.addInstructions(
         0,
         """
             check-cast p0, ${found.itemView.definingClass}
@@ -448,7 +448,7 @@ internal fun BytecodePatchContext.hookStoryButton(found: StoryButtonTargets) {
             return-object p0
         """,
     )
-    found.mediaStub.addInstructionsWithLabels(
+    found.mediaStub.addInstructions(
         0,
         """
             check-cast p0, $REEL_ITEM
@@ -456,7 +456,7 @@ internal fun BytecodePatchContext.hookStoryButton(found: StoryButtonTargets) {
             return-object p0
         """,
     )
-    found.reelItemsStub.addInstructionsWithLabels(
+    found.reelItemsStub.addInstructions(
         0,
         """
             check-cast p0, ${found.reelClass}

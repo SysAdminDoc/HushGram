@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.captions
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -240,7 +240,7 @@ class ExpandCaptionsPatchTest {
         val context = PatchContexts.of(classes())
         val found = context.findReelCaptionLines().single { it.type == REEL_GOTO }
         val method = context.mutableClassDefBy(REEL_GOTO).methods.single { it.name == "A0p" }
-        method.addInstructionsWithLabels(0, "const/4 v0, 0x0\nconst/4 v1, 0x0\nconst/4 v2, 0x0")
+        method.addInstructions(0, "const/4 v0, 0x0\nconst/4 v1, 0x0\nconst/4 v2, 0x0")
         val stock = method.code()
 
         found.write(context)
@@ -813,7 +813,7 @@ class ExpandCaptionsPatchTest {
                     ImmutableMethodImplementation(registers, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(0, smali)
+            method.addInstructions(0, smali)
             return ImmutableMethod.of(method)
         }
 

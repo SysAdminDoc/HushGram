@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.headerline
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -399,7 +399,7 @@ internal fun BytecodePatchContext.hideReelLine(site: ReelLineSite) {
     val line = "v${site.line}"
     val scratch = "v${site.scratch}"
     val passes = site.kept.joinToString("\n") { "instance-of $scratch, $line, $it\nif-nez $scratch, :line" }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             $passes
@@ -482,7 +482,7 @@ internal fun BytecodePatchContext.hideTranslatePill(site: TranslatePillSite) {
     val method = mutableClassDefBy(site.owner).methods.singleOrNull {
         "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == site.method
     } ?: refuse("${site.owner}->${site.method} is gone")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         site.ordinal,
         """
             invoke-static { v${site.kind} }, $TRANSLATE_PILL

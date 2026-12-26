@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.download.reel
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -666,7 +666,7 @@ internal fun BytecodePatchContext.addReelDownloadButton(site: ReelButtonSite) {
         val w = place.window
         val s = place.first
         val litho = if (place.aboveMore) REEL_BUTTON_LITHO_ABOVE_MORE else REEL_BUTTON_LITHO
-        render.addInstructionsWithLabels(
+        render.addInstructions(
             place.at,
             """
                 invoke-static {}, $REEL_BUTTON_ON

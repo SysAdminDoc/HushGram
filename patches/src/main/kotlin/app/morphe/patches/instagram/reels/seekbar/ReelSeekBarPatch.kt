@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.seekbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -880,7 +880,7 @@ private fun BytecodePatchContext.applyHiddenBarHooks(sites: PhotoSites) {
     val onTouch = sites.touchOnly
     val touchOnly = mutable(onTouch.method)
     val (flag, onScreen) = onTouch.scratch
-    touchOnly.addInstructionsWithLabels(
+    touchOnly.addInstructions(
         onTouch.at,
         """
             invoke-static {}, $BARS_HIDDEN
@@ -899,7 +899,7 @@ private fun BytecodePatchContext.applyHiddenBarHooks(sites: PhotoSites) {
     val onStrip = sites.strip
     val strip = mutable(onStrip.method)
     val yes = onStrip.scratch.first
-    strip.addInstructionsWithLabels(
+    strip.addInstructions(
         onStrip.at,
         """
             invoke-static {}, $BARS_HIDDEN
@@ -935,7 +935,7 @@ private fun BytecodePatchContext.applyPhotoHooks(sites: PhotoSites) {
 
     val answer = mutable(sites.answer)
     val (kind, id) = sites.scratch
-    answer.addInstructionsWithLabels(
+    answer.addInstructions(
         sites.answerAt,
         """
             invoke-static {}, $PHOTO_BAR_ON
@@ -952,7 +952,7 @@ private fun BytecodePatchContext.applyPhotoHooks(sites: PhotoSites) {
     val onTouch = sites.touchOnly
     val touchOnly = mutable(onTouch.method)
     val (flag, onScreen, touchId) = onTouch.scratch
-    touchOnly.addInstructionsWithLabels(
+    touchOnly.addInstructions(
         onTouch.at,
         """
             invoke-static {}, $PHOTO_BAR_ON
@@ -972,7 +972,7 @@ private fun BytecodePatchContext.applyPhotoHooks(sites: PhotoSites) {
     val onStrip = sites.strip
     val strip = mutable(onStrip.method)
     val (photo, stripId) = onStrip.scratch
-    strip.addInstructionsWithLabels(
+    strip.addInstructions(
         onStrip.at,
         """
             invoke-static {}, $PHOTO_BAR_ON
@@ -989,7 +989,7 @@ private fun BytecodePatchContext.applyPhotoHooks(sites: PhotoSites) {
 
     // The start of a method: every local register is free there. Each of these keeps the parameter in a register of its own.
     val row = mutable(sites.row)
-    row.addInstructionsWithLabels(
+    row.addInstructions(
         0,
         """
             invoke-static {}, $PHOTO_BAR_ON
@@ -1002,7 +1002,7 @@ private fun BytecodePatchContext.applyPhotoHooks(sites: PhotoSites) {
         ExternalLabel("instagram", row.getInstruction(0)),
     )
     // Ahead of that, on its own switch: the seek preview's pictures need each reel's post (#567).
-    row.addInstructionsWithLabels(
+    row.addInstructions(
         0,
         """
             invoke-static {}, $SEEK_PREVIEW_ON
@@ -1019,7 +1019,7 @@ private fun BytecodePatchContext.applyPhotoHooks(sites: PhotoSites) {
     )
 
     val player = mutable(sites.player)
-    player.addInstructionsWithLabels(
+    player.addInstructions(
         0,
         """
             invoke-static {}, $PHOTO_BAR_ON
@@ -1183,7 +1183,7 @@ internal fun BytecodePatchContext.applyPhotoDrag(drag: PhotoDragSites, photo: Ph
     drag.length?.let { site ->
         val times = mutable(site.method)
         val reel = site.scratch
-        times.addInstructionsWithLabels(
+        times.addInstructions(
             site.at,
             """
                 invoke-static {}, $PHOTO_BAR_ON

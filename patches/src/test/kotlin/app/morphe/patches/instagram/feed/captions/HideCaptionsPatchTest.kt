@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.captions
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -409,7 +409,7 @@ class HideCaptionsPatchTest {
                     ImmutableMethodImplementation(5, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(0, smali(owner, variant))
+            method.addInstructions(0, smali(owner, variant))
             return ImmutableMethod.of(method)
         }
 
@@ -429,7 +429,7 @@ class HideCaptionsPatchTest {
                         ImmutableMethodImplementation(5, emptyList(), null, null),
                     ),
                 )
-                method.addInstructionsWithLabels(0, smali)
+                method.addInstructions(0, smali)
                 return ImmutableMethod.of(method)
             }
             val builder = """

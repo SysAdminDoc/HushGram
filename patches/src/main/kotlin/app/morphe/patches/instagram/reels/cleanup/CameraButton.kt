@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.reels.cleanup
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -101,7 +101,7 @@ internal fun BytecodePatchContext.hideCameraButton(site: CameraButtonSite) {
     if (0 in method.jumpTargets()) {
         throw PatchException("$PATCH: something jumps back to the start of ${found.definingClass}->${found.name}")
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             move-object/from16 v0, p0

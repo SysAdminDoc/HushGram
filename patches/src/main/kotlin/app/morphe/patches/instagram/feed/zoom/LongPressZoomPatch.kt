@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.zoom
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -221,7 +221,7 @@ internal fun BytecodePatchContext.applyLongPressZoom(site: LongPressZoomSite) {
 
     val (holder, frame) = site.scratch
     mutable(site.press).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             site.index,
             """
                 iget-object v$holder, p0, ${site.holderField}
@@ -240,7 +240,7 @@ internal fun BytecodePatchContext.applyLongPressZoom(site: LongPressZoomSite) {
         it.name == "mediaType" && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "I" &&
             it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;")
     } ?: refuse("$LONG_PRESS_ZOOM has no static mediaType(Object)I")
-    stub.addInstructionsWithLabels(
+    stub.addInstructions(
         0,
         """
             check-cast p0, $MEDIA

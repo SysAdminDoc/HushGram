@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.speed
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -568,7 +568,7 @@ internal class ReelSpeedStubs(val setPlayerSpeed: MutableMethod, val adItem: Mut
         val invoke = if (found.speedOnInterface) "invoke-interface" else "invoke-virtual"
         val path = found.playerPath.walk("p0", ":none")
         val cast = if (found.playerPath.firstOrNull()?.type != null) "" else "check-cast p0, ${found.player}\n"
-        setPlayerSpeed.addInstructionsWithLabels(
+        setPlayerSpeed.addInstructions(
             0,
             """
                 $cast$path$invoke { p0, p1 }, ${call.definingClass}->${call.name}(F)V

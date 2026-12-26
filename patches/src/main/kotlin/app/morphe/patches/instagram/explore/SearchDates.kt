@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.explore
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -210,7 +210,7 @@ internal fun BytecodePatchContext.filterSearchDates(sites: SearchDateSites) {
     val stub = original.cloneMutable(additionalRegisters = (3 - original.implementation!!.registerCount).coerceAtLeast(0))
     methods.remove(original)
     methods.add(stub)
-    stub.addInstructionsWithLabels(
+    stub.addInstructions(
         0,
         """
             instance-of v0, p0, ${sites.post}
@@ -540,7 +540,7 @@ private fun BytecodePatchContext.fillStub(name: String, shape: String, registers
     val stub = original.cloneMutable(additionalRegisters = (registers - original.implementation!!.registerCount).coerceAtLeast(0))
     methods.remove(original)
     methods.add(stub)
-    stub.addInstructionsWithLabels(0, code)
+    stub.addInstructions(0, code)
 }
 
 /**

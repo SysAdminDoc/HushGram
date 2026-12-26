@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.misc.resignedtrust
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -162,7 +162,7 @@ class ExternalLaunchKeyHookTest {
             "Landroid/content/Intent;", AccessFlags.PRIVATE.value or AccessFlags.FINAL.value, null, null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body) }
+    ).apply { addInstructions(0, body) }
 
     /** 457's order: this app's uid in v1, the other app's in v0, the answer over v0. */
     private fun stockShape(call: String = "invoke-static { v12, v1, v0 }, $check", between: String = "", before: String = "") = """

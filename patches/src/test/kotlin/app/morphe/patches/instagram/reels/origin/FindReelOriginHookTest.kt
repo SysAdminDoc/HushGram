@@ -11,7 +11,7 @@ import app.morphe.patches.instagram.download.video.findSavedTiles
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.download.ACTIVE_TRIAL_GETTER
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
@@ -694,7 +694,7 @@ internal object ReelOriginFixture {
     private fun smali(type: String, name: String, parameters: List<String>, returns: String, registers: Int, flags: Int, body: String): Method {
         val method = MutableMethod(ImmutableMethod(type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags, null, null,
             ImmutableMethodImplementation(registers, emptyList(), null, null)))
-        method.addInstructionsWithLabels(0, body.trimIndent())
+        method.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(method)
     }
 

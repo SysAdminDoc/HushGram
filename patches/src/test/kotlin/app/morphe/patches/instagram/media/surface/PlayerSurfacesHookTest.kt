@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.media.surface
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -125,7 +125,7 @@ class PlayerSurfacesHookTest {
                 AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(4, emptyList(), null, null),
             ),
         )
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 const-string v0, "$GROOT_SURFACE_CREATED"

@@ -9,7 +9,7 @@ package app.morphe.patches.instagram.misc.externalbrowser
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -63,7 +63,7 @@ class OpenLinksExternallyTest {
             null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, smali) }
+    ).apply { addInstructions(0, smali) }
 
     private fun onCreate(smali: String) = method("onCreate", bundle, smali)
 
@@ -553,7 +553,7 @@ class OpenLinksExternallyTest {
                 null,
                 ImmutableMethodImplementation(2, emptyList(), null, null),
             ),
-        ).apply { addInstructionsWithLabels(0, "$call\nreturn-void") }
+        ).apply { addInstructions(0, "$call\nreturn-void") }
         return ImmutableMethod.of(bridge)
     }
 

@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.feedfollow
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -252,7 +252,7 @@ class HideFeedFollowPatchTest {
         fun method(owner: String, name: String, parameters: List<String>, result: String, registers: Int, flags: Int, body: String) =
             MutableMethod(ImmutableMethod(owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, result, flags,
                 null, null, ImmutableMethodImplementation(registers, emptyList(), null, null))).apply {
-                addInstructionsWithLabels(0, body.trimIndent())
+                addInstructions(0, body.trimIndent())
             }.let(ImmutableMethod::of)
         fun clazz(type: String, methods: List<Method>, fields: List<ImmutableField> = emptyList()) =
             ImmutableClassDef(type, public, "Ljava/lang/Object;", emptyList(), null, null, fields, methods)

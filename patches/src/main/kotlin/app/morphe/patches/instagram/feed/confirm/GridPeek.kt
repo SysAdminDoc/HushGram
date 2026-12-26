@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.confirm
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -127,7 +127,7 @@ internal fun askBeforePeekLike(found: PeekLikeTargets) {
             return-void
         """,
     )
-    like.addInstructionsWithLabels(
+    like.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p0 }, $HOLD_PEEK_LIKE
@@ -211,7 +211,7 @@ internal fun BytecodePatchContext.findPeekItemsOrWarn(): PeekItemsTargets? = try
  */
 internal fun BytecodePatchContext.leavePeekItemsOut(found: PeekItemsTargets) {
     val maker = found.maker
-    maker.addInstructionsWithLabels(
+    maker.addInstructions(
         0,
         """
             invoke-static/range { p$ICON_PARAMETER .. p$ICON_PARAMETER }, $PEEK_LEFT_OUT

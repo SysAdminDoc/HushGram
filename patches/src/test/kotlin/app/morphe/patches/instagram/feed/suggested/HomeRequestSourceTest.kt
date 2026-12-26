@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.suggested
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -150,7 +150,7 @@ class HomeRequestSourceTest {
                 ImmutableMethodImplementation(3 + parameters.size, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.joinToString("\n"))
+        mutable.addInstructions(0, body.joinToString("\n"))
         return ImmutableMethod.of(mutable)
     }
 

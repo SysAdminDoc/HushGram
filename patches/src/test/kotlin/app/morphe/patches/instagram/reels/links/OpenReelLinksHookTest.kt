@@ -29,7 +29,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -419,7 +419,7 @@ class OpenReelLinksHookTest {
                 ImmutableMethodImplementation(3, emptyList(), null, null),
             ),
         )
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 const/4 v0, 0x0
@@ -498,7 +498,7 @@ class OpenReelLinksHookTest {
                 ImmutableMethodImplementation(6, emptyList(), null, null),
             ),
         )
-        method.addInstructionsWithLabels(0, lines.joinToString("\n"))
+        method.addInstructions(0, lines.joinToString("\n"))
         return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), listOf(ImmutableMethod.of(method)))
     }
 

@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.download.video
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -602,7 +602,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryVideo(): PageIndex {
         hooked.addInstructions(batchAt, load + offers.joinToString("") { "\ninvoke-static { v$held, v$rows }, $it" })
     }
 
-    menu.addInstructionsWithLabels(
+    menu.addInstructions(
         0,
         """
             move-object/from16 v0, p1

@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.profile.friendship
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
@@ -243,7 +243,7 @@ internal class FollowersStubs(
 ) {
     fun fill(found: FollowersParts) {
         // Each way out of a stub answering a Boolean returns on its own (see FriendshipStubs).
-        listHasMore.addInstructionsWithLabels(
+        listHasMore.addInstructions(
             0,
             """
                 check-cast p0, ${found.builder}
@@ -262,7 +262,7 @@ internal class FollowersStubs(
         // Answers an Object.
         val lookup = found.ownerLookup
         if (found.owner != null) {
-            listOwner.addInstructionsWithLabels(
+            listOwner.addInstructions(
                 0,
                 """
                     check-cast p0, ${found.builder}
@@ -279,7 +279,7 @@ internal class FollowersStubs(
                 listOwner.annotations, listOwner.hiddenApiRestrictions, ImmutableMethodImplementation(2, emptyList(), null, null),
             ).toMutable()
             extension.methods.add(widened)
-            widened.addInstructionsWithLabels(
+            widened.addInstructions(
                 0,
                 """
                     check-cast p0, ${found.builder}
@@ -299,7 +299,7 @@ internal class FollowersStubs(
                 """,
             )
         }
-        followerCount.addInstructionsWithLabels(
+        followerCount.addInstructions(
             0,
             """
                 check-cast p0, $userType
@@ -308,7 +308,7 @@ internal class FollowersStubs(
                 return-object p0
             """,
         )
-        username.addInstructionsWithLabels(
+        username.addInstructions(
             0,
             """
                 check-cast p0, $userType
@@ -318,7 +318,7 @@ internal class FollowersStubs(
             """,
         )
         found.followingCount?.let { getter ->
-            followingCount.addInstructionsWithLabels(
+            followingCount.addInstructions(
                 0,
                 """
                     check-cast p0, $userType
@@ -329,7 +329,7 @@ internal class FollowersStubs(
             )
         }
         found.isPrivate?.let { getter ->
-            isPrivate.addInstructionsWithLabels(
+            isPrivate.addInstructions(
                 0,
                 """
                     check-cast p0, $userType

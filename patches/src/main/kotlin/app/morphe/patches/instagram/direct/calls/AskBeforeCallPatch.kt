@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.direct.calls
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -192,7 +192,7 @@ internal fun BytecodePatchContext.askBeforeCall(found: ChatCallTargets = findCha
             return-object p0
         """,
     )
-    start.addInstructionsWithLabels(
+    start.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p4 }, $HOLD_CALL

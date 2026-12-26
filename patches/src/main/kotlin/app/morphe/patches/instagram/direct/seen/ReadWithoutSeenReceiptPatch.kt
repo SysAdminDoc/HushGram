@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.seen
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -80,7 +80,7 @@ internal fun BytecodePatchContext.holdBackThreadSeen() = holdBackThreadSeen(find
  * account the handler sends it for, so it can let through the one for a message marked read.
  */
 internal fun holdBackThreadSeen(found: ThreadSeenTargets) {
-    found.handler.addInstructionsWithLabels(
+    found.handler.addInstructions(
         0,
         """
             move-object/from16 v0, ${found.handler.parameterRegister(2)}

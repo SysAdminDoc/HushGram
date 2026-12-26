@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.comment
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -158,7 +158,7 @@ internal fun BytecodePatchContext.keepRawComment(surface: CommentSurface) {
             ":none",
             "return-object v0",
         )
-        wrapper.addInstructionsWithLabels(0, body.joinToString("\n"))
+        wrapper.addInstructions(0, body.joinToString("\n"))
         owner.methods.add(wrapper)
     }
     wrap(keeping.conversion, keeping.rawAt, emptyList())
@@ -175,7 +175,7 @@ internal fun BytecodePatchContext.replace(method: MutableMethod, registers: Int,
     val replacement = ImmutableMethod(method.definingClass, method.name, method.parameters, method.returnType,
         method.accessFlags, method.annotations, method.hiddenApiRestrictions,
         ImmutableMethodImplementation(registers, emptyList(), null, null)).toMutable().apply {
-        addInstructionsWithLabels(0, body.trimIndent())
+        addInstructions(0, body.trimIndent())
     }
     val owner = mutableClassDefBy(method.definingClass)
     owner.methods.remove(method)

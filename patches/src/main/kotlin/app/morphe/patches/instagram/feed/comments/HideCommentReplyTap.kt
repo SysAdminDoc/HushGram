@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.comments
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -162,7 +162,7 @@ internal fun BytecodePatchContext.leaveReplyTapsOut(sites: List<ReplyTapSite>) =
         if (method.getInstruction(site.readAt).opcode != Opcode.SGET_OBJECT || !endsAt(method.code(), site.nextAt)) {
             refuse("${site.type}->${site.name} changed before its Reply tap could be hooked")
         }
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             site.readAt,
             """
                 invoke-static { }, $COMMENT_REPLY_TAP_LEFT_OUT

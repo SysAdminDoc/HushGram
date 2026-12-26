@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.profile.gridjump
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -316,7 +316,7 @@ private fun BytecodePatchContext.findGridJumpRest(): GridJumpRest {
  */
 internal fun BytecodePatchContext.applyGridJump(site: GridJumpSite) {
     val rest = site.rest
-    mutableClassDefBy(rest.entry.definingClass).methods.single { it.isSameAs(rest.entry) }.addInstructionsWithLabels(
+    mutableClassDefBy(rest.entry.definingClass).methods.single { it.isSameAs(rest.entry) }.addInstructions(
         0,
         """
             move-object/from16 v0, p1

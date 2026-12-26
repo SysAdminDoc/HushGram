@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.metaai
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -171,7 +171,7 @@ internal fun BytecodePatchContext.holdQuickPromotion(builder: QuickPromotionBuil
             """,
         )
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { p2 }, $DROPS_PROMOTION

@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.media.taptoplay
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -67,7 +67,7 @@ internal class StoryRelease(
  * testing it, so Instagram's checks after the branch (a story still preparing waits) still hold.
  */
 internal fun BytecodePatchContext.hookStoryRelease(found: StoryRelease) {
-    mutableClassDefBy(STORY_PLAYER_READER).methods.single { it.isGrootStub() }.addInstructionsWithLabels(
+    mutableClassDefBy(STORY_PLAYER_READER).methods.single { it.isGrootStub() }.addInstructions(
         0,
         """
             check-cast p0, ${found.resume.definingClass}

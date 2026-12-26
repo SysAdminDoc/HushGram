@@ -9,7 +9,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.PatcherContext
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.resource.ResourceMode
@@ -1138,7 +1138,7 @@ class PureBlackTest {
                 AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(6, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, """
+        mutable.addInstructions(0, """
             iput p1, p0, $NOTE_BUBBLE_VIEW->color:I
             return-void
         """.trimIndent())
@@ -1342,7 +1342,7 @@ class PureBlackTest {
                 ImmutableMethodImplementation(34, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, """
+        mutable.addInstructions(0, """
             const-string v0, "${NOTE_CARD_TRACE}NotesTrayBubbleCard.kt:88)"
             move-object/from16 v1, p0
             move-object v2, v5
@@ -1404,7 +1404,7 @@ class PureBlackTest {
                 ImmutableMethodImplementation(34, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, """
+        mutable.addInstructions(0, """
             const-string v0, "$trace"
             move-object/from16 v1, p0
             if-eqz v1, :themed
@@ -1768,7 +1768,7 @@ class PureBlackTest {
                 ImmutableMethodImplementation(6, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         val method: Method = ImmutableMethod.of(mutable)
         return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), listOf(method))
     }

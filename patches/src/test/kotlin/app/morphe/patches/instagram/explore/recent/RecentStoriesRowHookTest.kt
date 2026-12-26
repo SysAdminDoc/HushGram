@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.explore.recent
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -257,7 +257,7 @@ class RecentStoriesRowHookTest {
         val mutable = MutableMethod(
             ImmutableMethod(type, "build", emptyList(), "V", AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(9, emptyList(), null, null)),
         )
-        mutable.addInstructionsWithLabels(0, body)
+        mutable.addInstructions(0, body)
         return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(ImmutableMethod.of(mutable)))
     }
 
@@ -294,7 +294,7 @@ class RecentStoriesRowHookTest {
         val mutable = MutableMethod(
             ImmutableMethod(type, "build", emptyList(), "V", AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(8, emptyList(), null, null)),
         )
-        mutable.addInstructionsWithLabels(0, body)
+        mutable.addInstructions(0, body)
         return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(ImmutableMethod.of(mutable)))
     }
 

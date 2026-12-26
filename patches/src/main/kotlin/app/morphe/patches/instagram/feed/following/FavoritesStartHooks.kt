@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.following
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -177,7 +177,7 @@ internal class HeaderFollowingTest(
      * for Following: the header reads the picker's feed again for its name, which is Favorites'.
      */
     fun write() {
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             testAt,
             """
                 invoke-static/range { v$feed .. v$feed }, $HEADER_ON_FAVORITES

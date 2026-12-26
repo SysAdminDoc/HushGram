@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.audioicon
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -62,7 +62,7 @@ internal class TagIndicatorBind(
         }
         if (bind.localRegisterCount() < 2) refuse("$type->$name has ${bind.localRegisterCount()} locals, the hook needs 2")
         val state = bind.parameterRegisterNumber(stateParameter)
-        bind.addInstructionsWithLabels(
+        bind.addInstructions(
             0,
             """
                 move-object/from16 v0, v$state

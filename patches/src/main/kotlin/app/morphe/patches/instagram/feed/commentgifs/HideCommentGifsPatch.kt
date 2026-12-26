@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.feed.commentgifs
 
 import app.morphe.patches.instagram.misc.comment.modelGetter
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -255,7 +255,7 @@ internal fun BytecodePatchContext.hideCommentRowGifs(plan: CommentRowPlan) = dis
     ) {
         refuse("comment row builder changed before it could be hooked")
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         plan.mediaCtorAt,
         """
             if-eqz v${plan.mediaRegister}, :go
@@ -278,7 +278,7 @@ internal fun BytecodePatchContext.hideCommentRowGifs(plan: CommentRowPlan) = dis
         """,
     )
     val comment = method.parameterRegisterNumber(plan.comment)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $HIDING

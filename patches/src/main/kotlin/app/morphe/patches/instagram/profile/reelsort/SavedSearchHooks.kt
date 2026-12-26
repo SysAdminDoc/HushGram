@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.profile.reelsort
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -346,7 +346,7 @@ internal fun BytecodePatchContext.applySavedSearch(sites: SavedSearchSites) {
     mutableOf(sites.page).addInstructions(0, "invoke-static/range { p1 .. p2 }, $SAVED_PAGE")
     val fetch = mutableOf(sites.fetch)
     fetch.requireLocals(SAVED_SEARCH_PATCH, 1)
-    fetch.addInstructionsWithLabels(
+    fetch.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p1 }, $SAVED_MAY_LOAD

@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.stories.live
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -192,7 +192,7 @@ internal fun BytecodePatchContext.findLiveHeader(): LiveHeaderSite {
 
 /** While the switch is on, the tick returns as if the heartbeat were done, before it's asked for, unless the live is marked. */
 internal fun holdViewerHeartbeat(site: ViewerHeartbeatSite) {
-    site.tick.addInstructionsWithLabels(
+    site.tick.addInstructions(
         site.call,
         """
             invoke-static/range { v${site.broadcast} .. v${site.broadcast} }, $HOLD_LIVE_HEARTBEAT

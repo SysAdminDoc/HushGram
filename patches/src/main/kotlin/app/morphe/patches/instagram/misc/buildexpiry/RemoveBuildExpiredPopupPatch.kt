@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.buildexpiry
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -26,7 +26,7 @@ internal const val LOCKOUT = "build expired lockout"
  */
 internal fun MutableMethod.suppressLockout() {
     requireLocals(PATCH_NAME, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $SUPPRESS

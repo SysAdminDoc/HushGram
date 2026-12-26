@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.direct.screenshots
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -113,7 +113,7 @@ internal fun BytecodePatchContext.findSecureWindow(): MutableMethod {
  * this its own check would find a counted window without the flag and report it.
  */
 internal fun liftScreenshotBlock(secure: MutableMethod) {
-    secure.addInstructionsWithLabels(
+    secure.addInstructions(
         0,
         """
             invoke-static { }, $LIFT_BLOCK

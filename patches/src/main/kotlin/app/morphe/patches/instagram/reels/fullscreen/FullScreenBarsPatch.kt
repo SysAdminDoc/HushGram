@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.fullscreen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -360,7 +360,7 @@ internal val TAB_BAR_VISIBILITY_PARAMETERS = listOf("I", "Z")
  */
 internal fun BytecodePatchContext.keepTabBarThroughTells() {
     val method = tabBarVisibilityMethod()
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { p1 }, $TAB_BAR_KEPT_HOOK

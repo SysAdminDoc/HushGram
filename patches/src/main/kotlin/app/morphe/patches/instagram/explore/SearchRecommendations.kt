@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.explore
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.feed.back.enumConstantName
@@ -240,7 +240,7 @@ internal fun BytecodePatchContext.hideSearchRecommendations(sites: SearchRecomme
         val stub = original.cloneMutable(additionalRegisters = (locals + 1 - original.implementation!!.registerCount).coerceAtLeast(0))
         methods.remove(original)
         methods.add(stub)
-        stub.addInstructionsWithLabels(0, code)
+        stub.addInstructions(0, code)
     }
     fill(
         IS_RECOMMENDATION, 1,
@@ -296,7 +296,7 @@ internal fun BytecodePatchContext.hideSearchRecommendations(sites: SearchRecomme
 
     // A page holding the block is the last one while the switch is on; otherwise Instagram answers.
     val more = mutableClassDefBy(sites.pageType).methods.single { it.name == sites.moreName && it.shapeText() == "()Z" }
-    more.addInstructionsWithLabels(
+    more.addInstructions(
         0,
         """
             iget-object v0, p0, ${sites.pageUnits}

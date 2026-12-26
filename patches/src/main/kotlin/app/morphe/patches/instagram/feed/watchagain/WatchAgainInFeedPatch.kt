@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.watchagain
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -149,7 +149,7 @@ internal fun BytecodePatchContext.replayWatchAgainHere(site: WatchAgainSite) {
     if (listener > 15 || self > 15) refuse("the listener v$listener or the controller v$self is past v15")
     val free = bind.freeLocalsAt("Watch again in the feed", setter, 1, except = listOf(listener, view, self)).single()
     if (free > 15) refuse("no free register up to v15 before the Watch again listener's setter")
-    bind.addInstructionsWithLabels(
+    bind.addInstructions(
         setter,
         """
             invoke-static { }, $WATCH_AGAIN_HERE

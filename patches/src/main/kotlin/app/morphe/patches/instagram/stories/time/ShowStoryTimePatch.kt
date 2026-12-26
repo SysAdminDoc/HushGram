@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.stories.time
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -171,7 +171,7 @@ internal fun BytecodePatchContext.showStoryTime(sites: StoryTimeSites, above: Ab
     val label = mutableClassDefBy(STORY_ITEM).methods.single {
         it.name == sites.name && it.returnType == STRING && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;")
     }
-    label.addInstructionsWithLabels(
+    label.addInstructions(
         sites.conversion,
         """
             invoke-static/range { v${sites.seconds} .. v${sites.seconds + 1} }, $TIME_LABEL

@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.tapvolume
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -82,7 +82,7 @@ internal fun BytecodePatchContext.applyMutedCaptions(read: Method) {
         it.name == read.name && it.returnType == "Z" && it.parameterTypes.map(Any::toString) == listOf(USER_SESSION) &&
             AccessFlags.STATIC.isSet(it.accessFlags)
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $CAPTIONS_ON

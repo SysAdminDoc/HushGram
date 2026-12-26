@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.share
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -385,7 +385,7 @@ internal fun BytecodePatchContext.prepareFeedComponent(found: FeedRepostComponen
     // Off goes on to the part's own first instruction. An internal label would stay where the block
     // was assembled, which is only the part's start when the part opens the method.
     return {
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             found.at,
             """
                 invoke-static { }, $REPOSTS_FEED_COMPONENT

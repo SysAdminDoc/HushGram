@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.doubletap
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -287,7 +287,7 @@ private fun findMessageDoubleTap(messages: List<Method>): Method {
  */
 private fun BytecodePatchContext.holdBackPostDoubleTap(found: DoubleTaps) {
     mutable(found.like).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static { }, $HOLD_BACK_POST
@@ -306,7 +306,7 @@ private fun BytecodePatchContext.holdBackPostDoubleTap(found: DoubleTaps) {
  */
 private fun BytecodePatchContext.holdBackCommentDoubleTaps(found: DoubleTaps) {
     for (comment in found.comments) mutable(comment).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static { }, $HOLD_BACK_COMMENT
@@ -327,7 +327,7 @@ private fun BytecodePatchContext.holdBackCommentDoubleTaps(found: DoubleTaps) {
  */
 private fun BytecodePatchContext.holdBackMessageDoubleTap(found: DoubleTaps) {
     mutable(found.message).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static { }, $HOLD_BACK_MESSAGE

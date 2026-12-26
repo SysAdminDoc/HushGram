@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.direct.lock
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -149,7 +149,7 @@ internal fun hideNotificationText(notify: MutableMethod) {
 
 /** The banner returns before it takes its lock or builds anything while the messages are locked. */
 internal fun holdBanner(banner: MutableMethod) {
-    banner.addInstructionsWithLabels(
+    banner.addInstructions(
         0,
         """
             invoke-static { }, $HOLD_BANNER

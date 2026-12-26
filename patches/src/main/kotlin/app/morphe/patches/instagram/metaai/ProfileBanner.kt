@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.metaai
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -59,7 +59,7 @@ internal fun BytecodePatchContext.holdMuseBanner(builder: MuseBannerBuilder) {
             it.parameterTypes.map(CharSequence::toString) == builder.parameters
     }
     method.requireLocals("Hide Meta AI", 1)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $MUSE_BANNER

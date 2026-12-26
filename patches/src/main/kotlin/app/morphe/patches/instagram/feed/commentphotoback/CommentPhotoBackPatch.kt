@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.commentphotoback
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -215,7 +215,7 @@ internal fun BytecodePatchContext.closePhotoFirst(site: PhotoBackSite) {
     val (sheets, flag, held) = open.freeLocalsAt(
         PATCH, site.getter, 3, except = listOf(site.viewerRegister, site.activityRegister),
     )
-    open.addInstructionsWithLabels(
+    open.addInstructions(
         site.getter,
         """
             const/4 v$sheets, 0x0
@@ -233,7 +233,7 @@ internal fun BytecodePatchContext.closePhotoFirst(site: PhotoBackSite) {
     val back = mutableClassDefBy(site.sheetsBack.definingClass).methods.single { it.matches(site.sheetsBack) && it.implementation != null }
     val (photo, close) = back.freeLocalsAt(PATCH, 0, 2)
     val self = back.localRegisterCount()
-    back.addInstructionsWithLabels(
+    back.addInstructions(
         0,
         """
             move-object/from16 v$photo, v$self

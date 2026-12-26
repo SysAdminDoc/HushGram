@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.metaai
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.patch.PatchException
@@ -368,7 +368,7 @@ class InboxRowHookTest {
             ).joinToString("\n")
             val rows = MutableMethod(ImmutableMethod(type, "rows", listOf(ImmutableMethodParameter("Lfixture/Params;", null, null)), "Ljava/util/List;",
                 AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(10, emptyList(), null, null)))
-                .apply { addInstructionsWithLabels(0, body) }
+                .apply { addInstructions(0, body) }
             return clazz(type, listOf(ImmutableMethod.of(rows)))
         }
 
@@ -405,7 +405,7 @@ class InboxRowHookTest {
             ).joinToString("\n")
             val build = MutableMethod(ImmutableMethod(SECTIONS, "build", PARAMETERS.map { ImmutableMethodParameter(it, null, null) }, "Z",
                 AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(10, emptyList(), null, null)))
-                .apply { addInstructionsWithLabels(0, body) }
+                .apply { addInstructions(0, body) }
             return clazz(SECTIONS, listOf(ImmutableMethod.of(build), method(SECTIONS, "requireSection", emptyList(), "V", 1,
                 listOf(ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(INBOX_SECTION_MARKER)), ImmutableInstruction10x(Opcode.RETURN_VOID)))))
         }
@@ -421,7 +421,7 @@ class InboxRowHookTest {
             ).joinToString("\n")
             val insert = MutableMethod(ImmutableMethod(THREADS, "insert", listOf(MODEL, "Ljava/util/List;").map { ImmutableMethodParameter(it, null, null) },
                 "Ljava/util/List;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, ImmutableMethodImplementation(3, emptyList(), null, null)))
-                .apply { addInstructionsWithLabels(0, body) }
+                .apply { addInstructions(0, body) }
             return clazz(THREADS, listOf(ImmutableMethod.of(insert)))
         }
 

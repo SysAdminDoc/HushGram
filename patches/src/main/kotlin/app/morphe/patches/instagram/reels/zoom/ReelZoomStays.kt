@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.reels.zoom
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -140,7 +140,7 @@ internal fun BytecodePatchContext.keepZoomOnLift(lift: ReelZoomLift) {
     val overlay = handler.getInstruction<TwoRegisterInstruction>(lift.spring + 1).registerB
     if (event > 15 || overlay > 15) refuse("the touch or the overlay is in v$event or v$overlay, past what a call reads")
     val answer = handler.freeLocalsAt(what, lift.spring, 1, highest = 255).single()
-    handler.addInstructionsWithLabels(
+    handler.addInstructions(
         lift.spring,
         """
             invoke-static { v$event, v$overlay }, $KEEP_ZOOM
@@ -152,7 +152,7 @@ internal fun BytecodePatchContext.keepZoomOnLift(lift: ReelZoomLift) {
     )
     // Nothing holds a local before a method's first instruction, so the top borrows v0 and v1.
     handler.requireLocals(what, 2)
-    handler.addInstructionsWithLabels(
+    handler.addInstructions(
         0,
         """
             iget-object v0, p0, ${lift.overlay}

@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.stories.tray
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -155,7 +155,7 @@ internal fun BytecodePatchContext.hideStorySuggestions(check: NetegoCheck) {
     }
     method.requireLocals(PATCH, 1)
     val item = method.parameterRegisterNumber(1)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-interface/range { v$item .. v$item }, ${check.typeGetter}
@@ -182,7 +182,7 @@ private fun BytecodePatchContext.hideInlinedRead(read: InlinedRead, check: Neteg
     }
     val item = (method.getInstruction(read.at) as FiveRegisterInstruction).registerC
     val answer = (method.getInstruction(read.at + 1) as OneRegisterInstruction).registerA
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         read.at + 2,
         """
             if-eqz v$answer, :instagram

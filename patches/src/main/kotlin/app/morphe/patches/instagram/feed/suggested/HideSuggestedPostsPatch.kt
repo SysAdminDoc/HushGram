@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -264,7 +264,7 @@ internal class HomeFeedTypes(
      * an object and an int at one return.
      */
     private fun fillIntStub(target: MutableMethod, getter: Method, unbox: String) {
-        target.addInstructionsWithLabels(
+        target.addInstructions(
             0,
             """
                 check-cast p0, ${getter.definingClass}
@@ -287,7 +287,7 @@ internal class HomeFeedTypes(
      * post a menu is open on with it. Each way out returns on its own.
      */
     private fun fillPostAuthorStub() {
-        postAuthorStub.addInstructionsWithLabels(
+        postAuthorStub.addInstructions(
             0,
             """
                 check-cast p0, ${owner.definingClass}
@@ -349,7 +349,7 @@ internal class HomeProfessional(
      * never merges an object and an int at one return.
      */
     private fun fillUserStub(target: MutableMethod, getter: Method, unbox: String, then: String) {
-        target.addInstructionsWithLabels(
+        target.addInstructions(
             0,
             """
                 check-cast p0, ${getter.definingClass}
@@ -413,7 +413,7 @@ internal class HomeFollowing(
             """,
         )
         // 2 for an account you follow, 1 for one you don't, 0 with no status. Each way out returns on its own.
-        stub.addInstructionsWithLabels(
+        stub.addInstructions(
             0,
             """
                 check-cast p0, ${friendship.definingClass}
@@ -489,7 +489,7 @@ internal class HomeSuggestionMarks(
         )
         val flag = flag ?: return
         // 1 when is_ayf_media says so, 0 when it says not or doesn't say. Each way out returns on its own.
-        flagStub.addInstructionsWithLabels(
+        flagStub.addInstructions(
             0,
             """
                 check-cast p0, ${flag.definingClass}

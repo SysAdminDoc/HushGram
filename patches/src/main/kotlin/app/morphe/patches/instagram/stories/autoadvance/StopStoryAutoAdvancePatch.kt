@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.stories.autoadvance
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -71,7 +71,7 @@ internal fun BytecodePatchContext.holdFinishedStories() {
         val check = loopCheck(this)
         requireLocals(PATCH, 1)
         // p0 and p1 are next to each other, so the range call holds wherever the registers land.
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static { }, $HOLD

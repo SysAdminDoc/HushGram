@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.profile.tabs
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -460,7 +460,7 @@ class HideProfileTabsHookTest {
                     type, "build", listOf(ImmutableMethodParameter(takes, null, null)), returns, flags, null, null,
                     ImmutableMethodImplementation(if (static) registers - 1 else registers, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body) },
+            ).apply { addInstructions(0, body) },
         )
         val fieldFlags = if (publicSession) AccessFlags.PUBLIC.value or AccessFlags.FINAL.value else AccessFlags.PRIVATE.value
         val fields = (0 until sessions).map { ImmutableField(type, "session" + (if (it == 0) "" else "$it"), session, fieldFlags, null, null, null) }
@@ -482,7 +482,7 @@ class HideProfileTabsHookTest {
                     type, "make", listOf(ImmutableMethodParameter(user, null, null)), profile, flags, null, null,
                     ImmutableMethodImplementation(if (static) 2 else 3, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body) },
+            ).apply { addInstructions(0, body) },
         )
         return classOf(type, emptyList(), listOf(make))
     }
@@ -505,7 +505,7 @@ class HideProfileTabsHookTest {
                     "Lfixture/Caller;", "open", listOf(ImmutableMethodParameter(user, null, null)), "V", AccessFlags.PUBLIC.value, null, null,
                     ImmutableMethodImplementation(4, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body) },
+            ).apply { addInstructions(0, body) },
         )
         return classOf("Lfixture/Caller;", emptyList(), listOf(open))
     }
@@ -518,7 +518,7 @@ class HideProfileTabsHookTest {
                     AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
                     ImmutableMethodImplementation(registers, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body.trimIndent()) },
+            ).apply { addInstructions(0, body.trimIndent()) },
         )
 
     private fun classOf(type: String, fields: List<ImmutableField>, methods: List<Method>): ClassDef =

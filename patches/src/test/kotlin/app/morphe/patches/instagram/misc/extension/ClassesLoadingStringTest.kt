@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.misc.extension
 
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -64,7 +64,7 @@ class ClassesLoadingStringTest {
                     ImmutableMethodImplementation(3, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(0, smali)
+            method.addInstructions(0, smali)
             return ImmutableMethod.of(method)
         }
 

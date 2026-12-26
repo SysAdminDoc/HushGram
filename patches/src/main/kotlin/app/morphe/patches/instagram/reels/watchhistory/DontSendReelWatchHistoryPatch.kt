@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.reels.watchhistory
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -81,7 +81,7 @@ internal fun BytecodePatchContext.holdBackWatchedReels() {
         record.requireLocals(PATCH, 1)
         // Hide reels you've seen may have told the extension of the reel first; it keeps that.
         val at = watchedCallEnd(record)
-        record.addInstructionsWithLabels(
+        record.addInstructions(
             at,
             """
                 invoke-static { }, $HOLD_BACK

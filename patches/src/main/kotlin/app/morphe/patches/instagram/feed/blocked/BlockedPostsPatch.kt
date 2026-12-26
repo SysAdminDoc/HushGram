@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.blocked
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -525,7 +525,7 @@ internal fun BytecodePatchContext.findBlockMessageOrWarn(): BlockMessageSite? = 
 internal fun BytecodePatchContext.applyBlockMessage(site: BlockMessageSite) {
     val message = editable(site.message)
     val answer = message.freeLocalsAt(BLOCKED_PATCH, 0, 1, highest = 255).single()
-    message.addInstructionsWithLabels(
+    message.addInstructions(
         0,
         """
             invoke-static/range { p3 .. p3 }, $BLOCK_MESSAGE_SKIPS

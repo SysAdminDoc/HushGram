@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.share
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -155,7 +155,7 @@ internal fun BytecodePatchContext.guardReelsShareCheck(found: Method) {
         it.name == found.name && it.parameterTypes.map(Any::toString) == found.parameterTypes.map(Any::toString) &&
             it.returnType == found.returnType
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $HIDE_SHARE_IN_REELS

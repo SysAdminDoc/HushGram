@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.reels.ailabel
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -319,7 +319,7 @@ internal fun BytecodePatchContext.hideAiLabeledStories() {
         val at = loop.cast + 1
         if (at in method.jumpTargets()) refuse("${method.definingClass}->${method.name} jumps onto the step after its story cast")
         val answer = method.freeLocalsAt("$PATCH: story loop", at, 1, listOf(loop.leftOut), highest = 255).single()
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             at,
             """
                 invoke-static/range { v${loop.media} .. v${loop.media} }, $AI_STORY_FILTER

@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.seekbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -200,7 +200,7 @@ internal fun BytecodePatchContext.hookFeedDoubleTap(site: FeedDoubleTapSite) {
     mutableClassDefBy(site.tap.definingClass).methods
         .single { it.name == site.tap.name && it.shape() == site.tap.shape() && !AccessFlags.STATIC.isSet(it.accessFlags) }
         .apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     move-object/from16 v0, p0
@@ -478,7 +478,7 @@ internal fun BytecodePatchContext.hookFeedSeekSheet(found: FeedSeekSites, sites:
     val reader = mutableClassDefBy(FEED_SEEK_READER)
     fun stub(name: String): MutableMethod = reader.methods.single { it.name == name && it.shape() == SHEET_STUBS.toMap().getValue(name) }
 
-    stub("media").addInstructionsWithLabels(
+    stub("media").addInstructions(
         0,
         """
             check-cast p0, ${found.player}
@@ -492,7 +492,7 @@ internal fun BytecodePatchContext.hookFeedSeekSheet(found: FeedSeekSites, sites:
             return-object p0
         """,
     )
-    stub("sheet").addInstructionsWithLabels(
+    stub("sheet").addInstructions(
         0,
         """
             check-cast p0, $FEED_MEDIA
@@ -508,7 +508,7 @@ internal fun BytecodePatchContext.hookFeedSeekSheet(found: FeedSeekSites, sites:
         """,
     )
     sites.mediaType?.let { type ->
-        stub("mediaType").addInstructionsWithLabels(
+        stub("mediaType").addInstructions(
             0,
             """
                 check-cast p0, $FEED_MEDIA
@@ -525,7 +525,7 @@ internal fun BytecodePatchContext.hookFeedSeekSheet(found: FeedSeekSites, sites:
         )
     }
     val scrubber = sites.scrubber ?: return
-    stub("scrubberSheet").addInstructionsWithLabels(
+    stub("scrubberSheet").addInstructions(
         0,
         """
             check-cast p0, $FEED_MEDIA
@@ -558,7 +558,7 @@ internal fun BytecodePatchContext.hookFeedSeek(found: FeedSeekSites) {
     fun stub(name: String): MutableMethod = reader.methods.single { it.name == name && it.shape() == STUBS.toMap().getValue(name) }
 
     // Each stub's own registers are its parameters, so the code below uses those.
-    stub("view").addInstructionsWithLabels(
+    stub("view").addInstructions(
         0,
         """
             check-cast p0, ${found.player}
@@ -574,7 +574,7 @@ internal fun BytecodePatchContext.hookFeedSeek(found: FeedSeekSites) {
             return-object p0
         """,
     )
-    stub("seekTo").addInstructionsWithLabels(
+    stub("seekTo").addInstructions(
         0,
         """
             check-cast p0, ${found.player}

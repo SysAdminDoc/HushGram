@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.profile.threads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -304,7 +304,7 @@ internal fun BytecodePatchContext.hideThreadsBanner(site: ThreadsBannerSite) {
     val adder = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameters() == site.parameters && it.returnType == "V"
     }
-    adder.addInstructionsWithLabels(
+    adder.addInstructions(
         0,
         """
             invoke-static { }, $HIDE_BANNER
@@ -388,7 +388,7 @@ internal fun BytecodePatchContext.hideCreateInBar(site: CreateInBarSite) {
     val adder = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameters() == site.parameters && it.returnType == site.returnType
     }
-    adder.addInstructionsWithLabels(
+    adder.addInstructions(
         site.guard + 1,
         """
             invoke-static { }, $HIDE_CREATE
@@ -571,7 +571,7 @@ private fun BytecodePatchContext.replace(method: MutableMethod, registers: Int, 
     val replacement = ImmutableMethod(method.definingClass, method.name, method.parameters, method.returnType,
         method.accessFlags, method.annotations, method.hiddenApiRestrictions,
         ImmutableMethodImplementation(registers, emptyList(), null, null)).toMutable().apply {
-        addInstructionsWithLabels(0, body.trimIndent())
+        addInstructions(0, body.trimIndent())
     }
     val owner = mutableClassDefBy(method.definingClass)
     owner.methods.remove(method)

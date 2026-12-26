@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.sound
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -338,7 +338,7 @@ internal fun BytecodePatchContext.applyFeedSound(site: FeedSoundSite) {
             site.index + 1,
             "invoke-virtual { v${call.registerC}, v${call.registerD} }, ${(call as ReferenceInstruction).reference}",
         )
-        addInstructionsWithLabels(
+        addInstructions(
             site.index + 1,
             """
                 if-nez v${site.flag}, :loud

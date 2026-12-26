@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.download.reel
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -343,7 +343,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryReel() {
     }
 
     // Download, and the two rows a photo with music gets in its place, go to save() first.
-    menu.addInstructionsWithLabels(
+    menu.addInstructions(
         0,
         """
             move-object/from16 v0, p1
@@ -365,7 +365,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryReel() {
         ExternalLabel("handle", menu.getInstruction(0)),
     )
     // Download's row asks rows() first, which may add the two in its place.
-    rows.addInstructionsWithLabels(
+    rows.addInstructions(
         0,
         """
             move-object/from16 v0, p2

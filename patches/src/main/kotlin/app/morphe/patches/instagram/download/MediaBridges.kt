@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.download
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -525,7 +525,7 @@ private fun BytecodePatchContext.activeTrialGetter(patch: String): Method {
         ImmutableMethod(MEDIA, ACTIVE_TRIAL_GETTER, emptyList(), "Ljava/lang/Boolean;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
             null, null, ImmutableMethodImplementation(3, emptyList(), null, null)),
     )
-    getter.addInstructionsWithLabels(
+    getter.addInstructions(
         0,
         """
             iget-object v0, p0, ${held.holder}

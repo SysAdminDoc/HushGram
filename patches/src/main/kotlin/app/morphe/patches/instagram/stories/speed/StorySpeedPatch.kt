@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.stories.speed
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -212,7 +212,7 @@ internal fun BytecodePatchContext.hookStorySpeed(found: StorySpeedSites) {
     fun stub(name: String): MutableMethod = reader.methods.single { it.name == name && it.shape() == STUBS.toMap().getValue(name) }
 
     // Each stub's own registers are its parameters, so the code below uses those.
-    stub("setSpeed").addInstructionsWithLabels(
+    stub("setSpeed").addInstructions(
         0,
         """
             check-cast p0, $viewer
@@ -241,7 +241,7 @@ internal fun BytecodePatchContext.hookStorySpeed(found: StorySpeedSites) {
             return-object p0
         """,
     )
-    stub("ad").addInstructionsWithLabels(
+    stub("ad").addInstructions(
         0,
         """
             check-cast p0, $STORY_ITEM

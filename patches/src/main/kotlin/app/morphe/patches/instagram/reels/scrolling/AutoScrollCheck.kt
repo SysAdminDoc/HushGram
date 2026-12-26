@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.reels.scrolling
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -119,7 +119,7 @@ internal fun BytecodePatchContext.holdAutoScroll(check: AutoScrollCheck) {
     val self = method.localRegisterCount()
     val scroller = if (self <= 15) "p0" else "v1"
     val copy = if (self <= 15) "" else "move-object/from16 v1, p0"
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             move-object/from16 v0, p0

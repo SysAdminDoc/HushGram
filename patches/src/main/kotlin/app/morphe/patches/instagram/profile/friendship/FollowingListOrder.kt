@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.profile.friendship
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -153,7 +153,7 @@ internal fun BytecodePatchContext.orderFollowRows(found: FollowOrder) {
 
 /** Fills the stubs reaching the builder from the extension: its row binder, and building its rows again. */
 internal fun FollowingStubs.fillOrder(found: FollowOrder) {
-    orderBinder.addInstructionsWithLabels(
+    orderBinder.addInstructions(
         0,
         """
             check-cast p0, ${found.type}
@@ -162,7 +162,7 @@ internal fun FollowingStubs.fillOrder(found: FollowOrder) {
         """,
     )
     // The stub's own registers are its three parameters, so the plain invoke names them.
-    rebuildRows.addInstructionsWithLabels(
+    rebuildRows.addInstructions(
         0,
         """
             check-cast p0, ${found.type}

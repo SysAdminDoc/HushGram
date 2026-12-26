@@ -7,7 +7,7 @@
  */
 package app.morphe.patches.instagram.misc.externalbrowser
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -171,7 +171,7 @@ internal class EntryRedirectPlan(
     private val passed: List<Int>,
 ) {
     fun write() {
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 invoke-static { v$activity, v$intent }, $REDIRECT
@@ -256,7 +256,7 @@ internal class RedirectPlan(
             // The method opens a trace section in its prologue. A direct return leaves that
             // section open. Thus the branch jumps to the instruction that loads the marker of the
             // close call.
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 injectIndex,
                 "$call\nif-nez v$register, :handled",
                 ExternalLabel("handled", method.getInstruction(traceClose)),
@@ -264,7 +264,7 @@ internal class RedirectPlan(
         } else {
             // There is no trace section to balance, thus the redirect returns. The label binds to
             // the real instruction that comes after, and never to one inside the injected block.
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 injectIndex,
                 "$call\nif-eqz v$register, :keepInApp\nreturn-void",
                 ExternalLabel("keepInApp", method.getInstruction(injectIndex)),

@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.stories.seekbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -330,7 +330,7 @@ internal fun BytecodePatchContext.hookStorySeek(found: StorySeekSites) {
         """,
     )
     listOf("position" to found.position, "duration" to found.duration).forEach { (name, getter) ->
-        stub(name).addInstructionsWithLabels(
+        stub(name).addInstructions(
             0,
             """
                 check-cast p0, $viewer
@@ -345,7 +345,7 @@ internal fun BytecodePatchContext.hookStorySeek(found: StorySeekSites) {
             """,
         )
     }
-    stub("seekTo").addInstructionsWithLabels(
+    stub("seekTo").addInstructions(
         0,
         """
             check-cast p0, $viewer

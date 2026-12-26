@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.suggested
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -438,7 +438,7 @@ class InterestQuestionTest {
                     ImmutableMethodImplementation(8, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(0, smali(variant))
+            method.addInstructions(0, smali(variant))
             return ImmutableMethod.of(method)
         }
 
@@ -520,7 +520,7 @@ class InterestQuestionTest {
                         ImmutableMethodImplementation(8, emptyList(), null, null),
                     ),
                 )
-                method.addInstructionsWithLabels(0, groupedSmali(variant))
+                method.addInstructions(0, groupedSmali(variant))
                 return adapter(type, ImmutableMethod.of(method))
             }
             val groups = when {

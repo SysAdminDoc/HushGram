@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.cleanup
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -611,7 +611,7 @@ internal fun BytecodePatchContext.findScrubberAdd(item: String): ClearModeScrubb
 internal fun MutableMethod.askBeforeScrubberAdd(add: ClearModeScrubberAdd) {
     val flag = add.flag
     val walk = add.scratch
-    addInstructionsWithLabels(
+    addInstructions(
         add.add,
         """
             const/4 v$flag, 0x0
@@ -1265,7 +1265,7 @@ internal fun BytecodePatchContext.applyClearMode(found: ClearModeHooks) {
     // the top, which would move it.
     found.buzz?.let { buzz ->
         val quiet = found.quiet
-        button.addInstructionsWithLabels(
+        button.addInstructions(
             buzz,
             """
                 invoke-static { }, $CLEAR_MODE_QUIET
@@ -1284,11 +1284,11 @@ internal fun BytecodePatchContext.applyClearMode(found: ClearModeHooks) {
         """,
     )
     // A row or reel state that isn't there yet counts as clear mode off. The labels sit mid-method,
-    // so they go through addInstructionsWithLabels, which places them where the snippet lands.
+    // and addInstructions compiles them with the snippet, which places them where the snippet lands.
     if (rowSite != null && row != null) {
         val shown = rowSite.shown
         val flag = rowSite.borrowed
-        row.addInstructionsWithLabels(
+        row.addInstructions(
             rowSite.scrubber,
             """
                 move-object/from16 v$flag, p0
@@ -1367,7 +1367,7 @@ internal class ClearModeStubs(
                 leave.annotations, leave.hiddenApiRestrictions,
                 ImmutableMethodImplementation(1 + leave.parameterTypes.size, emptyList(), null, null),
             ).toMutable().apply {
-                addInstructionsWithLabels(
+                addInstructions(
                     0,
                     """
                         check-cast p0, ${found.handler}

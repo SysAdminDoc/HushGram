@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.savemenu
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -225,7 +225,7 @@ class FeedCountsHookTest {
         fun method(name: String, parameters: List<String>, result: String, registers: Int, flags: Int, body: String): Method =
             MutableMethod(ImmutableMethod(STATE, name, parameters.map { ImmutableMethodParameter(it, null, null) }, result, flags,
                 null, null, ImmutableMethodImplementation(registers, emptyList(), null, null))).apply {
-                addInstructionsWithLabels(0, body)
+                addInstructions(0, body)
             }.let(ImmutableMethod::of)
     }
 }

@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.suggested
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -95,7 +95,7 @@ internal class HideAccountRow(
         builder.addInstructionsAtControlFlowLabel(others.at, "$load\ninvoke-static { v$held, v${others.rows} }, $OFFER_HIDE")
         val type = menu.helper.type
         val handler = mutable(tap.handler)
-        handler.addInstructionsWithLabels(
+        handler.addInstructions(
             0,
             """
                 move-object/from16 v0, p1

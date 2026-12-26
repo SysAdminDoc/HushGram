@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.metaai
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -162,7 +162,7 @@ internal fun BytecodePatchContext.holdMuseButton(test: MuseButtonTest) {
     if (!intact) throw PatchException("Hide Meta AI: something moved ${test.type}->${test.name}'s Muse test before it was hooked")
     val start = test.branch + 1
     val answer = method.freeLocalsAt("Hide Meta AI", start, 1, targets = listOf(test.loop), highest = 255).single()
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         start,
         """
             invoke-static { }, $MUSE_BUTTON

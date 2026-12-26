@@ -8,7 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -68,7 +68,7 @@ class CallRecorderHookTest {
         val code = init.implementation!!.instructions
         val after = code.indexOfFirst { it.opcode == Opcode.INVOKE_DIRECT && (it.reference() as? MethodReference)?.name == "<init>" } + 1
         assertTrue("${bundle.name}: the constructor calls its super", after > 0)
-        init.addInstructionsWithLabels(after, "if-eqz p1, :stored", ExternalLabel("stored", code.last { it.opcode == Opcode.RETURN_VOID }))
+        init.addInstructions(after, "if-eqz p1, :stored", ExternalLabel("stored", code.last { it.opcode == Opcode.RETURN_VOID }))
 
         context.recordCalls(context.findCallRecorder())
 

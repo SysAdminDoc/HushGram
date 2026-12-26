@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.reels.partnership
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -588,4 +588,4 @@ private fun replaced(stub: Method, registers: Int, body: String): MutableMethod 
     ImmutableMethod(
         stub.definingClass, stub.name, stub.parameters, stub.returnType, stub.accessFlags, null,
         stub.hiddenApiRestrictions, ImmutableMethodImplementation(registers, emptyList(), null, null),
-    ).toMutable().apply { addInstructionsWithLabels(0, body) }
+    ).toMutable().apply { addInstructions(0, body) }

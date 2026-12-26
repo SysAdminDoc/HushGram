@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.download.profile
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -320,7 +320,7 @@ internal fun BytecodePatchContext.applyLiveFallback(read: FlagRead, fallback: Li
             invoke-virtual { v${fallback.store}, v$reel }, ${fallback.finder}
         """
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         fallback.test,
         """
             if-nez v$reel, :have
@@ -590,7 +590,7 @@ internal fun BytecodePatchContext.applyCoinHeaderBuild(build: CoinHeaderBuild) {
     val method = mutableClassDefBy(build.type).methods.single {
         it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == build.parameters
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         build.at,
         """
             if-eqz v${build.ring}, :built

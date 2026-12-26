@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.abovecomments
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -355,7 +355,7 @@ private fun BytecodePatchContext.morePlayerHook(player: Method) {
     if (0 in method.jumpTargets()) {
         return patchLog.info("$SHEETS_SWITCH: something jumps back to the start of ${player.text()}, so a More menu's sheet pauses the reel as Instagram has it")
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static/range { p1 .. p1 }, $MORE_PAUSING

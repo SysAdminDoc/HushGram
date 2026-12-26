@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.profile.suggested
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -315,7 +315,7 @@ internal fun BytecodePatchContext.hideProfileSuggestions(sites: ProfileSuggestio
     val register = sites.standaloneRegister
     rows.replaceInstruction(sites.standalone, "invoke-static { }, $KEEP_STANDALONE_ROW")
     val past = rows.getInstruction(sites.past)
-    rows.addInstructionsWithLabels(
+    rows.addInstructions(
         sites.standalone + 1,
         """
             move-result v$register

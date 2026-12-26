@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.resignedtrust
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -219,7 +219,7 @@ internal fun sameKeyProviderDecisions(classes: Iterable<ClassDef>): List<Provide
 internal fun MutableMethod.repairSameKeyProviderDecision(target: ProviderDecision) {
     val v = target.result
     val context = target.context
-    addInstructionsWithLabels(
+    addInstructions(
         target.index,
         """
             if-nez v$v, :nativePolicy

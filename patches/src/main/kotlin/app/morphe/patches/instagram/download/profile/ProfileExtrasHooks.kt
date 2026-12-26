@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.download.profile
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -288,7 +288,7 @@ internal fun BytecodePatchContext.applyProfileExtras(site: ProfileExtrasSite) {
     }
     site.about?.let { applyAboutAccount(it) }
     // Answers an Object, so its ways out may meet at one return.
-    mutableClassDefBy(PROFILE_EXTRAS).methods.single { it.name == EXTRAS_MODEL_USER }.addInstructionsWithLabels(
+    mutableClassDefBy(PROFILE_EXTRAS).methods.single { it.name == EXTRAS_MODEL_USER }.addInstructions(
         0,
         """
             check-cast p0, $USER_DETAIL_MODEL

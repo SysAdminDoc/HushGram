@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.download.profile
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -261,7 +261,7 @@ internal fun BytecodePatchContext.applyCoinFlipHold(found: CoinFlipHold) {
     if (site == null || site.read != found.read || site.controller != found.controller || site.card != found.card) {
         throw PatchException("$HOLD_PATCH: ${found.owner}->onLongPress changed after its card call was found")
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         found.read,
         """
             iget-object v${found.card}, v${found.controller}, ${found.picture}

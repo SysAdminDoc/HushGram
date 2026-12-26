@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.profile.suggested
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -197,7 +197,7 @@ class FriendingRequestsHookTest {
                 AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(5, emptyList(), null, null),
             ),
         )
-        method.addInstructionsWithLabels(0, body)
+        method.addInstructions(0, body)
         val fields = listOf(
             ImmutableField(type, "page", "Ljava/lang/String;", AccessFlags.PUBLIC.value, null, null, null),
             ImmutableField(type, "unit", "Ljava/lang/String;", AccessFlags.PUBLIC.value, null, null, null),
@@ -215,7 +215,7 @@ class FriendingRequestsHookTest {
                 ImmutableMethodImplementation(2, emptyList(), null, null),
             ),
         )
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 const-string v0, "$name"
@@ -243,7 +243,7 @@ class FriendingRequestsHookTest {
                 ImmutableMethodImplementation(2, emptyList(), null, null),
             ),
         )
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 invoke-direct { p0 }, Ljava/lang/Object;-><init>()V

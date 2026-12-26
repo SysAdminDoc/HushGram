@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.links
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -290,7 +290,7 @@ internal fun BytecodePatchContext.findReelChunkSite(): ReelChunkSite {
 internal fun BytecodePatchContext.applyReelChunk(site: ReelChunkSite) {
     val method = mutable(site.method)
     val s = site.scratch
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         site.index,
         """
             invoke-static/range { v${site.first} .. v${site.first + 7} }, $REEL_LINKS_HOLD
@@ -452,7 +452,7 @@ internal fun placesAfter(method: Method): Boolean {
 internal fun BytecodePatchContext.applyLoadedReelsPlace(site: LoadedReelsPlaceSite) {
     val method = mutable(site.method)
     val s = site.scratch
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         site.index,
         """
             invoke-static { v${site.config} }, $REEL_LINKS_PLACE
@@ -533,7 +533,7 @@ private fun sendAfter(code: List<Instruction>, from: Int): Int? {
 internal fun BytecodePatchContext.applySharerLookup(site: SharerLookupSite) {
     val method = mutable(site.method)
     val register = site.register
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         site.marker,
         """
             invoke-static { }, $REEL_LINKS_SHARER

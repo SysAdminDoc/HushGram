@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.profilesaved
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -313,7 +313,7 @@ internal fun hookSavedTabs(found: SavedTabs) {
 /** Asks the extension before the Search tab's top bar looks for its Saved bookmark, and skips making it when it's left off. */
 internal fun hookExploreSaved(found: ExploreSaved) {
     val method = found.method
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         found.at,
         """
             invoke-static { }, $HIDE_EXPLORE_SAVED
@@ -538,7 +538,7 @@ private fun Instruction.addsButtonTo(bar: String): Boolean {
  */
 internal fun hookLinkScreen(found: LinkScreen) {
     val method = found.method
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         found.insertAt,
         """
             invoke-static { v${found.self} }, $FROM_BOOKMARK
@@ -558,7 +558,7 @@ internal fun hookLinkScreen(found: LinkScreen) {
 /** Asks the extension before the + is made, and skips making and adding it when it's left off. */
 internal fun hookNewCollectionButton(found: NewCollectionButton) {
     val method = found.method
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         found.from,
         """
             invoke-static { }, $HIDE_NEW_COLLECTION
@@ -577,7 +577,7 @@ internal fun hookBackArrow(found: BackArrow) {
     val method = found.method
     val at = method.implementation!!.instructions.indexOfFirst { it === found.call }
     if (at < 0) throw PatchException("$SAVED_PATCH: lost the back arrow's call in ${found.screen}")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         at,
         """
             if-nez v${found.flag}, :instagram_back

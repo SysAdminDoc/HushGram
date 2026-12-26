@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.misc.flags
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -311,7 +311,7 @@ internal fun BytecodePatchContext.answerFlagLoads(answers: List<Pair<FlagLoad, S
         }
         writes.sortedByDescending { it.at }.forEach { write ->
             if (write.after == null) method.addInstructions(write.at, write.smali)
-            else method.addInstructionsWithLabels(write.at, write.smali, write.after)
+            else method.addInstructions(write.at, write.smali, write.after)
         }
     }
 }

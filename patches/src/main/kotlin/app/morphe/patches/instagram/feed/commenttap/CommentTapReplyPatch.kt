@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.commenttap
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -39,7 +39,7 @@ internal fun BytecodePatchContext.keepTapFromReplying(sites: List<CommentTapSite
         val at = replyAt(code, site.tapToReply)
         if (at < 0 || at in tap.jumpTargets()) throw PatchException("$PATCH: ${site.listener}->$SINGLE_TAP changed before it could be hooked")
         val answer = tap.freeLocalsAt(PATCH, at, 1, targets = listOf(at + 2), highest = 255).single()
-        tap.addInstructionsWithLabels(
+        tap.addInstructions(
             at,
             """
                 invoke-static { }, $SKIP_REPLY

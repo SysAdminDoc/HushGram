@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.media.taptoplay
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -179,7 +179,7 @@ internal fun BytecodePatchContext.holdStartsWithoutATap() {
     mutable(hooks.playInternal).apply {
         requireLocals(PATCH, 2)
         val reason = parameterRegister(startReasonIndex())
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 iget-object v0, p0, ${hooks.grootField}
@@ -195,7 +195,7 @@ internal fun BytecodePatchContext.holdStartsWithoutATap() {
     }
     mutable(hooks.play).apply {
         requireLocals(PATCH, 1)
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p1 }, $ALLOW_DIRECT_START

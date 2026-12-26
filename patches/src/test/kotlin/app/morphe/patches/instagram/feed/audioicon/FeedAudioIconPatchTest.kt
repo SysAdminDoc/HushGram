@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.audioicon
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -194,7 +194,7 @@ class FeedAudioIconPatchTest {
                     ImmutableMethodImplementation(6, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(0, smali.trimIndent())
+            method.addInstructions(0, smali.trimIndent())
             return ImmutableMethod.of(method)
         }
 

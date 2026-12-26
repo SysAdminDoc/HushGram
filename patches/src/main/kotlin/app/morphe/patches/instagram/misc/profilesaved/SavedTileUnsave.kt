@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.misc.profilesaved
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -399,7 +399,7 @@ private fun replaceStub(owner: com.android.tools.smali.dexlib2.iface.ClassDef, n
     val replacement = ImmutableMethod(stub.definingClass, stub.name, stub.parameters, stub.returnType,
         stub.accessFlags, stub.annotations, stub.hiddenApiRestrictions,
         ImmutableMethodImplementation(registers, emptyList(), null, null)).toMutable().apply {
-        addInstructionsWithLabels(0, body)
+        addInstructions(0, body)
     }
     mutable.methods.remove(stub)
     mutable.methods.add(replacement)

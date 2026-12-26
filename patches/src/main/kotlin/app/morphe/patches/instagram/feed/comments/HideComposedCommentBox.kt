@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.comments
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -195,7 +195,7 @@ internal fun BytecodePatchContext.hideComposedCommentBox(plan: ComposedCommentBo
     val body = mutableClassDefBy(plan.bodyType).methods.single {
         it.name == plan.bodyName && it.returnType == "V" && it.parameterTypes.map(Any::toString) == plan.bodyParameters
     }
-    body.addInstructionsWithLabels(
+    body.addInstructions(
         0,
         """
             invoke-static { }, $COMPOSER_LEFT_OUT

@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -55,7 +55,7 @@ class NeutralNativePathTest {
         val method = MutableMethod(ImmutableMethod("Lfixture/Native;", "branch", emptyList(), "I",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(2, emptyList(), null, null)))
-        method.addInstructionsWithLabels(0, """
+        method.addInstructions(0, """
             const/4 v0, 0x1
             goto${if (wide) "/16" else ""} :${if (wrongTarget) "other" else "end"}
             :other
@@ -70,7 +70,7 @@ class NeutralNativePathTest {
         val raw = MutableMethod(ImmutableMethod("Lfixture/Native;", "read", emptyList(), "I",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(2, emptyList(), null, null)))
-        raw.addInstructionsWithLabels(0, """
+        raw.addInstructions(0, """
             const/4 v0, 0x1
             invoke-static { v0 }, Lfixture/Use;->read(I)V
             if-eqz v0, :end

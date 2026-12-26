@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.direct.screenshots
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -111,7 +111,7 @@ internal fun BytecodePatchContext.findScreenshotReports(): List<MutableMethod> {
 
 /** The method returns before it hands the screenshot to anyone while the switch is on. */
 internal fun holdScreenshotReport(report: MutableMethod) {
-    report.addInstructionsWithLabels(
+    report.addInstructions(
         0,
         """
             invoke-static { }, $HOLD_SCREENSHOT

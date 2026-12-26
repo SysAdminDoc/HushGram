@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.topbar
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -343,7 +343,7 @@ class KeepHomeTopBarPatchTest {
                     ImmutableMethodImplementation(9, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(0, smali(variant))
+            method.addInstructions(0, smali(variant))
             return ImmutableMethod.of(method)
         }
 
@@ -365,7 +365,7 @@ class KeepHomeTopBarPatchTest {
                     ImmutableMethodImplementation(registers, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(0, smali.trimIndent())
+            method.addInstructions(0, smali.trimIndent())
             return ImmutableMethod.of(method)
         }
 

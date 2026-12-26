@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.stories.seen
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.cloneMutable
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -396,7 +396,7 @@ internal fun BytecodePatchContext.orderStoryTray(found: StoryTrayTargets) {
     // Three locals keep the owner/viewer IDs apart. Every path returns before the original stub.
     val state = found.isSeen.cloneMutable(additionalRegisters = (5 - found.isSeen.implementation!!.registerCount).coerceAtLeast(0))
     mutableClassDefBy(found.extension).methods.apply { remove(found.isSeen); add(state) }
-    state.addInstructionsWithLabels(
+    state.addInstructions(
         0,
         """
             instance-of v0, p0, ${found.store}

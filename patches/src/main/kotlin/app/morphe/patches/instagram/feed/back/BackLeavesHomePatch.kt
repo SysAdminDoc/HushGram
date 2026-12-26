@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.back
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -182,7 +182,7 @@ private fun Method.isBackAtTheTop(): Boolean =
 internal fun BytecodePatchContext.backLeavesHome(site: BackOnHomeSite) {
     val methods = mutableClassDefBy(site.handler.definingClass).methods
     val root = methods.single { it.name == site.root.name && it.isBackAtTheTop() }
-    root.addInstructionsWithLabels(
+    root.addInstructions(
         0,
         """
             invoke-static { }, $SKIP_TAP_AGAIN
@@ -198,7 +198,7 @@ internal fun BytecodePatchContext.backLeavesHome(site: BackOnHomeSite) {
         it.name == site.handler.name && it.parameterTypes.isEmpty() && it.returnType == "Z"
     }
     val scroll = handler.getInstruction(site.scroll)
-    handler.addInstructionsWithLabels(
+    handler.addInstructions(
         site.scroll,
         """
             invoke-static { }, $LEAVE

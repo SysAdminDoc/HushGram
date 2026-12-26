@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.reels.tablayout
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -320,7 +320,7 @@ internal fun BytecodePatchContext.hookEmptyTabReload() {
     }
     val call = if (AccessFlags.PRIVATE.isSet(tab.loader.accessFlags)) "invoke-direct" else "invoke-virtual"
     val pageCall = if (tab.pageCall == Opcode.INVOKE_DIRECT) "invoke-direct" else "invoke-virtual"
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             iget-object v0, p0, ${tab.state}

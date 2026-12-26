@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.stories.swipereply
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -269,7 +269,7 @@ internal fun BytecodePatchContext.hookSwipeReply(sites: SwipeReplySites) {
         it.name == sites.composerMethod && it.parameterTypes.isEmpty() && it.returnType == "Z"
     }
     composer.requireLocals(PATCH, 1)
-    composer.addInstructionsWithLabels(
+    composer.addInstructions(
         0,
         """
             invoke-static { }, $KEEPS_SWIPE
@@ -285,7 +285,7 @@ internal fun BytecodePatchContext.hookSwipeReply(sites: SwipeReplySites) {
         it.name == sites.gesture && it.parameters() == GESTURE_PARAMETERS
     }
     val free = gesture.freeLocalsAt(PATCH, sites.sheet, 1, targets = listOf(sites.listeners), highest = 255).single()
-    gesture.addInstructionsWithLabels(
+    gesture.addInstructions(
         sites.sheet,
         """
             invoke-static { }, $KEEPS_SWIPE

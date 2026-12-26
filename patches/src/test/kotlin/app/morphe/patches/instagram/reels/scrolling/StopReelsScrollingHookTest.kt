@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.reels.scrolling
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -109,7 +109,7 @@ class StopReelsScrollingHookTest {
     fun codePutAheadOfTheStoreSinceDoesntMoveTheHook() {
         val context = PatchContexts.of(classes())
         val found = context.findReelsScrolling()
-        context.viewer(viewerType).addInstructionsWithLabels(0, "const/4 v0, 0x0\nconst/4 v0, 0x1")
+        context.viewer(viewerType).addInstructions(0, "const/4 v0, 0x0\nconst/4 v0, 0x1")
 
         context.stopReelsScrolling(found)
 
@@ -497,7 +497,7 @@ class StopReelsScrollingHookTest {
                 ImmutableMethodImplementation(total, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(mutable)
     }
 

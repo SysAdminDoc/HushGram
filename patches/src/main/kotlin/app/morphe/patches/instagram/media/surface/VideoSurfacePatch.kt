@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.media.surface
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -95,7 +95,7 @@ internal fun BytecodePatchContext.keepVideoOnTexture(): MutableMethod? {
     }
     // The demand for a TextureView, when the choice takes one, sends a SurfaceView yes on to Instagram's own no.
     val textureDemand = if (shape == SURFACE_CHOICE_WITH_TEXTURE_DEMAND) "if-nez p2, :instagram" else ""
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static/range { p1 .. p1 }, $TEXTURE_ONLY

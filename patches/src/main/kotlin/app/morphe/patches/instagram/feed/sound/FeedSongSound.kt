@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.sound
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -132,7 +132,7 @@ internal fun BytecodePatchContext.applyFeedSong(site: FeedSongSite) {
     }
     val a = site.answer
     val s = site.state
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         site.index,
         """
             if-nez v$a, :stock

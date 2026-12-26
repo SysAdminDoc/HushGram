@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.explore
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -425,7 +425,7 @@ internal fun BytecodePatchContext.keepExploreUnpersonalized(timer: ExploreTimer)
     val method = mutableClassDefBy(timer.type).methods.single {
         it.name == timer.method && it.parameterTypes.isEmpty() && it.returnType == "Z"
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $KEEP_UNPERSONALIZED
@@ -498,7 +498,7 @@ internal fun BytecodePatchContext.hideExploreMenuButtons(buttons: ExploreMenuBut
     val maker = mutableClassDefBy(buttons.bar).methods.single {
         it.name == buttons.maker && it.parameterTypes.map(CharSequence::toString) == BAR_BUTTON
     }
-    maker.addInstructionsWithLabels(
+    maker.addInstructions(
         0,
         """
             const v0, ${buttons.menuIcon}

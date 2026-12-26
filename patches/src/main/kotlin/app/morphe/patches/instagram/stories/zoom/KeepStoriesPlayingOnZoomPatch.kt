@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.stories.zoom
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -222,7 +222,7 @@ internal fun BytecodePatchContext.keepPlayingOnZoom(found: StoryZoomPause) {
     resume.addInstructions(0, "invoke-static { }, $ZOOM_RESUMED")
     val pinch = mutable(found.pinch)
     pinch.requireLocals(PATCH, 2)
-    pinch.addInstructionsWithLabels(
+    pinch.addInstructions(
         0,
         """
             invoke-static { }, $KEEP_PLAYING

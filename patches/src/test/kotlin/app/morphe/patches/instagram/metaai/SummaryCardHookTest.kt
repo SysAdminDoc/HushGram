@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.metaai
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -197,7 +197,7 @@ class SummaryCardHookTest {
                     ImmutableMethodImplementation(6, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(0, smali(layout, variant))
+            method.addInstructions(0, smali(layout, variant))
             return ImmutableMethod.of(method)
         }
 
@@ -219,7 +219,7 @@ class SummaryCardHookTest {
                     ImmutableMethodImplementation(2, emptyList(), null, null),
                 ),
             )
-            body.addInstructionsWithLabels(0, "const v0, 0x${cardLayout.toString(16)}\nconst v0, 0x${pluginLayout.toString(16)}\nreturn-object p0")
+            body.addInstructions(0, "const v0, 0x${cardLayout.toString(16)}\nconst v0, 0x${pluginLayout.toString(16)}\nreturn-object p0")
             return makers + definition("Lfixture/CardBody;", listOf(ImmutableMethod.of(body)))
         }
     }

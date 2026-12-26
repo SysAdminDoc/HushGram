@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.reels
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -186,7 +186,7 @@ internal fun BytecodePatchContext.findBlendAfterChat(chat: String): BlendSites {
  */
 internal fun BytecodePatchContext.keepChatReelsBeforeBlend(found: BlendSites) {
     val (a, b, c, d) = found.scratch
-    found.picker.addInstructionsWithLabels(
+    found.picker.addInstructions(
         found.after,
         """
             move-object/from16 v$a, v${found.config}

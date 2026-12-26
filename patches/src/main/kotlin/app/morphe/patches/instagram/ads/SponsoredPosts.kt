@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.ads
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.heldGetter
@@ -72,7 +72,7 @@ internal class SponsoredPosts(
      * filter.
      */
     fun write(context: BytecodePatchContext) {
-        stub.addInstructionsWithLabels(
+        stub.addInstructions(
             0,
             """
                 check-cast p0, $itemType

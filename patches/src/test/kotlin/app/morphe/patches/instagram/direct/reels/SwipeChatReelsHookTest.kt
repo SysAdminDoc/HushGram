@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.direct.reels
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -687,7 +687,7 @@ class SwipeChatReelsHookTest {
     fun codePutAheadOfThePagersStoreSinceDoesntMoveTheHook() {
         val context = PatchContexts.of(pagerClasses())
         val found = context.findChatViewers()
-        found.setup.addInstructionsWithLabels(0, "const/4 v0, 0x0\nconst/4 v0, 0x1")
+        found.setup.addInstructions(0, "const/4 v0, 0x0\nconst/4 v0, 0x1")
 
         context.watchChatViewers(found)
 
@@ -1645,7 +1645,7 @@ class SwipeChatReelsHookTest {
                 ImmutableMethodImplementation(total, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
+        mutable.addInstructions(0, body.lines().filter { it.isNotBlank() }.joinToString("\n") { it.trim() })
         return ImmutableMethod.of(mutable)
     }
 

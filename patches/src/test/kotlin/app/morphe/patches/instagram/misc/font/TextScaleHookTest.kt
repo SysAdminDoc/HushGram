@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.misc.font
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -256,7 +256,7 @@ class TextScaleHookTest {
                         type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags, null, null,
                         ImmutableMethodImplementation(registers, emptyList(), null, null),
                     ),
-                ).apply { addInstructionsWithLabels(0, body.trimIndent().lines().filter { it.isNotBlank() }.joinToString("\n")) },
+                ).apply { addInstructions(0, body.trimIndent().lines().filter { it.isNotBlank() }.joinToString("\n")) },
             )
     }
 }

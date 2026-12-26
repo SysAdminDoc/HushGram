@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.comments
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -44,7 +44,7 @@ private const val PROMPT_INFLATE = "Landroid/view/ViewStub;->inflate()Landroid/v
  */
 internal class CommentSearchPrompt(val method: MutableMethod) {
     fun write() {
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 invoke-static {}, $COMMENT_PROMPT_LEFT_OUT

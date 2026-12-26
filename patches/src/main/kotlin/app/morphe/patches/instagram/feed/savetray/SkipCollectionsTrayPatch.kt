@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.savetray
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -59,7 +59,7 @@ internal fun BytecodePatchContext.findTrayCheck(): MutableMethod {
 internal fun MutableMethod.skipTray() {
     requireLocals(SAVE_TRAY_PATCH, 1)
     if (0 in jumpTargets()) throw PatchException("$SAVE_TRAY_PATCH: something in the $TRAY_CHECK jumps back to its start")
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $SKIP_TRAY

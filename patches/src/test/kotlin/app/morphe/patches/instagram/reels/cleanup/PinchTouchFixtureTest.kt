@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.reels.cleanup
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -179,7 +179,7 @@ class PinchTouchFixtureTest {
                     ImmutableMethodImplementation(registers, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(0, smali)
+            method.addInstructions(0, smali)
             return ImmutableMethod.of(method)
         }
 

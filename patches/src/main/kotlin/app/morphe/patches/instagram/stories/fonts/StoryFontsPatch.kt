@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.stories.fonts
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -230,7 +230,7 @@ internal fun BytecodePatchContext.addStoryFonts() {
     // Nothing has written these locals yet.
     val rowFormat = row.parameterRegister(0)
     val rowController = row.parameterRegister(1)
-    row.addInstructionsWithLabels(
+    row.addInstructions(
         0,
         """
             move-object/from16 v1, $rowFormat
@@ -702,7 +702,7 @@ private fun BytecodePatchContext.replace(method: MutableMethod, registers: Int, 
     val replacement = ImmutableMethod(method.definingClass, method.name, method.parameters, method.returnType,
         method.accessFlags, method.annotations, method.hiddenApiRestrictions,
         ImmutableMethodImplementation(registers, emptyList(), null, null)).toMutable().apply {
-        addInstructionsWithLabels(0, body.trimIndent())
+        addInstructions(0, body.trimIndent())
     }
     val owner = mutableClassDefBy(method.definingClass)
     owner.methods.remove(method)

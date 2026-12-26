@@ -8,7 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
@@ -504,6 +504,6 @@ class ReelViewCountHookTest {
                     type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags, null, null,
                     ImmutableMethodImplementation(registers, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body.trimIndent().lines().joinToString("\n") { it.trim() }) },
+            ).apply { addInstructions(0, body.trimIndent().lines().joinToString("\n") { it.trim() }) },
         )
 }

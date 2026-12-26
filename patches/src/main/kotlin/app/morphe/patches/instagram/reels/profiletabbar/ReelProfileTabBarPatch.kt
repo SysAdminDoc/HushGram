@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.profiletabbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -282,7 +282,7 @@ internal fun BytecodePatchContext.keepProfileOnTab(route: ProfileRoute) {
         it.name == route.method.name && it.returnType == route.method.returnType &&
             it.parameterTypes.map(CharSequence::toString) == parameters
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         route.hookAt,
         """
             invoke-static { v${route.activity}, v${route.factory}, v${route.session}, v${route.config} }, $REEL_PROFILE_HOOK

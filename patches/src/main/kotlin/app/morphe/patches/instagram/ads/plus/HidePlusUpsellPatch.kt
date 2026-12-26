@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.ads.plus
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -126,7 +126,7 @@ internal fun BytecodePatchContext.holdPlusOfferBuilder(builder: Method) {
             it.parameterTypes.map(Any::toString) == builder.parameterTypes.map(Any::toString)
     }
     method.requireLocals(PATCH, 1)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $PLUS_HIDE

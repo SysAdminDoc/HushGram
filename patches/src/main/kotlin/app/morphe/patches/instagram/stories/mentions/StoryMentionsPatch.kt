@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.stories.mentions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -355,7 +355,7 @@ internal fun BytecodePatchContext.findPillTouch(): MutableMethod {
 internal fun hookPillTouch(touch: MutableMethod) {
     val first = (touch.getInstruction(0) as? ReferenceInstruction)?.reference as? MethodReference
     val at = if (first != null && "${first.definingClass}->${first.name}(${first.parameterTypes.joinToString("")})${first.returnType}" == TAP_CLOCK) 1 else 0
-    touch.addInstructionsWithLabels(
+    touch.addInstructions(
         at,
         """
             invoke-static/range { p0 .. p1 }, $PILL_TOUCH
@@ -445,7 +445,7 @@ internal fun BytecodePatchContext.hookStoryHold(hold: StoryHold, stubs: Map<Stri
             AccessFlags.STATIC.isSet(it.accessFlags) == AccessFlags.STATIC.isSet(hold.playback.resume.accessFlags) &&
             it.parameterTypes.map(CharSequence::toString) == hold.playback.resume.parameterTypes.map(CharSequence::toString)
     }
-    resume.addInstructionsWithLabels(
+    resume.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p0 }, $HOLDS_STORY
@@ -656,7 +656,7 @@ internal fun BytecodePatchContext.writeProfileOpen(route: MentionProfileRoute) {
         }
     }
     val kind = if (route.fragmentIsStatic) "invoke-static" else "invoke-virtual"
-    stub.addInstructionsWithLabels(
+    stub.addInstructions(
         0,
         """
             check-cast p0, $STORY_VIEWER

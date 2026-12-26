@@ -9,7 +9,7 @@ import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.PatcherContext
 import app.morphe.patcher.PatcherResult
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
@@ -154,7 +154,7 @@ class CloneAccountsTest {
             name, "run", emptyList(), "V", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ))
-        method.addInstructionsWithLabels(0, body.trimIndent())
+        method.addInstructions(0, body.trimIndent())
         return ImmutableClassDef(name, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), listOf(method))
     }
 
@@ -175,7 +175,7 @@ class CloneAccountsTest {
             name, "<clinit>", emptyList(), "V", AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value, null, null,
             ImmutableMethodImplementation(6, emptyList(), null, null),
         ))
-        clinit.addInstructionsWithLabels(0, """
+        clinit.addInstructions(0, """
             const-string v4, "com.facebook.auth.login"
             const-string v2, "FACEBOOK"
             const/4 v1, 0x0

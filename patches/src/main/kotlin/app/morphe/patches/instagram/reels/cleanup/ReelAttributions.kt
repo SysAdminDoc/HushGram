@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.reels.cleanup
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -148,7 +148,7 @@ internal fun BytecodePatchContext.skipPromotedAttributions(site: AttributionSkip
     if (method.getInstruction(site.at - 1).opcode != Opcode.CHECK_CAST || !method.getInstruction(site.next).calls(ITERATOR_HAS_NEXT)) {
         throw PatchException("$ATTRIBUTIONS_PART: ${found.definingClass}->${found.name} changed after its loop was found")
     }
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         site.at,
         """
             move-object/from16 v${site.free}, v${site.entry}

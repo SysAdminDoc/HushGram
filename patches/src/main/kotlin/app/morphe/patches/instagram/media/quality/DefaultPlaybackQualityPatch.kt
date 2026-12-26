@@ -8,7 +8,7 @@ package app.morphe.patches.instagram.media.quality
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -258,7 +258,7 @@ private fun BytecodePatchContext.writeSetter(anchors: QualityAnchors, trackId: F
             AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
             ImmutableMethodImplementation(8, emptyList(), null, null),
         ).toMutable().apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     const/4 v5, 0x0

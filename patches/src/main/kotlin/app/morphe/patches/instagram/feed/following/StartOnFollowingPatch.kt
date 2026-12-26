@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.following
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -379,7 +379,7 @@ internal fun BytecodePatchContext.keepSavedFeedSource(check: HomeSourceCheck) {
     // On 460 the null test comes after the read, so each index is looked up as it's needed.
     val readAt = site.readAt
     method.replaceInstruction(readAt, "move-object v$source, v$saved")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         readAt,
         """
             iget-object v$saved, v$saved, ${field.definingClass}->${field.name}:${field.type}
@@ -387,15 +387,15 @@ internal fun BytecodePatchContext.keepSavedFeedSource(check: HomeSourceCheck) {
         """,
         exit,
     )
-    method.addInstructionsWithLabels(now(none), "if-eqz v$saved, :exit", exit)
+    method.addInstructions(now(none), "if-eqz v$saved, :exit", exit)
     // The label lands on the null test here and moves to the hook with the test's others below.
-    if (site.droppedAt != null) method.addInstructionsWithLabels(site.droppedAt + 1, "goto :test", ExternalLabel("test", test))
+    if (site.droppedAt != null) method.addInstructions(site.droppedAt + 1, "goto :test", ExternalLabel("test", test))
     // What jumps to the null test has to reach the hook first, and the copied tests skip to the null
     // test itself. Moving the test's labels onto a placeholder keeps the test where "stock" finds it,
     // and dropping the placeholder hands its labels to the hook's first line.
     val testAt = now(test)
     method.addInstructionsAtControlFlowLabel(testAt, "nop")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         testAt + 1,
         (
             kinds + listOf(
@@ -514,7 +514,7 @@ internal fun BytecodePatchContext.keepLogoInTitle(title: TitleLabel) {
         it.name == title.name && it.parameterTypes.map(CharSequence::toString) == title.parameters
     }
     val free = "v${title.free}"
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p2 }, $KEEP_LOGO

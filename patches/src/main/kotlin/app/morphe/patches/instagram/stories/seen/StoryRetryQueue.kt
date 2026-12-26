@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.stories.seen
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -564,7 +564,7 @@ internal fun BytecodePatchContext.hookStoryRetryQueue(found: StorySeenTargets) {
     }
     val native = run.implementation!!.instructions[queue.beforeClaim]
     val next = run.implementation!!.instructions[queue.loop]
-    run.addInstructionsWithLabels(queue.beforeClaim, """
+    run.addInstructions(queue.beforeClaim, """
         instance-of v${queue.scratch}, p0, ${found.store}
         if-eqz v${queue.scratch}, :native
         invoke-static { p0, v${queue.batch} }, $TO_RETRY

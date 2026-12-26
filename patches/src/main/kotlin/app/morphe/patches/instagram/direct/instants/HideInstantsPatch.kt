@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.instants
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -89,7 +89,7 @@ internal fun BytecodePatchContext.holdInstantsGate(gate: InstantsGate) {
         it.name == gate.name && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == GATE_PARAMETERS
     }
     method.requireLocals(PATCH, 1)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $HIDE_INSTANTS

@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.feed.comments
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -269,7 +269,7 @@ internal fun BytecodePatchContext.hideCommentReply(plan: CommentReplyPlan) = dis
             val hook = guard.hook
             val call = guard.call
             if (method.getInstruction(at).staticCall()?.text() != call) refuse("${method.text()} changed before Reply could be hooked")
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 at,
                 """
                     invoke-static { }, $hook

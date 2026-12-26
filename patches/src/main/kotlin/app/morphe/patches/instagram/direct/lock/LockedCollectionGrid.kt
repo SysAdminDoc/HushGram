@@ -6,7 +6,7 @@ package app.morphe.patches.instagram.direct.lock
 
 import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -538,7 +538,7 @@ internal fun hookLockedGrid(targets: LockedGridTargets) {
         reader.method.addInstructionsAtControlFlowLabel(at, "invoke-static/range { v${reader.collection} .. v${reader.collection} }, $READ_COLLECTION")
     }
     targets.rows.forEach { rows ->
-        rows.method.addInstructionsWithLabels(
+        rows.method.addInstructions(
             rows.at,
             """
                 iget-object v${rows.scratch}, v${rows.screen}, ${rows.collection}
@@ -549,7 +549,7 @@ internal fun hookLockedGrid(targets: LockedGridTargets) {
             ExternalLabel("instagram_next_post", rows.method.getInstruction(rows.next)),
         )
     }
-    targets.bridges.getValue("savedIn").addInstructionsWithLabels(
+    targets.bridges.getValue("savedIn").addInstructions(
         0,
         """
             check-cast p0, ${targets.savedIn.definingClass}
@@ -558,7 +558,7 @@ internal fun hookLockedGrid(targets: LockedGridTargets) {
             return-object p0
         """.trimIndent(),
     )
-    targets.bridges.getValue("idOf").addInstructionsWithLabels(
+    targets.bridges.getValue("idOf").addInstructions(
         0,
         """
             check-cast p0, $SAVED_COLLECTION_TYPE
@@ -566,7 +566,7 @@ internal fun hookLockedGrid(targets: LockedGridTargets) {
             return-object p0
         """.trimIndent(),
     )
-    targets.bridges.getValue("nameOf").addInstructionsWithLabels(
+    targets.bridges.getValue("nameOf").addInstructions(
         0,
         """
             check-cast p0, $SAVED_COLLECTION_TYPE
@@ -576,7 +576,7 @@ internal fun hookLockedGrid(targets: LockedGridTargets) {
     )
     targets.search?.let { search ->
         // After the write first, so search.at still names the write for the hook in front of it.
-        search.method.addInstructionsWithLabels(
+        search.method.addInstructions(
             search.at + 1,
             """
                 invoke-static { v${search.posts} }, $LEFT_NOTHING
@@ -603,7 +603,7 @@ internal fun hookLockedGrid(targets: LockedGridTargets) {
             move-result-object v${reels.reels}
         """.trimIndent(),
     )
-    targets.bridges.getValue("mediaOf").addInstructionsWithLabels(
+    targets.bridges.getValue("mediaOf").addInstructions(
         0,
         """
             check-cast p0, ${reels.media.definingClass}
@@ -611,7 +611,7 @@ internal fun hookLockedGrid(targets: LockedGridTargets) {
             return-object p0
         """.trimIndent(),
     )
-    targets.bridges.getValue("collectionOf").addInstructionsWithLabels(
+    targets.bridges.getValue("collectionOf").addInstructions(
         0,
         """
             check-cast p0, ${reels.collection.definingClass}

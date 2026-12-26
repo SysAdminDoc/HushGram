@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.calls
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -87,7 +87,7 @@ internal fun stopRing(ring: MutableMethod) {
     val parameters = ring.parameterTypes.map(Any::toString)
     val first = if (AccessFlags.STATIC.isSet(ring.accessFlags)) 0 else 1
     val call = first + parameters.take(parameters.indexOf(CALL_ENTITY)).sumOf { if (it == "J" || it == "D") 2 as Int else 1 }
-    ring.addInstructionsWithLabels(
+    ring.addInstructions(
         0,
         """
             invoke-static/range { p$call .. p$call }, $DROP_CALL

@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.hold
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -363,7 +363,7 @@ private fun MutableMethod.keepLook(look: FeedLook, held: String) {
         look.calledAt(code, it) && code.getOrNull(look.stateLoadAt(it)).loadsState(look.stateRegister(code[it])) == held
     }
     val state = look.stateRegister(code[at])
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             invoke-static { }, $LOOK_KEPT
@@ -442,7 +442,7 @@ internal fun BytecodePatchContext.lockFast(found: FeedLock) {
     """
     // The feed item the lift ends on, or the video view where the reset puts no look to rest (#552), or none.
     val video = found.lifted()?.let { lift.fieldInto(it, flag) } ?: "const/4 v$flag, 0x0"
-    release.addInstructionsWithLabels(
+    release.addInstructions(
         lift.at,
         """
             $video

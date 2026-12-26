@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.reels.fullscreen
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -116,7 +116,7 @@ private fun MutableMethod.checkLightAsk(): Pair<Int, Int> {
  */
 private fun MutableMethod.askToStayLight(tab: String) {
     val (activity, fragment) = checkLightAsk()
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             instance-of v0, v$fragment, $tab

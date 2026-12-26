@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.reels.time
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -463,7 +463,7 @@ internal fun BytecodePatchContext.showReelTime(sites: ReelTimeSites) {
 
     val pick = mutable(sites.pick)
     val init = "${sites.iconText}-><init>(${sites.iconTextTakes.joinToString("")})V"
-    pick.addInstructionsWithLabels(
+    pick.addInstructions(
         0,
         """
             move-object/from16 v0, ${sites.pick.parameterRegister(sites.stateParameter)}
@@ -583,4 +583,4 @@ private fun replaced(stub: Method, registers: Int, body: String): MutableMethod 
     ImmutableMethod(
         stub.definingClass, stub.name, stub.parameters, stub.returnType, stub.accessFlags, null,
         stub.hiddenApiRestrictions, ImmutableMethodImplementation(registers, emptyList(), null, null),
-    ).toMutable().apply { addInstructionsWithLabels(0, body) }
+    ).toMutable().apply { addInstructions(0, body) }

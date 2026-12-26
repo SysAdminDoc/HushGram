@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.misc.photolocation
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -172,7 +172,7 @@ private fun readyForEarlyReturn(method: MutableMethod): MutableMethod {
 
 /** Asks [hook] first, and on a yes answers null, the reader's own answer for a file with no place. */
 internal fun answerNoPlace(method: MutableMethod, hook: String) {
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $hook

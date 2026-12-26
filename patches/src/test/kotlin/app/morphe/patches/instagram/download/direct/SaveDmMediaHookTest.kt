@@ -10,7 +10,7 @@ package app.morphe.patches.instagram.download.direct
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -290,7 +290,7 @@ class SaveDmMediaHookTest {
                     null,
                     ImmutableMethodImplementation(registers, emptyList(), null, null),
                 ),
-            ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+            ).apply { addInstructions(0, body.trimIndent()) }
             return ImmutableMethod.of(mutable)
         }
     }

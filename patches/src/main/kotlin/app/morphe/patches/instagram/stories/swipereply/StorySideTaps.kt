@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.stories.swipereply
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -104,7 +104,7 @@ internal fun BytecodePatchContext.stopSideTaps(handlers: TapHandlers) {
     for ((name, hook) in listOf(handlers.forward to KEEPS_FORWARD_TAP, handlers.back to KEEPS_BACK_TAP)) {
         viewer.methods.single { it.name == name && it.parameterTypes.map(CharSequence::toString) == TAP_PARAMETERS }.apply {
             requireLocals(SIDE_TAPS, 1)
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static/range { p0 .. p2 }, $hook

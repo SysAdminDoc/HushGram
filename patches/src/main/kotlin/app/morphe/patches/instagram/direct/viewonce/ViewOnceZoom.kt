@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.viewonce
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -83,7 +83,7 @@ private fun hookIndex(touch: MutableMethod): Int {
  */
 internal fun hookViewOnceZoom(touch: MutableMethod) {
     val at = hookIndex(touch)
-    touch.addInstructionsWithLabels(
+    touch.addInstructions(
         at,
         """
             invoke-static/range { p0 .. p1 }, $VIEW_ONCE_ZOOM

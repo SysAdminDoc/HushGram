@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.feed.captions
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
@@ -204,7 +204,7 @@ class CaptionInPlaceHookTest {
                     ImmutableMethodImplementation(16, emptyList(), null, null),
                 ),
             )
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 0,
                 """
                     const/4 v3, 0x0

@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.misc.glass
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -124,7 +124,7 @@ class GlassTabBarHookTest {
             val step = method.code()[index]
             step.opcode == Opcode.IF_EQZ && (step as OneRegisterInstruction).registerA == method.implementation!!.registerCount - 1
         }
-        method.addInstructionsWithLabels(at, "goto :check", ExternalLabel("check", method.getInstruction(at)))
+        method.addInstructions(at, "goto :check", ExternalLabel("check", method.getInstruction(at)))
         refusesSolid("jumps", jumped)
         refusesSolid("names no F", PatchContexts.of(classes.map { classDef ->
             if (classDef.superclass != "Ljava/lang/Enum;") classDef else ImmutableClassDef(
@@ -249,7 +249,7 @@ class GlassTabBarHookTest {
             it.name == "<init>" && it.parameterTypes.map(Any::toString) == listOf("Landroid/content/Context;", "Z", "Z")
         }
         val build = method.code().indexOfFirst { (it.reference() as? MethodReference)?.let { call -> call.definingClass == CAMERA_LAYOUT && call.name == "<init>" } == true }
-        method.addInstructionsWithLabels(build, "goto :build", ExternalLabel("build", method.getInstruction(build)))
+        method.addInstructions(build, "goto :build", ExternalLabel("build", method.getInstruction(build)))
         val failure = assertThrows(PatchException::class.java) { context.giveTheCameraTheNavBar(nav) }
         assertTrue(failure.message, failure.message!!.contains("jumps"))
     }

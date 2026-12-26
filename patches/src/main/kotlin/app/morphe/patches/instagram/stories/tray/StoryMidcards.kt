@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.stories.tray
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -216,7 +216,7 @@ internal fun BytecodePatchContext.hideStoryMidcards(midcards: StoryMidcards) {
         // Placed from the end so the indexes before each one still hold.
         checks.sortedByDescending { it.first }.forEach { (at, type, instagram) ->
             val free = method.freeLocalsAt(PATCH, at, 1, highest = 255).single()
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 at,
                 """
                     invoke-static/range { v$type .. v$type }, ${midcards.mapper}
@@ -233,7 +233,7 @@ internal fun BytecodePatchContext.hideStoryMidcards(midcards: StoryMidcards) {
     }
     inlinePlans.forEach { (method, checks) ->
         checks.sortedByDescending { it.at }.forEach { check ->
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 check.at,
                 """
                     invoke-static/range { v${check.type} .. v${check.type} }, ${midcards.mapper}

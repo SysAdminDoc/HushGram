@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.misc.font
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -441,7 +441,7 @@ internal fun BytecodePatchContext.swapFonts() {
         "invoke-static/range { v${found.view} .. v${found.view} }, $TEXT_VIEW",
     )
     val getFont = mutable(found.getFont)
-    getFont.addInstructionsWithLabels(
+    getFont.addInstructions(
         0,
         """
             invoke-static { p0, p1 }, $RESOURCE_FONT

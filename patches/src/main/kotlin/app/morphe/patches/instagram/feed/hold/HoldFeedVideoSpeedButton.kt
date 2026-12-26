@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.feed.hold
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.ads.adDetailsGetter
@@ -205,7 +205,7 @@ internal fun BytecodePatchContext.hookFeedSpeedButton(found: FeedSpeedSites) {
     val reader = mutableClassDefBy(FEED_SPEED_READER)
     fun stub(name: String) = reader.methods.single { it.name == name && it.shape() == FEED_SPEED_STUBS.toMap().getValue(name) }
     // Each stub's own registers are its parameters, so the code below uses those.
-    stub("view").addInstructionsWithLabels(
+    stub("view").addInstructions(
         0,
         """
             check-cast p0, ${found.player}
@@ -221,7 +221,7 @@ internal fun BytecodePatchContext.hookFeedSpeedButton(found: FeedSpeedSites) {
             return-object p0
         """,
     )
-    stub("media").addInstructionsWithLabels(
+    stub("media").addInstructions(
         0,
         """
             check-cast p0, ${found.player}
@@ -235,7 +235,7 @@ internal fun BytecodePatchContext.hookFeedSpeedButton(found: FeedSpeedSites) {
             return-object p0
         """,
     )
-    stub("setSpeed").addInstructionsWithLabels(
+    stub("setSpeed").addInstructions(
         0,
         """
             check-cast p0, ${found.player}

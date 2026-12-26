@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.stories.swipereply
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -175,7 +175,7 @@ private fun BytecodePatchContext.helpersOpeningSharedReels(tap: Method): List<Me
  */
 internal fun BytecodePatchContext.pauseOnSharedReelTap(site: ReelShareSite) {
     val tap = mutableClassDefBy(site.type).methods.single { it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters }
-    tap.addInstructionsWithLabels(
+    tap.addInstructions(
         site.call,
         """
             invoke-static/range { v${site.holder} .. v${site.holder} }, $REEL_SHARE_TAP

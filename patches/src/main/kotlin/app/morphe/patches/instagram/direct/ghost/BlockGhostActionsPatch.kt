@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.ghost
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -308,7 +308,7 @@ internal fun BytecodePatchContext.findGhostActions(): GhostActionTargets {
  */
 internal fun blockGhostActions(found: GhostActionTargets) {
     for ((method, hook) in found.atStart) {
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 invoke-static { }, $hook
@@ -320,7 +320,7 @@ internal fun blockGhostActions(found: GhostActionTargets) {
         )
     }
     val heart = found.storyHeart
-    heart.method.addInstructionsWithLabels(
+    heart.method.addInstructions(
         heart.at,
         """
             invoke-static { }, $GHOST_LIKE

@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.reels.blur
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -82,7 +82,7 @@ class BlurReelBarsHookTest {
     fun codePutAheadOfTheStoreSinceDoesntMoveTheHook() {
         val context = PatchContexts.of(classes())
         val found = context.findReelPagerStore()
-        context.viewer(viewerType).addInstructionsWithLabels(0, "const/4 v3, 0x0\nconst/4 v3, 0x1")
+        context.viewer(viewerType).addInstructions(0, "const/4 v3, 0x0\nconst/4 v3, 0x1")
 
         context.applyBlurReelBars(found)
 
@@ -280,7 +280,7 @@ class BlurReelBarsHookTest {
                 ImmutableMethodImplementation(total, emptyList(), null, null),
             ),
         )
-        mutable.addInstructionsWithLabels(0, body.trimIndent())
+        mutable.addInstructions(0, body.trimIndent())
         return ImmutableMethod.of(mutable)
     }
 

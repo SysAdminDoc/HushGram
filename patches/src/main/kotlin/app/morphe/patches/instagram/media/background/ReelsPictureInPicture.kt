@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.media.background
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -75,7 +75,7 @@ internal fun BytecodePatchContext.allowReelsPip(patch: String, checks: ReelsPipC
                 it.parameterTypes.map(Any::toString) == check.parameterTypes.map(Any::toString)
         }
         method.requireLocals(patch, 1)
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 invoke-static { }, $REELS_PIP

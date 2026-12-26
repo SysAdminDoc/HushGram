@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.direct.lock
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -323,7 +323,7 @@ internal fun hookHiddenChatMenu(found: HiddenChatMenuTargets) {
         "invoke-static { ${found.labels.parameterRegister(found.labelRows)}, v${found.labelArray} }, $MENU_LABEL",
     )
     val (answer, chatKey) = found.actionLocals
-    found.action.addInstructionsWithLabels(
+    found.action.addInstructions(
         0,
         """
             move-object/from16 v$answer, ${found.action.parameterRegister(found.chosen)}

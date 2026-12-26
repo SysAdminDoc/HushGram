@@ -5,7 +5,7 @@
 package app.morphe.patches.instagram.stories.swipereply
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
@@ -201,7 +201,7 @@ internal fun BytecodePatchContext.moveFullReelLines(site: FullReelSite) {
     )
     mutableClassDefBy(STORY_FULL_REEL_READER).methods
         .single { it.name == FULL_REEL_READER_LINE && it.fullReelShape() == FULL_REEL_READER_LINE_SHAPE }
-        .addInstructionsWithLabels(0, stub.toString())
+        .addInstructions(0, stub.toString())
 }
 
 /**

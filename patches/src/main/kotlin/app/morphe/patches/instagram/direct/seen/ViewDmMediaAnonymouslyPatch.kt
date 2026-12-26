@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.instagram.direct.seen
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -45,7 +45,7 @@ val viewDmMediaAnonymouslyPatch = bytecodePatch(
  */
 internal fun BytecodePatchContext.holdBackVisualSeen() {
     val found = findVisualSeen()
-    found.handler.addInstructionsWithLabels(
+    found.handler.addInstructions(
         0,
         """
             invoke-static { }, $HOLD_VISUAL_SEEN

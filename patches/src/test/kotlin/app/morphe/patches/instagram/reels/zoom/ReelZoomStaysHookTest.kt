@@ -7,7 +7,7 @@ package app.morphe.patches.instagram.reels.zoom
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -116,12 +116,12 @@ class ReelZoomStaysHookTest {
         val toSpring = PatchContexts.of(classes)
         val lift = toSpring.findReelZoomLift()
         val handler = toSpring.mutable(lift.handler)
-        handler.addInstructionsWithLabels(0, "goto :spring", ExternalLabel("spring", handler.getInstruction(lift.spring)))
+        handler.addInstructions(0, "goto :spring", ExternalLabel("spring", handler.getInstruction(lift.spring)))
         refuses("jumps onto its spring back") { toSpring.findReelZoomLift() }
 
         val toTop = PatchContexts.of(classes)
         val top = toTop.mutable(toTop.findReelZoomLift().handler)
-        top.addInstructionsWithLabels(1, "goto :top", ExternalLabel("top", top.getInstruction(0)))
+        top.addInstructions(1, "goto :top", ExternalLabel("top", top.getInstruction(0)))
         refuses("jumps onto its first instruction") { toTop.findReelZoomLift() }
 
         val none = PatchContexts.of(listOf(ExtensionDex.classDef(REEL_ZOOM_STAYS)))
