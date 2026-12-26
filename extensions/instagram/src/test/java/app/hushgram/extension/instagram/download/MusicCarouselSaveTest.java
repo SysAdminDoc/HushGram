@@ -29,6 +29,7 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowToast;
 
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -149,7 +150,11 @@ public class MusicCarouselSaveTest {
         assertTrue("it fails on the worker rather than disappearing", items.get(2).renditions.isEmpty());
     }
 
-    /** The tap on Download as video starts one batch over every page, and each page is tried. */
+    /**
+     * The tap on Download as video starts one batch over every page, and each page is tried. Every
+     * address resolves to a private one, the way a DNS blocker answers, so the result names that
+     * cause on its second line, which shows as a toast of its own (#1239).
+     */
     @Test
     public void downloadAsVideoTriesEveryPageOfTheCarousel() throws InterruptedException {
         carousel(TRACK, photo("1", null), rendered("2"), photo("3", null));
@@ -161,7 +166,9 @@ public class MusicCarouselSaveTest {
         waitForSaves();
         Shadows.shadowOf(Looper.getMainLooper()).idle();
 
-        assertEquals("Saved 0. Failed 3. Skipped 0.", String.valueOf(ShadowToast.getTextOfLatestToast()));
+        String blocked = "Can't reach " + L10n.isolate("cdninstagram.com") + ". Check your DNS, VPN or ad blocker.";
+        assertEquals("Saved 0. Failed 3. Skipped 0.\n" + blocked, SaveControl.batchOutcome());
+        assertEquals(blocked, String.valueOf(ShadowToast.getTextOfLatestToast()));
         String report = String.valueOf(HookStatus.report());
         assertTrue(report, report.contains("carousel 1"));
         assertTrue(report, report.contains("music carousel pages saved as video 3"));
