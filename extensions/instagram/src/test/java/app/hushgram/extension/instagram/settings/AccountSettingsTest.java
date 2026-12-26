@@ -76,4 +76,29 @@ public class AccountSettingsTest {
         assertFalse("a settings file never names an account", file.contains(FIRST) || file.contains(SECOND));
         assertFalse(file.contains(Settings.SETTINGS_PER_ACCOUNT.key));
     }
+
+    /**
+     * A settings file names no account, since people attach theirs to public reports, so an import puts
+     * its settings on the account in front and leaves every other account's copy as it was.
+     */
+    @Test public void anImportChangesOnlyTheAccountInFront() throws Exception {
+        Settings.SETTINGS_PER_ACCOUNT.save(true);
+        AccountSettings.flipped(true, FIRST);
+        Settings.HIDE_PLUS_UPSELL.save(true);
+        byte[] file = ConfigurationBackup.export();
+        Settings.HIDE_PLUS_UPSELL.save(false);
+        AccountSettings.inFront(SECOND);
+        Settings.HIDE_ADS.save(false);
+        AccountSettings.inFront(FIRST);
+
+        ConfigurationBackup.restore(file, () -> true);
+        assertTrue(Settings.HIDE_PLUS_UPSELL.savedValue());
+
+        AccountSettings.inFront(SECOND);
+        assertFalse("the other account's copy is as it was", Settings.HIDE_PLUS_UPSELL.savedValue());
+        assertFalse(Settings.HIDE_ADS.savedValue());
+        AccountSettings.inFront(FIRST);
+        assertTrue("the import stays with the account it went on", Settings.HIDE_PLUS_UPSELL.savedValue());
+        assertTrue(Settings.HIDE_ADS.savedValue());
+    }
 }
