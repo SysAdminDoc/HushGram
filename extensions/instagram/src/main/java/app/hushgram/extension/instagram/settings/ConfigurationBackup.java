@@ -109,6 +109,14 @@ public final class ConfigurationBackup {
     private static SavedComments.Merged undoComments;
     private static long undoUntil;
     private static long undoId;
+    /**
+     * Settings per account (#1199): the account an import went onto, known once that account is left,
+     * and whether the settings Undo puts back that aren't the same on every account sit in its copy now.
+     */
+    @Nullable private static String undoAccount;
+    private static boolean undoAway;
+    /** In place of a setting's revision: it changed after the import, so Undo keeps it as it is. */
+    private static final long CHANGED = -1;
 
     private ConfigurationBackup() {}
 
@@ -579,9 +587,7 @@ public final class ConfigurationBackup {
                 JSONObject values = new JSONObject();
                 for (Setting<?> setting : allowed.values()) {
                     if (!file && keptByReset(setting)) continue;
-                    Object value = setting.savedValue();
-                    values.put(setting.key, new JSONObject().put("type", type(value))
-                            .put("value", value instanceof Enum ? ((Enum<?>) value).name() : value));
+                    values.put(setting.key, entry(setting.savedValue()));
                 }
                 JSONObject root = new JSONObject().put("project", "HushGram").put("schema", 1).put("settings", values);
                 if (!file) {
@@ -819,7 +825,8 @@ public final class ConfigurationBackup {
                 }
             }
             if (!before.isEmpty()) {
-                forgetUndo();
+                // An account's copy coming back keeps an import's Undo, which goes with its own account (#1199).
+                if (undoable) forgetUndo();
                 for (var changed : before.entrySet()) AbstractPreferenceFragment.noteRunningValue(changed.getKey(), changed.getValue());
                 try {
                     Setting.saveAll(updates);
@@ -1073,6 +1080,7 @@ public final class ConfigurationBackup {
             Map<Setting<?>, Long> revisions;
             SavedProfiles.Merged profiles;
             SavedComments.Merged comments;
+            String away;
             synchronized (UNDO) {
                 // The deadline can pass while the page's permission is checked.
                 if (undoDeadline(token) == 0) return null;
@@ -1081,9 +1089,11 @@ public final class ConfigurationBackup {
                 revisions = importedRevisions;
                 profiles = undoProfiles;
                 comments = undoComments;
+                away = undoAway ? undoAccount : null;
                 forgetUndo();
             }
             Map<Setting<?>, Object> before = new LinkedHashMap<>();
+            Map<Setting<?>, Object> copied = new LinkedHashMap<>();
             boolean restart = false;
             int skipped = 0;
             int held = 0;
@@ -1093,6 +1103,11 @@ public final class ConfigurationBackup {
                 if (heldByLock(setting)) {
                     entries.remove();
                     if (!entry.getValue().equals(setting.savedValue())) held++;
+                } else if (away != null && !keptByReset(setting)) {
+                    // It went with the account the file was imported onto, so it goes back in that account's copy.
+                    entries.remove();
+                    if (revisions.get(setting) == CHANGED) skipped++;
+                    else copied.put(setting, entry.getValue());
                 } else if (revisions.get(setting) != setting.savedRevision()
                         || !expected.get(setting).equals(setting.savedValue())) {
                     entries.remove();
@@ -1102,12 +1117,92 @@ public final class ConfigurationBackup {
                     restart |= setting.rebootApp;
                 }
             }
+            // First, so a copy that can't be saved leaves the settings in use as they are.
+            int inCopy = copied.isEmpty() ? 0 : undoInCopy(away, copied, expected);
+            skipped += copied.size() - inCopy;
             for (var changed : before.entrySet()) AbstractPreferenceFragment.noteRunningValue(changed.getKey(), changed.getValue());
             Setting.saveAll(values);
             Context context = Utils.getContext();
             int gone = profiles.isEmpty() || context == null ? 0 : SavedProfiles.takeBack(context, profiles);
             int unsaved = comments.isEmpty() || context == null ? 0 : SavedComments.takeBack(context, comments);
-            return new Result(values.size(), skipped, held, restart, before, gone, unsaved, 0);
+            return new Result(values.size() + inCopy, skipped, held, restart, before, gone, unsaved, 0);
+        }
+    }
+
+    /**
+     * Puts [values] back in [account]'s copy (#1199), each only while the copy still holds what the
+     * import saved, and answers how many went back. Nothing in use changes, so nothing waits on a restart.
+     */
+    private static int undoInCopy(String account, Map<Setting<?>, Object> values, Map<Setting<?>, Object> expected)
+            throws IOException {
+        String copy = AccountSettings.copyOf(account);
+        if (copy == null) return 0;
+        JSONObject root;
+        JSONObject settings;
+        try {
+            root = SettingsJson.parseObject(copy, LIMITS);
+            settings = root.getJSONObject("settings");
+        } catch (IOException | JSONException unreadable) {
+            // Its account drops a copy this build can't read when it comes back, so there's nothing to put back.
+            return 0;
+        }
+        int restored = 0;
+        try {
+            for (var undone : values.entrySet()) {
+                Setting<?> setting = undone.getKey();
+                JSONObject saved = settings.optJSONObject(setting.key);
+                // One the copy doesn't name goes back to its default when the account comes back.
+                Object now = saved == null ? setting.defaultValue
+                        : accepted(setting, saved.optString("type"), saved.opt("value"));
+                if (!expected.get(setting).equals(now)) continue;
+                settings.put(setting.key, entry(undone.getValue()));
+                restored++;
+            }
+        } catch (JSONException failure) {
+            throw invalid();
+        }
+        if (restored > 0 && !AccountSettings.keepCopy(account, root.toString())) {
+            throw new IOException("Couldn't save the account's settings");
+        }
+        return restored;
+    }
+
+    /**
+     * Settings per account (#1199) has kept the settings in use as [left]'s copy and is about to put
+     * another account's back. An import's Undo goes with the account it went onto: what it puts back
+     * that isn't the same on every account now sits in that copy, and one changed since the import
+     * stays as it is.
+     */
+    static void accountLeft(String left) {
+        synchronized (Setting.class) {
+            synchronized (UNDO) {
+                if (!canUndo() || undoAway) return;
+                undoAccount = left;
+                undoAway = true;
+                for (Setting<?> setting : undoValues.keySet()) {
+                    if (keptByReset(setting)) continue;
+                    if (importedRevisions.get(setting) != setting.savedRevision()
+                            || !importedValues.get(setting).equals(setting.savedValue())) importedRevisions.put(setting, CHANGED);
+                }
+            }
+        }
+    }
+
+    /**
+     * [came]'s copy is in use now (#1199). When the import's Undo went with that account, Undo works on
+     * the settings in use again, counting changes from here, since putting the copy back saved them anew.
+     */
+    static void accountCame(String came) {
+        synchronized (Setting.class) {
+            synchronized (UNDO) {
+                if (!canUndo() || !undoAway || !came.equals(undoAccount)) return;
+                undoAway = false;
+                for (Setting<?> setting : undoValues.keySet()) {
+                    if (keptByReset(setting) || importedRevisions.get(setting) == CHANGED) continue;
+                    importedRevisions.put(setting, importedValues.get(setting).equals(setting.savedValue())
+                            ? setting.savedRevision() : CHANGED);
+                }
+            }
         }
     }
 
@@ -1132,6 +1227,8 @@ public final class ConfigurationBackup {
             importedRevisions = revisions;
             undoProfiles = profiles;
             undoComments = comments;
+            undoAccount = null;
+            undoAway = false;
             undoId++;
             undoUntil = SystemClock.elapsedRealtime() + timeout;
         }
@@ -1145,6 +1242,8 @@ public final class ConfigurationBackup {
             importedRevisions = null;
             undoProfiles = null;
             undoComments = null;
+            undoAccount = null;
+            undoAway = false;
             undoUntil = 0;
         }
     }
@@ -1179,6 +1278,11 @@ public final class ConfigurationBackup {
         } catch (Exception notFlags) {
             return false;
         }
+    }
+
+    /** One setting's entry in a file or an account's copy. */
+    private static JSONObject entry(Object value) throws IOException, JSONException {
+        return new JSONObject().put("type", type(value)).put("value", value instanceof Enum ? ((Enum<?>) value).name() : value);
     }
 
     private static String type(Object value) throws IOException {

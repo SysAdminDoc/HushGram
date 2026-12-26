@@ -23,7 +23,8 @@ import app.hushgram.extension.shared.settings.Setting;
  * account seen for the first time has no copy yet and keeps the settings as they are, which is how
  * its copy starts. The locks, Pause, Debug, fonts and pictures are left out of every copy
  * ({@link ConfigurationBackup#accountCopy}), so they stay the same on every account, and so do saved
- * profiles.
+ * profiles. An import's Undo puts back the settings on the account the file went onto, whichever
+ * account is in front when it's tapped.
  *
  * <p>The account in front is the one {@code direct/ChatAccounts} reads off each screen as it comes up,
  * which Lock your messages brings to the build, so the switch shows only with that patch in. The
@@ -88,32 +89,51 @@ public final class AccountSettings {
     private static void swap(String left, String came) throws java.io.IOException {
         SharedPreferences store = store();
         if (store == null) return;
-        String copy = store.getString(COPY + came, null);
-        String before = store.getString(COPY + left, null);
-        if (!store.edit().putString(COPY + left, new String(ConfigurationBackup.accountCopy(), StandardCharsets.UTF_8))
-                .commit()) {
-            // A commit that fails still changes what the file answers in this process: put it back.
-            SharedPreferences.Editor undo = store.edit();
-            if (before == null) undo.remove(COPY + left);
-            else undo.putString(COPY + left, before);
-            undo.apply();
-            return;
-        }
         ConfigurationBackup.Result result = null;
-        if (copy != null) {
-            try {
-                result = ConfigurationBackup.applyAccountCopy(copy.getBytes(StandardCharsets.UTF_8));
-            } catch (Setting.BatchFailed failure) {
-                throw failure;
-            } catch (java.io.IOException unreadable) {
-                // A copy this build can't read: the account starts again from the settings as they are.
-                store.edit().remove(COPY + came).apply();
+        // In one step for an import's Undo, which goes with the account the file went onto and runs off the main thread.
+        synchronized (ConfigurationBackup.class) {
+            String copy = store.getString(COPY + came, null);
+            if (!keepCopy(left, new String(ConfigurationBackup.accountCopy(), StandardCharsets.UTF_8))) return;
+            ConfigurationBackup.accountLeft(left);
+            if (copy != null) {
+                try {
+                    result = ConfigurationBackup.applyAccountCopy(copy.getBytes(StandardCharsets.UTF_8));
+                } catch (Setting.BatchFailed failure) {
+                    // The settings stay [left]'s.
+                    ConfigurationBackup.accountCame(left);
+                    throw failure;
+                } catch (java.io.IOException unreadable) {
+                    // A copy this build can't read: the account starts again from the settings as they are.
+                    store.edit().remove(COPY + came).apply();
+                }
             }
+            remember(came);
+            ConfigurationBackup.accountCame(came);
         }
-        remember(came);
         if (result == null || result.before.isEmpty()) return;
         Utils.showToastLong(result.restart ? L10n.t("Restart to use this account's settings.")
                 : L10n.t("Switched to this account's settings."));
+    }
+
+    /** [account]'s copy, as {@link ConfigurationBackup#accountCopy} wrote it, or null when it has none. */
+    @Nullable
+    static String copyOf(String account) {
+        SharedPreferences store = store();
+        return store == null ? null : store.getString(COPY + account, null);
+    }
+
+    /** Saves [copy] as [account]'s. False, with its copy as it was, when it can't be saved. */
+    static boolean keepCopy(String account, String copy) {
+        SharedPreferences store = store();
+        if (store == null) return false;
+        String before = store.getString(COPY + account, null);
+        if (store.edit().putString(COPY + account, copy).commit()) return true;
+        // A commit that fails still changes what the file answers in this process: put it back.
+        SharedPreferences.Editor undo = store.edit();
+        if (before == null) undo.remove(COPY + account);
+        else undo.putString(COPY + account, before);
+        undo.apply();
+        return false;
     }
 
     @Nullable
