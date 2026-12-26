@@ -260,6 +260,8 @@ Every HushGram release, newest first.
 * The glass buttons at the top of Home no longer show a thin ring around them while you scroll, with `Glass buttons on Home's header` on. Each disc now takes the place of Instagram's own round chip. Reported in #1083.
 * With `Frosted edges on Home and Search` on, the frosted fade under Search's bar and Home's header moves with the bar as it slides away instead of jumping behind it. Reported in #1083.
 * With `Settings per account` on, Undo after an import now puts the settings back on the account you imported onto, even if you switched accounts before tapping it. Asked for in #1199.
+* A reel or video you open from a Home post keeps the floating glass pill, laid out like the Reels tab, instead of the pill going away. Reported in #1063 and #1210.
+* The frost under Search's bar now follows `Frosted edges on Home and Search` only, so it stays off when that switch is off. `See-through top bar` still frosts under Messages and profiles. Reported in #1000.
 
 ### Improvements
 
