@@ -179,6 +179,30 @@ public class StoryPriorityTest {
         assertEquals(Arrays.<Object>asList(x, zed), StoryPriority.order(Arrays.<Object>asList(zed, x), StoryPriority::accountsWhenOn, READER));
     }
 
+    /**
+     * #1271: names typed on one line with spaces between them are each a name, a number still ranks
+     * the name before it, and the marks that print nothing or Unicode's other spaces around a copied
+     * name don't stop it matching. Read as one name, every name on the line after the first matched
+     * nobody.
+     */
+    @Test
+    public void namesOnOneLineAndCopiedMarksStillMatch() {
+        assertEquals(Arrays.asList("mom", "ann", "bob", "carl", "dad"), StoryPriority.ranked("ann bob\ncarl  dad 7 mom 1"));
+        assertEquals("a no-break space and direction marks",
+                Arrays.asList("ann", "bob"), StoryPriority.ranked("\u200eann\u200f\u00a0\n\u2068@Bob\u2069\u202f"));
+        assertEquals("a tab and a zero-width space", Arrays.asList("ann", "bob"), StoryPriority.ranked("ann\tb\u200bob"));
+        assertEquals("ann\nbob 7", StoryPriority.without("ann zed bob 7", "zed"));
+        assertEquals("ann bob", StoryPriority.with("ann bob", "@BOB"));
+
+        Reel x = reel("x", 0);
+        Reel ann = reel("ann", 0);
+        Reel bob = reel("bob", 0);
+        Reel carl = reel("carl", 0);
+        Settings.STORY_PRIORITY_ACCOUNTS.save("\u200ecarl\u00a0\nann bob");
+        assertEquals(Arrays.<Object>asList(carl, ann, bob, x),
+                StoryPriority.order(Arrays.<Object>asList(x, bob, ann, carl), StoryPriority::accountsWhenOn, READER));
+    }
+
     @Test
     public void offPausedAnEmptyListAndUnreadySettingsLeaveTheRowAlone() {
         Reel x = reel("x", 0);
