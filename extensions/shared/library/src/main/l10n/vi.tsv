@@ -4378,3 +4378,7 @@ Hide Instants when there are none	Ẩn Instants khi không có
 Takes the add Instants card out of your messages while no friend has an Instant for you. The stack comes back when one does. Restart Instagram to see the change.	Gỡ thẻ thêm Instants khỏi phần tin nhắn khi không bạn bè nào có Instant cho bạn. Chồng ảnh sẽ trở lại khi có. Hãy khởi động lại Instagram để thấy thay đổi.
 Close Instants after the last one	Đóng Instants sau cái cuối cùng
 When you've seen every friend's Instant, Instants closes instead of opening its camera, so it doesn't ask for camera access.	Khi bạn đã xem Instant của mọi người bạn, Instants sẽ đóng thay vì mở camera, nên không xin quyền truy cập camera.
+# context: Tab bar settings, under Hide the Messages badge; the switches that hide tabs can leave one tab, and then the whole tab bar is taken away
+Hide the tab bar with one tab left	Ẩn thanh tab khi chỉ còn một tab
+# context: Tab bar settings > summary of Hide the tab bar with one tab left; the switches above are the ones that hide tabs, the screens grow into the room the bar had, Back is the phone's back
+When the switches above leave a single tab, the tab bar goes away and screens fill its space. Back still works. Restart Instagram to see the change.	Khi các công tắc ở trên chỉ để lại một tab, thanh tab biến mất và màn hình lấp đầy chỗ của nó. Nút Quay lại vẫn hoạt động. Hãy khởi động lại Instagram để thấy thay đổi.

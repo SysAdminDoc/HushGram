@@ -9,6 +9,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.view.View;
+
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
@@ -42,6 +44,60 @@ public class TabBarHidingTest {
         Settings.HIDE_SEARCH_TAB.resetToDefault();
         Settings.HIDE_CREATE_TAB.resetToDefault();
         Settings.HIDE_PROFILE_TAB.resetToDefault();
+        Settings.HIDE_MESSAGES_TAB.resetToDefault();
+        Settings.HIDE_LONE_TAB_BAR.resetToDefault();
+        ReelsTab.forgetHomeForTests();
+    }
+
+    /**
+     * Hide the tab bar with one tab left: with the switches leaving one button, the main activity is told
+     * GONE for its bar whatever it asked, and Messages counts only while its button shows.
+     */
+    @Test
+    public void withOneTabLeftTheBarGoes() {
+        assertFalse("off to start", Settings.HIDE_LONE_TAB_BAR.get());
+        assertTrue(Settings.HIDE_LONE_TAB_BAR.rebootApp);
+        Settings.HIDE_SEARCH_TAB.save(true);
+        Settings.HIDE_CREATE_TAB.save(true);
+        Settings.HIDE_PROFILE_TAB.save(true);
+        Settings.HIDE_REELS_TAB.save(true);
+        assertEquals(Collections.singletonList(Tab.FEED), ReelsTab.tabs(built()));
+        assertEquals("off, the bar shows as asked", View.VISIBLE, ReelsTab.barVisibility(View.VISIBLE));
+
+        Settings.HIDE_LONE_TAB_BAR.save(true);
+        assertEquals(View.GONE, ReelsTab.barVisibility(View.VISIBLE));
+        assertEquals(View.GONE, ReelsTab.barVisibility(View.INVISIBLE));
+        assertEquals(View.GONE, ReelsTab.barVisibility(View.GONE));
+
+        // Home and Messages in the list hold two buttons, until Hide the Messages tab folds Messages' one.
+        List<Tab> homeAndMessages = Arrays.asList(Tab.FEED, Tab.DIRECT);
+        assertEquals(homeAndMessages, ReelsTab.tabs(homeAndMessages));
+        assertEquals("two buttons keep the bar", View.VISIBLE, ReelsTab.barVisibility(View.VISIBLE));
+        Settings.HIDE_MESSAGES_TAB.save(true);
+        assertEquals("Messages' button folded leaves one", View.GONE, ReelsTab.barVisibility(View.VISIBLE));
+    }
+
+    /** With two tabs left, or the switch off, paused or before any list, the bar keeps what Instagram asked. */
+    @Test
+    public void withTwoTabsLeftTheBarStays() {
+        Settings.HIDE_LONE_TAB_BAR.save(true);
+        assertEquals("no list yet", View.VISIBLE, ReelsTab.barVisibility(View.VISIBLE));
+        Settings.HIDE_SEARCH_TAB.save(true);
+        Settings.HIDE_PROFILE_TAB.save(true);
+        Settings.HIDE_REELS_TAB.save(true);
+        assertEquals(Arrays.asList(Tab.FEED, Tab.CREATION), ReelsTab.tabs(built()));
+        assertEquals(View.VISIBLE, ReelsTab.barVisibility(View.VISIBLE));
+        assertEquals("Instagram's own hiding goes through", View.INVISIBLE, ReelsTab.barVisibility(View.INVISIBLE));
+
+        Settings.HIDE_CREATE_TAB.save(true);
+        ReelsTab.tabs(built());
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        try {
+            assertEquals("paused, the bar shows", View.VISIBLE, ReelsTab.barVisibility(View.VISIBLE));
+        } finally {
+            PauseForTests.resume();
+        }
+        assertEquals(View.GONE, ReelsTab.barVisibility(View.VISIBLE));
     }
 
     private static List<Tab> built() {

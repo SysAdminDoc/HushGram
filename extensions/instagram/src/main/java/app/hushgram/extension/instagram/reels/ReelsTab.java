@@ -4,6 +4,8 @@
  */
 package app.hushgram.extension.instagram.reels;
 
+import android.view.View;
+
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
@@ -55,6 +57,12 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>Favorites on the Reels tab (#643) sends a switch to the Reels tab, while it's on the bar, to
  * Home or the tab standing in for it, and has {@link FavoritesFeed#openFromReelsTab} open Favorites
  * there once the switch is done. The tab keeps Reels' icon. Reels doesn't load for it.
+ *
+ * <p>Hide the tab bar with one tab left takes the whole bar away once the list leaves one button on it,
+ * Messages left out while its button folds ({@link MessagesTab}). The main activity hands the visibility
+ * it's about to give its bar to {@link #barVisibility} first, both where screens show or hide the bar and
+ * where it lays its screens out for it, and gets GONE back, so Instagram hides the bar the way it does for
+ * a screen without one, its screens run to the bottom, and a glass pill, drawn on the bar, goes with it.
  *
  * <p>Reels themselves aren't touched. A reel in the feed, a shared reel and the Reels viewer open as
  * before. The list is built as Instagram starts, so a change to the switch shows after a restart.
@@ -135,6 +143,15 @@ public final class ReelsTab {
     @Nullable
     private static volatile Enum<?> homeStandIn;
 
+    /** What a tab bar Hide the tab bar with one tab left kept off the screen is counted under. */
+    static final String LONE_BAR_HIDDEN = "tab bar hidden, one tab left";
+
+    /** The tabs the last list the tab list hook answered holds besides Messages, or -1 before one. */
+    private static volatile int shownBesideMessages = -1;
+
+    /** Whether that list holds Messages, whose button can fold off the bar while it stays in the list. */
+    private static volatile boolean shownMessages;
+
     private ReelsTab() {
     }
 
@@ -160,10 +177,12 @@ public final class ReelsTab {
             shown = withoutHome(shown);
             shown = TabOrder.apply(shown);
             TabStart.remember(shown);
+            rememberShown(shown);
             return shown;
         } catch (Throwable failure) {
-            // The list goes back as built, Home included, so nothing may stand in for it.
+            // The list goes back as built, Home included, so nothing may stand in for it, and the bar stays.
             homeStandIn = null;
+            shownBesideMessages = -1;
             HookStatus.threw(FamilyNames.REELS_TAB, "tab list", failure);
             return tabs;
         }
@@ -433,9 +452,57 @@ public final class ReelsTab {
         }
     }
 
+    /** Keeps how many buttons [shown] puts on the bar, for {@link #barVisibility}. */
+    static void rememberShown(List<?> shown) {
+        int beside = 0;
+        boolean messages = false;
+        for (Object tab : shown) {
+            if (tab instanceof Enum && MESSAGES.equals(((Enum<?>) tab).name())) messages = true;
+            else beside++;
+        }
+        shownMessages = messages;
+        shownBesideMessages = beside;
+    }
+
+    /**
+     * Whether the last tab list leaves one button on the bar, or none: Messages counts only while its
+     * button shows, which it folds without a restart. False before a list, or for an empty one.
+     */
+    static boolean oneTabLeft() {
+        int beside = shownBesideMessages;
+        boolean messages = shownMessages;
+        if (beside < 0 || (beside == 0 && !messages)) return false;
+        return beside + (messages && !MessagesTab.hiding() ? 1 : 0) <= 1;
+    }
+
+    /**
+     * Handed the visibility Instagram's main activity is about to give its tab bar, first thing in the
+     * method screens call to show or hide the bar and in the one that lays the screens out for it. GONE
+     * while Hide the tab bar with one tab left is on and the last tab list leaves one button on the bar,
+     * so Instagram hides the bar its own way and its screens take the room. Otherwise [visibility] as it
+     * came: when the switch is off, HushGram is paused or the settings aren't ready. Never throws.
+     */
+    public static int barVisibility(int visibility) {
+        try {
+            HookStatus.invoked(FamilyNames.REELS_TAB);
+            if (visibility == View.GONE || !hidingLoneBar() || !oneTabLeft()) return visibility;
+            HookStatus.counted(FamilyNames.REELS_TAB, LONE_BAR_HIDDEN);
+            return View.GONE;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REELS_TAB, "lone tab bar", failure);
+            return visibility;
+        }
+    }
+
+    private static boolean hidingLoneBar() {
+        return Utils.settingsReady() && Settings.HIDE_LONE_TAB_BAR.get();
+    }
+
     /** Puts Home back on the bar as far as the hooks know, for tests. */
     static void forgetHomeForTests() {
         homeStandIn = null;
+        shownBesideMessages = -1;
+        shownMessages = false;
     }
 
     static boolean isReels(@Nullable Object tab) {

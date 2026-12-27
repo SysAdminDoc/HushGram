@@ -165,6 +165,22 @@ public class TabSwitchesSettingsTest {
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_MESSAGES_BADGE.key));
     }
 
+    /** Hide the tab bar with one tab left comes right after the switches that hide tabs and Messages' badge. */
+    @Test public void hideTheLoneTabBarComesAfterTheSwitchesThatHideTabs() throws Exception {
+        open(PatchFamily.REELS_TAB);
+        SwitchPreference toggle = (SwitchPreference) row(Settings.HIDE_LONE_TAB_BAR.key);
+        assertNotNull(toggle);
+        assertEquals("Hide the tab bar with one tab left", String.valueOf(toggle.getTitle()));
+        PreferenceGroup section = sectionOf(page.getPreferenceScreen(), toggle);
+        int at = -1;
+        for (int i = 0; i < section.getPreferenceCount(); i++) {
+            if (section.getPreference(i) == toggle) at = i;
+        }
+        assertTrue(at > 0);
+        assertEquals(Settings.HIDE_MESSAGES_BADGE.key, section.getPreference(at - 1).getKey());
+        assertTrue(String.valueOf(toggle.getSummary()).contains("Back still works"));
+    }
+
     /** #793: Full-size Reels icon sits under Tab bar right after Tab icon size, starts off and needs no restart. */
     @Test public void fullSizeReelsIconIsATabBarRowAfterTabIconSize() throws Exception {
         open(PatchFamily.REELS_TAB);
@@ -332,6 +348,6 @@ public class TabSwitchesSettingsTest {
         return Arrays.asList(new BooleanSettingKey(Settings.HIDE_HOME_TAB),
                 new BooleanSettingKey(Settings.HIDE_SEARCH_TAB), new BooleanSettingKey(Settings.HIDE_CREATE_TAB),
                 new BooleanSettingKey(Settings.HIDE_PROFILE_TAB), new BooleanSettingKey(Settings.SHOW_MESSAGES_TAB),
-                new BooleanSettingKey(Settings.SHOW_ACTIVITY_TAB));
+                new BooleanSettingKey(Settings.SHOW_ACTIVITY_TAB), new BooleanSettingKey(Settings.HIDE_LONE_TAB_BAR));
     }
 }

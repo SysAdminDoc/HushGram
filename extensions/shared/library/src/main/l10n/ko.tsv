@@ -4460,3 +4460,7 @@ Hide Instants when there are none	Instants가 없을 때 숨기기
 Takes the add Instants card out of your messages while no friend has an Instant for you. The stack comes back when one does. Restart Instagram to see the change.	친구가 보낸 Instant가 없는 동안 메시지에서 Instants 추가 카드를 없앱니다. Instant가 생기면 묶음이 다시 나타납니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
 Close Instants after the last one	마지막 Instant 후 Instants 닫기
 When you've seen every friend's Instant, Instants closes instead of opening its camera, so it doesn't ask for camera access.	모든 친구의 Instant를 보면 카메라를 여는 대신 Instants가 닫혀서 카메라 접근 권한을 요청하지 않습니다.
+# context: Tab bar settings, under Hide the Messages badge; the switches that hide tabs can leave one tab, and then the whole tab bar is taken away
+Hide the tab bar with one tab left	탭이 하나만 남으면 탭 바 숨기기
+# context: Tab bar settings > summary of Hide the tab bar with one tab left; the switches above are the ones that hide tabs, the screens grow into the room the bar had, Back is the phone's back
+When the switches above leave a single tab, the tab bar goes away and screens fill its space. Back still works. Restart Instagram to see the change.	위의 스위치로 탭이 하나만 남으면 탭 바가 사라지고 화면이 그 자리를 채웁니다. 뒤로 가기는 그대로 작동합니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.

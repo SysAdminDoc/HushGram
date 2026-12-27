@@ -98,6 +98,9 @@ final class TabBarCategory {
                 glass.addPreference(toggle(context, Settings.HIDE_MESSAGES_BADGE, L10n.t("Hide the Messages badge"),
                         L10n.t("Takes the unread count off the Messages button on the tab bar. Chats still show as unread "
                                 + "in your inbox, and notifications still come. Restart Instagram to see the change.")));
+                glass.addPreference(toggle(context, Settings.HIDE_LONE_TAB_BAR, L10n.t("Hide the tab bar with one tab left"),
+                        L10n.t("When the switches above leave a single tab, the tab bar goes away and screens fill its "
+                                + "space. Back still works. Restart Instagram to see the change.")));
                 glass.addPreference(toggle(context, Settings.SHOW_ACTIVITY_TAB, L10n.t("Show the Activity tab"),
                         L10n.t("Puts Activity, the screen the heart opens, on the tab bar before Profile. Tab order can "
                                 + "move it, and Hide notifications on Home's header takes the heart away. "

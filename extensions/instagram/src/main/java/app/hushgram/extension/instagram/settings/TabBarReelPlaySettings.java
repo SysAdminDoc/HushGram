@@ -78,6 +78,15 @@ public class TabBarReelPlaySettings extends CommentsReelsSettings {
             new BooleanSetting("hushgram_hide_messages_badge", FALSE, true);
 
     /**
+     * The whole tab bar goes away once the tab switches leave one button on it (a Messages-only bar, say):
+     * Instagram's main activity is handed GONE for its bar, so it lays its screens out to the bottom as for
+     * a screen without the bar, and the glass pill goes with the bar. Back works as before. The tab list is
+     * built as Instagram starts, so a change takes a restart. Off to start.
+     */
+    public static final BooleanSetting HIDE_LONE_TAB_BAR =
+            new BooleanSetting("hushgram_hide_lone_tab_bar", FALSE, true);
+
+    /**
      * Activity (Instagram's notifications screen, the one the heart on Home's header opens) is put on
      * the tab bar, before Profile, when Instagram's tab list leaves it out (#156). Tab order can move
      * it like any tab. The list is built as Instagram starts, so a change takes a restart. Off to start.

@@ -4749,6 +4749,17 @@ once-call Lapp/hushgram/extension/instagram/reels/HomeLogo;->chevronRoom(I)I in 
 # Messages button; twice or elsewhere, it isn't the hook the patch wrote. MessagesBadgeHookTest
 # checks all four 456 builds.
 once-call Lapp/hushgram/extension/instagram/reels/MessagesBadge;->count(I)I in instance (LX/*;)V holding LX/*;->*(ILjava/lang/Long;)V
+# Its Hide the tab bar with one tab left switch has the main activity hand ReelsTab.barVisibility the
+# visibility its tab bar is to have, first thing in the two methods that take it: the one screens call
+# through an interface to show or hide the bar (Hi7 on 386614099), the activity's one (int)V method
+# handing its int to a (int, int)V method of its own, and that method (A0X), which lays the screens out
+# for the bar, sets it on the bar and is the one instance (II)V method reading mobile config
+# 0x810b9d0007426f. Left out, the bar shows with one tab; twice or elsewhere, it isn't the hook the
+# patch wrote. LoneTabBarHookTest checks the declared build and the other ABIs.
+start-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->barVisibility(I)I in instance (I)V calling instance Lcom/instagram/mainactivity/InstagramMainActivity;->*(II)V class-holding InstagramMainActivity.createTabButtons
+once-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->barVisibility(I)I in instance (I)V calling instance Lcom/instagram/mainactivity/InstagramMainActivity;->*(II)V class-holding InstagramMainActivity.createTabButtons
+start-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->barVisibility(I)I in instance (II)V holding const:0x810b9d0007426f
+once-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->barVisibility(I)I in instance (II)V holding const:0x810b9d0007426f
 # Its Log out in Home's menu switch (#850) has the patch fill HomeLogout.start with the making of
 # Instagram's Log out controller from the main screen and that controller's start for the logout
 # Instagram's own settings row asks for, so the stub has to leave the extension before it returns.

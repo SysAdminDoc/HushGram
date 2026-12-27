@@ -4461,3 +4461,7 @@ Hide Instants when there are none	Ocultar Instants quando não houver nenhum
 Takes the add Instants card out of your messages while no friend has an Instant for you. The stack comes back when one does. Restart Instagram to see the change.	Tira das suas mensagens o cartão de adicionar Instants enquanto nenhum amigo tiver um Instant para você. A pilha volta quando houver um. Reinicie o Instagram para ver a mudança.
 Close Instants after the last one	Fechar Instants depois do último
 When you've seen every friend's Instant, Instants closes instead of opening its camera, so it doesn't ask for camera access.	Quando você vê o Instant de cada amigo, o Instants fecha em vez de abrir a câmera, então não pede acesso à câmera.
+# context: Tab bar settings, under Hide the Messages badge; the switches that hide tabs can leave one tab, and then the whole tab bar is taken away
+Hide the tab bar with one tab left	Ocultar a barra de abas com uma só aba
+# context: Tab bar settings > summary of Hide the tab bar with one tab left; the switches above are the ones that hide tabs, the screens grow into the room the bar had, Back is the phone's back
+When the switches above leave a single tab, the tab bar goes away and screens fill its space. Back still works. Restart Instagram to see the change.	Quando as chaves acima deixam uma só aba, a barra de abas some e as telas ocupam o espaço dela. Voltar continua funcionando. Reinicie o Instagram para ver a mudança.

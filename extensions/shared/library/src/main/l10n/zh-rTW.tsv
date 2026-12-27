@@ -4464,3 +4464,7 @@ Hide Instants when there are none	沒有 Instants 時隱藏
 Takes the add Instants card out of your messages while no friend has an Instant for you. The stack comes back when one does. Restart Instagram to see the change.	在沒有好友傳 Instant 給你時，移除私訊中的「新增 Instants」卡片。有新的 Instant 時照片堆疊會回來。請重新啟動 Instagram 以套用變更。
 Close Instants after the last one	看完最後一則後關閉 Instants
 When you've seen every friend's Instant, Instants closes instead of opening its camera, so it doesn't ask for camera access.	看完每位好友的 Instant 後，Instants 會直接關閉而不開啟相機，所以不會要求相機權限。
+# context: Tab bar settings, under Hide the Messages badge; the switches that hide tabs can leave one tab, and then the whole tab bar is taken away
+Hide the tab bar with one tab left	只剩一個分頁時隱藏分頁列
+# context: Tab bar settings > summary of Hide the tab bar with one tab left; the switches above are the ones that hide tabs, the screens grow into the room the bar had, Back is the phone's back
+When the switches above leave a single tab, the tab bar goes away and screens fill its space. Back still works. Restart Instagram to see the change.	上方的開關只留下一個分頁時，分頁列會消失，畫面會占用它的空間。返回仍可正常使用。請重新啟動 Instagram 以套用變更。

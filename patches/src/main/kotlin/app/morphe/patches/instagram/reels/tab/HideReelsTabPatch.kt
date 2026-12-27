@@ -78,6 +78,10 @@ internal const val SESSION = "Lcom/instagram/common/session/UserSession;"
  * two tabs that can start the stack again. Each asks the extension, which answers with the Start tab
  * while Home is off the bar.
  *
+ * Hide the tab bar with one tab left adds two, see LoneTabBarTargets: the main activity's methods that
+ * take the visibility its tab bar is to have hand it to the extension first, which answers GONE while
+ * the switches leave one tab on the bar, so Instagram hides the bar and lays its screens out without it.
+ *
  * In the default selection with its switch off, so the tab bar stays as it was until the reader turns it
  * on.
  */
@@ -108,6 +112,7 @@ val hideReelsTabPatch = patch(
         val search = findSearchButton(tabs)
         val home = findHomeTab(tabs)
         val badge = findMessagesBadge()
+        val loneBar = findLoneTabBar()
         // Log out in Home's menu is left out alone when a build moved Instagram's own Log out.
         val logout = findHomeLogout()
         hideReelsTab(tabs)
@@ -116,6 +121,7 @@ val hideReelsTabPatch = patch(
         addSearchButton(search)
         hideHomeTab(home)
         hideMessagesBadge(badge)
+        hideLoneTabBar(loneBar)
         logout?.let { writeHomeLogout(it) }
         enableStatus("reelsTab")
     }
