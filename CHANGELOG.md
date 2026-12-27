@@ -278,6 +278,7 @@ Every HushGram release, newest first.
 * `Keep stories playing while zooming` now keeps a story playing when you spread two fingers slowly or start with them close together. A story you hold still before adding a second finger still stays paused. Reported in #1012.
 * After you swipe through full screen reels opened from a profile's Reels tab on Most viewed, the grid keeps every reel it had loaded instead of losing them to Latest ones. Reported in #1263.
 * In the light theme, opening Instagram straight into Reels, or switching to the light theme while Reels shows, no longer leaves dark clock and navigation icons on the black bars.
+* With `Accent color` on, the + on Your story at the start of Home's stories row takes the picked color in dark and light mode instead of staying Instagram's blue. Reported in #1238.
 
 ### Improvements
 
