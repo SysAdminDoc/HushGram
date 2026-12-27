@@ -130,6 +130,8 @@ def catalog(root):
     if not folder.is_dir() or not folder.resolve().is_relative_to(root):
         raise ImportError("no translation directory inside the repository")
     keys, others = generator.source_catalog(str(root))
+    # A feature's own table holds its keys until they move into these (gen-l10n.py).
+    keys = keys - generator.feature_keys(str(root))
     allowed = generator.allowed_keys(keys, others)
     if len(allowed) > MAX_ENTRIES:
         raise ImportError("source catalog exceeds the entry limit")

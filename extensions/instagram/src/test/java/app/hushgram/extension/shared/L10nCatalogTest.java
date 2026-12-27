@@ -6,6 +6,7 @@ package app.hushgram.extension.shared;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Rule;
@@ -35,6 +36,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import app.hushgram.extension.instagram.settings.PatchFamily;
+import app.hushgram.extension.instagram.settings.RegisteredFamily;
 
 /**
  * The catalog against its sources: the tables, the class generated from them, and the English
@@ -89,12 +91,32 @@ public class L10nCatalogTest {
         for (String language : L10nTranslations.LANGUAGES) {
             Map<String, String> table = readTable(language);
             assertFalse(language + " has no rows", table.isEmpty());
-            problems.addAll(differences(language, table, L10nTranslations.of(language)));
+            problems.addAll(differences(language, table, generated(language)));
         }
         assertEquals("run scripts/gen-l10n.py: " + problems, 0, problems.size());
         assertEquals("a table on disk has no generated language",
                 tableFiles().stream().map(L10nCatalogTest::language).collect(Collectors.toCollection(TreeSet::new)),
                 new TreeSet<>(Arrays.asList(L10nTranslations.LANGUAGES)));
+    }
+
+    /**
+     * A feature's own table (scripts/gen-l10n.py writes it into a class beside the feature) joins
+     * each language's table as L10n reads it, and the shared tables stay as they are.
+     */
+    @Test
+    public void aFeaturesRowsJoinTheTableOfTheirLanguageAsItsRead() {
+        String english = "Only a feature shows this";
+        try {
+            L10n.featureRows((language, table) -> {
+                if (language.equals("de")) table.put(english, "Nur ein Feature zeigt das");
+            });
+            assertEquals("Nur ein Feature zeigt das", L10n.rows("de").get(english));
+            assertFalse(L10n.rows("fr").containsKey(english));
+            assertFalse(L10nTranslations.of("de").containsKey(english));
+            assertNull("a language with no table gets no feature's rows", L10n.rows("nl"));
+        } finally {
+            RegisteredFamily.registerText();
+        }
     }
 
     @Test
@@ -140,7 +162,7 @@ public class L10nCatalogTest {
         }
         assertTrue("the scan found too few strings to mean anything: " + used.size(), used.size() > 60);
         for (String language : L10nTranslations.LANGUAGES) {
-            Set<String> carried = new TreeSet<>(L10nTranslations.of(language).keySet());
+            Set<String> carried = new TreeSet<>(generated(language).keySet());
             Set<String> missing = new TreeSet<>(used);
             missing.removeAll(carried);
             assertEquals(language + " has no row for what the code shows: " + missing, Collections.emptySet(), missing);
@@ -156,7 +178,7 @@ public class L10nCatalogTest {
     public void everyTranslationKeepsItsKeysPlaceholders() {
         List<String> problems = new ArrayList<>();
         for (String language : L10nTranslations.LANGUAGES) {
-            for (Map.Entry<String, String> row : L10nTranslations.of(language).entrySet()) {
+            for (Map.Entry<String, String> row : generated(language).entrySet()) {
                 String problem = placeholderProblem(row.getKey(), row.getValue());
                 if (problem != null) problems.add(language + ": " + problem);
             }
@@ -217,7 +239,7 @@ public class L10nCatalogTest {
     public void noTranslationCarriesADashOrAnInvisibleCharacter() {
         List<String> problems = new ArrayList<>();
         for (String language : L10nTranslations.LANGUAGES) {
-            for (Map.Entry<String, String> row : L10nTranslations.of(language).entrySet()) {
+            for (Map.Entry<String, String> row : generated(language).entrySet()) {
                 String problem = textProblem(row.getValue());
                 if (problem != null) problems.add(language + " " + problem + ": " + row.getKey());
             }
@@ -443,7 +465,16 @@ public class L10nCatalogTest {
         return problems;
     }
 
-    /** One table, read the way scripts/gen-l10n.py reads it. */
+    /** A language's generated rows with every feature's in them, as L10n reads them. */
+    static Map<String, String> generated(String language) {
+        RegisteredFamily.registerText();
+        return L10n.rows(language);
+    }
+
+    /**
+     * One table, read the way scripts/gen-l10n.py reads it, with the rows the features' own tables
+     * give the language. A row in two of them is a duplicate, as it is in one table.
+     */
     static Map<String, String> readTable(String language) throws IOException {
         for (File file : tableFiles()) {
             if (!language(file).equals(language)) continue;
@@ -459,9 +490,30 @@ public class L10nCatalogTest {
                 assertFalse(file + ": duplicate entry " + english, rows.containsKey(english));
                 rows.put(english, decodeField(line.substring(tab + 1)));
             }
+            for (Path feature : featureTables()) {
+                String table = new String(Files.readAllBytes(feature), StandardCharsets.UTF_8);
+                if (!table.isEmpty() && table.charAt(0) == 0xFEFF) table = table.substring(1);
+                for (String line : table.split("\r?\n")) {
+                    if (line.isEmpty() || (line.startsWith("#") && !line.contains("\t"))) continue;
+                    String[] fields = line.split("\t", -1);
+                    assertEquals(feature + ": a row is language TAB English TAB translation: " + line, 3, fields.length);
+                    if (!fields[0].toLowerCase(java.util.Locale.ROOT).equals(language)) continue;
+                    String english = decodeField(fields[1]);
+                    assertFalse(feature + ": duplicate entry " + english, rows.containsKey(english));
+                    rows.put(english, decodeField(fields[2]));
+                }
+            }
             return rows;
         }
         throw new AssertionError("no table for " + language);
+    }
+
+    /** Every feature's own table, NameFeature.tsv beside the feature, in path order. */
+    static List<Path> featureTables() throws IOException {
+        try (Stream<Path> files = Files.walk(new File(root(), "extensions/instagram/src/main/java").toPath())) {
+            return files.filter(file -> file.getFileName().toString().matches("[A-Z][A-Za-z0-9]*Feature\\.tsv"))
+                    .sorted().collect(Collectors.toList());
+        }
     }
 
     private static List<File> tableFiles() {

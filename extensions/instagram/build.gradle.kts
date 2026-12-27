@@ -49,8 +49,9 @@ extensions.getByType<com.android.build.api.variant.ApplicationAndroidComponentsE
 /**
  * Lists every switch family a feature registers from its own folder (RegisteredFamily), so adding a
  * feature edits no shared file. A family is a class named for its feature with Feature at the end
- * that extends RegisteredFamily, in any package of this extension. The list comes from the sources
- * alone, in the order of their paths, so the same tree always writes the same class.
+ * that extends RegisteredFamily, in any package of this extension, and its text is the class
+ * scripts/gen-l10n.py writes beside it, NameFeatureText. The lists come from the sources alone, in
+ * the order of their paths, so the same tree always writes the same class.
  */
 abstract class GenerateFeatureIndex : DefaultTask() {
     @get:InputFiles
@@ -71,6 +72,8 @@ abstract class GenerateFeatureIndex : DefaultTask() {
                 Regex("""\bclass\s+${Regex.escape(file.nameWithoutExtension)}\s+extends\s+RegisteredFamily\b""")
                     .containsMatchIn(file.readText(Charsets.UTF_8))
         }.map { it.relativeTo(root).invariantSeparatorsPath.removeSuffix(".java").replace('/', '.') }.sorted()
+        val texts = sources.files.filter { it.name.endsWith("FeatureText.java") }
+            .map { it.relativeTo(root).invariantSeparatorsPath.removeSuffix(".java").replace('/', '.') }.sorted()
         val directory = outputDir.get().asFile.resolve("app/hushgram/extension/instagram/settings")
         directory.mkdirs()
         directory.resolve("FeatureIndex.java").writeText(
@@ -83,6 +86,10 @@ abstract class GenerateFeatureIndex : DefaultTask() {
                 "        return new RegisteredFamily[] {\n" +
                 features.joinToString("") { "            new $it(),\n" } +
                 "        };\n" +
+                "    }\n\n" +
+                "    /** Puts every feature's own rows for [language] into [table]. */\n" +
+                "    static void text(String language, java.util.Map<String, String> table) {\n" +
+                texts.joinToString("") { "        $it.fill(language, table);\n" } +
                 "    }\n" +
                 "}\n",
             Charsets.UTF_8,
@@ -91,7 +98,7 @@ abstract class GenerateFeatureIndex : DefaultTask() {
 }
 
 val generateFeatureIndex = tasks.register<GenerateFeatureIndex>("generateFeatureIndex") {
-    sources.from(fileTree("src/main/java") { include("**/*Feature.java") })
+    sources.from(fileTree("src/main/java") { include("**/*Feature.java", "**/*FeatureText.java") })
     sourceRoot.set(layout.projectDirectory.dir("src/main/java"))
     outputDir.set(layout.buildDirectory.dir("generated/source/featureIndex"))
 }

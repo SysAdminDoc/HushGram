@@ -4,6 +4,12 @@
  */
 package app.hushgram.extension.instagram.settings;
 
+import android.content.Context;
+import android.preference.Preference;
+import android.preference.PreferenceCategory;
+import android.preference.PreferenceScreen;
+import android.text.TextUtils;
+
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
@@ -12,6 +18,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
+import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.settings.BooleanSetting;
 import app.hushgram.extension.shared.settings.Setting;
@@ -32,7 +39,14 @@ import app.hushgram.extension.shared.settings.Setting;
  * <p>The feature's patch switches it on with enableFeatureStatus and the subclass's type, which
  * rewrites the subclass's own {@link #status()} to answer true, as enableStatus does for a
  * {@link SettingsStatus} method.
+ *
+ * <p>Its rows go at the end of a category the page already shows, named by its title
+ * ({@link #rows}), and its text can sit in a table beside it, NameFeature.tsv, that
+ * scripts/gen-l10n.py turns into NameFeatureText.java there; FeatureIndex lists those too, and
+ * {@link L10n} reads them with the shared tables. So neither a category's file nor a shared table
+ * changes when a feature comes.
  */
+@SuppressWarnings("deprecation")
 public abstract class RegisteredFamily {
     /** Written like an enum constant's name, and unique among every family's. */
     public final String name;
@@ -54,6 +68,9 @@ public abstract class RegisteredFamily {
     @Nullable
     private static volatile List<RegisteredFamily> all;
 
+    /** Every feature's own rows, one object so setting it twice changes nothing. */
+    private static final L10n.FeatureRows TEXT = FeatureIndex::text;
+
     protected RegisteredFamily(String name, String patchName, BooleanSetting... switches) {
         if (switches.length == 0) throw new IllegalArgumentException(name + " registers no switch");
         this.name = name;
@@ -70,6 +87,56 @@ public abstract class RegisteredFamily {
     /** The settings of this family that change what Instagram sends to Meta, which get the red !. */
     protected List<Setting<?>> metaSees() {
         return Collections.emptyList();
+    }
+
+    /** Adds this family's rows to the settings page while it's in the build. None by default. */
+    protected void rows(Rows rows) {
+    }
+
+    /** What {@link #rows} adds rows through: the page being built. */
+    public static final class Rows {
+        private final PreferenceScreen screen;
+        private final Context context;
+
+        Rows(PreferenceScreen screen, Context context) {
+            this.screen = screen;
+            this.context = context;
+        }
+
+        /**
+         * A switch row for [setting] at the end of the category whose title is [category], the text
+         * the page shows (L10n.t("Explore")). A category the page doesn't show, because none of its
+         * own patches is in the build, gets nothing.
+         */
+        public void toggle(String category, BooleanSetting setting, String title, String summary) {
+            for (int i = 0; i < screen.getPreferenceCount(); i++) {
+                Preference item = screen.getPreference(i);
+                if (item instanceof PreferenceCategory && TextUtils.equals(category, item.getTitle())) {
+                    ((PreferenceCategory) item).addPreference(HushgramPreferenceFragment.toggle(context, setting, title, summary));
+                    return;
+                }
+            }
+        }
+    }
+
+    /** Lets every registered family in the build add its rows to [screen], before the categories are arranged. */
+    static void addRowsTo(PreferenceScreen screen, Context context) {
+        Rows rows = new Rows(screen, context);
+        for (RegisteredFamily family : inThisBuild()) {
+            try {
+                family.rows(rows);
+            } catch (RuntimeException failure) {
+                Logger.printException(() -> "Could not add the rows of " + family.patchName, failure);
+            }
+        }
+    }
+
+    /**
+     * Lets {@link L10n} read every feature's own rows. The settings entry calls it as Instagram
+     * starts, and {@link #all()} does too; once is enough, and again changes nothing.
+     */
+    public static void registerText() {
+        L10n.featureRows(TEXT);
     }
 
     /**
@@ -90,6 +157,7 @@ public abstract class RegisteredFamily {
 
     /** Every registered family, in the order of their sources' paths. Building it builds their settings. */
     public static List<RegisteredFamily> all() {
+        registerText();
         List<RegisteredFamily> forced = allForTests;
         if (forced != null) return forced;
         List<RegisteredFamily> found = all;

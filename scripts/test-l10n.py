@@ -175,6 +175,66 @@ class TranslationTests(unittest.TestCase):
         self.assertNotIn("Not code", keys)
         self.assertEqual(set(self.rows), keys)
 
+    def make_feature(self, table="# context: the switch's title\nde\tDim the feed\tFeed abdunkeln\n"):
+        """A feature in a folder of its own, with one string of its own in its own table."""
+        folder = self.root / generator.FEATURES / "app" / "example" / "dim"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "DimFeature.java").write_text(
+            'class DimFeature { void show() { L10n.t("Dim the feed"); L10n.t("Hello"); } }', encoding="utf-8")
+        (folder / "DimFeature.tsv").write_bytes(table.encode("utf-8"))
+        return folder
+
+    def test_a_features_table_is_written_beside_it_and_leaves_the_shared_parts_alone(self):
+        generator.generate(str(self.root))
+        before = self.generated_sources()
+        folder = self.make_feature()
+        generator.generate(str(self.root))
+        self.assertEqual(before, self.generated_sources())
+        text = (folder / "DimFeatureText.java").read_text(encoding="ascii")
+        self.assertIn("package app.example.dim;\n", text)
+        self.assertIn("public final class DimFeatureText {", text)
+        self.assertIn('            case "de":\n                fillDe(table);\n', text)
+        self.assertIn('        table.put("Dim the feed",\n                "Feed abdunkeln");\n', text)
+        self.assertIn(generator.FEATURE_MARK, text)
+        self.assertEqual({"Dim the feed"}, generator.feature_keys(str(self.root)))
+        # The shared catalog leaves the feature's key to it, so an export or import still checks.
+        _, keys, tables, _ = bridge.catalog(self.root)
+        self.assertNotIn("Dim the feed", keys)
+        self.assertNotIn("Dim the feed", tables["de"][1])
+        # Its table gone, the class it wrote goes too, and a class the script didn't write stays.
+        (folder / "OtherFeatureText.java").write_text("class OtherFeatureText {}", encoding="ascii")
+        (folder / "DimFeature.tsv").unlink()
+        (folder / "DimFeature.java").unlink()
+        generator.generate(str(self.root))
+        self.assertEqual(["OtherFeatureText.java"], sorted(path.name for path in folder.iterdir()))
+        self.assertEqual(before, self.generated_sources())
+
+    def test_a_features_table_that_repeats_a_key_misses_a_language_or_strays_stops_the_run(self):
+        self.make_repository(self.rows, ["de", "fr"], ("One %1$d item", "%1$d items"))
+        cases = {
+            "de\tDim the feed\tFeed abdunkeln\nfr\tDim the feed\tAssombrir\nde\tHello\tHallo\nfr\tHello\tSalut\n":
+                "has a row for: Hello",
+            "de\tDim the feed\tFeed abdunkeln\n": "fr has no row for: Dim the feed",
+            "de\tDim the feed\tFeed abdunkeln\nnl\tDim the feed\tx\n": "no nl.tsv",
+            "de\tDim the feed\n": "language TAB English TAB translation",
+            "de\tDim the feed\tx\nfr\tDim the feed\tx\nde\tDim the feed\ty\n": "duplicate entry",
+            "de\tDim the feed\t%1$s\nfr\tDim the feed\tx\n": "DimFeature.tsv:1",
+            "# nothing but a comment\n": "no rows",
+        }
+        for table, said in cases.items():
+            with self.subTest(said=said):
+                folder = self.make_feature(table)
+                with self.assertRaises(SystemExit) as stopped:
+                    generator.generate(str(self.root))
+                self.assertIn("DimFeature.tsv", str(stopped.exception.code))
+                self.assertIn(said, str(stopped.exception.code))
+                self.assertFalse((folder / "DimFeatureText.java").exists())
+        # A string the code no longer shows is a stale row, as it is in a shared table.
+        self.make_feature("de\tDim the feed\tx\nfr\tDim the feed\tx\nde\tGone\tx\nfr\tGone\tx\n")
+        with self.assertRaises(SystemExit) as stopped:
+            generator.generate(str(self.root))
+        self.assertIn("catalog mismatch: 0 missing keys, 1 unknown", str(stopped.exception.code))
+
     def test_identifiers_use_full_sha256_of_exact_english(self):
         english = "line\nnext \\n"
         self.assertEqual("hg_" + hashlib.sha256(english.encode("utf-8")).hexdigest(), bridge.identifier(english))

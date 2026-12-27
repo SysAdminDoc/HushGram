@@ -15,6 +15,8 @@ import android.os.LocaleList;
 import android.text.TextUtils;
 import android.view.View;
 
+import androidx.annotation.Nullable;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -32,6 +34,10 @@ import java.util.regex.Pattern;
  * {@link L10nTranslations} from extensions/shared/library/src/main/l10n by scripts/gen-l10n.py,
  * so they travel in the extension's own code. HushGram adds no resources to Instagram, and a
  * string resource would have to be merged into Instagram's resource table to be read.
+ *
+ * <p>A feature can keep its rows beside its code instead, in a table gen-l10n.py turns into a
+ * class there. The extension hands them over through {@link #featureRows}, and they join each
+ * language's table as it's read.
  *
  * <p>A language with no table, or a string nobody translated yet, falls back to the English
  * text, so nothing here can leave a label empty. Nothing here changes Instagram's own language
@@ -57,6 +63,34 @@ public final class L10n {
     }
 
     private static volatile Table cached;
+
+    /** Puts the rows features keep beside their code into one language's table. */
+    public interface FeatureRows {
+        /** Puts the rows for [language], a tag as L10nTranslations names it, into [table]. */
+        void fill(String language, Map<String, String> table);
+    }
+
+    @Nullable
+    private static volatile FeatureRows featureRows;
+
+    /**
+     * The rows features keep beside their code, put into each language's table as it's read. The
+     * table read before them is read again; the same rows again change nothing.
+     */
+    public static void featureRows(@Nullable FeatureRows rows) {
+        if (featureRows == rows) return;
+        featureRows = rows;
+        cached = null;
+    }
+
+    /** [language]'s table with the features' rows in it, or null when nothing was translated into it. */
+    @Nullable
+    static Map<String, String> rows(String language) {
+        Map<String, String> table = L10nTranslations.of(language);
+        FeatureRows extra = featureRows;
+        if (table != null && extra != null) extra.fill(language, table);
+        return table;
+    }
 
     /** The tag of the accented pseudo-locale, en-XA, the way {@link #tags} writes it. */
     static final String ACCENTED = "en-rxa";
@@ -448,7 +482,7 @@ public final class L10n {
                 foundTag = "en";
                 break;
             }
-            found = L10nTranslations.of(tag);
+            found = rows(tag);
             if (found != null) {
                 foundTag = tag;
                 break;

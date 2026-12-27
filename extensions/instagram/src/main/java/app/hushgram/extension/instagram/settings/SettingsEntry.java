@@ -181,6 +181,8 @@ public final class SettingsEntry {
      * next: signed out, the main activity hands over to the login screen.
      */
     public static void onApplicationCreate(Context context) {
+        // Before anything shows text: the features' own rows join the tables from here on.
+        RegisteredFamily.registerText();
         try {
             if (!Utils.isMainProcess()) return;
             if (context instanceof Application && !callbacksRegistered) {

@@ -9,7 +9,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.preference.Preference;
+import android.preference.PreferenceGroup;
+import android.preference.SwitchPreference;
 
 import java.util.Collections;
 import java.util.EnumSet;
@@ -17,16 +20,22 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.Utils;
+import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.BooleanSetting;
+import app.hushgram.extension.shared.settings.PauseForTests;
 import app.hushgram.extension.shared.settings.Setting;
 
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
 /**
@@ -59,10 +68,34 @@ public class RegisteredFamilyTest {
         }
     }
 
+    /** A registered family that puts [like]'s switch at the end of the category titled [category]. */
+    private static final class Rowed extends RegisteredFamily {
+        private final String category;
+
+        Rowed(PatchFamily like, String category) {
+            super("ROWED", "Rowed test patch", like.switches.get(0));
+            this.category = category;
+        }
+
+        @Override
+        protected boolean status() {
+            return false;
+        }
+
+        @Override
+        protected void rows(Rows rows) {
+            rows.toggle(category, switches.get(0), "Rowed switch", "A row from a feature's folder.");
+        }
+    }
+
     private PatchFamily like;
+    private ActivityController<Activity> controller;
 
     @After
-    public void restore() {
+    public void restore() throws Exception {
+        if (controller != null) controller.close();
+        Utils.awaitBackgroundTasksForTests();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         RegisteredFamily.allForTests = null;
         RegisteredFamily.inBuildForTests = null;
         PatchFamily.inBuildForTests = null;
@@ -88,6 +121,44 @@ public class RegisteredFamilyTest {
         RegisteredFamily.inBuildForTests = inBuild ? Collections.singleton("STAND_IN") : Collections.emptySet();
         PatchFamily.inBuildForTests = EnumSet.noneOf(PatchFamily.class);
         return stand;
+    }
+
+    /** The settings page, with [build]'s enum families and [registered] in this build. */
+    private HushgramPreferenceFragment open(EnumSet<PatchFamily> build, RegisteredFamily registered) throws Exception {
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        BaseSettings.SAFE_MODE.save(false);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
+        RegisteredFamily.allForTests = Collections.singletonList(registered);
+        RegisteredFamily.inBuildForTests = Collections.singleton(registered.name);
+        PatchFamily.inBuildForTests = build;
+        controller = Robolectric.buildActivity(Activity.class).setup();
+        HushgramPreferenceFragment page = new HushgramPreferenceFragment();
+        controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
+        Utils.awaitBackgroundTasksForTests();
+        return page;
+    }
+
+    @Test
+    public void itsRowGoesAtTheEndOfTheCategoryItNamesAndItsPatchNameFindsIt() throws Exception {
+        like = plainFamily();
+        assertTrue(like != PatchFamily.EXPLORE_GRID);
+        HushgramPreferenceFragment page = open(EnumSet.of(PatchFamily.EXPLORE_GRID), new Rowed(like, L10n.t("Explore")));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(like.switches.get(0).key);
+        assertNotNull("the registered row is on the page", row);
+        assertEquals("Rowed switch", row.getTitle().toString());
+        assertEquals("A row from a feature's folder.", row.getSummary().toString());
+        PreferenceGroup explore = row.getParent();
+        assertEquals("Explore", explore.getTitle().toString());
+        assertEquals("last in its category", row, explore.getPreference(explore.getPreferenceCount() - 1));
+        assertTrue(page.searchAliases.get(row), page.searchAliases.get(row).contains("Rowed test patch"));
+    }
+
+    @Test
+    public void aCategoryThePageDoesntShowGetsNoRow() throws Exception {
+        like = plainFamily();
+        HushgramPreferenceFragment page = open(EnumSet.of(PatchFamily.EXPLORE_GRID), new Rowed(like, "No such category"));
+        assertEquals(null, page.getPreferenceScreen().findPreference(like.switches.get(0).key));
     }
 
     @Test

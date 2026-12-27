@@ -404,6 +404,8 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
         PauseCategory.add(this, screen, context, build);
         AboutCategory.add(this, screen, context, build);
         CategoryGroups.claim(screen, CategoryGroups.HUSHGRAM);
+        // The rows features register from their own folders, at the end of the categories they name.
+        RegisteredFamily.addRowsTo(screen, context);
         CategoryGroups.arrange(screen);
         groupLabels.clear();
         for (int group = 0; group < CategoryGroups.COUNT; group++) groupLabels.add(CategoryGroups.label(context, group));
@@ -450,6 +452,7 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
             return true;
         });
         Set<String> categoryKeys = new HashSet<>();
+        List<RegisteredFamily> registered = RegisteredFamily.inThisBuild();
         for (int i = 0; i < screen.getPreferenceCount(); i++) {
             Preference section = screen.getPreference(i);
             if (!(section instanceof PreferenceCategory)) continue;
@@ -789,6 +792,12 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                             || family == PatchFamily.PLAYBACK_QUALITY || family == PatchFamily.RESUME_LONG_VIDEOS
                             || family == PatchFamily.REEL_TAP_AND_VOLUME || family == PatchFamily.BACKGROUND_PLAY
                             || Settings.TURN_OFF_DOUBLE_TAP_LIKE_ON_REELS.key.equals(key)) aliases.append(" reels");
+                }
+                // A registered family's patch name finds its switches, as an enum family's does above.
+                for (RegisteredFamily family : registered) {
+                    if (family.switches.stream().anyMatch(setting -> setting.key.equals(key))) {
+                        aliases.append(' ').append(family.patchName);
+                    }
                 }
                 searchAliases.put(row, aliases.toString());
                 if (row.getIcon() == null) mark(row, SettingsIcons.forKey(key, iconOf(group)));
