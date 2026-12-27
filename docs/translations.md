@@ -10,7 +10,7 @@ Use Python 3.13 on Windows with a writable NTFS folder. No extra packages are ne
 py -3.13 scripts/crowdin-l10n.py prepare --output build/translation-review
 ```
 
-The output folder must be new. This protects a reviewer's edits. The package contains the English source JSON, the existing eight language JSON files, and one review CSV per language. `manifest.json` binds the uploads to the current catalog. `REVIEW.txt` explains the worksheets.
+The output folder must be new. This protects a reviewer's edits. The package contains the English source JSON, a JSON file for each of the 15 language tables, and one review CSV per language. `manifest.json` binds the uploads to the current catalog. `REVIEW.txt` explains the worksheets.
 
 Every worksheet starts with `pending` in `review_status`. A native reader records `accepted` or `change`, the replacement if needed, their notes and name. Check these points before calling a language reviewed:
 
@@ -31,7 +31,7 @@ Set `CROWDIN_PERSONAL_TOKEN` in the process environment through a trusted local 
 py -3.13 scripts/crowdin-l10n.py setup --package build/translation-review
 ```
 
-Setup uses the current [Crowdin API](https://support.crowdin.com/developer/api/v2/). It creates a public, file-based project named HushGram with identifier `hushgram`. English is the source. German, Spanish, French, Indonesian, Italian, Brazilian Portuguese, Turkish, Korean, Vietnamese, Thai and Arabic are targets. Use `--identifier` with another available identifier if the intended one is already owned by someone else.
+Setup uses the current [Crowdin API](https://support.crowdin.com/developer/api/v2/). It creates a public, file-based project named HushGram with identifier `hushgram`. English is the source. Arabic, German, Spanish, French, Indonesian, Italian, Korean, Brazilian Portuguese, Russian, Thai, Turkish, Ukrainian, Vietnamese, Simplified Chinese and Traditional Chinese (Taiwan) are targets. Use `--identifier` with another available identifier if the intended one is already owned by someone else.
 
 The tool uploads `en.json` as a flat JSON source, then the existing language files as unapproved suggestions. Suggestions equal to English are preserved. Imports use the asynchronous translation-import API and check each completed report for missing or skipped rows. Tokens are sent only to `api.crowdin.com`. Redirects are refused, and the tool doesn't print server response bodies or credentials.
 
