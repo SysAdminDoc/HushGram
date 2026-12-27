@@ -64,6 +64,9 @@ public class MetaSeesTest {
 
     @After public void close() {
         Settings.DESCRIPTIONS_BEHIND_INFO.resetToDefault();
+        // Turn all of these off also turns off the marked switches that start on (Save photos at full
+        // size), and the saved value outlives the test for every class after this one in the JVM.
+        for (Setting<?> setting : MetaSees.SETTINGS) setting.resetToDefault();
         DescriptionInfo.searching = false;
         PatchFamily.inBuildForTests = null;
         ScreenColors.shown = null;
