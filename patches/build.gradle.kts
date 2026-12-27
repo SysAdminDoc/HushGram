@@ -845,6 +845,10 @@ tasks.withType<Test>().configureEach {
     // Whole-fixture proofs need more than Gradle's default 512 MiB test-worker heap.
     maxHeapSize = "4g"
     jvmArgs("-XX:ActiveProcessorCount=2")
+    // A patches JVM now runs up to 50 classes. Its live heap stays at 0.5 to 1.3 GB, but G1 keeps
+    // whatever it grew to, and reached the whole 4 GB within 30 minutes (2026-12-27), which pages on
+    // a machine short of memory. G1 gives back free heap at each Remark past these ratios.
+    jvmArgs("-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=30")
     // The fixture tests skip when this is unset and read the folder when it is set. What the
     // folder holds is the input, not its name: a run whose APK was swapped, re-signed or deleted
     // under the same path has to run again, not come back up to date or out of the build cache
