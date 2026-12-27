@@ -131,6 +131,10 @@ private val GET_COLOR = listOf(listOf("I"), listOf("I", THEME))
  * which other borders and buttons share. Each tab's background goes through the extension between its
  * load and the tab ([tintSavedFilters]), which answers pills in the picked color with Filters in the
  * accent color on (#187).
+ *
+ * The + on Your story at the start of Home's stories tray is a picture with Instagram's blue drawn into
+ * it, named by the theme, which no color read reaches. It goes through the extension as Instagram
+ * loads it ([tintStoryBadge]), which turns the blue into the picked color and keeps the + white (#1238).
  */
 @Suppress("unused")
 val accentColorPatch = patch(
@@ -181,6 +185,7 @@ val accentColorPatch = patch(
         tintRepostAnimation()
         tintChipDot()
         dropLikedHeartOutline()
+        tintStoryBadge()
         colorAccentRings(rings)
         enableStatus("accentColor")
     }

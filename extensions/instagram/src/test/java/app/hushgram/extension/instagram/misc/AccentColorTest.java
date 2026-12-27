@@ -16,7 +16,13 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Parcel;
 import android.util.TypedValue;
@@ -30,6 +36,8 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -71,6 +79,7 @@ public class AccentColorTest {
     public void prepare() {
         Settings.ACCENT_COLOR.resetToDefault();
         Settings.ACCENT_HUE.resetToDefault();
+        Settings.ACCENT_CUSTOM.resetToDefault();
         MaterialYou.reset();
         AccentColor.verifiedBadgeIdForTests = null;
         BaseSettings.PAUSED.save(false);
@@ -590,6 +599,84 @@ public class AccentColorTest {
         assertNull("Instagram's blue picked leaves it as it is", blue.getColorFilter());
     }
 
+    /**
+     * #1238: the + badge on Your story has blue_5 drawn in, so its matrix turns blue_5 into the fill and
+     * keeps white, black and grays, and the soft edge between the blue and the white + becomes the same
+     * blend of the fill and white. Alpha is kept, and a gray has no blue to turn.
+     */
+    @Test
+    public void theStoryBadgeMatrixTurnsBlueIntoTheFillAndKeepsWhite() {
+        int fill = 0xff7638fa;
+        float[] matrix = AccentColor.recolor(BLUE, fill);
+        assertColor(fill, applied(matrix, BLUE));
+        assertColor(WHITE, applied(matrix, WHITE));
+        assertColor(0xff000000, applied(matrix, 0xff000000));
+        assertColor(0xff808080, applied(matrix, 0xff808080));
+        assertColor(blend(fill, WHITE, 0.4), applied(matrix, blend(BLUE, WHITE, 0.4)));
+        assertColor(blend(fill, 0xff000000, 0.7), applied(matrix, blend(BLUE, 0xff000000, 0.7)));
+        assertArrayEquals("alpha kept", new float[] {0, 0, 0, 1, 0}, Arrays.copyOfRange(matrix, 15, 20), 0f);
+        for (int row = 0; row < 3; row++) assertEquals("no offset", 0f, matrix[row * 5 + 4], 0f);
+        float[] identity = new ColorMatrix().getArray();
+        assertArrayEquals(identity, AccentColor.recolor(0xff808080, fill), 0f);
+        assertArrayEquals(identity, AccentColor.recolor(BLUE, BLUE), 1e-6f);
+    }
+
+    /**
+     * #1238: Instagram's loader hands the badge over and it takes a filter made for the picked fill, a
+     * custom typed color's fill or the wallpaper's, after being made its own copy. The switch off, blue
+     * picked or no badge leave it as it is.
+     */
+    @Test
+    public void theStoryBadgeTakesThePickedFill() {
+        Badge off = new Badge();
+        AccentColor.storyBadge(off);
+        assertEquals("the switch off leaves the badge blue", List.of(), off.calls);
+        AccentColor.storyBadge(null);
+
+        Settings.ACCENT_COLOR.save(true);
+        Badge badge = new Badge();
+        AccentColor.storyBadge(badge);
+        assertEquals("made its own copy, then filtered", List.of("mutate", "filter"), badge.calls);
+        assertArrayEquals(AccentColor.recolor(BLUE, 0xff7638fa), matrixOf(badge), 0f);
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(AccentColor.STORY_BADGES + " 1"));
+
+        Badge downloaded = new Badge();
+        downloaded.copy = new Badge();
+        AccentColor.storyBadge(downloaded);
+        assertArrayEquals("a badge whose copy is the drawable it wraps takes the filter itself",
+                AccentColor.recolor(BLUE, 0xff7638fa), matrixOf(downloaded), 0f);
+
+        Settings.ACCENT_HUE.save(AccentHue.CUSTOM);
+        Settings.ACCENT_CUSTOM.save("#4A6B82");
+        Badge custom = new Badge();
+        AccentColor.storyBadge(custom);
+        assertArrayEquals(AccentColor.recolor(BLUE, 0xff000000 | CustomAccent.shades(0x4a6b82)[0]), matrixOf(custom), 0f);
+
+        Settings.ACCENT_HUE.save(AccentHue.WALLPAPER);
+        Badge wallpaper = new Badge();
+        AccentColor.storyBadge(wallpaper);
+        if (MaterialYou.available()) {
+            assertArrayEquals(AccentColor.recolor(BLUE, AccentColor.swap(BLUE, AccentHue.WALLPAPER)), matrixOf(wallpaper), 0f);
+        } else {
+            assertEquals("no wallpaper palette before Android 12", List.of(), wallpaper.calls);
+        }
+
+        Settings.ACCENT_HUE.save(AccentHue.BLUE);
+        Badge blue = new Badge();
+        AccentColor.storyBadge(blue);
+        assertEquals("Instagram's blue picked leaves it as it is", List.of(), blue.calls);
+    }
+
+    /** A badge that throws is left to Instagram, and the hook says so. */
+    @Test
+    public void aStoryBadgeThatThrowsIsLeftAlone() {
+        Settings.ACCENT_COLOR.save(true);
+        Badge broken = new Badge();
+        broken.broken = true;
+        AccentColor.storyBadge(broken);
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains("story badge"));
+    }
+
     /** Paused, not ready yet or Instagram blue picked: the stock blue, in a color and in a list. */
     @Test
     public void pausedUnreadyAndBlueLeaveInstagramsBlue() {
@@ -614,6 +701,78 @@ public class AccentColorTest {
         Settings.ACCENT_HUE.save(AccentHue.PINK);
         assertEquals(0xffd6005a, AccentColor.color(BLUE));
         assertFalse(button == AccentColor.list(button));
+    }
+
+    /** A badge as Instagram's loader hands it over, keeping what's done to it. */
+    private static final class Badge extends Drawable {
+        final List<String> calls = new ArrayList<>();
+        Drawable copy = this;
+        ColorFilter filter;
+        boolean broken;
+
+        @Override
+        public Drawable mutate() {
+            calls.add("mutate");
+            return copy;
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+            if (broken) throw new IllegalStateException("recycled");
+            calls.add("filter");
+            filter = colorFilter;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /** The matrix of the filter the badge was given. */
+    private static float[] matrixOf(Badge badge) {
+        assertTrue(String.valueOf(badge.filter), badge.filter instanceof ColorMatrixColorFilter);
+        ColorMatrix matrix = new ColorMatrix();
+        ((ColorMatrixColorFilter) badge.filter).getColorMatrix(matrix);
+        return matrix.getArray();
+    }
+
+    /** [color] through a color matrix, as a color filter draws it. */
+    private static int applied(float[] m, int color) {
+        int[] in = {(color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff, (color >>> 24) & 0xff};
+        int[] out = new int[4];
+        for (int row = 0; row < 4; row++) {
+            float value = m[row * 5 + 4];
+            for (int column = 0; column < 4; column++) value += m[row * 5 + column] * in[column];
+            out[row] = Math.max(0, Math.min(255, Math.round(value)));
+        }
+        return out[3] << 24 | out[0] << 16 | out[1] << 8 | out[2];
+    }
+
+    /** [share] of [first] and the rest of [second], channel by channel. */
+    private static int blend(int first, int second, double share) {
+        int color = 0xff000000;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            double value = share * ((first >> shift) & 0xff) + (1 - share) * ((second >> shift) & 0xff);
+            color |= (int) Math.round(value) << shift;
+        }
+        return color;
+    }
+
+    /** Two colors one apart at most in each channel. */
+    private static void assertColor(int expected, int actual) {
+        for (int shift = 0; shift <= 24; shift += 8) {
+            int difference = Math.abs(((expected >> shift) & 0xff) - ((actual >> shift) & 0xff));
+            assertTrue(String.format("#%08x, not #%08x", actual, expected), difference <= 1);
+        }
     }
 
     /** Instagram's Resources as the patch leaves them: each color read passes through the hook. */

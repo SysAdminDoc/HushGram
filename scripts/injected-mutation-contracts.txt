@@ -4232,6 +4232,15 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->composeBadge(J)J 
 # the line heart out once a post is liked. Left out, a liked heart in the accent color keeps a light
 # edge (#519). The heart loads no strings, so the rule names its draw. LikedHeartTest checks every build.
 single-call Lapp/hushgram/extension/instagram/misc/LikedHeart;->outline(Landroid/graphics/drawable/Drawable;Landroid/graphics/Canvas;F)V in draw
+# The + badge on Your story, at the start of Home's stories tray and on the avatars that show it, comes
+# from one builder (03yk.A0J on 460's 386614099), the one method answering a Drawable for a Context that
+# loads attr/emptyStoryBadge. On Instagram's own look it reads the drawable id the theme names there, a
+# picture with Instagram's blue drawn in. Accent color loads that id with the builder's own loader right
+# after the read and hands the badge to AccentColor.storyBadge before returning it, once. The builder
+# loads no strings, so the rule names the attribute's number (0x7f0403ec on all three 460 builds), which
+# can move every update. Left out, the + keeps Instagram's blue with Accent color on (#1238).
+# StoryBadgeTest checks every build.
+once-call Lapp/hushgram/extension/instagram/misc/AccentColor;->storyBadge(Landroid/graphics/drawable/Drawable;)V in (Landroid/content/Context;*)Landroid/graphics/drawable/Drawable; holding const:0x7f0403ec
 # A view built from a layout reads its color in the framework's constructor, where no theme hook sees
 # it, so Accent color hands the view to AccentColor.text as its constructor ends: once in each of
 # IgTextView's four, and once in the AppCompatTextView constructor that does the building (the other

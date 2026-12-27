@@ -6,7 +6,9 @@ package app.hushgram.extension.instagram.misc;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.PorterDuff;
+import android.graphics.drawable.Drawable;
 import android.os.Parcel;
 import android.util.TypedValue;
 import android.widget.ImageView;
@@ -43,6 +45,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * other color is touched, so text on the buttons stays Instagram's own white. Colors already on
  * screen keep theirs, so a change shows after a restart.
  *
+ * <p>The + on Your story at the start of Home's stories tray is a picture with Instagram's blue drawn
+ * into it, which no color read reaches. The patch hands it to {@link #storyBadge} as it's loaded.
+ *
  * <p>Both hooks fail open: with the switch off, Instagram blue picked, HushGram paused, the settings
  * not read yet or anything thrown, Instagram's own color goes through.
  */
@@ -62,10 +67,13 @@ public final class AccentColor {
     /** What's counted when a profile's verified badge takes the picked color. */
     static final String BADGES = "verified badges colored";
 
+    /** What's counted when the + on Your story takes the picked color. */
+    static final String STORY_BADGES = "Your story badges colored";
+
     /** The id Instagram gives the verified badge by a profile's name in its top bar. */
     private static final String VERIFIED_BADGE = "action_bar_title_verified_badge";
 
-    /** The blue drawn into the verified badge, Instagram's blue_5. */
+    /** The blue drawn into the verified badge and the + on Your story, Instagram's blue_5. */
     private static final int BADGE_BLUE = 0xff0095f6;
 
     /** The badge's id once looked up, -1 before. */
@@ -253,6 +261,58 @@ public final class AccentColor {
         if (fill == BADGE_BLUE) return;
         view.setColorFilter(fill, PorterDuff.Mode.SRC_IN);
         HookStatus.counted(FamilyNames.ACCENT_COLOR, BADGES);
+    }
+
+    /**
+     * Injected where Instagram loads the + badge on Your story, the first circle of Home's stories
+     * tray, from its theme's emptyStoryBadge. On a light screen that's a picture with blue_5 drawn
+     * into it, and on a dark one a picture Instagram downloads, so no color read sees the blue and it
+     * stayed blue (#1238). Lays a filter on [badge] that turns blue_5 into the picked fill and keeps
+     * white, black and grays, so the + and the ring around it stay white, and their soft edges blend
+     * into the new color as they did into the blue. Leaves it alone with no color picked. Never throws.
+     */
+    public static void storyBadge(Drawable badge) {
+        try {
+            HookStatus.invoked(FamilyNames.ACCENT_COLOR);
+            if (badge == null) return;
+            AccentHue hue = picked();
+            if (hue == null) return;
+            int fill = swap(BADGE_BLUE, hue);
+            if (fill == BADGE_BLUE) return;
+            // Instagram's loader shares the picture's state between copies. The downloaded one's
+            // mutate answers the drawable it wraps, so the filter goes on the badge itself.
+            badge.mutate();
+            badge.setColorFilter(new ColorMatrixColorFilter(recolor(BADGE_BLUE, fill)));
+            HookStatus.counted(FamilyNames.ACCENT_COLOR, STORY_BADGES);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ACCENT_COLOR, "story badge", failure);
+        }
+    }
+
+    /**
+     * A color matrix that turns [from] into [to] and keeps every gray, white and black, so a blend of
+     * [from] with white or black becomes the same blend of [to]. It adds (to - from) times how far a
+     * color leans away from gray the way [from] does, scaled so [from] itself moves all the way. Alpha
+     * is kept. The identity for a gray [from], which has no lean to find.
+     */
+    static float[] recolor(int from, int to) {
+        float[] source = {((from >> 16) & 0xff) / 255f, ((from >> 8) & 0xff) / 255f, (from & 0xff) / 255f};
+        float[] target = {((to >> 16) & 0xff) / 255f, ((to >> 8) & 0xff) / 255f, (to & 0xff) / 255f};
+        float mean = (source[0] + source[1] + source[2]) / 3f;
+        float[] lean = {source[0] - mean, source[1] - mean, source[2] - mean};
+        float size = lean[0] * source[0] + lean[1] * source[1] + lean[2] * source[2];
+        float[] matrix = {
+            1, 0, 0, 0, 0,
+            0, 1, 0, 0, 0,
+            0, 0, 1, 0, 0,
+            0, 0, 0, 1, 0,
+        };
+        if (size < 1e-4f) return matrix;
+        for (int row = 0; row < 3; row++) {
+            float move = target[row] - source[row];
+            for (int column = 0; column < 3; column++) matrix[row * 5 + column] += move * lean[column] / size;
+        }
+        return matrix;
     }
 
     /** action_bar_title_verified_badge's id, looked up once; 0 when Instagram has none. */
