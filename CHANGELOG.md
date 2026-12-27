@@ -121,6 +121,7 @@ Every HushGram release, newest first.
 * `Hide Instants when there are none` is new under Messages: it takes the add Instants card out of your messages while no friend has an Instant for you. Instants itself stays. Starts off. Asked for in #1269.
 * `Close Instants after the last one` is new under Messages: once you have seen every friend's Instant, Instants closes instead of opening its camera, so no camera permission prompt comes up. Starts off. Asked for in #1269.
 * `Giveaway odds` is new under Comments: a line over a post's comments says how many of the loaded comments are yours, as a share, and how many comments the post has. Replies don't count, and nothing loads by itself. Starts off. Asked for in #1053.
+* `Likes feed in the profile menu` is new under Profiles. It adds a Likes feed row to the screen the three lines on your profile open, showing your liked posts and reels newest first, with older likes loading as you scroll. Starts off. Asked for in #1120.
 
 ### Bug Fixes
 
