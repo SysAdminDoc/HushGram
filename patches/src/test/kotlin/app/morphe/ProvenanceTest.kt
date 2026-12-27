@@ -6,8 +6,11 @@
  */
 package app.morphe
 
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -22,10 +25,11 @@ import java.io.File
 class ProvenanceTest {
     private data class Rule(val paths: List<String>, val origin: String, val upstreams: List<String>)
 
+    /** provenance.json's rules and every fragment's, as [ProvenanceLedger] merges them. */
+    private val ledger: List<JsonObject> by lazy { ProvenanceLedger.rules(RepoFiles.root) }
+
     private val rules: List<Rule> by lazy {
-        val json = JsonParser.parseString(File(RepoFiles.root, "provenance.json").readText()).asJsonObject
-        json.getAsJsonArray("rules").map { element ->
-            val rule = element.asJsonObject
+        ledger.map { rule ->
             val upstreams = mutableListOf(rule.get("upstream").asString)
             rule.getAsJsonArray("via")?.forEach { upstreams += it.asString }
             Rule(rule.getAsJsonArray("paths").map { it.asString }, rule.get("origin").asString, upstreams)
@@ -275,9 +279,7 @@ class ProvenanceTest {
     /** provenance.json's note says every rule states its licence, so every rule has to. */
     @Test
     fun everyRuleNamesItsLicence() {
-        val ledger = JsonParser.parseString(File(RepoFiles.root, "provenance.json").readText()).asJsonObject
-        val missing = ledger.getAsJsonArray("rules").mapNotNull { element ->
-            val rule = element.asJsonObject
+        val missing = ledger.mapNotNull { rule ->
             val licence = rule.get("license")?.asString
             if (licence.isNullOrBlank()) "the rule for ${rule.getAsJsonArray("paths")} names no licence" else null
         }
@@ -287,10 +289,8 @@ class ProvenanceTest {
     @Test
     fun portedRulesNameTheirCommitAndEveryUpstreamIsInNotice() {
         val notice = File(RepoFiles.root, "NOTICE").readText()
-        val ledger = JsonParser.parseString(File(RepoFiles.root, "provenance.json").readText()).asJsonObject
         val missing = mutableListOf<String>()
-        ledger.getAsJsonArray("rules").forEach { element ->
-            val rule = element.asJsonObject
+        ledger.forEach { rule ->
             if (rule.get("origin").asString == "ported" && !rule.has("commit")) {
                 missing += "a ported rule for ${rule.getAsJsonArray("paths")} has no commit"
             }
@@ -300,6 +300,63 @@ class ProvenanceTest {
         }
         if (missing.isNotEmpty()) fail(missing.joinToString("\n"))
     }
+
+    /**
+     * A file written here can be listed in a provenance-fragment.json in its own folder instead of
+     * provenance.json, so two features added side by side don't both edit the ledger. The fragment's
+     * paths are its folder's, and it holds rules for code written here only.
+     */
+    @Test
+    fun aFragmentsRulesCountForTheFilesInItsFolder() {
+        val root = ledgerRepository()
+        File(root, "extensions/instagram/src/main/java/app/x/feature/${ProvenanceLedger.FRAGMENT}").apply {
+            parentFile.mkdirs()
+            writeText(fragment("\"New.java\", \"part/**\""))
+        }
+        val merged = ProvenanceLedger.rules(root)
+        assertEquals(2, merged.size)
+        assertEquals("ported", merged[0].get("origin").asString)
+        assertEquals(listOf("extensions/instagram/src/main/java/app/x/feature/New.java",
+            "extensions/instagram/src/main/java/app/x/feature/part/**"), merged[1].getAsJsonArray("paths").map { it.asString })
+        assertEquals("original", merged[1].get("origin").asString)
+        assertEquals("GPL-3.0-only", merged[1].get("license").asString)
+        // The real ledger's fragments are found the same way: none is left out of the rules above.
+        val real = ProvenanceLedger.fragments(RepoFiles.root).sumOf { file ->
+            JsonParser.parseString(file.readText()).asJsonObject.getAsJsonArray("rules").size()
+        }
+        val main = JsonParser.parseString(File(RepoFiles.root, "provenance.json").readText()).asJsonObject.getAsJsonArray("rules").size()
+        assertEquals(main + real, ledger.size)
+    }
+
+    @Test
+    fun aFragmentHoldsNoPortedRuleAndNamesOnlyItsOwnFolder() {
+        val ported = ledgerRepository()
+        File(ported, "patches/src/main/kotlin/app/x/${ProvenanceLedger.FRAGMENT}").apply {
+            parentFile.mkdirs()
+            writeText(fragment("\"X.kt\"").replace("\"original\"", "\"ported\""))
+        }
+        val refused = assertThrows(IllegalArgumentException::class.java) { ProvenanceLedger.rules(ported) }
+        assertTrue(refused.message, refused.message!!.contains("a ported rule goes in provenance.json"))
+        for (outside in listOf("../Y.kt", "/Y.kt", "a/../../Y.kt", "")) {
+            val escaping = ledgerRepository()
+            File(escaping, "patches/src/main/kotlin/app/x/${ProvenanceLedger.FRAGMENT}").apply {
+                parentFile.mkdirs()
+                writeText(fragment("\"$outside\""))
+            }
+            val message = assertThrows(IllegalArgumentException::class.java) { ProvenanceLedger.rules(escaping) }.message!!
+            assertTrue(message, message.contains("names a path outside its folder"))
+        }
+    }
+
+    private fun ledgerRepository(): File = kotlin.io.path.createTempDirectory("ledger").toFile().apply {
+        File(this, "provenance.json").writeText(
+            """{"note": "x", "rules": [{"paths": ["x/**"], "origin": "ported", "upstream": "https://github.com/a/b",
+            "commit": "0000000000000000000000000000000000000000", "license": "MIT"}]}"""
+        )
+    }
+
+    private fun fragment(paths: String) = """{"rules": [{"paths": [$paths], "origin": "original",
+        "upstream": "https://github.com/SysAdminDoc/HushGram", "license": "GPL-3.0-only"}]}"""
 
     private companion object {
         /** This repository, which a changed file may name beside where it came from. */
@@ -320,5 +377,47 @@ class ProvenanceTest {
         val CAME_FROM = Regex(
             """(?im)^\s*\*?\s*(?:forked from|copied from|ported from|adapted from|taken from|derived from|based on|from)\b"""
         )
+    }
+}
+
+/**
+ * provenance.json's rules, then the rules of every provenance-fragment.json under patches/ and
+ * extensions/ (build output aside), in path order. A fragment sits in the folder of the files it
+ * covers, its paths are that folder's (a file name, or a folder under it with two stars after it), and it holds
+ * rules for code written here only: a ported rule stays in provenance.json, where
+ * scripts/instagram-sources.ps1 holds it to the ledger. Merged, a fragment's rule is read like any
+ * other, so a rule naming a file in a fragment wins over a directory rule around it.
+ */
+internal object ProvenanceLedger {
+    const val FRAGMENT = "provenance-fragment.json"
+
+    fun fragments(root: File): List<File> = listOf("patches", "extensions").flatMap { tree ->
+        File(root, tree).walkTopDown().onEnter { it.name != "build" && it.name != ".gradle" }
+            .filter { it.isFile && it.name == FRAGMENT }.toList()
+    }.sortedBy { it.relativeTo(root).invariantSeparatorsPath }
+
+    fun rules(root: File): List<JsonObject> {
+        val merged = JsonParser.parseString(File(root, "provenance.json").readText()).asJsonObject
+            .getAsJsonArray("rules").map { it.asJsonObject }.toMutableList()
+        for (fragment in fragments(root)) {
+            val folder = fragment.parentFile.relativeTo(root).invariantSeparatorsPath
+            val name = "$folder/$FRAGMENT"
+            for (element in JsonParser.parseString(fragment.readText()).asJsonObject.getAsJsonArray("rules")) {
+                val rule = element.asJsonObject.deepCopy()
+                require(rule.get("origin")?.asString == "original") {
+                    "$name: a fragment holds rules for code written here only, and a ported rule goes in provenance.json"
+                }
+                val paths = JsonArray()
+                for (path in rule.getAsJsonArray("paths").map { it.asString }) {
+                    require(path.isNotEmpty() && !path.startsWith("/") && path.split('/').none { it == ".." || it == "." || it.isEmpty() }) {
+                        "$name names a path outside its folder: '$path'"
+                    }
+                    paths.add("$folder/$path")
+                }
+                rule.add("paths", paths)
+                merged += rule
+            }
+        }
+        return merged
     }
 }
