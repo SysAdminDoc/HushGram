@@ -122,6 +122,7 @@ Every HushGram release, newest first.
 * `Close Instants after the last one` is new under Messages: once you have seen every friend's Instant, Instants closes instead of opening its camera, so no camera permission prompt comes up. Starts off. Asked for in #1269.
 * `Giveaway odds` is new under Comments: a line over a post's comments says how many of the loaded comments are yours, as a share, and how many comments the post has. Replies don't count, and nothing loads by itself. Starts off. Asked for in #1053.
 * `Likes feed in the profile menu` is new under Profiles. It adds a Likes feed row to the screen the three lines on your profile open, showing your liked posts and reels newest first, with older likes loading as you scroll. Starts off. Asked for in #1120.
+* `Hide the tab bar with one tab left` is new under Tab bar. When your tab switches leave a single tab, the tab bar, its glass pill and the space it took go away, and screens run to the bottom. Back still works. Starts off.
 
 ### Bug Fixes
 
@@ -341,6 +342,7 @@ Every HushGram release, newest first.
 * **Tooling:** The release preflight reads Morphe's blocklist of patch sources and stops if HushGram's source is on it, since Morphe's apps would refuse that release. When the list can't be read it warns and asks for a look in Morphe Desktop.
 * **Tooling:** `gradle/verification-metadata.xml` keeps checksums only for the versions a build resolves: 231 superseded versions are gone, among them Guava 32.0.1 to 33.7.2 and Bouncy Castle 1.79 and 1.86, which sit in published advisory ranges. Strict verification accepted any version it held a checksum for, so those entries would have let a downgrade through.
 * **Tooling:** Each area's patch tests start a new test JVM every 50 classes instead of every 10, so fewer JVMs read the fixtures again. A test class now lets go of every fingerprint match, the patcher's run and its cached reads when the next class starts, and a JVM gives back heap it no longer uses.
+* TalkBack announces the scroll break cover by its title and moves focus to it as it opens. The time left is read in minutes, once a minute, instead of every second.
 
 ## 0.0.27 (2026-12-24)
 
