@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.instagram.ContractRules
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.reels.origin.USER_KEY
@@ -94,7 +95,7 @@ class LoadedPostsOrderHookTest {
     /** The DexDiff rules holding each hook to its grid's build are in the contracts. */
     @Test
     fun theContractHoldsTheHooks() {
-        val contracts = File("../scripts/injected-mutation-contracts.txt").takeIf { it.isFile } ?: File("scripts/injected-mutation-contracts.txt")
+        val contracts = ContractRules
         val lines = contracts.readLines().map { it.trim() }
         val posts = "in instance ()V pooled holding $POSTS_UPDATE"
         val reels = "in static (L*;)Ljava/util/List; pooled class-holding clipsGridItemDefinition"

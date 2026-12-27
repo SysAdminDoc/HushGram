@@ -92,6 +92,7 @@ function Get-HookPatchName([string]$Commit, [string]$Path) {
 # and a push it can't read gets a warning and goes on.
 function Write-ContractsHint([string[]]$PushedRefs) {
     $contracts = 'scripts/injected-mutation-contracts.txt'
+    $featureContracts = '^patches/src/main/kotlin/.+/injected-mutation-contracts\.txt$'
     $hookLine = '(add(Instruction|Instructions|InstructionsWithLabels)|replaceInstruction|removeInstructions?|Fingerprint)\(|' +
         'invoke-[a-z]|\bstrings( ?\(| ?=)|->[A-Za-z_<$]'
     $none = '0' * 40
@@ -109,7 +110,9 @@ function Write-ContractsHint([string[]]$PushedRefs) {
         }
         $moved = New-Object 'System.Collections.Generic.SortedSet[string]' ([StringComparer]::Ordinal)
         foreach ($commit in $commits) {
-            if (@(& git -C $Root -c core.quotepath=false diff-tree --no-commit-id --name-only -r --root $commit) -contains $contracts) { return }
+            # The main file, or a patch's own injected-mutation-contracts.txt beside its source.
+            if (@(& git -C $Root -c core.quotepath=false diff-tree --no-commit-id --name-only -r --root $commit |
+                    Where-Object { $_ -eq $contracts -or $_ -cmatch $featureContracts }).Count -gt 0) { return }
             $diffPath = $null
             foreach ($diffLine in @(& git -C $Root -c core.quotepath=false diff-tree -p --no-color --no-ext-diff -U0 --no-commit-id --root $commit -- patches/src/main)) {
                 if ($diffLine -cmatch '^(---|\+\+\+) /dev/null$') { continue }
@@ -308,7 +311,8 @@ $injectedRegisterVerifierPaths = @(
     'scripts/verify-all-patches.ps1',
     'scripts/verify-injected-registers.ps1'
 )
-$touchesInjectedRegisterVerifier = @($changed | Where-Object { $_ -in $injectedRegisterVerifierPaths }).Count -gt 0
+$touchesInjectedRegisterVerifier = @($changed | Where-Object {
+        $_ -in $injectedRegisterVerifierPaths -or $_ -cmatch '^patches/src/main/kotlin/.+/injected-mutation-contracts\.txt$' }).Count -gt 0
 $resourceTableCheckPaths = @(
     'scripts/MergeSplits.java',
     'scripts/ResourceTableCheck.java',

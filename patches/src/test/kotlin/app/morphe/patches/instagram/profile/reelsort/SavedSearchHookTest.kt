@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.instagram.ContractRules
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.direct.lock.COLLECTION_ID_KEY
@@ -104,7 +105,7 @@ class SavedSearchHookTest {
     /** The DexDiff rules holding each hook to its method are in the contracts. */
     @Test
     fun theContractHoldsTheHooks() {
-        val contracts = File("../scripts/injected-mutation-contracts.txt").takeIf { it.isFile } ?: File("scripts/injected-mutation-contracts.txt")
+        val contracts = ContractRules
         val lines = contracts.readLines().map { it.trim() }
         val grid = "pooled class-holding feed_saved_collections savedFeedMode"
         val rows = "in instance (Ljava/util/List;)Ljava/util/List; $grid"

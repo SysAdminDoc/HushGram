@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.instagram.ContractRules
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.reels.origin.USER_KEY
@@ -89,7 +90,7 @@ class LoadedPostsSearchHookTest {
     /** The DexDiff rules holding each guard to its method are in the contracts. */
     @Test
     fun theContractHoldsTheGuards() {
-        val contracts = File("../scripts/injected-mutation-contracts.txt").takeIf { it.isFile } ?: File("scripts/injected-mutation-contracts.txt")
+        val contracts = ContractRules
         val lines = contracts.readLines().map { it.trim() }
         val loadMore = "in instance (L*;)V pooled holding $PROFILE_LOAD_MORE"
         val fetch = "in instance (Ljava/util/List;)V calling instance LX/*;->*(Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;ZZZ)V " +

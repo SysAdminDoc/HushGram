@@ -9,6 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.instagram.ContractRules
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.feed.FeedItemStandIns.instructions
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
@@ -51,7 +52,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * Keep in chat: the parser of a photo or video message's media hands the view mode it read to the
@@ -406,7 +406,7 @@ class KeepInChatHookTest {
     /** Both of the pass's calls have their rule, so a patched APK without them, or with them elsewhere, fails the release check. */
     @Test
     fun theOlderFormatsCallsHaveContractRules() {
-        val contracts = File("../scripts/injected-mutation-contracts.txt").takeIf { it.isFile } ?: File("scripts/injected-mutation-contracts.txt")
+        val contracts = ContractRules
         val lines = contracts.readLines().map { it.trim() }
         for (hook in listOf(PROCESSING_HOOK, MIGRATED_HOOK)) {
             val rule = "once-call $hook in instance ($USER_SESSION" + "LX/*;)LX/*; holding $POSTPROCESS"

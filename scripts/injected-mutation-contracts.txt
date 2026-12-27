@@ -1,4 +1,7 @@
 # Call sites a patched Instagram must have, checked across every dex of the APK by DexDiff.java.
+# A patch may keep its own rules in an injected-mutation-contracts.txt in its own source folder under
+# patches/src/main/kotlin. DexDiff reads each such file after this one, in path order, as if its lines
+# were written here, and a rule written in two of the files stops the run.
 #   single-call <method reference> in <caller method name>[|<caller method name> ...]
 #   first-call <method reference> on <class>
 #   first-call <method reference> on-type-named <GraphQL type>

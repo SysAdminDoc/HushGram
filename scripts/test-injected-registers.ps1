@@ -1072,9 +1072,17 @@ try {
     # A rule scoped to some builds (on or except and their version codes) is still a rule of its
     # kind. The fixture's clean build declares no version code for DexDiff to hold a scope to, so
     # the checks below read a copy of the file with each scope taken off.
+    # A patch's own injected-mutation-contracts.txt beside its source is read after the main file, as
+    # DexDiff reads it, so the copy holds those rules too.
     $scopedContracts = $realContracts
+    $featureRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'patches/src/main/kotlin'
+    $featureContracts = @(if (Test-Path -LiteralPath $featureRoot) {
+            Get-ChildItem -LiteralPath $featureRoot -Recurse -File -Filter 'injected-mutation-contracts.txt' |
+                Sort-Object { $_.FullName.Substring($featureRoot.Length).Replace('\', '/') } | ForEach-Object { $_.FullName }
+        })
     $realContracts = Join-Path $caseRoot 'real-contracts.txt'
-    $unscopedLines = @(Get-Content -LiteralPath $scopedContracts | ForEach-Object { $_ -replace '^(\s*)(on|except)\s+[0-9,]+\s+', '$1' })
+    $unscopedLines = @(Get-Content -LiteralPath (@($scopedContracts) + $featureContracts) |
+        ForEach-Object { $_ -replace '^(\s*)(on|except)\s+[0-9,]+\s+', '$1' })
     [System.IO.File]::WriteAllText($realContracts, (($unscopedLines -join "`n") + "`n"))
     $ruleKind = { param($Path) @(Get-Content -LiteralPath $Path | Where-Object { $_ -match '^\s*[a-z-]+-call\s' } |
         ForEach-Object { ($_.Trim() -split '\s+')[0] } | Sort-Object -Unique) }

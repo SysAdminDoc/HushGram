@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.instagram.ContractRules
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -82,7 +83,7 @@ class LoadedReelsViewerHookTest {
     /** The DexDiff rules holding each hook to the viewer are in the contracts, and the old ones are gone. */
     @Test
     fun theContractHoldsTheHooks() {
-        val contracts = File("../scripts/injected-mutation-contracts.txt").takeIf { it.isFile } ?: File("scripts/injected-mutation-contracts.txt")
+        val contracts = ContractRules
         val lines = contracts.readLines().map { it.trim() }
         val seed = "in instance (Lkotlin/jvm/functions/Function0;Z)V pooled holding $VIEWER_SYNC"
         val fetch = "in instance (Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;ZZZZZZ)V pooled holding $VIEWER_FETCH"

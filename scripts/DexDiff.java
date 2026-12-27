@@ -41,6 +41,7 @@ import java.io.File;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -110,6 +111,12 @@ import java.util.TreeSet;
  * answer that too. Where a sibling shares the method's shape, the rule can add a call the method
  * makes (calling): the story player's resume reads the clock and the stub beside it doesn't. The
  * device verifier stays the authority; these catch the known shapes without a phone.
+ *
+ * <p>Given scripts/injected-mutation-contracts.txt, DexDiff also reads every file of that name a
+ * patch keeps in its own source folder under patches/src/main/kotlin, in path order, as if its
+ * lines followed the main file's: a new patch's rules sit beside it, so two patches added side by
+ * side don't both edit the main file. A rule written in two of the files stops the run. A contract
+ * file of any other name, or outside a scripts folder, is read alone.
  *
  *   java -cp &lt;cli jar&gt; DexDiff.java &lt;cleanApk&gt; &lt;patchedApk&gt; &lt;reportFile&gt;
  *       &lt;removalAllowlist&gt; [&lt;contracts&gt; [&lt;signedBase&gt;]]
@@ -646,41 +653,91 @@ public class DexDiff {
         List<Contract> contracts = new ArrayList<>();
         if (file == null) return contracts;
         if (!file.isFile()) throw new IllegalArgumentException("Contract file not found: " + file);
-        int lineNumber = 0;
         Integer build = null;
         boolean buildRead = false;
-        for (String raw : Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)) {
-            lineNumber++;
-            String line = raw.trim();
-            if (line.isEmpty() || line.startsWith("#")) continue;
-            String[] parts = line.split("\\s+");
-            Boolean applies = null;
-            if (parts[0].equals("on") || parts[0].equals("except")) {
-                Set<Integer> codes = new TreeSet<>();
-                if (parts.length < 3) throw new IllegalArgumentException("Invalid contract line " + lineNumber + ": expected a rule after " + parts[0]);
-                for (String code : parts[1].split(",")) {
-                    if (!code.matches("[1-9][0-9]*")) {
-                        throw new IllegalArgumentException("Invalid contract line " + lineNumber + ": " + parts[0]
-                                + " takes version codes joined by commas, not " + parts[1]);
+        // Each rule's text, spaces evened out, and where it was first written.
+        Map<String, String> firstAt = new HashMap<>();
+        Map<String, File> firstIn = new HashMap<>();
+        List<File> files = contractFiles(file);
+        for (File source : files) {
+            String of = source == file ? "" : " of " + featurePath(file, source);
+            int lineNumber = 0;
+            for (String raw : Files.readAllLines(source.toPath(), StandardCharsets.UTF_8)) {
+                lineNumber++;
+                String line = raw.trim();
+                if (line.isEmpty() || line.startsWith("#")) continue;
+                String where = lineNumber + of;
+                String[] parts = line.split("\\s+");
+                String rule = String.join(" ", parts);
+                File earlier = firstIn.putIfAbsent(rule, source);
+                if (earlier == null) {
+                    firstAt.put(rule, where);
+                } else if (earlier != source) {
+                    throw new IllegalArgumentException("Contract line " + where + " repeats line " + firstAt.get(rule)
+                            + ": a rule is written once, in one contract file");
+                }
+                Boolean applies = null;
+                if (parts[0].equals("on") || parts[0].equals("except")) {
+                    Set<Integer> codes = new TreeSet<>();
+                    if (parts.length < 3) throw new IllegalArgumentException("Invalid contract line " + where + ": expected a rule after " + parts[0]);
+                    for (String code : parts[1].split(",")) {
+                        if (!code.matches("[1-9][0-9]*")) {
+                            throw new IllegalArgumentException("Invalid contract line " + where + ": " + parts[0]
+                                    + " takes version codes joined by commas, not " + parts[1]);
+                        }
+                        codes.add(Integer.parseInt(code));
                     }
-                    codes.add(Integer.parseInt(code));
+                    if (!buildRead) {
+                        build = versionCode(clean);
+                        buildRead = true;
+                    }
+                    if (build == null) {
+                        throw new IllegalArgumentException("Contract line " + where + " is scoped to version codes, and "
+                                + clean + " has no version code to read");
+                    }
+                    applies = codes.contains(build) == parts[0].equals("on");
+                    parts = Arrays.copyOfRange(parts, 2, parts.length);
                 }
-                if (!buildRead) {
-                    build = versionCode(clean);
-                    buildRead = true;
-                }
-                if (build == null) {
-                    throw new IllegalArgumentException("Contract line " + lineNumber + " is scoped to version codes, and "
-                            + clean + " has no version code to read");
-                }
-                applies = codes.contains(build) == parts[0].equals("on");
-                parts = Arrays.copyOfRange(parts, 2, parts.length);
+                int before = contracts.size();
+                readContract(parts, where, contracts);
+                if (Boolean.FALSE.equals(applies)) contracts.subList(before, contracts.size()).clear();
             }
-            int before = contracts.size();
-            readContract(parts, lineNumber, contracts);
-            if (Boolean.FALSE.equals(applies)) contracts.subList(before, contracts.size()).clear();
         }
         return contracts;
+    }
+
+    /** The name of the main contract file in scripts/, and of each one a patch keeps beside its source. */
+    static final String CONTRACT_FILE_NAME = "injected-mutation-contracts.txt";
+
+    /**
+     * [file], then, when it is scripts/injected-mutation-contracts.txt, every file of that name under
+     * patches/src/main/kotlin of the repository it sits in, sorted by their paths from there. Any other
+     * contract file, such as the fixture's contracts.txt, comes alone.
+     */
+    static List<File> contractFiles(File file) throws java.io.IOException {
+        List<File> files = new ArrayList<>();
+        files.add(file);
+        File folder = file.getAbsoluteFile().getParentFile();
+        if (!file.getName().equals(CONTRACT_FILE_NAME) || folder == null || !folder.getName().equals("scripts")
+                || folder.getParentFile() == null) {
+            return files;
+        }
+        Path root = folder.getParentFile().toPath();
+        Path features = root.resolve("patches").resolve("src").resolve("main").resolve("kotlin");
+        if (!Files.isDirectory(features)) return files;
+        TreeMap<String, File> sorted = new TreeMap<>();
+        try (java.util.stream.Stream<Path> walk = Files.walk(features)) {
+            walk.filter(p -> p.getFileName().toString().equals(CONTRACT_FILE_NAME) && Files.isRegularFile(p))
+                    .forEach(p -> sorted.put(root.relativize(p).toString().replace(File.separatorChar, '/'), p.toFile()));
+        }
+        files.addAll(sorted.values());
+        return files;
+    }
+
+    /** [feature]'s path from the repository [main] (scripts/injected-mutation-contracts.txt) is in. */
+    private static String featurePath(File main, File feature) {
+        Path root = main.getAbsoluteFile().getParentFile().getParentFile().toPath();
+        return root.relativize(feature.getAbsoluteFile().toPath()).toString().replace(File.separatorChar, '/');
     }
 
     /**
@@ -733,7 +790,7 @@ public class DexDiff {
     }
 
     /** Reads one rule line, split on spaces, into [contracts], or throws naming [lineNumber]. */
-    private static void readContract(String[] parts, int lineNumber, List<Contract> contracts) {
+    private static void readContract(String[] parts, String lineNumber, List<Contract> contracts) {
         {
             String form = PICKED_FORMS.get(parts[0]);
             if (form != null) {
@@ -3094,6 +3151,14 @@ public class DexDiff {
             report.println("patched: " + patched.getAbsolutePath());
             report.println("removal allowlist: " + allowlistFile.getAbsolutePath());
             report.println("contracts: " + (contractFile == null ? "none" : contractFile.getAbsolutePath()));
+            if (contractFile != null) {
+                List<File> features = contractFiles(contractFile);
+                if (features.size() > 1) {
+                    List<String> paths = new ArrayList<>();
+                    for (File feature : features.subList(1, features.size())) paths.add(featurePath(contractFile, feature));
+                    report.println("feature contracts: " + String.join(", ", paths));
+                }
+            }
             report.println("changed=" + changed.size() + " added=" + added.size()
                     + " (own=" + ownAdded.size() + ") removed=" + removed.size()
                     + " removedDex=" + removedDexEntries.size());

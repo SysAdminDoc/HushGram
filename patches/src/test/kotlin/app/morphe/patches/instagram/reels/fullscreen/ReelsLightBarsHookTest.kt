@@ -11,6 +11,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.instagram.ContractRules
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.glass.APPLY_TAB_BAR_STYLE
 import app.morphe.patches.instagram.misc.glass.DARK_WINDOW_THEME
@@ -125,7 +126,7 @@ class ReelsLightBarsHookTest {
      */
     @Test
     fun eachBuildKeepsReelsDarkThroughTheResume() {
-        val contracts = File("../scripts/injected-mutation-contracts.txt").takeIf { it.isFile } ?: File("scripts/injected-mutation-contracts.txt")
+        val contracts = ContractRules
         for (rule in DARK_RULES) assertTrue("no rule: $rule", contracts.readLines().any { it.trim() == rule })
         val builds = declaredBundles() + Fixtures.otherBuilds()
         assertEquals("every build of the declared version", Fixtures.BUILDS, builds.size)

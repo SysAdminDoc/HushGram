@@ -12,6 +12,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.instagram.ContractRules
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.download.reel.MUTE_CLEAR_MODE
 import app.morphe.patches.instagram.download.reel.MUTE_ICON_TYPE
@@ -834,7 +835,7 @@ class ClearModeHookTest {
                 code.any { it.referenceText() == "$OVAL_SHAPE-><init>()V" }
         }.map { "${it.definingClass}->${it.name}" }
         assertEquals("$name: the exit button rules pick the hooked render alone", listOf("${render.definingClass}->${render.name}"), picked)
-        val contracts = File("../scripts/injected-mutation-contracts.txt").takeIf { it.isFile } ?: File("scripts/injected-mutation-contracts.txt")
+        val contracts = ContractRules
         val held = "in instance (LX/*;)LX/*;"
         val holding = "holding const:0x7f08110d $OVAL_SHAPE-><init>()V"
         for (rule in listOf("once-call $CLEAR_MODE_EXIT_ICON $held $holding", "once-call $CLEAR_MODE_EXIT_PART $held sites 2 $holding")) {
