@@ -31,7 +31,10 @@ import org.robolectric.annotation.Config;
 public class MetaSeesReportTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
-    private static final Set<PatchFamily> EVERY = EnumSet.allOf(PatchFamily.class);
+    /** Every family, made inside a test: the settings it reads need the rule's context first. */
+    private static Set<PatchFamily> every() {
+        return EnumSet.allOf(PatchFamily.class);
+    }
 
     @After
     public void restore() {
@@ -45,8 +48,8 @@ public class MetaSeesReportTest {
     /** As patched, nothing Meta can see acts: Save photos at full size starts on but under Download photos, which is off. */
     @Test
     public void noneOnSaysNone() {
-        assertEquals("red ! switches on: none", PatchFamily.metaSeesLine(EVERY, false));
-        assertEquals("red ! switches on: none", PatchFamily.metaSeesLine(EVERY, true));
+        assertEquals("red ! switches on: none", PatchFamily.metaSeesLine(every(), false));
+        assertEquals("red ! switches on: none", PatchFamily.metaSeesLine(every(), true));
     }
 
     /** Each one that's on, in MetaSees' order, by key alone, and an unmarked switch that's on isn't named. */
@@ -55,11 +58,11 @@ public class MetaSeesReportTest {
         Settings.HIDE_TYPING.save(true);
         Settings.VIEW_STORIES_ANONYMOUSLY.save(true);
         Settings.HIDE_ADS.save(true);
-        String line = PatchFamily.metaSeesLine(EVERY, false);
+        String line = PatchFamily.metaSeesLine(every(), false);
         assertEquals("red ! switches on: hushgram_view_stories_anonymously, hushgram_hide_typing", line);
         assertFalse("no values", line.contains("="));
         assertFalse("no paths", line.contains("/"));
-        assertEquals(line + " (disabled while paused)", PatchFamily.metaSeesLine(EVERY, true));
+        assertEquals(line + " (disabled while paused)", PatchFamily.metaSeesLine(every(), true));
     }
 
     /** Turned off again, a switch leaves the line. */
@@ -68,23 +71,23 @@ public class MetaSeesReportTest {
         Settings.HIDE_TYPING.save(true);
         Settings.VIEW_STORIES_ANONYMOUSLY.save(true);
         Settings.HIDE_TYPING.save(false);
-        assertEquals("red ! switches on: hushgram_view_stories_anonymously", PatchFamily.metaSeesLine(EVERY, false));
+        assertEquals("red ! switches on: hushgram_view_stories_anonymously", PatchFamily.metaSeesLine(every(), false));
         Settings.VIEW_STORIES_ANONYMOUSLY.save(false);
-        assertEquals("red ! switches on: none", PatchFamily.metaSeesLine(EVERY, false));
+        assertEquals("red ! switches on: none", PatchFamily.metaSeesLine(every(), false));
     }
 
     /** A switch acts only under switches that are on, and a choice once it's off its first value (#1136). */
     @Test
     public void countsWhatActsNotWhatIsSaved() {
         Settings.DOWNLOAD_PHOTOS.save(true);
-        assertEquals("red ! switches on: hushgram_save_photos_at_full_size", PatchFamily.metaSeesLine(EVERY, false));
+        assertEquals("red ! switches on: hushgram_save_photos_at_full_size", PatchFamily.metaSeesLine(every(), false));
         Settings.DOWNLOAD_PHOTOS.save(false);
         Settings.FAVORITE_GIFS_PLACE.save(FavoriteGifPlace.HUSHGRAM_AND_INSTAGRAM);
-        assertEquals("its switch is off", "red ! switches on: none", PatchFamily.metaSeesLine(EVERY, false));
+        assertEquals("its switch is off", "red ! switches on: none", PatchFamily.metaSeesLine(every(), false));
         Settings.FAVORITE_COMMENT_GIFS.save(true);
-        assertEquals("red ! switches on: hushgram_favorite_comment_gifs_place", PatchFamily.metaSeesLine(EVERY, false));
+        assertEquals("red ! switches on: hushgram_favorite_comment_gifs_place", PatchFamily.metaSeesLine(every(), false));
         Settings.FAVORITE_GIFS_PLACE.save(FavoriteGifPlace.HUSHGRAM);
-        assertEquals("red ! switches on: none", PatchFamily.metaSeesLine(EVERY, false));
+        assertEquals("red ! switches on: none", PatchFamily.metaSeesLine(every(), false));
     }
 
     /** A switch whose patch this build left out does nothing, so it isn't named. */
