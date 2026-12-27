@@ -3249,6 +3249,17 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryTrayOrder;->responded(L
 # so the accounts a user listed go first while they have an unwatched story. Same two methods.
 once-call Lapp/hushgram/extension/instagram/stories/StoryPriority;->order(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance (Ljava/util/List;)Ljava/util/ArrayList; calling static LX/*;->*(Lcom/instagram/common/session/UserSession;Ljava/util/List;)Ljava/util/ArrayList; holding const:0x81121d00016807
 once-call Lapp/hushgram/extension/instagram/stories/StoryPriority;->order(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance (ZZ)Ljava/util/List; holding main\sfeed\stray\sreels\sis\sempty
+# Both hooks also take each list Home's story row controller (04mU on 386614099, 05fD on 386614098,
+# 04nO on 386614100) reads from the store's own copy of the row, the store's synchronized
+# no-argument ArrayList method its top row list calls too (04sh.A0X on 386614099), right after the
+# read, the sort first (#1271): in the controller's one instance ()V method calling a no-argument
+# ArrayList method, which draws the row as Home's view is made (04mU.A06), and in its one static
+# (controller, boolean, boolean) refresh tracing the name below (04mU.A0O). Left out, those draws
+# keep Instagram's order; twice or elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/stories/StoryTrayOrder;->order(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance ()V calling instance LX/*;->*()Ljava/util/ArrayList; pooled class-holding MainFeedReelTrayController.refreshStoriesTrayAdapter
+once-call Lapp/hushgram/extension/instagram/stories/StoryTrayOrder;->order(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in static (L*;ZZ)V pooled holding MainFeedReelTrayController.refreshStoriesTrayAdapter
+once-call Lapp/hushgram/extension/instagram/stories/StoryPriority;->order(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance ()V calling instance LX/*;->*()Ljava/util/ArrayList; pooled class-holding MainFeedReelTrayController.refreshStoriesTrayAdapter
+once-call Lapp/hushgram/extension/instagram/stories/StoryPriority;->order(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in static (L*;ZZ)V pooled holding MainFeedReelTrayController.refreshStoriesTrayAdapter
 #
 # Turn off double tap to like asks the extension first thing in the feed's double-tap like, the one
 # method every kind of post's gesture delegate hands a double tap to, and returns there before the

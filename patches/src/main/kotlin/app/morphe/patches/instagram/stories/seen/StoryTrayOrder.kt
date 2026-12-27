@@ -15,9 +15,12 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCallingInto
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.patches.instagram.stories.tray.WATCHED_TRAY_REFRESH
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -87,6 +90,8 @@ internal class StoryTrayTargets(
     val identity: TrayIdentity,
     /** Only for the tray's own hook. */
     val response: TrayResponse?,
+    /** Where Home's top story row draws itself from the store's own copy of the row, past both [sites]. */
+    val reads: List<TrayRead> = emptyList(),
     /** The extension class holding the hook and the [isSeen] stub, and the hook this patch calls. */
     val extension: String = STORY_TRAY_ORDER,
     val hook: String = TRAY_ORDER,
@@ -106,6 +111,20 @@ internal class TrayResponse(
     val parameters: List<String>,
     val at: Int,
     val request: Int,
+)
+
+/**
+ * A read of the store's own copy of the row by Home's story row controller (see [rowReads]): in
+ * [method] of [owner], taking [parameters], the call at [at] with the store in register [store], whose
+ * ArrayList the move-result-object right after takes into register [result].
+ */
+internal class TrayRead(
+    val owner: String,
+    val method: String,
+    val parameters: List<String>,
+    val at: Int,
+    val store: Int,
+    val result: Int,
 )
 
 /** The actual store Reel's kind and public owner/ID readers, independent of the response parser model. */
@@ -200,7 +219,8 @@ internal fun hashedIdGetters(methods: Iterable<Method>, hash: Method): List<Stri
  * its methods, which re-sorts the store by the server's ranking and hands out a copy of it: public
  * and synchronized, two booleans in and a list out, logging [MAIN_TRAY_EMPTY] when the store is
  * empty, with one return after the monitor-exit. Ordering only the first left the top row as the
- * server ranked it, watched rings mixed in with new ones (#241), so both are hooked.
+ * server ranked it, watched rings mixed in with new ones (#241), so both are hooked. The row's
+ * controller also draws the row from the store's own copy of it, past both lists ([rowReads], #1271).
  */
 internal fun findStoryTray(
     reelClass: String,
@@ -217,8 +237,64 @@ internal fun findStoryTray(
         ?: refuseTray("expected one method of ${tray.store} handing Home's top story row its reels, found ${main.size}")
     // Only the tray's own hook keeps places in the row, so only it needs to hear of a response.
     val response = if (hook == TRAY_ORDER) trayResponse(tray.store) else null
+    val topMethod = storeDef.methods.single { it.name == top.lister && it.parameterTypes.map(Any::toString) == top.parameters }
     return StoryTrayTargets(tray.store, listOf(top, tray.site), tray.reelClass, tray.seenCheck, tray.sessionField,
-        trayStub(extension, hook), trayIdentity(tray.reelClass), response, extension, hook)
+        trayStub(extension, hook), trayIdentity(tray.reelClass), response, rowReads(storeDef, topMethod), extension, hook)
+}
+
+/**
+ * Where Home's top story row's controller (StoriesTrayControllerImpl, the one class tracing
+ * [WATCHED_TRAY_REFRESH]) reads the store's own copy of the row: the store's public synchronized
+ * method taking nothing and answering an ArrayList that the top row's list [top] calls too
+ * (04sh.A0X on 386614099). It copies the store as the store last stood, without the two lists'
+ * hooks. 460's controller draws the row from it as Home's view is made (04mU.A06) and, behind a
+ * server flag, as the store takes in a tray read back from the phone (04mU.A0O), so those draws kept
+ * Instagram's order: the listed accounts weren't first until another draw came through the top
+ * row's list (#1271). Each read's answer goes through the hooks right after its move-result-object,
+ * where nothing jumps.
+ */
+private fun rowReads(store: ClassDef, top: Method): List<TrayRead> {
+    /** The name of the store's method taking nothing and answering an ArrayList this calls, or null. */
+    fun Instruction.storeCopy(): String? {
+        val call = trayCall() ?: return null
+        val virtual = opcode == Opcode.INVOKE_VIRTUAL || opcode == Opcode.INVOKE_VIRTUAL_RANGE
+        return call.name.takeIf { virtual && call.definingClass == store.type && call.parameterTypes.isEmpty() && call.returnType == ARRAY_LIST }
+    }
+    val copies = top.implementation!!.instructions.mapNotNull { it.storeCopy() }.distinct()
+    val copy = copies.singleOrNull()
+        ?: refuseTray("expected ${store.type}->${top.name} to read one copy of the store, found ${copies.size}")
+    val copier = store.methods.singleOrNull { it.name == copy && it.parameterTypes.isEmpty() && it.returnType == ARRAY_LIST }
+        ?: refuseTray("${store.type}->$copy, the store's copy, isn't in this build")
+    if (!AccessFlags.PUBLIC.isSet(copier.accessFlags) || AccessFlags.STATIC.isSet(copier.accessFlags) ||
+        !AccessFlags.DECLARED_SYNCHRONIZED.isSet(copier.accessFlags)
+    ) refuseTray("${store.type}->$copy isn't the store's public synchronized copy")
+
+    val refreshes = classesLoadingString(WATCHED_TRAY_REFRESH).flatMap { classDef ->
+        classDef.methods.filter { loadsString(it, WATCHED_TRAY_REFRESH) }.map { classDef to it }
+    }
+    val controller = refreshes.singleOrNull()?.first
+        ?: refuseTray("expected one method tracing \"$WATCHED_TRAY_REFRESH\", found ${refreshes.size}")
+    val reads = controller.methods.flatMap { method ->
+        val code = method.implementation?.instructions?.toList() ?: return@flatMap emptyList()
+        val where = "${controller.type}->${method.name}"
+        val at = code.indices.filter { code[it].storeCopy() == copy }
+        val jumps = if (at.isEmpty()) emptySet() else method.jumpTargets()
+        at.map { read ->
+            val take = code.getOrNull(read + 1)
+            if (take?.opcode != Opcode.MOVE_RESULT_OBJECT) refuseTray("$where doesn't take the store's copy right after reading it")
+            val result = (take as OneRegisterInstruction).registerA
+            val self = when (val call = code[read]) {
+                is FiveRegisterInstruction -> call.registerC
+                is RegisterRangeInstruction -> call.startRegister
+                else -> refuseTray("can't read the store's register in $where")
+            }
+            if (result > 15 || self > 15 || result == self) refuseTray("$where keeps the store's copy where the hooks can't name it")
+            if (read + 2 >= code.size || read + 2 in jumps) refuseTray("something jumps onto $where right after its read of the store's copy")
+            TrayRead(controller.type, method.name, method.parameterTypes.map(Any::toString), read, self, result)
+        }
+    }
+    if (reads.isEmpty()) refuseTray("${controller.type} never reads ${store.type}->$copy")
+    return reads
 }
 
 /**
@@ -366,12 +442,22 @@ internal fun orderStoryTray(found: StoryTrayTargets) {
             it.name == site.lister && it.parameterTypes.map(Any::toString) == site.parameters && it.returnType == site.returns
         }
     }
+    val readers = found.reads.map { read ->
+        read to mutableClassDefBy(read.owner).methods.single { it.name == read.method && it.parameterTypes.map(Any::toString) == read.parameters }
+    }
     // Every site is checked before any changes, so a moved one leaves the store as it was.
     for ((site, lister) in listers) {
         val code = lister.implementation!!.instructions.toList()
         if (code.getOrNull(site.at)?.opcode != Opcode.RETURN_OBJECT || code.getOrNull(site.exit)?.opcode != Opcode.MONITOR_EXIT) {
             throw PatchException("$PATCH: ${found.store}->${site.lister} changed before its list was hooked")
         }
+    }
+    for ((read, method) in readers) {
+        val code = method.implementation!!.instructions.toList()
+        val take = code.getOrNull(read.at + 1)
+        if (code.getOrNull(read.at)?.trayCall()?.definingClass != found.store || take?.opcode != Opcode.MOVE_RESULT_OBJECT ||
+            (take as OneRegisterInstruction).registerA != read.result
+        ) throw PatchException("$PATCH: ${read.owner}->${read.method} changed before its read of the store was hooked")
     }
     for ((site, lister) in listers) {
         // The sort goes right after the monitor-exit and any other hook right before the return, so
@@ -382,6 +468,26 @@ internal fun orderStoryTray(found: StoryTrayTargets) {
                 invoke-static { v${site.result}, v${site.self} }, ${found.hook}
                 move-result-object v${site.result}
                 ${if (site.returns == ARRAY_LIST) "check-cast v${site.result}, $ARRAY_LIST" else ""}
+            """,
+        )
+    }
+    // The row's controller drawing from the store's own copy gets the same lists (#1271): the sort
+    // right after the move-result-object and any other hook after the hooks already there, so the sort
+    // runs first whichever patch is applied first. Later reads of one method go in first.
+    for ((read, method) in readers.sortedByDescending { it.first.at }) {
+        val code = method.implementation!!.instructions.toList()
+        var at = read.at + 2
+        if (found.hook != TRAY_ORDER) {
+            while (code.getOrNull(at)?.isStoryHook() == true && code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+                code.getOrNull(at + 2)?.opcode == Opcode.CHECK_CAST
+            ) at += 3
+        }
+        method.addInstructions(
+            at,
+            """
+                invoke-static { v${read.result}, v${read.store} }, ${found.hook}
+                move-result-object v${read.result}
+                check-cast v${read.result}, $ARRAY_LIST
             """,
         )
     }

@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.stories.autoadvance.STORY_VIEWER
+import app.morphe.patches.instagram.stories.tray.WATCHED_TRAY_REFRESH
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -108,7 +109,42 @@ class StoryTrayOrderHookTest {
                     assertEquals("$at: the hook's registers", listOf(site.result, site.self), (after[hooked] as FiveRegisterInstruction).registers())
                     assertEquals("$at: the rest of the method", shape(before), shape(after).filterIndexed { i, _ -> i !in hooked..hooked + 1 + cast })
                 }
-                assertEquals("${bundle.name}: one call of the hook per list", 2, context.calls(TRAY_ORDER))
+                // #1271: the row's controller draws the row from the store's own copy too, as Home's view is
+                // made and behind a server flag as a tray read back from the phone comes in. Each read's
+                // answer goes through the hook right after its move-result-object.
+                assertEquals("${bundle.name}: the controller's reads of the store's copy", 2, found.reads.size)
+                // What the DexDiff rules for these reads pick: the controller's one instance ()V method and
+                // its one static (controller, boolean, boolean) method making an instance call to a
+                // no-argument ArrayList method of Instagram's.
+                val noArgList = Regex("""LX/[^;]+;->[^(]+\(\)Ljava/util/ArrayList;""")
+                val controller = classes.single { it.type == found.reads.first().owner }
+                val callers = controller.methods.filter { method ->
+                    method.code().any { it.opcode != Opcode.INVOKE_STATIC && it.opcode != Opcode.INVOKE_STATIC_RANGE && noArgList.matches(it.referenceText().orEmpty()) }
+                }
+                assertEquals("${bundle.name}: the methods the contract rules name", found.reads.map { it.method }.sorted(), callers.map { it.name }.sorted())
+                val static = callers.single { AccessFlags.STATIC.isSet(it.accessFlags) }
+                assertEquals("${bundle.name}: the refresh's shape", listOf(controller.type, "Z", "Z"), static.parameterTypes.map(Any::toString))
+                assertEquals("${bundle.name}: the view's draw's shape", emptyList<String>(), callers.single { it != static }.parameterTypes.map(Any::toString))
+                assertEquals("${bundle.name}: both return nothing", listOf("V", "V"), callers.map { it.returnType })
+                for (read in found.reads) {
+                    val at = "${bundle.name} ${read.owner}->${read.method}"
+                    fun ofRead(method: Method) = method.name == read.method && method.parameterTypes.map(Any::toString) == read.parameters
+                    val before = classes.single { it.type == read.owner }.methods.single(::ofRead).code()
+                    val copy = before[read.at].referenceText()!!
+                    assertTrue("$at: reads the store's copy, not $copy", copy.startsWith("${found.store}->") && copy.endsWith("()$ARRAY_LIST"))
+                    assertTrue("$at: the store's own list for the top row reads the same copy", befores.first().code().any { it.referenceText() == copy })
+                    val after = context.mutableClassDefBy(read.owner).methods.single(::ofRead).code()
+                    val hooked = read.at + 2
+                    assertEquals("$at: the read", copy, after[read.at].referenceText())
+                    assertEquals("$at: its answer taken", read.result, (after[read.at + 1] as OneRegisterInstruction).registerA)
+                    assertEquals("$at: the hook right after", TRAY_ORDER, after[hooked].referenceText())
+                    assertEquals("$at: with the copy and the store", listOf(read.result, read.store), (after[hooked] as FiveRegisterInstruction).registers())
+                    assertEquals("$at: the answer is taken back", Opcode.MOVE_RESULT_OBJECT, after[hooked + 1].opcode)
+                    assertEquals("$at: into the copy's register", read.result, (after[hooked + 1] as OneRegisterInstruction).registerA)
+                    assertEquals("$at: as the ArrayList it was", ARRAY_LIST, after[hooked + 2].referenceText())
+                    assertEquals("$at: the rest of the method", shape(before), shape(after.filterIndexed { i, _ -> i !in hooked..hooked + 2 }))
+                }
+                assertEquals("${bundle.name}: one call of the hook per list and read", 2 + found.reads.size, context.calls(TRAY_ORDER))
 
                 // A tray response is told once, right before the store's call taking the request, with
                 // the very register that call is handed the request in (#377). Before it, since the store
@@ -302,7 +338,10 @@ class StoryTrayOrderHookTest {
         val identityTypes = FixtureDex.classes(bundle, setOf(reel)).getValue(reel).fields
             .map { it.type }.filter { it.startsWith("L") } + listOf(FixtureDex.models(bundle).user, USER_SESSION)
         val responses = (FixtureDex.classesLoading(bundle, TRAY_RESPONSE_LOG) + FixtureDex.classesLoading(bundle, TRAY_REQUEST_TEXT)).map { it.type }
-        val types = (stores.map { it.type } + state + writers.map { it.definingClass } + reelWriters.map { it.definingClass } + trayStores + identityTypes + responses + STORY_VIEWER).toSet()
+        // The row's controller, which reads the store's own copy of the row too (#1271).
+        val controllers = FixtureDex.classesLoading(bundle, WATCHED_TRAY_REFRESH).map { it.type }
+        val types = (stores.map { it.type } + state + writers.map { it.definingClass } + reelWriters.map { it.definingClass } + trayStores + identityTypes + responses +
+            controllers + STORY_VIEWER).toSet()
         return (
             FixtureDex.withStringPools(bundle, FixtureDex.classes(bundle, types).values) +
                 ExtensionDex.classDef(STORY_SEEN_RINGS) + ExtensionDex.classDef(STORY_TRAY_ORDER)

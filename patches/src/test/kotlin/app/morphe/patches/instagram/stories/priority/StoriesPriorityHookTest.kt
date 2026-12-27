@@ -87,9 +87,23 @@ class StoriesPriorityHookTest {
                         assertTrue("$at ${site.lister}: each answer is taken back",
                             hooks.all { hook -> hook.drop(1).map { it.opcode } == taken })
                     }
-                    assertEquals("$at: priority calls", 2, context.calls(PRIORITY_ORDER))
+                    // #1271: the row's controller drawing from the store's own copy gets the same hooks, in the same order.
+                    assertEquals("$at: the controller's reads of the store's copy", 2, tray.reads.size)
+                    for (read in tray.reads) {
+                        val code = context.mutableClassDefBy(read.owner).methods.single {
+                            it.name == read.method && it.parameterTypes.map(Any::toString) == read.parameters
+                        }.code()
+                        val expected = (if (sort) listOf(TRAY_ORDER) else emptyList()) + PRIORITY_ORDER
+                        val hooks = code.subList(read.at + 2, read.at + 2 + 3 * expected.size).chunked(3)
+                        assertEquals("$at ${read.method}: the hooks right after the read", expected, hooks.map { it[0].referenceText() })
+                        assertTrue("$at ${read.method}: each answer is taken back as an ArrayList", hooks.all { hook ->
+                            hook.drop(1).map { it.opcode } == listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST) &&
+                                hook[2].referenceText() == "Ljava/util/ArrayList;"
+                        })
+                    }
+                    assertEquals("$at: priority calls", 2 + tray.reads.size, context.calls(PRIORITY_ORDER))
                     assertEquals("$at: only the tray's own hook hears of a tray response", if (variant == "priority alone") 0 else 1, context.calls(TRAY_RESPONDED))
-                    assertEquals("$at: sort calls", if (sort) 2 else 0, context.calls(TRAY_ORDER))
+                    assertEquals("$at: sort calls", if (sort) 2 + tray.reads.size else 0, context.calls(TRAY_ORDER))
 
                     val references = context.mutableClassDefBy(STORY_PRIORITY).methods.filter { it.name == "seen" || it.name == "username" }
                         .flatMap { it.code() }.mapNotNull { it.referenceText() }
