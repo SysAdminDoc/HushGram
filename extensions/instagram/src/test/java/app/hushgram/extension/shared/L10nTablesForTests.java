@@ -15,4 +15,10 @@ public final class L10nTablesForTests {
     public static Map<String, String> of(String language) {
         return L10nTranslations.of(language);
     }
+
+    /** The table for a tag with every feature's own rows in it, as L10n reads it, or null. */
+    public static Map<String, String> withFeatures(String language) {
+        app.hushgram.extension.instagram.settings.RegisteredFamily.registerText();
+        return L10n.rows(language);
+    }
 }

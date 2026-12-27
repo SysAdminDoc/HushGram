@@ -233,7 +233,8 @@ import org.junit.Test
  *
  * Simple mode picks every patch whose switch keeps Instagram as it is until the reader turns it on,
  * so [neutral] holds every switch-gated patch whose switch starts off. [optIn] is what changes the
- * build itself or isn't ready yet, each with its reason in DefaultSelectionPolicyTest.
+ * build itself or isn't ready yet, each with its reason in DefaultSelectionPolicyTest. A patch that
+ * turns on a family a feature registers from its own folder needs no line here ([featurePatches]).
  */
 class DefaultCatalogTest {
     private val neutral = listOf<Patch>(
@@ -478,17 +479,37 @@ class DefaultCatalogTest {
         optIn.forEach { assertEquals(it.name, false, it.default) }
     }
 
+    /**
+     * The patches that turn on a family a feature registers from its own folder (enableFeatureStatus).
+     * Such a family is a switch that starts as the feature says, so the patch is in simple mode like
+     * every [neutral] one, and it needs no line there: two features added at once then share no line
+     * of this file. One that has to stay out goes in [optIn], with its reason in
+     * DefaultSelectionPolicyTest, like any other.
+     */
+    private fun featurePatches(): Set<String> {
+        val root = File("src/main/kotlin").takeIf { it.isDirectory } ?: File("patches/src/main/kotlin")
+        val header = Regex(
+            """(?:\bpatch|bytecodePatch|resourcePatch|rawResourcePatch)\(\s*\n(?:\s*//[^\n]*\n)*\s*name = "([^"]+)","""
+        )
+        return root.walkTopDown().filter { it.extension == "kt" }.map { it.readText() }
+            .filter { "enableFeatureStatus(\"" in it }
+            .flatMap { text -> header.findAll(text).map { it.groupValues[1] } }.toSet()
+    }
+
     @Test fun generatedCatalogMatchesAllReviewedDeclarations() {
         val all = prior + neutral + optIn
         val declarations = all.associate { it.name!! to it.default }
         assertEquals("every named patch needs one reviewed decision", 218, all.size)
         assertEquals("the review must not name a patch twice", all.size, declarations.size)
+        val features = featurePatches() - declarations.keys
         val file = File("patches-list.json").takeIf(File::isFile) ?: File("../patches-list.json")
         val rows = JsonParser.parseString(file.readText()).asJsonObject.getAsJsonArray("patches")
-        val generated = rows.associate { row ->
+        val catalog = rows.associate { row ->
             row.asJsonObject.let { it["name"].asString to it["use"].asBoolean }
         }
-        assertEquals("the catalog must not silently drop or duplicate a patch", declarations.size, rows.size())
+        features.forEach { assertEquals("$it turns on a registered family, so simple mode has it", true, catalog[it]) }
+        val generated = catalog.filterKeys { it !in features }
+        assertEquals("the catalog must not silently drop or duplicate a patch", declarations.size + features.size, rows.size())
         assertEquals("regenerate the catalog from the declarations", declarations, generated)
     }
 }
