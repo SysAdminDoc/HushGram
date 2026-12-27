@@ -338,6 +338,7 @@ Every HushGram release, newest first.
 * HushGram's background threads close after ten idle seconds and start again for the next task, instead of staying for the life of the app.
 * Hide shopping now also hides the product labels a tap on a post shows, the View shop bar under the photo and the Shop button on profiles, without leaving a gap.
 * The README's section for add-on authors lists every HushGram setting key southstar21's patches read, with the default a missing key means, and says when a change to one takes effect. A test keeps those names and defaults from changing by accident.
+* **Tooling:** The release preflight reads Morphe's blocklist of patch sources and stops if HushGram's source is on it, since Morphe's apps would refuse that release. When the list can't be read it warns and asks for a look in Morphe Desktop.
 
 ## 0.0.27 (2026-12-24)
 
