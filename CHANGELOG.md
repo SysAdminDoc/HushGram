@@ -337,6 +337,7 @@ Every HushGram release, newest first.
 * **Tooling:** the extension's unit tests start a fresh test process every 50 test classes, so their memory stays level on long runs instead of running out.
 * HushGram's background threads close after ten idle seconds and start again for the next task, instead of staying for the life of the app.
 * Hide shopping now also hides the product labels a tap on a post shows, the View shop bar under the photo and the Shop button on profiles, without leaving a gap.
+* The README's section for add-on authors lists every HushGram setting key southstar21's patches read, with the default a missing key means, and says when a change to one takes effect. A test keeps those names and defaults from changing by accident.
 
 ## 0.0.27 (2026-12-24)
 
