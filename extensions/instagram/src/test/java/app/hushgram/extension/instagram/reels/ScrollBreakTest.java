@@ -20,6 +20,9 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -238,7 +241,7 @@ public class ScrollBreakTest {
         assertEquals("it covers the whole window", H, cover.getHeight());
         assertEquals("but the tab bar shows through it", new Rect(0, H - BAR_HEIGHT, W, H), cover.leftOpen());
         assertTrue(String.valueOf(cover.getContentDescription()), String.valueOf(cover.getContentDescription())
-                .contains("5:00"));
+                .contains("5 minutes"));
 
         spend(MINUTE);
         assertEquals("4:00", cover().countdownText());
@@ -439,6 +442,54 @@ public class ScrollBreakTest {
     }
 
     /** Only time on Home, Reels and Explore counts, and once the day's is used they stay covered until midnight. */
+    /**
+     * TalkBack: the cover is a pane titled like its title on API 28 and up, so TalkBack says the title as it
+     * shows. What it reads names whole minutes, and each new minute is said once, never every second.
+     */
+    @Test public void talkBackGetsAPaneTitleAndAMinuteAtATime() {
+        List<CharSequence> said = new ArrayList<>();
+        ScrollBreak.say = (view, text) -> said.add(text);
+        Settings.SCROLL_BREAK.save(ScrollBreakTime.TEN_MINUTES);
+        open();
+        spend(10 * MINUTE);
+        ScrollBreak.Cover cover = cover();
+        assertNotNull(cover);
+        assertEquals("Time for a break", String.valueOf(cover.getAccessibilityPaneTitle()));
+        assertTrue("the pane says itself as it shows", said.isEmpty());
+        String first = String.valueOf(cover.getContentDescription());
+        assertTrue(first, first.endsWith("open again in 5 minutes."));
+
+        spend(59 * SECOND);
+        assertEquals("4:01", cover().countdownText());
+        assertTrue("no word every second: " + said, said.isEmpty());
+        assertEquals("what it reads holds still within the minute", first, String.valueOf(cover().getContentDescription()));
+        spend(SECOND);
+        assertEquals(1, said.size());
+        assertTrue(String.valueOf(said.get(0)), String.valueOf(said.get(0)).endsWith("open again in 4 minutes."));
+        spend(MINUTE - SECOND);
+        assertEquals("once a minute at most", 1, said.size());
+        spend(3 * MINUTE);
+        assertEquals(4, said.size());
+        assertTrue(String.valueOf(said.get(3)), String.valueOf(said.get(3)).endsWith("open again in 1 minute."));
+        spend(MINUTE);
+        assertNull("the break is over", cover());
+        assertEquals("nothing said as it goes", 4, said.size());
+    }
+
+    /** The daily cover is a pane titled That's it for today, with no countdown to say. */
+    @Test public void theDailyCoverIsAPaneTooWithNothingCountedDown() {
+        List<CharSequence> said = new ArrayList<>();
+        ScrollBreak.say = (view, text) -> said.add(text);
+        daily(30);
+        wallNow = at(20);
+        open();
+        spend(30 * MINUTE);
+        assertNotNull(cover());
+        assertEquals("That's it for today", String.valueOf(cover().getAccessibilityPaneTitle()));
+        spend(5 * MINUTE);
+        assertTrue(said.toString(), said.isEmpty());
+    }
+
     @Test public void theDailyLimitCoversTheThreeUntilTomorrow() {
         daily(30);
         wallNow = at(20);

@@ -20,6 +20,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -29,6 +30,7 @@ import androidx.annotation.Nullable;
 import java.lang.ref.WeakReference;
 import java.util.Locale;
 import java.util.TimeZone;
+import java.util.function.BiConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 
@@ -413,6 +415,7 @@ public final class ScrollBreak {
         ViewGroup window = (ViewGroup) decor;
         View shown = window.findViewWithTag(TAG);
         Cover cover = shown instanceof Cover ? (Cover) shown : null;
+        boolean added = cover == null;
         if (cover == null) {
             cover = new Cover(activity);
             window.addView(cover, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -421,6 +424,8 @@ public final class ScrollBreak {
         cover.leaveOpen(FullScreenBars.tabBarRest(decor));
         cover.bringToFront();
         cover.showLeft(left);
+        // TalkBack says the pane's title as it shows, and its focus goes there rather than staying on the feed under it.
+        if (added) cover.focusTitle();
     }
 
     /** Takes the break screen off [activity]'s window, if it's there. */
@@ -439,8 +444,30 @@ public final class ScrollBreak {
     }
 
     /**
+     * "4 minutes": the whole minutes [left] rounds up to, in words, as a screen reader says the countdown.
+     * Never less than one minute while the break screen shows.
+     */
+    static String minutesText(long left) {
+        long minutes = minutesLeft(left);
+        return minutes == 1 ? L10n.t("1 minute") : L10n.f("%1$d minutes", minutes);
+    }
+
+    /** The whole minutes [left] rounds up to, at least 1. */
+    static long minutesLeft(long left) {
+        return Math.max(1, (left + 59_999) / 60_000);
+    }
+
+    /** Says [text] for TalkBack from [view]: a new minute of the countdown. Tests swap in their own. */
+    @SuppressWarnings("deprecation")
+    static volatile BiConsumer<View, CharSequence> say = View::announceForAccessibility;
+
+    /**
      * The break screen: a calm color, what it is, and the countdown. It takes every touch over it but
      * the tab bar's, which it leaves showing through.
+     *
+     * <p>For TalkBack it's a pane titled like its title (API 28's pane title), so TalkBack says the title as it
+     * shows and its focus lands on the title. What it reads names the minutes left, and changes once a minute,
+     * each new minute said once, never the seconds the countdown shows.
      */
     static final class Cover extends FrameLayout {
         private final TextView countdown;
@@ -448,6 +475,8 @@ public final class ScrollBreak {
         private final TextView body;
         /** Whether it says today's time is used up, rather than counting a break down. */
         private boolean dayUp;
+        /** The whole minutes left the screen reader was last given, or 0 before the countdown's first. */
+        private long minutesSaid;
         /** Where the tab bar is, left uncovered and reachable, or null to cover everything. */
         @Nullable private Rect open;
 
@@ -473,9 +502,17 @@ public final class ScrollBreak {
             body.setPadding(0, dp(context, 12), 0, dp(context, 20));
             column.addView(body);
             countdown = text(context, "", 40, 0xFFECEFF4);
+            // Its seconds stay out of what TalkBack reads: the pane's own words name the minutes left.
+            countdown.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             column.addView(countdown);
             addView(column, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.CENTER));
+            setAccessibilityPaneTitle(title.getText());
+        }
+
+        /** Puts TalkBack's focus on the title. Does nothing while no screen reader runs. */
+        void focusTitle() {
+            title.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
         }
 
         /** Leaves [bar] uncovered, so the tab bar shows and takes its own taps, or covers everything for null. */
@@ -518,6 +555,8 @@ public final class ScrollBreak {
             if (up != dayUp) {
                 dayUp = up;
                 title.setText(up ? L10n.t("That's it for today") : L10n.t("Time for a break"));
+                setAccessibilityPaneTitle(title.getText());
+                minutesSaid = 0;
                 body.setText(up
                         ? L10n.t("You've used today's time on Home, Reels and Explore. They open again tomorrow. "
                                 + "Messages and your profile still work.")
@@ -529,10 +568,14 @@ public final class ScrollBreak {
             }
             if (up) return;
             String time = clockText(left);
-            if (!time.contentEquals(countdown.getText())) {
-                countdown.setText(time);
-                setContentDescription(L10n.f("Time for a break. Home, Reels and Explore open again in %1$s.", time));
-            }
+            if (!time.contentEquals(countdown.getText())) countdown.setText(time);
+            long minutes = minutesLeft(left);
+            if (minutes == minutesSaid) return;
+            String said = L10n.f("Time for a break. Home, Reels and Explore open again in %1$s.", minutesText(left));
+            setContentDescription(said);
+            // The first is the pane's own, said with its title as it shows. Each minute after is said once.
+            if (minutesSaid != 0 && minutes < minutesSaid) say.accept(this, said);
+            minutesSaid = minutes;
         }
 
         String countdownText() {
@@ -561,6 +604,7 @@ public final class ScrollBreak {
     }
 
     /** Forgets every count, saved ones too, for tests. */
+    @SuppressWarnings("deprecation")
     static void forgetForTests() {
         restartForTests();
         SharedPreferences store = store();
@@ -568,6 +612,7 @@ public final class ScrollBreak {
         clock = SystemClock::elapsedRealtime;
         wall = System::currentTimeMillis;
         boots = ScrollBreak::bootCount;
+        say = View::announceForAccessibility;
     }
 
     /** Forgets what this run held but keeps what it saved, the way Android ending Instagram does. For tests. */
