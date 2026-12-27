@@ -12,12 +12,16 @@
        description test counts, no build outputs read). With -Version, which means a release, the
        source census too: the index push refuses one past its 14 days, and that push comes after
        the gate, the walk and the publish.
-    4. The CHANGELOG section the notes are built from: every bullet typed and short, no dashes.
-    5. One Gradle build through the machine's queue: the catalog regenerated and compared with the
+    4. Morphe's blocklist of patch sources: Morphe Desktop and Manager refuse a source on it, so a
+       release published while HushGram's is listed would reach nobody. A listed source stops the
+       run. A list that can't be read only warns: Morphe's API answers its own apps and sends other
+       clients to its home page, and this check says who it is rather than pass as one of them.
+    5. The CHANGELOG section the notes are built from: every bullet typed and short, no dashes.
+    6. One Gradle build through the machine's queue: the catalog regenerated and compared with the
        committed one, the patch tests that read no Instagram APK (the README table, the
        categories, the notices and source checks), so the patch tests' long fixture scans aren't
        what finds a README row out of step, and the bundle (:patches:buildAndroid).
-    6. verify-all-patches.ps1 on each declared build's fixture with that bundle: every patch
+    7. verify-all-patches.ps1 on each declared build's fixture with that bundle: every patch
        applied in one run, the manifest and resource table checks, and DexDiff's injected-code
        contracts (scripts/injected-mutation-contracts.txt), which otherwise first run in the gate.
        About three minutes, in a work folder under the temp folder that's removed after.
@@ -120,6 +124,34 @@ if ($Version) {
     Write-Host "[preflight]   checked $($census.CheckedAt), $($census.AgeDays) day(s) ago"
     Complete-Step
 }
+
+Start-Step 'the Morphe blocklist'
+# HushGram's patch source, as Morphe keys it: provider=owner/repo, compared without case.
+$ourSources = @('github=SysAdminDoc/HushGram')
+$blocklistUrl = if ($env:HUSHGRAM_BLOCKED_SOURCES_URL) { $env:HUSHGRAM_BLOCKED_SOURCES_URL } else { 'https://api.morphe.software/v2/blocked-sources' }
+$blocklist = $null
+$unread = $null
+try {
+    $reply = Invoke-WebRequest -Uri $blocklistUrl -UserAgent 'HushGram-release-preflight' -TimeoutSec 30 -UseBasicParsing
+    $blocklist = $reply.Content | ConvertFrom-Json
+} catch {
+    $unread = "$($_.Exception.Message)".Split("`n")[0].Trim()
+}
+if ($null -eq $blocklist -or $null -eq $blocklist.PSObject.Properties['blocked']) {
+    if (-not $unread) { $unread = 'the reply holds no list' }
+    Write-Warning ("[preflight] couldn't read Morphe's blocklist at ${blocklistUrl} (${unread}). " +
+        "Check under Sources in Morphe Desktop that HushGram isn't marked as blocked.")
+} else {
+    $listed = @(@($blocklist.blocked) | Where-Object {
+            $_.provider -and $_.repo -and ($ourSources -contains ("$($_.provider)".Trim() + '=' + "$($_.repo)".Trim()))
+        })
+    if ($listed.Count -gt 0) {
+        $reason = if ($listed[0].reason) { ", reason: $($listed[0].reason)" } else { '' }
+        Stop-Preflight "Morphe's blocklist names HushGram's source $($listed[0].provider)/$($listed[0].repo)$reason, so Morphe's apps would refuse this release"
+    }
+    Write-Host "[preflight]   $(@($blocklist.blocked).Count) blocked source(s), HushGram's not among them"
+}
+Complete-Step
 
 Start-Step 'the CHANGELOG section for the notes'
 $notes = @('-3.13', '-I', (Join-Path $PSScriptRoot 'release_notes.py'), '--check', '--changelog', (Join-Path $Root 'CHANGELOG.md'))

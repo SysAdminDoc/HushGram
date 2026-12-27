@@ -25,7 +25,7 @@ $passed = 0
 $variables = @('HUSHGRAM_FIXTURE_DIR', 'HUSHGRAM_DESKTOP_JAR', 'HUSHGRAM_WORKDIR', 'HUSHGRAM_JAVA', 'HUSHGRAM_AAPT2',
     'HUSHGRAM_ALLOW_RELEASE', 'HUSHGRAM_BUILD_WRAPPER', 'HUSHGRAM_GATE_CACHE', 'BUILD_QUEUE_SCRIPT', 'BUILD_QUEUE_PRIORITY',
     'BUILD_QUEUE_TICKET', 'HUSHGRAM_HELPERS_LOG', 'HUSHGRAM_HELPERS_STALE', 'HUSHGRAM_HELPERS_GRADLE_EXIT',
-    'HUSHGRAM_HELPERS_NO_BUNDLE', 'HUSHGRAM_HELPERS_VERIFY_EXIT', 'HUSHGRAM_HELPERS_SDK_FAIL', 'PATH')
+    'HUSHGRAM_HELPERS_NO_BUNDLE', 'HUSHGRAM_HELPERS_VERIFY_EXIT', 'HUSHGRAM_HELPERS_SDK_FAIL', 'HUSHGRAM_BLOCKED_SOURCES_URL', 'PATH')
 $saved = @{}
 foreach ($name in $variables) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, [EnvironmentVariableTarget]::Process) }
 # Run from the machine's queue, this process inherits that slot's ticket, and the all-builds checks
@@ -573,16 +573,48 @@ exit [int]$env:HUSHGRAM_HELPERS_GRADLE_EXIT
     Invoke-RepoGit -c user.name=SysAdminDoc -c user.email=matt_parker@outlook.com commit -q -m 'release scripts' | Out-Null
     $preflightHead = "$(Invoke-RepoGit rev-parse HEAD)".Trim()
     $preflight = Join-Path $repo 'scripts/release/preflight.ps1'
+    # Morphe's blocklist API, stood in for by a loopback server that answers every request with
+    # whatever the list file holds at that moment.
+    $blocklistFile = Join-Path $scratch 'blocked-sources.json'
+    Write-Text $blocklistFile '{"version":1,"blocked":[{"provider":"github","repo":"Test/Entry","reason":"test"}]}'
+    $blocklistListener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+    $blocklistListener.Start()
+    $blocklistUrl = "http://127.0.0.1:$($blocklistListener.LocalEndpoint.Port)/v2/blocked-sources"
+    $blocklistServer = [powershell]::Create()
+    [void]$blocklistServer.AddScript({
+            param($listener, $file)
+            while ($true) {
+                try { $client = $listener.AcceptTcpClient() } catch { return }
+                try {
+                    $stream = $client.GetStream()
+                    $reader = New-Object IO.StreamReader($stream, [Text.Encoding]::ASCII, $false, 1024, $true)
+                    while ($true) { $line = $reader.ReadLine(); if ($null -eq $line -or $line -eq '') { break } }
+                    $body = [Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText($file))
+                    $head = [Text.Encoding]::ASCII.GetBytes("HTTP/1.1 200 OK`r`nContent-Type: application/json`r`n" +
+                        "Content-Length: $($body.Length)`r`nConnection: close`r`n`r`n")
+                    $stream.Write($head, 0, $head.Length)
+                    $stream.Write($body, 0, $body.Length)
+                    $stream.Flush()
+                } catch {
+                    # A client that hung up early: answer the next one.
+                } finally {
+                    $client.Close()
+                }
+            }
+        }).AddArgument($blocklistListener).AddArgument($blocklistFile)
+    $blocklistHandle = $blocklistServer.BeginInvoke()
     function Invoke-Preflight([string[]]$Extra = @(), [hashtable]$Environment = @{}) {
         $env:HUSHGRAM_FIXTURE_DIR = $fixtures
         $env:HUSHGRAM_DESKTOP_JAR = $desktop
         $env:HUSHGRAM_BUILD_WRAPPER = $wrapper
         $env:BUILD_QUEUE_SCRIPT = 'none'
+        $env:HUSHGRAM_BLOCKED_SOURCES_URL = $blocklistUrl
         foreach ($name in $Environment.Keys) { Set-Item -LiteralPath "Env:\$name" -Value $Environment[$name] }
         Clear-Log
         $result = Invoke-Script $preflight $Extra
         foreach ($name in @('HUSHGRAM_FIXTURE_DIR', 'HUSHGRAM_DESKTOP_JAR', 'HUSHGRAM_BUILD_WRAPPER', 'BUILD_QUEUE_SCRIPT',
-                'HUSHGRAM_HELPERS_STALE', 'HUSHGRAM_HELPERS_GRADLE_EXIT', 'HUSHGRAM_HELPERS_NO_BUNDLE', 'HUSHGRAM_HELPERS_VERIFY_EXIT')) {
+                'HUSHGRAM_HELPERS_STALE', 'HUSHGRAM_HELPERS_GRADLE_EXIT', 'HUSHGRAM_HELPERS_NO_BUNDLE', 'HUSHGRAM_HELPERS_VERIFY_EXIT',
+                'HUSHGRAM_BLOCKED_SOURCES_URL')) {
             Remove-Item -LiteralPath "Env:\$name" -ErrorAction SilentlyContinue
         }
         return $result
@@ -593,6 +625,8 @@ exit [int]$env:HUSHGRAM_HELPERS_GRADLE_EXIT
     $gradle = @(Read-Log | Where-Object { $_ -like 'gradle *' })
     Assert-True ($run.Exit -eq 0 -and $run.Output -like '*every check passed in*' -and $run.Output -like "*$declared`: instagram-$declared-${declaredCode}.apks*" -and
         $run.Output -like '*Unreleased: 2 bullets*') "The preflight refused a clean checkout: $($run.Output)"
+    Assert-True ($run.Output -like "*1 blocked source(s), HushGram's not among them*" -and $run.Output -like '*the Morphe blocklist passed*') `
+        "The preflight didn't read Morphe's blocklist: $($run.Output)"
     Assert-True ($facts.Count -eq 1 -and $facts[0] -like '*-SkipDescriptionTestCount*' -and $facts[0] -like '*-AllowPublishedIndexLag*' -and
         $facts[0] -like '*-SkipLocalBuild*' -and $facts[0] -notlike '*-VerifyPublishedAsset*') "The preflight didn't run the ordinary push's release check: $($facts -join '; ')"
     Assert-True ($gradle.Count -eq 1 -and $gradle[0] -like '*:patches:generatePatchesList :patches:test*' -and
@@ -655,6 +689,28 @@ exit [int]$env:HUSHGRAM_HELPERS_GRADLE_EXIT
     Assert-True ($run.Exit -eq 1 -and $run.Output -like '*dash*' -and $run.Output -like '*refused after*the CHANGELOG section for the notes*') `
         "A CHANGELOG bullet with a dash passed the preflight: $($run.Output)"
     Invoke-RepoGit reset -q --hard $preflightHead | Out-Null
+
+    # HushGram's source on Morphe's blocklist stops the run there, whatever case the list writes it in.
+    Write-Text $blocklistFile ('{"version":1,"blocked":[{"provider":"github","repo":"Test/Entry","reason":"test"},' +
+        '{"provider":"GitHub","repo":"sysadmindoc/hushgram","reason":"a test reason"}]}')
+    $run = Invoke-Preflight
+    Assert-True ($run.Exit -eq 1 -and $run.Output -like "*refused after*the Morphe blocklist*names HushGram's source GitHub/sysadmindoc/hushgram, reason: a test reason*" -and
+        @(Read-Log | Where-Object { $_ -like 'gradle *' -or $_ -like 'verify *' }).Count -eq 0) `
+        "A release went on while Morphe's blocklist names HushGram: $($run.Output)"
+    # A list that can't be read warns and the run goes on: nothing answers on a port just let go.
+    $closed = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+    $closed.Start()
+    $closedPort = $closed.LocalEndpoint.Port
+    $closed.Stop()
+    $run = Invoke-Preflight @('-SkipGradle') @{ HUSHGRAM_BLOCKED_SOURCES_URL = "http://127.0.0.1:$closedPort/v2/blocked-sources" }
+    Assert-True ($run.Exit -eq 0 -and $run.Output -like "*couldn't read Morphe's blocklist at http://127.0.0.1:$closedPort/*" -and
+        $run.Output -like '*every check passed in*') "An unreadable blocklist stopped the preflight or passed without a word: $($run.Output)"
+    # A reply that isn't the list (Morphe's home page, which other clients are sent to) warns the same way.
+    Write-Text $blocklistFile '<!DOCTYPE html><html><head><title>Morphe</title></head></html>'
+    $run = Invoke-Preflight @('-SkipGradle')
+    Assert-True ($run.Exit -eq 0 -and $run.Output -like "*couldn't read Morphe's blocklist*") "A page that isn't the list read as one: $($run.Output)"
+    $blocklistListener.Stop()
+    try { [void]$blocklistServer.EndInvoke($blocklistHandle) } catch { } finally { $blocklistServer.Dispose() }
     Write-Host '[release-helpers] preflight passed'
 
     # --- publish-release.ps1 ---------------------------------------------------------------------
