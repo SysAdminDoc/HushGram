@@ -250,7 +250,9 @@ public class ReelTimerLifecycleTest {
         idleSeconds(2);
         assertEquals(List.of(REEL), shown);
         assertNull(ReelOrigin.heldForTests());
-        assertEquals("the waiting frame listener took itself off", waiting - 1, frameListeners(grid));
+        // The found tile's mark listens for frames until it fades, then takes itself off too.
+        idleSeconds((ReelOrigin.OUTLINE_MS + ReelOrigin.FADE_MS) / 1000 + 1);
+        assertEquals("the waiting frame listener and the mark took themselves off", waiting - 1, frameListeners(grid));
     }
 
     @Test public void aWaitingLookStopsWhenTheTabIsLeft() {
