@@ -279,6 +279,8 @@ Every HushGram release, newest first.
 * After you swipe through full screen reels opened from a profile's Reels tab on Most viewed, the grid keeps every reel it had loaded instead of losing them to Latest ones. Reported in #1263.
 * In the light theme, opening Instagram straight into Reels, or switching to the light theme while Reels shows, no longer leaves dark clock and navigation icons on the black bars.
 * With `Accent color` on, the + on Your story at the start of Home's stories row takes the picked color in dark and light mode instead of staying Instagram's blue. Reported in #1238.
+* `Stories priority` puts your listed accounts first as soon as Home opens and when Instagram shows its saved copy of the row. Those first draws used to keep Instagram's order until the row was drawn again. Reported in #1271.
+* `Stories priority` finds names typed on one line with spaces between them, and names copied with hidden marks or special spaces. Before, only names on their own line or after a comma were found. Reported in #1271.
 
 ### Improvements
 
