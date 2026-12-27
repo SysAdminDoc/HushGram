@@ -106,7 +106,8 @@ public class PatchHealthPageTest {
         HookStatus.missingMember("A family with no patch", "field", "Owner", "gone");
 
         List<PatchHealthPage.Entry> entries = PatchHealthPage.entries(PatchFamily.inBuildForTests);
-        assertEquals(PatchFamily.values().length + 1, entries.size());
+        // Every family once, the ones features register from their own folders too, and the one with no patch.
+        assertEquals(PatchFamily.values().length + RegisteredFamily.all().size() + 1, entries.size());
         assertEquals(FamilyNames.HIDE_ADS, entries.get(0).name);
         assertEquals(PatchHealthPage.State.MISSING, entries.get(0).state);
         assertEquals(List.of("view id 'feed_ad_row'"), entries.get(0).details);
@@ -141,7 +142,7 @@ public class PatchHealthPageTest {
             assertTrue(copied, copied.startsWith("HushGram patch health\n"));
             assertTrue(copied, copied.contains("\nother_bundles: none found\n"));
             assertTrue(copied, copied.contains("2 missing, 1 part missing, 1 attached, "
-                    + (PatchFamily.values().length - 3) + " not in this build\n"));
+                    + (PatchFamily.values().length + RegisteredFamily.all().size() - 3) + " not in this build\n"));
             assertTrue(copied, copied.contains(FamilyNames.HIDE_ADS + ": missing\n  view id 'feed_ad_row'\n"));
             assertTrue(copied, copied.contains("A family with no patch: missing\n  field Owner#gone\n"));
             assertTrue(copied, copied.contains(FamilyNames.COMMENT_COPY + ": part missing\n  Copy the commenter's username: not in this build"));
