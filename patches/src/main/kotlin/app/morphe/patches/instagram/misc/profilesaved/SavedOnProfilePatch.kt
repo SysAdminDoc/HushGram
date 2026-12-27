@@ -50,8 +50,8 @@ val savedOnProfilePatch = patch(
     description = "Adds a bookmark to the tabs on your own profile, beside posts, reels and tagged, that opens " +
         "Saved on All, a handle to drag through Saved and your collections, and switches that hide the + " +
         "for a new collection, Saved's Reels tab and the Saved bookmark on the Search tab. The same handle " +
-        "can run down Home and your chats, and a Likes row can sit at the top of the screen your profile's " +
-        "three lines open. All start off. Turn them on in HushGram settings > Profiles, " +
+        "can run down Home and your chats, and a Likes row and a Likes feed row, which shows your likes " +
+        "newest first, can sit near the top of the screen your profile's three lines open. All start off. Turn them on in HushGram settings > Profiles, " +
         "Feed and Messages. The bookmarks need an Instagram restart.",
 ) {
     category("Profiles")
