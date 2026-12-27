@@ -123,6 +123,7 @@ Every HushGram release, newest first.
 * `Giveaway odds` is new under Comments: a line over a post's comments says how many of the loaded comments are yours, as a share, and how many comments the post has. Replies don't count, and nothing loads by itself. Starts off. Asked for in #1053.
 * `Likes feed in the profile menu` is new under Profiles. It adds a Likes feed row to the screen the three lines on your profile open, showing your liked posts and reels newest first, with older likes loading as you scroll. Starts off. Asked for in #1120.
 * `Hide the tab bar with one tab left` is new under Tab bar. When your tab switches leave a single tab, the tab bar, its glass pill and the space it took go away, and screens run to the bottom. Back still works. Starts off.
+* `Transcript in the reel menu` is new under Reels. It adds View transcript to a reel's three-dot menu, listing what the reel's captions say, each line with its time, with Copy all. It reads the captions Instagram already loaded and fetches nothing, so turn Instagram's captions on first. Starts off. Asked for in #993.
 
 ### Bug Fixes
 
