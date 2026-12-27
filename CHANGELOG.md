@@ -339,6 +339,7 @@ Every HushGram release, newest first.
 * Hide shopping now also hides the product labels a tap on a post shows, the View shop bar under the photo and the Shop button on profiles, without leaving a gap.
 * The README's section for add-on authors lists every HushGram setting key southstar21's patches read, with the default a missing key means, and says when a change to one takes effect. A test keeps those names and defaults from changing by accident.
 * **Tooling:** The release preflight reads Morphe's blocklist of patch sources and stops if HushGram's source is on it, since Morphe's apps would refuse that release. When the list can't be read it warns and asks for a look in Morphe Desktop.
+* **Tooling:** `gradle/verification-metadata.xml` keeps checksums only for the versions a build resolves: 231 superseded versions are gone, among them Guava 32.0.1 to 33.7.2 and Bouncy Castle 1.79 and 1.86, which sit in published advisory ranges. Strict verification accepted any version it held a checksum for, so those entries would have let a downgrade through.
 
 ## 0.0.27 (2026-12-24)
 
