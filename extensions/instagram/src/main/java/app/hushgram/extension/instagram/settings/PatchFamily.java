@@ -1375,8 +1375,26 @@ public enum PatchFamily {
             }
             else absent.add(family.patchName);
         }
+        for (RegisteredFamily family : RegisteredFamily.all()) {
+            if (family.inBuild()) lines.add(registeredLine(family, paused));
+            else absent.add(family.patchName);
+        }
         if (!absent.isEmpty()) lines.add("not in this build: " + String.join(", ", absent));
         return lines;
+    }
+
+    /** [family]'s report line, written as an enum family with the same switches and no choice gets its. */
+    static String registeredLine(RegisteredFamily family, boolean paused) {
+        StringBuilder line = new StringBuilder(family.patchName).append(": ");
+        boolean anyOn = false;
+        boolean othersOn = false;
+        for (BooleanSetting setting : family.switches) {
+            boolean acts = setting.savedValue() && reachable(setting);
+            anyOn |= acts;
+            othersOn |= acts && setting != family.switches.get(0);
+        }
+        boolean throughOthers = othersOn && !family.switches.get(0).savedValue();
+        return switchesPart(line, family.switches, paused, anyOn, throughOthers, "", null);
     }
 
     /**
@@ -1653,6 +1671,12 @@ public enum PatchFamily {
                 && Settings.TAB_BAR_LAYOUT.savedValue() != app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM;
         // A chosen emoji pack or file draws with Google's style switch off (#946).
         anyOn |= this == EMOJI_STYLE && Settings.EMOJI_FONT.savedValue() != EmojiChoice.PHONE;
+        return switchesPart(line, switches, paused, anyOn, throughOthers, choiceText(), staysWhilePaused);
+    }
+
+    /** The rest of a report line after the patch's name: how its switches stand, then any choice. */
+    private static String switchesPart(StringBuilder line, List<BooleanSetting> switches, boolean paused, boolean anyOn,
+                                       boolean throughOthers, String chosen, @Nullable String staysWhilePaused) {
         line.append(paused ? "disabled while paused (saved " : !anyOn ? "disabled by its switch ("
                 : throughOthers ? "on through its other switches (" : "on (");
         for (int i = 0; i < switches.size(); i++) {
@@ -1660,7 +1684,6 @@ public enum PatchFamily {
             BooleanSetting setting = switches.get(i);
             line.append(setting.key).append(setting.savedValue() ? "=on" : "=off");
         }
-        String chosen = choiceText();
         if (!chosen.isEmpty()) line.append(", ").append(chosen);
         line.append(')');
         if (staysWhilePaused != null) line.append("; stays in while paused: ").append(staysWhilePaused);
@@ -1768,6 +1791,13 @@ public enum PatchFamily {
                     : !setting.defaultValue.equals(setting.savedValue());
             PatchFamily family = owning(setting);
             if (set && reachable(setting) && (family == null || inBuild.contains(family))) on.add(setting.key);
+        }
+        for (RegisteredFamily family : RegisteredFamily.all()) {
+            for (Setting<?> setting : family.metaSees()) {
+                boolean set = setting instanceof BooleanSetting ? ((BooleanSetting) setting).savedValue()
+                        : !setting.defaultValue.equals(setting.savedValue());
+                if (set && reachable(setting) && family.inBuild()) on.add(setting.key);
+            }
         }
         String line = "red ! switches on: " + (on.isEmpty() ? "none" : String.join(", ", on));
         return paused && !on.isEmpty() ? line + " (disabled while paused)" : line;

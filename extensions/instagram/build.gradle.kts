@@ -46,6 +46,60 @@ extensions.getByType<com.android.build.api.variant.ApplicationAndroidComponentsE
     variant.sources.java?.addGeneratedSourceDirectory(generateLicenseNotice, GenerateLicenseNotice::outputDir)
 }
 
+/**
+ * Lists every switch family a feature registers from its own folder (RegisteredFamily), so adding a
+ * feature edits no shared file. A family is a class named for its feature with Feature at the end
+ * that extends RegisteredFamily, in any package of this extension. The list comes from the sources
+ * alone, in the order of their paths, so the same tree always writes the same class.
+ */
+abstract class GenerateFeatureIndex : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
+    @get:Internal
+    abstract val sourceRoot: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val root = sourceRoot.get().asFile
+        val features = sources.files.filter { file ->
+            file.name.endsWith("Feature.java") &&
+                Regex("""\bclass\s+${Regex.escape(file.nameWithoutExtension)}\s+extends\s+RegisteredFamily\b""")
+                    .containsMatchIn(file.readText(Charsets.UTF_8))
+        }.map { it.relativeTo(root).invariantSeparatorsPath.removeSuffix(".java").replace('/', '.') }.sorted()
+        val directory = outputDir.get().asFile.resolve("app/hushgram/extension/instagram/settings")
+        directory.mkdirs()
+        directory.resolve("FeatureIndex.java").writeText(
+            "package app.hushgram.extension.instagram.settings;\n\n" +
+                "/** Generated from every *Feature.java that extends RegisteredFamily by :extensions:instagram:generateFeatureIndex. Do not edit. */\n" +
+                "final class FeatureIndex {\n" +
+                "    private FeatureIndex() {\n    }\n\n" +
+                "    /** One of each registered family, in the order of their sources' paths. */\n" +
+                "    static RegisteredFamily[] all() {\n" +
+                "        return new RegisteredFamily[] {\n" +
+                features.joinToString("") { "            new $it(),\n" } +
+                "        };\n" +
+                "    }\n" +
+                "}\n",
+            Charsets.UTF_8,
+        )
+    }
+}
+
+val generateFeatureIndex = tasks.register<GenerateFeatureIndex>("generateFeatureIndex") {
+    sources.from(fileTree("src/main/java") { include("**/*Feature.java") })
+    sourceRoot.set(layout.projectDirectory.dir("src/main/java"))
+    outputDir.set(layout.buildDirectory.dir("generated/source/featureIndex"))
+}
+
+extensions.getByType<com.android.build.api.variant.ApplicationAndroidComponentsExtension>().onVariants { variant ->
+    variant.sources.java?.addGeneratedSourceDirectory(generateFeatureIndex, GenerateFeatureIndex::outputDir)
+}
+
 // Robolectric 4.18.1 asks for Bouncy Castle 1.86.2 twice: by name, through the bc-jdk18on-bom it
 // imports, and with no version of its own for the bcprov module that BOM governs. Every request
 // in this module is rewritten to the reviewed release so related test libraries cannot resolve

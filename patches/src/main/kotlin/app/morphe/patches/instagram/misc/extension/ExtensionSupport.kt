@@ -48,6 +48,18 @@ internal fun requireStatusMethod(name: String) {
     statusMethod(name)
 }
 
+/**
+ * Rewrites the status() of [type], a family a feature registers from its own folder (a subclass of
+ * the extension's settings/RegisteredFamily), to answer true: [enableStatus] for a family that has no
+ * SettingsStatus method. The patch must depend on the Instagram extension patch, like enableStatus.
+ */
+internal fun enableFeatureStatus(type: String) {
+    val method = mutableClassDefBy(type).methods.singleOrNull {
+        it.name == "status" && it.returnType == "Z" && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: throw PatchException("$type has no boolean status() of its own")
+    method.returnEarly(true)
+}
+
 private fun statusMethod(name: String): MutableMethod =
     mutableClassDefBy(SETTINGS_STATUS).methods.singleOrNull {
         it.name == name && it.returnType == "Z" && it.parameterTypes.isEmpty()

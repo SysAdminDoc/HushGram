@@ -104,12 +104,28 @@ class DefaultSelectionPolicyTest {
             .mapNotNull { family ->
                 Regex("""Settings\.(\w+)""").find(family.groupValues[2])?.let { family.groupValues[1] to it.groupValues[1] }
             }.toMap()
+        // A family a feature registers from its own folder: a *Feature.java extending RegisteredFamily names its
+        // switches in super(name, patch name, switches...) and declares them, and its patch calls
+        // enableFeatureStatus with the class's type. Its main switch is keyed by that type.
+        val javaRoot = settings!!.parentFile.parentFile.parentFile.parentFile.parentFile
+        val featureDefaults = javaRoot.walkTopDown().filter { it.isFile && it.name.endsWith("Feature.java") }.mapNotNull { file ->
+            val text = file.readText()
+            if (!Regex("""\bclass\s+${file.nameWithoutExtension}\s+extends\s+RegisteredFamily\b""").containsMatchIn(text)) return@mapNotNull null
+            val first = Regex("""super\(\s*"[^"]+",\s*"[^"]+",\s*(\w+)""").find(text)?.groupValues?.get(1) ?: return@mapNotNull null
+            val default = Regex("""\b$first\s*=\s*new BooleanSetting\("[^"]+",\s*(TRUE|FALSE)""").find(text)?.groupValues?.get(1)
+                ?: return@mapNotNull null
+            "L" + file.relativeTo(javaRoot).invariantSeparatorsPath.removeSuffix(".java") + ";" to (default == "TRUE")
+        }.toMap()
+        val allDefaults = defaults + featureDefaults.mapKeys { "feature ${it.key}" }
         val root = File("src/main/kotlin").takeIf { it.isDirectory } ?: File("patches/src/main/kotlin")
         val name = Regex("""(?:\bpatch|bytecodePatch|resourcePatch|rawResourcePatch)\(\s*\n(?:\s*//[^\n]*\n)*\s*name = "([^"]+)",""")
         val switchesOf = root.walkTopDown().filter { it.extension == "kt" }.mapNotNull { file ->
             val text = file.readText()
             name.findAll(text).map { it.groupValues[1] }.toList().singleOrNull()?.let { only ->
-                only to Regex("""enableStatus\("(\w+)"\)""").findAll(text).mapNotNull { masters[it.groupValues[1]] }.toSet()
+                only to (Regex("""enableStatus\("(\w+)"\)""").findAll(text).mapNotNull { masters[it.groupValues[1]] } +
+                    Regex("""enableFeatureStatus\("([^"]+)"\)""").findAll(text)
+                        .map { "feature " + it.groupValues[1].replace("\$EXTENSION_PACKAGE", "Lapp/hushgram/extension/instagram") }
+                        .filter { it in allDefaults }).toSet()
             }
         }.toMap()
         val checked = mutableMapOf<String, Boolean>()
@@ -121,9 +137,9 @@ class DefaultSelectionPolicyTest {
                 else -> return@mapNotNull null
             }
             val patchName = patch.get("name").asString
-            val known = switchesOf[patchName].orEmpty().filter { defaults[it] != null }
+            val known = switchesOf[patchName].orEmpty().filter { allDefaults[it] != null }
             if (known.isNotEmpty()) checked[patchName] = says
-            val off = known.filter { defaults[it] != says }
+            val off = known.filter { allDefaults[it] != says }
             if (off.isEmpty()) null else "$patchName says it starts ${if (says) "on" else "off"}, but $off doesn't"
         }
         assertEquals("a description that disagrees with its switch's default", emptyList<String>(), wrong)

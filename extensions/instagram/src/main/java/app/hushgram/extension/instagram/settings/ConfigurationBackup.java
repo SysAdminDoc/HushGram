@@ -189,6 +189,9 @@ public final class ConfigurationBackup {
         for (PatchFamily family : PatchFamily.inThisBuild()) {
             for (Setting<?> setting : family.switches) settings.put(setting.key, setting);
         }
+        for (RegisteredFamily family : RegisteredFamily.inThisBuild()) {
+            for (Setting<?> setting : family.switches) settings.put(setting.key, setting);
+        }
         if (PatchFamily.STORY_RING.inBuild()) {
             settings.put(Settings.STORY_RING_SCALE.key, Settings.STORY_RING_SCALE);
             settings.put(Settings.STORY_RING_COLOR.key, Settings.STORY_RING_COLOR);

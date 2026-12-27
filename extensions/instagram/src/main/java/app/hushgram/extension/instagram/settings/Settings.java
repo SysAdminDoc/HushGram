@@ -1103,8 +1103,10 @@ public class Settings extends TabBarReelPlaySettings {
      * field read builds only the part that declares the field and the parts above it (JVMS 5.5);
      * calling a method declared here builds Settings and so every part, in their order.
      * {@link app.hushgram.extension.shared.settings.Setting#getSettingFromPath} finds only settings
-     * already built.
+     * already built, so the families registered from their own folders ({@link RegisteredFamily}) are
+     * built here too.
      */
     public static void buildAll() {
+        RegisteredFamily.all();
     }
 }

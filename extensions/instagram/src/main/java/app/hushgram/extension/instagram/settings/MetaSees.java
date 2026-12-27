@@ -119,7 +119,7 @@ final class MetaSees {
     /** Whether [row] is a switch Meta can see. */
     static boolean marked(Preference row) {
         String key = row.getKey();
-        if (key != null && KEYS.contains(key)) return true;
+        if (key != null && (KEYS.contains(key) || RegisteredFamily.metaSeesKey(key))) return true;
         Bundle extras = row.peekExtras();
         return extras != null && extras.getBoolean(EXTRA, false);
     }

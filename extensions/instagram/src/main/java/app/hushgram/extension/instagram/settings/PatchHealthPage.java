@@ -210,6 +210,16 @@ public final class PatchHealthPage {
             (state == State.MISSING ? missing : state == State.PART_MISSING ? part : attached)
                     .add(new Entry(family.patchName, state, details));
         }
+        for (RegisteredFamily family : RegisteredFamily.all()) {
+            named.add(family.patchName);
+            if (!family.inBuild()) {
+                absent.add(new Entry(family.patchName, State.NOT_IN_BUILD, Collections.emptyList()));
+                continue;
+            }
+            List<String> details = HookStatus.missing(family.patchName);
+            State state = details.isEmpty() ? State.ATTACHED : State.MISSING;
+            (state == State.MISSING ? missing : attached).add(new Entry(family.patchName, state, details));
+        }
         for (String family : HookStatus.families()) {
             if (named.contains(family)) continue;
             List<String> details = HookStatus.missing(family);
