@@ -898,6 +898,22 @@ public enum PatchFamily {
         return REEL_DOWNLOAD.inBuild() && SettingsStatus.reelDontSuggest();
     }
 
+    /** Whether a test says this build can put View transcript in the reel menu, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean reelTranscriptForTests;
+
+    /**
+     * Whether this build can put View transcript in a reel's menu (#993). Download any reel goes in
+     * without it when the player's loader of a caption file has moved, so the switch isn't offered then.
+     */
+    public static boolean reelTranscriptInBuild() {
+        Boolean forced = reelTranscriptForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(REEL_DOWNLOAD);
+        return REEL_DOWNLOAD.inBuild() && SettingsStatus.reelTranscript();
+    }
+
     /** Whether a test says this build can offer Interested everywhere, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean interestedEverywhereForTests;
@@ -1469,6 +1485,9 @@ public enum PatchFamily {
         }
         if (family == REEL_DOWNLOAD && !reelDontSuggestInBuild()) {
             parts.add("Don't suggest in the reel menu: not in this build (the sheet after Not interested didn't match)");
+        }
+        if (family == REEL_DOWNLOAD && !reelTranscriptInBuild()) {
+            parts.add("Transcript in the reel menu: not in this build (the player's loader of a caption file didn't match)");
         }
         if (family == ALL_RECENT_SEARCHES && !searchRecentStoriesInBuild()) {
             parts.add("Hide Recent stories in Search: not in this build (the Recent group's row-of-circles flag didn't match)");

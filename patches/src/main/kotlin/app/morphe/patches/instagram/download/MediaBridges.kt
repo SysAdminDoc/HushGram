@@ -437,6 +437,15 @@ internal fun mediaTypeBridge(patch: String): () -> Unit {
 }
 
 /**
+ * The same for a post's `video_subtitles_uri`, the address of its caption file, which Transcript in
+ * the reel menu looks a reel's loaded captions up by (#993).
+ */
+internal fun subtitlesUriBridge(patch: String): () -> Unit {
+    val uri = pandoGetter(patch, MEDIA, "video_subtitles_uri", "Ljava/lang/String;")
+    return bridgeWriter(patch, listOf(Bridge("subtitlesUri", MEDIA, virtual(uri))))
+}
+
+/**
  * The same for what Hide wide videos in Explore reads of a post in the Explore grid (#985): its
  * `media_type`, the `original_width` and `original_height` it was posted at, its `product_type`
  * (clips for a reel), the `longform_title` only long videos carry and its `video_duration`.

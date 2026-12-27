@@ -4465,3 +4465,9 @@ When you've seen every friend's Instant, Instants closes instead of opening its 
 Hide the tab bar with one tab left	Tab-Leiste bei nur einem Tab ausblenden
 # context: Tab bar settings > summary of Hide the tab bar with one tab left; the switches above are the ones that hide tabs, the screens grow into the room the bar had, Back is the phone's back
 When the switches above leave a single tab, the tab bar goes away and screens fill its space. Back still works. Restart Instagram to see the change.	Wenn die Schalter oben nur einen Tab übrig lassen, verschwindet die Tab-Leiste und die Bildschirme nutzen ihren Platz. Zurück funktioniert weiter. Starte Instagram neu, um die Änderung zu sehen.
+# context: Reels settings: a switch that adds View transcript to a reel's three-dot menu (#993). The row opens a dialog titled Transcript that lists the reel's caption lines, each with its time, and Copy all (the existing button of that name) copies them. Captions are the subtitles Instagram shows on a video when its captions setting is on. Turn on captions first. is a short toast when the reel has no caption lines loaded yet
+Transcript in the reel menu	Transkript im Reel-Menü
+Adds View transcript to the menu a reel's three dots open when the reel has captions. It lists what the captions say, each line with its time, and Copy all copies them. Turn on Instagram's captions first.	Fügt „Transkript ansehen“ zum Menü hinzu, das die drei Punkte eines Reels öffnen, wenn das Reel Untertitel hat. Es zeigt, was die Untertitel sagen, jede Zeile mit ihrer Zeit, und „Alles kopieren“ kopiert sie. Schalte zuerst die Untertitel in Instagram ein.
+View transcript	Transkript ansehen
+Transcript	Transkript
+Turn on captions first.	Schalte zuerst die Untertitel ein.

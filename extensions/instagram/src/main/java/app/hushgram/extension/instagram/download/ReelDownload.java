@@ -16,6 +16,7 @@ import java.util.List;
 
 import app.hushgram.extension.instagram.media.StopLooping;
 import app.hushgram.extension.instagram.reels.ReelAutoScroll;
+import app.hushgram.extension.instagram.reels.ReelTranscript;
 import app.hushgram.extension.instagram.reels.ReelWhole;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -181,13 +182,23 @@ public final class ReelDownload {
     /** Instagram's fit glyphs, then its crop glyph, the Show the whole reel row's icon, first found wins. */
     static final String[] WHOLE_ICONS = {"instagram_fit_outline_24", "instagram_fit_pano_outline_24", "instagram_crop_outline_24"};
 
+    /**
+     * The name of the View transcript row a reel with captions gets with Transcript in the reel menu on
+     * (#993), right before Show the whole reel.
+     */
+    static final String TRANSCRIPT_OPTION = "HUSHGRAM_REEL_TRANSCRIPT";
+
+    /** Instagram's captions glyphs, the View transcript row's icon, first found wins. */
+    static final String[] TRANSCRIPT_ICONS = {"instagram_closed_captions_enabled_outline_24",
+            "instagram_closed_captions_enabled_pano_outline_24"};
+
     /** Counted when a reel Instagram keeps Download off gets the player row alone. */
     static final String PLAYER_ALONE = "player row alone";
 
     /** Every row of ours, by name. */
     private static final List<String> OUR_ROWS = Arrays.asList(VIDEO_OPTION, PHOTO_OPTION, REEL_OPTION, COVER_OPTION,
             AUDIO_OPTION, SONG_OPTION, PLAYER_OPTION, DETAILS_OPTION, SPEED_OPTION, LOOP_OPTION, AUTO_SCROLL_OPTION,
-            WHOLE_OPTION, COPY_TEXT_OPTION);
+            WHOLE_OPTION, COPY_TEXT_OPTION, TRANSCRIPT_OPTION);
 
     /** What the menu found for a reel's cover, and what a tap on Download cover started. */
     static final String HAS_COVER = "has cover";
@@ -258,7 +269,7 @@ public final class ReelDownload {
         playerFits = false;
         if (on()) return true;
         playerFits = ExternalPlayer.offers(media) || detailsFit(media) || speedFit(media) || loopFit(media)
-                || autoScrollFit(media) || wholeFit(media);
+                || autoScrollFit(media) || ReelTranscript.fits(media) || wholeFit(media);
         if (eligible) return true;
         playerOnly = playerFits;
         return playerOnly;
@@ -298,7 +309,7 @@ public final class ReelDownload {
             boolean player = !on();
             if (player && !ExternalPlayer.on() && !PostInfo.on() && !ReelSpeedButton.inMenu()
                     && !StopLooping.offersRow(true) && !ReelAutoScroll.inMenu()
-                    && !ReelWhole.inMenu()) return;
+                    && !ReelTranscript.inMenu() && !ReelWhole.inMenu()) return;
             int at = 0;
             for (int i = 0; i < options.size(); i++) {
                 Object option = options.get(i);
@@ -335,6 +346,7 @@ public final class ReelDownload {
                 added |= speedRow(menu, media, context, sheet, rowState);
                 added |= loopRow(menu, media, context, sheet, rowState);
                 added |= autoScrollRow(menu, media, context, sheet, rowState);
+                added |= transcriptRow(menu, media, context, sheet, rowState);
                 added |= wholeRow(menu, media, context, sheet, rowState);
                 if (added && alone) HookStatus.counted(FamilyNames.REEL_DOWNLOAD, PLAYER_ALONE);
                 return alone;
@@ -398,8 +410,12 @@ public final class ReelDownload {
         boolean speed = speedFit(media);
         boolean loop = loopFit(media);
         boolean autoScroll = autoScrollFit(media);
+        boolean transcript = ReelTranscript.fits(media);
         boolean whole = wholeFit(media);
-        if (!cover && !audio && !song && !player && !details && !copy && !speed && !loop && !autoScroll && !whole) return false;
+        if (!cover && !audio && !song && !player && !details && !copy && !speed && !loop && !autoScroll && !transcript
+                && !whole) {
+            return false;
+        }
         Object reel = InstagramMedia.reelOption(REEL_OPTION);
         Object coverRow = cover ? InstagramMedia.reelOption(COVER_OPTION) : null;
         Object audioRow = audio ? InstagramMedia.reelOption(AUDIO_OPTION) : null;
@@ -410,10 +426,11 @@ public final class ReelDownload {
         Object speedOption = speed ? InstagramMedia.reelOption(SPEED_OPTION) : null;
         Object loopOption = loop ? InstagramMedia.reelOption(LOOP_OPTION) : null;
         Object autoScrollOption = autoScroll ? InstagramMedia.reelOption(AUTO_SCROLL_OPTION) : null;
+        Object transcriptOption = transcript ? InstagramMedia.reelOption(TRANSCRIPT_OPTION) : null;
         Object wholeOption = whole ? InstagramMedia.reelOption(WHOLE_OPTION) : null;
         if (reel == null || coverRow == null && audioRow == null && songRow == null && playerRow == null
                 && detailsOption == null && copyOption == null && speedOption == null && loopOption == null && autoScrollOption == null
-                && wholeOption == null) {
+                && transcriptOption == null && wholeOption == null) {
             return false;
         }
         if (!InstagramMedia.addReelRow(menu, context, reel, sheet, rowState,
@@ -443,6 +460,7 @@ public final class ReelDownload {
         if (speedOption != null) addSpeed(menu, context, speedOption, sheet, rowState);
         if (loopOption != null) addLoop(menu, media, context, loopOption, sheet, rowState);
         if (autoScrollOption != null) addAutoScroll(menu, context, autoScrollOption, sheet, rowState);
+        if (transcriptOption != null) addTranscript(menu, context, transcriptOption, sheet, rowState);
         if (wholeOption != null) addWhole(menu, context, wholeOption, sheet, rowState);
         return true;
     }
@@ -516,6 +534,7 @@ public final class ReelDownload {
         if (COPY_TEXT_OPTION.equals(name) || FeedPostRows.COPY_TEXT_OPTION.equals(name)) return ReelTextButton.ICON_NAMES;
         if (AUTO_SCROLL_OPTION.equals(name)) return AUTO_SCROLL_ICONS;
         if (WHOLE_OPTION.equals(name)) return WHOLE_ICONS;
+        if (TRANSCRIPT_OPTION.equals(name)) return TRANSCRIPT_ICONS;
         if (ReelDontSuggest.OPTION.equals(name)) return ReelDontSuggest.ICON_NAMES;
         return LOOP_OPTION.equals(name) ? LOOP_ICONS : DETAILS_ICONS;
     }
@@ -524,7 +543,7 @@ public final class ReelDownload {
         try {
             boolean own = DETAILS_OPTION.equals(name) || PostInfo.OPTION.equals(name) || SPEED_OPTION.equals(name)
                     || LOOP_OPTION.equals(name) || AUTO_SCROLL_OPTION.equals(name) || FeedPostRows.SPEED_OPTION.equals(name)
-                    || WHOLE_OPTION.equals(name) || ReelDontSuggest.OPTION.equals(name)
+                    || WHOLE_OPTION.equals(name) || TRANSCRIPT_OPTION.equals(name) || ReelDontSuggest.OPTION.equals(name)
                     || FeedPostRows.BLOCK_OPTION.equals(name)
                     || COPY_TEXT_OPTION.equals(name) || FeedPostRows.COPY_TEXT_OPTION.equals(name);
             if (!own || download == 0 || context == null) return download;
@@ -717,6 +736,27 @@ public final class ReelDownload {
         }
     }
 
+    /** Adds View transcript to the reel menu when [media] gets it, and whether it went in. Never throws. */
+    private static boolean transcriptRow(Object menu, Object media, Object context, Object sheet, Object rowState) {
+        try {
+            if (!ReelTranscript.fits(media)) return false;
+            Object option = InstagramMedia.reelOption(TRANSCRIPT_OPTION);
+            return option != null && addTranscript(menu, context, option, sheet, rowState);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel menu transcript row", t);
+            return false;
+        }
+    }
+
+    private static boolean addTranscript(Object menu, Object context, Object option, Object sheet, Object rowState) {
+        try {
+            return InstagramMedia.addReelRow(menu, context, option, sheet, rowState, L10n.t(Utils.getContext(), "View transcript"));
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel menu transcript row", t);
+            return false;
+        }
+    }
+
     /** The row's label: Fill the screen while the reel on screen shows whole from it, else Show the whole reel. */
     static String wholeLabel() {
         Context context = Utils.getContext();
@@ -820,6 +860,11 @@ public final class ReelDownload {
         // Turn off auto scroll belongs to Keep Reels auto scroll on, and goes for every reel after this one.
         if (AUTO_SCROLL_OPTION.equals(row)) {
             toggleAutoScroll(context);
+            return true;
+        }
+        // View transcript belongs to Transcript in the reel menu, and reads only the captions already loaded (#993).
+        if (TRANSCRIPT_OPTION.equals(row)) {
+            if (ReelTranscript.inMenu()) ReelTranscript.open(context, media);
             return true;
         }
         // Show the whole reel belongs to Whole reel in the reel menu, and goes on the reel on screen.

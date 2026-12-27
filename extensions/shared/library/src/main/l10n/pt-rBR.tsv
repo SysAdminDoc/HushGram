@@ -4465,3 +4465,9 @@ When you've seen every friend's Instant, Instants closes instead of opening its 
 Hide the tab bar with one tab left	Ocultar a barra de abas com uma só aba
 # context: Tab bar settings > summary of Hide the tab bar with one tab left; the switches above are the ones that hide tabs, the screens grow into the room the bar had, Back is the phone's back
 When the switches above leave a single tab, the tab bar goes away and screens fill its space. Back still works. Restart Instagram to see the change.	Quando as chaves acima deixam uma só aba, a barra de abas some e as telas ocupam o espaço dela. Voltar continua funcionando. Reinicie o Instagram para ver a mudança.
+# context: Reels settings: a switch that adds View transcript to a reel's three-dot menu (#993). The row opens a dialog titled Transcript that lists the reel's caption lines, each with its time, and Copy all (the existing button of that name) copies them. Captions are the subtitles Instagram shows on a video when its captions setting is on. Turn on captions first. is a short toast when the reel has no caption lines loaded yet
+Transcript in the reel menu	Transcrição no menu do reel
+Adds View transcript to the menu a reel's three dots open when the reel has captions. It lists what the captions say, each line with its time, and Copy all copies them. Turn on Instagram's captions first.	Adiciona Ver transcrição ao menu que os três pontinhos de um reel abrem quando o reel tem legendas. Mostra o que as legendas dizem, cada linha com seu tempo, e Copiar tudo copia. Ative as legendas do Instagram primeiro.
+View transcript	Ver transcrição
+Transcript	Transcrição
+Turn on captions first.	Ative as legendas primeiro.

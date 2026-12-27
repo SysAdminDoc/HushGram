@@ -293,6 +293,14 @@ public class Settings extends TabBarReelPlaySettings {
     public static final BooleanSetting WHOLE_REEL_IN_REEL_MENU = new BooleanSetting("hushgram_whole_reel_in_reel_menu", FALSE);
 
     /**
+     * A View transcript row in the menu a reel's three dots open, on a reel with captions, which shows
+     * the words of the caption file Instagram's player already loaded, with Copy all (#993, {@link
+     * app.hushgram.extension.instagram.reels.ReelTranscript}). Starts off, so the menu stays
+     * Instagram's own.
+     */
+    public static final BooleanSetting TRANSCRIPT_IN_REEL_MENU = new BooleanSetting("hushgram_transcript_in_reel_menu", FALSE);
+
+    /**
      * A Don't suggest posts from this account row right before Not interested in the menu a reel's
      * three dots open (#1077), whose tap runs Not interested and answers the sheet that follows
      * with Instagram's own option for the account ({@link

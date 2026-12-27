@@ -472,6 +472,8 @@
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/reels/ReelHoldSlideTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/reels/ReelWhole.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/reels/ReelWholeTest.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/reels/ReelTranscript.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/reels/ReelTranscriptTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/reels/StoryWhole.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/reels/StoryWholeTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/download/TextGrab.java",

@@ -4382,3 +4382,9 @@ When you've seen every friend's Instant, Instants closes instead of opening its 
 Hide the tab bar with one tab left	Ẩn thanh tab khi chỉ còn một tab
 # context: Tab bar settings > summary of Hide the tab bar with one tab left; the switches above are the ones that hide tabs, the screens grow into the room the bar had, Back is the phone's back
 When the switches above leave a single tab, the tab bar goes away and screens fill its space. Back still works. Restart Instagram to see the change.	Khi các công tắc ở trên chỉ để lại một tab, thanh tab biến mất và màn hình lấp đầy chỗ của nó. Nút Quay lại vẫn hoạt động. Hãy khởi động lại Instagram để thấy thay đổi.
+# context: Reels settings: a switch that adds View transcript to a reel's three-dot menu (#993). The row opens a dialog titled Transcript that lists the reel's caption lines, each with its time, and Copy all (the existing button of that name) copies them. Captions are the subtitles Instagram shows on a video when its captions setting is on. Turn on captions first. is a short toast when the reel has no caption lines loaded yet
+Transcript in the reel menu	Bản chép lời trong menu reel
+Adds View transcript to the menu a reel's three dots open when the reel has captions. It lists what the captions say, each line with its time, and Copy all copies them. Turn on Instagram's captions first.	Thêm Xem bản chép lời vào menu mà dấu ba chấm của reel mở ra khi reel có phụ đề. Bản này liệt kê lời phụ đề, mỗi dòng kèm thời gian, và Sao chép tất cả sẽ sao chép hết. Hãy bật phụ đề của Instagram trước.
+View transcript	Xem bản chép lời
+Transcript	Bản chép lời
+Turn on captions first.	Hãy bật phụ đề trước.

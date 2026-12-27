@@ -250,6 +250,7 @@ val downloadReelPatch = patch(
         addReelDownloadButtonWhereItFits()
         addSongPageDownloadWhereItFits()
         addMuteButtonToClearMode()
+        addTranscriptWhereItFits()
         enableStatus("reelDownload")
     }
 }

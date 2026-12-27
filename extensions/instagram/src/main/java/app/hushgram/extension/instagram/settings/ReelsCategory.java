@@ -657,6 +657,12 @@ final class ReelsCategory {
                         L10n.t("Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show "
                                 + "view counts on reels on, the view count sits under it.")));
             }
+            if (PatchFamily.reelTranscriptInBuild()) {
+                reels.add(toggle(context, Settings.TRANSCRIPT_IN_REEL_MENU, L10n.t("Transcript in the reel menu"),
+                        L10n.t("Adds View transcript to the menu a reel's three dots open when the reel has captions. "
+                                + "It lists what the captions say, each line with its time, and Copy all copies them. "
+                                + "Turn on Instagram's captions first.")));
+            }
             reels.add(toggle(context, Settings.WHOLE_REEL_IN_REEL_MENU, L10n.t("Whole reel in the reel menu"),
                     L10n.t("Adds Show the whole reel to the menu a reel's three dots open. A tap fits that reel inside "
                             + "the screen until you swipe to the next one. Fill the screen there crops it again.")));

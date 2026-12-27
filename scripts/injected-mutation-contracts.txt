@@ -2528,6 +2528,12 @@ on 386614098 once-call Lapp/hushgram/extension/instagram/download/ReelDontSugges
 # 458 makes it a private instance method taking two of Instagram's objects (0AEb.A07 on 386421780),
 # and 460 a static again, taking three (0DSo.A0A on 386614099).
 once-call Lapp/hushgram/extension/instagram/download/ReelDownload;->addTo(Ljava/util/List;Ljava/lang/Object;)V in static (LX/*;LX/*;LX/*;)Ljava/util/ArrayList; holding Lcom/instagram/feed/media/mediaoption/MediaOption$Option;->SHOP_SIMILAR:Lcom/instagram/feed/media/mediaoption/MediaOption$Option;
+# Transcript in the reel menu (#993): the player's loader of one whole file (Media3's
+# SingleSampleMediaPeriod, the one class logging that a failed load is treated as the end of the
+# stream) hands loaded() each caption file it read, right before its end of a load, the instance
+# taking the load and two longs, returns (09E2.Foy on 386614099). That method loads no string, so the
+# rule names its class's.
+once-call Lapp/hushgram/extension/instagram/reels/ReelTranscript;->loaded([BILjava/lang/Object;)V in instance (LX/*;JJ)V class-holding Loading\sfailed,\streating\sas\send-of-stream.
 # The Download button beside a reel (#178) asks ReelDownloadButton.on() right after Save's count
 # joins the column, in the column's render, and with it on hands the column, its color filter and
 # Save's size and margin to litho(), then adds what it answers. The render puts Save in one of two

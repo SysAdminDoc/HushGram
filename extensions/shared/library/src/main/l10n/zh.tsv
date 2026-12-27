@@ -4468,3 +4468,9 @@ When you've seen every friend's Instant, Instants closes instead of opening its 
 Hide the tab bar with one tab left	只剩一个标签时隐藏标签栏
 # context: Tab bar settings > summary of Hide the tab bar with one tab left; the switches above are the ones that hide tabs, the screens grow into the room the bar had, Back is the phone's back
 When the switches above leave a single tab, the tab bar goes away and screens fill its space. Back still works. Restart Instagram to see the change.	上方的开关只留下一个标签时，标签栏会消失，屏幕会占用它的空间。返回仍可正常使用。请重新启动 Instagram 以应用变更。
+# context: Reels settings: a switch that adds View transcript to a reel's three-dot menu (#993). The row opens a dialog titled Transcript that lists the reel's caption lines, each with its time, and Copy all (the existing button of that name) copies them. Captions are the subtitles Instagram shows on a video when its captions setting is on. Turn on captions first. is a short toast when the reel has no caption lines loaded yet
+Transcript in the reel menu	Reel 菜单中的文字稿
+Adds View transcript to the menu a reel's three dots open when the reel has captions. It lists what the captions say, each line with its time, and Copy all copies them. Turn on Instagram's captions first.	Reel 有字幕时，在三个点打开的菜单中加入“查看文字稿”。它会列出字幕内容，每行附上时间，点“全部复制”即可复制。请先打开 Instagram 的字幕。
+View transcript	查看文字稿
+Transcript	文字稿
+Turn on captions first.	请先打开字幕。

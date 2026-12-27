@@ -249,6 +249,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Download any reel when the player's loader of a caption file was found too. */
+    public static boolean reelTranscript() {
+        return false;
+    }
+
     public static boolean recentSearches() {
         return false;
     }

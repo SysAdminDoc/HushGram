@@ -4464,3 +4464,9 @@ When you've seen every friend's Instant, Instants closes instead of opening its 
 Hide the tab bar with one tab left	탭이 하나만 남으면 탭 바 숨기기
 # context: Tab bar settings > summary of Hide the tab bar with one tab left; the switches above are the ones that hide tabs, the screens grow into the room the bar had, Back is the phone's back
 When the switches above leave a single tab, the tab bar goes away and screens fill its space. Back still works. Restart Instagram to see the change.	위의 스위치로 탭이 하나만 남으면 탭 바가 사라지고 화면이 그 자리를 채웁니다. 뒤로 가기는 그대로 작동합니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+# context: Reels settings: a switch that adds View transcript to a reel's three-dot menu (#993). The row opens a dialog titled Transcript that lists the reel's caption lines, each with its time, and Copy all (the existing button of that name) copies them. Captions are the subtitles Instagram shows on a video when its captions setting is on. Turn on captions first. is a short toast when the reel has no caption lines loaded yet
+Transcript in the reel menu	릴스 메뉴에 스크립트 추가
+Adds View transcript to the menu a reel's three dots open when the reel has captions. It lists what the captions say, each line with its time, and Copy all copies them. Turn on Instagram's captions first.	자막이 있는 릴스의 점 세 개 메뉴에 '스크립트 보기'를 추가합니다. 자막 내용을 줄마다 시간과 함께 보여 주고, '모두 복사'로 전부 복사합니다. 먼저 Instagram 자막을 켜세요.
+View transcript	스크립트 보기
+Transcript	스크립트
+Turn on captions first.	먼저 자막을 켜세요.

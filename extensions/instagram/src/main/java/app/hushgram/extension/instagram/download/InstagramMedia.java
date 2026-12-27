@@ -189,6 +189,14 @@ public final class InstagramMedia {
         return null;
     }
 
+    /**
+     * A Media's {@code video_subtitles_uri}: where its caption file is, null when it has none. Written
+     * by Download any reel with Transcript in the reel menu (#993).
+     */
+    public static String subtitlesUri(Object media) {
+        return null;
+    }
+
     /** A Media's {@code image_versions2}: the sizes Instagram lists for its picture. */
     public static Object imageVersions(Object media) {
         return null;

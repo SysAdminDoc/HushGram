@@ -15,6 +15,7 @@ import android.net.Uri;
 import android.os.Looper;
 
 import java.net.InetAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -33,6 +34,7 @@ import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowToast;
 
 import app.hushgram.extension.instagram.reels.ReelAutoScroll;
+import app.hushgram.extension.instagram.reels.ReelTranscript;
 import app.hushgram.extension.instagram.reels.ReelWholeTest;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -78,6 +80,9 @@ public class ReelDownloadTest {
         Settings.REEL_AUTO_ADVANCE.resetToDefault();
         Settings.AUTO_SCROLL_IN_REEL_MENU.resetToDefault();
         Settings.WHOLE_REEL_IN_REEL_MENU.resetToDefault();
+        Settings.TRANSCRIPT_IN_REEL_MENU.resetToDefault();
+        Item.subtitles = null;
+        ReelTranscript.forgetForTests();
         Settings.REEL_AUTO_SCROLL_HELD_OFF.resetToDefault();
         Settings.REEL_AUTO_SCROLL_ON.resetToDefault();
         ReelAutoScroll.forgetForTests();
@@ -232,7 +237,7 @@ public class ReelDownloadTest {
     private enum Ours {
         HUSHGRAM_DOWNLOAD_AS_VIDEO, HUSHGRAM_DOWNLOAD_AS_PHOTO, HUSHGRAM_DOWNLOAD_REEL, HUSHGRAM_DOWNLOAD_COVER, HUSHGRAM_DOWNLOAD_AUDIO,
         HUSHGRAM_DOWNLOAD_SONG, HUSHGRAM_REEL_DETAILS, HUSHGRAM_REEL_SPEED, HUSHGRAM_VIDEO_LOOP, HUSHGRAM_REEL_AUTO_SCROLL,
-        HUSHGRAM_REEL_WHOLE
+        HUSHGRAM_REEL_WHOLE, HUSHGRAM_REEL_TRANSCRIPT
     }
 
     /** A photo the Reels viewer shows with music that has a track to fetch. */
@@ -697,6 +702,10 @@ public class ReelDownloadTest {
 
         @Implementation protected static String mediaId(Object media) { return id; }
 
+        static String subtitles;
+
+        @Implementation protected static String subtitlesUri(Object media) { return subtitles; }
+
         @Implementation
         protected static boolean addReelRow(Object menu, Object context, Object option, Object sheet, Object rowState, String label) {
             rows.add(option + "=" + label);
@@ -919,6 +928,58 @@ public class ReelDownloadTest {
         Item.videos = null;
         Item.rows.clear();
         assertFalse("a photo has nothing to fit", ReelDownload.offerRow(0, reel));
+        assertFalse(ReelDownload.rows(null, reel, null, null, null));
+        assertTrue(Item.rows.isEmpty());
+    }
+
+    /**
+     * With Transcript in the reel menu on, a reel whose Media lists a caption file gets View transcript
+     * right before Show the whole reel (#993). Its tap is ours: with no file loaded for that reel it
+     * says to turn captions on, and with one it shows the lines. Download on reels off, the row still
+     * lets Instagram's Download row in. A reel without captions gets none.
+     */
+    @Test
+    @Config(shadows = {Item.class, Built.class})
+    public void aReelWithCaptionsGetsViewTranscriptWithItsSwitch() {
+        org.robolectric.android.controller.ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class);
+        ReelWholeTest.screen(controller, 500, 400, -100f);
+        Activity activity = controller.get();
+        Utils.setActivity(activity);
+        Item.videos = List.of(new MediaSave.Rendition(META + "720.mp4", 720, 1280, 0));
+        Item.subtitles = META + "AQN_reel.srt?efg=1";
+        Object reel = new Object();
+        assertFalse("Transcript in the reel menu starts off", ReelDownload.rows(null, reel, null, null, null));
+        assertTrue(Item.rows.isEmpty());
+
+        Settings.TRANSCRIPT_IN_REEL_MENU.save(true);
+        Settings.WHOLE_REEL_IN_REEL_MENU.save(true);
+        assertTrue(ReelDownload.rows(null, reel, null, null, null));
+        assertEquals(List.of("HUSHGRAM_DOWNLOAD_REEL=Download", "HUSHGRAM_REEL_TRANSCRIPT=View transcript",
+                "HUSHGRAM_REEL_WHOLE=Show the whole reel"), Item.rows);
+        assertEquals(Arrays.asList(ReelDownload.TRANSCRIPT_ICONS),
+                Arrays.asList(ReelDownload.iconsOf(ReelDownload.TRANSCRIPT_OPTION)));
+
+        assertTrue("the tap is ours", ReelDownload.save(Ours.HUSHGRAM_REEL_TRANSCRIPT, reel, activity));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Turn on captions first.", String.valueOf(ShadowToast.getTextOfLatestToast()));
+        assertNull(ShadowAlertDialog.getLatestAlertDialog());
+
+        byte[] file = "1\n00:00:01,000 --> 00:00:02,000\nhello there\n".getBytes(StandardCharsets.UTF_8);
+        ReelTranscript.loaded(file, file.length, Uri.parse(Item.subtitles));
+        assertTrue(ReelDownload.save(Ours.HUSHGRAM_REEL_TRANSCRIPT, reel, activity));
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        assertEquals("Transcript", String.valueOf(Shadows.shadowOf(dialog).getTitle()));
+
+        Settings.WHOLE_REEL_IN_REEL_MENU.save(false);
+        Settings.DOWNLOAD_REELS.save(false);
+        Item.rows.clear();
+        assertTrue(ReelDownload.offerRow(0, reel));
+        assertTrue(ReelDownload.rows(null, reel, null, null, null));
+        assertEquals(List.of("HUSHGRAM_REEL_TRANSCRIPT=View transcript"), Item.rows);
+
+        Item.subtitles = null;
+        Item.rows.clear();
+        assertFalse("a reel without captions has no transcript", ReelDownload.offerRow(0, reel));
         assertFalse(ReelDownload.rows(null, reel, null, null, null));
         assertTrue(Item.rows.isEmpty());
     }

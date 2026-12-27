@@ -4465,3 +4465,9 @@ When you've seen every friend's Instant, Instants closes instead of opening its 
 Hide the tab bar with one tab left	Ocultar la barra de pestañas si solo queda una
 # context: Tab bar settings > summary of Hide the tab bar with one tab left; the switches above are the ones that hide tabs, the screens grow into the room the bar had, Back is the phone's back
 When the switches above leave a single tab, the tab bar goes away and screens fill its space. Back still works. Restart Instagram to see the change.	Cuando los interruptores de arriba dejan una sola pestaña, la barra de pestañas desaparece y las pantallas ocupan su espacio. Atrás sigue funcionando. Reinicia Instagram para ver el cambio.
+# context: Reels settings: a switch that adds View transcript to a reel's three-dot menu (#993). The row opens a dialog titled Transcript that lists the reel's caption lines, each with its time, and Copy all (the existing button of that name) copies them. Captions are the subtitles Instagram shows on a video when its captions setting is on. Turn on captions first. is a short toast when the reel has no caption lines loaded yet
+Transcript in the reel menu	Transcripción en el menú del reel
+Adds View transcript to the menu a reel's three dots open when the reel has captions. It lists what the captions say, each line with its time, and Copy all copies them. Turn on Instagram's captions first.	Añade Ver transcripción al menú que abren los tres puntos de un reel cuando el reel tiene subtítulos. Muestra lo que dicen los subtítulos, cada línea con su tiempo, y Copiar todo los copia. Activa primero los subtítulos de Instagram.
+View transcript	Ver transcripción
+Transcript	Transcripción
+Turn on captions first.	Activa primero los subtítulos.

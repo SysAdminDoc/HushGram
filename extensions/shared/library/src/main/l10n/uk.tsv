@@ -3622,3 +3622,9 @@ When you've seen every friend's Instant, Instants closes instead of opening its 
 Hide the tab bar with one tab left	Приховувати панель вкладок, коли лишилася одна вкладка
 # context: Tab bar settings > summary of Hide the tab bar with one tab left; the switches above are the ones that hide tabs, the screens grow into the room the bar had, Back is the phone's back
 When the switches above leave a single tab, the tab bar goes away and screens fill its space. Back still works. Restart Instagram to see the change.	Коли перемикачі вище лишають одну вкладку, панель вкладок зникає, а екрани займають її місце. Кнопка «Назад» працює як раніше. Перезапустіть Instagram, щоб побачити зміни.
+# context: Reels settings: a switch that adds View transcript to a reel's three-dot menu (#993). The row opens a dialog titled Transcript that lists the reel's caption lines, each with its time, and Copy all (the existing button of that name) copies them. Captions are the subtitles Instagram shows on a video when its captions setting is on. Turn on captions first. is a short toast when the reel has no caption lines loaded yet
+Transcript in the reel menu	Розшифровка в меню Reels
+Adds View transcript to the menu a reel's three dots open when the reel has captions. It lists what the captions say, each line with its time, and Copy all copies them. Turn on Instagram's captions first.	Додає «Переглянути розшифровку» до меню трьох крапок, коли в Reels є субтитри. Показує текст субтитрів, кожен рядок з його часом, а «Копіювати все» копіює його. Спочатку увімкніть субтитри в Instagram.
+View transcript	Переглянути розшифровку
+Transcript	Розшифровка
+Turn on captions first.	Спочатку увімкніть субтитри.
