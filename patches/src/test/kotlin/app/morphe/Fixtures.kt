@@ -104,8 +104,12 @@ internal object Fixtures {
         }.sortedBy { it.first.name }
     }
 
-    /** The fixture folder; skips the test when [VARIABLE] isn't set. */
+    /**
+     * The fixture folder; skips the test when [VARIABLE] isn't set. A new test class's first read ends
+     * the last class's patch run here, before it reads a build ([PatchContexts.enterTestClass]).
+     */
     fun folder(): File {
+        PatchContexts.enterTestClass()
         val configured = System.getenv(VARIABLE)
         assumeTrue(
             "$VARIABLE is not set, so the Instagram fixture tests skip. Point it at the folder " +

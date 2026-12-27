@@ -6,6 +6,7 @@
  */
 package app.morphe.patches.instagram
 
+import app.morphe.PatchContexts
 import app.morphe.patches.instagram.misc.extension.LOAD_MORE_BUTTON
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA
 import app.morphe.patches.instagram.misc.extension.SET_VIEW_TYPE
@@ -37,6 +38,8 @@ internal object FixtureDex {
     private val DEX = Regex("""classes\d*\.dex""")
 
     private fun forEachDex(bundle: File, visit: (DexBackedDexFile) -> Unit) {
+        // A new test class lets go of the last class's patch run before it reads a build.
+        PatchContexts.enterTestClass()
         if (bundle.extension == "apk") {
             ZipFile(bundle).use { apk ->
                 for (entry in apk.entries().asSequence().filter { DEX.matches(it.name) }.toList()) {

@@ -10,6 +10,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.PatcherContext
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patches.instagram.FixtureCache
 import app.morphe.patches.instagram.FixtureDex
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -35,9 +36,13 @@ import java.io.File
  * object, keeps that method and the classes behind it for as long as the test JVM runs. Classes
  * from a fixture build come through [app.morphe.patches.instagram.DetachedCopy], so what a test
  * keeps never holds the build's whole dex.
+ *
+ * A test class's last run ends with the class ([enterTestClass]), so an area's classes can share
+ * one test JVM without each leaving its last match and class pool behind for the next.
  */
 internal object PatchContexts {
     fun of(classes: Collection<ClassDef>): BytecodePatchContext {
+        enterTestClass()
         clearFingerprints()
         val work = File(System.getProperty("java.io.tmpdir"), "hushgram-patch-context")
         val config = PatcherConfig(apkFile = File(work, "none.apk"), temporaryFilesPath = work)
@@ -75,6 +80,45 @@ internal object PatchContexts {
     }
 
     /**
+     * Ends the last test class's run, as [release] does, once a call comes from another class, so
+     * nothing a class matched outlives it: every fingerprint's match, and the patcher's current run
+     * with the class pool behind it. What the class kept of the builds it read goes too
+     * ([FixtureCache.dropAll]). JUnit 4 as Gradle runs it has no hook that runs after every class
+     * unless each class declares one, so the next class's first context or fixture read ends it,
+     * before that class reads a build. [of], [use], [on], [Fixtures.folder] and every fixture read
+     * call it. The class is [callingTestClass] unless a test names one.
+     */
+    fun enterTestClass(testClass: String? = callingTestClass()) {
+        if (testClass == null) return
+        synchronized(this) {
+            if (testClass == lastTestClass) return
+            if (lastTestClass != null) {
+                release()
+                FixtureCache.dropAll()
+            }
+            lastTestClass = testClass
+        }
+    }
+
+    private var lastTestClass: String? = null
+
+    private val frames: StackWalker = StackWalker.getInstance()
+
+    /**
+     * The top-level class of the test JUnit runs on this thread: the last frame of this repository's
+     * packages above JUnit's first frame, which is the test method JUnit called, so a test's lambdas,
+     * helpers and the patches it runs count as its class. Null on a thread JUnit didn't call into.
+     */
+    internal fun callingTestClass(): String? = frames.walk { stack ->
+        var caller: String? = null
+        for (frame in stack.iterator()) {
+            if (frame.className.startsWith("org.junit.")) return@walk caller?.substringBefore('$')
+            if (frame.className.startsWith("app.morphe.")) caller = frame.className
+        }
+        null
+    }
+
+    /**
      * Patcher 2.9.1's `Fingerprint.clearFingerprints()`, which its Patcher calls once a run's dex is
      * compiled. The companion holding it is internal to the patcher, so it's reached by its JVM name.
      */
@@ -90,6 +134,7 @@ internal object PatchContexts {
      * metadata, the run's own object, which the patches key what they found in a run on.
      */
     fun use(context: BytecodePatchContext) {
+        enterTestClass()
         val unsafe = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null)
         val run = unsafe.javaClass.getMethod("allocateInstance", Class::class.java)
             .invoke(unsafe, PatcherContext::class.java)
@@ -104,6 +149,8 @@ internal object PatchContexts {
      * before. A test holding several contexts asks each of them this way, as it once called their members.
      */
     inline fun <T> on(context: BytecodePatchContext, block: () -> T): T {
+        // Before the run that was current is read, so a new class's first call doesn't put back the last class's.
+        enterTestClass()
         val current = PatcherContext::class.java.getDeclaredField("current").apply { isAccessible = true }
         val before = current.get(null)
         use(context)
