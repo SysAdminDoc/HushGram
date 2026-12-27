@@ -20,6 +20,17 @@ To fix it, find where that anchor went in the new build and tighten the fingerpr
 
 When the behavior is unclear, compare the original Meta-signed Instagram build with a HushGram build. Follow the README's [factory-baseline procedure](README.md#establishing-a-factory-baseline) and keep the two installs' results separate. Turning HushGram switches off doesn't remove the hooks from its build.
 
+## Adding a switch
+
+A new switch can live in folders of its own, so two people adding one each change no line in common. For a feature called Dim:
+
+- `extensions/instagram/src/main/java/app/hushgram/extension/instagram/dim/DimFeature.java` is a public class that extends `RegisteredFamily`. It declares its `BooleanSetting` switches as its own static fields and passes them, main switch first, to `super("DIM", "<patch name>", ...)` from a public constructor with no arguments. Its `status()` answers false. Its `rows(Rows rows)` adds each row with `rows.toggle(L10n.t("Explore"), SWITCH, L10n.t("<title>"), L10n.t("<summary>"))`, at the end of the category whose title comes first; a category the page doesn't show gets nothing. `metaSees()` names the settings that get the red !.
+- `DimFeature.tsv` beside it holds the feature's text, one `language<TAB>English<TAB>translation` row per line, a row in every language for each string the shared tables don't have. `py -3.13 -I scripts/gen-l10n.py` checks those rows with the shared tables and writes `DimFeatureText.java` beside the table, never touching the shared tables or the generated parts.
+- `provenance-fragment.json` beside them lists the files written for HushGram, with original rules only. Code ported from elsewhere still gets its rule in `provenance.json`.
+- `patches/src/main/kotlin/app/morphe/patches/instagram/dim/DimPatch.kt` is the patch. Its `execute` calls `enableFeatureStatus("$EXTENSION_PACKAGE/dim/DimFeature;")`, which makes `status()` answer true. Its folder gets a `provenance-fragment.json` too, and an `injected-mutation-contracts.txt` for any rule DexDiff needs, read as if it were in `scripts/injected-mutation-contracts.txt`. Put the tests in the matching test folders.
+
+The build's generated `FeatureIndex` finds every `*Feature.java` that extends `RegisteredFamily`, so no list gets a line. The diagnostic report, Patch health, backups, search, Pause and the red ! treat the family like a `PatchFamily` constant, and `DefaultCatalogTest` puts its patch in simple mode without a line of its own. Regenerate `patches-list.json` with `:patches:generatePatchesList`: it's the one shared file a new patch still changes, and git merges two new entries unless their names sort next to each other. A patch kept out of simple mode still needs its reason in `DefaultSelectionPolicyTest` and its line in `DefaultCatalogTest`'s opt-in list. A switch for an existing patch, or a row that isn't a plain switch, still goes in `PatchFamily` and the category's file. Moving a feature's rows into the shared tables later, and deleting its table, is one change.
+
 ## Building and checking
 
 Read the README's build section first. The build needs no GitHub token: the Morphe patcher comes from Maven Central, and the build leaves out the GitHub Packages registry even when `GITHUB_TOKEN` is set. It runs on Gradle 9.9.4, Android Gradle Plugin 9.5.3 and Kotlin 2.4.21, with Morphe patcher 2.9.1, and local patch checks need Morphe Desktop 2.8.0 or newer. Run `:patches:generatePatchesList` before `:patches:buildAndroid`.
