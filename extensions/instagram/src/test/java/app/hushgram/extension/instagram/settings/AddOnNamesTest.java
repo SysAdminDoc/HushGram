@@ -12,12 +12,18 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import android.app.Activity;
+import android.app.DialogFragment;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -28,7 +34,9 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -45,7 +53,10 @@ import app.hushgram.extension.shared.SettingsContextRule;
  *       loads {@code Settings}, calls {@code Setting.getSettingFromPath(String)} and
  *       {@code resetToDefault()}, reads {@code hushgram_paused} and {@code hushgram_safe_mode} from
  *       {@code morphe_prefs}, and looks for the {@code hushgram-safe-mode} file. Its Compatibility
- *       menu turns off {@code Glass tab bar} when the two clash.</li>
+ *       menu turns off {@code Glass tab bar} when the two clash. Its 1.9 clash checks read the keys in
+ *       {@link #SOUTHSTAR21_KEYS} straight from {@code morphe_prefs}, find HushGram's settings dialog by
+ *       the tag {@code hushgram_settings} and put their own row under the one tagged
+ *       {@code hushgram_settings_row}.</li>
  *   <li>iAmGodKiller's M3-Redesign adds rows under Tab bar and hooks {@code GlassTabBar}.</li>
  * </ul>
  *
@@ -119,6 +130,30 @@ public class AddOnNamesTest {
             "feedHoldFast", "feedSpeedButton", "feedSeekBar", "longPressZoom", "roundedPostCorners",
             "carouselArrows", "ambientLight", "keepInChat", "viewOnceMark", "viewOnceZoom", "chatReels",
             "chatMediaWalk", "chatHistory", "chatButtonLinks", "previewChats", "liveSeen");
+
+    /**
+     * The keys southstar21 1.9 reads from {@code morphe_prefs} (compat/Compatibility, Overlaps, Yields and
+     * HushGram), each with the default a missing key means: a Boolean, an enum's name (saved as text) or text.
+     */
+    private static final Map<String, Object> SOUTHSTAR21_KEYS = new LinkedHashMap<>();
+
+    static {
+        for (String key : Arrays.asList("hushgram_glass_tab_bar", "hushgram_glass_tab_bar_slide",
+                "hushgram_glass_tab_bar_hide_on_scroll", "hushgram_blur_reel_bars", "hushgram_fit_reel_screen",
+                "hushgram_match_video_frame_rate", "hushgram_paused", "hushgram_safe_mode", "hushgram_accent_color",
+                "hushgram_ambient_light", "hushgram_glass_activity_edges", "hushgram_glass_chat",
+                "hushgram_glass_screen_edges", "hushgram_rounded_post_corners", "hushgram_see_through_home_top_bar",
+                "hushgram_thicker_story_bar")) {
+            SOUTHSTAR21_KEYS.put(key, Boolean.FALSE);
+        }
+        SOUTHSTAR21_KEYS.put("hushgram_story_ring", Boolean.TRUE);
+        SOUTHSTAR21_KEYS.put("hushgram_glass_tab_bar_reels_hide", "NEVER");
+        SOUTHSTAR21_KEYS.put("hushgram_font", "INSTAGRAM");
+        SOUTHSTAR21_KEYS.put("hushgram_story_ring_color", "INSTAGRAM");
+        SOUTHSTAR21_KEYS.put("hushgram_story_ring_size", "INSTAGRAM");
+        SOUTHSTAR21_KEYS.put("hushgram_header_text", "");
+        SOUTHSTAR21_KEYS.put("hushgram_header_picture", "");
+    }
 
     /** GlassTabBar's public static methods, as "return name(parameters)" with types erased. */
     private static final List<String> GLASS_METHODS = Arrays.asList(
@@ -229,6 +264,59 @@ public class AddOnNamesTest {
         Context context = RuntimeEnvironment.getApplication();
         File marker = (File) pause.getMethod("markerFile", Context.class).invoke(null, context);
         assertEquals(new File(context.getExternalFilesDir(null), "hushgram-safe-mode"), marker);
+    }
+
+    /**
+     * southstar21 loads Settings by name, as here, then finds each key it reads by its text. Every one is
+     * still found that way and keeps the default southstar21 reads a missing key as.
+     */
+    @Test
+    public void southstar21sKeysAreFoundAfterLoadingSettingsAndKeepTheirDefaults() throws Exception {
+        ClassLoader loader = AddOnNamesTest.class.getClassLoader();
+        Class.forName(SETTINGS, true, loader);
+        Class<?> setting = Class.forName(SETTING, true, loader);
+        Method byPath = setting.getMethod("getSettingFromPath", String.class);
+        Field defaultValue = setting.getField("defaultValue");
+        List<String> wrong = new ArrayList<>();
+        for (Map.Entry<String, Object> expected : SOUTHSTAR21_KEYS.entrySet()) {
+            Object found = byPath.invoke(null, expected.getKey());
+            if (found == null) {
+                wrong.add(expected.getKey() + " is gone");
+                continue;
+            }
+            Object value = defaultValue.get(found);
+            Object read = value instanceof Enum ? ((Enum<?>) value).name() : value;
+            if (!expected.getValue().equals(read)) wrong.add(expected.getKey() + " defaults to " + read);
+        }
+        assertTrue("southstar21 reads keys that changed: " + wrong, wrong.isEmpty());
+    }
+
+    /** southstar21 finds the open settings by the dialog's tag, as a framework DialogFragment. */
+    @Test
+    @SuppressWarnings("deprecation") // Framework fragments, as the settings use.
+    public void theSettingsDialogKeepsItsTag() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        try {
+            assertTrue("the settings didn't open", SettingsEntry.open(activity));
+            activity.getFragmentManager().executePendingTransactions();
+            assertTrue(activity.getFragmentManager().findFragmentByTag("hushgram_settings") instanceof DialogFragment);
+        } finally {
+            SettingsEntry.onClosedByUser();
+        }
+    }
+
+    /** southstar21 puts its row two places under the one tagged hushgram_settings_row: under its line. */
+    @Test
+    public void theSettingsRowKeepsItsTagAboveALineAndTheScreen() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        View screen = new FrameLayout(activity);
+        View shown = SettingsScreenRow.above(screen);
+        assertTrue("no column around the screen", shown instanceof LinearLayout);
+        ViewGroup column = (ViewGroup) shown;
+        assertEquals(3, column.getChildCount());
+        assertEquals("hushgram_settings_row", column.getChildAt(0).getTag());
+        assertEquals("the line under the row", 1, column.getChildAt(1).getLayoutParams().height);
+        assertSame(screen, column.getChildAt(2));
     }
 
     /** M3-Redesign hooks GlassTabBar: its public static methods keep their names, parameters and results. */
