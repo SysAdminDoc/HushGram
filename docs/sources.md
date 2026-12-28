@@ -49,8 +49,7 @@ The most actionable findings are these.
 
 ### Measured network, background activity and battery
 
-Runtime observation, October 9, 2026. This run used an existing patched Instagram installation on a physical Galaxy S22 Ultra. Its embedded extension reports **0.0.5**, with Hide ads and Disable analytics enabled. It is neither a factory installation nor validation of HushGram 0.0.7 or the reviewed source commit. The [runtime evidence file](instagram-450-runtime-observation.json) records the measured artifact separately from the original APK inventory.
-
+Runtime observation, October 9, 2026. This run used an existing patched Instagram installation on a physical Galaxy S22 Ultra. Its embedded extension reports **0.0.5**, with Hide ads and Disable analytics enabled. It is neither a factory installation nor validation of HushGram 0.0.7 or the reviewed source commit.
 #### Installed build and workload
 
 | Property | Recorded condition |
@@ -249,8 +248,6 @@ For exact field meanings, consult [BatteryStats accounting](https://android.goog
 
 
 ### Artifact and application structure
-
-The [machine-readable evidence inventory](instagram-450-evidence.json) records this artifact and selected native anchors. It contains field names and static facts, never live identifier values or payloads.
 
 | Property | Observed value |
 | --- | --- |
