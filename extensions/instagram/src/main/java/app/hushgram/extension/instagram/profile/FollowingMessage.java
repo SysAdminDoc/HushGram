@@ -23,9 +23,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * With the switch on, those rows leave it out and the name gets the room. The three dots stay, and
  * unfollow from there.
  *
- * <p>The button is the same view on every row, under the same id, whatever it says. A row drawn
- * again for an account you no longer follow, on another list, or with the switch off or paused gets
- * back the button it lost here. A button Instagram itself left out stays as it is.
+ * <p>The button is the same view on every row, under the same id, whatever it says. After an
+ * unfollow Instagram turns it into Follow on that row, and that stays out too (#1254, 12-26): the
+ * row is gone from the list the next time it loads, and the profile still follows again. A row
+ * drawn again on another list, or with the switch off or paused, gets back the button it lost here.
+ * A button Instagram itself left out stays as it is.
  */
 public final class FollowingMessage {
     static final String ROW = "following message";
@@ -49,10 +51,6 @@ public final class FollowingMessage {
 
         @Nullable
         String viewer(Object binder);
-
-        /** Whether you follow [user], or null when Instagram's status on it can't say. */
-        @Nullable
-        Boolean following(Object user);
     }
 
     static final Parts PATCHED = new Parts() {
@@ -69,11 +67,6 @@ public final class FollowingMessage {
         @Override
         public String viewer(Object binder) {
             return FollowingList.viewerId(binder);
-        }
-
-        @Override
-        public Boolean following(Object user) {
-            return FriendshipStatus.friendshipFollowing(user);
         }
     };
 
@@ -95,11 +88,10 @@ public final class FollowingMessage {
             }
             View button = button(row);
             if (button == null) return false;
-            // Every account on your own Following list is one you follow, so only a status that
-            // says you don't any more keeps the button (it reads Follow then).
+            // On your own Following list the button reads Message, or Follow right after an unfollow,
+            // and both stay out.
             leaveOut = leaveOut && binder != null
-                    && FollowingList.ownFollowingList(parts.kind(binder), parts.owner(binder), parts.viewer(binder))
-                    && !Boolean.FALSE.equals(parts.following(user));
+                    && FollowingList.ownFollowingList(parts.kind(binder), parts.owner(binder), parts.viewer(binder));
             synchronized (hidden) {
                 boolean ours = hidden.containsKey(button);
                 if (leaveOut) {

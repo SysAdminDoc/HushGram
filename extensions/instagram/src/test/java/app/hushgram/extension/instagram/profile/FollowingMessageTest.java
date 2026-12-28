@@ -21,8 +21,6 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 import app.hushgram.extension.instagram.settings.Settings;
@@ -34,7 +32,8 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 
 /**
  * Hide Message on your Following list (#1254, #826): the Message button leaves the rows of your own
- * Following list for accounts you follow, and comes back on a row drawn for anything else.
+ * Following list, the Follow an unfollow puts there stays out too, and the button comes back on a
+ * row drawn for anything else.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37})
@@ -49,25 +48,16 @@ public class FollowingMessageTest {
 
     private final Object followed = new Object();
     private final Object unfollowed = new Object();
-    private final Object unsaid = new Object();
 
-    /** A list as the patch reads it: its kind, whose it is, who's looking, and whom you follow. */
-    private class FakeList implements FollowingMessage.Parts {
+    /** A list as the patch reads it: its kind, whose it is, and who's looking. */
+    private static class FakeList implements FollowingMessage.Parts {
         Object kind = Kind.FOLLOWING;
         String owner = "1001";
         String viewer = "1001";
-        final Map<Object, Boolean> following = new HashMap<>();
-
-        FakeList() {
-            following.put(followed, true);
-            following.put(unfollowed, false);
-            following.put(unsaid, null);
-        }
 
         @Override public Object kind(Object binder) { return kind; }
         @Override public String owner(Object binder) { return owner; }
         @Override public String viewer(Object binder) { return viewer; }
-        @Override public Boolean following(Object user) { return following.get(user); }
     }
 
     private final Object binder = new Object();
@@ -98,19 +88,24 @@ public class FollowingMessageTest {
         HookStatus.clear();
     }
 
-    /** Both Following lists of yours lose the button for an account you follow, or one Instagram hasn't said about. */
+    /** Both Following lists of yours lose the button, and the Follow an unfollow turns it into stays out (#1254, 12-26). */
     @Test
-    public void yourFollowingListLeavesTheButtonOutForAccountsYouFollow() {
+    public void yourFollowingListLeavesTheButtonOutEvenAfterAnUnfollow() {
         FakeList parts = new FakeList();
         for (Kind kind : new Kind[] {Kind.FOLLOWING, Kind.FOLLOWING_SIMPLIFIED}) {
+            FollowingMessage.forget();
+            FollowingMessage.buttonId = button.getId();
+            button.setText("Message");
+            button.setVisibility(View.VISIBLE);
             parts.kind = kind;
             assertTrue(kind.name(), FollowingMessage.row(binder, row, followed, parts, ON));
             assertEquals(kind.name(), View.GONE, button.getVisibility());
-            assertTrue("drawn again for the same kind of row", FollowingMessage.row(binder, row, unsaid, parts, ON));
+            button.setText("Follow");
+            assertTrue("drawn again after the unfollow", FollowingMessage.row(binder, row, unfollowed, parts, ON));
+            assertEquals("the Follow stays out", View.GONE, button.getVisibility());
+            button.setVisibility(View.VISIBLE);
+            assertTrue("a Follow Instagram shows again goes too", FollowingMessage.row(binder, row, unfollowed, parts, ON));
             assertEquals(View.GONE, button.getVisibility());
-            assertFalse("an account you no longer follow keeps its Follow button",
-                    FollowingMessage.row(binder, row, unfollowed, parts, ON));
-            assertEquals(View.VISIBLE, button.getVisibility());
         }
     }
 
