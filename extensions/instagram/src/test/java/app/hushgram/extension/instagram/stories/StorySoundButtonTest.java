@@ -157,16 +157,19 @@ public class StorySoundButtonTest {
         assertEquals("before the three-dot menu", 0, header.row.indexOfChild(button));
         StorySoundButton.Glyph glyph = (StorySoundButton.Glyph) button.getDrawable();
         assertTrue("the story has sound", glyph.on);
+        assertEquals("a screen reader hears the sound is on", "On", String.valueOf(button.getStateDescription()));
 
         button.performClick();
         ShadowLooper.idleMainLooper();
         assertEquals(Arrays.asList("mute"), calls);
         assertFalse("muted", glyph.on);
+        assertEquals("and that it's off once muted (D#1278)", "Off", String.valueOf(button.getStateDescription()));
 
         button.performClick();
         ShadowLooper.idleMainLooper();
         assertEquals(Arrays.asList("mute", "volume up", "unmute"), calls);
         assertTrue("sound again", glyph.on);
+        assertEquals("On", String.valueOf(button.getStateDescription()));
 
         on.set(false);
         StorySoundButton.show(header, player, switches);

@@ -14,6 +14,7 @@ import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.media.AudioManager;
+import android.os.Build;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.ImageView;
@@ -197,6 +198,7 @@ public final class StorySoundButton {
             HookStatus.counted(FamilyNames.STORY_SOUND, TAPPED);
             Glyph glyph = glyph(button);
             if (glyph != null) glyph.show(sound != 1);
+            said(button, sound != 1);
             for (long delay : REREAD_MS) button.postDelayed(() -> redraw(button, player), delay);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_SOUND, HOOK, failure);
@@ -209,9 +211,24 @@ public final class StorySoundButton {
             Object current = viewer.get();
             Glyph glyph = glyph(button);
             if (current == null || glyph == null) return;
-            glyph.show(player.soundOn(current) != 0);
+            boolean sound = player.soundOn(current) != 0;
+            glyph.show(sound);
+            said(button, sound);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_SOUND, HOOK, failure);
+        }
+    }
+
+    /**
+     * What a screen reader says after the button's name, On or Off with the glyph (D#1278: it read
+     * "Sound" muted or not). Android 11 and up have a state for it; older ones get it in the name.
+     */
+    static void said(Speaker button, boolean sound) {
+        String state = L10n.t(button.getContext(), sound ? "On" : "Off");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            button.setStateDescription(state);
+        } else {
+            button.setContentDescription(L10n.t(button.getContext(), "Sound") + ", " + state);
         }
     }
 
