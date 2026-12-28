@@ -8,6 +8,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
@@ -211,10 +212,14 @@ final class CarouselPages {
         rows.setOrientation(LinearLayout.VERTICAL);
         rows.setPadding(0, Dim.dp(8), 0, Dim.dp(8));
         int size = previewSize();
+        // The list's surface is HushGram's dialog colour, not Instagram's theme, so its rows take
+        // their colours from the same set: on Instagram's light screens the theme's dark text sat on
+        // the dark surface (#1275).
+        ScreenColors colors = ScreenColors.current();
         List<CheckBox> boxes = new ArrayList<>(pages.size());
         for (int index = 0; index < pages.size(); index++) {
             final int at = index;
-            rows.addView(row(themed, pages.get(index), size, open, boxes, checked -> {
+            rows.addView(row(themed, colors, pages.get(index), size, open, boxes, checked -> {
                 ticked[at] = checked;
                 Button save = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
                 if (save != null) save.setEnabled(!chosen(pages, ticked).isEmpty());
@@ -276,8 +281,12 @@ final class CarouselPages {
         void changed(boolean checked);
     }
 
-    /** A row of [page]: its picture, blank until it comes, then its box, added to [boxes]. A page that saves nothing is off. */
-    private static View row(Context themed, Page page, int size, AtomicBoolean open, List<CheckBox> boxes, Ticked ticked) {
+    /**
+     * A row of [page] in [colors]: its picture, blank until it comes, then its box, added to [boxes].
+     * A page that saves nothing is off, in the summary's colour.
+     */
+    private static View row(Context themed, ScreenColors colors, Page page, int size, AtomicBoolean open,
+                            List<CheckBox> boxes, Ticked ticked) {
         LinearLayout row = new LinearLayout(themed);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -293,7 +302,7 @@ final class CarouselPages {
         picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
         GradientDrawable blank = new GradientDrawable();
         blank.setCornerRadius(Dim.dp(6));
-        blank.setColor((ScreenColors.DEFAULT.summary & 0x00FFFFFF) | 0x33000000);
+        blank.setColor((colors.summary & 0x00FFFFFF) | 0x33000000);
         picture.setImageDrawable(blank);
         picture.setClipToOutline(true);
         picture.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -304,6 +313,9 @@ final class CarouselPages {
         box.setText(label(themed, page));
         box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         box.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        int[][] states = {{-android.R.attr.state_enabled}, {}};
+        box.setTextColor(new ColorStateList(states, new int[]{colors.summary, colors.title}));
+        box.setButtonTintList(new ColorStateList(states, new int[]{colors.summary, colors.accent}));
         box.setEnabled(page.item != null);
         box.setOnCheckedChangeListener((view, checked) -> ticked.changed(checked));
         row.addView(box);

@@ -127,6 +127,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* Choose pages reads clearly over Instagram's light screens. Its rows had Instagram's dark text on HushGram's dark list. Reported in #1275.
 * Coming back to Home hours after watching stories no longer leaves the ones you watched ahead of the new ones in the row. Reported in #241.
 * The comment media folder's toasts fit on two lines in every language again. Reported in #959.
 * Scrolling Home and Explore with hide switches on does less work on every frame, so long scrolls stay smoother and keep the phone cooler. Reported in #341 and #911.
