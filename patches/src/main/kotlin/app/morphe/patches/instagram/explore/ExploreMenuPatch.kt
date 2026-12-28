@@ -174,9 +174,8 @@ internal fun findExploreTimer(): ExploreTimer {
  * reads the grid field the reload checks first, so it never reloads a fragment without a grid. The
  * menu flag's number is kept for finding the menu button, which is made behind the same flag.
  *
- * On five of 454's builds the same code sits in an instance method of the controller that onResume
- * calls, with the controller as `this` (386014704's LX/09ZO;->onResume calls LX/0D2f;->A05 with a
- * Function0), so the hook goes there. [holder], [method] and [parameters] say where it goes.
+ * A build can have the same code in an instance method of the controller that onResume calls,
+ * with the controller as `this`, so the hook goes there. [holder], [method] and [parameters] say where it goes.
  */
 internal class ExploreResume(
     val fragment: String,
@@ -534,13 +533,13 @@ internal class ExploreToastCount(
  *     invoke-static { vS, ... }, maker   move-result-object vK   sput-object vK, key
  *
  * Each place that shows the toast reads that key, hands it to a static that answers the count, and
- * compares the count with how many times it shows the toast (three on 457):
+ * compares the count with how many times it shows the toast:
  *
  *     sget-object vK, key   ...   invoke-static { ..., vK, ... }, reader   move-result vN
  *     const/4 vL, 0x3   if-ge vN, vL
  *
- * 457 has two such places, the Explore grid's two ways of taking a response. Every place found
- * gets the hook, and none is refused.
+ * The Explore grid can have one for each way it takes a response. Every place found gets the hook,
+ * and none is refused.
  */
 internal fun findExploreToastCounts(): List<ExploreToastCount> {
     val keys = classesLoadingString(TOAST_COUNT).flatMap { classDef ->

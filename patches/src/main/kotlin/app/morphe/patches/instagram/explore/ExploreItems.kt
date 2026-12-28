@@ -59,10 +59,10 @@ internal class ExploreItems(
 
 /**
  * Finds what Hide wide videos in Explore reads to take single wide videos out of a grid section.
- * On 457's 386314341: the content parser LX/087B makes LX/087C and reads [GRID_ITEMS] into its
- * List A0D, each item through the item parser LX/087D, which makes LX/087G and reads [ITEM_MEDIA]
- * into its Media A09. The content's one Integer, A0B, is the item its ad replaces (the grid builder,
- * LX/07M3->A0G, swaps the ad in at that index). Fails when any of it isn't there exactly once.
+ * The content parser makes the content and reads [GRID_ITEMS] into its List, each item through the
+ * item parser, which makes the item and reads [ITEM_MEDIA] into its Media. The content's one Integer
+ * is the item its ad replaces (the grid builder swaps the ad in at that index). Fails when any of it
+ * isn't there exactly once.
  *
  * 458's 386421780 reads the content's keys in a static method beside the parser, LX/097J->A00, which
  * is handed the LX/097K the parser made, and stores each list where its loop ends, at the method's

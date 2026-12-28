@@ -98,13 +98,13 @@ public final class ExploreGrid {
      * The start of the names of Instagram's Explore layouts built around a tall reel, one tile wide
      * and two rows tall: ONE_BY_TWO_LEFT, ONE_BY_TWO_RIGHT, ONE_BY_TWO_CENTER, ONE_BY_TWO_ROW and
      * their forms with an ad or a fallback. The layouts are constants of an enum that keeps the
-     * server's names on every build (457: "ONE_BY_TWO_LEFT" for "one_by_two_left").
+     * server's names on every build ("ONE_BY_TWO_LEFT" for "one_by_two_left").
      */
     static final String TALL_LAYOUT = "ONE_BY_TWO";
 
     /**
      * Instagram's Explore layouts for a wide video (#985): one the whole width of the grid, and one
-     * two tiles wide and a row tall on either side. Instagram's own code on 457 keeps these three
+     * two tiles wide and a row tall on either side. Instagram's own code keeps these three
      * apart from the grid layouts as one set, in the method that finds where a page's grid goes on.
      * The tall, square and grid layouts (MEDIA_GRID, DYNAMIC_GRID, TWO_BY_TWO_RIGHT and the like)
      * and FULL_WIDTH_WITH_NESTED, a full-width section holding other sections, aren't among them.

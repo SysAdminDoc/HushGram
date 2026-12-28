@@ -2087,14 +2087,10 @@ first-call Lapp/hushgram/extension/instagram/download/InstagramMedia;->videoDura
 #
 # Its second switch, Hide suggested accounts in search, asks the extension in the builder of what
 # shows when you tap the search bar, the method loading "null_state_suggested_users",
-# "search_follow_chaining_unit" and "show_more_recents" (0TNm.A00 on 455's 386113969). It builds the
-# screen out of the list of items it's handed, and its list goes through SearchSuggestions.items(List)
-# first. Left out, the suggested accounts stay under the search bar; twice or elsewhere, it isn't
-# the filter the patch wrote. Builds before 455 also had an older screen whose own method added the
-# Suggested for you section, where SearchSuggestions.hideSection() guarded the block (#272). 455
-# dropped it, so nothing of Instagram's calls hideSection(); a call there means the patch guarded
-# something else. HideSearchSuggestionsHookTest checks it on every build.
-no-call Lapp/hushgram/extension/instagram/explore/SearchSuggestions;->hideSection()Z outside Lapp/hushgram/extension/
+# "search_follow_chaining_unit" and "show_more_recents". It builds the screen out of the list of
+# items it's handed, and its list goes through SearchSuggestions.items(List) first. Left out, the
+# suggested accounts stay under the search bar; twice or elsewhere, it isn't the filter the patch
+# wrote. HideSearchSuggestionsHookTest checks it on every build.
 start-call Lapp/hushgram/extension/instagram/explore/SearchSuggestions;->items(Ljava/util/List;)Ljava/util/List; in static (L*;L*;Ljava/util/List;Z)L*; holding null_state_suggested_users show_more_recents
 once-call Lapp/hushgram/extension/instagram/explore/SearchSuggestions;->items(Ljava/util/List;)Ljava/util/List; in static (L*;L*;Ljava/util/List;Z)L*; holding null_state_suggested_users show_more_recents
 #

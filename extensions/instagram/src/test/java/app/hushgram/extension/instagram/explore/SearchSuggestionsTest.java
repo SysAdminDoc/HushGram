@@ -33,10 +33,10 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 public class SearchSuggestionsTest {
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
-    /** Named like 450's kinds of search screen item. */
+    /** Named like Instagram's kinds of search screen item. */
     enum Kind { RECENTS, SUGGESTED_USERS, FOLLOW_REQUESTS }
 
-    /** An item of the newer search screen, keeping its kind in an enum field as 450's does. */
+    /** An item of the search screen, keeping its kind in an enum field as Instagram's does. */
     static final class Item {
         final Kind kind;
 
@@ -63,11 +63,10 @@ public class SearchSuggestionsTest {
         FeedFilterCounters.snapshotAndClear();
     }
 
-    /** The switch starts off, and then the older screen's section stays and the newer screen gets its own list back. */
+    /** The switch starts off, and then the screen gets its own list back. */
     @Test
     public void theSwitchStartsOffAndEverythingStays() {
         assertFalse(Settings.HIDE_SEARCH_SUGGESTIONS.get());
-        assertFalse(SearchSuggestions.hideSection());
         List<Item> items = Arrays.asList(new Item(Kind.RECENTS), new Item(Kind.SUGGESTED_USERS));
         assertSame(items, SearchSuggestions.items(items));
         assertTrue(HookStatus.missing(FamilyNames.EXPLORE_GRID).toString(), HookStatus.missing(FamilyNames.EXPLORE_GRID).isEmpty());
@@ -87,12 +86,10 @@ public class SearchSuggestionsTest {
 
         assertEquals(Arrays.asList(recent, other, later), kept);
         assertEquals("Instagram's list", before, items);
-        assertTrue(SearchSuggestions.hideSection());
         String report = FeedFilterCounters.report().toString();
         assertTrue(report, report.contains(SearchSuggestions.ROUTE));
-        assertTrue(report, report.contains("3 removed"));
+        assertTrue(report, report.contains("2 removed"));
         assertTrue(report, report.contains(SearchSuggestions.ITEMS + " 2"));
-        assertTrue(report, report.contains(SearchSuggestions.SECTION + " 1"));
         assertTrue(HookStatus.missing(FamilyNames.EXPLORE_GRID).toString(), HookStatus.missing(FamilyNames.EXPLORE_GRID).isEmpty());
     }
 
@@ -115,13 +112,11 @@ public class SearchSuggestionsTest {
 
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
-        assertFalse("paused", SearchSuggestions.hideSection());
         assertSame("paused", items, SearchSuggestions.items(items));
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
 
         SettingsContextRule.withoutContext(() -> {
-            assertFalse("no context", SearchSuggestions.hideSection());
             assertSame("no context", items, SearchSuggestions.items(items));
         });
 
@@ -132,14 +127,10 @@ public class SearchSuggestionsTest {
     @Test
     public void aThrowingSwitchFailsOpenAndIsReported() {
         List<Item> items = Arrays.asList(new Item(Kind.RECENTS), new Item(Kind.SUGGESTED_USERS));
-        assertFalse(SearchSuggestions.hideSection(() -> {
-            throw new IllegalStateException("section");
-        }));
         assertSame(items, SearchSuggestions.items(items, () -> {
             throw new IllegalStateException("items");
         }));
         String missing = HookStatus.missing(FamilyNames.EXPLORE_GRID).toString();
-        assertTrue(missing, missing.contains("'" + SearchSuggestions.SECTION + "'"));
         assertTrue(missing, missing.contains("'" + SearchSuggestions.ITEMS + "'"));
     }
 }

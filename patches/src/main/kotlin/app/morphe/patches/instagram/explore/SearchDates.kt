@@ -263,7 +263,7 @@ internal class SearchTileSites(
 
 /**
  * A keyword search's For you tab comes from the search repository, not the results grid builder
- * [findSearchDates] hooks, so on 457 that builder never sees it. Its view model builds the tab into
+ * [findSearchDates] hooks, so that builder never sees it. Its view model builds the tab into
  * sections (a row of the grid, a row of accounts, of audio, of tags), each holding its tiles and
  * their places in the row worked out already, and the grid and its cells are both read off that
  * list of sections. So the filter goes where the builder answers them.

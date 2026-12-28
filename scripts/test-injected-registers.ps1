@@ -50,7 +50,7 @@
     Location, SurfaceView, SurfaceControl.Transaction, PackageManager and Toast calls, the static
     makeText among them) is left in Facebook's code by a build of its own, which has to fail that call's no-call
     rule and no other. So is each extension method only the extension may call (clear mode's
-    entered(), search's hideSection()), called by a host method in a build of its own. The contract file may hold no no-call rule without such a build. The call that gives the Facebook logo its touch listener is left as Facebook makes it, the stand-in
+    entered()), called by a host method in a build of its own. The contract file may hold no no-call rule without such a build. The call that gives the Facebook logo its touch listener is left as Facebook makes it, the stand-in
     is sent in place of the container's call instead, made on the container's register, sent
     twice, sent in another top bar method holding the logo's first trace section with the builder
     left alone, or sent there as well as in the builder, and a second builder answers the rule, a
@@ -789,7 +789,6 @@ try {
     # each bad build adds one host method calling one of them.
     $extensionOnlyCalls = @(
         [pscustomobject]@{ Case = 'clear-mode-entered'; Owner = 'Lapp/hushgram/extension/instagram/reels/ReelClearMode;'; Call = 'entered'; Takes = 'Ljava/lang/Object;Ljava/lang/Object;'; Answers = 'V' }
-        [pscustomobject]@{ Case = 'search-hide-section'; Owner = 'Lapp/hushgram/extension/instagram/explore/SearchSuggestions;'; Call = 'hideSection'; Takes = ''; Answers = 'Z' }
     )
     foreach ($extensionOnly in $extensionOnlyCalls) {
         $shape = "$($extensionOnly.Call)($($extensionOnly.Takes))$($extensionOnly.Answers)"

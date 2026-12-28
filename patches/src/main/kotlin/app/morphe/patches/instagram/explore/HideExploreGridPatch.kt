@@ -136,11 +136,9 @@ internal class ExploreParser(
 
 /**
  * Finds the one method loading [SECTIONS] and [PAGING_TOKEN], and in it the fields the page's
- * sections and its two "more" flags are read into. 453 moves the keys out of `unsafeParseFromJson`
- * into a static field reader it calls, so the keys and the page's return may be in different
- * methods: the page is the one `unsafeParseFromJson` of the same class makes and hands back.
- * Either key may be loaded itself or asked of a Redex string pool: 451's 385713109 and 385713111
- * pool [SECTIONS] and the other builds load it themselves. Fails when there isn't exactly one such
+ * sections and its two "more" flags are read into. The keys may sit in a static field reader
+ * `unsafeParseFromJson` calls, so the keys and the page's return may be in different methods: the page is the one `unsafeParseFromJson` of the same class makes and hands back.
+ * Either key may be loaded itself or asked of a Redex string pool. Fails when there isn't exactly one such
  * parser, or it reads them some other way, since that's an update this patch hasn't seen.
  */
 internal fun findExploreParser(): ExploreParser {
@@ -167,10 +165,10 @@ internal fun findExploreParser(): ExploreParser {
         return field to (write as TwoRegisterInstruction).registerB
     }
 
-    // 453 hands the parsed list to the page at the label its loop branches to, after the other keys'
+    // The parsed list may go to the page at the label its loop branches to, after the other keys'
     // cases, so the first field write after the key is the next case's. Find the list write through
-    // the loop's own exit branch instead; older builds write it straight after the key. 455 makes the
-    // list through a static helper with no arguments (LX/000H;->A0g() on 386113969), not new-instance.
+    // the loop's own exit branch instead, or straight after the key. The list may come from a static
+    // helper with no arguments rather than new-instance.
     fun sectionsField(): Pair<FieldReference, Int> {
         val at = code.indices.firstOrNull { stringLoadedAt(code, it) == SECTIONS } ?: refuse("$where doesn't read $SECTIONS")
         val next = code.indices.firstOrNull { it > at && stringLoadedAt(code, it) != null } ?: code.size

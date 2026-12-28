@@ -74,8 +74,8 @@ internal class SearchTabSites(
  * Finds the one method reading [STARTING_TAB] from its arguments and, right after each read, the
  * tab controller read off a holder's field and then handed that number: an instance method taking
  * an int and answering nothing. The holder's class has one method turning a tab kind (an enum
- * naming [ACCOUNTS_TAB]) into a number through a list it keeps. 457's CompositeSerpTabbedFragment
- * sets up through two branches, so it reads the argument twice and calls twice. Each read sits on
+ * naming [ACCOUNTS_TAB]) into a number through a list it keeps. The results screen can set up
+ * through two branches, so it reads the argument twice and calls twice. Each read sits on
  * the branch Instagram takes for a screen opened fresh; the screen coming back to the tab you left
  * it on jumps past the read straight onto the controller's, so a hook between the two only sees the
  * arguments' number. Fails when the build has none of that or some other shape of it.
@@ -168,8 +168,8 @@ private val TAB_ENDS = setOf(Opcode.RETURN, Opcode.RETURN_VOID, Opcode.RETURN_OB
 
 /**
  * The tab controller's read of its pager: the one method without parameters answering a ViewPager
- * that [select], the controller's call showing a tab, reads it through. 457's HTt and 458's HSb both
- * read it through A0L before setting the pager's item. Both have to be public for the reader to call.
+ * that [select], the controller's call showing a tab, reads it through before setting the pager's
+ * item. Both have to be public for the reader to call.
  */
 private fun tabPager(select: MethodReference): MethodReference {
     val owner = classDefByOrNull(select.definingClass) ?: refuseTabs("this build has no ${select.definingClass}")

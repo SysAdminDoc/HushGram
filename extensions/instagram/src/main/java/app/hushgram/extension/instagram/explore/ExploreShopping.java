@@ -40,10 +40,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * blank (#393), so the choice is made once, on the page's own list.
  */
 public final class ExploreShopping {
-    /** The kind of a shop's tile in Explore, by the name Instagram 450 gives it. */
+    /** The kind of a shop's tile in Explore, by its name. */
     static final String SHOP_TILE = "SHOPPING";
 
-    /** A constant of the enum a section keeps its layout in, by the name Instagram 453 gives it. */
+    /** A constant of the enum a section keeps its layout in, by its name. */
     static final String LAYOUT_MARKER = "MEDIA_GRID";
 
     /** How the report counts a tile whose kind isn't set yet. */
@@ -56,7 +56,7 @@ public final class ExploreShopping {
      */
     static final String ROUTE = "Explore shopping";
 
-    /** How deep sections inside sections are read. Instagram 453 goes one level down. */
+    /** How deep sections inside sections are read. Instagram goes one level down. */
     private static final int MAX_DEPTH = 3;
 
     /** The fields of each content class seen, made readable. */
