@@ -57,9 +57,8 @@ private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruc
 private fun Instruction.asksTree(): Boolean = methodRef()?.let { it.definingClass == LIVE_TREE && it.name.endsWith("ByHashCode") } == true
 
 /**
- * The field [field] of the model [type] as 458 keeps it, or null when the model reads it some other
- * way. Up to 457 a model answered each field with a getter that read it from the server's tree by
- * the Java hash of its name. 458 dropped those getters: a static refresh taking the model and an
+ * The field [field] of the model [type] as the model holds it, or null when the model reads it some
+ * other way. A model has no getter per field: a static refresh taking the model and an
  * int array copies the tree into a holder object, one case per field, each asking the model's
  * LiveTreeJNI for the hash and writing the answer into one of the holder's fields, and Instagram
  * reads the holder's field straight. This finds the case that asks for the field's hash, the
@@ -237,8 +236,8 @@ private val BOXES = mapOf(
 /**
  * A public getter on [type] answering [answers] (or the held object's own type when that's null) for the held [field], written the first time a patch
  * asks for it and reused after that, or null when the model doesn't hold the field ([heldField]) or
- * holds it as another type. Its body loads the field's hash first, so it reads like the getter 457
- * had to anything that looks for one by the hash, then reads the holder the way Instagram's own code
+ * holds it as another type. Its body loads the field's hash first, so it reads like a per-field getter
+ * to anything that looks for one by the hash, then reads the holder the way Instagram's own code
  * does, boxing a primitive into [answers] when that's its box.
  */
 internal fun heldGetter(type: String, field: String, answers: String? = null): Method? {

@@ -27,7 +27,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /*
- * Instagram 449 has about 200,000 classes, and a walk over every one of them, reading each
+ * Instagram has about 200,000 classes, and a walk over every one of them, reading each
  * method's instructions, takes a second or two on a desktop and many times that on a phone. The
  * patches used to make dozens of those walks, which is most of why patching in Manager was slow
  * (#60). The patcher indexes every class's string constants and literals once; these narrow a
@@ -49,7 +49,7 @@ internal fun classesHolding(vararg strings: String): List<ClassDef> {
 
 /**
  * The classes outside the extension whose code loads [value]: the ones [classesHolding] it, then
- * the ones asking a static pool of shared strings for it by number, as 450's Redex has it. Which
+ * the ones asking a static pool of shared strings for it by number, as Redex has it. Which
  * strings Redex pools differs from build to build of one version (#77), so a class holding a
  * string in one build can ask a pool for it in another, while the pool holds it in both.
  */
@@ -68,7 +68,7 @@ internal fun classesLoadingString(value: String): List<ClassDef> {
  * the pool, narrowed by the patcher's literal index to the ones that also load the number when
  * there's only one. A pool is called from thousands of classes, and reading each of them for every
  * pooled string was a measured share of patching (#173). A class asking for the number loads it
- * right before the call, or from 457 right before a goto back to a call its switch's cases share,
+ * right before the call, or right before a goto back to a call its switch's cases share,
  * so it passes both filters in one order or the other, and [asksPool] still decides.
  */
 private fun classesMightAsk(pool: Method, numbers: Set<Int>): List<ClassDef> {

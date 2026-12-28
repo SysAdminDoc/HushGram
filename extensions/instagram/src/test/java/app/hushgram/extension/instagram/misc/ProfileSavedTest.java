@@ -81,7 +81,7 @@ public class ProfileSavedTest {
         private final UserSession A06 = new UserSession("token-1");
     }
 
-    /** Puts Instagram's Saved screen in [activity]'s app, the way 457 names it. */
+    /** Puts Instagram's Saved screen in [activity]'s app. */
     private static void addSavedScreen(Activity activity) {
         shadowOf(activity.getPackageManager()).addActivityIfNotPresent(savedScreen(ProfileSaved.SAVED_HANDLER));
     }
@@ -94,7 +94,6 @@ public class ProfileSavedTest {
     @After
     public void removeSavedScreen() {
         shadowOf(RuntimeEnvironment.getApplication().getPackageManager()).removeActivity(savedScreen(ProfileSaved.SAVED_HANDLER));
-        shadowOf(RuntimeEnvironment.getApplication().getPackageManager()).removeActivity(savedScreen(ProfileSaved.OLD_SAVED_HANDLER));
     }
 
     /**
@@ -127,20 +126,6 @@ public class ProfileSavedTest {
         addSavedScreen(activity);
         assertFalse(ProfileSaved.openSavedScreen(activity));
         assertNull(shadowOf(activity).getNextStartedActivity());
-    }
-
-    /** 456.1 and before keep the screen under its old package, and the bookmark still finds it there. */
-    @Test
-    public void aBuildWithTheSavedScreensOldNameOpensThatOne() {
-        Activity activity = Robolectric.buildActivity(SignedIn.class).setup().get();
-        shadowOf(activity.getPackageManager()).addActivityIfNotPresent(savedScreen(ProfileSaved.OLD_SAVED_HANDLER));
-
-        assertTrue(ProfileSaved.openSavedScreen(activity));
-
-        Intent started = shadowOf(activity).getNextStartedActivity();
-        assertEquals(new ComponentName(activity.getPackageName(), "com.instagram.urlhandlers.saved.SavedUrlHandlerActivity"),
-                started.getComponent());
-        assertEquals("token-1", started.getBundleExtra(ProfileSaved.LINK_BUNDLE).getString(ProfileSaved.SESSION_TOKEN));
     }
 
     @Test

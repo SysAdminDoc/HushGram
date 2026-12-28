@@ -16,27 +16,27 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /*
- * Up to 457 Instagram kept the names of its post and account models, com.instagram.feed.media.Media
- * and com.instagram.user.model.User, and of the caches and helpers named after them. 458's Redex
- * renamed all of them (Media is LX/05uN; in 458.0.0.58.163, User is LX/05lX;). Each model still
- * makes its live tree from its schema's type name in its constructor, the name loaded right before
- * the call to LiveTreeJNI.create, which no other constructor does, so that names the class in every
- * build. A build that still has the old name (457, and the tests' small stand-ins) answers it.
+ * Instagram once kept the names of its post and account models, com.instagram.feed.media.Media and
+ * com.instagram.user.model.User, and of the caches and helpers named after them. Redex renames all
+ * of them now. Each model still makes its live tree from its schema's type name in its constructor,
+ * the name loaded right before the call to LiveTreeJNI.create, which no other constructor does, so
+ * that names the class in every build. The tests' small stand-ins keep the old names, which answer
+ * where a class has one.
  */
 
-/** The post model's name up to 457. */
+/** The post model's old kept name. */
 internal const val NAMED_MEDIA = "Lcom/instagram/feed/media/Media;"
 
-/** The account model's name up to 457. */
+/** The account model's old kept name. */
 internal const val NAMED_USER = "Lcom/instagram/user/model/User;"
 
-/** The accounts cache's name up to 457. */
+/** The accounts cache's old kept name. */
 internal const val NAMED_USER_CACHE = "Lcom/instagram/user/model/UserCache;"
 
-/** The posts cache's name up to 457. */
+/** The posts cache's old kept name. */
 internal const val NAMED_MEDIA_CACHE = "Lcom/instagram/feed/media/MediaCache;"
 
-/** The posts' static helpers' name up to 457. */
+/** The posts' static helpers' old kept name. */
 internal const val NAMED_MEDIA_HELPERS = "Lcom/instagram/feed/media/MediaExtKt;"
 
 internal const val LIVE_TREE = "Lcom/instagram/pando/livetree/LiveTreeJNI;"
@@ -60,7 +60,7 @@ internal val modelUserCache: String get() = models().userCache
 internal val modelMediaCache: String get() = models().mediaCache
 
 /**
- * The class of the posts' static helpers in this build (MediaExtKt up to 457): the one class
+ * The class of the posts' static helpers in this build (once MediaExtKt): the one class
  * with a static method taking a post and an int and answering that item of the post's list of
  * pages. Up to 459 a second one there answered the post itself where there's no such page; 460's
  * Redex put it into its callers.
@@ -136,7 +136,7 @@ private fun singleOr(named: String, what: String, types: List<String>): String =
     if (types.isEmpty()) named else single(what, types)
 
 /**
- * The model named [named] up to 457, or the one class whose constructor loads [typeName] right
+ * The model named [named] where a class has that name, or the one class whose constructor loads [typeName] right
  * before the live tree's create. When no class does, the old name: a patch looking it up finds
  * nothing and stops as it did before. Two such classes stop the patch here.
  */

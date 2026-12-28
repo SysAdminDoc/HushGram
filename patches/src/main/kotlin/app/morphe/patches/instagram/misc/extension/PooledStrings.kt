@@ -39,7 +39,7 @@ internal fun pooledString(pool: MethodReference, number: Int): String? {
 }
 
 /**
- * Whether [method] loads [value] itself or, as 450's Redex has it, asks a static pool of shared
+ * Whether [method] loads [value] itself or, as Redex has it, asks a static pool of shared
  * strings for it by a constant number ([poolAsks]).
  */
 internal fun loadsString(method: Method, value: String): Boolean {
@@ -50,9 +50,9 @@ internal fun loadsString(method: Method, value: String): Boolean {
 
 /**
  * Each static `(I)String` call in [code] handed a constant number, as the call's index and the
- * number: one loaded into the call's register right before it, or, from 457, one loaded right before
- * a goto landing on a call the cases of a merged switch share (`LX/078q;->A00` on 386314341 loads a
- * midcard type's number in each case and jumps to one pool call).
+ * number: one loaded into the call's register right before it, or one loaded right before a goto
+ * landing on a call the cases of a merged switch share (each case loads its number and jumps to one
+ * pool call).
  */
 internal fun poolAsks(code: List<Instruction>): List<Pair<Int, Int>> {
     val calls = code.indices.filter { at ->
@@ -79,7 +79,7 @@ internal fun poolAsks(code: List<Instruction>): List<Pair<Int, Int>> {
 }
 
 /**
- * The string [code] loads at [at]: a const-string's, or, as 450's Redex has it, a static pool's
+ * The string [code] loads at [at]: a const-string's, or, as Redex has it, a static pool's
  * asked for it by a constant number loaded right before the call. Null for anything else. Which
  * strings Redex pools differs from build to build of one version (#77).
  */

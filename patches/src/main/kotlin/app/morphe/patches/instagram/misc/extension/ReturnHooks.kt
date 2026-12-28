@@ -28,7 +28,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * A return inside a try range doesn't take the call in place. A synchronized block's catch-all
  * covers its monitor-exit and the return after it, so a call there could throw into a handler that
  * unlocks a second time, and ART then fails the method's lock verification and runs it slower
- * (ResourcesCompat's color state list loader on Instagram 453). Such a return jumps instead to its
+ * (ResourcesCompat's color state list loader). Such a return jumps instead to its
  * own call and return, placed after an instruction that never falls through, outside every try
  * range. A method with no such place takes the call in place as before.
  */

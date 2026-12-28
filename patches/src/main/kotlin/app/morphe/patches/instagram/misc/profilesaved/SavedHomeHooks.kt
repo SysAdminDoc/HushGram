@@ -75,8 +75,7 @@ internal const val INITIAL_TAB = "SaveFragment.ARGUMENT_SAVED_HOME_INITIAL_TAB"
 
 /**
  * The screen Instagram's own Saved link opens. The manifest names it, so it keeps its name within a
- * version, but 457 moved it into `com.instagram.save.urlhandlers.saved` (`com.instagram.urlhandlers.saved`
- * through 456.1). The extension starts it by name and knows both.
+ * version. The extension starts it by name.
  */
 internal const val SAVED_LINK_SCREEN = "Lcom/instagram/save/urlhandlers/saved/SavedUrlHandlerActivity;"
 
