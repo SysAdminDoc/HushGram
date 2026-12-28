@@ -525,7 +525,7 @@ public class ConfigurationBackupTest {
     }
 
     @Test public void byteAndEntryBoundsRejectOversizeAndAcceptExactlyTheCapsEntries() throws Exception {
-        assertEquals(1024, ConfigurationBackup.MAX_ENTRIES);
+        assertEquals(2048, ConfigurationBackup.MAX_ENTRIES);
         StringBuilder entries = new StringBuilder();
         for (int i = 0; i < ConfigurationBackup.MAX_ENTRIES; i++) {
             if (i != 0) entries.append(',');

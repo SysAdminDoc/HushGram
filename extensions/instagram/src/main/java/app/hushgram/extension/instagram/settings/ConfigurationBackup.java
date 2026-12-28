@@ -76,9 +76,9 @@ public final class ConfigurationBackup {
     public static final int MAX_BYTES = 1024 * 1024;
     /**
      * Bounds a file's entries, well past the settings a build with every patch has, which passed 512 as
-     * the settings grew and made every export from such a build fail.
+     * the settings grew and made every export from such a build fail, and neared 1024 by 0.0.28.
      */
-    public static final int MAX_ENTRIES = 1024;
+    public static final int MAX_ENTRIES = 2048;
     static final String PROFILES = "profiles";
     static final String COMMENTS = "comments";
     public static final long UNDO_WINDOW_MS = 10_000;
