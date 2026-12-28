@@ -93,7 +93,7 @@ val hideReelsTabPatch = patch(
         "Reels in your feed and reels people send you still open. A second switch, Show the Reels tab, puts it back after Home " +
         "when Instagram built your bar without one, and Hide wins if both are on. Restart Instagram to see the change. " +
         "Starts off. Turn it on in HushGram settings > Tab bar. " +
-        "Under Tab bar, switches do the same for Home, Search, Create, Messages and Profile, one hides the whole bar once only one tab is left, one takes the unread count off the Messages button, one puts Messages on the bar when Instagram left it off, switches take the Create and notifications buttons off Home's header, others add a Search, Messages, Ghost mode or menu button to it or put Instagram's logo in its middle, two center the name at the top of profiles and the title on other screens, and another picks the tab Instagram opens on.",
+        "Under Tab bar, switches do the same for Home, Search, Create, Messages and Profile, one hides the whole bar once only one tab is left, one takes the unread count off the Messages button, a pick keeps the dot or count off the tabs you choose, one puts Messages on the bar when Instagram left it off, switches take the Create and notifications buttons off Home's header, others add a Search, Messages, Ghost mode or menu button to it or put Instagram's logo in its middle, two center the name at the top of profiles and the title on other screens, and another picks the tab Instagram opens on.",
 ) {
     // Most of its switches sit under Tab bar, as the glass tab bar's do, and Reels was past 15 patches.
     category("Interface")
@@ -112,6 +112,7 @@ val hideReelsTabPatch = patch(
         val search = findSearchButton(tabs)
         val home = findHomeTab(tabs)
         val badge = findMessagesBadge()
+        val tabBadges = findTabBadges(tabs.tabType)
         val loneBar = findLoneTabBar()
         // Log out in Home's menu is left out alone when a build moved Instagram's own Log out.
         val logout = findHomeLogout()
@@ -121,6 +122,7 @@ val hideReelsTabPatch = patch(
         addSearchButton(search)
         hideHomeTab(home)
         hideMessagesBadge(badge)
+        hideTabBadges(tabBadges)
         hideLoneTabBar(loneBar)
         logout?.let { writeHomeLogout(it) }
         enableStatus("reelsTab")

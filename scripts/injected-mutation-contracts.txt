@@ -4759,6 +4759,16 @@ once-call Lapp/hushgram/extension/instagram/reels/HomeLogo;->chevronRoom(I)I in 
 # Messages button; twice or elsewhere, it isn't the hook the patch wrote. MessagesBadgeHookTest
 # checks all four 456 builds.
 once-call Lapp/hushgram/extension/instagram/reels/MessagesBadge;->count(I)I in instance (LX/*;)V holding LX/*;->*(ILjava/lang/Long;)V
+# Its Hide badges on tabs pick asks TabBadges.hidden with the tab button's own tab first thing in two
+# methods: the tab button's count update, the only maker of DefaultMainTab$handleUpdatingBadge$1
+# (00bQ.A0D on 386614099), which returns for a picked tab; and the toasting badge's own class's one
+# (boolean)V method that sets its badge's visibility through getBadge (01Ak.A0H), which is told to hide
+# it. Left out, the dot or count stays on a picked tab; twice or elsewhere, it isn't the hook the
+# patch wrote. TabBadgesHookTest checks every declared 460 build.
+start-call Lapp/hushgram/extension/instagram/reels/TabBadges;->hidden(Ljava/lang/Object;)I in instance (ILjava/lang/Long;)V holding Lcom/instagram/mainactivity/maintab/ui/DefaultMainTab$handleUpdatingBadge$1;-><init>(Landroid/widget/TextView;LX/*;LX/*;IZ)V
+once-call Lapp/hushgram/extension/instagram/reels/TabBadges;->hidden(Ljava/lang/Object;)I in instance (ILjava/lang/Long;)V holding Lcom/instagram/mainactivity/maintab/ui/DefaultMainTab$handleUpdatingBadge$1;-><init>(Landroid/widget/TextView;LX/*;LX/*;IZ)V
+start-call Lapp/hushgram/extension/instagram/reels/TabBadges;->hidden(Ljava/lang/Object;)I in instance (Z)V holding LX/*;->getBadge()LX/*; LX/*;->getVisibility()I LX/*;->setVisibility(I)V
+once-call Lapp/hushgram/extension/instagram/reels/TabBadges;->hidden(Ljava/lang/Object;)I in instance (Z)V holding LX/*;->getBadge()LX/*; LX/*;->getVisibility()I LX/*;->setVisibility(I)V
 # Its Hide the tab bar with one tab left switch has the main activity hand ReelsTab.barVisibility the
 # visibility its tab bar is to have, first thing in the two methods that take it: the one screens call
 # through an interface to show or hide the bar (Hi7 on 386614099), the activity's one (int)V method

@@ -4491,3 +4491,9 @@ Saving now	Sedang disimpan
 Nothing is saving or waiting.	Tidak ada yang sedang disimpan atau menunggu.
 # context: Download log > hint above the tabs while Saving now is picked (#792)
 Tap a save to cancel it.	Ketuk penyimpanan untuk membatalkannya.
+# context: Tab bar > row and list title: pick tabs whose dot or count stays off
+Hide badges on tabs	Sembunyikan lencana di tab
+# context: Tab bar > Hide badges on tabs summary with no tab picked
+Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	Menghapus titik atau angka dari setiap tab yang Anda centang. Notifikasi tetap datang. Mulai ulang Instagram untuk melihat perubahannya.
+# context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
+Badges stay off %1$s. Restart Instagram to see the change.	Lencana disembunyikan di %1$s. Mulai ulang Instagram untuk melihat perubahannya.

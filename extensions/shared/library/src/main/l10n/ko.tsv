@@ -4490,3 +4490,9 @@ Saving now	저장 중
 Nothing is saving or waiting.	저장 중이거나 대기 중인 항목이 없습니다.
 # context: Download log > hint above the tabs while Saving now is picked (#792)
 Tap a save to cancel it.	저장 항목을 탭하면 취소됩니다.
+# context: Tab bar > row and list title: pick tabs whose dot or count stays off
+Hide badges on tabs	탭 배지 숨기기
+# context: Tab bar > Hide badges on tabs summary with no tab picked
+Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	체크한 탭마다 점이나 숫자를 없앱니다. 알림은 그대로 옵니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+# context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
+Badges stay off %1$s. Restart Instagram to see the change.	%1$s 탭에 배지가 표시되지 않습니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.

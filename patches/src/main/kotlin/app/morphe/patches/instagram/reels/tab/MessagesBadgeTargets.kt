@@ -48,6 +48,20 @@ private val UPDATE_PARAMETERS = listOf("I", "Ljava/lang/Long;")
 internal class MessagesBadgeHook(val controller: Method, val store: Int, val count: Int)
 
 /**
+ * The tab button's count and dot update: the one instance `(int, Long)V` method making
+ * [BADGE_UPDATE] (on 460 `00bQ.A0D`). Both the Messages badge and the per-tab badge hooks start here.
+ */
+internal fun findBadgeUpdate(): Method {
+    val updates = classesCreating(BADGE_UPDATE).flatMap { it.methods }.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+            method.parameterTypes.map(CharSequence::toString) == UPDATE_PARAMETERS &&
+            method.code().any { it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).typeName() == BADGE_UPDATE }
+    }
+    return updates.singleOrNull()
+        ?: refuse("expected one tab button method making $BADGE_UPDATE from a count, found ${updates.size}")
+}
+
+/**
  * Finds where the Messages tab's badge count is kept, failing before anything changes when any of
  * it isn't there exactly once:
  *
@@ -61,13 +75,7 @@ internal class MessagesBadgeHook(val controller: Method, val store: Int, val cou
  *    hook goes, so the field, the test and the call all see the answer.
  */
 internal fun findMessagesBadge(): MessagesBadgeHook {
-    val updates = classesCreating(BADGE_UPDATE).flatMap { it.methods }.filter { method ->
-        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
-            method.parameterTypes.map(CharSequence::toString) == UPDATE_PARAMETERS &&
-            method.code().any { it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).typeName() == BADGE_UPDATE }
-    }
-    val update = updates.singleOrNull()
-        ?: refuse("expected one tab button method making $BADGE_UPDATE from a count, found ${updates.size}")
+    val update = findBadgeUpdate()
     val calls = classesCalling(update.definingClass, update.name, UPDATE_PARAMETERS, "V").filter { it.type != update.definingClass }
         .flatMap { it.methods }.flatMap { method -> method.code().withIndex().filter { it.value.calls(update) }.map { method to it.index } }
     val (controller, call) = calls.singleOrNull()

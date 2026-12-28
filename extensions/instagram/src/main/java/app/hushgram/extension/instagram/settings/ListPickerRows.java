@@ -52,6 +52,7 @@ import app.hushgram.extension.instagram.profile.NotificationKinds;
 import app.hushgram.extension.instagram.misc.CustomAccent;
 import app.hushgram.extension.instagram.reels.HiddenBars;
 import app.hushgram.extension.instagram.reels.HomeButtonsSide;
+import app.hushgram.extension.instagram.reels.TabBadges;
 import app.hushgram.extension.instagram.feed.HomeSwipe;
 import app.hushgram.extension.instagram.reels.TabBarLayoutChoice;
 import app.hushgram.extension.instagram.reels.TabOrder;
@@ -510,6 +511,76 @@ abstract class ListPickerRows extends LookAndGlassRows {
             Settings.HIDDEN_NOTIFICATION_KINDS.save("");
             row.setSummary(hiddenKindsSummary(""));
             for (int i = 0; i < kinds.size(); i++) {
+                ticked[i] = false;
+                dialog.getListView().setItemChecked(i, false);
+            }
+        });
+    }
+
+    /** The row that opens the list of tabs whose badge stays off. Its summary names the tabs picked. */
+    Row tabBadgesRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(Settings.HIDDEN_TAB_BADGES.key);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Hide badges on tabs"));
+        row.setSummary(tabBadgesSummary(Settings.HIDDEN_TAB_BADGES.savedValue()));
+        row.setOnPreferenceClickListener(tapped -> {
+            showTabBadges(row);
+            return true;
+        });
+        return row;
+    }
+
+    /** What the tabs picked in [saved] mean, for the row's summary. */
+    static String tabBadgesSummary(String saved) {
+        List<String> picked = TabBadges.parse(saved);
+        if (picked.isEmpty()) {
+            return L10n.t("Takes the dot or count off each tab you tick. Notifications still come. "
+                    + "Restart Instagram to see the change.");
+        }
+        List<String> labels = new ArrayList<>();
+        for (String name : picked) labels.add(L10n.isolate(tabLabel(name)));
+        String tabs = String.join(", ", labels);
+        return L10n.f("Badges stay off %1$s. Restart Instagram to see the change.", tabs);
+    }
+
+    /**
+     * Every tab that can carry a badge, each with a check, ticked while its badge stays off. A change
+     * saves at once; the badges are read as Instagram starts, so it shows after a restart. Show all
+     * clears every check without closing the list.
+     */
+    void showTabBadges(Row row) {
+        Context context = getActivity();
+        if (context == null) return;
+        List<String> choices = TabBadges.CHOICES;
+        CharSequence[] names = new CharSequence[choices.size()];
+        boolean[] ticked = new boolean[choices.size()];
+        List<String> saved = TabBadges.parse(Settings.HIDDEN_TAB_BADGES.savedValue());
+        for (int i = 0; i < names.length; i++) {
+            names[i] = tabLabel(choices.get(i));
+            ticked[i] = saved.contains(choices.get(i));
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(context).setTitle(L10n.t("Hide badges on tabs"));
+        // The dialog keeps [ticked] and re-applies its checks at each layout, so every change to a check changes it too.
+        builder.setMultiChoiceItems(names, ticked, (dialog, which, on) -> {
+            Set<String> picked = new LinkedHashSet<>(TabBadges.parse(Settings.HIDDEN_TAB_BADGES.savedValue()));
+            if (on) picked.add(choices.get(which));
+            else picked.remove(choices.get(which));
+            if (!saveDeferred(row, Settings.HIDDEN_TAB_BADGES, TabBadges.join(picked))) {
+                ticked[which] = TabBadges.parse(Settings.HIDDEN_TAB_BADGES.savedValue()).contains(choices.get(which));
+                setChecked((AlertDialog) dialog, which, ticked[which]);
+                return;
+            }
+            row.setSummary(tabBadgesSummary(Settings.HIDDEN_TAB_BADGES.savedValue()));
+        });
+        AlertDialog dialog = show(builder.setNeutralButton(L10n.t("Show all"), null)
+                .setPositiveButton(L10n.t("OK"), null));
+        if (dialog == null) return;
+        // A click listener of its own, so Show all clears every check without closing the list.
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(tapped -> {
+            if (!saveDeferred(row, Settings.HIDDEN_TAB_BADGES, "")) return;
+            row.setSummary(tabBadgesSummary(""));
+            for (int i = 0; i < choices.size(); i++) {
                 ticked[i] = false;
                 dialog.getListView().setItemChecked(i, false);
             }

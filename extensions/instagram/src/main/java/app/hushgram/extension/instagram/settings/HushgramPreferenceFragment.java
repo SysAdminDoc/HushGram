@@ -496,6 +496,7 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                 if (Settings.TAB_ORDER.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Show and reorder tabs")).append(" reorder rearrange move");
                 }
+                if (Settings.HIDDEN_TAB_BADGES.key.equals(key)) aliases.append(" badge badges dot dots count notification");
                 // A build without Hide the Reels tab says where Tab order and Activity on the bar come from (#971).
                 if (TabBarCategory.TABS_HINT_ROW.equals(key)) {
                     aliases.append(' ').append(L10n.t("Tab order")).append(' ').append(L10n.t("Show the Activity tab"))
@@ -692,7 +693,8 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                     belongs |= family == PatchFamily.REELS_TAB
                             && (Settings.START_TAB.key.equals(key) || Settings.TAB_ORDER.key.equals(key)
                             || Settings.TAB_ICON_SIZE.key.equals(key)
-                            || Settings.HOME_HEADER_BUTTONS_SIDE.key.equals(key));
+                            || Settings.HOME_HEADER_BUTTONS_SIDE.key.equals(key)
+                            || Settings.HIDDEN_TAB_BADGES.key.equals(key));
                     belongs |= family == PatchFamily.TAB_BAR_LAYOUT && Settings.TAB_BAR_LAYOUT.key.equals(key);
                     belongs |= family == PatchFamily.SWIPE_TO_CREATE && Settings.HOME_SWIPE_OPENS.key.equals(key);
                     belongs |= family == PatchFamily.LIKE_ANIMATION && Settings.LIKE_ANIMATION.key.equals(key);

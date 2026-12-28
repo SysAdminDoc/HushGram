@@ -4491,3 +4491,9 @@ Saving now	Kaydediliyor
 Nothing is saving or waiting.	Kaydedilen ya da bekleyen bir şey yok.
 # context: Download log > hint above the tabs while Saving now is picked (#792)
 Tap a save to cancel it.	İptal etmek için bir kaydetmeye dokunun.
+# context: Tab bar > row and list title: pick tabs whose dot or count stays off
+Hide badges on tabs	Sekmelerdeki rozetleri gizle
+# context: Tab bar > Hide badges on tabs summary with no tab picked
+Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	İşaretlediğin her sekmeden noktayı ya da sayıyı kaldırır. Bildirimler gelmeye devam eder. Değişikliği görmek için Instagram'ı yeniden başlat.
+# context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
+Badges stay off %1$s. Restart Instagram to see the change.	Rozet gösterilmeyen sekmeler: %1$s. Değişikliği görmek için Instagram'ı yeniden başlat.

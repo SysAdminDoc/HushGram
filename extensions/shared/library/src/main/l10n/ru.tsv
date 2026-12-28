@@ -3638,3 +3638,9 @@ Saving now	Сохраняются
 Nothing is saving or waiting.	Ничего не сохраняется и не ждёт очереди.
 # context: Download log > hint above the tabs while Saving now is picked (#792)
 Tap a save to cancel it.	Нажмите на сохранение, чтобы отменить его.
+# context: Tab bar > row and list title: pick tabs whose dot or count stays off
+Hide badges on tabs	Скрыть значки на вкладках
+# context: Tab bar > Hide badges on tabs summary with no tab picked
+Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	Убирает точку или счётчик с каждой отмеченной вкладки. Уведомления по-прежнему приходят. Перезапустите Instagram, чтобы изменения вступили в силу.
+# context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
+Badges stay off %1$s. Restart Instagram to see the change.	Без значков: %1$s. Перезапустите Instagram, чтобы изменения вступили в силу.

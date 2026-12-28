@@ -4491,3 +4491,9 @@ Saving now	In corso
 Nothing is saving or waiting.	Niente in salvataggio o in attesa.
 # context: Download log > hint above the tabs while Saving now is picked (#792)
 Tap a save to cancel it.	Tocca un salvataggio per annullarlo.
+# context: Tab bar > row and list title: pick tabs whose dot or count stays off
+Hide badges on tabs	Nascondi i badge sulle schede
+# context: Tab bar > Hide badges on tabs summary with no tab picked
+Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	Toglie il punto o il numero da ogni scheda che spunti. Le notifiche arrivano ancora. Riavvia Instagram per vedere la modifica.
+# context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
+Badges stay off %1$s. Restart Instagram to see the change.	Niente badge su: %1$s. Riavvia Instagram per vedere la modifica.

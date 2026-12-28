@@ -4029,3 +4029,9 @@ Saving now	قيد الحفظ الآن
 Nothing is saving or waiting.	لا يوجد شيء قيد الحفظ أو في الانتظار.
 # context: Download log > hint above the tabs while Saving now is picked (#792)
 Tap a save to cancel it.	انقر على عملية حفظ لإلغائها.
+# context: Tab bar > row and list title: pick tabs whose dot or count stays off
+Hide badges on tabs	إخفاء الشارات على علامات التبويب
+# context: Tab bar > Hide badges on tabs summary with no tab picked
+Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	يزيل النقطة أو العدد من كل علامة تبويب تحددها. تظل الإشعارات تصل. أعد تشغيل Instagram لرؤية التغيير.
+# context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
+Badges stay off %1$s. Restart Instagram to see the change.	تبقى الشارات مخفية عن %1$s. أعد تشغيل Instagram لرؤية التغيير.

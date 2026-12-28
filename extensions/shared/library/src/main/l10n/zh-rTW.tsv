@@ -4494,3 +4494,9 @@ Saving now	正在儲存
 Nothing is saving or waiting.	目前沒有正在儲存或等待的項目。
 # context: Download log > hint above the tabs while Saving now is picked (#792)
 Tap a save to cancel it.	輕觸儲存項目即可取消。
+# context: Tab bar > row and list title: pick tabs whose dot or count stays off
+Hide badges on tabs	隱藏分頁上的徽章
+# context: Tab bar > Hide badges on tabs summary with no tab picked
+Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	移除你勾選的每個分頁上的圓點或數字。通知照常送達。請重新啟動 Instagram 以套用變更。
+# context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
+Badges stay off %1$s. Restart Instagram to see the change.	%1$s 不顯示徽章。請重新啟動 Instagram 以套用變更。

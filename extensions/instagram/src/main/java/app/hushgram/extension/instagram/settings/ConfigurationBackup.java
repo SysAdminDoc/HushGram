@@ -51,6 +51,7 @@ import app.hushgram.extension.instagram.misc.SettingsRows;
 import app.hushgram.extension.instagram.misc.SpoofLocation;
 import app.hushgram.extension.instagram.misc.AppProxy;
 import app.hushgram.extension.instagram.misc.CustomAccent;
+import app.hushgram.extension.instagram.reels.TabBadges;
 import app.hushgram.extension.instagram.reels.TabOrder;
 import app.hushgram.extension.instagram.share.ShareSheetActions;
 import app.hushgram.extension.instagram.share.SharingDomain;
@@ -414,6 +415,7 @@ public final class ConfigurationBackup {
         if (PatchFamily.REELS_TAB.inBuild()) {
             settings.put(Settings.START_TAB.key, Settings.START_TAB);
             settings.put(Settings.TAB_ORDER.key, Settings.TAB_ORDER);
+            settings.put(Settings.HIDDEN_TAB_BADGES.key, Settings.HIDDEN_TAB_BADGES);
             settings.put(Settings.TAB_ICON_SIZE.key, Settings.TAB_ICON_SIZE);
             settings.put(Settings.HOME_HEADER_BUTTONS_SIDE.key, Settings.HOME_HEADER_BUTTONS_SIDE);
         }
@@ -980,6 +982,8 @@ public final class ConfigurationBackup {
         // And the glass tab bar's custom tint (#875).
         if (setting == Settings.GLASS_TAB_BAR_TINT_CUSTOM) return text.isEmpty() || text.equals(CustomAccent.normalize(text));
         if (setting == Settings.TAB_ORDER) return text.equals(TabOrder.join(TabOrder.parse(text)));
+        // The tabs whose badge stays off, as the tab enum's names with commas between.
+        if (setting == Settings.HIDDEN_TAB_BADGES) return text.equals(TabBadges.join(TabBadges.parse(text)));
         // The share sheet buttons to leave out, as Instagram's names for them with commas between.
         if (setting == Settings.HIDDEN_SHARE_SHEET_BUTTONS) {
             return text.equals(ShareSheetActions.join(ShareSheetActions.hidden(text)));

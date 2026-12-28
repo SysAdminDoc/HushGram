@@ -1687,6 +1687,8 @@ public enum PatchFamily {
         anyOn |= this == NOTIFICATION_GROUPS && !Settings.MUTED_NOTIFICATION_CHANNELS.savedValue().trim().isEmpty();
         // Notification kinds picked to hide act with every switch of the family off (#756).
         anyOn |= this == PROFILE_SUGGESTIONS && !Settings.HIDDEN_NOTIFICATION_KINDS.savedValue().trim().isEmpty();
+        // Tabs picked to lose their badge act with every switch of the family off.
+        anyOn |= this == REELS_TAB && !Settings.HIDDEN_TAB_BADGES.savedValue().trim().isEmpty();
         // A picked tab bar acts with Docked tab bar off (#1134).
         anyOn |= this == TAB_BAR_LAYOUT
                 && Settings.TAB_BAR_LAYOUT.savedValue() != app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM;

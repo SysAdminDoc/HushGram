@@ -27,6 +27,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 
+import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -50,6 +51,7 @@ public class TabSwitchesSettingsTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
+        Settings.HIDDEN_TAB_BADGES.resetToDefault();
     }
 
     private void open(PatchFamily... families) throws Exception {
@@ -165,7 +167,28 @@ public class TabSwitchesSettingsTest {
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_MESSAGES_BADGE.key));
     }
 
-    /** Hide the tab bar with one tab left comes right after the switches that hide tabs and Messages' badge. */
+    /** Hide badges on tabs sits under Tab bar right after Hide the Messages badge, with nothing picked to start. */
+    @Test public void hideBadgesOnTabsIsATabBarRowAfterTheMessagesBadge() throws Exception {
+        open(PatchFamily.REELS_TAB);
+        Preference picker = row(Settings.HIDDEN_TAB_BADGES.key);
+        assertNotNull(picker);
+        assertEquals("Hide badges on tabs", String.valueOf(picker.getTitle()));
+        PreferenceGroup section = sectionOf(page.getPreferenceScreen(), picker);
+        assertEquals("Tab bar", String.valueOf(section.getTitle()));
+        int at = -1;
+        for (int i = 0; i < section.getPreferenceCount(); i++) {
+            if (section.getPreference(i) == picker) at = i;
+        }
+        assertTrue(at > 0);
+        assertEquals(Settings.HIDE_MESSAGES_BADGE.key, section.getPreference(at - 1).getKey());
+        assertTrue(String.valueOf(picker.getSummary()).startsWith("Takes the dot or count off each tab you tick."));
+        Settings.HIDDEN_TAB_BADGES.save("PROFILE,FEED");
+        assertEquals("Badges stay off " + L10n.isolate("Home") + ", " + L10n.isolate("Profile")
+                + ". Restart Instagram to see the change.", ListPickerRows.tabBadgesSummary(Settings.HIDDEN_TAB_BADGES.savedValue()));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDDEN_TAB_BADGES.key));
+    }
+
+    /** Hide the tab bar with one tab left comes right after the switches that hide tabs and the badge rows. */
     @Test public void hideTheLoneTabBarComesAfterTheSwitchesThatHideTabs() throws Exception {
         open(PatchFamily.REELS_TAB);
         SwitchPreference toggle = (SwitchPreference) row(Settings.HIDE_LONE_TAB_BAR.key);
@@ -177,7 +200,7 @@ public class TabSwitchesSettingsTest {
             if (section.getPreference(i) == toggle) at = i;
         }
         assertTrue(at > 0);
-        assertEquals(Settings.HIDE_MESSAGES_BADGE.key, section.getPreference(at - 1).getKey());
+        assertEquals(Settings.HIDDEN_TAB_BADGES.key, section.getPreference(at - 1).getKey());
         assertTrue(String.valueOf(toggle.getSummary()).contains("Back still works"));
     }
 

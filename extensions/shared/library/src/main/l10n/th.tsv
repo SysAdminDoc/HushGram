@@ -4488,3 +4488,9 @@ Saving now	กำลังบันทึก
 Nothing is saving or waiting.	ไม่มีรายการที่กำลังบันทึกหรือรออยู่
 # context: Download log > hint above the tabs while Saving now is picked (#792)
 Tap a save to cancel it.	แตะการบันทึกเพื่อยกเลิก
+# context: Tab bar > row and list title: pick tabs whose dot or count stays off
+Hide badges on tabs	ซ่อนป้ายบนแท็บ
+# context: Tab bar > Hide badges on tabs summary with no tab picked
+Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	นำจุดหรือตัวเลขออกจากแท็บที่คุณเลือก การแจ้งเตือนยังเข้ามาตามปกติ โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+# context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
+Badges stay off %1$s. Restart Instagram to see the change.	ไม่แสดงป้ายบน %1$s โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง

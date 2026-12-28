@@ -78,6 +78,15 @@ public class TabBarReelPlaySettings extends CommentsReelsSettings {
             new BooleanSetting("hushgram_hide_messages_badge", FALSE, true);
 
     /**
+     * The tabs whose dot or count stays off the tab bar, as the tab enum's names, comma separated
+     * ({@link app.hushgram.extension.instagram.reels.TabBadges}). The tab button's count update and the
+     * toasting badge Home, Profile and Activity use both ask before they show a badge. Notifications
+     * still come. The badges are read again as Instagram starts, so a change takes a restart. Empty,
+     * nothing picked, to start.
+     */
+    public static final StringSetting HIDDEN_TAB_BADGES = new StringSetting("hushgram_hidden_tab_badges", "", true);
+
+    /**
      * The whole tab bar goes away once the tab switches leave one button on it (a Messages-only bar, say):
      * Instagram's main activity is handed GONE for its bar, so it lays its screens out to the bottom as for
      * a screen without the bar, and the glass pill goes with the bar. Back works as before. The tab list is

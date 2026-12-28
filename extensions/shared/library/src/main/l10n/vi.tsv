@@ -4408,3 +4408,9 @@ Saving now	Đang lưu
 Nothing is saving or waiting.	Không có gì đang lưu hoặc đang chờ.
 # context: Download log > hint above the tabs while Saving now is picked (#792)
 Tap a save to cancel it.	Chạm vào một lượt lưu để hủy.
+# context: Tab bar > row and list title: pick tabs whose dot or count stays off
+Hide badges on tabs	Ẩn huy hiệu trên các tab
+# context: Tab bar > Hide badges on tabs summary with no tab picked
+Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	Gỡ dấu chấm hoặc con số khỏi mỗi tab bạn đánh dấu. Thông báo vẫn đến. Hãy khởi động lại Instagram để thấy thay đổi.
+# context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
+Badges stay off %1$s. Restart Instagram to see the change.	Không hiện huy hiệu trên %1$s. Hãy khởi động lại Instagram để thấy thay đổi.
