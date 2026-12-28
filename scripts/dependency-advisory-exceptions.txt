@@ -6,7 +6,10 @@
 # Its reason starts with jar-sha256=<the JAR's SHA-256>, and it counts only when that JAR is the one audited.
 # Dates may be at most 90 days ahead. Expired or unmatched exceptions fail the audit.
 #
-# Desktop 2.8.0, reviewed 2026-12-23 against the exact JAR below (patcher 2.9.1): its 3412 Bouncy
+# Desktop 2.9.0, reviewed 2026-12-28 against the exact JAR below (patcher 2.9.2): its 3412 Bouncy
+# Castle entries match 2.8.0 by name, size and CRC, and so do the four classes outside BC that name
+# it (ApkSigner, SdkDexVerifier, PatchBundleSignature, OkHttp's BC platform). The review carries over.
+# Desktop 2.8.0, reviewed 2026-12-23 against its own JAR (75553a93...14e5ead0, patcher 2.9.1): its 3412 Bouncy
 # Castle entries match 2.7.0 byte for byte, and so do ApkSigner, PatchBundleSignature and OkHttp's
 # BC platform. SdkDexVerifier changed how it reads its DEX folder and still holds only the
 # package-name string. The review carries over.
@@ -58,12 +61,12 @@
 # This review covers the repository's patch CLI with its trusted local BKS signing key and
 # normal JDK provider order. It does not certify imported third-party keys, altered providers
 # or every Desktop GUI flow. The library stays old; these findings are not patched away.
-external-desktop GHSA-574f-3g2m-x479 org.bouncycastle:bcprov-jdk18on 2027-01-14 jar-sha256=75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0 The reviewed CLI signs with RSA and a trusted BKS key. It does not select GOST 28147 CTR mode.
-external-desktop GHSA-9pwp-9qqc-pr26 org.bouncycastle:bcprov-jdk18on 2027-01-14 jar-sha256=75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0 The reviewed CLI does not build or validate a BC certificate path. Normal JDK provider order handles the vendor certificate.
-external-desktop GHSA-qp49-qgx5-5m26 org.bouncycastle:bcprov-jdk18on 2027-01-14 jar-sha256=75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0 The reviewed CLI reads a trusted local BKS key and creates its own certificate. Vendor certificate parsing uses the JDK under normal provider order.
-external-desktop GHSA-c3fc-8qff-9hwx org.bouncycastle:bcprov-jdk18on 2027-01-14 jar-sha256=75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0 The reviewed CLI opens no LDAP certificate store. LDAPStoreHelper and X509LDAPCertStoreSpi are not selected by its BKS and RSA signing path.
-external-desktop GHSA-wg6q-6289-32hp org.bouncycastle:bcpkix-jdk18on 2027-01-14 jar-sha256=75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0 CompositeVerifier is absent from this JAR. The reviewed CLI does not verify signatures through BC operator classes.
-external-desktop GHSA-p93r-85wp-75v3 org.bouncycastle:bcprov-jdk18on 2027-01-14 jar-sha256=75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0 FrodoKEM is reached only by decapsulating a FrodoKEM encapsulation. The reviewed CLI signs with RSA and a trusted BKS key and runs no KEM.
+external-desktop GHSA-574f-3g2m-x479 org.bouncycastle:bcprov-jdk18on 2027-01-14 jar-sha256=3da858a137836cf0c98499183320d8689a4df90c7fc62e560156ff6c9d4b54bd The reviewed CLI signs with RSA and a trusted BKS key. It does not select GOST 28147 CTR mode.
+external-desktop GHSA-9pwp-9qqc-pr26 org.bouncycastle:bcprov-jdk18on 2027-01-14 jar-sha256=3da858a137836cf0c98499183320d8689a4df90c7fc62e560156ff6c9d4b54bd The reviewed CLI does not build or validate a BC certificate path. Normal JDK provider order handles the vendor certificate.
+external-desktop GHSA-qp49-qgx5-5m26 org.bouncycastle:bcprov-jdk18on 2027-01-14 jar-sha256=3da858a137836cf0c98499183320d8689a4df90c7fc62e560156ff6c9d4b54bd The reviewed CLI reads a trusted local BKS key and creates its own certificate. Vendor certificate parsing uses the JDK under normal provider order.
+external-desktop GHSA-c3fc-8qff-9hwx org.bouncycastle:bcprov-jdk18on 2027-01-14 jar-sha256=3da858a137836cf0c98499183320d8689a4df90c7fc62e560156ff6c9d4b54bd The reviewed CLI opens no LDAP certificate store. LDAPStoreHelper and X509LDAPCertStoreSpi are not selected by its BKS and RSA signing path.
+external-desktop GHSA-wg6q-6289-32hp org.bouncycastle:bcpkix-jdk18on 2027-01-14 jar-sha256=3da858a137836cf0c98499183320d8689a4df90c7fc62e560156ff6c9d4b54bd CompositeVerifier is absent from this JAR. The reviewed CLI does not verify signatures through BC operator classes.
+external-desktop GHSA-p93r-85wp-75v3 org.bouncycastle:bcprov-jdk18on 2027-01-14 jar-sha256=3da858a137836cf0c98499183320d8689a4df90c7fc62e560156ff6c9d4b54bd FrodoKEM is reached only by decapsulating a FrodoKEM encapsulation. The reviewed CLI signs with RSA and a trusted BKS key and runs no KEM.
 #
 # HttpClient 4.5.6, reviewed 2026-12-14: it is only on Android Lint's tool classpath (the androidLintTool
 # graphs of :extensions:instagram, :extensions:shared and :extensions:shared:library), pulled in by
