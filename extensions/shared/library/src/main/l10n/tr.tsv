@@ -4507,3 +4507,7 @@ Scroll further to load more.	Daha fazlası için kaydırmaya devam et.
 Sound button on stories	Hikayelerde ses düğmesi
 # context: Stories settings > summary of Sound button on stories; Like and Share are Instagram's buttons at the bottom right of a story, media volume is the phone's volume for music and video
 A speaker button on each story, by Like and Share, that mutes or unmutes it. At zero media volume, unmuting turns the volume up a step.	Her hikayede, Beğen ve Paylaş'ın yanında sesini kapatan ya da açan bir hoparlör düğmesi. Medya sesi sıfırdayken sesi açmak, ses düzeyini bir kademe yükseltir.
+# context: Feed settings, under Corner size; a switch that draws rounded posts, reels and stories a little smaller so a gap shows at each side and the rounded shape is centered
+Inset rounded media	Yuvarlak medyayı içe al
+# context: Feed settings > summary of Inset rounded media; the gap is as wide as the rounded corner, taps and swipes still reach the picture where it's drawn
+Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	Yuvarlatılmış her gönderiyi, reeli ve hikayeyi biraz daha küçük çizer, sol ve sağında köşe genişliğinde bir boşluk bırakır, böylece yuvarlak şekil ortada durur. Dokunmalar ve kaydırmalar yine gördüğün yere denk gelir.

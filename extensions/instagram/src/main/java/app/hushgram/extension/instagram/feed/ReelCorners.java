@@ -90,6 +90,10 @@ public final class ReelCorners {
         return corners.roundedForTests();
     }
 
+    static int insetForTests() {
+        return corners.insetForTests();
+    }
+
     public static boolean listeningForTests(Activity activity) {
         return corners.listeningForTests(activity);
     }

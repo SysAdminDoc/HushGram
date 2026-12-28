@@ -4045,3 +4045,7 @@ Scroll further to load more.	مرّر أكثر لتحميل المزيد.
 Sound button on stories	زر الصوت على القصص
 # context: Stories settings > summary of Sound button on stories; Like and Share are Instagram's buttons at the bottom right of a story, media volume is the phone's volume for music and video
 A speaker button on each story, by Like and Share, that mutes or unmutes it. At zero media volume, unmuting turns the volume up a step.	زر مكبّر صوت على كل قصة، بجانب الإعجاب والمشاركة، يكتم صوتها أو يعيده. إذا كان صوت الوسائط على الصفر، فإن إعادة الصوت ترفعه درجة واحدة.
+# context: Feed settings, under Corner size; a switch that draws rounded posts, reels and stories a little smaller so a gap shows at each side and the rounded shape is centered
+Inset rounded media	وسائط مستديرة بهامش
+# context: Feed settings > summary of Inset rounded media; the gap is as wide as the rounded corner, taps and swipes still reach the picture where it's drawn
+Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	يعرض كل منشور وReel وقصة بحواف دائرية أصغر قليلًا، مع فراغ بعرض الزاوية على يساره ويمينه، فيستقر الشكل المستدير في المنتصف. وتبقى النقرات والسحب حيث تراها.

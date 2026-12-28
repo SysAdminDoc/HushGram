@@ -563,7 +563,8 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                     belongs |= family == PatchFamily.STORY_RING && (Settings.STORY_RING_SCALE.key.equals(key)
                             || Settings.STORY_RING_COLOR.key.equals(key) || Settings.STORY_RING_THICKNESS.key.equals(key)
                             || Settings.STORY_RING_CUSTOM.key.equals(key) || Settings.STORY_RING_CUSTOM_END.key.equals(key));
-                    belongs |= family == PatchFamily.ROUNDED_POST_CORNERS && Settings.ROUNDED_CORNER_SIZE.key.equals(key);
+                    belongs |= family == PatchFamily.ROUNDED_POST_CORNERS && (Settings.ROUNDED_CORNER_SIZE.key.equals(key)
+                            || Settings.INSET_ROUNDED_MEDIA.key.equals(key));
                     belongs |= family == PatchFamily.EXPLORE_GRID && (Settings.SEARCH_DATE_FROM.key.equals(key)
                             || Settings.SEARCH_DATE_TO.key.equals(key));
                     belongs |= family == PatchFamily.AMBIENT_LIGHT && (Settings.AMBIENT_LIGHT_SPREAD.key.equals(key)

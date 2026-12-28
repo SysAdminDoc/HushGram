@@ -73,6 +73,7 @@ public class ReelCornersTest {
         PauseForTests.resume();
         Settings.ROUNDED_REEL_CORNERS.resetToDefault();
         Settings.ROUNDED_CORNER_SIZE.resetToDefault();
+        Settings.INSET_ROUNDED_MEDIA.resetToDefault();
         HookStatus.clear();
     }
 
@@ -95,6 +96,7 @@ public class ReelCornersTest {
         ReelCorners.resetForTests();
         Settings.ROUNDED_REEL_CORNERS.resetToDefault();
         Settings.ROUNDED_CORNER_SIZE.resetToDefault();
+        Settings.INSET_ROUNDED_MEDIA.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -338,6 +340,41 @@ public class ReelCornersTest {
 
         assertSame(instagrams, first.getOutlineProvider());
         assertFalse(first.getClipToOutline());
+    }
+
+    /**
+     * Inset rounded media (#1003): each reel's frame is drawn smaller about its middle, a corner's width free at
+     * its left and right, with its overlay left whole, and the next layout with it off puts the scale back while
+     * the corners stay.
+     */
+    @Test
+    public void insetDrawsEachReelSmallerWithAnEvenGapAndOffPutsItBack() {
+        Settings.ROUNDED_REEL_CORNERS.save(true);
+        Settings.INSET_ROUNDED_MEDIA.save(true);
+        ReelCorners.watch(activity);
+        frame();
+
+        float margin = CornerSize.SMALL.dp * activity.getResources().getDisplayMetrics().density;
+        float scale = (400 - 2 * margin) / 400;
+        for (View page : new View[] {first, second}) {
+            assertEquals(scale, page.getScaleX(), 0.0001f);
+            assertEquals(scale, page.getScaleY(), 0.0001f);
+            float[] edges = {0, 0, 400, 800};
+            page.getMatrix().mapPoints(edges);
+            assertEquals("an even gap at the left", margin, edges[0], 0.5f);
+            assertEquals("and at the right", 400 - margin, edges[2], 0.5f);
+        }
+        assertEquals("the overlay stays whole", 1f, overlay.getScaleX(), 0f);
+        assertEquals(2, ReelCorners.insetForTests());
+
+        Settings.INSET_ROUNDED_MEDIA.save(false);
+        pager.getViewTreeObserver().dispatchOnGlobalLayout();
+        frame();
+
+        assertEquals(1f, first.getScaleX(), 0f);
+        assertEquals(1f, second.getScaleY(), 0f);
+        assertEquals(0, ReelCorners.insetForTests());
+        assertTrue("the corners stay", first.getClipToOutline());
     }
 
     @Test

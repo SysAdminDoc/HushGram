@@ -42,6 +42,9 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
  * resumed activity decides again, and so does the one under HushGram settings when the switch is
  * flipped, so the switch needs no restart. Frames are held weakly. Anything thrown leaves the screen
  * as Instagram drew it.
+ *
+ * <p>With Inset rounded media on as well, each frame found is also drawn a little smaller about its
+ * middle ({@link InsetFrames}), so a gap as wide as the corner shows at its left and right (#1003).
  */
 final class FrameCorners {
     /** The most views looked at in one search, so a strange tree can't make a long one. */
@@ -54,7 +57,11 @@ final class FrameCorners {
     private final String hook;
     private final String countRounded;
     private final String roundedLine;
+    /** The name of its count of frames drawn inset. */
+    private final String countInset;
     private final RoundedFrames rounded;
+    /** The frames Inset rounded media drew smaller, with a gap at each side (#1003). */
+    private final InsetFrames insets = new InsetFrames();
     private final ResourceIdCache ids = new ResourceIdCache();
     private final WeakHashMap<Activity, Session> sessions = new WeakHashMap<>();
     private volatile boolean registered;
@@ -85,6 +92,7 @@ final class FrameCorners {
         this.hook = hook;
         this.countRounded = countRounded;
         this.roundedLine = roundedLine;
+        this.countInset = hook + "s inset";
         this.rounded = new RoundedFrames(aroundChildren);
     }
 
@@ -109,6 +117,7 @@ final class FrameCorners {
         try {
             if (!wanted()) {
                 if (!rounded.isEmpty()) rounded.putBack();
+                if (!insets.isEmpty()) insets.putBack();
                 return;
             }
             Session session;
@@ -160,6 +169,10 @@ final class FrameCorners {
         return rounded.size();
     }
 
+    int insetForTests() {
+        return insets.size();
+    }
+
     boolean listeningForTests(Activity activity) {
         synchronized (sessions) {
             Session session = sessions.get(activity);
@@ -174,6 +187,7 @@ final class FrameCorners {
             sessions.clear();
         }
         rounded.clear();
+        insets.clear();
         logged = false;
     }
 
@@ -212,6 +226,7 @@ final class FrameCorners {
             try {
                 if (!wanted()) {
                     rounded.putBack();
+                    insets.putBack();
                     detach();
                     return false;
                 }
@@ -228,7 +243,9 @@ final class FrameCorners {
                         frames[i + 1] = ids.resolve(owner.getResources(), Utils.resourcePackage(owner), also[i], false);
                     }
                     float radius = Settings.ROUNDED_CORNER_SIZE.get().dp * owner.getResources().getDisplayMetrics().density;
-                    walk(owner.getWindow().getDecorView(), frames, radius, new int[] {MAX_VIEWS});
+                    boolean inset = InsetFrames.wanted();
+                    if (!inset && !insets.isEmpty()) insets.putBack();
+                    walk(owner.getWindow().getDecorView(), frames, radius, inset ? radius : 0, new int[] {MAX_VIEWS});
                 } else {
                     rounded.followChildren();
                 }
@@ -239,7 +256,8 @@ final class FrameCorners {
             return false;
         }
 
-        private void walk(View view, int[] frames, float radius, int[] budget) {
+        /** Rounds each frame under [view], and with a [margin] over 0 draws it inset by that much at each side. */
+        private void walk(View view, int[] frames, float radius, float margin, int[] budget) {
             if (budget[0]-- <= 0) return;
             if (isFrame(view.getId(), frames)) {
                 if (rounded.round(view, radius)) {
@@ -249,11 +267,12 @@ final class FrameCorners {
                         Logger.printDebug(() -> roundedLine);
                     }
                 }
+                if (margin > 0 && insets.inset(view, margin)) HookStatus.counted(FamilyNames.ROUNDED_POST_CORNERS, countInset);
                 return;
             }
             if (view instanceof ViewGroup) {
                 ViewGroup group = (ViewGroup) view;
-                for (int i = 0; i < group.getChildCount(); i++) walk(group.getChildAt(i), frames, radius, budget);
+                for (int i = 0; i < group.getChildCount(); i++) walk(group.getChildAt(i), frames, radius, margin, budget);
             }
         }
 

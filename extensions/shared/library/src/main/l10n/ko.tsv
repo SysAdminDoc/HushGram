@@ -4506,3 +4506,7 @@ Scroll further to load more.	더 스크롤하면 더 불러와요.
 Sound button on stories	스토리의 소리 버튼
 # context: Stories settings > summary of Sound button on stories; Like and Share are Instagram's buttons at the bottom right of a story, media volume is the phone's volume for music and video
 A speaker button on each story, by Like and Share, that mutes or unmutes it. At zero media volume, unmuting turns the volume up a step.	각 스토리의 좋아요와 공유 옆에 스피커 버튼을 두어 소리를 끄거나 켭니다. 미디어 볼륨이 0이면 소리를 켤 때 볼륨을 한 단계 올립니다.
+# context: Feed settings, under Corner size; a switch that draws rounded posts, reels and stories a little smaller so a gap shows at each side and the rounded shape is centered
+Inset rounded media	둥근 미디어 여백 두기
+# context: Feed settings > summary of Inset rounded media; the gap is as wide as the rounded corner, taps and swipes still reach the picture where it's drawn
+Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	둥근 게시물, 릴스, 스토리를 조금 작게 그려 왼쪽과 오른쪽에 모서리 너비만큼 여백을 두므로 둥근 모양이 가운데에 놓입니다. 탭과 스와이프는 보이는 곳에 그대로 닿습니다.

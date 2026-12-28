@@ -44,6 +44,7 @@ public class RoundedCornersSettingsTest {
         Settings.ROUNDED_REEL_CORNERS.resetToDefault();
         Settings.ROUNDED_STORY_CORNERS.resetToDefault();
         Settings.ROUNDED_CORNER_SIZE.resetToDefault();
+        Settings.INSET_ROUNDED_MEDIA.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -57,6 +58,7 @@ public class RoundedCornersSettingsTest {
         Settings.ROUNDED_REEL_CORNERS.resetToDefault();
         Settings.ROUNDED_STORY_CORNERS.resetToDefault();
         Settings.ROUNDED_CORNER_SIZE.resetToDefault();
+        Settings.INSET_ROUNDED_MEDIA.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
@@ -152,8 +154,12 @@ public class RoundedCornersSettingsTest {
             StoryCorners.resetForTests();
         }
     }
-    /** Peek at the next carousel page (#361) comes after Corner size, starts off, is kept in a backup and reaches the screen under settings. */
-    @Test public void thePeekSwitchFollowsTheCornerSizeAndStartsOff() throws Exception {
+    /**
+     * Inset rounded media (#1003) comes right after Corner size, starts off, waits for a rounded switch like the
+     * list, is kept in a backup and found under the patch in search; Peek at the next carousel page (#361) follows
+     * it, starts off, is kept in a backup and reaches the screen under settings.
+     */
+    @Test public void insetAndThePeekSwitchFollowTheCornerSizeAndStartOff() throws Exception {
         Settings.PEEK_CAROUSEL_PAGES.resetToDefault();
         open(EnumSet.of(PatchFamily.ROUNDED_POST_CORNERS));
         Preference size = page.getPreferenceScreen().findPreference(Settings.ROUNDED_CORNER_SIZE.key);
@@ -161,8 +167,19 @@ public class RoundedCornersSettingsTest {
         String[] keys = new String[feed.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = feed.getPreference(i).getKey();
         int at = Arrays.asList(keys).indexOf(Settings.ROUNDED_CORNER_SIZE.key);
-        assertEquals(Arrays.toString(keys), Settings.PEEK_CAROUSEL_PAGES.key, keys[at + 1]);
-        Preference row = feed.getPreference(at + 1);
+        assertEquals(Arrays.toString(keys), Settings.INSET_ROUNDED_MEDIA.key, keys[at + 1]);
+        android.preference.SwitchPreference inset = (android.preference.SwitchPreference) feed.getPreference(at + 1);
+        assertEquals("Inset rounded media", inset.getTitle().toString());
+        assertFalse(Settings.INSET_ROUNDED_MEDIA.get());
+        assertFalse(inset.isChecked());
+        assertFalse("it waits for a rounded switch", inset.isEnabled());
+        ((android.preference.SwitchPreference) page.getPreferenceScreen().findPreference(Settings.ROUNDED_REEL_CORNERS.key))
+                .setChecked(true);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertTrue("Reels alone wakes it", inset.isEnabled());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.INSET_ROUNDED_MEDIA.key));
+        assertEquals(Arrays.toString(keys), Settings.PEEK_CAROUSEL_PAGES.key, keys[at + 2]);
+        Preference row = feed.getPreference(at + 2);
         assertEquals("Peek at the next carousel page", row.getTitle().toString());
         assertFalse(Settings.PEEK_CAROUSEL_PAGES.get());
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.PEEK_CAROUSEL_PAGES.key));
@@ -213,6 +230,8 @@ public class RoundedCornersSettingsTest {
         assertNull(page.getPreferenceScreen().findPreference(Settings.ROUNDED_CORNER_SIZE.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.ROUNDED_REEL_CORNERS.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.ROUNDED_STORY_CORNERS.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.INSET_ROUNDED_MEDIA.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.INSET_ROUNDED_MEDIA.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.ROUNDED_REEL_CORNERS.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.ROUNDED_STORY_CORNERS.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.ROUNDED_POST_CORNERS.key));

@@ -13,7 +13,9 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.graphics.Outline;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 
@@ -94,6 +96,7 @@ public class RoundedCornersTest {
     private static void reset() {
         Settings.ROUNDED_POST_CORNERS.resetToDefault();
         Settings.ROUNDED_CORNER_SIZE.resetToDefault();
+        Settings.INSET_ROUNDED_MEDIA.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -115,6 +118,63 @@ public class RoundedCornersTest {
         assertFalse("not clipping", frame.getClipToOutline());
         assertEquals("nothing set on it", 0, frame.providerCalls);
         assertEquals(0, RoundedCorners.roundedForTests());
+    }
+
+    /** One tap at ([x], [y]) in [parent]'s own coordinates, down then up; whether a view took the down. */
+    private static boolean tap(ViewGroup parent, float x, float y) {
+        MotionEvent down = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, x, y, 0);
+        MotionEvent up = MotionEvent.obtain(0, 10, MotionEvent.ACTION_UP, x, y, 0);
+        try {
+            boolean taken = parent.dispatchTouchEvent(down);
+            parent.dispatchTouchEvent(up);
+            return taken;
+        } finally {
+            down.recycle();
+            up.recycle();
+        }
+    }
+
+    /**
+     * Inset rounded media (#1003): the post is drawn smaller about its middle, the same amount across and down,
+     * so a gap as wide as the corner shows at its left and right and it stays centered. A tap on the picture
+     * still reaches the frame through the scale and one in the gap doesn't, and turning it off puts the scale back
+     * with the corners kept.
+     */
+    @Test
+    public void insetCentersThePostWithAGapAtEachSideAndTapsStillLand() {
+        Settings.ROUNDED_POST_CORNERS.save(true);
+        Settings.INSET_ROUNDED_MEDIA.save(true);
+        RoundedCorners.made(holder);
+
+        float margin = CornerSize.SMALL.dp * density();
+        float scale = (400 - 2 * margin) / 400;
+        assertEquals(scale, frame.getScaleX(), 0.0001f);
+        assertEquals("as much down as across, so nothing more is cropped", scale, frame.getScaleY(), 0.0001f);
+        float[] corners = {0, 0, 400, 300};
+        frame.getMatrix().mapPoints(corners);
+        assertEquals("a gap as wide as the corner at the left", margin, corners[0], 0.5f);
+        assertEquals("and at the right", 400 - margin, corners[2], 0.5f);
+        assertEquals("centered top to bottom", 300 - corners[3], corners[1], 0.5f);
+        assertTrue("still rounded", frame.getClipToOutline());
+        assertEquals(1, RoundedCorners.insetForTests());
+
+        int[] touches = {0};
+        frame.setOnTouchListener((view, event) -> {
+            touches[0]++;
+            return true;
+        });
+        ViewGroup parent = (ViewGroup) frame.getParent();
+        assertTrue("a tap on the picture reaches it", tap(parent, 200, 150));
+        assertEquals(2, touches[0]);
+        tap(parent, margin / 2, 150);
+        assertEquals("a tap in the gap doesn't", 2, touches[0]);
+
+        Settings.INSET_ROUNDED_MEDIA.save(false);
+        RoundedCorners.laidOut(frame);
+        assertEquals(1f, frame.getScaleX(), 0f);
+        assertEquals(1f, frame.getScaleY(), 0f);
+        assertEquals(0, RoundedCorners.insetForTests());
+        assertTrue("the corners stay", frame.getClipToOutline());
     }
 
     @Test

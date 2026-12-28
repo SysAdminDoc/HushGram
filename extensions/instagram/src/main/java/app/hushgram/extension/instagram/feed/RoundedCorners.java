@@ -4,10 +4,13 @@
  */
 package app.hushgram.extension.instagram.feed;
 
+import android.app.Activity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.AbsListView;
+
+import androidx.annotation.Nullable;
 
 import java.util.Collections;
 import java.util.Map;
@@ -37,6 +40,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * and holds those too ({@link #cover}) gets the same outline, so the shadow doesn't show square over
  * the rounded top corners (#571).
  *
+ * <p>With Inset rounded media on, each layout also draws that view, or the frame when there's none, a
+ * little smaller about its middle ({@link InsetFrames}), so the rounded post sits centered with a gap
+ * at each side instead of against the screen's edges (#1003).
+ *
  * <p>The outline provider Instagram had and its clipping flag are kept for each view touched. With
  * the choice off or HushGram paused, the next holder made puts every kept frame back as it was and
  * forgets them, and until then nothing runs. Frames are held weakly. The hook fails open: anything
@@ -52,11 +59,17 @@ public final class RoundedCorners {
     /** What {@link #laidOut} counts for each view around a frame it rounds. */
     static final String COVERS_ROUNDED = "views over a frame rounded";
 
+    /** What {@link #laidOut} counts for each post it draws inset (#1003). */
+    static final String INSET = "posts inset";
+
     /** How many parents of a frame are asked whether they're its size. */
     static final int COVER_DEPTH = 8;
 
     /** The frames rounded now, and the views around them, with what they were. Main thread only. */
     private static final RoundedFrames kept = new RoundedFrames();
+
+    /** The posts drawn inset with a gap at each side, the frame or the view around it (#1003). Main thread only. */
+    private static final InsetFrames insets = new InsetFrames();
 
     /** The frames listened to for layouts, weakly. Main thread only. */
     private static final Map<View, Boolean> listened = Collections.synchronizedMap(new WeakHashMap<>());
@@ -78,6 +91,7 @@ public final class RoundedCorners {
         try {
             if (!Utils.settingsReady() || !Settings.ROUNDED_POST_CORNERS.get()) {
                 if (!kept.isEmpty()) kept.putBack();
+                if (!insets.isEmpty()) insets.putBack();
                 return;
             }
             HookStatus.invoked(FamilyNames.ROUNDED_POST_CORNERS);
@@ -113,9 +127,43 @@ public final class RoundedCorners {
             if (cover != null && kept.round(cover, radius(cover))) {
                 HookStatus.counted(FamilyNames.ROUNDED_POST_CORNERS, COVERS_ROUNDED);
             }
+            inset(frame, cover);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.ROUNDED_POST_CORNERS, "post cover", failure);
         }
+    }
+
+    /**
+     * With Inset rounded media on, draws the post a little smaller about its middle so a gap as wide as
+     * the corner shows at each side (#1003): the view around [frame] that holds what Instagram lays over
+     * it when there's one ([cover]), so that shrinks with the picture, or else the frame. Off, every
+     * post inset goes back.
+     */
+    private static void inset(View frame, View cover) {
+        if (!InsetFrames.wanted()) {
+            if (!insets.isEmpty()) insets.putBack();
+            return;
+        }
+        View target = cover != null ? cover : frame;
+        if (target != frame) insets.putBack(frame);
+        if (insets.inset(target, InsetFrames.margin(target))) HookStatus.counted(FamilyNames.ROUNDED_POST_CORNERS, INSET);
+    }
+
+    /**
+     * Inset rounded media was flipped in HushGram settings, over [activity]. Reels and stories on that
+     * screen are laid out again so they take the change at once; posts take it as they're laid out.
+     */
+    public static void insetChanged(@Nullable Activity activity) {
+        if (activity == null) return;
+        ReelCorners.switchChanged(activity);
+        StoryCorners.switchChanged(activity);
+        Utils.runOnMainThread(() -> {
+            try {
+                activity.getWindow().getDecorView().requestLayout();
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.ROUNDED_POST_CORNERS, "inset change", failure);
+            }
+        });
     }
 
     /**
@@ -143,6 +191,11 @@ public final class RoundedCorners {
         return found;
     }
 
+    /** How many posts are drawn inset now. Tests only. */
+    static int insetForTests() {
+        return insets.size();
+    }
+
     /** How many frames, and views around them, are rounded now. Tests only. */
     static int roundedForTests() {
         return kept.size();
@@ -152,6 +205,7 @@ public final class RoundedCorners {
     static void forgetForTests() {
         logged = false;
         kept.clear();
+        insets.clear();
         listened.clear();
         frames = RoundedTargets::frame;
     }

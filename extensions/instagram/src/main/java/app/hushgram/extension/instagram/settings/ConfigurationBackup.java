@@ -210,7 +210,10 @@ public final class ConfigurationBackup {
         }
         // Speed button on feed videos: its row shows only when the feed player's speed setter was found (#976).
         if (PatchFamily.feedSpeedButtonInBuild()) settings.put(Settings.FEED_SPEED_BUTTON.key, Settings.FEED_SPEED_BUTTON);
-        if (PatchFamily.ROUNDED_POST_CORNERS.inBuild()) settings.put(Settings.ROUNDED_CORNER_SIZE.key, Settings.ROUNDED_CORNER_SIZE);
+        if (PatchFamily.ROUNDED_POST_CORNERS.inBuild()) {
+            settings.put(Settings.ROUNDED_CORNER_SIZE.key, Settings.ROUNDED_CORNER_SIZE);
+            settings.put(Settings.INSET_ROUNDED_MEDIA.key, Settings.INSET_ROUNDED_MEDIA);
+        }
         if (PatchFamily.PROFILE_REEL_SORT.inBuild()) settings.put(Settings.PROFILE_LOADED_ORDER.key, Settings.PROFILE_LOADED_ORDER);
         if (PatchFamily.AMBIENT_LIGHT.inBuild()) {
             settings.put(Settings.AMBIENT_LIGHT_SPREAD.key, Settings.AMBIENT_LIGHT_SPREAD);

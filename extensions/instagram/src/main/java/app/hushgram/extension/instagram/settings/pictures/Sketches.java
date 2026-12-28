@@ -123,6 +123,7 @@ public final class Sketches {
         toggle("hushgram_rounded_post_corners", Sketches::roundedPostCorners);
         toggle("hushgram_rounded_reel_corners", ReelSketches::roundedReelCorners);
         toggle("hushgram_rounded_story_corners", Sketches::roundedStoryCorners);
+        toggle("hushgram_inset_rounded_media", Sketches::insetRoundedMedia);
         toggle("hushgram_slim_story_reply_bar", Sketches::slimStoryReplyBar);
         toggle("hushgram_story_font_stickers", Sketches::storyFontStickers);
         toggle("hushgram_hide_feed_header_line", Sketches::hideLineUnderNames);
@@ -761,6 +762,27 @@ public final class Sketches {
             p.circle(8, post + 5, 3, p.block);
             p.text(14, post + 5, 22, p.line);
             corners(p, 3, post + 10, WIDTH - 3, post + 62, on);
+            p.circle(7, post + 67, 1.8f, p.line);
+            p.circle(14, post + 67, 1.8f, p.line);
+            p.text(4, post + 72, 50, p.line);
+        }
+    }
+
+    /**
+     * Rounded photos from one edge of the screen to the other, then each drawn a little smaller about its middle,
+     * the same amount across and down, with a gap at its left and right (#1003).
+     */
+    private static void insetRoundedMedia(Phone p, boolean on) {
+        p.statusBar(false);
+        p.topBar(STATUS);
+        float gap = on ? 7 : 0;
+        float height = 52 * (WIDTH - 2 * gap) / WIDTH;
+        for (float post = STATUS + 12; post < HEIGHT; post += 78) {
+            p.circle(8, post + 5, 3, p.block);
+            p.text(14, post + 5, 22, p.line);
+            float top = post + 10 + (52 - height) / 2;
+            if (on) corners(p, gap, top, WIDTH - gap, top + height, true);
+            else p.rect(0, top, WIDTH, top + height, 8, p.block);
             p.circle(7, post + 67, 1.8f, p.line);
             p.circle(14, post + 67, 1.8f, p.line);
             p.text(4, post + 72, 50, p.line);

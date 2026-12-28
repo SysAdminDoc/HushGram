@@ -13,6 +13,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
+import app.morphe.patches.instagram.feed.ViewIdFixture
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.feed.carousel.REBOUND_VIEW_PAGER
 import app.morphe.patches.instagram.feed.zoom.MEDIA_FRAME
@@ -261,6 +262,29 @@ class RoundedCornersHookTest {
                 val frameRead = context.mutableClassDefBy(ROUNDED_TARGETS).methods.single { it.name == "frame" }.code()
                 assertEquals("$what: the read", site.frame.text(), frameRead[1].referenceText())
             }
+        }
+    }
+
+    /**
+     * Inset rounded media (#1003) draws smaller the frames this patch rounds and adds no call of its own: the
+     * feed post's frame the touch holder keeps (found on every build above), and the reel and story frames the
+     * extension finds by view id. Each build declares every one of those ids, so reels and stories can be inset
+     * on all of them. The names are ReelCorners' FRAME and PHOTO_FRAMES and StoryCorners' FRAME.
+     */
+    @Test
+    fun eachBuildDeclaresTheFramesInsetFindsByViewId() {
+        val frames = listOf(
+            "clips_viewer_video_layout", "clips_single_image_media_content", "clips_carousel_image_media_content",
+            "reel_viewer_media_container",
+        )
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
+            Fixtures.otherBuilds()
+        assertEquals("every build of the version", Fixtures.BUILDS, bundles.size)
+        for (apk in bundles) {
+            val name = if (apk.extension == "apk") apk.parentFile.name else apk.name
+            assertEquals("$name: frame ids the build doesn't declare", emptyList<String>(),
+                ViewIdFixture.missing(ViewIdFixture.resourceTable(apk), frames))
         }
     }
 

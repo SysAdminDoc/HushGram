@@ -39,6 +39,7 @@ import app.hushgram.extension.instagram.feed.FeedSaveRow;
 import app.hushgram.extension.instagram.feed.HideCaptions;
 import app.hushgram.extension.instagram.feed.CarouselPeek;
 import app.hushgram.extension.instagram.feed.ReelCorners;
+import app.hushgram.extension.instagram.feed.RoundedCorners;
 import app.hushgram.extension.instagram.feed.StoryCorners;
 import app.hushgram.extension.shared.L10n;
 
@@ -408,6 +409,10 @@ final class FeedCategory {
                     L10n.t("Rounds the corners of a story's photo or video, from the tray, a profile or a highlight. "
                             + "The progress bar, names and stickers stay whole.")), StoryCorners::switchChanged));
             feed.addPreference(cornerSizeRow(context));
+            feed.addPreference(onFlip(toggle(context, Settings.INSET_ROUNDED_MEDIA, L10n.t("Inset rounded media"),
+                    L10n.t("Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner "
+                            + "on its left and right, so the rounded shape sits in the middle. Taps and swipes still land "
+                            + "where you see them.")), RoundedCorners::insetChanged));
             feed.addPreference(onFlip(toggle(context, Settings.PEEK_CAROUSEL_PAGES, L10n.t("Peek at the next carousel page"),
                     L10n.t("A carousel post's page sits a little in from the edges, with the start of the next page "
                             + "showing at the right.")), CarouselPeek::switchChanged));

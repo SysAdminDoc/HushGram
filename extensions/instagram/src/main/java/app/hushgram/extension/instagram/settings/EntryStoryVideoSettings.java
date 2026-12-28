@@ -1093,6 +1093,16 @@ public class EntryStoryVideoSettings extends BaseSettings {
                     parentsAny(ROUNDED_POST_CORNERS, ROUNDED_REEL_CORNERS, ROUNDED_STORY_CORNERS));
 
     /**
+     * Under the three rounded corners switches: each rounded post, reel and story is drawn a little smaller
+     * about its middle, with a gap as wide as the corner on its left and right, so the rounded shape sits
+     * centered rather than against the screen's sides ({@link app.hushgram.extension.instagram.feed.InsetFrames},
+     * #1003). Off to start.
+     */
+    public static final BooleanSetting INSET_ROUNDED_MEDIA =
+            new BooleanSetting("hushgram_inset_rounded_media", FALSE,
+                    parentsAny(ROUNDED_POST_CORNERS, ROUNDED_REEL_CORNERS, ROUNDED_STORY_CORNERS));
+
+    /**
      * A feed carousel's page sits inset with the next page's edge showing at the right
      * ({@link app.hushgram.extension.instagram.feed.CarouselPeek}, #361). Part of the Rounded post
      * corners patch. Off to start.
