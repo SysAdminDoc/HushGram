@@ -28,6 +28,8 @@ public enum PlaybackQuality {
     DATA_SAVER(0, "data_saver"),
     P480(480, "480p"),
     P720(720, "720p"),
+    P1080(1080, "1080p"),
+    P1440(1440, "1440p"),
     HIGHEST(Integer.MAX_VALUE, "highest");
 
     /** The highest rung this choice wants: MAX_VALUE for the highest, 0 for the lowest, -1 for Instagram's. */

@@ -1173,4 +1173,16 @@ public class QualityChoiceTest {
             Settings.DATA_SAVER_MOBILE_DATA_ONLY.resetToDefault();
         }
     }
+
+    @Test
+    public void readsTheFrameRateFromAMedia3TrackAndCapsAt1080p() {
+        // media3's Format text, as Instagram 460's track class (02g0 on arm64) writes it (#761).
+        assertEquals(59.94f, QualityChoice.frameRate(
+                "Format(v5, null, video/mp4, video/avc, avc1.640032, 6200000, null, [1440, 2560, 59.94, null], [-1, -1])"), 0.001f);
+        assertEquals(-1f, QualityChoice.frameRate(
+                "Format(a1, null, audio/mp4, audio/mp4a-latm, mp4a.40.2, 128000, null, [-1, -1, -1.0, null], [2, 44100])"), 0f);
+        assertEquals(-1f, QualityChoice.frameRate("Track 720p"), 0f);
+        assertEquals("1080p", PlaybackQuality.P1080.pick(Arrays.asList("540p", "720p", "1080p", "1440p")));
+        assertEquals("1440p", PlaybackQuality.P1440.pick(Arrays.asList("720p", "1080p", "1440p", "2160p")));
+    }
 }

@@ -63,6 +63,8 @@ abstract class SettingsChoiceRows extends SettingsTypedRows {
                 return L10n.t("Videos play at the lowest quality Instagram offers for each.");
             case P480:
             case P720:
+            case P1080:
+            case P1440:
                 return L10n.f("Videos play at the best quality up to %1$s that Instagram offers for each, or the closest above.",
                         L10n.isolate(quality.fileValue));
             case HIGHEST:

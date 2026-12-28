@@ -851,6 +851,8 @@ abstract class LockAndChatRows extends ListPickerRows {
                 return L10n.t("Data saver");
             case P480:
             case P720:
+            case P1080:
+            case P1440:
                 return L10n.f("Up to %1$s", L10n.isolate(quality.fileValue));
             case HIGHEST:
                 return L10n.t("Highest");

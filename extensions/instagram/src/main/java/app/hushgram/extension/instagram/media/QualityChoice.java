@@ -14,6 +14,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -429,7 +430,8 @@ public final class QualityChoice {
                 }
             }
             if (saving) DataSaver.countVideo();
-            log(quality.fileValue + " started a video at " + picked + " of " + String.join(", ", labels)
+            log(quality.fileValue + " started a video at " + picked + fpsOf(whole != null ? whole : kept, picked)
+                    + " of " + String.join(", ", labels)
                     + (picked.equals(wanted) ? "" : ", held under " + held + "p since a step down")
                     + (widened ? ", where Instagram's first choice had only "
                             + (first.isEmpty() ? "no labelled track" : String.join(", ", first)) : "")
@@ -632,6 +634,40 @@ public final class QualityChoice {
             if (PlaybackQuality.qualityOf(label) > 0) labels.add(label);
         }
         return labels;
+    }
+
+    /**
+     * The frame rate of the track labelled [label] among [formats], as " at 30 fps" for the log, or
+     * "" when no track has that label or its text gives none (#761).
+     */
+    static String fpsOf(@Nullable Object[] formats, String label) {
+        if (formats == null) return "";
+        for (Object format : formats) {
+            if (format == null || !label.equals(access.label(format))) continue;
+            float fps = frameRate(String.valueOf(format));
+            if (fps <= 0) return "";
+            return " at " + (fps == Math.rint(fps) ? String.valueOf((int) fps) : String.format(Locale.US, "%.2f", fps)) + " fps";
+        }
+        return "";
+    }
+
+    /**
+     * The frame rate in a track's text, or -1 when the text holds none. Instagram's tracks are
+     * media3 Formats, whose text reads "Format(id, label, ..., language, [width, height, frameRate,
+     * colorInfo], [channels, sampleRate])", with -1.0 for a frame rate the manifest didn't give.
+     */
+    static float frameRate(@Nullable String text) {
+        if (text == null || !text.startsWith("Format(")) return -1;
+        int open = text.indexOf(", [");
+        int close = open < 0 ? -1 : text.indexOf(']', open);
+        if (close < 0) return -1;
+        String[] video = text.substring(open + 3, close).split(", ");
+        if (video.length < 3) return -1;
+        try {
+            return Float.parseFloat(video[2]);
+        } catch (NumberFormatException notANumber) {
+            return -1;
+        }
     }
 
     /** One line per choice for the first {@link #LOGGED_ONE_BY_ONE}, then one per {@link #SUMMED_UP_BY}. */

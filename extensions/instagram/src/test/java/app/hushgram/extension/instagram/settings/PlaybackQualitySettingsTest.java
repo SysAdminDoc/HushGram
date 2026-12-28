@@ -121,7 +121,8 @@ public class PlaybackQualitySettingsTest {
             List<String> entries = new ArrayList<>();
             for (CharSequence entry : quality.getEntries()) entries.add(String.valueOf(entry));
             assertEquals(Arrays.asList("Auto", "Data saver", "Up to " + L10n.isolate("480p"),
-                    "Up to " + L10n.isolate("720p"), "Highest"), entries);
+                    "Up to " + L10n.isolate("720p"), "Up to " + L10n.isolate("1080p"),
+                    "Up to " + L10n.isolate("1440p"), "Highest"), entries);
             List<String> values = new ArrayList<>();
             for (CharSequence value : quality.getEntryValues()) values.add(String.valueOf(value));
             List<String> names = new ArrayList<>();
