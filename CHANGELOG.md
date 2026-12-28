@@ -286,6 +286,7 @@ Every HushGram release, newest first.
 
 ### Improvements
 
+* HushGram now builds on Morphe patcher 2.9.2. Patch it with Morphe Manager 2.13.0 or newer, or with Morphe Desktop 2.9.0 or newer on a computer.
 * Diagnostics say why a photo upload kept HDR or went up flat. From discussion #532.
 * A save that waited its turn starts quietly, so a burst of taps no longer stacks three toasts for every save. Reported in #792.
 * Diagnostics says why a chat's messages stop at the glass top bar. Reported in discussion #1204.

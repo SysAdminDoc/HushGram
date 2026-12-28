@@ -33,7 +33,7 @@ The build's generated `FeatureIndex` finds every `*Feature.java` that extends `R
 
 ## Building and checking
 
-Read the README's build section first. The build needs no GitHub token: the Morphe patcher comes from Maven Central, and the build leaves out the GitHub Packages registry even when `GITHUB_TOKEN` is set. It runs on Gradle 9.9.4, Android Gradle Plugin 9.5.3 and Kotlin 2.4.21, with Morphe patcher 2.9.1, and local patch checks need Morphe Desktop 2.8.0 or newer. Run `:patches:generatePatchesList` before `:patches:buildAndroid`.
+Read the README's build section first. The build needs no GitHub token: the Morphe patcher comes from Maven Central, and the build leaves out the GitHub Packages registry even when `GITHUB_TOKEN` is set. It runs on Gradle 9.9.4, Android Gradle Plugin 9.5.3 and Kotlin 2.4.21, with Morphe patcher 2.9.2, and local patch checks need Morphe Desktop 2.9.0 or newer. Run `:patches:generatePatchesList` before `:patches:buildAndroid`.
 
 Before a change goes in:
 

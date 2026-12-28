@@ -5,7 +5,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%209%2B-3DDC84" alt="Platform Android 9+">
   <img src="https://img.shields.io/badge/Instagram-460.0.0.45.74-E1306C" alt="Instagram 460.0.0.45.74">
-  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.12.0%2B-8A2BE2" alt="For Morphe Manager 2.12.0 or newer">
+  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.13.0%2B-8A2BE2" alt="For Morphe Manager 2.13.0 or newer">
 </p>
 
 <p align="center">
@@ -32,7 +32,7 @@ This project has no connection to Meta or to the Morphe project. Neither endorse
 
 ## Install
 
-1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.12.0 or newer.
+1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.13.0 or newer.
 2. Add HushGram as a patch source by opening [this link](https://morphe.software/add-source?github=SysAdminDoc%2FHushGram) on your phone. Or in Manager open **Sources**, tap **+**, choose **Remote** and enter `github.com/SysAdminDoc/HushGram`. Use HushGram as your only Instagram source, since mixing in another one can stop patching.
 3. Get Instagram 460.0.0.45.74 from APKMirror. Take [the bundle labelled (arm64-v8a) (320-640dpi) (Android 9.0+), build 386614099](https://www.apkmirror.com/apk/instagram/instagram-instagram/instagram-460-0-0-45-74-release/). Older 32-bit phones take the armeabi-v7a bundle, build 386614098, and x86 emulators the x86 one, build 386614100 (see [Supported Instagram builds](#supported-instagram-builds)).
 4. Uninstall the Instagram you got from the Play Store. The patched app is signed with your own key, so Android won't install it over Meta's. Uninstalling signs you out, so have your password and two-factor codes ready. On a rooted phone, Manager's Root Mount can lay HushGram over the Play Store app instead, and you stay signed in.
@@ -427,7 +427,7 @@ The diagnostic report stays on your phone until you copy or share it yourself.
 
 ## Building from source
 
-You need JDK 17 or newer and the Android SDK. Everything the build fetches comes from Maven Central, Google's Maven repository, the Gradle Plugin Portal and JitPack, so no GitHub token is needed. The build runs on Gradle 9.9.4, Android Gradle Plugin 9.5.3 and Kotlin 2.4.21, with Morphe patcher 2.9.1. Use Morphe Desktop 2.8.0 or newer for local patch checks.
+You need JDK 17 or newer and the Android SDK. Everything the build fetches comes from Maven Central, Google's Maven repository, the Gradle Plugin Portal and JitPack, so no GitHub token is needed. The build runs on Gradle 9.9.4, Android Gradle Plugin 9.5.3 and Kotlin 2.4.21, with Morphe patcher 2.9.2. Use Morphe Desktop 2.9.0 or newer for local patch checks.
 
 ```bash
 ./gradlew :patches:generatePatchesList
