@@ -58,16 +58,12 @@ class ShareSheetActionsHookTest {
         assertFiltered("stand-in", context.mutableClassDefBy(BUILDER).methods.single { it.name == "A00" }, site.moveResult)
     }
 
-    /** 454's picker takes a holder and the sheet type before its booleans, with no Gen AI metadata or string. */
+    /** A picker taking a third boolean is another call, so the row isn't found. */
     @Test
-    fun aPickerTakingAHolderIsAskedToo() {
-        val context = PatchContexts.of(rowClasses(picker = WITH_HOLDER))
-
-        val site = findActionList()
-        assertEquals(4, site.moveResult)
-        filterActionList(site)
-
-        assertFiltered("holder", context.mutableClassDefBy(BUILDER).methods.single { it.name == "A00" }, site.moveResult)
+    fun aPickerTakingThreeBooleansLeavesThePickerOut() {
+        val context = PatchContexts.of(rowClasses(picker = WITH_HOLDER + "Z"))
+        assertThrows(PatchException::class.java) { findActionList() }
+        assertNull(findActionListOrWarn())
     }
 
     /**
@@ -119,7 +115,7 @@ class ShareSheetActionsHookTest {
         val pickers = holders.flatMap { it.methods }
             .flatMap { it.implementation?.instructions?.toList().orEmpty() }
             .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-            .filter { it.returnType == "Ljava/util/List;" && it.parameterTypes.size in 4..6 }
+            .filter { it.returnType == "Ljava/util/List;" && it.parameterTypes.size == 4 }
             .map { it.definingClass }.toSet()
         // Redex pools some strings differently in each build (#77), so the pools the classes ask come along.
         val kept = (holders + FixtureDex.classes(bundle, pickers).values.map { ImmutableClassDef.of(it) }).distinctBy { it.type }
@@ -160,22 +156,18 @@ class ShareSheetActionsHookTest {
         const val BUILDER = "Lfixture/RowBuilder;"
         const val BUILDER_2 = "Lfixture/RowBuilderToo;"
         const val PICKER = "Lfixture/RowPicker;"
-        const val GEN_AI = "Lcom/instagram/direct/model/genai/GenAIParamsMetadata;"
         val PUBLIC = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 
         fun parameters(vararg types: String) = types.map { ImmutableMethodParameter(it, null, null) }
 
-        /** 453's picker takes the Gen AI metadata, the sheet type, a string and three booleans. */
-        val WITH_METADATA = listOf(GEN_AI, "Ljava/lang/Object;", "Ljava/lang/String;", "Z", "Z", "Z")
-
-        /** 454's takes a holder of its own and the sheet type before the booleans. */
-        val WITH_HOLDER = listOf("Lfixture/PickerHolder;", "Lfixture/SheetType;", "Z", "Z", "Z")
+        /** The picker takes a holder of its own and the sheet type before two booleans. */
+        val WITH_HOLDER = listOf("Lfixture/PickerHolder;", "Lfixture/SheetType;", "Z", "Z")
 
         fun builder(type: String, picker: List<String>): ClassDef {
             val pick = ImmutableMethodReference(PICKER, "A03", picker, "Ljava/util/List;")
             val code = ACTION_NAMES.mapIndexed { i, name -> ImmutableInstruction21c(Opcode.CONST_STRING, i, ImmutableStringReference(name)) } +
                 listOf(
-                    ImmutableInstruction3rc(Opcode.INVOKE_VIRTUAL_RANGE, 0, 7, pick),
+                    ImmutableInstruction3rc(Opcode.INVOKE_VIRTUAL_RANGE, 0, picker.size + 1, pick),
                     ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 9),
                     ImmutableInstruction10x(Opcode.RETURN_VOID),
                 )
@@ -203,7 +195,7 @@ class ShareSheetActionsHookTest {
             second: Boolean = false,
             builds: Boolean = true,
             picksCopyLink: Boolean = true,
-            picker: List<String> = WITH_METADATA,
+            picker: List<String> = WITH_HOLDER,
         ): List<ClassDef> =
             listOfNotNull(
                 if (builds) builder(BUILDER, picker) else null,

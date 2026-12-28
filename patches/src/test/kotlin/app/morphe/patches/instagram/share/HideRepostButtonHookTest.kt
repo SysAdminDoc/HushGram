@@ -11,7 +11,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.feed.FeedStateWrite
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -25,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -47,13 +47,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.morphe.patches.instagram.misc.extension.LIVE_TREE
+import app.morphe.patches.instagram.misc.extension.heldFieldIn
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 class HideRepostButtonHookTest {
     @Test
     fun theHooksAreInTheExtension() {
         val hooks = listOf(
-            HIDE_REPOSTS, REPOSTS_ELIGIBLE, REPOSTS_ELIGIBLE_MATCH, REPOSTS_ELIGIBLE_TRUE, REPOSTS_ELIGIBLE_IS, REPOSTS_FEED_UFI,
+            REPOSTS_ELIGIBLE, REPOSTS_ELIGIBLE_MATCH, REPOSTS_ELIGIBLE_TRUE, REPOSTS_ELIGIBLE_IS, REPOSTS_FEED_UFI,
             REPOSTS_FEED_COMPONENT, REPOSTS_FEED_RESTORE, REPOSTS_FEED_STATE,
         )
         for (hook in hooks) {
@@ -71,24 +73,28 @@ class HideRepostButtonHookTest {
     }
 
     /**
-     * The model's getter answers FALSE first on a yes, both tree reads of the field are filtered
-     * right after their answer, a read of another field is left alone, and so is the model's own
-     * copy of the field.
+     * The model's refresh passes the Boolean it writes into the holder through the filter, both
+     * tree reads of the field are filtered right after their answer, a read of another field is
+     * left alone, and so is the model's own copy of the field.
      */
     @Test
-    fun theGetterAndEveryTreeReadAreHooked() {
+    fun theHeldWriteAndEveryTreeReadAreHooked() {
         val context = PatchContexts.of(classes())
 
         val sites = findRepostSites()
-        assertEquals("A3o", sites.getter)
+        assertEquals("A0A", sites.held.refresh.name)
+        assertEquals(HELD_VALUE.toString(), sites.held.value.toString())
         assertEquals(listOf(2 to 2, 6 to 3), sites.reads.map { it.at to it.register })
         assertTrue(sites.reads.all { it.type == READER })
-        guardRepostGetter(sites.getter!!)
+        guardRepostSites(sites)
         sites.reads.groupBy { Triple(it.type, it.name, it.parameters) }.values.forEach { filterRepostReads(it) }
         val feedUfi = findFeedUfiSite()
         hideFeedUfi(feedUfi)
 
-        assertGetterGuarded("stand-in", context.mutableClassDefBy(MEDIA).methods.single { it.name == "A3o" })
+        val refresh = context.mutableClassDefBy(MEDIA).methods.single { it.name == "A0A" }.implementation!!.instructions.toList()
+        assertTrue("the filter before the write", refresh[5].names(REPOSTS_ELIGIBLE))
+        assertEquals("its answer goes in", 3, (refresh[6] as OneRegisterInstruction).registerA)
+        assertEquals("then the write", Opcode.IPUT_OBJECT, refresh[7].opcode)
         val reader = context.mutableClassDefBy(READER).methods.single()
         // The first read's filter moves the second's answer from 6 to 8.
         assertReadsFiltered("stand-in", reader, listOf(2, 8))
@@ -97,22 +103,10 @@ class HideRepostButtonHookTest {
         assertFeedUfiHidden("stand-in", context.mutableClassDefBy(UFI_BINDER).methods.single { it.name == "bind" })
     }
 
+    /** A model that doesn't hold the field leaves the post's own answer unguarded. */
     @Test
-    fun aSecondGetterFailsThePatch() {
-        val context = PatchContexts.of(classes(secondGetter = true))
-        assertThrows(PatchException::class.java) { findRepostSites() }
-    }
-
-    /** Without the field's name, the getter could be any Boolean the model keys by that number. */
-    @Test
-    fun aGetterWithoutTheFieldsNameFailsThePatch() {
-        val context = PatchContexts.of(classes(getterString = false))
-        assertThrows(PatchException::class.java) { findRepostSites() }
-    }
-
-    @Test
-    fun aGetterWithNoRegisterToSpareFailsThePatch() {
-        val context = PatchContexts.of(classes(getterRegisters = 1))
+    fun aModelNotHoldingTheFieldFailsThePatch() {
+        val context = PatchContexts.of(classes(holds = false))
         assertThrows(PatchException::class.java) { findRepostSites() }
     }
 
@@ -155,7 +149,7 @@ class HideRepostButtonHookTest {
     }
 
     /**
-     * Merged with another component the way 450's Redex does it, only the part that draws Repost
+     * Merged with another component the way Redex can do it, only the part that draws Repost
      * returns nothing, and the guard uses a register the part writes before reading.
      */
     @Test
@@ -180,8 +174,7 @@ class HideRepostButtonHookTest {
     }
 
     /**
-     * Instagram numbers its string resources per build, so the label's number isn't matched: 450's
-     * x86 build 385611439 had the Repost label at 0x7f136e0f, 450's 438 at 0x7f136e0d.
+     * Instagram numbers its string resources per build, so the label's number isn't matched.
      */
     @Test
     fun aLabelNumberedForAnotherBuildIsStillFound() {
@@ -218,7 +211,8 @@ class HideRepostButtonHookTest {
 
     /**
      * The state hook and the read filter may share a method only when its reads come before its
-     * writes (452's row builder); any other pair sharing one still fails, reads first or not.
+     * writes (a row builder with the state's constructor inlined); any other pair sharing one still
+     * fails, reads first or not.
      */
     @Test
     fun theStateHookAndTheReadFilterShareABuilderOnlyWhenItsReadsComeFirst() {
@@ -228,7 +222,7 @@ class HideRepostButtonHookTest {
         assertThrows(PatchException::class.java) { requireSeparateMethods(shared) }
         assertThrows(PatchException::class.java) { requireSeparateMethods(shared, readsFirst = setOf("Lfixture/A;->a()")) }
         assertThrows(PatchException::class.java) {
-            requireSeparateMethods(mapOf(STATE_HOOK to setOf(builder), "the getter guard" to setOf(builder)), readsFirst = setOf(builder))
+            requireSeparateMethods(mapOf(STATE_HOOK to setOf(builder), "the model's filter" to setOf(builder)), readsFirst = setOf(builder))
         }
         assertThrows(PatchException::class.java) {
             requireSeparateMethods(mapOf(READ_FILTER to setOf(builder), "the Feed UFI hook" to setOf(builder)), readsFirst = setOf(builder))
@@ -243,25 +237,20 @@ class HideRepostButtonHookTest {
         fun write(at: Int) = FeedStateWrite(builder, "build", "Lfixture/State;", emptyList(), at, 1, 0, flag, 1)
         fun read(method: String, at: Int) = RepostRead(builder, method, emptyList(), at, 0)
         val state = FeedRepostState("Lfixture/State;", listOf(flag), listOf(write(20), write(24)))
-        val before = RepostSites("getter", listOf(read("build", 10), read("build", 15), read("other", 30)))
+        val held = heldFieldIn(classes().single { it.type == MEDIA }, REPOSTS_FIELD) { null }!!
+        val before = RepostSites(listOf(read("build", 10), read("build", 15), read("other", 30)), held)
         assertEquals(setOf("$builder->build()"), readsBeforeWrites(state, before))
-        val between = RepostSites("getter", listOf(read("build", 10), read("build", 22)))
+        val between = RepostSites(listOf(read("build", 10), read("build", 22)), held)
         assertEquals(emptySet<String>(), readsBeforeWrites(state, between))
-        val touching = RepostSites("getter", listOf(read("build", 20)))
+        val touching = RepostSites(listOf(read("build", 20)), held)
         assertEquals(emptySet<String>(), readsBeforeWrites(state, touching))
     }
 
     /**
-     * In each declared build, and in each other build of a declared version, the model's getter is
-     * guarded, every tree read of the field is filtered, and the component renderer's Repost part
-     * returns nothing. On 455's arm64 build 386113969 there are eight reads: two in LX/0R5O;->invoke,
-     * two in LX/0HuL;->A0E, and one each in LX/0hoc;->A00, LX/02Pc;->A02, LX/052f;->A0Q and
-     * LX/0IpL;->invoke. 451's and 453's declared builds had six, 450's 438 five, so another build's
-     * count isn't pinned. 457 and 458 have ten; on 458's arm64 build 386421780 two of them go through
-     * helpers Redex outlined: LX/0no1;->A01 asks LX/0020;->A1Y whether the value is TRUE, and
-     * LX/0JIJ;->invoke asks LX/001N;->A1Y whether it equals a boolean. On 574 the hook goes where it went when the renderer was found by its label: in
-     * [RENDERER_574], at [PART_574], the start of a renderer that draws Repost alone and reaches both
-     * the repost icon and the label.
+     * In each declared build, and in each other build of a declared version, the model's held write
+     * is filtered, every tree read of the field is filtered, and the component renderer's Repost part
+     * returns nothing. Some reads go through helpers Redex outlined, which ask whether the value is
+     * TRUE or equals a boolean.
      */
     @Test
     fun eachDeclaredBuildHidesTheButton() {
@@ -269,9 +258,9 @@ class HideRepostButtonHookTest {
         var checked = 0
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
-                // 459 had a tenth, LX/0BeZ;->A01 on 386513489. No other method of 386614099 loads the hash but
-                // Media's own and the feed's like, comment and repost row, which the patch reads apart.
-                hidesTheButtonIn(bundle, bundle.name, reads = 9, pinned = bundle.name.contains("-386314341."))
+                // No other method of 386614099 loads the hash but Media's own and the feed's like,
+                // comment and repost row, which the patch reads apart.
+                hidesTheButtonIn(bundle, bundle.name, reads = 9)
                 checked++
             }
         }
@@ -281,11 +270,9 @@ class HideRepostButtonHookTest {
 
     /**
      * Hooks everything in [bundle], in the patch's order and through its guard, and checks each
-     * hook; [reads] is how many tree reads it has, when that's known, and [pinned] says it's the
-     * declared build, whose component hook lands where it's pinned and whose tree reads and flag
-     * stores sit in separate methods.
+     * hook; [reads] is how many tree reads it has, when that's known.
      */
-    private fun hidesTheButtonIn(bundle: java.io.File, label: String, reads: Int?, pinned: Boolean = false) {
+    private fun hidesTheButtonIn(bundle: java.io.File, label: String, reads: Int?) {
         val MEDIA = FixtureDex.models(bundle).media
         val holders = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
@@ -314,22 +301,6 @@ class HideRepostButtonHookTest {
         val hooks = repostHookMethods(state, sites, feedUfi, component)
         val readsFirst = readsBeforeWrites(state, sites)
         requireSeparateMethods(hooks, readsFirst)
-        if (pinned) {
-            // 452's row builder read the tree and stored the flags both; 453's leaves those to separate methods.
-            val shared = hooks.getValue(STATE_HOOK) intersect hooks.getValue(READ_FILTER)
-            assertEquals("$label: no method both reads the tree and stores the flags", 0, shared.size)
-            assertEquals("$label: so no reads need to come first", emptySet<String>(), readsFirst)
-        }
-        if (pinned) {
-            val renderer = "${component.method.definingClass}->${component.method.name}"
-            assertEquals("$label: the renderer, at ${component.at}", RENDERER_574, renderer)
-            assertEquals("$label: the Repost part", PART_574, component.at)
-            val reached = partReached(component.method, component.at)
-            val code = component.method.implementation!!.instructions.toList()
-            for ((what, id) in listOf("icon" to REPOSTS_UFI_ICON_ID, "label" to LABEL)) {
-                assertTrue("$label: the part loads the $what", reached.any { (code[it] as? NarrowLiteralInstruction)?.narrowLiteral == id })
-            }
-        }
         val branchesToShare = context.mutableClassDefBy(feedUfi.type).methods.single { it.name == feedUfi.name }
             .implementation!!.instructions.filterIsInstance<BuilderOffsetInstruction>()
             .filter { it.target.location.index == feedUfi.insert }
@@ -341,31 +312,25 @@ class HideRepostButtonHookTest {
         hideFeedUfi(feedUfi)
         hideFeedComponent(component)
 
+        // The model holds the field: the refresh's write of it takes the filter's answer.
         val held = sites.held
-        if (held == null) {
-            assertGetterGuarded("$label ${sites.getter}", context.mutableClassDefBy(MEDIA).methods.single {
-                it.name == sites.getter && it.parameterTypes.isEmpty()
-            })
-        } else {
-            // 458 holds the field: the refresh's write of it takes the filter's answer.
-            val refresh = context.mutableClassDefBy(MEDIA).methods.single { it.name == held.refresh.name && it.parameterTypes.size == 2 }
-            val code = refresh.implementation!!.instructions.toList()
-            // 460's armeabi-v7a hands it to the holder's own setter, whose last argument it is.
-            val write = held.writeIndex + 2
-            fun Instruction.stores() = opcode == Opcode.IPUT_OBJECT && (this as ReferenceInstruction).reference.toString() == held.value.toString()
-            val setter = (code[write] as ReferenceInstruction).reference as? MethodReference
-            val writes = if (setter == null) code[write].stores() else context.classDefBy(setter.definingClass).methods
-                .single { it.name == setter.name && it.parameterTypes == setter.parameterTypes }.implementation!!.instructions.any { it.stores() }
-            assertTrue("$label: the held write", writes)
-            val written = when (val step = code[write]) {
-                is TwoRegisterInstruction -> step.registerA
-                is FiveRegisterInstruction -> listOf(step.registerC, step.registerD, step.registerE, step.registerF, step.registerG)[step.registerCount - 1]
-                else -> (step as RegisterRangeInstruction).let { it.startRegister + it.registerCount - 1 }
-            }
-            assertTrue("$label: the filter before it", code[write - 2].names(REPOSTS_ELIGIBLE))
-            assertEquals("$label: its answer goes in", written, (code[write - 1] as OneRegisterInstruction).registerA)
-            assertEquals("$label: one filter in the refresh", 1, code.count { it.names(REPOSTS_ELIGIBLE) })
+        val refresh = context.mutableClassDefBy(MEDIA).methods.single { it.name == held.refresh.name && it.parameterTypes.size == 2 }
+        val code = refresh.implementation!!.instructions.toList()
+        // 460's armeabi-v7a hands it to the holder's own setter, whose last argument it is.
+        val write = held.writeIndex + 2
+        fun Instruction.stores() = opcode == Opcode.IPUT_OBJECT && (this as ReferenceInstruction).reference.toString() == held.value.toString()
+        val setter = (code[write] as ReferenceInstruction).reference as? MethodReference
+        val writes = if (setter == null) code[write].stores() else context.classDefBy(setter.definingClass).methods
+            .single { it.name == setter.name && it.parameterTypes == setter.parameterTypes }.implementation!!.instructions.any { it.stores() }
+        assertTrue("$label: the held write", writes)
+        val written = when (val step = code[write]) {
+            is TwoRegisterInstruction -> step.registerA
+            is FiveRegisterInstruction -> listOf(step.registerC, step.registerD, step.registerE, step.registerF, step.registerG)[step.registerCount - 1]
+            else -> (step as RegisterRangeInstruction).let { it.startRegister + it.registerCount - 1 }
         }
+        assertTrue("$label: the filter before it", code[write - 2].names(REPOSTS_ELIGIBLE))
+        assertEquals("$label: its answer goes in", written, (code[write - 1] as OneRegisterInstruction).registerA)
+        assertEquals("$label: one filter in the refresh", 1, code.count { it.names(REPOSTS_ELIGIBLE) })
         for ((key, reads) in byMethod) {
             val method = context.mutableClassDefBy(key.first).methods.single {
                 it.name == key.second && it.parameterTypes.map(CharSequence::toString) == key.third
@@ -398,17 +363,6 @@ class HideRepostButtonHookTest {
         })
     }
 
-    /** The getter opens with the extension call and its test, then on a yes answers FALSE; one call in all. */
-    private fun assertGetterGuarded(what: String, method: Method) {
-        val code = method.implementation!!.instructions.toList()
-        assertEquals("$what: hooks", 1, code.count { it.names(HIDE_REPOSTS) })
-        assertEquals("$what: the call", HIDE_REPOSTS, (code[0] as ReferenceInstruction).reference.toString())
-        assertEquals("$what: the answer", Opcode.MOVE_RESULT, code[1].opcode)
-        assertEquals("$what: the test", Opcode.IF_EQZ, code[2].opcode)
-        assertEquals("$what: FALSE", "Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;", (code[3] as ReferenceInstruction).reference.toString())
-        assertEquals("$what: the early return", Opcode.RETURN_OBJECT, code[4].opcode)
-    }
-
     /** At each index a read's answer is moved out, then passed through the filter and moved back into the same register. */
     private fun assertReadsFiltered(what: String, method: Method, answers: List<Int>) {
         val code = method.implementation!!.instructions.toList()
@@ -416,7 +370,7 @@ class HideRepostButtonHookTest {
         assertEquals("$what: filters", answers.size, code.count { line -> line.names(REPOSTS_ELIGIBLE) || compares.any { line.names(it) } })
         for (at in answers) {
             if (code[at].opcode == Opcode.MOVE_RESULT) {
-                // 452 compares in place, and 458's outlined helpers compare too: the answer, and the
+                // A read compared in place, or through an outlined helper: the answer, and the
                 // Boolean or boolean it was compared with when there's one, go through the filter.
                 val register = (code[at] as OneRegisterInstruction).registerA
                 val filter = code[at + 1]
@@ -466,27 +420,6 @@ class HideRepostButtonHookTest {
 
     private fun assertField(what: String, expected: FieldReference, instruction: Instruction) {
         assertEquals(what, expected.toString(), ((instruction as ReferenceInstruction).reference as FieldReference).toString())
-    }
-
-    /**
-     * The instructions of [method] reached from [at] without crossing into another part: every
-     * edge is followed, stopping at an instance-of whose answer the next if-eqz tests.
-     */
-    private fun partReached(method: Method, at: Int): Set<Int> {
-        val flow = ControlFlow.of(method)
-        val code = flow.instructions
-        fun isCheck(index: Int) = code[index].opcode == Opcode.INSTANCE_OF && code.getOrNull(index + 1)?.let { skip ->
-            skip.opcode == Opcode.IF_EQZ && (skip as OneRegisterInstruction).registerA == (code[index] as OneRegisterInstruction).registerA
-        } == true
-        val seen = HashSet<Int>()
-        val pending = ArrayDeque(listOf(at))
-        while (pending.isNotEmpty()) {
-            val next = pending.removeFirst()
-            if (isCheck(next) || !seen.add(next)) continue
-            pending.addAll(flow.normal[next])
-            pending.addAll(flow.exceptional[next])
-        }
-        return seen
     }
 
     private fun assertComponentGuarded(method: Method, at: Int) {
@@ -572,16 +505,8 @@ class HideRepostButtonHookTest {
             ),
         )
 
-        /**
-         * 386314341's Repost label, the button's content description (0x7f137690 on 456.1's 386215122,
-         * 0x7f1375f4 on 455's 386113969). The reel and long-form repost buttons load it too: the same
-         * seven methods load it in both versions.
-         */
+        /** The stand-in renderers' Repost label, the button's content description. */
         const val LABEL = 0x7f1377ac
-
-        /** 386314341's Feed component renderer, a renderer of its own, so its Repost part is the whole of it. */
-        const val RENDERER_574 = "LX/06BW;->A0p"
-        const val PART_574 = 0
 
         /** A renderer of its own: the icon, the label, the [role] it gives the button, then null. */
         fun feedComponent(
@@ -646,33 +571,50 @@ class HideRepostButtonHookTest {
             ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
         )
 
+        const val VALUES = "Lfixture/RepostValues;"
+        val HELD_VALUE = ImmutableFieldReference(VALUES, "A01", "Ljava/lang/Boolean;")
+        val MEDIA_VALUES = ImmutableFieldReference(MEDIA, "values", VALUES)
+        val MEDIA_TREE = ImmutableFieldReference(MEDIA, "tree", LIVE_TREE)
+        val TREE_BOOLEAN = ImmutableMethodReference(LIVE_TREE, "getOptionalBooleanValueByHashCode", listOf("I"), "Ljava/lang/Boolean;")
+
         /**
-         * The model with its getter (the field's name, its hash, then null) and a copy that reads the
-         * field the way a button does, and a button use case reading the field twice and another
-         * field once:
+         * The model's refresh holding the field ([holds]), its copy that reads the field the way a
+         * button does, and a button use case reading the field twice and another field once:
          *
+         *     refresh A0A(model, int[]), p0 = v4:
+         *     0 iget-object v1, v4, values | 1 iget-object v2, v4, tree | 2 const v0, hash
+         *     3 invoke-virtual {v2, v0} | 4 move-result-object v3 | 5 iput-object v3, v1, A01 | 6 return-void
+         *
+         *     use case:
          *     0 const v0, hash | 1 invoke-interface {v1, v0} | 2 move-result-object v2
          *     3 const v0, hash | 4 nop | 5 invoke-interface {v1, v0} | 6 move-result-object v3
          *     7 const v0, other | 8 invoke-interface {v1, v0} | 9 move-result-object v4
          *     10 return-object v2
          */
-        fun classes(
-            secondGetter: Boolean = false,
-            getterString: Boolean = true,
-            getterRegisters: Int = 4,
-            dropsAnswer: Boolean = false,
-        ): List<ClassDef> {
-            fun getter(name: String) = method(
-                MEDIA, name, "Ljava/lang/Boolean;", getterRegisters,
-                listOfNotNull(
-                    if (getterString) ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(REPOSTS_FIELD)) else null,
+        fun classes(holds: Boolean = true, dropsAnswer: Boolean = false): List<ClassDef> {
+            val refresh = method(
+                MEDIA, "A0A", "V", 6,
+                listOf(
+                    ImmutableInstruction22c(Opcode.IGET_OBJECT, 1, 4, MEDIA_VALUES),
+                    ImmutableInstruction22c(Opcode.IGET_OBJECT, 2, 4, MEDIA_TREE),
                     ImmutableInstruction31i(Opcode.CONST, 0, REPOSTS_HASH),
-                    ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
-                    ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+                    ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 2, 0, 0, 0, 0, TREE_BOOLEAN),
+                    ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 3),
+                    ImmutableInstruction22c(Opcode.IPUT_OBJECT, 3, 1, HELD_VALUE),
+                    ImmutableInstruction10x(Opcode.RETURN_VOID),
                 ),
+                static = true,
+                parameters = listOf(MEDIA, "[I"),
             )
             val copy = method(MEDIA, "A06", "V", 5, treeRead(2) + ImmutableInstruction10x(Opcode.RETURN_VOID))
-            val media = classOf(MEDIA, listOfNotNull(getter("A3o"), if (secondGetter) getter("A3p") else null, copy))
+            val media = ImmutableClassDef(
+                MEDIA, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null,
+                listOf(
+                    ImmutableField(MEDIA, "values", VALUES, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null),
+                    ImmutableField(MEDIA, "tree", LIVE_TREE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null),
+                ),
+                listOfNotNull(if (holds) refresh else null, copy),
+            )
 
             val second = treeRead(3, dropsAnswer = dropsAnswer).toMutableList().apply { add(1, ImmutableInstruction10x(Opcode.NOP)) }
             val reader = classOf(

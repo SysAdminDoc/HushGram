@@ -45,11 +45,10 @@ internal const val SHARE_COUNT_LABEL = ", shouldShowShareCountInUfi="
 
 /**
  * The id of the reel's own flag the check that decides whether a reel's action column has a Share
- * button reads to leave the button out (`DTq(0xe24407c8)` on 386214574), a narrow constant. Both of
- * the column's readers on 450 ask that check, the one that builds the button with its count and the
- * one that only needs a yes or no, and a no draws the column without the button. Instagram 456
- * dropped the check's UfiUseCase_shouldShowShareButton purge marker; it is the one method taking
- * the Reels viewer's config that loads this id.
+ * button reads to leave the button out, a narrow constant. Both of the column's readers ask that
+ * check, the one that builds the button with its count and the one that only needs a yes or no, and
+ * a no draws the column without the button. The check is the one method taking the Reels viewer's
+ * config that loads this id.
  */
 internal const val REELS_SHARE_OFF = 0xe24407c8.toInt()
 private const val REELS_VIEWER_CONFIG = "Lcom/instagram/clips/intf/ClipsViewerConfig;"
@@ -88,7 +87,7 @@ internal class FeedShareState(val type: String, val flags: List<FieldReference>,
  * Feed draws each post's action row from an immutable state whose toString prints whether the row
  * shows the Share button after [SHARE_ENABLED_LABEL], and whether it shows the share count after
  * [SHARE_COUNT_LABEL]. Each is a final boolean field of the state's own, set only by its
- * constructors, and on 450 the action row's binder hides the button, and drops its listeners, when
+ * constructors, and the action row's binder hides the button, and drops its listeners, when
  * the first is false, and leaves the count out when the second is. Its writes are read as the
  * constructor is now, so one Hide the Repost button or Hide comments has already hooked is found
  * where it sits.

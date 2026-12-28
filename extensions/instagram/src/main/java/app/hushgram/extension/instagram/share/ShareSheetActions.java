@@ -34,8 +34,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * The list Instagram returns is sometimes one it keeps, so it's never changed, only copied.
  *
  * <p>Hide Meta AI in the share sheet (Meta AI) takes Meta AI's name off the list here too, as if it were
- * unticked (#899). The Meta AI patch's own hook answers "not Meta AI" in the row's builder, and on 457 the
- * row kept an empty slot there, a blank between WhatsApp and Copy link.
+ * unticked (#899). The Meta AI patch's own hook answers "not Meta AI" in the row's builder, and the
+ * row could keep an empty slot there, a blank between WhatsApp and Copy link.
  *
  * <p>Nothing unticked, HushGram paused, the settings not read yet, or anything unexpected, and the
  * list goes through as it came.

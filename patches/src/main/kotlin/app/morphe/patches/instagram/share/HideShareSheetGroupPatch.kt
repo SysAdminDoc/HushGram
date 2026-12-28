@@ -74,7 +74,7 @@ private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 
 /**
  * The server test the row's builder reads to pick where its faces come from (#889): yes fetches
- * people for the row after the hold, no takes the first buttons of the share sheet, which on 457 are
+ * people for the row after the hold, no takes the first buttons of the share sheet, which can be
  * its apps. The extension answers yes in place of a no while either Hold Share switch is on, and
  * passes Instagram's answer on otherwise.
  */
@@ -82,9 +82,9 @@ private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 internal const val QUICK_SEND_FETCH_FLAG = 0x810e7a000052d2L
 
 /**
- * The server test that gives an account the row of people a long press on Share opens (#889). On
- * 457 it's read six times, the same on every build: the long press on a post's Share button and the
- * drag over the row it opens, the reels Share button's setup, and the smaller gates around them.
+ * The server test that gives an account the row of people a long press on Share opens (#889). It's
+ * read by the long press on a post's Share button and the drag over the row it opens, the reels
+ * Share button's setup, and the smaller gates around them.
  * The test's name is hashed in the app, so it's known only by this id. The long press is the read
  * the finder checks for: an `(Rect, ViewParent, Media, int)V` method.
  */
@@ -110,11 +110,9 @@ internal const val QUICK_SEND_STOCK = 4
  */
 internal val ACTION_NAMES = listOf("add_to_your_story", "whatsapp_status", "screenshot_preview")
 internal const val ACTION_PICKER_NAME = "copy_link"
-private const val GEN_AI_PARAMS = "Lcom/instagram/direct/model/genai/GenAIParamsMetadata;"
 
-/** The share sheet, and the fields it keeps its New group button and its search box in. All kept names. */
+/** The share sheet, and the field it keeps its search box in. Kept names. */
 internal const val SHARE_SHEET = "Linstagram/features/direct/fragment/sharesheet/DirectShareSheetFragment;"
-internal const val GROUP_BUTTON = "createGroupButton"
 internal const val STICKY_SEARCH_BOX = "stickySearchBox"
 
 /** The list of people on the share sheet, which a search fills with its answers too, and its type. Kept names. */
@@ -130,10 +128,9 @@ internal const val ACTION_ENABLED = "setCustomActionEnabled"
 private const val STICKY_BOX = "$SHARE_SHEET->$STICKY_SEARCH_BOX:$SEARCH_BOX"
 
 /**
- * The bar under the sheet once you pick people, and the button in it that sends to them as a group.
- * Kept names up to 457; 458's Redex renamed the bar (see [groupSendComposer]).
+ * The button in the bar under the sheet once you pick people that sends to them as a group, a kept
+ * name. Redex renames the bar (see [groupSendComposer]).
  */
-internal const val COMPOSER = "Lcom/instagram/direct/fragment/sharesheet/view/DirectShareSheetFragmentMessageComposerViewBinder;"
 internal const val GROUP_SEND_BUTTON = "Lcom/instagram/direct/fragment/sharesheet/groupsendbutton/shared/GroupSendButton;"
 internal const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 
@@ -211,26 +208,19 @@ internal class SheetMethod(val type: String, val name: String, val parameters: L
 internal class RevealSite(val method: SheetMethod, val at: Int, val box: Int, val free: Int)
 
 /**
- * Where 458 builds the New group button in the middle of [ShareSheetSites.build]: the index of the
- * stub's inflate, the register the button's keeper is in there, the keeper's search box field, and
- * the two locals the guard may borrow.
+ * Where the share sheet builds the New group button in the middle of [ShareSheetSites.build]: the
+ * index of the stub's inflate, the register the button's keeper is in there, the keeper's search box
+ * field, and the two locals the guard may borrow.
  */
 internal class InlineBuild(val at: Int, val keeper: Int, val box: String, val free: List<Int>)
 
-/**
- * Where the share sheet builds its New group button from a stub, and where it reveals the button.
- * Up to 457 the build is a method of its own; from 458 it's [inline], a part of [build].
- */
-internal class ShareSheetSites(val build: SheetMethod, val reveals: List<RevealSite>, val inline: InlineBuild? = null)
+/** Where the share sheet builds its New group button from a stub ([inline], a part of [build]), and where it reveals the button. */
+internal class ShareSheetSites(val build: SheetMethod, val reveals: List<RevealSite>, val inline: InlineBuild)
 
 /**
- * Finds the share sheet's New group build and reveals. Up to 457 the sheet keeps the button in its
- * own [GROUP_BUTTON] field. The build is the one method writing it: it inflates a stub it takes and
- * keeps what comes out. The reveals are where a method reading it shows, when there's no button, the
- * search box's action with [ACTION_VISIBLE] instead: on 450 one method of its own, which 451's
- * 385713073 copies into onActivityResult and onViewCreated. 458 has no such field (see
- * [findInlineBuild]). Checks the search box field and both setters the guard calls are there. Fails
- * when any of that isn't so, since that's an update this patch hasn't seen.
+ * Finds the share sheet's New group build and reveals (see [findInlineBuild]). Checks the search box
+ * field and both setters the guard calls are there. Fails when any of that isn't so, since that's an
+ * update this patch hasn't seen.
  */
 internal fun findShareSheet(): ShareSheetSites {
     val sheet = classDefByOrNull(SHARE_SHEET) ?: refuse("$SHARE_SHEET isn't in this Instagram")
@@ -244,31 +234,13 @@ internal fun findShareSheet(): ShareSheetSites {
                 AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags)
         } ?: refuse("$SEARCH_BOX has no public $setter(Z)V")
     }
-    if (sheet.fields.none { it.name == GROUP_BUTTON && it.type == VIEW }) return findInlineBuild(sheet)
-
-    val button = "$SHARE_SHEET->$GROUP_BUTTON:$VIEW"
-    val builds = sheet.methods.filter { it.touchesGroupButton(Opcode.IPUT_OBJECT) }
-    val build = builds.singleOrNull() ?: refuse("$SHARE_SHEET keeps its $GROUP_BUTTON in ${builds.size} methods, expected one")
-    val buildAt = "$SHARE_SHEET->${build.name}"
-    if (build.isStatic() || build.returnType != "V" || VIEW_STUB !in build.parameters() ||
-        build.implementation!!.instructions.none { it.calls(VIEW_STUB, "inflate") }
-    ) {
-        refuse("$buildAt isn't a build of the button from a stub")
-    }
-    if (build.locals() < 3) refuse("$buildAt has fewer than three registers of its own")
-    // this sits just past the locals, and the guard reads a field of it, which reaches v15 at most.
-    if (build.locals() > 15) refuse("$buildAt keeps this past v15, out of reach of a field read")
-
-    val reveals = sheet.methods.filter { it.testsForNull(button) }.flatMap { method -> revealsIn(method, setOf(STICKY_BOX)) }
-    if (reveals.isEmpty()) refuse("expected a method of $SHARE_SHEET revealing its $GROUP_BUTTON or the search box's action, found none")
-
-    return ShareSheetSites(build.site(SHARE_SHEET), reveals)
+    return findInlineBuild(sheet)
 }
 
 /**
- * 458's share sheet (386421780) has no [GROUP_BUTTON] field and no build method. The button lives in
- * a keeper of its own (LX/0JME; there), a class holding the button's view beside the one search box
- * it sits next to, and onViewCreated builds it in passing: it inflates the stub, keeps what comes out
+ * The share sheet has no field of its own for the New group button and no build method. The button
+ * lives in a keeper of its own, a class holding the button's view beside the one search box it sits
+ * next to, and onViewCreated builds it in passing: it inflates the stub, keeps what comes out
  * in the keeper's view field and tests it for null. That test's jump is where the sheet carries on
  * with no button, and the one reveal follows it, showing the action of the keeper's search box.
  *
@@ -296,7 +268,7 @@ private fun findInlineBuild(sheet: ClassDef): ShareSheetSites {
         }
     }
     val build = found.singleOrNull() ?: refuse(
-        "$SHARE_SHEET keeps no $GROUP_BUTTON view, and keeps a stub's view beside a search box in ${found.size} places, expected one",
+        "$SHARE_SHEET keeps a stub's view beside a search box in ${found.size} places, expected one",
     )
     val method = build.method
     val where = "$SHARE_SHEET->${method.name}"
@@ -345,31 +317,24 @@ private fun revealsIn(method: Method, boxes: Set<String>): List<RevealSite> {
 }
 
 /**
- * The button a show with no hide of its own puts up: [keeper], the bar's field holding its views,
- * [views], the class the show casts that field's value to, and [button], the views' field it reads.
+ * The button the show puts up: [keeper], the bar's field holding its views, [views], the class the
+ * show casts that field's value to, and [button], the views' field it reads.
  */
 internal class ShownButton(val keeper: String, val views: String, val button: String)
 
-/**
- * Where the bar under the sheet shows its send-as-group button, the session's parameter register
- * there, and where it hides the button: its [hide] method up to 457, or on 458, which has none,
- * the [shown] button the guard puts away itself.
- */
-internal class GroupSendSites(val show: SheetMethod, val session: Int, val hide: SheetMethod?, val shown: ShownButton? = null)
+/** Where the bar under the sheet shows its send-as-group button, and the [shown] button the guard puts away itself. */
+internal class GroupSendSites(val show: SheetMethod, val shown: ShownButton)
 
 /**
- * Finds [COMPOSER]'s two send-as-group methods. The show is the one method calling a method of
- * [GROUP_SEND_BUTTON], which sets the button up for the people picked and makes it visible; it
- * takes the session. The hide is the one other method taking just the session and reading a
- * [GROUP_SEND_BUTTON] field, which Instagram calls when the pick no longer gets the button. 458
- * (386421780) has no such method: its callers put the button away themselves (as
- * DirectShareSheetFragment.A0g does), so there the guard hides the one button the show reads (see
- * [shownButton]).
+ * Finds the bar's send-as-group show: the one method of the bar calling a method of
+ * [GROUP_SEND_BUTTON], or reaching into its fields, which sets the button up for the people picked
+ * and makes it visible; it takes the session. The bar has no method hiding the button: its callers
+ * put the button away themselves, so the guard hides the one button the show reads (see [shownButton]).
  */
 internal fun findGroupSend(): GroupSendSites {
     val bar = groupSendComposer()
     val composer = classDefBy(bar)
-    // 458 inlined the button's own setup into the show, which then only touches the button's fields.
+    // The show can inline the button's own setup, and then only touches the button's fields.
     val calling = composer.methods.filter { method ->
         method.implementation?.instructions?.any {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == GROUP_SEND_BUTTON
@@ -382,26 +347,15 @@ internal fun findGroupSend(): GroupSendSites {
         refuse("$showAt isn't an instance method taking the session once")
     }
     if (show.locals() < 2) refuse("$showAt has fewer than two registers of its own")
-    // A parameter's p-register: this is p0, and each parameter before it takes one, or two for a long or a double.
-    val session = 1 + show.parameters().takeWhile { it != USER_SESSION }.sumOf { if (it == "J" || it == "D") 2 else 1 }
-
-    val hides = composer.methods.filter { method ->
-        method.name != show.name && !method.isStatic() && method.returnType == "V" && method.parameters() == listOf(USER_SESSION) &&
-            method.implementation?.instructions?.any {
-                it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).type == GROUP_SEND_BUTTON
-            } == true
-    }
-    if (hides.size > 1) refuse("expected one method of $bar hiding its $GROUP_SEND_BUTTON, found ${hides.size}")
-    val hide = hides.singleOrNull() ?: return GroupSendSites(show.site(bar), session, null, shownButton(bar, show))
-    return GroupSendSites(show.site(bar), session, hide.site(bar))
+    return GroupSendSites(show.site(bar), shownButton(bar, show))
 }
 
 /**
- * The one [GROUP_SEND_BUTTON] field a show with no hide reads, and how it reaches the views keeping
- * it: a field of the bar read and cast to the views' class right away (LX/0nuI;->A0A:LX/0kVy; cast
- * to LX/0iLZ;, whose A05 it reads, on 386421780), or a field of the bar already of that class. Fails
- * unless it reads one such button and reaches its views one way, since the guard can only put away
- * a button it knows how to reach.
+ * The one [GROUP_SEND_BUTTON] field the show reads, and how it reaches the views keeping it: a
+ * field of the bar read and cast to the views' class right away (LX/0hoU;->A06 reads LX/0bBr;'s
+ * A05 on 386614099), or a field of the bar already of that class. Fails unless it
+ * reads one such button and reaches its views one way, since the guard can only put away a button
+ * it knows how to reach.
  */
 private fun shownButton(bar: String, show: Method): ShownButton {
     val showAt = "$bar->${show.name}"
@@ -409,7 +363,7 @@ private fun shownButton(bar: String, show: Method): ShownButton {
     fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
     val buttons = code.filter { it.opcode == Opcode.IGET_OBJECT }.mapNotNull { it.field() }.filter { it.type == GROUP_SEND_BUTTON }
     val button = buttons.distinctBy { it.toString() }.singleOrNull()
-        ?: refuse("$bar has no method hiding its $GROUP_SEND_BUTTON, and $showAt reads ${buttons.distinctBy { it.toString() }.size} of them, expected one")
+        ?: refuse("$showAt reads ${buttons.distinctBy { it.toString() }.size} $GROUP_SEND_BUTTON fields, expected one")
     val views = button.definingClass
     val keepers = code.indices.mapNotNull { at ->
         val read = code[at].takeIf { it.opcode == Opcode.IGET_OBJECT }?.field()?.takeIf { it.definingClass == bar } ?: return@mapNotNull null
@@ -423,13 +377,11 @@ private fun shownButton(bar: String, show: Method): ShownButton {
 }
 
 /**
- * [COMPOSER] where Instagram keeps the name (up to 457). 458's Redex renamed it (LX/0nuI; in
- * 386421780), so there it's the one class reading a [GROUP_SEND_BUTTON] field and reaching into the
- * button's own methods or fields. It keeps the button in a class of views of its own (LX/0iLZ;
- * there), which only holds it.
+ * The bar under the sheet, which Redex renames (LX/0hoU; on 386614099): the one class reading a
+ * [GROUP_SEND_BUTTON] field and reaching into the button's own methods or fields. It keeps the
+ * button in a class of views of its own (LX/0bBr; there), which only holds it.
  */
 internal fun groupSendComposer(): String {
-    if (classDefByOrNull(COMPOSER) != null) return COMPOSER
     val bars = classesReadingType(GROUP_SEND_BUTTON).filter { classDef ->
         classDef.type != GROUP_SEND_BUTTON && classDef.methods.any { it.reachesInto(GROUP_SEND_BUTTON) }
     }
@@ -462,15 +414,14 @@ internal class ActionListSite(
 /**
  * Finds where the share sheet's row of round buttons (Add to story, Share to, WhatsApp, Copy link,
  * Download and the rest) gets its list of button names. One method builds the row: it loads the
- * [ACTION_NAMES] and asks a picker for the names, a call returning a list that takes the sheet's
- * Gen AI metadata, a sheet type, a string and three booleans, and it makes one button for each name it
- * knows. The picker's own class loads [ACTION_PICKER_NAME]. The two other places that ask the picker
+ * [ACTION_NAMES] and asks a picker for the names, a call returning a list ([isPickerCall]), and it
+ * makes one button for each name it knows. The picker's own class loads [ACTION_PICKER_NAME]. The two other places that ask the picker
  * only look up where a tapped button stood, for Instagram's logging, and load none of the names.
  * Fails unless exactly one call in the builder fits, with its result taken by a move-result-object.
  */
 internal fun findActionList(): ActionListSite {
     val sites = mutableListOf<ActionListSite>()
-    // 455's x86_64 builds ask a pool for whatsapp_status in the builder, so a class holding all three names misses it.
+    // A build can ask a string pool for one of the names in the builder, so a class holding all three names would miss it.
     val loading = ACTION_NAMES.map { name -> classesLoadingString(name) }
     val alsoLoading = loading.drop(1).map { classes -> classes.mapTo(HashSet()) { it.type } }
     loading.first().filter { classDef -> alsoLoading.all { classDef.type in it } }.forEach { classDef ->
@@ -501,19 +452,15 @@ internal fun findActionList(): ActionListSite {
 }
 
 /**
- * Whether this is the call that asks for the share sheet's button names. Up to 453 it takes the Gen
- * AI metadata, the sheet type, a string and three booleans; 454 dropped the metadata and the string
- * for a holder of its own, so there it's the holder, the sheet type and the booleans. 460 lost one
- * boolean (`LX/0mAn;->A03(LX/0kMd;LX/02He;ZZ)List` on 386614099 where 459 had `LX/0nUY;->A04` with three).
+ * Whether this is the call that asks for the share sheet's button names: a holder of its own, the
+ * sheet type and two booleans (`LX/0mAn;->A03(LX/0kMd;LX/02He;ZZ)List` on 386614099).
  */
 private fun Instruction.isPickerCall(): Boolean {
     if (opcode != Opcode.INVOKE_VIRTUAL && opcode != Opcode.INVOKE_VIRTUAL_RANGE) return false
     val call = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
     val types = call.parameterTypes.map(CharSequence::toString)
-    val withMetadata = types.size == 6 && types[0] == GEN_AI_PARAMS && types[2] == "Ljava/lang/String;"
-    val withHolder = (types.size == 5 || types.size == 4) && types[0].startsWith("L") && types[1].startsWith("L")
-    val booleans = if (withMetadata) types.takeLast(3) else types.drop(2)
-    return call.returnType == "Ljava/util/List;" && (withMetadata || withHolder) && booleans.all { it == "Z" }
+    return call.returnType == "Ljava/util/List;" && types.size == 4 && types[0].startsWith("L") && types[1].startsWith("L") &&
+        types.drop(2).all { it == "Z" }
 }
 
 /** The row's list of button names, or null with a note, so the group buttons still go in. */
@@ -1285,64 +1232,39 @@ private fun Instruction.isFourInto(register: Int) = opcode == Opcode.CONST_4 &&
     (this as OneRegisterInstruction).registerA == register && (this as NarrowLiteralInstruction).narrowLiteral == QUICK_SEND_STOCK
 
 /**
- * Asks [HIDE_GROUP_BUTTON] first thing in the build, and on a yes returns before the stub is
- * inflated, so it takes no room. Beside a button of its own the search box is a small square, so it
- * gets the full width first, as Instagram gives it where New group sits inside the box instead.
- *
- * Where the build sits inside a method (458), the guard goes in front of the stub's inflate and a
- * yes jumps to where that method carries on with no button, the target of its own null test three
- * instructions on. It reads the search box off the button's keeper, twice, so two borrowed locals
- * do: the answer's register takes the box, then the width, then the box again.
+ * Asks [HIDE_GROUP_BUTTON] in front of the stub's inflate, and on a yes jumps to where the method
+ * carries on with no button, the target of its own null test three instructions on, so the button
+ * takes no room. Beside a button of its own the search box is a small square, so it gets the full
+ * width first, as Instagram gives it where New group sits inside the box instead. It reads the
+ * search box off the button's keeper, twice, so two borrowed locals do: the answer's register takes
+ * the box, then the width, then the box again.
  */
 internal fun guardGroupButton(sheet: ShareSheetSites) {
     val method = mutableMethod(sheet.build)
     val inline = sheet.inline
-    if (inline != null) {
-        val (answer, layout) = inline.free
-        val none = method.getInstruction<BuilderOffsetInstruction>(inline.at + 3).target.location.instruction
-            ?: refuse("${sheet.build.type}->${sheet.build.name} tests the button it builds against the method's end")
-        method.addInstructions(
-            inline.at,
-            """
-                invoke-static { }, $HIDE_GROUP_BUTTON
-                move-result v$answer
-                if-eqz v$answer, :build
-                iget-object v$answer, v${inline.keeper}, ${inline.box}
-                if-eqz v$answer, :none
-                invoke-virtual { v$answer }, $VIEW->getLayoutParams()$LAYOUT_PARAMS
-                move-result-object v$layout
-                if-eqz v$layout, :none
-                const/4 v$answer, -0x1
-                iput v$answer, v$layout, $LAYOUT_PARAMS->width:I
-                iget-object v$answer, v${inline.keeper}, ${inline.box}
-                invoke-virtual { v$answer, v$layout }, $VIEW->setLayoutParams($LAYOUT_PARAMS)V
-                goto/16 :none
-                :build
-                nop
-            """,
-            ExternalLabel("none", none),
-        )
-        return
-    }
+    val (answer, layout) = inline.free
+    val none = method.getInstruction<BuilderOffsetInstruction>(inline.at + 3).target.location.instruction
+        ?: refuse("${sheet.build.type}->${sheet.build.name} tests the button it builds against the method's end")
     method.addInstructions(
-        0,
+        inline.at,
         """
             invoke-static { }, $HIDE_GROUP_BUTTON
-            move-result v0
-            if-eqz v0, :build
-            iget-object v0, p0, $SHARE_SHEET->$STICKY_SEARCH_BOX:$SEARCH_BOX
-            if-eqz v0, :hidden
-            invoke-virtual { v0 }, $VIEW->getLayoutParams()$LAYOUT_PARAMS
-            move-result-object v1
-            if-eqz v1, :hidden
-            const/4 v2, -0x1
-            iput v2, v1, $LAYOUT_PARAMS->width:I
-            invoke-virtual { v0, v1 }, $VIEW->setLayoutParams($LAYOUT_PARAMS)V
-            :hidden
-            return-void
+            move-result v$answer
+            if-eqz v$answer, :build
+            iget-object v$answer, v${inline.keeper}, ${inline.box}
+            if-eqz v$answer, :none
+            invoke-virtual { v$answer }, $VIEW->getLayoutParams()$LAYOUT_PARAMS
+            move-result-object v$layout
+            if-eqz v$layout, :none
+            const/4 v$answer, -0x1
+            iput v$answer, v$layout, $LAYOUT_PARAMS->width:I
+            iget-object v$answer, v${inline.keeper}, ${inline.box}
+            invoke-virtual { v$answer, v$layout }, $VIEW->setLayoutParams($LAYOUT_PARAMS)V
+            goto/16 :none
             :build
             nop
         """,
+        ExternalLabel("none", none),
     )
 }
 
@@ -1376,29 +1298,13 @@ internal fun guardGroupAction(reveals: List<RevealSite>) {
 }
 
 /**
- * Asks [HIDE_GROUP_SEND] first thing in the show, and on a yes calls the hide with the same session
- * and returns, so the button is put away rather than left as it was. On 458 it reads the button
- * through the bar's views and sets it gone instead. The registers are moved low first, since the
- * show's parameters sit past v15 where a plain invoke can't reach them.
+ * Asks [HIDE_GROUP_SEND] first thing in the show, and on a yes reads the button through the bar's
+ * views, sets it gone and returns, so the button is put away rather than left as it was, as the
+ * show's callers do. This is moved low first, since the show's parameters sit past v15 where a
+ * plain field read can't reach them.
  */
 internal fun guardGroupSend(send: GroupSendSites) {
-    val hide = send.hide
-    // With no hide to call (458), a yes puts away the one button the show would put up, as its callers do.
-    val putAway = if (hide != null) {
-        """
-            move-object/from16 v1, p${send.session}
-            invoke-virtual { v0, v1 }, ${hide.type}->${hide.name}($USER_SESSION)V
-        """
-    } else {
-        val shown = send.shown ?: refuse("${send.show.type}->${send.show.name} has no hide and no button to put away")
-        """
-            iget-object v0, v0, ${shown.keeper}
-            check-cast v0, ${shown.views}
-            iget-object v0, v0, ${shown.button}
-            const/16 v1, 0x8
-            invoke-virtual { v0, v1 }, Landroid/view/View;->setVisibility(I)V
-        """
-    }
+    val shown = send.shown
     mutableMethod(send.show).addInstructions(
         0,
         """
@@ -1406,7 +1312,11 @@ internal fun guardGroupSend(send: GroupSendSites) {
             move-result v0
             if-eqz v0, :show
             move-object/from16 v0, p0
-            $putAway
+            iget-object v0, v0, ${shown.keeper}
+            check-cast v0, ${shown.views}
+            iget-object v0, v0, ${shown.button}
+            const/16 v1, 0x8
+            invoke-virtual { v0, v1 }, Landroid/view/View;->setVisibility(I)V
             return-void
             :show
             nop
@@ -1429,12 +1339,6 @@ private fun Method.locals(): Int {
     val parameters = parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 } + if (isStatic()) 0 else 1
     return (implementation?.registerCount ?: 0) - parameters
 }
-
-private fun Method.touchesGroupButton(opcode: Opcode) = implementation?.instructions?.any {
-    it.opcode == opcode && ((it as ReferenceInstruction).reference as FieldReference).let { field ->
-        field.definingClass == SHARE_SHEET && field.name == GROUP_BUTTON && field.type == VIEW
-    }
-} == true
 
 /** Whether the method reads [button], the field the New group button is kept in, and tests it for null right away, as a reveal does. */
 private fun Method.testsForNull(button: String): Boolean {

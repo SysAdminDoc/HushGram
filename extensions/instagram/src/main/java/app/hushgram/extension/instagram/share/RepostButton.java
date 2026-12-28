@@ -24,8 +24,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>Instagram marks each post and reel with whether it can be reposted, in a field its code calls
  * enable_media_notes_production. The Repost button, its count and the repost action all ask that
- * field first. The patch answers it through {@link #hide} where the post's model reads it, and
- * through {@link #eligible} wherever the buttons read it from the post's data tree, so while the
+ * field first. The patch answers it through {@link #eligible} where the post's model copies it and
+ * wherever the buttons read it from the post's data tree, so while the
  * switch is on no post or reel can be reposted and the button isn't drawn. Feed also keeps its own
  * flags for whether a post's action row shows the button and its count, and draws the row from
  * them again and again, so {@link #feedState} answers those as each row's state is built (#69).
@@ -38,18 +38,10 @@ public final class RepostButton {
     }
 
     /**
-     * Injected first thing in the post model's read of the field. Answers true, and the read says
-     * the post can't be reposted, while the switch is on, and false otherwise, or when anything goes
-     * wrong. Never throws, and never waits for the settings: before they're ready the button stays.
-     */
-    public static boolean hide() {
-        return hidden("post model");
-    }
-
-    /**
-     * Injected right after a button reads the field from a post's data tree. Answers false while the
-     * switch is on, and what the tree said otherwise, null included, or when anything goes wrong.
-     * Never throws.
+     * Injected right after the post's model or a button reads the field from a post's data tree.
+     * Answers false while the switch is on, and what the tree said otherwise, null included, or when
+     * anything goes wrong. Never throws, and never waits for the settings: before they're ready the
+     * button stays.
      */
     @Nullable
     public static Boolean eligible(@Nullable Boolean eligible) {
@@ -57,7 +49,7 @@ public final class RepostButton {
     }
 
     /**
-     * Injected where Instagram 452 compares a data tree's value with a Boolean in place: whether
+     * Injected where Instagram compares a data tree's value with a Boolean in place: whether
      * they match as it is, or, while the switch is on, whether the Boolean is FALSE, as if the tree
      * had answered FALSE. The match comes as an int, non-zero for yes, so the hook doesn't depend
      * on Instagram's code leaving the compare's register typed as a boolean.
@@ -67,7 +59,7 @@ public final class RepostButton {
     }
 
     /**
-     * Injected where Instagram 458 asks a helper whether a data tree's value is TRUE: no while the
+     * Injected where Instagram asks a helper whether a data tree's value is TRUE: no while the
      * switch is on, as if the tree had answered FALSE, and the helper's answer otherwise.
      */
     public static boolean eligibleTrue(int matched) {
@@ -75,7 +67,7 @@ public final class RepostButton {
     }
 
     /**
-     * Injected where Instagram 458 asks a helper whether a data tree's value equals a boolean it
+     * Injected where Instagram asks a helper whether a data tree's value equals a boolean it
      * boxes: while the switch is on, whether that boolean is false, as if the tree had answered
      * FALSE, and the helper's answer otherwise. Both come as ints, non-zero for yes.
      */

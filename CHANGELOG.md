@@ -362,6 +362,7 @@ Every HushGram release, newest first.
 * **Tooling:** Each area's patch tests start a new test JVM every 50 classes instead of every 10, so fewer JVMs read the fixtures again. A test class now lets go of every fingerprint match, the patcher's run and its cached reads when the next class starts, and a JVM gives back heap it no longer uses.
 * **Tooling:** Releases can run as one command on the shared Hush release driver. `tools/release_text.py` writes its CHANGELOG cut, notes and index, and the pre-push hook skips the gate for its tag and index pushes once the release facts pass.
 * TalkBack announces the scroll break cover by its title and moves focus to it as it opens. The time left is read in minutes, once a minute, instead of every second.
+* **Tooling:** Code that only matched Instagram builds older than 460 is gone from the patches and the extension, along with the tests that kept it alive. Its notes now describe what 460 does.
 
 ## 0.0.27 (2026-12-24)
 

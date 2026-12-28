@@ -3516,22 +3516,15 @@ start-call Lapp/hushgram/extension/instagram/misc/OpenedLink;->launched(Landroid
 once-call Lapp/hushgram/extension/instagram/misc/OpenedLink;->launched(Landroid/app/Activity;)V in instance (Landroid/os/Bundle;)V pooled holding URL_LAUNCHER_ACTIVITY_ONCREATE_START URL_LAUNCHER_ACTIVITY_ONCREATE_END
 once-call Lapp/hushgram/extension/instagram/misc/OpenedLink;->inTab(ILandroid/net/Uri;)I in instance (Landroid/net/Uri;Lcom/instagram/common/session/UserSession;LX/*;LX/*;)V pooled holding open_in_tab
 #
-# Hide group buttons on the share sheet asks the extension first thing in the share sheet's build of
-# its New group button, which inflates the button's stub and keeps it, loads no string and is the
-# one method of its shape writing the createGroupButton field. 451 copies the reveal, which shows
-# the button or, without one, the search box's own New group action, into two methods of the sheet,
-# onActivityResult and onViewCreated, each the one method of its shape reading the field, and the
-# patch asks right after each place they show the search box's action, so each gets a once-call of
-# its own. It asks again first thing in the message bar's show of its send-as-group button, the one
-# method of its shape reading the binder's views field. That field's name and type are obfuscated,
-# but the binder loads no string at all. Left out, a button comes back; twice or elsewhere, it isn't
-# the guard the patch wrote. HideShareSheetGroupHookTest checks on each 452 fixture that all of them
-# land where they should. 458 (386421780) has no createGroupButton field and no build of its own:
-# onViewCreated, the one method of its shape loading the trace name below, inflates the button's stub
-# and keeps the view in a keeper of its own, and holds the one reveal. The patch asks in front of that
-# inflate and right after the reveal, so onViewCreated gets one call of each and no other method any.
-# 458's bar (LX/0nuI; there) sets the send-as-group button up in its show itself, so the show is
-# the one method of its shape setting an image's drawable (setTags is the other of that shape).
+# Hide group buttons on the share sheet asks the extension in the share sheet's onViewCreated, the
+# one method of its shape loading the trace name below: it inflates the New group button's stub,
+# keeps the view in a keeper of its own, and holds the one reveal of the button or, without one, the
+# search box's own New group action. The patch asks in front of that inflate and right after the
+# reveal, so onViewCreated gets one call of each and no other method any. It asks again first thing
+# in the message bar's show of its send-as-group button, which sets the button up itself, so the
+# show is the one method of its shape setting an image's drawable (setTags is the other of that
+# shape). Left out, a button comes back; twice or elsewhere, it isn't the guard the patch wrote.
+# HideShareSheetGroupHookTest checks on every declared build that all of them land where they should.
 once-call Lapp/hushgram/extension/instagram/share/ShareSheet;->hideGroupButton()Z in instance (Landroid/view/View;Landroid/os/Bundle;)V holding DirectShareSheetFragment.createGroupButtonSetup
 once-call Lapp/hushgram/extension/instagram/share/ShareSheet;->hideGroupAction()Z in instance (Landroid/view/View;Landroid/os/Bundle;)V holding DirectShareSheetFragment.createGroupButtonSetup
 start-call Lapp/hushgram/extension/instagram/share/ShareSheet;->hideGroupSend()Z in instance (Ljava/util/List;ZLcom/instagram/common/session/UserSession;)V holding Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V
@@ -3692,27 +3685,18 @@ except 386314341 once-call Lapp/hushgram/extension/instagram/misc/AccentRings;->
 except 386314341 once-call Lapp/hushgram/extension/instagram/stories/StoryRing;->composeStop(FJ)J in static (LX/*;LX/*;LX/*;IIIZZ)V sites 4 holding const:0x3e12f1aa const:0x3ec17c1c const:0x3f1b6ae8 const:0x3f54bc6a
 on 386314341 once-call Lapp/hushgram/extension/instagram/misc/AccentRings;->composeBoxedStop(Ljava/lang/Object;J)J in static (LX/*;LX/*;LX/*;IIIZZ)V sites 4 holding const:0x3e12f1aa const:0x3ec17c1c const:0x3f1b6ae8 const:0x3f54bc6a
 on 386314341 once-call Lapp/hushgram/extension/instagram/stories/StoryRing;->composeBoxedStop(Ljava/lang/Object;J)J in static (LX/*;LX/*;LX/*;IIIZZ)V sites 4 holding const:0x3e12f1aa const:0x3ec17c1c const:0x3f1b6ae8 const:0x3f54bc6a
-# Hide the Repost button answers FALSE first thing in the post model's getter of
-# enable_media_notes_production, the one instance method taking nothing and answering a Boolean
-# that loads the field's name (Media.A3o on 449). Its other hooks filter the reads of the field
-# from a post's data tree, by the hash of its name: the feed's UFI state and the clips buttons'
-# state hold strings of their own and get shared-call rules. On 452 the UFI state's read sits in
-# the row builder its getUiState wrapper calls (04eY.A02), the one method of that shape holding
-# cta_extension_tap_on_ufi (01Uh.A02 on 457's 386314341, taking a fifth object). The repost button's use case reads it
-# twice, and the repost action and one more button state load no string of their own, so they get
-# none. HideRepostButtonHookTest checks on the 449 fixture that all six are filtered.
+# Hide the Repost button filters the post's copy of enable_media_notes_production: the post holds
+# the field, its refresh writes it, and the patch passes that write through RepostButton.eligible.
+# Its other hooks filter the reads of the field from a post's data tree, by the hash of its name:
+# the feed's UFI state and the clips buttons' state hold strings of their own and get shared-call
+# rules. The UFI state's read sits in the row builder its getUiState wrapper calls, the one method
+# of that shape holding cta_extension_tap_on_ufi. The repost button's use case reads it twice, and
+# the repost action and one more button state load no string of their own, so they get none.
+# HideRepostButtonHookTest checks the held write and the reads on every declared build.
 # The Feed view binder and component renderer are selected by resource IDs, which this rule
 # format cannot express. The same fixture test checks every incoming branch at the view hide
 # and the component's single early guard; its only string, android.widget.Button, is shared
 # by unrelated renderers and cannot safely select this one.
-# 458 (386421780) has no getter of the field: the post holds it, its refresh (05uN.A07) writes it, and
-# the patch passes that write through RepostButton.eligible in place of asking RepostButton.hide.
-# HideRepostButtonHookTest checks the write on that build. 459 (386513489, 386513438, 386513440)
-# holds the field the same way, with no instance ()Boolean method loading its name on any of the
-# three builds, so the getter rules skip those builds too and RepostButton.hide must go uncalled there.
-except 386421780,386614099,386614098,386614100 start-call Lapp/hushgram/extension/instagram/share/RepostButton;->hide()Z in instance ()Ljava/lang/Boolean; holding enable_media_notes_production
-except 386421780,386614099,386614098,386614100 once-call Lapp/hushgram/extension/instagram/share/RepostButton;->hide()Z in instance ()Ljava/lang/Boolean; holding enable_media_notes_production
-on 386614099,386614098,386614100 no-call Lapp/hushgram/extension/instagram/share/RepostButton;->hide()Z outside Lapp/hushgram/extension/
 shared-call Lapp/hushgram/extension/instagram/share/RepostButton;->eligible(Ljava/lang/Boolean;)Ljava/lang/Boolean; in instance (LX/*;LX/*;LX/*;LX/*;LX/*;)LX/*; holding cta_extension_tap_on_ufi
 # 456 drops the clips buttons' marker and their other strings are shared, so their call rests on
 # the fixture tests.

@@ -154,7 +154,7 @@ public class QuickSendTest {
         assertEquals(4, QuickSend.people(4));
     }
 
-    /** An app without Instagram's dimen, or no window yet, reads the box as 456.1's 345 dp. */
+    /** An app without Instagram's dimen, or no window yet, reads the box as 345 dp. */
     @Test
     public void theBoxIsInstagramsWidthWhenItsDimenIsMissing() {
         assertEquals(QuickSend.BOX_DP, QuickSend.boxWidthDp(Utils.getActivity()), 0f);

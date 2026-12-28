@@ -282,7 +282,7 @@ class HideShareButtonHookTest {
 
     private fun BytecodePatchContext.reelsCheck(): Method = mutableClassDefBy(REELS).methods.single { it.name == "check" }
 
-    /** The state classes plus, on 452, the method that builds the state with its constructor inlined. */
+    /** The state classes plus any method that builds the state with its constructor inlined. */
     private fun withBuilders(bundle: File, states: List<ClassDef>): List<ClassDef> =
         states + FixtureDex.classesCreating(bundle, states.mapTo(HashSet()) { it.type })
 
@@ -297,7 +297,7 @@ class HideShareButtonHookTest {
         val FINAL = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
         val STATIC = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
 
-        /** As 450 writes them: each flag moved out of its parameter and stored, the register used again. */
+        /** Each flag moved out of its parameter and stored, the register used again. */
         val STORES = """
             invoke-direct { p0 }, Ljava/lang/Object;-><init>()V
             move v0, p1
@@ -317,9 +317,8 @@ class HideShareButtonHookTest {
 
         /**
          * The state: the Share flags, the Repost flags and the comment flags, a constructor storing
-         * them, and a toString that prints each after its label. As 450's does, it reads the Share
-         * flags through a copy of this, keeps each in another register, and copies it back right
-         * before appending it.
+         * them, and a toString that prints each after its label. It reads the Share flags through a
+         * copy of this, keeps each in another register, and copies it back right before appending it.
          */
         fun state(
             type: String = STATE,
@@ -382,7 +381,7 @@ class HideShareButtonHookTest {
         }
 
         /**
-         * The Reels check as 456 has it: static, taking the viewer's config among its parameters,
+         * The Reels check: static, taking the viewer's config among its parameters,
          * loading [flag], the reel's Share flag id, first and answering a boolean. [registers] counts
          * its two parameters.
          */

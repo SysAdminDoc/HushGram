@@ -659,7 +659,7 @@ public class ShareSheetTest {
     }
 
     /**
-     * The sheet shows the bar itself right after handing it over (454's onViewCreated), so the bar
+     * The sheet shows the bar itself right after handing it over, so the bar
      * goes again the next time it's laid out, and stays once the switch is off (#545).
      */
     @Test

@@ -44,7 +44,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * {@link #labelId} hand the rank lookup.
  */
 public final class QuickSend {
-    /** The popup's sizes on 456.1, in dp: each face, the gap between two, and the padding at each end. */
+    /** The popup's sizes in dp: each face, the gap between two, and the padding at each end. */
     static final float FACE_DP = 44f;
     static final float GAP_DP = 16f;
     static final float PADDING_DP = 12f;
@@ -52,7 +52,7 @@ public final class QuickSend {
     static final float EDGE_DP = 20f;
     /** The dimen Instagram's layout gives the popup's box, which holds the bar. */
     static final String BOX = "quick_send_popup_window_container_width";
-    /** That box's width on 456.1, for when the dimen can't be read. */
+    /** That box's width, for when the dimen can't be read. */
     static final float BOX_DP = 345f;
     /** The most faces the row takes, however wide the window. */
     static final int MOST = 10;
@@ -252,7 +252,7 @@ public final class QuickSend {
     /**
      * Injected where the row's builder reads Instagram's server test {@link #FETCH_TEST} (#889),
      * with its answer: yes fetches the row's people after the hold, no takes the first buttons of the
-     * share sheet, which on 457 are its apps (WhatsApp, Copy link and the rest), not people. While
+     * share sheet, which can be its apps (WhatsApp, Copy link and the rest), not people. While
      * Turn on Hold Share to send or More people when you hold Share is on, a no becomes a yes, so the
      * row fetches the people to send to the way Instagram's own yes does; off, paused, before the
      * settings are ready or failing, Instagram's answer passes on unchanged. A row with nobody in it

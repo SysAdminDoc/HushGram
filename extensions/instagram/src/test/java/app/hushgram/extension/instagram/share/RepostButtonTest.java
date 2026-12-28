@@ -54,7 +54,6 @@ public class RepostButtonTest {
     /** With the switch on, every post reads as one that can't be reposted. */
     @Test
     public void withTheSwitchOnNothingCanBeReposted() {
-        assertTrue(RepostButton.hide());
         assertSame(Boolean.FALSE, RepostButton.eligible(Boolean.TRUE));
         assertSame(Boolean.FALSE, RepostButton.eligible(null));
     }
@@ -62,14 +61,13 @@ public class RepostButtonTest {
     @Test
     public void withTheSwitchOffTheTreeAnswersAsItDid() {
         Settings.HIDE_REPOST_BUTTON.save(false);
-        assertFalse(RepostButton.hide());
         assertSame(Boolean.TRUE, RepostButton.eligible(Boolean.TRUE));
         assertSame(Boolean.FALSE, RepostButton.eligible(Boolean.FALSE));
         assertNull(RepostButton.eligible(null));
     }
 
     /**
-     * 452 compares the tree's value with a Boolean in place. On, the compare answers as if the tree
+     * A read can compare the tree's value with a Boolean in place. On, the compare answers as if the tree
      * had said FALSE; off, it answers what Instagram found, handed over as an int that reads any
      * non-zero as a match.
      */

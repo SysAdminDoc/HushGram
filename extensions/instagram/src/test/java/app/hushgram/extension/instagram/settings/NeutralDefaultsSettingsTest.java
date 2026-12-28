@@ -402,7 +402,7 @@ public class NeutralDefaultsSettingsTest {
         assertEquals("BLENDED_FOR_YOU", app.hushgram.extension.instagram.feed.FollowingFeed.saved("BLENDED_FOR_YOU"));
         assertFalse(app.hushgram.extension.instagram.explore.ExploreGrid.hide(java.util.Arrays.asList("section", "section")));
         assertFalse(app.hushgram.extension.instagram.share.ShareSheet.hideGroupButton());
-        assertFalse(app.hushgram.extension.instagram.share.RepostButton.hide());
+        assertSame(Boolean.TRUE, app.hushgram.extension.instagram.share.RepostButton.eligible(Boolean.TRUE));
         assertEquals(135, app.hushgram.extension.instagram.misc.BottomSpace.navigationBarHeight(135));
         assertFalse(ReelDeclutter.hideChips());
         assertFalse(ReelDeclutter.hideFollowButton());

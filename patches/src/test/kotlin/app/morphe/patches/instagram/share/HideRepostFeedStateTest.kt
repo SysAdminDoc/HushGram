@@ -151,8 +151,7 @@ class HideRepostFeedStateTest {
     /**
      * On each declared build the state is found by its label, and both its writes, the button's and
      * the count's, are hooked right before they store, with the call reading the stored register and
-     * its answer going back into the register the write stores. On 450 each value is moved out of
-     * its parameter right before, and nothing reads it afterwards.
+     * its answer going back into the register the write stores.
      */
     @Test
     fun eachDeclaredBuildKeepsTheFeedRowsRepostOff() {
@@ -245,7 +244,7 @@ class HideRepostFeedStateTest {
     private fun BytecodePatchContext.constructor(): List<Instruction> =
         mutableClassDefBy(STATE).methods.single { it.name == "<init>" }.implementation!!.instructions.toList()
 
-    /** The state classes plus, on 452, the method that builds the state with its constructor inlined. */
+    /** The state classes plus any method that builds the state with its constructor inlined. */
     private fun withBuilders(bundle: File, states: List<ClassDef>): List<ClassDef> =
         states + FixtureDex.classesCreating(bundle, states.mapTo(HashSet()) { it.type })
 
@@ -256,7 +255,7 @@ class HideRepostFeedStateTest {
         const val APPEND_BOOLEAN = "Ljava/lang/StringBuilder;->append(Z)Ljava/lang/StringBuilder;"
         val FINAL = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 
-        /** As 450 writes it: each flag moved out of its parameter, stored, and the register used again. */
+        /** Each flag moved out of its parameter, stored, and the register used again. */
         val STORES = """
             invoke-direct { p0 }, Ljava/lang/Object;-><init>()V
             move v0, p1
@@ -296,7 +295,7 @@ class HideRepostFeedStateTest {
         /**
          * The state: three flags, an optional animation flag, a constructor storing them, and a
          * toString that loads the button's, the count's and the animation's first, the button's
-         * through a copy of this as 450's does, then prints each right after its label.
+         * through a copy of this, then prints each right after its label.
          */
         fun state(
             type: String = STATE,
