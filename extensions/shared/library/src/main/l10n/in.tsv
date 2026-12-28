@@ -4517,3 +4517,9 @@ Keyboard GIFs and stickers in chats	GIF dan stiker keyboard di chat
 Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen opens with it, and it goes to the chat when you tap Send.	Memungkinkan Anda memilih GIF atau stiker di keyboard saat menulis di chat. Layar kirim Instagram terbuka dengannya, dan GIF atau stiker itu masuk ke chat saat Anda mengetuk Kirim.
 # context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
 Couldn't add this GIF or sticker	Tidak dapat menambahkan GIF atau stiker ini
+# context: the short red line under a settings switch Meta can see, after a red ! mark
+Meta can see this.	Meta dapat melihat ini.
+# context: one line at the top of the settings page that lists every switch Meta can see
+Meta can see when these are on. Using them can get your account suspended.	Meta dapat melihat saat ini aktif. Menggunakannya dapat membuat akun Anda ditangguhkan.
+# context: the short risk notice at the top of the settings; the red ! is the mark on switches Meta can see
+Instagram can suspend or ban accounts that use changed apps like this one, sometimes for good. Meta can see the switches with a red !, so leave those off if you're worried.	Instagram bisa menangguhkan atau memblokir akun yang memakai aplikasi yang diubah seperti ini, kadang selamanya. Meta dapat melihat sakelar dengan tanda ! merah, jadi biarkan mati jika Anda khawatir.

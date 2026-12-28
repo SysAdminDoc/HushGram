@@ -145,6 +145,13 @@ abstract class SettingsListCore extends SettingsRowBasics {
     @Nullable PreferenceCategory about;
 
     String searchQuery = "";
+    /**
+     * Whether the bar's search button opened the field on a category's page, where it otherwise
+     * folds away (the 2026-12-28 redesign). [searchOpenedOn] is the page it was opened on, so
+     * another page starts folded again.
+     */
+    boolean searchOpened;
+    @Nullable private Object searchOpenedOn;
     @Nullable SearchRow search;
     @Nullable Row noSearchResults;
     /** The home page's last row, which opens the Ko-fi page in a browser. */
@@ -287,16 +294,56 @@ abstract class SettingsListCore extends SettingsRowBasics {
         if (list != null) list.invalidateViews();
     }
 
-    /** The bar's title: the search while there is one, else HushGram unless the header shows it. */
+    /**
+     * The bar's title: the search while there is one, the page's name on a category's page, else
+     * HushGram unless the header shows it. HushGram's name, like its header and the risk notice, is
+     * the main page's alone (Matt, 2026-12-03); a category's page is named in the bar next to Back
+     * since the 2026-12-28 redesign, in place of the tile and name that headed the page.
+     */
     void showTitle() {
         if (!(getParentFragment() instanceof SettingsDialog)) return;
         boolean searching = !searchText(searchQuery).trim().isEmpty();
-        // HushGram's name, like its header and the risk notice, is the main page's alone: a category's
-        // own page starts with Search and names itself in its hero, so the bar over it stays empty
-        // (Matt, 2026-12-03).
-        boolean onPage = !searching && (metaShown || shownPage() != null);
+        PreferenceCategory page = searching ? null : pageOnShow();
         ((SettingsDialog) getParentFragment()).showTitle(searching ? L10n.t("Search settings") : null,
-                onPage || headerNameShown());
+                page != null || headerNameShown(), page == null ? null : page.getTitle());
+    }
+
+    /** The category or Settings Meta can see on its own page, or null on the home page. */
+    @Nullable PreferenceCategory pageOnShow() {
+        if (metaShown && metaSection != null) return metaSection;
+        return shownPage();
+    }
+
+    /**
+     * Whether the search field folds away: on a category's page, with nothing typed, until the bar's
+     * search button opens it. The home page always shows it.
+     */
+    boolean searchFolded() {
+        PreferenceCategory page = pageOnShow();
+        if (page != searchOpenedOn) {
+            searchOpened = false;
+            searchOpenedOn = null;
+        }
+        return page != null && searchQuery.isEmpty() && !searchOpened;
+    }
+
+    /** The bar's search button: the field opens at the top of the page with the keyboard up. */
+    void openSearch() {
+        searchOpened = true;
+        searchOpenedOn = pageOnShow();
+        rebindRows();
+        ListView list = listView();
+        if (list == null) return;
+        list.post(() -> {
+            list.setSelection(0);
+            list.post(() -> {
+                View found = list.findViewWithTag("hushgram-settings-search");
+                if (!(found instanceof EditText) || !found.requestFocus()) return;
+                android.view.inputmethod.InputMethodManager keys = (android.view.inputmethod.InputMethodManager)
+                        found.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (keys != null) keys.showSoftInput(found, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            });
+        });
     }
 
     /**
@@ -1090,7 +1137,7 @@ abstract class SettingsListCore extends SettingsRowBasics {
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
             int touch = Math.round(48 * context.getResources().getDisplayMetrics().density);
             float density = context.getResources().getDisplayMetrics().density;
-            int inset = Math.round(18 * density);
+            int inset = Math.round(ScreenColors.CARD_SIDE_DP * density);
             int gap = Math.round(4 * density);
             paint(row);
             row.setAddStatesFromChildren(true);
@@ -1209,13 +1256,13 @@ abstract class SettingsListCore extends SettingsRowBasics {
             ScreenColors colors = ScreenColors.current();
             row.setTag(colors.rows);
             float density = row.getResources().getDisplayMetrics().density;
-            int inset = Math.round(18 * density);
+            int inset = Math.round(ScreenColors.CARD_SIDE_DP * density);
             int gap = Math.round(4 * density);
             android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
             for (boolean focused : new boolean[]{true, false}) {
                 android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
                 surface.setColor(colors.rows);
-                surface.setCornerRadius(Math.round(12 * density));
+                surface.setCornerRadius(Math.round(ScreenColors.CARD_RADIUS_DP * density));
                 if (focused) surface.setStroke(Math.max(1, Math.round(2 * density)), colors.heading);
                 else if (colors.flat) surface.setStroke(Math.round(density), colors.outline);
                 states.addState(focused ? new int[]{android.R.attr.state_focused} : new int[]{},
@@ -1243,9 +1290,40 @@ abstract class SettingsListCore extends SettingsRowBasics {
                 field.setText(searchQuery);
                 field.setSelection(searchQuery.length());
             }
+            if (fold(view, searchFolded())) return;
             if (Integer.valueOf(ScreenColors.current().rows).equals(view.getTag())) return;
             paint(view);
             paintSearch(view);
+        }
+
+        /**
+         * Folds [view] to nothing while [folded], so a category's page starts with its tabs and rows,
+         * and puts it back as built otherwise. Answers whether it's folded. A folded view drops its
+         * paint, so the one that opens is painted afresh.
+         */
+        private boolean fold(View view, boolean folded) {
+            if (!(view instanceof LinearLayout)) return false;
+            LinearLayout row = (LinearLayout) view;
+            View field = row.findViewWithTag("hushgram-settings-search");
+            View clear = row.findViewWithTag(SEARCH_CLEAR);
+            if (folded) {
+                if (field != null) field.setVisibility(View.GONE);
+                if (clear != null) clear.setVisibility(View.GONE);
+                row.setBackground(null);
+                row.setTag(null);
+                row.setPadding(0, 0, 0, 0);
+                row.setMinimumHeight(0);
+                return true;
+            }
+            float density = row.getResources().getDisplayMetrics().density;
+            int inset = Math.round(ScreenColors.CARD_SIDE_DP * density);
+            int gap = Math.round(4 * density);
+            int touch = Math.round(48 * density);
+            if (field != null) field.setVisibility(View.VISIBLE);
+            if (clear != null) clear.setVisibility(searchQuery.isEmpty() ? View.INVISIBLE : View.VISIBLE);
+            row.setPaddingRelative(inset + Math.round(14 * density), gap, inset + Math.round(4 * density), gap);
+            row.setMinimumHeight(touch + 2 * gap);
+            return false;
         }
     }
 
@@ -1800,6 +1878,12 @@ abstract class SettingsListCore extends SettingsRowBasics {
             SeekBar slider = slider(view);
             if (slider == null) return;
             TextView summary = view.findViewById(android.R.id.summary);
+            // Under the title when the number sits at the end of its line, else under the reason.
+            if (summary != null && slider.getLayoutParams() instanceof RelativeLayout.LayoutParams) {
+                RelativeLayout.LayoutParams below = (RelativeLayout.LayoutParams) slider.getLayoutParams();
+                below.addRule(RelativeLayout.BELOW, ScreenColors.atEnd(summary) ? android.R.id.title : android.R.id.summary);
+                slider.setLayoutParams(below);
+            }
             ScreenColors colors = ScreenColors.current();
             slider.setProgressTintList(ScreenColors.dimmedWhenDisabled(colors.accent));
             slider.setThumbTintList(ScreenColors.dimmedWhenDisabled(colors.accent));

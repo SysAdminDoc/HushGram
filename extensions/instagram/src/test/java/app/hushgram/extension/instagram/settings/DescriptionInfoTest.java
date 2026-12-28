@@ -144,7 +144,7 @@ public class DescriptionInfoTest {
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
         int large = title.getCompoundDrawablesRelative()[2].getBounds().width();
-        assertEquals("as tall as the title's letters", Math.round(title.getTextSize()), large);
+        assertEquals("a little under the title's letters", Math.round(title.getTextSize() * 0.9f), large);
         assertTrue("grew from " + usual, large > usual);
         assertTrue("a tap on the bigger i still shows the description", press(title, title.getWidth() - 2));
         assertNotNull(ShadowAlertDialog.getLatestAlertDialog());

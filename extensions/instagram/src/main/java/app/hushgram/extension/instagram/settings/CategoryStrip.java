@@ -8,7 +8,6 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
@@ -20,7 +19,6 @@ import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.HorizontalScrollView;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -33,8 +31,8 @@ import java.util.List;
 import app.hushgram.extension.shared.L10n;
 
 /**
- * A row of chips under Search that scrolls sideways (#642). On a category's own page it holds every
- * category with its icon and name: a tap puts that category on the page in place of this one, so
+ * A row of tabs at the top of a category's page that scrolls sideways (#642). It holds every
+ * category by its name: a tap puts that category on the page in place of this one, so
  * moving between them doesn't go back through the list, and Back still returns to the list. On the
  * list of categories it holds All and the groups, and a tap shows that group's categories alone.
  * The chip that's showing reads as selected and is scrolled into view. A copy of the row stays over
@@ -168,8 +166,9 @@ final class CategoryStrip extends Preference {
         row.removeAllViews();
         Context context = row.getContext();
         float density = context.getResources().getDisplayMetrics().density;
-        int gap = Math.round(4 * density);
-        row.setPaddingRelative(Math.round(14 * density), gap, Math.round(14 * density), Math.round(8 * density));
+        // The tabs' own side room lines their names up with the section labels under them.
+        row.setPaddingRelative(Math.round((ScreenColors.LABEL_SIDE_DP - TAB_SIDE_DP) * density), 0,
+                Math.round((ScreenColors.LABEL_SIDE_DP - TAB_SIDE_DP) * density), 0);
         // The copy covers the rows scrolling under it, over a hairline so a row cut short under it
         // reads as going under the chips rather than cut off.
         if (scroll == pinned) scroll.setBackground(pinnedSurface(ScreenColors.current(), density));
@@ -196,11 +195,14 @@ final class CategoryStrip extends Preference {
     }
 
     private static void add(LinearLayout row, View chip, float density) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMarginEnd(Math.round(8 * density));
-        row.addView(chip, params);
+        row.addView(chip, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
     }
+
+    /** A tab's height, the room either side of its name, and its underline's thickness. */
+    static final int TAB_HEIGHT_DP = 48;
+    static final int TAB_SIDE_DP = 12;
+    static final int UNDERLINE_DP = 2;
 
     private static void center(HorizontalScrollView scroll, @Nullable View current) {
         if (current != null) scroll.post(() -> {
@@ -210,6 +212,11 @@ final class CategoryStrip extends Preference {
         });
     }
 
+    /**
+     * A tab (the 2026-12-28 redesign): the category's name alone, grey, and the open one's in the
+     * title colour over a short bar in the heading blue. No icon, outline, fill or dot: a row of
+     * outlined chips with an icon and a dot each was the busiest thing on the page.
+     */
     private View chip(Context context, CharSequence name, @Nullable String iconCode,
                       @Nullable HushgramPreferenceFragment.Heading section, boolean open, Runnable action) {
         ScreenColors colors = ScreenColors.current();
@@ -218,38 +225,25 @@ final class CategoryStrip extends Preference {
         chip.setTag(CHIP_TAG);
         chip.setOrientation(LinearLayout.HORIZONTAL);
         chip.setGravity(Gravity.CENTER_VERTICAL);
-        int side = Math.round(14 * density);
-        chip.setPaddingRelative(iconCode == null ? side : Math.round(12 * density), 0, side, 0);
-        chip.setMinimumHeight(Math.round(40 * density));
+        int side = Math.round(TAB_SIDE_DP * density);
+        chip.setPaddingRelative(side, 0, side, 0);
+        chip.setMinimumHeight(Math.round(TAB_HEIGHT_DP * density));
         chip.setClickable(true);
         chip.setFocusable(true);
         chip.setSelected(open);
-        GradientDrawable surface = new GradientDrawable();
-        surface.setColor(open ? blend(colors.card, colors.accent) : colors.card);
-        surface.setCornerRadius(Math.round(20 * density));
-        surface.setStroke(Math.round((open ? 2 : 1) * density), open ? colors.accent : colors.outline);
-        chip.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.heading), surface, null));
-
-        if (iconCode != null) {
-            ImageView icon = new ImageView(context);
-            icon.setImageDrawable(SettingsIcons.icon(context, iconCode, open ? colors.accent : colors.heading));
-            icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            int size = Math.round(18 * density);
-            chip.addView(icon, new LinearLayout.LayoutParams(size, size));
-        }
+        chip.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.heading),
+                open ? underline(colors.heading, side, density) : null, new ColorDrawable(Color.WHITE)));
 
         TextView title = new TextView(context);
         title.setId(NAME_ID);
         title.setText(name);
         title.setSingleLine(true);
-        title.setTextColor(colors.title);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        if (iconCode != null) titleParams.setMarginStart(Math.round(8 * density));
-        chip.addView(title, titleParams);
-        if (section != null) NewRowDots.paintTitle(title, section, colors.accent);
+        title.setTextColor(open ? colors.title : colors.summary);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        title.setTypeface(android.graphics.Typeface.create(open ? "sans-serif-medium" : "sans-serif",
+                android.graphics.Typeface.NORMAL));
+        chip.addView(title, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         chip.setOnClickListener(tapped -> {
             if (!open) action.run();
         });
@@ -257,11 +251,13 @@ final class CategoryStrip extends Preference {
         return chip;
     }
 
-    private static int blend(int base, int accent) {
-        return Color.argb(255,
-                (Color.red(base) * 85 + Color.red(accent) * 15) / 100,
-                (Color.green(base) * 85 + Color.green(accent) * 15) / 100,
-                (Color.blue(base) * 85 + Color.blue(accent) * 15) / 100);
+    /** The open tab's bar: [color], along the bottom under the name, as wide as the name. */
+    static Drawable underline(int color, int side, float density) {
+        LayerDrawable bar = new LayerDrawable(new Drawable[]{new ColorDrawable(color)});
+        bar.setLayerGravity(0, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL);
+        bar.setLayerHeight(0, Math.max(1, Math.round(UNDERLINE_DP * density)));
+        bar.setLayerInsetRelative(0, side, 0, side, 0);
+        return bar;
     }
 
     /** A chip is a button named by what it shows, and the one showing says it's selected. */

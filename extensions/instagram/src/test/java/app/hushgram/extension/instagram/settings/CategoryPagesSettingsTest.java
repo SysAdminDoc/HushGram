@@ -638,6 +638,9 @@ public class CategoryPagesSettingsTest {
         assertEquals(list.getPaddingTop(), list.getChildAt(0).getTop());
 
         touchMode(body, true);
+        // On a category page Search waits folded until the bar's search button opens it (2026-12-28).
+        page.openSearch();
+        layoutPage();
         EditText input = body.findViewWithTag("hushgram-settings-search");
         assertNotNull(input);
         assertTrue("a tap on Search still focuses it", input.requestFocus());

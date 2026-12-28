@@ -2891,6 +2891,8 @@ public final class TableTr_1 {
                 "Instagram bu s\u00fcr\u00fcm\u00fc kabul eder");
         table.put("Instagram blue",
                 "Instagram mavisi");
+        table.put("Instagram can suspend or ban accounts that use changed apps like this one, sometimes for good. Meta can see the switches with a red !, so leave those off if you're worried.",
+                "Instagram, bunun gibi de\u011fi\u015ftirilmi\u015f uygulamalar\u0131 kullanan hesaplar\u0131 ask\u0131ya alabilir veya yasaklayabilir, bazen kal\u0131c\u0131 olarak. Meta k\u0131rm\u0131z\u0131 ! i\u015faretli anahtarlar\u0131 g\u00f6rebilir, endi\u015feliysen onlar\u0131 kapal\u0131 b\u0131rak.");
         table.put("Instagram can't read where the photos and videos in your gallery were taken.",
                 "Instagram, galerindeki foto\u011fraflar\u0131n ve videolar\u0131n nerede \u00e7ekildi\u011fini okuyamaz.");
         table.put("Instagram can't read your phone's advertising ID or tell Android's ad services which ads you saw or tapped. The permissions for them are gone from this build.",
@@ -2903,11 +2905,11 @@ public final class TableTr_1 {
                 "Instagram, bunun gibi de\u011fi\u015ftirilmi\u015f uygulama s\u00fcr\u00fcmlerine izin vermez ve bunlar\u0131 kullanan hesaplar\u0131 ask\u0131ya alabilir ya da kapatabilir, bazen kal\u0131c\u0131 olarak. K\u0131rm\u0131z\u0131 ! i\u015faretli anahtarlar uygulaman\u0131n Instagram'\u0131n sahibi Meta'ya g\u00f6nderdiklerini de\u011fi\u015ftirir, bu y\u00fczden Meta onlar\u0131n a\u00e7\u0131k oldu\u011funu g\u00f6rebilir. Endi\u015feleniyorsan onlar\u0131 kapal\u0131 b\u0131rak. Hesab\u0131n senin i\u00e7in ger\u00e7ekten \u00f6nemliyse HushGram'\u0131 \u00f6nce yedek bir hesapta dene.");
         table.put("Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.",
                 "Ekran g\u00f6r\u00fcnt\u00fcs\u00fc ald\u0131\u011f\u0131nda Instagram bunu fark etmez, b\u00f6ylece sana kaybolan bir foto\u011fraf veya video g\u00f6nderen ki\u015fiye haber verilmez. Ekran g\u00f6r\u00fcnt\u00fclerin her zamanki gibi kaydedilir.");
-        table.put("Instagram goes through %1$s.",
-                "Instagram %1$s \u00fczerinden ba\u011flan\u0131r.");
     }
 
     private static void fill23(Map<String, String> table) {
+        table.put("Instagram goes through %1$s.",
+                "Instagram %1$s \u00fczerinden ba\u011flan\u0131r.");
         table.put("Instagram gradient on dark",
                 "Koyu \u00fczerinde Instagram gradyan\u0131");
         table.put("Instagram hasn't said anything about this account yet.",
@@ -3026,11 +3028,11 @@ public final class TableTr_1 {
                 "Reels'te \u0130lgileniyorum d\u00fc\u011fmesi");
         table.put("Interested on every post and reel",
                 "Her g\u00f6nderide ve reels videosunda \u0130lgileniyorum");
-        table.put("Items in the comment menu",
-                "Yorum men\u00fcs\u00fcndeki \u00f6\u011feler");
     }
 
     private static void fill24(Map<String, String> table) {
+        table.put("Items in the comment menu",
+                "Yorum men\u00fcs\u00fcndeki \u00f6\u011feler");
         table.put("Items in the three-dot menus",
                 "\u00dc\u00e7 nokta men\u00fclerindeki \u00f6\u011feler");
         table.put("Items when you hold a grid post",
@@ -3149,11 +3151,11 @@ public final class TableTr_1 {
                 "Ana sayfadaki yerini koru");
         table.put("Keep your place in comments",
                 "Yorumlarda kald\u0131\u011f\u0131n yeri koru");
-        table.put("Keep your place in feed videos",
-                "Ak\u0131\u015f videolar\u0131nda kald\u0131\u011f\u0131n yeri hat\u0131rla");
     }
 
     private static void fill25(Map<String, String> table) {
+        table.put("Keep your place in feed videos",
+                "Ak\u0131\u015f videolar\u0131nda kald\u0131\u011f\u0131n yeri hat\u0131rla");
         table.put("Keep your place in reels",
                 "Reels videolar\u0131nda kald\u0131\u011f\u0131n yeri hat\u0131rla");
         table.put("Keeps %1$s",
@@ -3272,11 +3274,11 @@ public final class TableTr_1 {
                 "Bir hikaye oynarken Instagram'dan \u00e7\u0131k\u0131nca, di\u011fer uygulamalar\u0131n\u0131n \u00fcst\u00fcnde k\u00fc\u00e7\u00fck bir pencereye d\u00f6n\u00fc\u015f\u00fcr ve orada hikayeler devam eder.");
         table.put("Left",
                 "Sol");
-        table.put("Left off other profiles: %1$s. The grid of posts stays.",
-                "Di\u011fer profillerden kald\u0131r\u0131lanlar: %1$s. G\u00f6nderi \u0131zgaras\u0131 kal\u0131r.");
     }
 
     private static void fill26(Map<String, String> table) {
+        table.put("Left off other profiles: %1$s. The grid of posts stays.",
+                "Di\u011fer profillerden kald\u0131r\u0131lanlar: %1$s. G\u00f6nderi \u0131zgaras\u0131 kal\u0131r.");
         table.put("Left off the comment menu: %1$s.",
                 "Yorum men\u00fcs\u00fcnden \u00e7\u0131kar\u0131lanlar: %1$s.");
         table.put("Left off the message box: %1$s. Gallery and Voice message are in the plus menu while Gallery and microphone in the plus menu is on. The text box and Send stay.",
@@ -3395,11 +3397,11 @@ public final class TableTr_1 {
                 "Yeniden kilitle");
         table.put("Lock all of Instagram",
                 "T\u00fcm Instagram'\u0131 kilitle");
-        table.put("Lock collection",
-                "Koleksiyonu kilitle");
     }
 
     private static void fill27(Map<String, String> table) {
+        table.put("Lock collection",
+                "Koleksiyonu kilitle");
         table.put("Lock single chats. A locked chat opens only once you unlock it the way Unlock with says, and its notifications say only that a message came.",
                 "Sohbetleri tek tek kilitler. Kilitli bir sohbet ancak Kilidi \u015fununla a\u00e7 se\u00e7ene\u011findeki yolla kilidini a\u00e7t\u0131\u011f\u0131nda a\u00e7\u0131l\u0131r ve bildirimleri yaln\u0131zca bir mesaj geldi\u011fini s\u00f6yler.");
         table.put("Lock single collections in Saved. Long press one there to lock it or take its lock off. A locked collection opens only once you unlock it the way Unlock with says. Saving a post to it never asks.",
@@ -3518,11 +3520,11 @@ public final class TableTr_1 {
                 "G\u00f6r\u00fcld\u00fc olarak i\u015faretlendi. Geri almak i\u00e7in tekrar dokun.");
         table.put("Match the video's frame rate",
                 "Videonun kare h\u0131z\u0131na uy");
-        table.put("Matched as plain words: %1$s",
-                "D\u00fcz kelimeler olarak e\u015fle\u015ftirildi: %1$s");
     }
 
     private static void fill28(Map<String, String> table) {
+        table.put("Matched as plain words: %1$s",
+                "D\u00fcz kelimeler olarak e\u015fle\u015ftirildi: %1$s");
         table.put("Matches: %1$d of %2$d account loaded so far. Loading the rest of your list.",
                 "E\u015fle\u015fen: \u015fimdiye kadar y\u00fcklenen %2$d hesaptan %1$d. Listenin geri kalan\u0131 y\u00fckleniyor.");
         table.put("Matches: %1$d of %2$d accounts loaded so far. Loading the rest of your list.",
@@ -3587,8 +3589,12 @@ public final class TableTr_1 {
                 "Meta AI");
         table.put("Meta AI rows",
                 "Meta AI sat\u0131rlar\u0131");
+        table.put("Meta can see this.",
+                "Meta bunu g\u00f6rebilir.");
         table.put("Meta can see this. Using it can get your account suspended.",
                 "Meta bunu g\u00f6rebilir. Kullanmak hesab\u0131n\u0131n ask\u0131ya al\u0131nmas\u0131na yol a\u00e7abilir.");
+        table.put("Meta can see when these are on. Using them can get your account suspended.",
+                "Meta bunlar\u0131n a\u00e7\u0131k oldu\u011funu g\u00f6rebilir. Kullanmak hesab\u0131n\u0131n ask\u0131ya al\u0131nmas\u0131na yol a\u00e7abilir.");
         table.put("Middle",
                 "Ortada");
         table.put("Minimum comments",
@@ -3637,15 +3643,15 @@ public final class TableTr_1 {
                 "A\u015fa\u011f\u0131 ta\u015f\u0131");
         table.put("Move on when a reel ends",
                 "Reel bitince sonrakine ge\u00e7");
+    }
+
+    private static void fill29(Map<String, String> table) {
         table.put("Move story controls off the story",
                 "Hikaye kontrollerini hikayenin d\u0131\u015f\u0131na ta\u015f\u0131");
         table.put("Move to folder",
                 "Klas\u00f6re ta\u015f\u0131");
         table.put("Move to group",
                 "Gruba ta\u015f\u0131");
-    }
-
-    private static void fill29(Map<String, String> table) {
         table.put("Move up",
                 "Yukar\u0131 ta\u015f\u0131");
         table.put("Moves Home on to the next post by itself. A video moves on when it ends, a photo or carousel after Time on each post. Touch the screen to hold it.",
@@ -3760,15 +3766,15 @@ public final class TableTr_1 {
                 "Hen\u00fcz yaz\u0131 tipi eklenmedi. Bir .ttf veya .otf dosyas\u0131 ekle, hikaye metin d\u00fczenleyicisinde Instagram'\u0131n yaz\u0131 tipleriyle birlikte g\u00f6r\u00fcn\u00fcr.");
         table.put("No friends to pick yet.",
                 "Hen\u00fcz se\u00e7ilecek arkada\u015f yok.");
+    }
+
+    private static void fill30(Map<String, String> table) {
         table.put("No group",
                 "Grup yok");
         table.put("No loaded posts to search",
                 "Aranacak y\u00fcklenmi\u015f g\u00f6nderi yok");
         table.put("No longer marked as seen",
                 "Art\u0131k g\u00f6r\u00fcld\u00fc olarak i\u015faretli de\u011fil");
-    }
-
-    private static void fill30(Map<String, String> table) {
         table.put("No longest",
                 "S\u00fcre s\u0131n\u0131r\u0131 yok");
         table.put("No matching settings",
@@ -3883,15 +3889,15 @@ public final class TableTr_1 {
                 "Hen\u00fcz bir \u015fey yok. Hikaye g\u00f6r\u00fcnt\u00fcleyenleri tut a\u00e7\u0131kken Instagram'da hikayelerinden birini kimin g\u00f6rd\u00fc\u011f\u00fcn\u00fc a\u00e7, liste burada tutulur.");
         table.put("Nothing in the row of stories at the top of Home loads, your own story included, and highlights on profiles stay empty too. Saves data. A story ring on a profile or in a chat still opens its stories.",
                 "Ana Sayfa'n\u0131n \u00fcst\u00fcndeki hikaye sat\u0131r\u0131nda, kendi hikayen dahil hi\u00e7bir \u015fey y\u00fcklenmez ve profillerdeki \u00f6ne \u00e7\u0131kanlar da bo\u015f kal\u0131r. Veri tasarrufu sa\u011flar. Bir profildeki veya sohbetteki hikaye halkas\u0131 yine hikayelerini a\u00e7ar.");
+    }
+
+    private static void fill31(Map<String, String> table) {
         table.put("Nothing is saving or waiting.",
                 "Kaydedilen ya da bekleyen bir \u015fey yok.");
         table.put("Nothing logged yet. With Recent unfollowers on, each time you scroll your own Followers list to the end, changes since the last time are added here.",
                 "Hen\u00fcz bir \u015fey kaydedilmedi. Son takipten \u00e7\u0131kanlar a\u00e7\u0131kken kendi takip\u00e7i listeni sonuna kadar her kayd\u0131r\u0131\u015f\u0131nda, son seferden beri olan de\u011fi\u015fiklikler buraya eklenir.");
         table.put("Nothing matches.",
                 "E\u015fle\u015fen bir \u015fey yok.");
-    }
-
-    private static void fill31(Map<String, String> table) {
         table.put("Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.",
                 "Hi\u00e7bir \u015fey se\u00e7ilmedi. Sat\u0131rda tek bir etiket tek ba\u015f\u0131na kal\u0131r, \"Sponsorlu\" ve \"\u00dccretli ortakl\u0131k\" da kal\u0131r.");
         table.put("Nothing saved yet.",
@@ -4006,15 +4012,15 @@ public final class TableTr_1 {
                 "Senin i\u00e7in'de sadece \u00f6neri var. Takip edilenler a\u00e7\u0131lacak.");
         table.put("Only the middle pauses it",
                 "Yaln\u0131zca orta k\u0131s\u0131m duraklat\u0131r");
+    }
+
+    private static void fill32(Map<String, String> table) {
         table.put("Only the newest 50 are shown.",
                 "Yaln\u0131zca en yeni 50 ki\u015fi g\u00f6sterilir.");
         table.put("Only the time the story was posted, like 3:45 PM. Stories posted before today show the date and time.",
                 "Yaln\u0131zca hikayenin payla\u015f\u0131ld\u0131\u011f\u0131 saat, \u00f6rne\u011fin 15:45. Bug\u00fcnden \u00f6nce payla\u015f\u0131lan hikayeler tarih ve saati g\u00f6sterir.");
         table.put("Only these profiles",
                 "Yaln\u0131zca bu profiller");
-    }
-
-    private static void fill32(Map<String, String> table) {
         table.put("Only verified accounts",
                 "Yaln\u0131zca do\u011frulanm\u0131\u015f hesaplar");
         table.put("Only your fingerprint or face unlocks your messages. If the phone has none set up, your screen lock does.",
@@ -4129,15 +4135,15 @@ public final class TableTr_1 {
                 "Yama durumu");
         table.put("Pause",
                 "Duraklat");
+    }
+
+    private static void fill33(Map<String, String> table) {
         table.put("Pause HushGram",
                 "HushGram'u duraklat");
         table.put("Pause HushGram, lock these settings, or make a report when something breaks.",
                 "HushGram'u duraklat, bu ayarlar\u0131 kilitle veya bir sorun oldu\u011funda rapor olu\u015ftur.");
         table.put("Pause a reel and Burn-in guard brings the buttons back to full brightness until you play it again or swipe on. The wait then starts over.",
                 "Bir reel'i duraklat\u0131n, Ekran yan\u0131\u011f\u0131 korumas\u0131 tu\u015flar\u0131 siz tekrar oynatana veya kayd\u0131rana kadar tam parlakl\u0131\u011fa getirsin. Sonra bekleme ba\u015ftan ba\u015flar.");
-    }
-
-    private static void fill33(Map<String, String> table) {
         table.put("Pause and diagnostics",
                 "Duraklatma ve tan\u0131lama");
         table.put("Pause button in the reels window",
@@ -4252,15 +4258,15 @@ public final class TableTr_1 {
                 "Temiz modu a\u00e7mak i\u00e7in bir reel'i iki parmakla s\u0131k\u0131\u015ft\u0131r, \u00e7\u0131kmak i\u00e7in tekrar s\u0131k\u0131\u015ft\u0131r. \u0130ki parmakla yak\u0131nla\u015ft\u0131r a\u00e7\u0131kken iki parmak yak\u0131nla\u015ft\u0131r\u0131r.");
         table.put("Pinch for clear mode",
                 "\u0130ki parmakla temiz mod");
+    }
+
+    private static void fill34(Map<String, String> table) {
         table.put("Pinch to zoom",
                 "\u0130ki parmakla yak\u0131nla\u015ft\u0131r");
         table.put("Pine",
                 "\u00c7am");
         table.put("Pink",
                 "Pembe");
-    }
-
-    private static void fill34(Map<String, String> table) {
         table.put("Pinned chats",
                 "Sabitlenen sohbetler");
         table.put("Place",
@@ -4375,15 +4381,15 @@ public final class TableTr_1 {
                 "\u0130lerleme \u00e7ubu\u011fu ad\u0131n \u00fcst\u00fcnde");
         table.put("Proxy server",
                 "Proxy sunucusu");
+    }
+
+    private static void fill35(Map<String, String> table) {
         table.put("Public accounts",
                 "Herkese a\u00e7\u0131k hesaplar");
         table.put("Pure black dark mode",
                 "Saf siyah karanl\u0131k mod");
         table.put("Pure black dark mode isn't in this build",
                 "Saf siyah karanl\u0131k mod bu derlemede yok");
-    }
-
-    private static void fill35(Map<String, String> table) {
         table.put("Purple",
                 "Mor");
         table.put("Push notifications and Instagram's other requests for Google Play services go to microG-RE, which is installed and turned on.",
@@ -4498,15 +4504,15 @@ public final class TableTr_1 {
                 "Bir sohbetin \u00fcst\u00fcndeki ad\u0131 ve kullan\u0131c\u0131 ad\u0131n\u0131 \u00e7ubu\u011fun ortas\u0131na koyar. Uzun bir ad, arama d\u00fc\u011fmelerinin b\u0131rakt\u0131\u011f\u0131 yer kadar ortaya yak\u0131n durur.");
         table.put("Puts the seek bar right on the bottom edge of the video, so it's harder to touch by accident while you scroll.",
                 "\u0130lerleme \u00e7ubu\u011funu videonun tam alt kenar\u0131na koyar, b\u00f6ylece kayd\u0131r\u0131rken yanl\u0131\u015fl\u0131kla dokunmak zorla\u015f\u0131r.");
+    }
+
+    private static void fill36(Map<String, String> table) {
         table.put("Puts the time in the corner under the tags button instead of the middle of the bar.",
                 "S\u00fcreyi \u00e7ubu\u011fun ortas\u0131 yerine etiketler d\u00fc\u011fmesinin alt\u0131ndaki k\u00f6\u015feye koyar.");
         table.put("Puts the time in the top corner of the video instead of over the bar, just below anything Instagram shows there, like its countdown.",
                 "S\u00fcreyi \u00e7ubu\u011fun \u00fcst\u00fc yerine videonun \u00fcst k\u00f6\u015fesine, Instagram'\u0131n orada g\u00f6sterdi\u011fi geri say\u0131m gibi \u015feylerin hemen alt\u0131na koyar.");
         table.put("Puts the title in the middle of the bar at the top of other screens, like notifications, as far as the buttons beside it allow. The buttons stay where they are.",
                 "Bildirimler gibi di\u011fer ekranlar\u0131n \u00fcst\u00fcndeki \u00e7ubukta ba\u015fl\u0131\u011f\u0131, yan\u0131ndaki d\u00fc\u011fmelerin izin verdi\u011fi kadar ortaya koyar. D\u00fc\u011fmeler yerinde kal\u0131r.");
-    }
-
-    private static void fill36(Map<String, String> table) {
         table.put("Puts the username in the middle of the bar at the top of a profile, yours and other people's. The buttons stay where they are.",
                 "Bir profilin \u00fcst\u00fcndeki \u00e7ubukta kullan\u0131c\u0131 ad\u0131n\u0131 ortaya koyar, seninkinde ve ba\u015fkalar\u0131n\u0131nkinde. D\u00fc\u011fmeler yerinde kal\u0131r.");
         table.put("Puts your words or picture in the middle of the top of Home instead of where Instagram puts its logo.",
@@ -4621,15 +4627,15 @@ public final class TableTr_1 {
                 "Bir sohbetten a\u00e7t\u0131\u011f\u0131n reels videolar\u0131 o sohbette payla\u015f\u0131lan sonuncusunda biter, ard\u0131ndan \u00f6nerilen video gelmez. Bir sohbetin reels videolar\u0131nda kayd\u0131r a\u00e7\u0131kken \u00e7al\u0131\u015f\u0131r.");
         table.put("Refraction intensity",
                 "K\u0131r\u0131lma yo\u011funlu\u011fu");
+    }
+
+    private static void fill37(Map<String, String> table) {
         table.put("Refresh",
                 "Yenile");
         table.put("Refresh this list?",
                 "Bu liste yenilensin mi?");
         table.put("Regular",
                 "Normal");
-    }
-
-    private static void fill37(Map<String, String> table) {
         table.put("Remembered playback positions restored.",
                 "Kaydedilen oynatma konumlar\u0131 geri y\u00fcklendi.");
         table.put("Remembers the posts, reels, stories and profiles that come up on screen, and who posted them, newest first, on this phone only. The list shows their pictures, loaded from Instagram's image servers and kept on the phone. Turn it off and it stops at once.",
@@ -4744,15 +4750,15 @@ public final class TableTr_1 {
                 "Yeniden payla\u015f\u0131mlar");
         table.put("Reset",
                 "S\u0131f\u0131rla");
+    }
+
+    private static void fill38(Map<String, String> table) {
         table.put("Reset all settings",
                 "T\u00fcm ayarlar\u0131 s\u0131f\u0131rla");
         table.put("Reset the settings page header",
                 "Ayarlar sayfas\u0131 ba\u015fl\u0131\u011f\u0131n\u0131 s\u0131f\u0131rla");
         table.put("Reset to defaults",
                 "Varsay\u0131lanlara s\u0131f\u0131rla");
-    }
-
-    private static void fill38(Map<String, String> table) {
         table.put("Restart Instagram to apply these choices.",
                 "Bu se\u00e7imleri uygulamak i\u00e7in Instagram'\u0131 yeniden ba\u015flat\u0131n.");
         table.put("Restart Instagram to bring Search back to your tab bar.",
@@ -4867,15 +4873,15 @@ public final class TableTr_1 {
                 "Videolar\u0131 di\u011fer uygulamalar\u0131n a\u00e7abilece\u011fi bi\u00e7imde kaydet");
         table.put("Save your HushGram choices to a file, or bring them back.",
                 "HushGram se\u00e7imlerini bir dosyaya kaydet ya da geri getir.");
+    }
+
+    private static void fill39(Map<String, String> table) {
         table.put("Saved",
                 "Kaydedilenler");
         table.put("Saved %1$d from @%2$s. Failed %3$d. Skipped %4$d.",
                 "@%2$s: kaydedilen %1$d. Ba\u015far\u0131s\u0131z %3$d. Atlanan %4$d.");
         table.put("Saved %1$d username.",
                 "%1$d kullan\u0131c\u0131 ad\u0131 kaydedildi.");
-    }
-
-    private static void fill39(Map<String, String> table) {
         table.put("Saved %1$d usernames.",
                 "%1$d kullan\u0131c\u0131 ad\u0131 kaydedildi.");
         table.put("Saved %1$d. Failed %2$d. Skipped %3$d.",
@@ -4990,15 +4996,15 @@ public final class TableTr_1 {
                 "De\u011fi\u015fikli\u011fi g\u00f6rmek i\u00e7in yeniden ara.");
         table.put("Search bar in the viewer list",
                 "G\u00f6r\u00fcnt\u00fcleyenler listesinde arama \u00e7ubu\u011fu");
+    }
+
+    private static void fill40(Map<String, String> table) {
         table.put("Search blocked accounts",
                 "Engellenen hesaplarda ara");
         table.put("Search button on Home's header",
                 "Ana sayfa \u00fcst\u00fcnde Ara d\u00fc\u011fmesi");
         table.put("Search comments",
                 "Yorumlarda ara");
-    }
-
-    private static void fill40(Map<String, String> table) {
         table.put("Search in Saved",
                 "Kaydedilenlerde ara");
         table.put("Search loaded posts",
@@ -5113,15 +5119,15 @@ public final class TableTr_1 {
                 "Kaydedilenler'i kilitlemek i\u00e7in ekran kilidi kur.");
         table.put("Set a phone screen lock so HushGram can lock messages.",
                 "Mesajlar\u0131 kilitlemek i\u00e7in ekran kilidi kur.");
+    }
+
+    private static void fill41(Map<String, String> table) {
         table.put("Set or change the 4 to 8 digit PIN. It stays on this phone and isn't in a backup.",
                 "4 ile 8 haneli PIN'i belirle veya de\u011fi\u015ftir. Bu telefonda kal\u0131r, yede\u011fe girmez.");
         table.put("Set when you patched",
                 "Yamalad\u0131\u011f\u0131nda ayarlananlar");
         table.put("Settings Meta can see",
                 "Meta'n\u0131n g\u00f6rebildi\u011fi ayarlar");
-    }
-
-    private static void fill41(Map<String, String> table) {
         table.put("Settings are open",
                 "Ayarlar a\u00e7\u0131k");
         table.put("Settings backup",
@@ -5236,15 +5242,15 @@ public final class TableTr_1 {
                 "Profil foto\u011fraf\u0131nda g\u00f6ster");
         table.put("Show like counts the poster hid",
                 "Payla\u015fan\u0131n gizledi\u011fi be\u011feni say\u0131lar\u0131n\u0131 g\u00f6ster");
+    }
+
+    private static void fill42(Map<String, String> table) {
         table.put("Show profile posts as a list",
                 "Profil g\u00f6nderilerini liste olarak g\u00f6ster");
         table.put("Show progress on the Download icon",
                 "\u0130ndirme simgesinde ilerlemeyi g\u00f6ster");
         table.put("Show seconds in a reel's time",
                 "Reel zaman\u0131nda saniyeleri g\u00f6ster");
-    }
-
-    private static void fill42(Map<String, String> table) {
         table.put("Show settings by category",
                 "Ayarlar\u0131 kategoriye g\u00f6re g\u00f6ster");
         table.put("Show the Activity tab",
@@ -5359,15 +5365,15 @@ public final class TableTr_1 {
                 "Zaten kaydedilenleri atla");
         table.put("Slate",
                 "Arduvaz");
+    }
+
+    private static void fill43(Map<String, String> table) {
         table.put("Slide across the tabs",
                 "Sekmeler aras\u0131nda kayd\u0131r");
         table.put("Slide onto the long press menu",
                 "Uzun basma men\u00fcs\u00fcne kayd\u0131r");
         table.put("Slide to change the hold speed",
                 "Bas\u0131l\u0131 tutma h\u0131z\u0131n\u0131 kayd\u0131rarak de\u011fi\u015ftir");
-    }
-
-    private static void fill43(Map<String, String> table) {
         table.put("Slim",
                 "\u0130nce");
         table.put("Slimmer reply bar on stories",
@@ -5482,15 +5488,15 @@ public final class TableTr_1 {
                 "Profilden a\u00e7\u0131lan reel'lerde kayd\u0131rmaya devam et");
         table.put("Still scroll reels from a song page",
                 "\u015eark\u0131 sayfas\u0131ndan a\u00e7\u0131lan reel'lerde kayd\u0131rmaya devam et");
+    }
+
+    private static void fill44(Map<String, String> table) {
         table.put("Stop",
                 "Durdur");
         table.put("Stop Instagram from saying this version is too old.",
                 "Instagram'\u0131n bu s\u00fcr\u00fcm\u00fcn \u00e7ok eski oldu\u011funu s\u00f6ylemesini engelle.");
         table.put("Stop Instagram's background helpers",
                 "Instagram'\u0131n arka plan yard\u0131mc\u0131lar\u0131n\u0131 durdur");
-    }
-
-    private static void fill44(Map<String, String> table) {
         table.put("Stop Reels scrolling",
                 "Reels'te kayd\u0131rmay\u0131 durdur");
         table.put("Stop Story auto-advance",
@@ -5605,15 +5611,15 @@ public final class TableTr_1 {
                 "Hikaye halkalar\u0131 vurgu renginde");
         table.put("Story rings on saved posts",
                 "Kay\u0131tl\u0131 g\u00f6nderilerde hik\u00e2ye halkalar\u0131");
+    }
+
+    private static void fill45(Map<String, String> table) {
         table.put("Story rings take the color you picked instead of Instagram's gradient. A few other gradients share those colors and change with them. Restart Instagram to see the change.",
                 "Hikaye halkalar\u0131 Instagram'\u0131n gradyan\u0131 yerine se\u00e7ti\u011fin rengi al\u0131r. Ayn\u0131 renkleri kullanan birka\u00e7 ba\u015fka gradyan da onlarla de\u011fi\u015fir. De\u011fi\u015fikli\u011fi g\u00f6rmek i\u00e7in Instagram'\u0131 yeniden ba\u015flat.");
         table.put("Story viewers",
                 "Hikaye g\u00f6r\u00fcnt\u00fcleyenleri");
         table.put("Story viewers cleared.",
                 "G\u00f6r\u00fcnt\u00fcleyenler temizlendi.");
-    }
-
-    private static void fill45(Map<String, String> table) {
         table.put("Stretch between tabs",
                 "Sekmeler aras\u0131nda uzat");
         table.put("Subscriptions",
@@ -5728,15 +5734,15 @@ public final class TableTr_1 {
                 "G\u00f6nderilerden ve reels videolar\u0131ndan Yeniden payla\u015f d\u00fc\u011fmesini ve say\u0131s\u0131n\u0131 kald\u0131r\u0131r, b\u00f6ylece hi\u00e7bir \u015fey yanl\u0131\u015fl\u0131kla takip\u00e7ilerine yeniden payla\u015f\u0131lmaz. Payla\u015f ile bir g\u00f6nderiyi veya reels videosunu birine g\u00f6ndermeye devam edebilirsin.");
         table.put("Takes Saved off the menu the plus button opens in a chat's message bar.",
                 "Bir sohbetin mesaj \u00e7ubu\u011fundaki art\u0131 d\u00fc\u011fmesinin a\u00e7t\u0131\u011f\u0131 men\u00fcden Kaydedilenler'i kald\u0131r\u0131r.");
+    }
+
+    private static void fill46(Map<String, String> table) {
         table.put("Takes Search off the tab bar and closes up the gap. Restart Instagram to see the change.",
                 "Aramay\u0131 sekme \u00e7ubu\u011fundan kald\u0131r\u0131r ve bo\u015flu\u011fu kapat\u0131r. De\u011fi\u015fikli\u011fi g\u00f6rmek i\u00e7in Instagram'\u0131 yeniden ba\u015flat.");
         table.put("Takes Suggested for you and the Discover people button off profiles, yours included. Bios, counts, posts and follower lists stay.",
                 "Senin i\u00e7in \u00f6nerilenler b\u00f6l\u00fcm\u00fcn\u00fc ve Ki\u015fileri ke\u015ffet d\u00fc\u011fmesini profillerden, seninki dahil, kald\u0131r\u0131r. Biyografiler, say\u0131lar, g\u00f6nderiler ve takip\u00e7i listeleri kal\u0131r.");
         table.put("Takes accounts that are live right now out of the row of stories at the top of Home. Pull down on Home to refresh after changing it.",
                 "\u015eu anda canl\u0131 yay\u0131nda olan hesaplar\u0131 Ana Sayfa'n\u0131n \u00fcst\u00fcndeki hik\u00e2ye sat\u0131r\u0131ndan kald\u0131r\u0131r. De\u011fi\u015ftirdikten sonra yenilemek i\u00e7in Ana Sayfa'y\u0131 a\u015fa\u011f\u0131 \u00e7ekin.");
-    }
-
-    private static void fill46(Map<String, String> table) {
         table.put("Takes accounts whose stories you've muted out of the row of stories at the top of Home and the stories it opens. Pull down on Home to refresh after changing it.",
                 "Hikayelerini sessize ald\u0131\u011f\u0131n hesaplar\u0131 Ana Sayfa'n\u0131n \u00fcst\u00fcndeki hik\u00e2ye sat\u0131r\u0131ndan ve a\u00e7t\u0131\u011f\u0131 hikayelerden kald\u0131r\u0131r. De\u011fi\u015ftirdikten sonra yenilemek i\u00e7in Ana Sayfa'y\u0131 a\u015fa\u011f\u0131 \u00e7ekin.");
         table.put("Takes an account out of the row of stories at the top of Home once you've watched all its stories, so the row and the stories it opens show only what's new. With View stories anonymously on, turn on Gray out stories you've watched too. Pull down on Home to refresh after changing it.",
@@ -5851,15 +5857,15 @@ public final class TableTr_1 {
                 "Hi\u00e7bir arkada\u015f\u0131n\u0131n sana bir Instant'\u0131 yokken mesajlar\u0131ndaki Instants ekle kart\u0131n\u0131 kald\u0131r\u0131r. Biri oldu\u011funda y\u0131\u011f\u0131n geri gelir. De\u011fi\u015fikli\u011fi g\u00f6rmek i\u00e7in Instagram'\u0131 yeniden ba\u015flat.");
         table.put("Takes the arrow off the end of a profile's row of buttons, along with the menu it opens, and the other buttons stretch to fill the space.",
                 "Bir profilin d\u00fc\u011fme s\u0131ras\u0131n\u0131n sonundaki oku, a\u00e7t\u0131\u011f\u0131 men\u00fcyle birlikte kald\u0131r\u0131r, di\u011fer d\u00fc\u011fmeler de bo\u015flu\u011fu dolduracak \u015fekilde geni\u015fler.");
+    }
+
+    private static void fill47(Map<String, String> table) {
         table.put("Takes the back arrow and the title off the top of reels you open from Explore, a profile, a post, Saved or a chat. Your phone's back button or gesture still goes back.",
                 "Ke\u015ffet'ten, bir profilden, g\u00f6nderiden, Kaydedilenler'den veya sohbetten a\u00e7t\u0131\u011f\u0131n reels'lerin \u00fcst\u00fcndeki geri okunu ve ba\u015fl\u0131\u011f\u0131 kald\u0131r\u0131r. Telefonunun geri tu\u015fu veya hareketi yine geri g\u00f6t\u00fcr\u00fcr.");
         table.put("Takes the banner reminding you to be respectful off the bottom of a chat.",
                 "Sohbetin alt\u0131ndaki sayg\u0131l\u0131 olman\u0131 hat\u0131rlatan afi\u015fi kald\u0131r\u0131r.");
         table.put("Takes the big prompt for your first post off your own profile while it has no posts. Other people's profiles stay as they are.",
                 "Hen\u00fcz g\u00f6nderin yokken kendi profilinde ilk g\u00f6nderin i\u00e7in \u00e7\u0131kan b\u00fcy\u00fck daveti kald\u0131r\u0131r. Ba\u015fkalar\u0131n\u0131n profilleri oldu\u011fu gibi kal\u0131r.");
-    }
-
-    private static void fill47(Map<String, String> table) {
         table.put("Takes the caption off posts in your feed and off reels. The post stays, and the comments sheet still shows it.",
                 "Ak\u0131\u015ftaki g\u00f6nderilerden ve reel'lerden a\u00e7\u0131klamay\u0131 kald\u0131r\u0131r. G\u00f6nderi kal\u0131r, yorumlar sayfas\u0131 a\u00e7\u0131klamay\u0131 yine g\u00f6sterir.");
         table.put("Takes the caption off reels and leaves the caption on posts in your feed.",
@@ -5974,15 +5980,15 @@ public final class TableTr_1 {
                 "\u0130ptal etmek i\u00e7in bir kaydetmeye dokunun.");
         table.put("Tap a shared reel to pause",
                 "Duraklatmak i\u00e7in payla\u015f\u0131lan reel'e dokun");
+    }
+
+    private static void fill48(Map<String, String> table) {
         table.put("Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.",
                 "Profilini a\u00e7mak i\u00e7in bir hesaba dokun. Oradaki takip butonu iste\u011fi iptal eder. Instagram bunu yapmadan \u00f6nce sorar.");
         table.put("Tap sound on the tab bar",
                 "Sekme \u00e7ubu\u011funda dokunma sesi");
         table.put("Tap sound volume",
                 "Dokunma sesi seviyesi");
-    }
-
-    private static void fill48(Map<String, String> table) {
         table.put("Tap the middle to pause",
                 "Duraklatmak i\u00e7in ortaya dokun");
         table.put("Tap the video playing in a feed to pause it in place instead of opening it in Reels, and tap it again to play it. Ads keep Instagram's own tap.",
@@ -6097,15 +6103,15 @@ public final class TableTr_1 {
                 "D\u00fc\u011fmeler, Instagram'daki gibi logonun iki yan\u0131nda kal\u0131r.");
         table.put("The camera, as Instagram has it. Pick a tab and the same swipe opens that tab instead.",
                 "Instagram'daki gibi kamera. Bir sekme se\u00e7ersen ayn\u0131 kayd\u0131rma o sekmeyi a\u00e7ar.");
+    }
+
+    private static void fill49(Map<String, String> table) {
         table.put("The cards of people and creators to follow that Instagram puts between reels. Every reel still plays.",
                 "Instagram'\u0131n reel'ler aras\u0131na koydu\u011fu, takip edilecek ki\u015fi ve i\u00e7erik \u00fcreticisi kartlar\u0131. Her reel oynat\u0131lmaya devam eder.");
         table.put("The cards that Instagram puts between reels to get you onto Threads.",
                 "Instagram'\u0131n seni Threads'e \u00e7ekmek i\u00e7in reeller aras\u0131na koydu\u011fu kartlar.");
         table.put("The chip sits under the posts, followers and following counts.",
                 "\u00c7ip g\u00f6nderi, takip\u00e7i ve takip say\u0131lar\u0131n\u0131n alt\u0131nda durur.");
-    }
-
-    private static void fill49(Map<String, String> table) {
         table.put("The color of the rings around stories you haven't watched yet.",
                 "Hen\u00fcz izlemedi\u011fin hik\u00e2yelerin etraf\u0131ndaki halkalar\u0131n rengi.");
         table.put("The color that takes the place of Instagram's blue on buttons and links.",
@@ -6220,15 +6226,15 @@ public final class TableTr_1 {
                 "Bir Reels'in sahibinin yan\u0131ndaki \u00fcr\u00fcn etiketi ve al\u0131\u015fveri\u015f d\u00fc\u011fmeleri.");
         table.put("The quality videos, reels and stories start playing at.",
                 "Videolar\u0131n, Reels'in ve hik\u00e2yelerin oynat\u0131lmaya ba\u015flad\u0131\u011f\u0131 kalite.");
+    }
+
+    private static void fill50(Map<String, String> table) {
         table.put("The red dot and the popup with numbers on the heart don't show, so likes, comments and replies wait until you open it. Messages keep their badge.",
                 "Kalpteki k\u0131rm\u0131z\u0131 nokta ve say\u0131l\u0131 a\u00e7\u0131l\u0131r pencere g\u00f6r\u00fcnmez, b\u00f6ylece be\u011feniler, yorumlar ve yan\u0131tlar sen a\u00e7ana kadar bekler. Mesajlar rozetini korur.");
         table.put("The red dots and counts for new messages and notifications take the color you picked. Restart Instagram to see the change.",
                 "Yeni mesajlar ve bildirimler i\u00e7in k\u0131rm\u0131z\u0131 noktalar ve say\u0131lar se\u00e7ti\u011fin rengi al\u0131r. De\u011fi\u015fikli\u011fi g\u00f6rmek i\u00e7in Instagram'\u0131 yeniden ba\u015flat.");
         table.put("The report isn't saved yet. Try again in a moment.",
                 "Rapor hen\u00fcz kaydedilmedi. Birazdan tekrar dene.");
-    }
-
-    private static void fill50(Map<String, String> table) {
         table.put("The rings are %1$s of the size Instagram picks for your screen.",
                 "Halkalar, Instagram'\u0131n ekran\u0131n i\u00e7in se\u00e7ti\u011fi boyutun %1$s kadar\u0131d\u0131r.");
         table.put("The rings are the size Instagram picks for your screen.",
@@ -6343,15 +6349,15 @@ public final class TableTr_1 {
                 "Bu hikaye bir kez oynat\u0131l\u0131r");
         table.put("This video has no file another player can open",
                 "Bu videonun ba\u015fka bir oynat\u0131c\u0131n\u0131n a\u00e7abilece\u011fi bir dosyas\u0131 yok");
+    }
+
+    private static void fill51(Map<String, String> table) {
         table.put("This video plays once",
                 "Bu video bir kez oynat\u0131l\u0131r");
         table.put("Threads",
                 "Threads");
         table.put("Three fingers",
                 "\u00dc\u00e7 parmak");
-    }
-
-    private static void fill51(Map<String, String> table) {
         table.put("Three times as thick",
                 "\u00dc\u00e7 kat kal\u0131n");
         table.put("Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar.",
@@ -6466,15 +6472,15 @@ public final class TableTr_1 {
                 "Bu se\u00e7imi kullanmak i\u00e7in A\u00e7\u0131klamalar\u0131 geni\u015flet se\u00e7ene\u011fini a\u00e7\u0131n.");
         table.put("Turn on Favorite comment GIFs to use this choice.",
                 "Bu se\u00e7imi kullanmak i\u00e7in Favori yorum GIF'leri se\u00e7ene\u011fini a\u00e7\u0131n.");
+    }
+
+    private static void fill52(Map<String, String> table) {
         table.put("Turn on Full screen Reels, Full screen Home or Full screen Messages to use this choice.",
                 "Bu se\u00e7imi kullanmak i\u00e7in Tam ekran Reels, Tam ekran Ana sayfa veya Tam ekran Mesajlar se\u00e7ene\u011fini a\u00e7\u0131n.");
         table.put("Turn on Ghost mode for",
                 "Hayalet modunu \u015fu s\u00fcre a\u00e7");
         table.put("Turn on Glass tab bar to use this choice.",
                 "Bu se\u00e7imi kullanmak i\u00e7in Cam sekme \u00e7ubu\u011fu se\u00e7ene\u011fini a\u00e7\u0131n.");
-    }
-
-    private static void fill52(Map<String, String> table) {
         table.put("Turn on Hold Share to send",
                 "Payla\u015f'a bas\u0131l\u0131 tutarak g\u00f6ndermeyi a\u00e7");
         table.put("Turn on Instagram's clear mode on a reel and the next reels open in it too. Leave clear mode yourself and the next reels show their buttons again.",
@@ -6589,15 +6595,15 @@ public final class TableTr_1 {
                 "Kaydedilenler'de kaydetmeyi kald\u0131r d\u00fc\u011fmesi");
         table.put("Unsaved.",
                 "Kaydedilenlerden \u00e7\u0131kar\u0131ld\u0131.");
+    }
+
+    private static void fill53(Map<String, String> table) {
         table.put("Until tomorrow",
                 "Yar\u0131na kadar");
         table.put("Up to %1$s",
                 "En fazla %1$s");
         table.put("Up to 30 letters, numbers, dots and underscores",
                 "En fazla 30 harf, rakam, nokta ve alt \u00e7izgi");
-    }
-
-    private static void fill53(Map<String, String> table) {
         table.put("Updates",
                 "G\u00fcncellemeler");
         table.put("Updating remembered positions...",
@@ -6712,15 +6718,15 @@ public final class TableTr_1 {
                 "Yorum yapan\u0131n profilini g\u00f6r");
         table.put("View the cover",
                 "Kapa\u011f\u0131 g\u00f6r");
+    }
+
+    private static void fill54(Map<String, String> table) {
         table.put("View transcript",
                 "Transkripti g\u00f6r\u00fcnt\u00fcle");
         table.put("Viewed this story",
                 "Bu hikayeyi g\u00f6rd\u00fc");
         table.put("Viewers",
                 "G\u00f6r\u00fcnt\u00fcleyenler");
-    }
-
-    private static void fill54(Map<String, String> table) {
         table.put("Viewers kept: %1$d of %2$d",
                 "Tutulan g\u00f6r\u00fcnt\u00fcleyenler: %1$d / %2$d");
         table.put("Viewers: %1$d",
@@ -6835,15 +6841,15 @@ public final class TableTr_1 {
                 "Favori GIF'lerin gitti\u011fi yer");
         table.put("Where story buttons sit",
                 "Hikaye d\u00fc\u011fmelerinin yeri");
+    }
+
+    private static void fill55(Map<String, String> table) {
         table.put("Where the follow chip sits on a profile and how big it is.",
                 "Takip \u00e7ipinin profilde nerede durdu\u011fu ve ne kadar b\u00fcy\u00fck oldu\u011fu.");
         table.put("Where the mention pill goes",
                 "Bahsetme etiketinin yeri");
         table.put("Where the mention pill sits on a story and what it says.",
                 "Bahsetme hap\u0131n\u0131n hik\u00e2yede nerede durdu\u011fu ve ne yazd\u0131\u011f\u0131.");
-    }
-
-    private static void fill55(Map<String, String> table) {
         table.put("Where videos wait",
                 "Videolar\u0131n bekledi\u011fi yer");
         table.put("Where videos wait for your tap before they play.",
@@ -6958,15 +6964,15 @@ public final class TableTr_1 {
                 "Kaydedilen oynatma konumlar\u0131n\u0131 sildiniz.");
         table.put("You follow them",
                 "Sen takip ediyorsun");
+    }
+
+    private static void fill56(Map<String, String> table) {
         table.put("You hide your story from them",
                 "Hikayeni ondan gizliyorsun");
         table.put("You just watched",
                 "Az \u00f6nce izledin");
         table.put("You muted their Instants",
                 "Instants payla\u015f\u0131mlar\u0131n\u0131 sessize ald\u0131n");
-    }
-
-    private static void fill56(Map<String, String> table) {
         table.put("You muted their notes",
                 "Notlar\u0131n\u0131 sessize ald\u0131n");
         table.put("You muted their notes on posts and reels",

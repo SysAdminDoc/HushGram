@@ -220,6 +220,18 @@ public class SettingsRedesignTest {
         return (TextView) bar.getChildAt(1);
     }
 
+    /** The category's name in the bar, beside HushGram's own title. */
+    private TextView pageName() {
+        LinearLayout bar = (LinearLayout) ((LinearLayout) dialog.getView()).getChildAt(0);
+        return (TextView) bar.getChildAt(2);
+    }
+
+    /** The bar's search button, last in it. */
+    private View searchButton() {
+        LinearLayout bar = (LinearLayout) ((LinearLayout) dialog.getView()).getChildAt(0);
+        return bar.getChildAt(3);
+    }
+
     private static boolean press(TextView title, float x) {
         long now = SystemClock.uptimeMillis();
         float y = title.getHeight() / 2f;
@@ -232,12 +244,13 @@ public class SettingsRedesignTest {
         return taken;
     }
 
-    private static int tileColor(View row) {
+    /** The home page row's glyph colour, after checking it has no tile behind it. */
+    private static int glyphColor(View row) {
         ImageView icon = row.findViewById(android.R.id.icon);
         assertNotNull(icon);
-        Drawable tile = icon.getBackground();
-        assertTrue("a coloured tile behind the glyph: " + tile, tile instanceof GradientDrawable);
-        return ((GradientDrawable) tile).getColor().getDefaultColor();
+        assertNull("no tile behind the glyph", icon.getBackground());
+        assertEquals(View.VISIBLE, icon.getVisibility());
+        return icon.getImageTintList().getDefaultColor();
     }
 
     @Test public void theMainPageListsEveryCategoryInItsSectionOnItsTile() throws Exception {
@@ -263,7 +276,7 @@ public class SettingsRedesignTest {
         assertFalse(ScreenColors.closesCard(view));
         assertFalse(ScreenColors.opensCard(grid));
         assertTrue(ScreenColors.closesCard(grid));
-        assertEquals(CategoryTiles.GREY, tileColor(render(view)));
+        assertEquals(ScreenColors.current().summary, glyphColor(render(view)));
         assertEquals("Ko-fi ends the page", HushgramPreferenceFragment.SUPPORT_ROW_KEY, screen.get(screen.size() - 1).getKey());
         assertTrue("by its title alone", screen.get(screen.size() - 1).getSummary() == null
                 || screen.get(screen.size() - 1).getSummary().length() == 0);
@@ -272,7 +285,7 @@ public class SettingsRedesignTest {
         List<String> expected = new ArrayList<>();
         for (Object[] category : CATEGORIES) {
             expected.add(CategoryGroups.title((Integer) category[0]) + " / " + category[1] + " / "
-                    + Integer.toHexString((Integer) category[2]));
+                    + Integer.toHexString(ScreenColors.current().summary));
         }
         CharSequence section = null;
         for (int i = 0; i < screen.size(); i++) {
@@ -290,7 +303,7 @@ public class SettingsRedesignTest {
             HushgramPreferenceFragment.Heading heading = (HushgramPreferenceFragment.Heading) item;
             assertTrue(heading.getTitle() + " opens its page", heading.collapsible);
             View row = render(heading);
-            found.add(section + " / " + heading.getTitle() + " / " + Integer.toHexString(tileColor(row)));
+            found.add(section + " / " + heading.getTitle() + " / " + Integer.toHexString(glyphColor(row)));
             View summary = row.findViewById(android.R.id.summary);
             assertTrue(heading.getTitle() + " goes by its name alone",
                     summary == null || summary.getVisibility() != View.VISIBLE);
@@ -304,55 +317,103 @@ public class SettingsRedesignTest {
     }
 
     /**
-     * A category's page opens on one compact row, its tile at the start and its name beside it, as
-     * the home page's header has it, with no line or What is this? under it (Matt, 2026-12-03).
+     * A category's page is named in the bar beside Back, in plain text, with the search button at
+     * the bar's end (the 2026-12-28 redesign). The row under the tabs that carried its tile and name
+     * is only the room before the first card now, and the search field folds away until the button
+     * opens it with the keyboard's focus. The home page names neither.
      */
-    @Test public void everyPageOpensWithItsIconBesideItsName() throws Exception {
+    @Test public void everyPageIsNamedInTheBarAndItsSearchOpensFromThere() throws Exception {
         openDialog();
-        int fitting = 0;
+        assertEquals("the home page has no page name", View.GONE, pageName().getVisibility());
+        assertEquals("nor the bar's search button, with the field on the page", View.GONE, searchButton().getVisibility());
         for (Object[] category : CATEGORIES) {
             String title = (String) category[1];
             HushgramPreferenceFragment.Heading heading = openPage(title);
-            // HushGram's name is the main page's alone; the page names itself in its hero (Matt, 2026-12-03).
             assertNotEquals(title + ": no HushGram name over its page", View.VISIBLE, toolbarTitle().getVisibility());
+            assertEquals(title + " is named in the bar", View.VISIBLE, pageName().getVisibility());
+            assertEquals(title, pageName().getText().toString());
+            assertTrue(title + "'s name is the screen's heading", pageName().isAccessibilityHeading());
+            assertEquals(title + ": the search button", View.VISIBLE, searchButton().getVisibility());
             assertTrue(title + " heads its page", heading.hero);
             View hero = render(heading);
             float density = hero.getResources().getDisplayMetrics().density;
             assertEquals(PageHero.TAG, hero.getTag());
-            assertEquals(title + ": the tile and the name, nothing else", 2, ((android.view.ViewGroup) hero).getChildCount());
-            View tile = hero.findViewWithTag(PageHero.TILE);
-            TextView name = hero.findViewWithTag(PageHero.TITLE);
-            assertEquals(title, name.getText().toString());
-            assertEquals((int) (Integer) category[2],
-                    ((GradientDrawable) tile.getBackground()).getColor().getDefaultColor());
-            assertEquals(title + "'s tile is the home page logo's size",
-                    Math.round(SettingsHeader.LOGO_DP * density), tile.getWidth());
-            assertTrue(title + ": the tile comes first, the name after it", tile.getRight() <= name.getLeft());
-            assertTrue(title + ": the name sits beside the tile, not under it", name.getTop() < tile.getBottom());
-            int tileMiddle = (tile.getTop() + tile.getBottom()) / 2, nameMiddle = (name.getTop() + name.getBottom()) / 2;
-            assertTrue(title + ": the name is centred on the tile", Math.abs(tileMiddle - nameMiddle) <= Math.round(2 * density));
-            assertEquals(title + "'s name stays on one line", 1, name.getMaxLines());
-            assertEquals(title + " keeps the home page's sides",
-                    Math.round(SettingsHeader.sideDp(ScreenColors.current()) * density), hero.getPaddingStart());
-            // The tile and the name together sit in the middle of the page (Matt, 2026-12-03). A name
-            // that stretches to the row's end leaves nothing on either side, so it would pass the gap
-            // check below while drawn at the start: a name that fits is only as wide as its words.
-            android.text.Layout words = name.getLayout();
-            if (words.getEllipsisCount(0) == 0) {
-                int wide = (int) Math.ceil(words.getLineWidth(0)) + name.getCompoundPaddingLeft() + name.getCompoundPaddingRight();
-                assertTrue(title + "'s name is as wide as its words: " + name.getWidth() + " px for " + wide,
-                        name.getWidth() <= wide + 1);
-                fitting++;
-            }
-            int before = tile.getLeft() - hero.getPaddingLeft();
-            int after = hero.getWidth() - hero.getPaddingRight() - name.getRight();
-            assertTrue(title + " is centred: " + before + " px before it, " + after + " after",
-                    Math.abs(before - after) <= Math.round(2 * density));
-            assertTrue(title + "'s header is " + hero.getHeight() / density + " dp tall",
-                    hero.getHeight() <= Math.round(68 * density));
+            assertTrue(title + "'s page starts with its rows: " + hero.getHeight() / density + " dp over them",
+                    hero.getHeight() <= Math.round(12 * density));
             leavePage();
         }
-        assertTrue("some names fit without an ellipsis", fitting > 0);
+        openPage("Feed");
+        Preference searchRow = page.findPreference("hushgram_settings_search");
+        View folded = render(searchRow);
+        assertEquals("the field folds away on a page", 0, folded.getHeight());
+        searchButton().performClick();
+        ShadowLooper.idleMainLooper();
+        View opened = render(searchRow);
+        float density = opened.getResources().getDisplayMetrics().density;
+        assertTrue("the button opens it", opened.getHeight() >= Math.round(48 * density));
+        View field = opened.findViewWithTag("hushgram-settings-search");
+        assertEquals(View.VISIBLE, field.getVisibility());
+        leavePage();
+        openPage("Reels");
+        assertEquals("another page starts with it folded again", 0, render(searchRow).getHeight());
+    }
+
+    /**
+     * Greyed-out rows in a run that rest for the same reason say it under the first alone: Liquid
+     * glass's sliders and choices under Glass tab bar said "Turn on Glass tab bar" four times.
+     */
+    @Test public void greyedOutRowsSayWhyOnce() throws Exception {
+        Settings.GLASS_TAB_BAR.save(false);
+        openDialog();
+        openPage("Liquid glass");
+        int said = 0, quiet = 0;
+        String reason = null;
+        for (Preference row : drawnRows()) {
+            if (row.isEnabled() || row.getSummary() == null) continue;
+            String line = ScreenColors.reason(row.getSummary());
+            if (!line.startsWith("Turn on Glass tab bar")) continue;
+            View summary = render(row).findViewById(android.R.id.summary);
+            if (summary.getVisibility() == View.VISIBLE) said++;
+            else quiet++;
+            reason = line;
+        }
+        assertEquals("one row says why: " + reason, 1, said);
+        assertTrue("the rest under it don't", quiet >= 2);
+    }
+
+    /**
+     * A slider's number and a row of choices' pick sit at the end of the title's line, before the chevron; a
+     * greyed-out slider keeps its reason under the title.
+     */
+    @Test public void shortValuesSitAtTheEndOfTheTitlesLine() throws Exception {
+        Settings.GLASS_TAB_BAR.save(true);
+        openDialog();
+        openPage("Liquid glass");
+        int sliders = 0, choices = 0;
+        for (Preference row : drawnRows()) {
+            boolean slider = row instanceof SettingsListCore.SliderRow;
+            if (!slider && !(row instanceof android.preference.ListPreference) || !row.isEnabled()) continue;
+            View view = render(row);
+            TextView title = view.findViewById(android.R.id.title);
+            TextView summary = view.findViewById(android.R.id.summary);
+            if (summary.getText().length() > ScreenColors.VALUE_AT_END_CHARS) continue;
+            assertTrue(row.getTitle() + ": at the end", ScreenColors.atEnd(summary));
+            assertEquals(row.getTitle() + ": on the title's line", title.getBaseline() + title.getTop(),
+                    summary.getBaseline() + summary.getTop());
+            assertTrue(row.getTitle() + ": past the title", summary.getLeft() >= title.getRight());
+            if (slider) sliders++;
+            else choices++;
+        }
+        assertTrue("a slider checked", sliders > 0);
+        assertTrue("a row of choices checked", choices > 0);
+
+        Settings.GLASS_TAB_BAR.save(false);
+        openPage("Liquid glass");
+        for (Preference row : drawnRows()) {
+            if (!(row instanceof SettingsListCore.SliderRow) || row.isEnabled()) continue;
+            TextView summary = render(row).findViewById(android.R.id.summary);
+            if (summary.getVisibility() == View.VISIBLE) assertFalse(row.getTitle() + ": reason under it", ScreenColors.atEnd(summary));
+        }
     }
 
     /** [view] drawn on its own, at the size it was laid out. */

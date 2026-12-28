@@ -145,9 +145,18 @@ final class MetaSees {
         return colors.light ? colors.error : DARK_RED;
     }
 
-    /** The line under a marked switch. */
+    /** What a marked switch risks, in full: what a screen reader hears, and the help sheet. */
     static String line() {
         return L10n.t("Meta can see this. Using it can get your account suspended.");
+    }
+
+    /**
+     * The red line under a marked switch on its category's page, after a red "!" (the 2026-12-28
+     * redesign): the risk notice and the help say the rest, and the whole sentence under every
+     * one of a dozen rows read as a wall of red.
+     */
+    static String shortLine() {
+        return L10n.t("Meta can see this.");
     }
 
     /**
@@ -162,9 +171,10 @@ final class MetaSees {
     }
 
     /**
-     * Paints the red "!" and the red line on a marked row, and the "!" alone on the risk notice at
-     * the top of the page and on the row that opens Settings Meta can see. Any other row is left as
-     * it was bound.
+     * Paints the red line, led by a small red "!", on a marked row, or on Settings Meta can see the
+     * category it's in, since that page says what they risk once over them all. The risk notice at
+     * the top of the page and the row that opens Settings Meta can see wear the "!" as their icon.
+     * Any other row is left as it was bound.
      */
     static void paint(View row, Preference preference, ScreenColors colors) {
         String key = preference.getKey();
@@ -174,13 +184,15 @@ final class MetaSees {
         if (!notice && !marked) return;
         int red = red(colors);
         int shown = preference.isEnabled() ? red : ScreenColors.half(red);
-        ImageView icon = row.findViewById(android.R.id.icon);
-        if (icon != null) {
-            icon.setImageTintList(null);
-            icon.setImageDrawable(new Bang(shown, dp(row, 24)));
-            icon.setVisibility(View.VISIBLE);
+        if (notice) {
+            ImageView icon = row.findViewById(android.R.id.icon);
+            if (icon != null) {
+                icon.setImageTintList(null);
+                icon.setImageDrawable(new Bang(shown, dp(row, 24)));
+                icon.setVisibility(View.VISIBLE);
+            }
+            return;
         }
-        if (!marked) return;
         TextView summary = row.findViewById(android.R.id.summary);
         if (summary == null) return;
         // Android hides an empty summary without clearing it, so a hidden one's text is another row's.
@@ -207,8 +219,8 @@ final class MetaSees {
     }
 
     /**
-     * [own] with the red line after it, on a line of its own, and [where], the category's name, on
-     * one more. A line already there isn't doubled, nor a name after it.
+     * [own] with the red line after it, on a line of its own, or with [where], the category's name,
+     * there instead on Settings Meta can see. A line already there isn't doubled, nor a name.
      */
     static CharSequence withLine(@Nullable CharSequence own, int color, @Nullable CharSequence where) {
         CharSequence base = own;
@@ -223,11 +235,19 @@ final class MetaSees {
         SpannableStringBuilder text = new SpannableStringBuilder();
         if (!TextUtils.isEmpty(base)) text.append(base).append('\n');
         int start = text.length();
-        text.append(line());
+        if (!TextUtils.isEmpty(where)) {
+            text.append(where);
+            text.setSpan(new Where(), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return text;
+        }
+        text.append(BANG).append(' ').append(shortLine());
         text.setSpan(new Line(color), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        if (!TextUtils.isEmpty(where)) text.append('\n').append(where);
+        text.setSpan(new BangSpan(color), start, start + BANG.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return text;
     }
+
+    /** The character the red "!" is drawn over, so the text still reads right copied or spoken. */
+    static final String BANG = "!";
 
     private static int dp(View view, int value) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
@@ -235,9 +255,47 @@ final class MetaSees {
     }
 
     /** The red line's colour, a type of its own so the line can be found again. */
-    static final class Line extends ForegroundColorSpan {
+    static class Line extends ForegroundColorSpan {
         Line(int color) {
             super(color);
+        }
+    }
+
+    /**
+     * The category's name on Settings Meta can see, found as the line is but drawn in the summary's
+     * own colour, which dims with its row.
+     */
+    static final class Where extends Line {
+        Where() {
+            super(0);
+        }
+
+        @Override
+        public void updateDrawState(android.text.TextPaint paint) {
+        }
+    }
+
+    /** The red "!" in its ring, as tall as the letters beside it, over {@link #BANG}. */
+    static final class BangSpan extends android.text.style.ReplacementSpan {
+        final int color;
+
+        BangSpan(int color) {
+            this.color = color;
+        }
+
+        @Override
+        public int getSize(Paint paint, CharSequence text, int start, int end, @Nullable Paint.FontMetricsInt metrics) {
+            return Math.round(paint.getTextSize());
+        }
+
+        @Override
+        public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom,
+                         Paint paint) {
+            int size = Math.round(paint.getTextSize());
+            int middle = Math.round(y + (paint.ascent() + paint.descent()) / 2);
+            Bang bang = new Bang(color, size);
+            bang.setBounds(Math.round(x), middle - size / 2, Math.round(x) + size, middle - size / 2 + size);
+            bang.draw(canvas);
         }
     }
 

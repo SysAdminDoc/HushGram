@@ -96,7 +96,7 @@ final class SettingsHeader extends Preference {
     }
 
     /** The logo's size, and the room between it and the name. */
-    static final int LOGO_DP = 44;
+    static final int LOGO_DP = 36;
     static final int LOGO_GAP_DP = 12;
 
     /**
@@ -104,7 +104,7 @@ final class SettingsHeader extends Preference {
      * its look, where the rows reach the screen's edges.
      */
     static int sideDp(ScreenColors colors) {
-        return colors.flat ? ScreenColors.FLAT_SIDE_DP : ScreenColors.CARD_SIDE_DP + 14;
+        return colors.flat ? ScreenColors.FLAT_SIDE_DP : ScreenColors.LABEL_SIDE_DP;
     }
 
     /**
@@ -120,7 +120,7 @@ final class SettingsHeader extends Preference {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         int side = Math.round(sideDp(colors) * density);
-        row.setPaddingRelative(side, Math.round(12 * density), side, Math.round(8 * density));
+        row.setPaddingRelative(side, Math.round(2 * density), side, Math.round(6 * density));
 
         ImageView icon = new ImageView(context);
         icon.setTag(ICON);

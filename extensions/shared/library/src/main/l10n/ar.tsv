@@ -4055,3 +4055,9 @@ Keyboard GIFs and stickers in chats	صور GIF والملصقات من لوحة 
 Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen opens with it, and it goes to the chat when you tap Send.	يتيح لك اختيار صورة GIF أو ملصق من لوحة المفاتيح أثناء الكتابة في محادثة. تُفتح شاشة الإرسال في Instagram وهي فيها، وتصل إلى المحادثة عندما تضغط على إرسال.
 # context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
 Couldn't add this GIF or sticker	تعذّرت إضافة صورة GIF أو الملصق هذا
+# context: the short red line under a settings switch Meta can see, after a red ! mark
+Meta can see this.	يمكن لـ Meta رؤية هذا.
+# context: one line at the top of the settings page that lists every switch Meta can see
+Meta can see when these are on. Using them can get your account suspended.	يمكن لـ Meta أن ترى متى تكون هذه مفعّلة. قد يؤدي استخدامها إلى تعليق حسابك.
+# context: the short risk notice at the top of the settings; the red ! is the mark on switches Meta can see
+Instagram can suspend or ban accounts that use changed apps like this one, sometimes for good. Meta can see the switches with a red !, so leave those off if you're worried.	قد يعلّق Instagram الحسابات التي تستخدم تطبيقات معدّلة مثل هذا التطبيق أو يحظرها، وأحيانًا نهائيًا. يمكن لـ Meta رؤية المفاتيح التي تحمل علامة ! حمراء، لذا اتركها متوقفة إذا كنت قلقًا.

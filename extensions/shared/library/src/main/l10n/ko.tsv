@@ -4516,3 +4516,9 @@ Keyboard GIFs and stickers in chats	채팅에서 키보드 GIF와 스티커
 Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen opens with it, and it goes to the chat when you tap Send.	채팅에서 입력하는 중에 키보드에서 GIF나 스티커를 고를 수 있습니다. 고른 항목과 함께 Instagram의 보내기 화면이 열리고, 보내기를 누르면 채팅으로 보내집니다.
 # context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
 Couldn't add this GIF or sticker	이 GIF 또는 스티커를 추가할 수 없습니다
+# context: the short red line under a settings switch Meta can see, after a red ! mark
+Meta can see this.	Meta가 알 수 있습니다.
+# context: one line at the top of the settings page that lists every switch Meta can see
+Meta can see when these are on. Using them can get your account suspended.	이 설정을 켜면 Meta가 알 수 있습니다. 사용하면 계정이 정지될 수 있습니다.
+# context: the short risk notice at the top of the settings; the red ! is the mark on switches Meta can see
+Instagram can suspend or ban accounts that use changed apps like this one, sometimes for good. Meta can see the switches with a red !, so leave those off if you're worried.	Instagram은 이런 수정된 앱을 쓰는 계정을 정지하거나 차단할 수 있으며, 영구적일 때도 있습니다. 빨간 ! 표시가 있는 스위치는 Meta가 알 수 있으니 걱정된다면 꺼 두세요.

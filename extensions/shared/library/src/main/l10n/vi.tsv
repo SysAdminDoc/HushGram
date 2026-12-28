@@ -4434,3 +4434,9 @@ Keyboard GIFs and stickers in chats	GIF và nhãn dán từ bàn phím trong đo
 Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen opens with it, and it goes to the chat when you tap Send.	Cho phép bạn chọn GIF hoặc nhãn dán trong bàn phím khi đang viết trong đoạn chat. Màn hình gửi của Instagram sẽ mở cùng nội dung đó, và nó được gửi vào đoạn chat khi bạn nhấn Gửi.
 # context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
 Couldn't add this GIF or sticker	Không thể thêm GIF hoặc nhãn dán này
+# context: the short red line under a settings switch Meta can see, after a red ! mark
+Meta can see this.	Meta có thể thấy điều này.
+# context: one line at the top of the settings page that lists every switch Meta can see
+Meta can see when these are on. Using them can get your account suspended.	Meta có thể thấy khi các mục này được bật. Dùng chúng có thể khiến tài khoản của bạn bị đình chỉ.
+# context: the short risk notice at the top of the settings; the red ! is the mark on switches Meta can see
+Instagram can suspend or ban accounts that use changed apps like this one, sometimes for good. Meta can see the switches with a red !, so leave those off if you're worried.	Instagram có thể đình chỉ hoặc cấm các tài khoản dùng ứng dụng đã chỉnh sửa như ứng dụng này, đôi khi vĩnh viễn. Meta có thể thấy các công tắc có dấu ! màu đỏ, nên hãy để chúng tắt nếu bạn lo lắng.

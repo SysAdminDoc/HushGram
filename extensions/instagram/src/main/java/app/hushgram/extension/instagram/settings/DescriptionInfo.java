@@ -101,10 +101,10 @@ final class DescriptionInfo {
         // Android's own bind shows the summary again on the next bind, so hiding it here is undone
         // for a row that no longer wants it. A switch Meta can see keeps its red line in sight.
         if (behind && !MetaSees.keepOnlyLine(summary)) summary.setVisibility(View.GONE);
-        // As tall as the title's letters, so a larger font size grows it along with them.
-        int size = Math.max(dp(title, 16), Math.round(title.getTextSize()));
+        // A little under the title's letters, so a larger font size grows it along with them.
+        int size = Math.max(dp(title, 16), Math.round(title.getTextSize() * 0.9f));
         ScreenColors colors = ScreenColors.current();
-        Mark mark = new Mark(Mark.fill(colors), colors.heading, size);
+        Mark mark = new Mark(Mark.fill(colors), colors.summary, size);
         mark.setBounds(0, 0, size, size);
         Drawable dot = title.getCompoundDrawablesRelative()[2];
         if (dot != null && NewRowDots.TAG.equals(title.getTag())) {
@@ -364,11 +364,12 @@ final class DescriptionInfo {
         }
 
         /**
-         * The disc's colour in [colors]: their heading blue at 20% over the card the rows sit on,
-         * faint enough that the ? on it reads at 4.5:1 or better in every look.
+         * The disc's colour in [colors]: their title colour at 12% over the card the rows sit on, a
+         * neutral grey rather than the blue badge it was, faint enough that the summary-grey ? on
+         * it reads at 4.5:1 or better in every look.
          */
         static int fill(ScreenColors colors) {
-            return blend(colors.heading, colors.rows, 0.2f);
+            return blend(colors.title, colors.rows, 0.12f);
         }
 
         static int blend(int over, int under, float amount) {

@@ -306,7 +306,8 @@ public class SettingsCardsTest {
         assertTrue("and its bottom", roundedBottom(card(render(support))));
         View drawn = render(entry);
         ImageView icon = drawn.findViewById(android.R.id.icon);
-        assertNotNull("#970: a category's row leads with its coloured tile", icon.getBackground());
+        assertEquals("a category's row leads with its glyph", View.VISIBLE, icon.getVisibility());
+        assertNull("in gray, with no coloured tile behind it (2026-12-28)", icon.getBackground());
         assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, icon.getImportantForAccessibility());
         assertTrue("rows keep a touch target", drawn.getHeight() >= 48 * drawn.getResources().getDisplayMetrics().density);
     }

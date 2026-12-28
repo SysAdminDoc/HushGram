@@ -50,6 +50,8 @@ import app.hushgram.extension.shared.settings.Setting;
 public class MetaSeesTest {
     private static final String DESCRIPTION = "Holds back the seen record, so the poster doesn't see you in their viewers.";
     private static final String LINE = "Meta can see this. Using it can get your account suspended.";
+    /** What the row shows: the red mark's character, then the short line. */
+    private static final String SHOWN = "! Meta can see this.";
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
     private ActivityController<Activity> controller;
@@ -101,21 +103,39 @@ public class MetaSeesTest {
         return MetaSees.red(ScreenColors.current());
     }
 
-    @Test public void aMarkedSwitchLeadsWithTheRedMarkAndEndsWithTheRedLine() {
+    /**
+     * A marked switch ends with a short red line led by the red ! (the 2026-12-28 redesign), with no
+     * icon at the row's start: the risk notice and a screen reader carry the whole sentence.
+     */
+    @Test public void aMarkedSwitchEndsWithTheShortRedLineLedByTheRedMark() {
         View view = bind(marked(), null);
         ImageView icon = view.findViewById(android.R.id.icon);
-        assertTrue("the red ! in the icon's place", icon.getDrawable() instanceof MetaSees.Bang);
-        assertEquals(red(), ((MetaSees.Bang) icon.getDrawable()).color());
-        assertNull("no tint over it", icon.getImageTintList());
+        assertFalse("no red ! in the icon's place", icon.isShown() && icon.getDrawable() instanceof MetaSees.Bang);
         TextView summary = view.findViewById(android.R.id.summary);
         assertEquals(View.VISIBLE, summary.getVisibility());
-        assertEquals(DESCRIPTION + "\n" + LINE, summary.getText().toString());
+        assertEquals(DESCRIPTION + "\n" + SHOWN, summary.getText().toString());
         Spanned text = (Spanned) summary.getText();
         MetaSees.Line[] lines = text.getSpans(0, text.length(), MetaSees.Line.class);
         assertEquals(1, lines.length);
         assertEquals("only the last line is red", DESCRIPTION.length() + 1, text.getSpanStart(lines[0]));
         assertEquals(text.length(), text.getSpanEnd(lines[0]));
         assertEquals(red(), lines[0].getForegroundColor());
+        MetaSees.BangSpan[] marks = text.getSpans(0, text.length(), MetaSees.BangSpan.class);
+        assertEquals("the red ! leads the line", 1, marks.length);
+        assertEquals(DESCRIPTION.length() + 1, text.getSpanStart(marks[0]));
+        assertEquals(red(), marks[0].color);
+    }
+
+    /** On Settings Meta can see the page says what they risk once, so each row names its category alone. */
+    @Test public void onTheMetaPageARowNamesItsCategoryInPlaceOfTheLine() {
+        Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
+        SwitchPreference row = marked();
+        MetaSees.placeIn(row, "Stories");
+        TextView summary = bind(row, null).findViewById(android.R.id.summary);
+        assertEquals(View.VISIBLE, summary.getVisibility());
+        assertEquals("Stories", summary.getText().toString());
+        Spanned text = (Spanned) summary.getText();
+        assertEquals("no red !", 0, text.getSpans(0, text.length(), MetaSees.BangSpan.class).length);
     }
 
     /** The row's own summary stays its own, so a search for its words finds what it always found. */
@@ -133,7 +153,7 @@ public class MetaSeesTest {
         TextView summary = view.findViewById(android.R.id.summary);
         assertTrue("the i is still at the title's end", title.getCompoundDrawablesRelative()[2] instanceof DescriptionInfo.Mark);
         assertEquals(View.VISIBLE, summary.getVisibility());
-        assertEquals(LINE, summary.getText().toString());
+        assertEquals(SHOWN, summary.getText().toString());
         Spanned text = (Spanned) summary.getText();
         assertEquals(1, text.getSpans(0, text.length(), MetaSees.Line.class).length);
     }
@@ -144,7 +164,7 @@ public class MetaSeesTest {
         View view = bind(row, null);
         view = bind(row, view);
         view = bind(row, view);
-        assertEquals(DESCRIPTION + "\n" + LINE, ((TextView) view.findViewById(android.R.id.summary)).getText().toString());
+        assertEquals(DESCRIPTION + "\n" + SHOWN, ((TextView) view.findViewById(android.R.id.summary)).getText().toString());
     }
 
     @Test public void aSwitchMetaCantSeeGetsNeither() {
@@ -165,9 +185,8 @@ public class MetaSeesTest {
     @Test public void aGreyedOutSwitchDimsItsRed() {
         SwitchPreference row = marked();
         row.setEnabled(false);
-        View view = bind(row, null);
-        assertEquals(ScreenColors.half(red()),
-                ((MetaSees.Bang) ((ImageView) view.findViewById(android.R.id.icon)).getDrawable()).color());
+        Spanned text = (Spanned) ((TextView) bind(row, null).findViewById(android.R.id.summary)).getText();
+        assertEquals(ScreenColors.half(red()), text.getSpans(0, text.length(), MetaSees.BangSpan.class)[0].color);
     }
 
     /** Light looks use their own error red; the dark ones a brighter red that reads on black. */
@@ -243,7 +262,8 @@ public class MetaSeesTest {
             assertSame("the same row, not a copy", typing, section.findPreference(Settings.HIDE_TYPING.key));
             assertEquals(String.valueOf(own.getTitle()), String.valueOf(MetaSees.where(typing)));
             String summary = ((TextView) bind(typing, null).findViewById(android.R.id.summary)).getText().toString();
-            assertTrue(summary, summary.endsWith(LINE + "\n" + own.getTitle()));
+            assertTrue(summary, summary.endsWith("\n" + own.getTitle()));
+            assertFalse("its category in place of the red line: " + summary, summary.contains(SHOWN));
 
             assertTrue("Back leaves the page", page.closeCategory());
             ShadowLooper.idleMainLooper();

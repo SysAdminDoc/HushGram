@@ -4520,3 +4520,9 @@ Keyboard GIFs and stickers in chats	在聊天中使用键盘 GIF 和贴纸
 Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen opens with it, and it goes to the chat when you tap Send.	在聊天中输入时，可以从键盘选择 GIF 或贴纸。Instagram 的发送界面会带着它打开，在你点按“发送”后就会发到聊天中。
 # context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
 Couldn't add this GIF or sticker	无法添加这个 GIF 或贴纸
+# context: the short red line under a settings switch Meta can see, after a red ! mark
+Meta can see this.	Meta 能看到这项操作。
+# context: one line at the top of the settings page that lists every switch Meta can see
+Meta can see when these are on. Using them can get your account suspended.	Meta 能看到这些开关是否打开。使用它们可能导致你的账户被封禁。
+# context: the short risk notice at the top of the settings; the red ! is the mark on switches Meta can see
+Instagram can suspend or ban accounts that use changed apps like this one, sometimes for good. Meta can see the switches with a red !, so leave those off if you're worried.	Instagram 可能会暂停或封禁使用这类修改版应用的账户，有时是永久的。Meta 能看到带红色 ! 的开关，如果担心就让它们保持关闭.

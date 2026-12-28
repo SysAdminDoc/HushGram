@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* HushGram settings look calmer and fit more on a screen. A page's name sits in the top bar with a search button beside it, categories are plain tabs with a line under the open one, and rows sit in borderless groups with larger text. Rows Meta can see end in one short red line instead of a long sentence. When several greyed-out rows rest for the same reason, only the first says why. `Turn all of these off` sits in its own group at the top of `Settings Meta can see`. The `Your account could get banned` notice is down to two short sentences, and the whole warning is still a tap away under About. A choice's pick and a slider's number sit at the right of their row.
 * `Playback quality` can now stop at 1080p or 1440p, so a phone that stutters on 2.5K videos can keep 1080p at 60 fps. A diagnostic report also says the frame rate each video started at. Asked for in #761.
 * `Fly the heart to the Like button` is new under the like animation rows. After a double tap the heart pops, then flies into the post's or reel's Like button, like Instagram on iPhone. It works on Instagram's newer look for Home and Reels too. Starts off. Asked for in #1280.
 * `Post priority` is new under Feed. New posts from the accounts on your list move to the top of each page of Home as it arrives, and the rest keeps Instagram's order. Starts off. Asked for in #1279.

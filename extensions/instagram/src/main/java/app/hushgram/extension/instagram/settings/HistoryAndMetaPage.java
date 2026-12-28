@@ -607,6 +607,8 @@ abstract class HistoryAndMetaPage extends LockAndChatRows {
         off.setPersistent(false);
         off.setOrder(0);
         mark(off, SettingsIcons.BLOCK);
+        // It acts the moment it's tapped, with Undo under the page, so no chevron.
+        off.actsAtOnce = true;
         off.setOnPreferenceClickListener(tapped -> {
             turnMetaOff();
             return true;

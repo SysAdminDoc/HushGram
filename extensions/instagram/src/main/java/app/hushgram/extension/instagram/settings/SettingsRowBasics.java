@@ -422,11 +422,20 @@ abstract class SettingsRowBasics extends AbstractPreferenceFragment {
         notice.setIcon(SettingsIcons.icon(context, SettingsIcons.ABOUT, ScreenColors.current().heading));
         // In words anyone can follow, not only people who know what a modified app is (Matt, 2026-12-03).
         notice.setTitle(L10n.t("Your account could get banned"));
-        notice.setSummary(riskText());
+        notice.setSummary(shortRiskText());
         return notice;
     }
 
-    /** The risk notice's words, on the notice and in the dialog About opens with them. */
+    /**
+     * The notice's two sentences: the ban risk and what the red ! means (the 2026-12-28 redesign, so the
+     * settings start higher on the page). The whole warning stays in the dialog About opens.
+     */
+    static String shortRiskText() {
+        return L10n.t("Instagram can suspend or ban accounts that use changed apps like this one, sometimes for good. "
+                + "Meta can see the switches with a red !, so leave those off if you're worried.");
+    }
+
+    /** The risk notice's whole warning, in the dialog About opens with it. */
     static String riskText() {
         return L10n.t("Instagram doesn't allow changed versions of its app like this one, and it can "
                 + "suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the "
