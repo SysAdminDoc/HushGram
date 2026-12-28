@@ -4473,3 +4473,6 @@ Turn on captions first.	먼저 자막을 켜세요.
 # context: Feed switch Post priority and its summary; the list row reuses Stories priority's Priority accounts strings (#1279)
 Post priority	게시물 우선 표시
 Moves new posts from the accounts on your list to the top of each page of Home that Instagram sends, in the order of the list. A post counts as new for a day after it's posted, until you like it or it's been moved up once. The rest of Home keeps Instagram's order, and so do Following and Favorites.	목록에 있는 계정의 새 게시물을 Instagram이 보내는 홈의 각 페이지 맨 위로 목록 순서대로 옮깁니다. 게시물은 올라온 뒤 하루 동안, 좋아요를 누르거나 한 번 위로 옮겨질 때까지 새 게시물로 칩니다. 홈의 나머지와 팔로잉, 즐겨찾기는 Instagram의 순서를 그대로 유지합니다.
+# context: Reels page switch Fly the heart to the Like button and its summary, under the like animation rows; Like is Instagram's Like button label (#1280)
+Fly the heart to the Like button	하트를 좋아요 버튼으로 날리기
+After the heart pops up on a double tap, it flies to the post's Like button and shrinks into it, the way Instagram does on iPhone. Works on feed posts and reels. Where the Like button doesn't show, the heart plays as usual.	두 번 탭해서 하트가 나타난 뒤, 하트가 게시물의 좋아요 버튼으로 날아가 그 안으로 작아집니다. iPhone의 Instagram과 같습니다. 피드 게시물과 릴스에서 작동합니다. 좋아요 버튼이 보이지 않으면 하트는 평소처럼 재생됩니다.

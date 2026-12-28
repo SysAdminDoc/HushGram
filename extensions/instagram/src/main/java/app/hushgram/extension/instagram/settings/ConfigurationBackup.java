@@ -273,6 +273,7 @@ public final class ConfigurationBackup {
         if (PatchFamily.SANITIZE_SHARING_LINKS.inBuild()) settings.put(Settings.SHARING_DOMAIN.key, Settings.SHARING_DOMAIN);
         if (PatchFamily.LIKE_ANIMATION.inBuild()) settings.put(Settings.LIKE_ANIMATION.key, Settings.LIKE_ANIMATION);
         if (PatchFamily.LIKE_ANIMATION.inBuild()) settings.put(Settings.GROW_LIKE_HEART.key, Settings.GROW_LIKE_HEART);
+        if (PatchFamily.LIKE_ANIMATION.inBuild()) settings.put(Settings.FLY_LIKE_HEART.key, Settings.FLY_LIKE_HEART);
         if (PatchFamily.HEADER_TEXT.inBuild()) {
             settings.put(Settings.HEADER_TEXT.key, Settings.HEADER_TEXT);
             settings.put(Settings.HEADER_TEXT_FONT.key, Settings.HEADER_TEXT_FONT);

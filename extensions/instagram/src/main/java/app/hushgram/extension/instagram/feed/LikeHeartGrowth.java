@@ -89,6 +89,8 @@ public final class LikeHeartGrowth {
             BurnInGuard.heartPlayed(drawable);
             // A picture of yours (#937) plays in the heart's place whatever this switch says.
             LikePicture.played(drawable);
+            // Fly the heart to the Like button (#1280) has a switch of its own.
+            LikeHeartFlight.played(drawable);
             if (!enabled()) return;
             tap(drawable, clock.getAsLong());
         } catch (Throwable failure) {
@@ -153,6 +155,9 @@ public final class LikeHeartGrowth {
      * yours cover the heart inside that ({@link LikePicture#cover}, #937). Never throws.
      */
     public static void begin(@Nullable Object heart, @Nullable Canvas canvas) {
+        // Outermost, so a heart that's flying is clipped whatever grows or covers it. It may draw the heart
+        // once into a picture through this same draw, so it goes before anything here is set.
+        LikeHeartFlight.begin(heart, canvas);
         scaled = null;
         try {
             grow(heart, canvas);
@@ -190,6 +195,7 @@ public final class LikeHeartGrowth {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.LIKE_ANIMATION, DRAW, failure);
         }
+        LikeHeartFlight.end();
     }
 
     static void clockForTests(@Nullable LongSupplier replacement) {

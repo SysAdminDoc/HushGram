@@ -392,6 +392,10 @@ final class ReelsCategory {
                             + "up to nearly twice its size. A pause and it starts small again.")));
             reels.add(page.likePictureRow(context));
             reels.add(page.removeLikePictureRow(context));
+            reels.add(toggle(context, Settings.FLY_LIKE_HEART, L10n.t("Fly the heart to the Like button"),
+                    L10n.t("After the heart pops up on a double tap, it flies to the post's Like button and shrinks into "
+                            + "it, the way Instagram does on iPhone. Works on feed posts and reels. Where the Like button "
+                            + "doesn't show, the heart plays as usual.")));
         }
         if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
             reels.add(toggle(context, Settings.FULL_SCREEN_REELS, L10n.t("Full screen Reels"),

@@ -1187,6 +1187,14 @@ public class CommentsReelsSettings extends LookProfileSettings {
             new BooleanSetting("hushgram_grow_like_heart", FALSE, parent(CHANGE_LIKE_ANIMATION));
 
     /**
+     * Fly the heart to the Like button (#1280): once the double tap heart has popped, it flies to the post's or
+     * reel's Like button and shrinks into it, the way Instagram does on iPhone. Read at each double tap and each
+     * frame of the heart, so a change needs no restart. Off to start.
+     */
+    public static final BooleanSetting FLY_LIKE_HEART =
+            new BooleanSetting("hushgram_fly_like_heart", FALSE, parent(CHANGE_LIKE_ANIMATION));
+
+    /**
      * The name of the animation {@link #CHANGE_LIKE_ANIMATION} plays, one of Instagram's own. Blank
      * to start, which keeps Instagram's heart until one is picked, as a name this Instagram doesn't
      * have does.
