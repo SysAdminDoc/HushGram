@@ -186,6 +186,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by the Hide accounts from the switcher patch (#1277). */
+    public static boolean switcherAccounts() {
+        return false;
+    }
+
     public static boolean threadSeen() {
         return false;
     }

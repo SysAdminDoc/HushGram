@@ -1538,29 +1538,42 @@ public final class MessagesLock {
      * Answers false, asking nothing, when the phone has no screen lock, since then nothing would.
      */
     public static boolean askForSettings(Activity activity, Runnable confirmed, Runnable notConfirmed) {
+        return askPhoneTitled(L10n.t("Unlock HushGram settings"), activity, confirmed, notConfirmed);
+    }
+
+    /**
+     * The same ask for Show hidden accounts and the list of them (#1277), under its own title.
+     * Answers false, asking nothing, when the phone has no screen lock.
+     */
+    public static boolean askForHiddenAccounts(Activity activity, Runnable confirmed, Runnable notConfirmed) {
+        return askPhoneTitled(L10n.t("Show hidden accounts"), activity, confirmed, notConfirmed);
+    }
+
+    private static boolean askPhoneTitled(String title, Activity activity, Runnable confirmed, Runnable notConfirmed) {
         KeyguardManager keyguard = activity.getSystemService(KeyguardManager.class);
         if (keyguard == null || !keyguard.isDeviceSecure()) return false;
-        lockAsking = true;
+        askingFor = title;
         try {
             askPhone(activity, () -> {
-                lockAsking = false;
+                askingFor = null;
                 confirmed.run();
             }, () -> {
-                lockAsking = false;
+                askingFor = null;
                 notConfirmed.run();
             });
         } catch (RuntimeException failure) {
-            lockAsking = false;
+            askingFor = null;
             throw failure;
         }
         return true;
     }
 
-    /** While Lock these settings asks the phone's lock, which titles the ask. */
-    private static volatile boolean lockAsking;
+    /** The title of an ask HushGram's settings make of the phone's lock, while one asks. */
+    private static volatile String askingFor;
 
     static String askTitle() {
-        if (lockAsking) return L10n.t("Unlock HushGram settings");
+        String asking = askingFor;
+        if (asking != null) return asking;
         if (collectionAsked) return L10n.t("Unlock this collection");
         if (wholeApp()) return L10n.t("Unlock Instagram");
         if (collectionCovered) return L10n.t("Unlock this collection");

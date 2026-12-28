@@ -11,9 +11,12 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.placeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.proxyServerRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.sharingDomainRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.showHiddenAccountsRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.switcherHiddenAccountsRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.withCoverage;
 
+import android.app.Activity;
 import android.content.Context;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
@@ -23,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+import app.hushgram.extension.instagram.profile.SwitcherAccounts;
 import app.hushgram.extension.shared.L10n;
 
 /** Builds the Ads and privacy category of HushGram settings. */
@@ -99,6 +103,16 @@ final class PrivacyCategory {
             privacy.add(toggle(context, Settings.BLOCKED_SEARCH, L10n.t("Search blocked accounts"),
                     L10n.t("Adds a search box above your blocked accounts in Instagram's settings. It finds them "
                             + "by username or name, and loads the rest of your list as you type.")));
+        }
+        if (build.contains(PatchFamily.SWITCHER_ACCOUNTS)) {
+            privacy.add(toggle(context, Settings.HIDE_SWITCHER_ACCOUNTS, L10n.t("Hide accounts from the switcher"),
+                    L10n.t("The accounts on your list leave the account switcher you get by holding the Profile tab "
+                            + "or tapping your name on your profile. They stay signed in.")));
+            privacy.add(switcherHiddenAccountsRow(context, open -> {
+                Activity activity = page.getActivity();
+                if (activity != null) SwitcherAccounts.askThen(activity, open);
+            }));
+            privacy.add(showHiddenAccountsRow(context, () -> SwitcherAccounts.reveal(page.getActivity())));
         }
         if (!privacy.isEmpty()) {
             PreferenceCategory section = category(screen, L10n.t("Ads and privacy"), SettingsIcons.PRIVACY,

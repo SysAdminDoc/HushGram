@@ -2518,6 +2518,45 @@
       "options": []
     },
     {
+      "name": "Hide accounts from the switcher",
+      "description": "Keeps the accounts on your list out of the account switcher you get by holding the Profile tab or tapping your name on your profile. They stay signed in, and Show hidden accounts brings them back for 5 minutes after your PIN or phone lock. Starts off.",
+      "category": "Privacy",
+      "use": true,
+      "dependencies": [
+        "HushGram settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.instagram.android": [
+          "460.0.0.45.74"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Instagram",
+          "packageName": "com.instagram.android",
+          "description": null,
+          "appIconColor": 14757996,
+          "signatures": [
+            "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014",
+            "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305"
+          ],
+          "targets": [
+            {
+              "version": "460.0.0.45.74",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 386614099,
+                "ARMEABI_V7A": 386614098,
+                "X86": 386614100
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide activity bubbles",
       "description": "Takes the little round pictures off posts and reels that show a friend liked, commented on or reshared them. Starts off. Turn it on in HushGram settings > Feed.",
       "category": "Interaction",

@@ -1,0 +1,12 @@
+{
+  "rules": [
+    {
+      "paths": [
+        "SwitcherAccountsTest.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "license": "GPL-3.0-only"
+    }
+  ]
+}

@@ -126,6 +126,7 @@ Every HushGram release, newest first.
 * `Likes feed in the profile menu` is new under Profiles. It adds a Likes feed row to the screen the three lines on your profile open, showing your liked posts and reels newest first, with older likes loading as you scroll. Starts off. Asked for in #1120.
 * `Hide the tab bar with one tab left` is new under Tab bar. When your tab switches leave a single tab, the tab bar, its glass pill and the space it took go away, and screens run to the bottom. Back still works. Starts off.
 * `Transcript in the reel menu` is new under Reels. It adds View transcript to a reel's three-dot menu, listing what the reel's captions say, each line with its time, with Copy all. It reads the captions Instagram already loaded and fetches nothing, so turn Instagram's captions on first. Starts off. Asked for in #993.
+* `Hide accounts from the switcher` is new under Privacy. Accounts you list stay signed in but leave the account switcher, until Show hidden accounts and your PIN or phone lock bring them back for 5 minutes. Asked for in #1277.
 
 ### Bug Fixes
 

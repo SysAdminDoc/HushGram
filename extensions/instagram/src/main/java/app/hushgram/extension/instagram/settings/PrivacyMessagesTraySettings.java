@@ -54,6 +54,22 @@ public class PrivacyMessagesTraySettings extends EntryStoryVideoSettings {
     public static final StringSetting STORY_VIEWS_HIDDEN_FROM =
             new StringSetting("hushgram_story_views_hidden_from", "");
 
+    /**
+     * The accounts on {@link #SWITCHER_HIDDEN_ACCOUNTS} leave Instagram's account switchers
+     * ({@link app.hushgram.extension.instagram.profile.SwitcherAccounts}, #1277). They stay signed
+     * in. Read each time a switcher lists the accounts, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting HIDE_SWITCHER_ACCOUNTS =
+            new BooleanSetting("hushgram_hide_switcher_accounts", FALSE);
+
+    /**
+     * The usernames {@link #HIDE_SWITCHER_ACCOUNTS} keeps out, one per line. Its row asks the PIN or
+     * the phone's lock before it opens, since it names them, and a backup leaves it out like the
+     * hidden chats. Empty to start.
+     */
+    public static final StringSetting SWITCHER_HIDDEN_ACCOUNTS = new StringSetting(
+            "hushgram_switcher_hidden_accounts", "", false, false, null, parent(HIDE_SWITCHER_ACCOUNTS));
+
     /** A separate opt-in for the direct visual-media receipt. Ordinary chat receipts stay native. */
     public static final BooleanSetting VIEW_DM_MEDIA_ANONYMOUSLY =
             new BooleanSetting("hushgram_view_dm_media_anonymously", FALSE);

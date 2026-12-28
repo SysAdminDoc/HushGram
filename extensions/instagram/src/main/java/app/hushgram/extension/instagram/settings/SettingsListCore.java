@@ -1612,6 +1612,45 @@ abstract class SettingsListCore extends SettingsRowBasics {
         return row;
     }
 
+    /**
+     * The usernames Hide accounts from the switcher keeps out, one to a line (#1277). The list names
+     * them, so it opens only after [askFirst] says yes.
+     */
+    static AccountsRow switcherHiddenAccountsRow(Context context, java.util.function.Consumer<Runnable> askFirst) {
+        AccountsRow row = new AccountsRow(context);
+        row.askFirst = askFirst;
+        row.setKey(Settings.SWITCHER_HIDDEN_ACCOUNTS.key);
+        row.setTitle(L10n.t("Hidden accounts"));
+        row.setDialogTitle(L10n.t("Hidden accounts"));
+        row.setDialogMessage(L10n.t("Usernames, one on each line. A leading @ and capital letters don't matter."));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        field.setMaxLines(8);
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ConfigurationBackup.MAX_WORDS_TEXT)});
+        row.setText(Settings.SWITCHER_HIDDEN_ACCOUNTS.savedValue());
+        return row;
+    }
+
+    /** The key of the row that lets the switcher's hidden accounts back in for a while. */
+    static final String SHOW_HIDDEN_ACCOUNTS_ROW = "hushgram_show_hidden_accounts_row";
+
+    /** Show hidden accounts (#1277): [tapped] asks the PIN or the phone's lock, then lets them in for 5 minutes. */
+    static Row showHiddenAccountsRow(Context context, Runnable tapped) {
+        Row row = new Row(context);
+        row.actsAtOnce = true;
+        row.setKey(SHOW_HIDDEN_ACCOUNTS_ROW);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Show hidden accounts"));
+        row.setSummary(L10n.t("After your PIN or phone lock, the hidden accounts show in the switcher for 5 minutes."));
+        row.setOnPreferenceClickListener(preference -> {
+            tapped.run();
+            return true;
+        });
+        return row;
+    }
+
     /** What the priority accounts row says under its title: how many accounts it holds, or that it has none. */
     static String priorityAccountsSummary(String stored) {
         int count = StoryPriority.accounts(stored).size();
@@ -1627,8 +1666,18 @@ abstract class SettingsListCore extends SettingsRowBasics {
         /** What the summary says while the list holds no one, when that isn't No accounts yet. */
         @Nullable String whenEmpty;
 
+        /** Handed what opens the list, for a list that asks before it shows the names it holds; null opens it at once. */
+        @Nullable java.util.function.Consumer<Runnable> askFirst;
+
         AccountsRow(Context context) {
             super(context);
+        }
+
+        @Override
+        protected void onClick() {
+            java.util.function.Consumer<Runnable> ask = askFirst;
+            if (ask == null) super.onClick();
+            else ask.accept(super::onClick);
         }
 
         @Override protected View onCreateDialogView() { return editDialogBody(this); }
