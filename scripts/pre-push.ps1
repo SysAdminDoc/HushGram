@@ -48,6 +48,12 @@
     the commit it pushes, with the receipt build-release-receipt.ps1 wrote beside it. Set
     HUSHGRAM_SKIP_PRE_PUSH=1 to push anyway.
 
+    The shared Hush release driver runs the tests, both lints, the bundle, every declared build's
+    patch run and the whole-app walk on the release commit itself, in its own worktree. Its tag and
+    index pushes set HUSHGRAM_RELEASE_DRIVER=1 with HUSHGRAM_ALLOW_RELEASE=1, and they stop after
+    the release facts rather than build the same commit again. The commit checks, the parse check,
+    the suites and the release facts (the index push's held to the published release) still run.
+
     One thing runs on every push, a skipped one too, and never stops it: a pushed commit that
     moves where a patch hooks Instagram while scripts/injected-mutation-contracts.txt stays as it
     was gets a one-line hint naming the patch (Write-ContractsHint).
@@ -550,6 +556,13 @@ if (@($changed | Where-Object { $_ -in $releaseFactPaths }).Count -gt 0 -and $ti
         }
         if ($factsExit -ne 0) { Stop-Push 'the release facts do not agree' }
     }
+}
+
+# The shared Hush release driver built, tested, applied and walked this commit in its worktree
+# before it pushed, so the gate below would only repeat that.
+if ($env:HUSHGRAM_ALLOW_RELEASE -eq '1' -and $env:HUSHGRAM_RELEASE_DRIVER -eq '1') {
+    Write-Step 'a release push from the shared release driver, which tested, applied and walked this commit: checks passed'
+    exit 0
 }
 
 # The files provenance.json names one by one, scripts and tests among them. ProvenanceTest reads

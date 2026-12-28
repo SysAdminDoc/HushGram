@@ -60,6 +60,8 @@ A release waits for the maintainer. The pre-push hook stops a push that carries 
 
 If the gate's run is gone (the cache was cleared, or the source commit was pushed from another machine), build in a clean checkout of the source commit with `./gradlew :extensions:instagram:testDebugUnitTest :patches:test :patches:generatePatchesList :patches:buildAndroid` and `HUSHGRAM_FIXTURE_DIR` set, then run steps 3 to 8 there without `-FromGate`. The index push then has to come from that same checkout, so the receipt, the bundle and the test results are still there.
 
+The maintainer's releases can also go through the shared release driver the Hush repos use, which does all eight steps in one run in a worktree of its own. It cuts the CHANGELOG and writes the GitHub notes and the index with `tools/release_text.py`, which builds them from `release_notes.py` and `count_tests.py`, so the text comes out the same either way. If Unreleased holds a `### HushGram v<version>` block, only that block's bullets move under the dated heading. Otherwise all of Unreleased goes. The driver runs the tests and patches every declared build itself, so its tag and index pushes set `HUSHGRAM_RELEASE_DRIVER=1` beside `HUSHGRAM_ALLOW_RELEASE=1`. The hook still runs the commit checks, the suites and the release facts on those pushes, then stops before the gate.
+
 `scripts/test-release-tooling.ps1` covers all of this without a network or a phone, running the hook's own checks. The index push's check runs against stand-ins for GitHub, Morphe and OSV, and the check other gated pushes get runs with its network lookups left out. The hook runs it on a release push, or with `HUSHGRAM_FULL_GATE=1`, when one of these scripts or a file they read changes.
 
 ## Settings for your machine
