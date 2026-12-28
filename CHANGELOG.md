@@ -7,7 +7,7 @@ Every HushGram release, newest first.
 ### Features
 
 * `Playback quality` can now stop at 1080p or 1440p, so a phone that stutters on 2.5K videos can keep 1080p at 60 fps. A diagnostic report also says the frame rate each video started at. Asked for in #761.
-* `Fly the heart to the Like button` is new under the like animation rows. After a double tap the heart pops, then flies into the post's or reel's Like button, like Instagram on iPhone. Starts off. Asked for in #1280.
+* `Fly the heart to the Like button` is new under the like animation rows. After a double tap the heart pops, then flies into the post's or reel's Like button, like Instagram on iPhone. It works on Instagram's newer look for Home and Reels too. Starts off. Asked for in #1280.
 * `Post priority` is new under Feed. New posts from the accounts on your list move to the top of each page of Home as it arrives, and the rest keeps Instagram's order. Starts off. Asked for in #1279.
 * `Hide badges on tabs` is new under Tab bar. Tick tabs like Home, Reels or Profile and their dot or count stays off. Nothing is picked to start. Restart Instagram to see the change.
 * `Sound button on stories` is new under Stories. A speaker button by Like and Share mutes or unmutes the story playing, the way the volume keys do, and shows Instagram's own sound icon. Starts off. Asked for in discussion #1278.

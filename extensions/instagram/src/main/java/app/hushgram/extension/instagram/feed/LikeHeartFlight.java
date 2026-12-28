@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.feed;
 
 import android.content.Context;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -46,16 +47,41 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * clipped away until its animation is over ({@link #HIDE_MS}).
  *
  * <p>The Like button is Instagram's own view: {@link #FEED_LIKE_BUTTON} under a feed post, the nearest one
- * below the heart, or {@link #REELS_LIKE_BUTTON} beside a reel, the nearest one. Where none shows (a feed
- * post whose buttons Instagram draws in its newer look, a heart somewhere else), the heart plays as it was.
- * Only what's on screen is drawn: nothing is liked, sent or stored. With the switch off or HushGram paused
- * the heart is drawn as it was.
+ * below the heart, or {@link #REELS_LIKE_BUTTON} beside a reel, the nearest one. Only a button inside the
+ * window counts, so the reel on the page laid out beside Home never pulls a heart off the side.
+ *
+ * <p>Some accounts get Instagram's newer look, where neither id is there (#1280). Beside a reel the Like
+ * button is then a component named {@link #REELS_COMPONENT_LIKE_BUTTON}, taken only inside the column of
+ * buttons {@link #REELS_COMPONENT_BUTTONS}, since other screens use that name too. Under a feed post the
+ * whole row of buttons is one view Compose draws in ({@link #COMPOSE_VIEW}), with no view for Like at all:
+ * the row is the nearest such view below the heart that is as wide as a row and no taller, and Like sits
+ * at its start, {@link #ROW_LIKE_START_DP} in and {@link #ROW_LIKE_BOTTOM_DP} up from its bottom, the dots
+ * of a carousel taking the room above it. The ids come first, so the older look is found as before.
+ *
+ * <p>Where no Like button shows (a heart somewhere else), the heart plays as it was. Only what's on screen
+ * is drawn: nothing is liked, sent or stored. With the switch off or HushGram paused the heart is drawn as
+ * it was.
  */
 public final class LikeHeartFlight {
     /** The Like button under a feed post. */
     static final String FEED_LIKE_BUTTON = FeedSaveRow.LIKE_BUTTON;
     /** The Like button beside a reel. */
     static final String REELS_LIKE_BUTTON = "clips_ufi_like_button";
+    /** The Like button beside a reel in Instagram's newer look, a component (#1280). */
+    static final String REELS_COMPONENT_LIKE_BUTTON = "like_button";
+    /** The column of buttons beside a reel in the newer look, the only place {@link #REELS_COMPONENT_LIKE_BUTTON} is taken. */
+    static final String REELS_COMPONENT_BUTTONS = "clips_ufi_component";
+    /** What the view Compose draws in is called. Instagram's build keeps the name. */
+    static final String COMPOSE_VIEW = "AndroidComposeView";
+
+    /** In the newer feed look, how far in from the row's start the middle of Like is. */
+    static final int ROW_LIKE_START_DP = 24;
+    /** And how far up from the row's bottom, which leaves room above it for a carousel's dots. */
+    static final int ROW_LIKE_BOTTOM_DP = 23;
+    /** The size of the Like icon there. */
+    static final int ROW_LIKE_DP = 24;
+    /** The tallest a row of buttons under a post is taken to be. */
+    private static final int ROW_TALLEST_DP = 96;
 
     /** How long after it starts playing the heart has popped and starts to fly. */
     static final long POP_MS = 450L;
@@ -174,7 +200,7 @@ public final class LikeHeartFlight {
         if (target == null) return;
         Bitmap picture = picture(drawable, shown);
         if (picture == null) return;
-        Flight next = new Flight(target.container, host, target.button, shown, picture);
+        Flight next = new Flight(target.container, host, target.button, target.row, shown, picture);
         flight = next;
         state = LAUNCHING;
         target.container.post(next::attach);
@@ -211,50 +237,124 @@ public final class LikeHeartFlight {
         return plain;
     }
 
-    /** The Like button the heart at ([x], [y]) in the window flies to, with the view holding both, or null. */
+    /**
+     * The Like button the heart at ([x], [y]) in the window flies to, with the view holding both, or null.
+     * Each parent up from the heart's view is searched for the buttons' ids first, then for the newer feed
+     * look's row of buttons; the first parent holding either decides.
+     */
     @Nullable
     private static Target likeButton(View host, float x, float y) {
-        Context context = host.getContext();
-        String owner = Utils.resourcePackage(context);
-        int feed = ids.resolve(host.getResources(), owner, FEED_LIKE_BUTTON, false);
-        int reels = ids.resolve(host.getResources(), owner, REELS_LIKE_BUTTON, false);
-        if (feed == 0 && reels == 0) return null;
+        Resources resources = host.getResources();
+        String owner = Utils.resourcePackage(host.getContext());
+        Ids known = new Ids(
+                ids.resolve(resources, owner, FEED_LIKE_BUTTON, false),
+                ids.resolve(resources, owner, REELS_LIKE_BUTTON, false),
+                ids.resolve(resources, owner, REELS_COMPONENT_LIKE_BUTTON, false),
+                ids.resolve(resources, owner, REELS_COMPONENT_BUTTONS, false));
+        float tallest = ROW_TALLEST_DP * resources.getDisplayMetrics().density;
         ViewParent parent = host.getParent();
         List<View> found = new ArrayList<>();
-        int[] at = new int[2];
+        List<View> rows = new ArrayList<>();
         for (int level = 0; level < ANCESTORS && parent instanceof ViewGroup; level++, parent = parent.getParent()) {
+            ViewGroup group = (ViewGroup) parent;
             found.clear();
-            collect((ViewGroup) parent, feed, reels, found);
-            View best = null;
-            float nearest = Float.MAX_VALUE;
-            for (View button : found) {
-                button.getLocationInWindow(at);
-                float bx = at[0] + button.getWidth() / 2f;
-                float by = at[1] + Math.min(button.getWidth(), button.getHeight()) / 2f;
-                // A feed post's Like button sits under its photo; the one above is the post before's.
-                if (button.getId() == feed && by <= y) continue;
-                float distance = (bx - x) * (bx - x) + (by - y) * (by - y);
-                if (distance < nearest) {
-                    nearest = distance;
-                    best = button;
-                }
+            rows.clear();
+            collect(group, known, false, found, rows);
+            View best = nearest(found, false, known.feed, x, y);
+            if (best != null) return new Target(group, best, false);
+            List<View> fitting = new ArrayList<>();
+            for (View each : rows) {
+                if (each.getWidth() * 2 >= group.getWidth() && each.getHeight() <= tallest) fitting.add(each);
             }
-            if (best != null) return new Target((ViewGroup) parent, best);
+            View row = nearest(fitting, true, 0, x, y);
+            if (row != null) return new Target(group, row, true);
         }
         return null;
     }
 
-    /** Adds each shown view under [group] with the id [feed] or [reels] to [found]. */
-    private static void collect(ViewGroup group, int feed, int reels, List<View> found) {
+    /**
+     * Of [candidates], the one whose landing spot is nearest the heart at ([x], [y]) in the window, among
+     * those inside the window, so not on a page laid out beside the one showing; a feed button ([feed]) or
+     * a row of buttons only below the heart, since the one above is the post before's. Null when none is left.
+     */
+    @Nullable
+    private static View nearest(List<View> candidates, boolean rows, int feed, float x, float y) {
+        View best = null;
+        float nearest = Float.MAX_VALUE;
+        int[] at = new int[2];
+        PointF spot = new PointF();
+        for (View button : candidates) {
+            button.getLocationInWindow(at);
+            View window = button.getRootView();
+            if (at[0] >= window.getWidth() || at[1] >= window.getHeight()
+                    || at[0] + button.getWidth() <= 0 || at[1] + button.getHeight() <= 0) continue;
+            landingOn(button, rows, spot);
+            float bx = at[0] + spot.x;
+            float by = at[1] + spot.y;
+            // A feed post's Like button sits under its photo; the one above is the post before's.
+            if ((rows || (feed != 0 && button.getId() == feed)) && by <= y) continue;
+            float distance = (bx - x) * (bx - x) + (by - y) * (by - y);
+            if (distance < nearest) {
+                nearest = distance;
+                best = button;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Adds each shown view under [group] with one of the Like buttons' ids to [found], the reels component
+     * one only inside the column of reel buttons ([inReelButtons] once there), and each view Compose draws
+     * in to [rows].
+     */
+    private static void collect(ViewGroup group, Ids known, boolean inReelButtons, List<View> found, List<View> rows) {
         for (int index = 0; index < group.getChildCount(); index++) {
             View child = group.getChildAt(index);
             if (child == null || child.getVisibility() != View.VISIBLE) continue;
             int id = child.getId();
-            boolean likeButton = (feed != 0 && id == feed) || (reels != 0 && id == reels);
-            if (id != View.NO_ID && likeButton && child.isShown() && child.getWidth() > 0 && child.getHeight() > 0) {
-                found.add(child);
+            boolean likeButton = id != View.NO_ID && ((known.feed != 0 && id == known.feed)
+                    || (known.reels != 0 && id == known.reels)
+                    || (inReelButtons && known.reelsComponent != 0 && id == known.reelsComponent));
+            boolean shown = child.isShown() && child.getWidth() > 0 && child.getHeight() > 0;
+            if (likeButton && shown) found.add(child);
+            if (shown && COMPOSE_VIEW.equals(child.getClass().getSimpleName())) rows.add(child);
+            if (child instanceof ViewGroup) {
+                boolean column = inReelButtons || (known.reelButtons != 0 && id == known.reelButtons);
+                collect((ViewGroup) child, known, column, found, rows);
             }
-            if (child instanceof ViewGroup) collect((ViewGroup) child, feed, reels, found);
+        }
+    }
+
+    /**
+     * Where on [button] the heart lands, in its own space: [out] gets the middle and the answer is the size
+     * it lands at. A Like button's square top, or in a newer feed look's [row] of buttons the Like icon at
+     * the row's start (its end in a right-to-left language), the middle of the row when it's that short.
+     */
+    static float landingOn(View button, boolean row, PointF out) {
+        if (row) {
+            float density = button.getResources().getDisplayMetrics().density;
+            float in = ROW_LIKE_START_DP * density;
+            float x = button.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? button.getWidth() - in : in;
+            out.set(x, Math.max(button.getHeight() / 2f, button.getHeight() - ROW_LIKE_BOTTOM_DP * density));
+            return ROW_LIKE_DP * density;
+        }
+        float side = Math.min(button.getWidth(), button.getHeight());
+        out.set(button.getWidth() / 2f, side / 2f);
+        return side;
+    }
+
+    /** The Like buttons' ids in this build, 0 for one it doesn't declare. */
+    private static final class Ids {
+        final int feed;
+        final int reels;
+        final int reelsComponent;
+        final int reelButtons;
+
+        Ids(int feed, int reels, int reelsComponent, int reelButtons) {
+            this.feed = feed;
+            this.reels = reels;
+            this.reelsComponent = reelsComponent;
+            this.reelButtons = reelButtons;
         }
     }
 
@@ -280,14 +380,16 @@ public final class LikeHeartFlight {
         return picture;
     }
 
-    /** A view holding the heart's view and the Like button it flies to. */
+    /** A view holding the heart's view and the Like button it flies to, or the newer feed look's [row] holding Like. */
     private static final class Target {
         final ViewGroup container;
         final View button;
+        final boolean row;
 
-        Target(ViewGroup container, View button) {
+        Target(ViewGroup container, View button, boolean row) {
             this.container = container;
             this.button = button;
+            this.row = row;
         }
     }
 
@@ -296,12 +398,15 @@ public final class LikeHeartFlight {
         private final ViewGroup container;
         private final WeakReference<View> host;
         private final WeakReference<View> button;
+        /** Whether the button is the newer feed look's row of buttons, with Like at its start. */
+        private final boolean row;
         /** Where the heart showed in its view. */
         private final RectF start;
         private final Bitmap picture;
         private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private final int[] at = new int[2];
         private final int[] origin = new int[2];
+        private final PointF spot = new PointF();
         /** Where the button's middle was last seen, in the container, and the size the heart lands at. */
         private final PointF landing = new PointF(Float.NaN, Float.NaN);
         private float landedScale = 0.2f;
@@ -309,10 +414,11 @@ public final class LikeHeartFlight {
         private boolean attached;
         private boolean finished;
 
-        Flight(ViewGroup container, View host, View button, RectF start, Bitmap picture) {
+        Flight(ViewGroup container, View host, View button, boolean row, RectF start, Bitmap picture) {
             this.container = container;
             this.host = new WeakReference<>(host);
             this.button = new WeakReference<>(button);
+            this.row = row;
             this.start = new RectF(start);
             this.picture = picture;
         }
@@ -357,8 +463,8 @@ public final class LikeHeartFlight {
             View to = button.get();
             if (to != null && to.isShown()) {
                 to.getLocationInWindow(at);
-                float side = Math.min(to.getWidth(), to.getHeight());
-                landing.set(at[0] - origin[0] + to.getWidth() / 2f, at[1] - origin[1] + side / 2f);
+                float side = landingOn(to, row, spot);
+                landing.set(at[0] - origin[0] + spot.x, at[1] - origin[1] + spot.y);
                 float size = Math.max(start.width(), start.height());
                 if (size > 0) landedScale = Math.max(0.05f, Math.min(1f, side * LANDED / size));
             }
@@ -439,9 +545,15 @@ public final class LikeHeartFlight {
     }
 
     static void likeButtonsForTests(Context context, int feed, int reels) {
+        likeButtonsForTests(context, feed, reels, 0, 0);
+    }
+
+    static void likeButtonsForTests(Context context, int feed, int reels, int reelsComponent, int reelButtons) {
         String owner = Utils.resourcePackage(context);
         ids.putForTests(owner, FEED_LIKE_BUTTON, feed);
         ids.putForTests(owner, REELS_LIKE_BUTTON, reels);
+        ids.putForTests(owner, REELS_COMPONENT_LIKE_BUTTON, reelsComponent);
+        ids.putForTests(owner, REELS_COMPONENT_BUTTONS, reelButtons);
     }
 
     static void clockForTests(@Nullable LongSupplier replacement) {

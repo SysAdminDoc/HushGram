@@ -12,6 +12,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.PointF;
 import android.graphics.drawable.ColorDrawable;
@@ -182,5 +183,77 @@ public class LikeHeartFlightTest {
         assertEquals(Collections.emptyList(), drawAfter(LikeHeartFlight.POP_MS + 16));
         ShadowLooper.idleMainLooper();
         assertNull("a feed Like button above the heart is the post before's", LikeHeartFlight.flightForTests());
+    }
+
+    /** Stands in for the view Compose draws in: only its name tells it apart. */
+    private static final class AndroidComposeView extends View {
+        AndroidComposeView(Context context) {
+            super(context);
+        }
+    }
+
+    /** Sends the heart off and answers the flight once it's on the overlay of [post]. */
+    private LikeHeartFlight.Flight flown() {
+        LikeHeartFlight.played(heart);
+        drawAfter(100);
+        drawAfter(LikeHeartFlight.POP_MS);
+        ShadowLooper.idleMainLooper();
+        LikeHeartFlight.Flight flight = LikeHeartFlight.flightForTests();
+        assertNotNull("the heart is on its way", flight);
+        assertSame(post, flight.containerForTests());
+        return flight;
+    }
+
+    @Test
+    public void inTheNewerFeedLookTheHeartFliesToLikeAtTheStartOfTheRow() {
+        // The account on the device (#1280): no row_feed_button_like, the row of buttons is one Compose view.
+        post.removeView(like);
+        Context context = post.getContext();
+        float density = context.getResources().getDisplayMetrics().density;
+        View before = new AndroidComposeView(context);
+        post.addView(before, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, Math.round(46 * density)));
+        // 66dp: a carousel's dots above the buttons, as in the device's dump.
+        int tall = Math.round(66 * density);
+        View row = new AndroidComposeView(context);
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, tall);
+        under.topMargin = 200;
+        post.addView(row, under);
+        ShadowLooper.idleMainLooper();
+        LikeHeartFlight.likeButtonsForTests(context, 0, 0);
+
+        LikeHeartFlight.Flight flight = flown();
+        PointF landed = flight.where(now.get() + LikeHeartFlight.FLY_MS);
+        assertEquals("into Like at the start of the row under the photo, not the post before's",
+                LikeHeartFlight.ROW_LIKE_START_DP * density, landed.x, 0.5f);
+        assertEquals(200 + tall - LikeHeartFlight.ROW_LIKE_BOTTOM_DP * density, landed.y, 0.5f);
+    }
+
+    @Test
+    public void besideAReelInTheNewerLookTheHeartFliesToTheLikeInTheColumnOfButtons() {
+        post.removeView(like);
+        Context context = post.getContext();
+        // Another screen's view by the same name, nearer the heart but outside the reel's column of buttons.
+        View stray = new View(context);
+        stray.setId(View.generateViewId());
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(40, 40);
+        under.leftMargin = 10;
+        under.topMargin = 210;
+        post.addView(stray, under);
+        FrameLayout column = new FrameLayout(context);
+        column.setId(View.generateViewId());
+        View reelLike = new View(context);
+        reelLike.setId(stray.getId());
+        column.addView(reelLike, new FrameLayout.LayoutParams(40, 40));
+        FrameLayout.LayoutParams beside = new FrameLayout.LayoutParams(40, 150);
+        beside.leftMargin = 250;
+        beside.topMargin = 50;
+        post.addView(column, beside);
+        ShadowLooper.idleMainLooper();
+        LikeHeartFlight.likeButtonsForTests(context, 0, 0, stray.getId(), column.getId());
+
+        LikeHeartFlight.Flight flight = flown();
+        PointF landed = flight.where(now.get() + LikeHeartFlight.FLY_MS);
+        assertEquals("into the reel's Like component", 270f, landed.x, 0.5f);
+        assertEquals(70f, landed.y, 0.5f);
     }
 }
