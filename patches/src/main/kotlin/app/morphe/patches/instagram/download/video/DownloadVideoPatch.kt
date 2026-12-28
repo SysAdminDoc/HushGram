@@ -187,11 +187,13 @@ val downloadVideoPatch = patch(
         val icons = findRowIconBounds(litho.specType)
         val mount = findRowIconMount(litho)
         val tiles = findSavedTiles()
+        val compose = findComposeRowSite()
         val hold = findHoldSites(page.index.definingClass)
         addFeedDownloadButton(button)
         addLithoDownloadButton(litho)
         icons?.let { keepRowIconsAtTheirSize(it) }
         mount?.let { markRowIcons(it) }
+        compose?.let { addComposeDownloadButton(it) }
         tiles?.let { hookTileBind(it, SAVED_TILE) }
         addHoldToDownload(hold)
         addFeedPostRows(page)

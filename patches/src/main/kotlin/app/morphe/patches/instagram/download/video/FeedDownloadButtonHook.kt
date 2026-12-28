@@ -15,9 +15,12 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
+import app.morphe.patches.instagram.misc.extension.classesCreating
 import app.morphe.patches.instagram.misc.extension.classesLoading
+import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.jumpTargets
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -841,6 +844,193 @@ internal fun markRowIcons(mount: RowIconMount) {
         """
             invoke-static { v${mount.modifier}, v${mount.drawable} }, $ROW_ICON_DRAWN
             move-result-object v${mount.drawable}
+        """,
+    )
+}
+
+// The row Instagram draws with Compose (#792).
+
+internal const val COMPOSE_ROW_MADE =
+    "$EXTENSION_PACKAGE/download/FeedDownloadButton;->composeRowMade(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
+internal const val COMPOSE_ROW_BOUND =
+    "$EXTENSION_PACKAGE/download/FeedDownloadButton;->composeRow(Landroid/view/View;Ljava/lang/Object;)V"
+
+/** What the bind of a Compose row's preparable traces itself as (460, all three builds). */
+internal const val PREPARABLE_BIND = "StandalonePreparable:bind"
+private const val VIEW_TYPE = "Landroid/view/View;"
+private const val SUPPLIER_TYPE = "Lkotlin/jvm/functions/Function0;"
+private const val SUPPLY = "Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;"
+private const val TAG_SET = "Landroid/view/View;->setTag(ILjava/lang/Object;)V"
+
+/**
+ * Where the hooks for a feed post's Compose action row go. Some accounts get the post's row drawn
+ * with Compose: one host view per row, a FrameLayout that refuses any child but its Compose view,
+ * bound by a preparable. [maker] makes the preparable, in register [preparable], right before
+ * [madeAt], from its parameters in registers [source] (a Function0 answering the post's feed
+ * entry), [toPost] (a Function1 answering the entry's [MEDIA]) and [toItem] (the other Function1,
+ * answering the entry's feed state); [borrowed] are four low locals nothing reads after [madeAt].
+ * [bind] is the preparable's bind of a host view, which tags the host in register [host] with
+ * itself ([self]) right before [boundAt].
+ */
+internal class ComposeRowSite(
+    val maker: Method,
+    val madeAt: Int,
+    val preparable: Int,
+    val source: Int,
+    val toPost: Int,
+    val toItem: Int,
+    val borrowed: List<Int>,
+    val bind: Method,
+    val boundAt: Int,
+    val host: Int,
+    val self: Int,
+)
+
+/**
+ * The preparable that binds a feed post's Compose row, and the one method that makes it. The bind
+ * is the one instance method taking a View that loads [PREPARABLE_BIND], and its hook goes right
+ * after it tags the host with itself. The maker is the one method making the bind's class, and it
+ * reads the post first thing: it asks one Function0 parameter for the feed entry and hands that to
+ * one Function1 parameter, whose answer it narrows to [MEDIA]. The other Function1 parameter answers
+ * the entry's feed state. Null, with a note, when any of it can't be told: the patch goes in all the
+ * same, and those rows show no Download icon.
+ */
+internal fun findComposeRowSite(): ComposeRowSite? {
+    fun skip(detail: String): ComposeRowSite? {
+        patchLog.info("$PATCH: $detail. Download button on feed posts goes in, but posts whose row Instagram draws with Compose show no Download icon.")
+        return null
+    }
+    val binds = classesLoadingString(PREPARABLE_BIND).flatMap { classDef ->
+        classDef.methods.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameters() == listOf(VIEW_TYPE) &&
+                loadsString(method, PREPARABLE_BIND)
+        }
+    }
+    val bind = binds.singleOrNull() ?: return skip("expected one bind of a Compose row's preparable, found ${binds.size}")
+    val bindLabel = "${bind.definingClass}->${bind.name}"
+    val bindCode = bind.implementation?.instructions?.toList() ?: return skip("$bindLabel has no body")
+    val self = bind.localRegisterCount()
+    val tags = bindCode.indices.filter { at ->
+        bindCode[at].opcode == Opcode.INVOKE_VIRTUAL && bindCode[at].calls()?.toString() == TAG_SET &&
+            (bindCode[at] as FiveRegisterInstruction).registerE == self
+    }
+    val tag = tags.singleOrNull() ?: return skip("$bindLabel tags its host with itself ${tags.size} times")
+    if (bindCode.subList(0, tag).any { it.writes(self) }) return skip("$bindLabel puts something else where it keeps itself")
+    val host = (bindCode[tag] as FiveRegisterInstruction).registerC
+    if (host > 15 || self > 15) return skip("$bindLabel keeps its host or itself past v15")
+    val boundAt = tag + 1
+    if (boundAt >= bindCode.size || boundAt in bind.jumpTargets()) return skip("something jumps onto what follows $bindLabel's tag")
+
+    val preparableType = bind.definingClass
+    val makers = classesCreating(preparableType).filter { it.type != preparableType }.flatMap { classDef ->
+        classDef.methods.mapNotNull { method ->
+            val code = method.implementation?.instructions?.toList() ?: return@mapNotNull null
+            val made = code.indices.filter { at ->
+                (code[at].opcode == Opcode.INVOKE_DIRECT || code[at].opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+                    code[at].calls()?.let { it.definingClass == preparableType && it.name == "<init>" } == true
+            }
+            if (made.isEmpty()) null else method to made
+        }
+    }
+    val (maker, made) = makers.singleOrNull() ?: return skip("expected one method making $preparableType, found ${makers.size}")
+    val makerLabel = "${maker.definingClass}->${maker.name}"
+    val madeCall = made.singleOrNull() ?: return skip("$makerLabel makes $preparableType ${made.size} times")
+    val code = maker.implementation!!.instructions.toList()
+    val preparable = when (val call = code[madeCall]) {
+        is RegisterRangeInstruction -> call.startRegister
+        is FiveRegisterInstruction -> call.registerC
+        else -> return skip("$makerLabel makes $preparableType with no receiver")
+    }
+    val targets = maker.jumpTargets()
+    val madeAt = madeCall + 1
+    if (madeAt >= code.size || madeAt in targets) return skip("something jumps onto what follows the making of $preparableType in $makerLabel")
+
+    val parameters = maker.parameters()
+    /** The parameter [register] holds at [before], copied and narrowed along a stretch nothing jumps into, or null. */
+    fun heldParameter(register: Int, before: Int): Int? {
+        if (targets.any { it in 1..before }) return null
+        var held = register
+        for (at in before - 1 downTo 0) {
+            val instruction = code[at]
+            if (instruction.opcode == Opcode.CHECK_CAST) continue
+            if (!instruction.writes(held)) continue
+            held = when (instruction.opcode) {
+                Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16 -> (instruction as TwoRegisterInstruction).registerB
+                else -> return null
+            }
+        }
+        return parameters.indices.firstOrNull { maker.parameterRegisterNumber(it) == held }
+    }
+    fun Instruction.arguments(): List<Int> = when (this) {
+        is RegisterRangeInstruction -> (0 until registerCount).map { startRegister + it }
+        is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+        else -> emptyList()
+    }
+    val supply = code.indexOfFirst { it.calls()?.toString() == SUPPLY }
+    if (supply < 0 || code.getOrNull(supply + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return skip("$makerLabel asks no Function0 for the post's feed entry")
+    val source = heldParameter(code[supply].arguments().first(), supply)?.takeIf { parameters[it] == SUPPLIER_TYPE }
+        ?: return skip("$makerLabel asks something other than its Function0 parameter for the feed entry")
+    val entry = (code[supply + 1] as OneRegisterInstruction).registerA
+    val mapAt = (supply + 2 until minOf(code.size, supply + 6)).firstOrNull { at ->
+        code[at].calls()?.let { it.name == "invoke" && it.returnType == OBJECT && it.parameters() == listOf(OBJECT) } == true &&
+            code[at].arguments().getOrNull(1) == entry
+    } ?: return skip("$makerLabel hands the feed entry to nothing")
+    val toPost = heldParameter(code[mapAt].arguments().first(), mapAt)?.takeIf { parameters[it] == FUNCTION1 }
+        ?: return skip("$makerLabel reads the post through something other than a Function1 parameter")
+    val post = code.getOrNull(mapAt + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction
+    val narrowed = code.getOrNull(mapAt + 2)
+    if (post == null || narrowed?.opcode != Opcode.CHECK_CAST || (narrowed as OneRegisterInstruction).registerA != post.registerA ||
+        ((narrowed as ReferenceInstruction).reference as? TypeReference)?.type != MEDIA
+    ) {
+        return skip("$makerLabel doesn't narrow what the Function1 answers to $MEDIA")
+    }
+    val mappers = parameters.indices.filter { parameters[it] == FUNCTION1 }
+    if (mappers.size != 2) return skip("expected $makerLabel to take two Function1 parameters, found ${mappers.size}")
+    val toItem = mappers.single { it != toPost }
+    val readThrough = listOf(source, toPost, toItem).map { maker.parameterRegisterNumber(it) }
+    if (code.any { instruction -> readThrough.any { instruction.writes(it) } }) return skip("$makerLabel writes over a parameter it reads the post through")
+    val borrowed = try {
+        maker.freeLocalsAt(PATCH, madeAt, 4, except = listOf(preparable))
+    } catch (short: PatchException) {
+        return skip(short.message.orEmpty().removePrefix("$PATCH: "))
+    }
+
+    val extension = classDefByOrNull(FEED_BUTTON_CLASS) ?: return skip("the extension has no $FEED_BUTTON_CLASS")
+    fun hook(name: String, vararg takes: String) = extension.methods.any {
+        it.name == name && it.returnType == "V" && it.parameters() == takes.toList() &&
+            AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
+    }
+    if (!hook("composeRowMade", OBJECT, OBJECT, OBJECT, OBJECT) || !hook("composeRow", VIEW_TYPE, OBJECT)) {
+        return skip("the extension has no public static composeRowMade and composeRow")
+    }
+    return ComposeRowSite(maker, madeAt, preparable, readThrough[0], readThrough[1], readThrough[2], borrowed, bind, boundAt, host, self)
+}
+
+/**
+ * Right after the preparable is made, hands [COMPOSE_ROW_MADE] the preparable and the three
+ * functions the post is read through, each copied into a low local of its own. Right after the
+ * bind tags the host, hands [COMPOSE_ROW_BOUND] the host and the preparable, two registers the bind
+ * already holds. Nothing branches, and nothing the methods read afterwards changes.
+ */
+internal fun addComposeDownloadButton(site: ComposeRowSite) {
+    fun mutable(method: Method) = mutableClassDefBy(method.definingClass).methods.single {
+        it.name == method.name && it.parameters() == method.parameters() && it.returnType == method.returnType
+    }
+    val (preparable, source, toPost, toItem) = site.borrowed
+    mutable(site.maker).addInstructions(
+        site.madeAt,
+        """
+            move-object/from16 v$preparable, v${site.preparable}
+            move-object/from16 v$source, v${site.source}
+            move-object/from16 v$toPost, v${site.toPost}
+            move-object/from16 v$toItem, v${site.toItem}
+            invoke-static { v$preparable, v$source, v$toPost, v$toItem }, $COMPOSE_ROW_MADE
+        """,
+    )
+    mutable(site.bind).addInstructions(
+        site.boundAt,
+        """
+            invoke-static { v${site.host}, v${site.self} }, $COMPOSE_ROW_BOUND
         """,
     )
 }

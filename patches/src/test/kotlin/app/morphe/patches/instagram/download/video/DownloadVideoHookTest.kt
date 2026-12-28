@@ -5,6 +5,7 @@
 package app.morphe.patches.instagram.download.video
 
 import app.morphe.patches.instagram.misc.extension.heldFieldIn
+import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
@@ -1077,6 +1078,16 @@ class DownloadVideoHookTest {
         val innerCalls = classes.filter { it.type in callTypes }.flatMap { it.methods }
             .filter { it.returnType in modifiers }.flatMap { it.code() }.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         load(bundle, classes, innerCalls.filter { it.name == "<init>" && it.parameterTypes.size == 2 }.flatMap { listOf(it.definingClass, it.parameterTypes[0].toString()) })
+        // The preparable that binds a post's row drawn with Compose, its string pools, and the class making it (#792).
+        val preparables = FixtureDex.classesLoading(bundle, PREPARABLE_BIND)
+        classes += preparables.filter { found -> classes.none { it.type == found.type } }
+        val preparableTypes = preparables.filter { classDef ->
+            classDef.methods.any { it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("Landroid/view/View;") }
+        }.map { it.type }.toSet()
+        val preparableMakers = FixtureDex.methodsWhere(bundle, { true }) { method ->
+            method.code().any { it.opcode == Opcode.NEW_INSTANCE && it.referenceText() in preparableTypes }
+        }
+        load(bundle, classes, preparableMakers.map { it.definingClass })
         HideRowAsserts.loadMenuClasses(bundle, classes)
         loadFeedPostRowClasses(bundle, classes)
         val context = PatchContexts.of(classes)
@@ -1088,6 +1099,7 @@ class DownloadVideoHookTest {
         val litho = assertLithoDownloadButton(context, page, label)
         assertRowIconsKeepTheirSize(context, litho, label)
         assertRowIconsCanTakeTheSavedDot(context, litho, label)
+        assertComposeDownloadButton(context, MEDIA, label)
 
         // Copy caption reads Media's caption, then the comment's text through its interface,
         // by the name the tree-backed class that holds the text's hash gives the getter.
@@ -1372,6 +1384,47 @@ class DownloadVideoHookTest {
         val loaded = code.subList(0, at).last { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == mount.modifier }
         assertEquals("$label: the modifier is the spec's own", site.modifier.toString(), loaded.referenceText())
         assertTrue("$label: low registers", mount.modifier < 16 && mount.drawable < 16)
+    }
+
+    /**
+     * #792: in each build one preparable binds a post's row drawn with Compose, and one method makes
+     * it, reading the post first through a Function0 and a Function1 parameter. Right after the
+     * preparable is made, its hook hands the extension the preparable and the three functions, each
+     * copied into a low local of its own. Right after the bind tags the host with the preparable, its
+     * hook hands the extension that host and the tag, read from the tag's own registers.
+     */
+    private fun assertComposeDownloadButton(context: BytecodePatchContext, media: String, label: String) {
+        val site = requireNotNull(PatchContexts.on(context) { findComposeRowSite() }) { "$label: no Compose row preparable found" }
+        val parameters = site.maker.parameterTypes.map(Any::toString)
+        val held = parameters.indices.associateBy { site.maker.parameterRegisterNumber(it) }
+        assertEquals("$label: the feed entry's Function0, the post's Function1, the feed state's Function1",
+            listOf("Lkotlin/jvm/functions/Function0;", "Lkotlin/jvm/functions/Function1;", "Lkotlin/jvm/functions/Function1;"),
+            listOf(site.source, site.toPost, site.toItem).map { parameters[held.getValue(it)] })
+        PatchContexts.on(context) { addComposeDownloadButton(site) }
+
+        val made = context.method(site.maker.definingClass, site.maker.name, parameters).code()
+        assertEquals("$label: one hook where the preparable is made", 1, made.count { it.referenceText() == COMPOSE_ROW_MADE })
+        val call = made.indexOfFirst { it.referenceText() == COMPOSE_ROW_MADE }
+        assertEquals("$label: four moves, then the call, right after the preparable is made", site.madeAt + 4, call)
+        assertEquals("$label: the preparable's constructor", "${site.bind.definingClass}-><init>",
+            made[site.madeAt - 1].referenceText()?.substringBefore("("))
+        val moves = (0..3).map { made[site.madeAt + it] as TwoRegisterInstruction }
+        assertEquals("$label: the preparable, then the functions", listOf(site.preparable, site.source, site.toPost, site.toItem), moves.map { it.registerB })
+        val handed = made[call] as Instruction35c
+        assertEquals("$label: copied into the call's registers", moves.map { it.registerA },
+            listOf(handed.registerC, handed.registerD, handed.registerE, handed.registerF))
+        assertTrue("$label: low registers of their own", moves.map { it.registerA }.let { it.toSet().size == 4 && it.all { r -> r < 16 } })
+        assertTrue("$label: the maker narrows the post to $media", made.any { it.opcode == Opcode.CHECK_CAST && it.referenceText() == media })
+
+        val bind = context.method(site.bind.definingClass, site.bind.name, listOf("Landroid/view/View;")).code()
+        assertEquals("$label: one hook where the host is bound", 1, bind.count { it.referenceText() == COMPOSE_ROW_BOUND })
+        val bound = bind.indexOfFirst { it.referenceText() == COMPOSE_ROW_BOUND }
+        assertEquals("$label: right after the tag", site.boundAt, bound)
+        val tag = bind[bound - 1] as Instruction35c
+        assertEquals("$label: the host is tagged", "Landroid/view/View;->setTag(ILjava/lang/Object;)V", tag.referenceText())
+        assertEquals("$label: the tag is the preparable itself", site.bind.implementation!!.registerCount - 2, tag.registerE)
+        val hook = bind[bound] as Instruction35c
+        assertEquals("$label: the tagged host and the preparable", listOf(tag.registerC, tag.registerE), listOf(hook.registerC, hook.registerD))
     }
 
     /**

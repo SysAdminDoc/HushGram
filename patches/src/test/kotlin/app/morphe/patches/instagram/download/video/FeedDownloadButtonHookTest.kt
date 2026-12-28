@@ -39,6 +39,7 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReferen
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -55,6 +56,25 @@ class FeedDownloadButtonHookTest {
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         assertTrue("$FEED_BUTTON is not in the extension: $declared", FEED_BUTTON.substringAfter("->") in declared)
+    }
+
+    /**
+     * #792: the Compose row's two hooks are in the extension, and a build without the row's
+     * preparable skips only them: the finder answers null, and the button's own hook still goes in.
+     */
+    @Test
+    fun aBuildWithoutTheComposeRowSkipsOnlyItsHooks() {
+        val declared = ExtensionDex.classDef(FEED_BUTTON.substringBefore("->")).methods
+            .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        for (hook in listOf(COMPOSE_ROW_MADE, COMPOSE_ROW_BOUND)) {
+            assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
+        }
+        val context = PatchContexts.of(classes())
+        assertNull(findComposeRowSite())
+        addFeedDownloadButton(findFeedButtonSite(PAGE))
+        val code = context.mutableClassDefBy(BINDER).methods.single { it.name == "bind" }.implementation!!.instructions.toList()
+        assertHooked("stand-in without a Compose row", code)
     }
 
     @Test

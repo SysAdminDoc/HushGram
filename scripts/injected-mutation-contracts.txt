@@ -3874,6 +3874,13 @@ once-call Lapp/hushgram/extension/instagram/feed/CommentLineBreaks;->editorInfo(
 # the drawable it returns. No rule, for the same reason: the spec is picked by its constructor's
 # shape and holds no string. DownloadVideoHookTest checks on every build the fixtures hold that the
 # hook lands once there, reads the spec's own modifier, and that the mount reads its answer.
+# Rows drawn with Compose reach none of those (#792). Their preparable's bind of a host (05An.ANt on
+# 460's 386614099, 06Cg.AVn on 386614098, 05Bd.ANu on 386614100) calls FeedDownloadButton.composeRow
+# right after it tags the host with itself, and the one method making that preparable (04z5.Ag3,
+# 06BK.Ao4, 05B1.AgE) calls FeedDownloadButton.composeRowMade right after the preparable's constructor.
+# The maker holds only an error message's strings, which code like it may share, so it gets no rule; DownloadVideoHookTest checks on every
+# build the fixtures hold that each hook lands once, right where it belongs, with those registers.
+once-call Lapp/hushgram/extension/instagram/download/FeedDownloadButton;->composeRow(Landroid/view/View;Ljava/lang/Object;)V in instance (Landroid/view/View;)V pooled holding StandalonePreparable:bind
 # Hide the Share button passes the same state's Share button flag and share count flag through
 # ShareButton.feedState the same way, with no rule for the same reason. Its Reels guard is first in
 # the check that decides whether a reel shows the Share button, and in no other method. 456 dropped

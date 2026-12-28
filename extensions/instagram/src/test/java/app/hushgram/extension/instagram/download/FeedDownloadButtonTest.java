@@ -51,6 +51,7 @@ import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowPopupMenu;
 
+import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 
 import app.hushgram.extension.instagram.settings.Settings;
@@ -1173,5 +1174,86 @@ public class FeedDownloadButtonTest {
         FeedDownloadButton.label = new FeedDownloadButton.Label(LocaleList.forLanguageTags("xx"), "stale");
         assertEquals("other languages write it again", "Download", FeedDownloadButton.description(activity));
         assertEquals(first.locales, FeedDownloadButton.label.locales);
+    }
+
+    /** Instagram's host of a Compose row: a frame whose addView refuses anything but its Compose view (#792). */
+    private static final class StandaloneHost extends FrameLayout {
+        StandaloneHost(Context context) {
+            super(context);
+        }
+
+        @Override public void addView(View child, int index, ViewGroup.LayoutParams params) {
+            if (!(child instanceof AndroidComposeView)) {
+                throw new IllegalArgumentException("StandaloneCompositionHost only accepts AndroidComposeView children");
+            }
+            super.addView(child, index, params);
+        }
+    }
+
+    /** The row's one Compose view, with every button drawn inside it. */
+    private static final class AndroidComposeView extends View {
+        AndroidComposeView(Context context) {
+            super(context);
+        }
+    }
+
+    /** A Compose row of [height] pixels whose preparable reads "post" and its feed state "state" from its entry. */
+    private StandaloneHost composeRow(Object preparable, int height) {
+        StandaloneHost host = new StandaloneHost(activity);
+        host.addView(new AndroidComposeView(activity), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, height));
+        Function0<Object> source = () -> "entry";
+        Function1<Object, Object> toPost = entry -> "entry".equals(entry) ? "post" : null;
+        Function1<Object, Object> toItem = entry -> "entry".equals(entry) ? "state" : null;
+        FeedDownloadButton.composeRowMade(preparable, source, toPost, toItem);
+        return host;
+    }
+
+    /**
+     * #792: on a row Instagram draws with Compose, the icon goes in the row's host after its Compose
+     * view, at the row's end one icon step in from Save and down at its bottom, without growing the
+     * row. A tap saves the post its preparable reads, and a second bind keeps the one icon.
+     */
+    @Test
+    public void aComposeRowGetsTheIconAtItsEndAndATapSavesThePost() {
+        Object preparable = new Object();
+        StandaloneHost host = composeRow(preparable, 46);
+        FeedDownloadButton.composeRow(host, preparable);
+
+        assertEquals("the Compose view, then the icon", 2, host.getChildCount());
+        ImageView button = buttonOf(host);
+        assertSame("drawn and touched above the Compose view", button, host.getChildAt(1));
+        float density = activity.getResources().getDisplayMetrics().density;
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) button.getLayoutParams();
+        assertEquals(Gravity.BOTTOM | Gravity.END, params.gravity);
+        assertEquals(Math.round(52 * density), params.getMarginEnd());
+        assertEquals(Math.round(46 * density), params.height);
+        host.measure(View.MeasureSpec.makeMeasureSpec(411, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.AT_MOST));
+        host.layout(0, 0, 411, host.getMeasuredHeight());
+        assertEquals("the row keeps its own height", 46, host.getHeight());
+        assertEquals("at the row's end, one step in from Save", 411 - Math.round(52 * density), button.getRight());
+        assertEquals(46, button.getBottom());
+        assertEquals(View.VISIBLE, button.getVisibility());
+
+        assertTrue(button.performClick());
+        assertEquals(Collections.singletonList("save post state"), recorder.calls);
+
+        FeedDownloadButton.composeRow(host, preparable);
+        assertEquals("a second bind keeps the one icon", 2, host.getChildCount());
+        Settings.FEED_DOWNLOAD_BUTTON.save(false);
+        FeedDownloadButton.composeRow(host, preparable);
+        assertEquals("switched off, it hides", View.GONE, button.getVisibility());
+    }
+
+    /** A Compose row Instagram hasn't drawn yet measures at no height, icon or not, since the host acts on that. */
+    @Test
+    public void aComposeRowNotDrawnYetStaysAtNoHeight() {
+        Object preparable = new Object();
+        StandaloneHost host = composeRow(preparable, 0);
+        FeedDownloadButton.composeRow(host, preparable);
+
+        assertEquals(2, host.getChildCount());
+        host.measure(View.MeasureSpec.makeMeasureSpec(411, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.AT_MOST));
+        assertEquals(0, host.getMeasuredHeight());
+        assertEquals(0, buttonOf(host).getMeasuredHeight());
     }
 }

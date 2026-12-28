@@ -33,6 +33,7 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,6 +42,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 
+import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 
 import app.hushgram.extension.instagram.misc.GlassMenu;
@@ -85,6 +87,15 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * recycles it like its own buttons. The first hook above stays for the rows still bound the old
  * way (#97).
  *
+ * <p>Some accounts get the row drawn with Compose instead: one host per row, a frame that takes no
+ * child but its Compose view (addView on it throws), with every button inside that one view. The
+ * patch calls {@link #composeRowMade} where Instagram makes the preparable that binds such a row,
+ * with the functions it reads the post and its feed state through, and {@link #composeRow} where
+ * that preparable binds a host. The icon goes in the host beside the Compose view, laid in the way
+ * a layout pass adds a child, which the host doesn't refuse: at the row's end one icon step in from
+ * Save, in a box no taller than the row, so it never makes the row taller, drawn and touched above
+ * the Compose view (#792).
+ *
  * <p>The icon goes only on a post a tap would save with the download switches as they are, the
  * check the post's menu makes for its Download and Save all rows ({@link VideoDownload#saves}): a
  * photo with Download feed photos off gets none, in either row (#97). A tap that still finds nothing
@@ -105,6 +116,8 @@ public final class FeedDownloadButton {
     private static final String COUNT_REFUSED = "feed button not placed";
     private static final String COUNT_LITHO_PLACED = "feed button placed (litho row)";
     private static final String COUNT_LITHO_REFUSED = "feed button not placed (litho row)";
+    private static final String COUNT_COMPOSE_PLACED = "feed button placed (compose row)";
+    private static final String COUNT_COMPOSE_REFUSED = "feed button not placed (compose row)";
     private static final String COUNT_TYPE_OFF = "feed button left off a post whose type is switched off";
     private static final String COUNT_ICON_KEPT = "row icon kept at its own size";
     static final String COUNT_HELD = "feed button held for a quality";
@@ -114,9 +127,20 @@ public final class FeedDownloadButton {
     private static final String ICON_COLOR_ATTR = "igds_color_primary_icon";
     private static final int ICON_DP = 24;
     private static final int GAP_DP = 4;
+    /** The Compose row's icon box: as tall as the row (46dp, its icons' middles 23dp up) and an icon plus its ripple wide. */
+    static final int COMPOSE_BOX_WIDTH_DP = 40;
+    static final int COMPOSE_BOX_HEIGHT_DP = 46;
+    /**
+     * How far the Compose row's icon box sits in from the row's end: Save's middle is 24dp in, the
+     * row's icons are 48dp apart, so the box's middle goes 72dp in, half its width past this.
+     */
+    static final int COMPOSE_END_DP = 52;
 
     private static volatile boolean logged;
     private static volatile boolean lithoLogged;
+    private static volatile boolean composeLogged;
+    /** ViewGroup.addViewInLayout, which a Compose host doesn't refuse as it does addView. Found once. */
+    private static volatile Method addInLayout;
     private static volatile int lithoId;
     /** What notes a post that came up on screen. Tests stand in. */
     static java.util.function.Consumer<Object> seen = ViewingHistory::post;
@@ -524,6 +548,9 @@ public final class FeedDownloadButton {
         synchronized (MARKED) {
             MARKED.clear();
         }
+        synchronized (MADE) {
+            MADE.clear();
+        }
     }
 
     /**
@@ -667,13 +694,13 @@ public final class FeedDownloadButton {
             ViewGroup row = (ViewGroup) parent;
             ImageView button = existing(row);
             if (!enabled()) {
-                if (button != null && button.getVisibility() != View.GONE) button.setVisibility(View.GONE);
+                hide(button);
                 return;
             }
             HookStatus.invoked(FamilyNames.VIDEO_DOWNLOAD);
             if (!actions.saves(post)) {
                 // A row Instagram reuses for this post can hold the icon from a post that had one.
-                if (button != null && button.getVisibility() != View.GONE) button.setVisibility(View.GONE);
+                hide(button);
                 HookStatus.counted(FamilyNames.VIDEO_DOWNLOAD, COUNT_TYPE_OFF);
                 return;
             }
@@ -690,18 +717,185 @@ public final class FeedDownloadButton {
                     Logger.diagnosticInfo(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "feed download button placed in " + where);
                 }
             }
-            Target target = (Target) button.getTag();
-            target.post = post;
-            target.itemState = itemState;
-            target.activity = new WeakReference<>(activity);
-            Glyph glyph = (Glyph) SavedDot.unwrap(button.getDrawable());
-            glyph.color = iconColor(button.getContext());
-            Drawable shown = SavedDot.wraps()
-                    ? SavedDot.mark(button.getContext(), glyph, actions.mediaId(post), actions.pageIds(post)) : glyph;
-            if (shown != button.getDrawable()) button.setImageDrawable(shown);
-            button.setVisibility(View.VISIBLE);
+            point(button, post, itemState, activity);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "feed download button", failure);
+        }
+    }
+
+    /** Points [button]'s tap at [post], colors it as the row's icons are, gives it the saved dot when that's on, and shows it. */
+    private static void point(ImageView button, Object post, @Nullable Object itemState, @Nullable Activity activity) {
+        Target target = (Target) button.getTag();
+        target.post = post;
+        target.itemState = itemState;
+        target.activity = new WeakReference<>(activity);
+        Glyph glyph = (Glyph) SavedDot.unwrap(button.getDrawable());
+        glyph.color = iconColor(button.getContext());
+        Drawable shown = SavedDot.wraps()
+                ? SavedDot.mark(button.getContext(), glyph, actions.mediaId(post), actions.pageIds(post)) : glyph;
+        if (shown != button.getDrawable()) button.setImageDrawable(shown);
+        button.setVisibility(View.VISIBLE);
+    }
+
+    private static void hide(@Nullable ImageView button) {
+        if (button != null && button.getVisibility() != View.GONE) button.setVisibility(View.GONE);
+    }
+
+    /**
+     * The functions each Compose row's preparable reads its post through, by the preparable (#792).
+     * The preparable is held weakly, and so are the functions, which it keeps alive itself, so an
+     * entry never holds up the preparable it's for.
+     */
+    private static final Map<Object, Made> MADE = new WeakHashMap<>();
+
+    /** What a Compose row's preparable reads its post through: the feed entry, then its post and its feed state. */
+    private static final class Made {
+        final WeakReference<Function0<?>> source;
+        final WeakReference<Function1<Object, ?>> toPost;
+        final WeakReference<Function1<Object, ?>> toItem;
+
+        Made(Function0<?> source, Function1<Object, ?> toPost, Function1<Object, ?> toItem) {
+            this.source = new WeakReference<>(source);
+            this.toPost = new WeakReference<>(toPost);
+            this.toItem = new WeakReference<>(toItem);
+        }
+    }
+
+    /**
+     * Called right after Instagram makes the preparable that binds a post's Compose row, with the
+     * [preparable], [source], which answers the post's feed entry, and [toPost] and [toItem], which
+     * answer that entry's post and its feed state. Kept for {@link #composeRow}. Never throws.
+     */
+    @SuppressWarnings("unchecked")
+    public static void composeRowMade(@Nullable Object preparable, @Nullable Object source, @Nullable Object toPost,
+                                      @Nullable Object toItem) {
+        try {
+            if (preparable == null || !(source instanceof Function0) || !(toPost instanceof Function1)
+                    || !(toItem instanceof Function1)) return;
+            Made made = new Made((Function0<?>) source, (Function1<Object, ?>) toPost, (Function1<Object, ?>) toItem);
+            synchronized (MADE) {
+                MADE.put(preparable, made);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "feed download button (compose row)", failure);
+        }
+    }
+
+    /**
+     * Called right after a Compose row's [preparable] binds [host], the row's host view. Reads the
+     * post and its feed state through what {@link #composeRowMade} kept, the way the preparable does
+     * on each bind, and puts the Download icon in the host, or hides it there. Never throws.
+     */
+    public static void composeRow(@Nullable View host, @Nullable Object preparable) {
+        try {
+            if (!(host instanceof FrameLayout) || preparable == null) return;
+            Made made;
+            synchronized (MADE) {
+                made = MADE.get(preparable);
+            }
+            if (made == null) return;
+            Function0<?> source = made.source.get();
+            Function1<Object, ?> toPost = made.toPost.get();
+            Function1<Object, ?> toItem = made.toItem.get();
+            if (source == null || toPost == null || toItem == null) return;
+            Object entry = source.invoke();
+            if (entry == null) return;
+            Object post = toPost.invoke(entry);
+            // These rows are drawn by neither hook above, so neither sees the post (#228).
+            seen.accept(post);
+            Object itemState;
+            try {
+                itemState = toItem.invoke(entry);
+            } catch (RuntimeException unreadable) {
+                // A tap still saves a post; only a carousel's Download loses the page on screen.
+                itemState = null;
+            }
+            onComposeRow((FrameLayout) host, post, itemState);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "feed download button (compose row)", failure);
+        }
+    }
+
+    private static void onComposeRow(FrameLayout host, @Nullable Object post, @Nullable Object itemState) {
+        ImageView button = existing(host);
+        if (!enabled()) {
+            hide(button);
+            return;
+        }
+        HookStatus.invoked(FamilyNames.VIDEO_DOWNLOAD);
+        if (post == null || !actions.saves(post)) {
+            hide(button);
+            if (post != null) HookStatus.counted(FamilyNames.VIDEO_DOWNLOAD, COUNT_TYPE_OFF);
+            return;
+        }
+        if (button == null) {
+            button = dress(new RowButton(host.getContext()));
+            button.setScaleType(ImageView.ScaleType.CENTER);
+            if (!layIn(host, button)) {
+                HookStatus.counted(FamilyNames.VIDEO_DOWNLOAD, COUNT_COMPOSE_REFUSED);
+                return;
+            }
+            HookStatus.counted(FamilyNames.VIDEO_DOWNLOAD, COUNT_COMPOSE_PLACED);
+            if (!composeLogged) {
+                composeLogged = true;
+                final String where = host.getClass().getName();
+                Logger.diagnosticInfo(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "feed download button placed in the Compose row " + where);
+            }
+        } else if (host.indexOfChild(button) != host.getChildCount() - 1) {
+            // Drawn and touched first only while it's the host's last child.
+            host.bringChildToFront(button);
+        }
+        point(button, post, itemState, activityOf(host));
+    }
+
+    /**
+     * Lays [button] into [host] at the row's end, {@link #COMPOSE_END_DP} in from it and down at its
+     * bottom, as a layout pass adds a child: the host refuses addView for anything but its Compose
+     * view, and doesn't look at what else it holds. Answers whether it went in.
+     */
+    private static boolean layIn(FrameLayout host, ImageView button) {
+        Context context = host.getContext();
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(dp(context, COMPOSE_BOX_WIDTH_DP),
+                dp(context, COMPOSE_BOX_HEIGHT_DP), Gravity.BOTTOM | Gravity.END);
+        params.setMarginEnd(dp(context, COMPOSE_END_DP));
+        try {
+            Method add = addInLayout;
+            if (add == null) {
+                add = ViewGroup.class.getDeclaredMethod("addViewInLayout", View.class, int.class, ViewGroup.LayoutParams.class, boolean.class);
+                add.setAccessible(true);
+                addInLayout = add;
+            }
+            add.invoke(host, button, -1, params, false);
+        } catch (ReflectiveOperationException | RuntimeException refused) {
+            return false;
+        }
+        if (button.getParent() != host) return false;
+        host.requestLayout();
+        host.invalidate();
+        return true;
+    }
+
+    /**
+     * The Download icon of a Compose row. Its box is never taller than the host's other children,
+     * so it never makes the row taller than Instagram drew it, and a row Instagram measures at no
+     * height, which the host acts on, still measures at none.
+     */
+    static final class RowButton extends ImageView {
+        RowButton(Context context) {
+            super(context);
+        }
+
+        @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            ViewParent parent = getParent();
+            if (!(parent instanceof ViewGroup)) return;
+            ViewGroup host = (ViewGroup) parent;
+            int tallest = 0;
+            for (int i = 0; i < host.getChildCount(); i++) {
+                View child = host.getChildAt(i);
+                if (child != this && child.getVisibility() != GONE) tallest = Math.max(tallest, child.getMeasuredHeight());
+            }
+            if (getMeasuredHeight() > tallest) setMeasuredDimension(tallest == 0 ? 0 : getMeasuredWidth(), tallest);
         }
     }
 
@@ -726,11 +920,16 @@ public final class FeedDownloadButton {
     }
 
     private static ImageView make(View save) {
-        Context context = save.getContext();
-        ImageView button = new ImageView(context);
-        button.setImageDrawable(new Glyph(dp(context, ICON_DP)));
+        ImageView button = dress(new ImageView(save.getContext()));
         button.setScaleType(save instanceof ImageView ? ((ImageView) save).getScaleType() : ImageView.ScaleType.CENTER);
         button.setPaddingRelative(save.getPaddingStart(), save.getPaddingTop(), save.getPaddingEnd(), save.getPaddingBottom());
+        return button;
+    }
+
+    /** [button] as a Download icon: the glyph, its description, the ripple of Instagram's row icons, the tag, a tap and a hold. */
+    private static <T extends ImageView> T dress(T button) {
+        Context context = button.getContext();
+        button.setImageDrawable(new Glyph(dp(context, ICON_DP)));
         button.setContentDescription(L10n.t(context, "Download"));
         button.setClickable(true);
         button.setFocusable(true);
