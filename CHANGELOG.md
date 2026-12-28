@@ -138,6 +138,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* The glass tab bar's icons stay readable on the Reels tab. Over a bright reel the pill turned light while Instagram kept its icons white, so they all but vanished. They turn dark there now, and Profile's name under `Tab names` matches the other tabs.
 * Choose pages reads clearly over Instagram's light screens. Its rows had Instagram's dark text on HushGram's dark list. Reported in #1275.
 * Coming back to Home hours after watching stories no longer leaves the ones you watched ahead of the new ones in the row. Reported in #241.
 * The comment media folder's toasts fit on two lines in every language again. Reported in #959.

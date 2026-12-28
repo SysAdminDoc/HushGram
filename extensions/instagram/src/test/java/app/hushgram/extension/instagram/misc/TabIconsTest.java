@@ -13,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Rect;
@@ -700,5 +701,34 @@ public class TabIconsTest {
         assertTrue(TabNames.putBack());
         assertNull(TabNames.shownForTests(homeTab));
         assertEquals(0f, home.getTranslationY(), 0f);
+    }
+
+    /**
+     * #1038 on a bright reel: the Reels tab tints Instagram's icons white while the bar's color can still be the
+     * feed's white, so the glass reads the icons' tint to pick their shade, and Profile's picture, which has no
+     * tint, takes the other tabs' name color instead of the screen's dark text color.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void profilesNameAndTheGlassFollowTheIconsTint() {
+        View profileTab = (View) profile.getParent();
+        profile.setContentDescription("Profile");
+        ColorStateList white = ColorStateList.valueOf(Color.WHITE);
+        home.setImageTintList(white);
+        search.setImageTintList(white);
+        GlassTabBar.idForTests(GlassTabBar.TAB_ICON, home.getId());
+        try {
+            assertTrue("white icons are light, whatever the bar's color", GlassTabBar.iconsLight(bar, Color.WHITE));
+            TabNames.apply(bar, home.getId(), profile.getId(), 0, true);
+            assertEquals(Color.WHITE, TabNames.paintForTests(profileTab).getColor());
+
+            home.setImageTintList(null);
+            search.setImageTintList(null);
+            assertFalse("with no tint the bar's color says", GlassTabBar.iconsLight(bar, Color.WHITE));
+            assertTrue(GlassTabBar.iconsLight(bar, Color.BLACK));
+        } finally {
+            GlassTabBar.idForTests(GlassTabBar.TAB_ICON, null);
+            TabNames.putBack();
+        }
     }
 }

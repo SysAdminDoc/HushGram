@@ -46,7 +46,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * and its name to sit in the middle of the tab, and the name goes under the icon. A tab too short for both draws
  * its name smaller, down to {@link #MIN_TEXT_SP}. A name too wide for its tab ends in an ellipsis. The open tab's
  * name is bold. The name takes the icon's color: the glass's when the glass recolors the icons, the icon's own
- * tint, or the screen's text color.
+ * tint, the other icons' tint for Profile's picture, or the screen's text color.
  *
  * <p>{@link TabIcons} runs it on each frame after it sizes the icons, so the name sits under an icon of any size.
  * Turning it off, a pause, or anything thrown puts every tab back as Instagram left it.
@@ -90,11 +90,12 @@ public final class TabNames {
         if (!on) return putBack();
         boolean changed = false;
         int count = Math.min(bar.getChildCount(), MAX_TABS);
-        for (int i = 0; i < count; i++) changed |= name(bar.getChildAt(i), iconId, avatarId, color);
+        int others = color != 0 ? 0 : firstTint(bar, iconId, avatarId);
+        for (int i = 0; i < count; i++) changed |= name(bar.getChildAt(i), iconId, avatarId, color, others);
         return changed;
     }
 
-    private static boolean name(View tab, int iconId, int avatarId, int color) {
+    private static boolean name(View tab, int iconId, int avatarId, int color, int others) {
         View icon = TabIcons.iconOf(tab, iconId, avatarId);
         String text = icon == null || tab.getVisibility() != View.VISIBLE ? "" : nameOf(tab, icon);
         float[] span = text.isEmpty() ? null : drawnSpan(tab, icon);
@@ -129,7 +130,7 @@ public final class TabNames {
         }
         float lift = lift(span[0], iconTall, gap + textTall, room);
         float baseline = span[1] + lift + gap - metrics.ascent;
-        int shade = color != 0 ? color : iconColor(icon);
+        int shade = color != 0 ? color : iconColor(icon, others);
         changed |= name.set(text, shade, size, selected, tab.getWidth() - 2f * SIDE_DP * density, tab.getWidth() / 2f,
                 baseline, tab.getWidth(), tab.getHeight());
         for (int i = 0; i < group.getChildCount(); i++) changed |= move(group.getChildAt(i), lift);
@@ -198,13 +199,34 @@ public final class TabNames {
         return new float[]{top + pivot + (drawn.top - pivot) * scale, top + pivot + (drawn.bottom - pivot) * scale};
     }
 
-    /** [icon]'s own color for its state: its tint where it has one, else the screen's text color. */
-    static int iconColor(View icon) {
+    /**
+     * [icon]'s own color for its state: its tint where it has one, else [others], the color of the bar's other
+     * icons, so Profile's picture gets the name color the rest have (white on Reels, #1038), else the screen's
+     * text color.
+     */
+    static int iconColor(View icon, int others) {
+        int tint = tintOf(icon);
+        if (tint != 0) return tint;
+        return others != 0 ? others : textColor(icon.getContext());
+    }
+
+    /** [icon]'s tint for its state, or 0 when it has none. */
+    static int tintOf(@Nullable View icon) {
         if (icon instanceof ImageView) {
             ColorStateList tint = ((ImageView) icon).getImageTintList();
             if (tint != null) return tint.getColorForState(icon.getDrawableState(), tint.getDefaultColor());
         }
-        return textColor(icon.getContext());
+        return 0;
+    }
+
+    /** The tint of the first tab icon on [bar] that has one, or 0 when none does. */
+    static int firstTint(ViewGroup bar, int iconId, int avatarId) {
+        int count = Math.min(bar.getChildCount(), MAX_TABS);
+        for (int i = 0; i < count; i++) {
+            int tint = tintOf(TabIcons.iconOf(bar.getChildAt(i), iconId, avatarId));
+            if (tint != 0) return tint;
+        }
+        return 0;
     }
 
     /** The screen's main text color, or white at night and black by day when the theme has none. */
