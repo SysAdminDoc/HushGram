@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -59,8 +60,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * or WebP, and copied into Instagram's cache. Then Instagram's own screen for media shared into a
  * chat from another app opens with the copy, offered through Instagram's FileProvider, naming the
  * chat on screen when Lock messages read its id, so that screen only asks whether to send it there.
- * Without the id it lets you pick the chat. Nothing is sent until you tap Send there, through
- * Instagram's own sending, and HushGram makes no request of its own.
+ * Without the id it lets you pick the chat. That screen turns away a file served by Instagram's own
+ * FileProvider (its "unsupported file type" toast) unless the intent carries a share pass Instagram
+ * issued for that address in the last ten minutes, as its own QR code share does, so Instagram
+ * issues one for the copy first ({@link #issueMediaToken}). Nothing is sent until you tap Send there,
+ * through Instagram's own sending, and HushGram makes no request of its own.
  *
  * <p>Everything else stays Instagram's: other text fields, the keyboard's text, and pictures of other
  * kinds, which go on to Instagram's own connection. Anything thrown leaves the box as Instagram made
@@ -111,7 +115,20 @@ public final class KeyboardMedia {
     /** The id of the chat on screen, as Lock messages read it, or null. Tests stand in. */
     static volatile Supplier<String> chat = ChatLocks::current;
 
+    /** Has Instagram issue its share pass for a copy on the send screen's intent. Tests stand in. */
+    static volatile BiPredicate<Intent, Uri> pass = KeyboardMedia::issueMediaToken;
+
     private KeyboardMedia() {
+    }
+
+    /**
+     * Has Instagram issue its share pass for [copy] on [send]: a random token it keeps with the
+     * address and the time, put on the intent as an extra, which its send screen asks of a file
+     * served by Instagram's own FileProvider before taking it. True once issued. The patch writes the
+     * body, a call to Instagram's issuer; false here, unpatched, and on a build the patch couldn't fit.
+     */
+    public static boolean issueMediaToken(Intent send, Uri copy) {
+        return false;
     }
 
     /** Whether the switch is on, HushGram isn't paused and the settings are read. */
@@ -335,8 +352,10 @@ public final class KeyboardMedia {
     }
 
     /**
-     * Opens Instagram's send screen with [taken], naming [thread] when it's known. A copy that didn't
-     * come, or a screen that won't open, is said with a toast. Never throws.
+     * Opens Instagram's send screen with [taken], naming [thread] when it's known, from the chat's
+     * activity under [context] (a message box's context is often a theme wrapper around it). A copy
+     * that didn't come, a share pass Instagram didn't issue, or a screen that won't open, is said
+     * with a toast. Never throws.
      */
     static void offer(Context context, @Nullable Taken taken, @Nullable String thread) {
         try {
@@ -344,7 +363,8 @@ public final class KeyboardMedia {
                 refuse(context);
                 return;
             }
-            if (context instanceof Activity && (((Activity) context).isFinishing() || ((Activity) context).isDestroyed())) {
+            Activity host = ChatReelsExit.activityOf(context);
+            if (host != null && (host.isFinishing() || host.isDestroyed())) {
                 Logger.printDebug(() -> "Keyboard media: the chat closed before its picture was ready");
                 return;
             }
@@ -360,8 +380,13 @@ public final class KeyboardMedia {
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             send.setClipData(ClipData.newRawUri("", copy));
             if (thread != null && !thread.isEmpty()) send.putExtra(CHAT_EXTRA, thread);
-            if (!(context instanceof Activity)) send.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            starter.start(context, send);
+            if (!pass.test(send, copy)) {
+                Logger.printDebug(() -> "Keyboard media: Instagram issued no share pass for the copy");
+                refuse(context);
+                return;
+            }
+            if (host == null) send.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            starter.start(host != null ? host : context, send);
             HookStatus.counted(FamilyNames.KEYBOARD_MEDIA, COUNT_OPENED);
             Logger.printDebug(() -> "Keyboard media: offered a " + taken.type + (thread == null ? " with no chat named" : " to the chat on screen"));
         } catch (Throwable failure) {
@@ -389,5 +414,6 @@ public final class KeyboardMedia {
         starter = Context::startActivity;
         authority = TextGrab::fileProvider;
         chat = ChatLocks::current;
+        pass = KeyboardMedia::issueMediaToken;
     }
 }

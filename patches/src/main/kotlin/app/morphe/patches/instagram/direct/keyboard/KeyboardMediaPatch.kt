@@ -4,13 +4,18 @@
  */
 package app.morphe.patches.instagram.direct.keyboard
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.feed.commentlinebreaks.COMMENT_FIELD
 import app.morphe.patches.instagram.feed.commentlinebreaks.CreateInputConnectionFingerprint
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.parameterHeldAt
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -19,8 +24,12 @@ import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 
 internal const val KEYBOARD_MEDIA_STATUS = "keyboardMedia"
 
@@ -39,6 +48,79 @@ internal const val SEND_SCREEN = "Lcom/instagram/direct/share/handler/DirectExte
 
 /** The extra that screen reads a chat's id from (Intent.EXTRA_SHORTCUT_ID), as Android's sharing shortcuts send it. */
 internal const val CHAT_EXTRA = "android.intent.extra.shortcut.ID"
+
+/** The extension class holding the hook and the share pass stub. */
+internal const val KEYBOARD_MEDIA = "$EXTENSION_PACKAGE/direct/KeyboardMedia;"
+
+/** The extension's stub whose body [handSharePassToKeyboardMedia] writes: (send intent, copy's address), true once issued. */
+internal const val SHARE_PASS_STUB = "issueMediaToken"
+
+/** The extra Instagram's share pass rides in, the one its send screen looks for on a file of Instagram's own. */
+internal const val SHARE_PASS_EXTRA = "com.instagram.share.ISSUED_MEDIA_TOKEN"
+
+private const val INTENT = "Landroid/content/Intent;"
+private const val URI = "Landroid/net/Uri;"
+
+/**
+ * Instagram's issuer of its share pass: the one public static (Intent, Uri)V method, in a public
+ * class, loading [SHARE_PASS_EXTRA] (`LX/0seV;->A00` on 460's 386614099, `LX/0rHu;` on 386614098,
+ * `LX/0ns2;` on 386614100). It keeps a random token in its class's map with the address and the
+ * time and puts it on the intent as that extra. Its sibling, (Intent, Uri)Z, is the check: the send
+ * screen ([SEND_SCREEN], through `LX/0sOf;->A00`) takes a file served by Instagram's own provider
+ * only with a token under ten minutes old for the same address, and otherwise shows its
+ * "direct_share_intent_unsupported_file_type" toast and closes. Instagram's QR code and profile
+ * shares issue one the same way. Null when there isn't exactly one.
+ */
+internal fun sharePassIssuer(): Method? = classesLoadingString(SHARE_PASS_EXTRA)
+    .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) }
+    .flatMap { it.methods }
+    .filter { method ->
+        AccessFlags.PUBLIC.isSet(method.accessFlags) && AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.returnType == "V" && method.parameterTypes.map(Any::toString) == listOf(INTENT, URI) &&
+            loadsString(method, SHARE_PASS_EXTRA)
+    }
+    .singleOrNull()
+
+/**
+ * Writes KeyboardMedia.issueMediaToken(send, copy) as a call to [sharePassIssuer] with both, then
+ * true, so the copy the extension offers carries Instagram's own pass. False with a note when the
+ * stub or the issuer isn't there; the stub then keeps its false and the patch goes in without its hook.
+ */
+internal fun handSharePassToKeyboardMedia(): Boolean {
+    val owner = mutableClassDefByOrNull(KEYBOARD_MEDIA)
+    val stub = owner?.methods?.singleOrNull {
+        it.name == SHARE_PASS_STUB && it.parameterTypes.map(Any::toString) == listOf(INTENT, URI) &&
+            it.returnType == "Z" && AccessFlags.STATIC.isSet(it.accessFlags)
+    }
+    if (owner == null || stub == null) {
+        patchLog.info("$KEYBOARD_MEDIA has no static $SHARE_PASS_STUB($INTENT$URI)Z. $PATCH goes in without its hook.")
+        return false
+    }
+    val issuer = sharePassIssuer()
+    if (issuer == null) {
+        patchLog.info("No one method of Instagram's issues its share pass \"$SHARE_PASS_EXTRA\". $PATCH goes in without its hook.")
+        return false
+    }
+    val call = "${issuer.definingClass}->${issuer.name}($INTENT$URI)V"
+    // A stub written already starts with its call rather than the false it answers as built.
+    if (stub.implementation!!.instructions.first().opcode == Opcode.INVOKE_STATIC) return true
+    // D8 may build the stub's false in a parameter's register, so the body gets a fresh one local.
+    val written = ImmutableMethod(stub.definingClass, stub.name, stub.parameters, stub.returnType,
+        stub.accessFlags, stub.annotations, stub.hiddenApiRestrictions,
+        ImmutableMethodImplementation(3, emptyList(), null, null)).toMutable().apply {
+        addInstructions(
+            0,
+            """
+                invoke-static { p0, p1 }, $call
+                const/4 v0, 0x1
+                return v0
+            """,
+        )
+    }
+    owner.methods.remove(stub)
+    owner.methods.add(written)
+    return true
+}
 
 /**
  * Hands the field, its EditorInfo and its InputConnection to [CONNECTION_HOOK] before each
@@ -99,9 +181,11 @@ internal fun handConnectionToKeyboardMedia(): Int {
  * Lets the keyboard's GIFs and stickers go into a chat (#643). Instagram's message box tells the
  * keyboard it takes no pictures, so keyboards refuse to send one there. While the switch is on, the
  * extension lists GIF, PNG and WebP for a chat's message box and takes a picture the keyboard sends,
- * then opens Instagram's own screen for media shared into a chat with it, where you tap Send. Nothing
- * is sent without that tap, and no request of HushGram's own goes out. In the default selection with
- * its switch off. A build the hook can't go into keeps the switch hidden.
+ * then opens Instagram's own screen for media shared into a chat with it, where you tap Send. That
+ * screen refuses a file of Instagram's own without the share pass Instagram issues for it, so the
+ * extension has Instagram issue one first ([handSharePassToKeyboardMedia]). Nothing is sent without
+ * that tap, and no request of HushGram's own goes out. In the default selection with its switch off.
+ * A build the hook or the pass can't go into keeps the switch hidden.
  */
 @Suppress("unused")
 val keyboardMediaPatch = patch(
@@ -115,6 +199,7 @@ val keyboardMediaPatch = patch(
 
     execute {
         requireStatusMethod(KEYBOARD_MEDIA_STATUS)
-        if (handConnectionToKeyboardMedia() > 0) enableStatus(KEYBOARD_MEDIA_STATUS)
+        // Without the pass Instagram's send screen refuses every copy, so the keyboard isn't offered pictures at all.
+        if (handSharePassToKeyboardMedia() && handConnectionToKeyboardMedia() > 0) enableStatus(KEYBOARD_MEDIA_STATUS)
     }
 }

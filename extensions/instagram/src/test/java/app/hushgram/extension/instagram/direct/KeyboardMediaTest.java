@@ -15,9 +15,11 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.content.ClipDescription;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Looper;
+import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
@@ -61,6 +63,8 @@ public class KeyboardMediaTest {
 
     private static final String CHAT = "340282366841710300949128137443944319108";
     private static final String PROVIDER = "com.instagram.fileprovider";
+    /** The extra Instagram's issuer puts its share pass in (LX/0seV;->A00 on 460's 386614099). */
+    private static final String PASS_EXTRA = "com.instagram.share.ISSUED_MEDIA_TOKEN";
     private static final byte[] GIF_BYTES = {'G', 'I', 'F', '8', '9', 'a', 1, 0, 1, 0, (byte) 0x80, 0, 0, 0, 0, 0, ';'};
 
     private ActivityController<Activity> controller;
@@ -68,6 +72,9 @@ public class KeyboardMediaTest {
     private EditText box;
     private EditText search;
     private final List<Intent> started = new ArrayList<>();
+    private final List<Context> startedFrom = new ArrayList<>();
+    /** The addresses Instagram's issuer was asked for a pass for, in order. */
+    private final List<Uri> passes = new ArrayList<>();
 
     @Before
     public void prepare() {
@@ -80,9 +87,17 @@ public class KeyboardMediaTest {
         box.setId(id);
         search = new EditText(activity);
         search.setId(View.generateViewId());
-        KeyboardMedia.starter = (context, intent) -> started.add(intent);
+        KeyboardMedia.starter = (context, intent) -> {
+            startedFrom.add(context);
+            started.add(intent);
+        };
         KeyboardMedia.authority = context -> PROVIDER;
         KeyboardMedia.chat = () -> CHAT;
+        KeyboardMedia.pass = (intent, uri) -> {
+            passes.add(uri);
+            intent.putExtra(PASS_EXTRA, "pass-" + passes.size());
+            return true;
+        };
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.KEYBOARD_MEDIA.resetToDefault();
@@ -166,6 +181,11 @@ public class KeyboardMediaTest {
         File copy = new File(folder, offered.getLastPathSegment());
         assertTrue(copy.getName(), copy.getName().endsWith(".gif"));
         assertArrayEquals(GIF_BYTES, Files.readAllBytes(copy.toPath()));
+        assertEquals("Instagram issued its share pass for the very address offered", Arrays.asList(offered), passes);
+        assertEquals("pass-1", send.getStringExtra(PASS_EXTRA));
+        assertEquals(offered, send.getClipData().getItemAt(0).getUri());
+        assertSame("started from the chat's activity", activity, startedFrom.get(0));
+        assertEquals("no new task from an activity", 0, send.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK);
         assertEquals(1, HookStatus.count(FamilyNames.KEYBOARD_MEDIA, KeyboardMedia.COUNT_OPENED));
 
         Uri fake = Uri.parse("content://com.example.keyboard.content/gifs/fake.gif");
@@ -182,5 +202,41 @@ public class KeyboardMediaTest {
         assertFalse("a JPEG isn't one of the three", connection.commitContent(
                 new InputContentInfo(gif, new ClipDescription("photo", new String[]{"image/jpeg"})), 0, null));
         assertEquals(1, started.size());
+    }
+
+    /**
+     * Instagram's send screen turns away a file of Instagram's own FileProvider without its share
+     * pass (#643: its "unsupported file type" toast, and the screen closes), so with no pass issued
+     * nothing opens and the toast says so. A message box whose context wraps the chat's activity in a
+     * theme still opens the screen from that activity, in the chat's task.
+     */
+    @Test
+    public void theSendScreenOpensOnlyWithInstagramsSharePassFromTheChatsActivity() throws Exception {
+        Settings.KEYBOARD_MEDIA.save(true);
+        EditText themed = new EditText(new ContextThemeWrapper(activity, android.R.style.Theme_DeviceDefault));
+        themed.setId(box.getId());
+        Uri gif = Uri.parse("content://com.example.keyboard.content/gifs/wave.gif");
+        shadowOf(activity.getContentResolver()).registerInputStream(gif, new ByteArrayInputStream(GIF_BYTES));
+        InputConnection connection = KeyboardMedia.connection(themed, new EditorInfo(), new BaseInputConnection(themed, true));
+
+        assertTrue(connection.commitContent(new InputContentInfo(gif, new ClipDescription("wave", new String[]{"image/gif"})), 0, null));
+        Utils.awaitBackgroundTasksForTests();
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals(1, started.size());
+        assertSame("started from the activity under the theme", activity, startedFrom.get(0));
+        assertEquals("in the chat's task", 0, started.get(0).getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK);
+        assertEquals(started.get(0).getParcelableExtra(Intent.EXTRA_STREAM), passes.get(0));
+
+        KeyboardMedia.pass = (intent, uri) -> false;
+        shadowOf(activity.getContentResolver()).registerInputStream(gif, new ByteArrayInputStream(GIF_BYTES));
+        assertTrue(connection.commitContent(new InputContentInfo(gif, new ClipDescription("wave", new String[]{"image/gif"})), 0, null));
+        Utils.awaitBackgroundTasksForTests();
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals("no pass, no send screen", 1, started.size());
+        assertEquals(1, HookStatus.count(FamilyNames.KEYBOARD_MEDIA, KeyboardMedia.COUNT_REFUSED));
+        assertEquals("Couldn't add this GIF or sticker", ShadowToast.getTextOfLatestToast());
+        assertFalse("unpatched, the stub issues nothing", KeyboardMedia.issueMediaToken(new Intent(), gif));
     }
 }

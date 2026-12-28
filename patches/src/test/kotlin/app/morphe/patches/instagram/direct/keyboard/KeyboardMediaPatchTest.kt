@@ -23,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -33,8 +34,10 @@ class KeyboardMediaPatchTest {
      * On each build the message box field's onCreateInputConnection hands `this`, its EditorInfo and
      * its InputConnection to the hook right before its return, returns what the hook answers, and
      * nothing jumps past the hook onto the return. The patch's status goes on with it. Instagram's
-     * send screen for shared media is there to open, and the extra naming a chat is in the app.
-     * Line breaks in comments still finds its own hook site in the same method afterwards.
+     * send screen for shared media is there to open, and the extra naming a chat is in the app. The
+     * extension's share pass stub calls Instagram's issuer of the pass that screen asks of a file of
+     * Instagram's own (#643). Line breaks in comments still finds its own hook site in the same method
+     * afterwards.
      */
     @Test
     fun eachBuildHandsTheMessageBoxConnectionOnAndHasTheSendScreen() {
@@ -46,10 +49,32 @@ class KeyboardMediaPatchTest {
             val classes = FixtureDex.classes(bundle, setOf(COMMENT_FIELD, SEND_SCREEN))
             assertTrue("$name: Instagram's send screen for shared media", SEND_SCREEN in classes)
             assertTrue("$name: the extra naming a chat", FixtureDex.classesHolding(bundle, CHAT_EXTRA).isNotEmpty())
-            val context = PatchContexts.of(classes.values + ExtensionDex.classDef(SETTINGS_STATUS))
+            val pass = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, SHARE_PASS_EXTRA))
+            val context = PatchContexts.of((classes.values + pass + ExtensionDex.classDef(SETTINGS_STATUS) +
+                ExtensionDex.classDef(KEYBOARD_MEDIA)).distinctBy { it.type })
             val stock = context.method(COMMENT_FIELD, "onCreateInputConnection").code()
             keyboardMediaPatch.execute(context)
             assertEquals("$name: the status is on", 1, (context.method(SETTINGS_STATUS, KEYBOARD_MEDIA_STATUS).code().first() as NarrowLiteralInstruction).narrowLiteral)
+
+            // The share pass: the stub hands the intent and the copy's address to Instagram's issuer,
+            // the method that puts the pass extra on the intent, whose class also checks it.
+            val stub = context.mutableClassDefBy(KEYBOARD_MEDIA).methods.first { it.name == SHARE_PASS_STUB }
+            val body = stub.code()
+            assertEquals("$name: the pass stub's body", listOf(Opcode.INVOKE_STATIC, Opcode.CONST_4, Opcode.RETURN), body.map { it.opcode })
+            val issue = (body[0] as ReferenceInstruction).reference as MethodReference
+            val handed = body[0] as FiveRegisterInstruction
+            val stubRegisters = stub.implementation!!.registerCount
+            assertEquals("$name: the intent and the address", listOf(2, stubRegisters - 2, stubRegisters - 1),
+                listOf(handed.registerCount, handed.registerC, handed.registerD))
+            assertEquals("$name: true once issued", 1, (body[1] as NarrowLiteralInstruction).narrowLiteral)
+            val issuerClass = context.classDefBy(issue.definingClass)
+            val issuer = issuerClass.methods.single { it.name == issue.name && it.returnType == "V" }
+            assertTrue("$name: the issuer puts the pass on the intent", issuer.code().any {
+                (it as? ReferenceInstruction)?.reference?.toString() == "Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;"
+            })
+            assertTrue("$name: its class checks the pass too", issuerClass.methods.any {
+                it.returnType == "Z" && it.parameterTypes.map(Any::toString) == listOf("Landroid/content/Intent;", "Landroid/net/Uri;")
+            })
 
             val method = context.mutableClassDefBy(COMMENT_FIELD).methods.first { it.name == "onCreateInputConnection" }
             val code = method.code()
@@ -76,6 +101,24 @@ class KeyboardMediaPatchTest {
                 both.subList(lineBreaks - 2, lineBreaks + 2).map { describe(it) })
         }
         assertEquals("every build is read", Fixtures.BUILDS, bundles.size)
+    }
+
+    /**
+     * A build with no share pass issuer keeps the switch hidden and the message box as Instagram
+     * made it, since its send screen would refuse every copy: the status stays off, the stub keeps
+     * its false, and onCreateInputConnection has no hook.
+     */
+    @Test
+    fun noSharePassLeavesTheBoxAloneAndTheStatusOff() {
+        val bundle = Fixtures.files { it.extension == "apks" }.first()
+        val classes = FixtureDex.classes(bundle, setOf(COMMENT_FIELD)).values
+        val context = PatchContexts.of(classes + ExtensionDex.classDef(SETTINGS_STATUS) + ExtensionDex.classDef(KEYBOARD_MEDIA))
+        keyboardMediaPatch.execute(context)
+        assertEquals("the status is off", 0, (context.method(SETTINGS_STATUS, KEYBOARD_MEDIA_STATUS).code().first() as NarrowLiteralInstruction).narrowLiteral)
+        assertTrue("the stub keeps its false", context.method(KEYBOARD_MEDIA, SHARE_PASS_STUB).code().none { it.opcode == Opcode.INVOKE_STATIC })
+        assertTrue("no hook in the box", context.method(COMMENT_FIELD, "onCreateInputConnection").code().none {
+            (it as? ReferenceInstruction)?.reference?.toString() == CONNECTION_HOOK
+        })
     }
 
     /** A build with no field to hook keeps the switch hidden: the status stays off. */
