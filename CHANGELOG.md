@@ -284,6 +284,7 @@ Every HushGram release, newest first.
 * With `Accent color` on, the + on Your story at the start of Home's stories row takes the picked color in dark and light mode instead of staying Instagram's blue. Reported in #1238.
 * `Stories priority` puts your listed accounts first as soon as Home opens and when Instagram shows its saved copy of the row. Those first draws used to keep Instagram's order until the row was drawn again. Reported in #1271.
 * `Stories priority` finds names typed on one line with spaces between them, and names copied with hidden marks or special spaces. Before, only names on their own line or after a comma were found. Reported in #1271.
+* With `Glass tab bar` on, the Instants stack in Messages sits just above the floating tab bar, the way Instagram shows it, instead of behind it. Reported in #1274.
 
 ### Improvements
 

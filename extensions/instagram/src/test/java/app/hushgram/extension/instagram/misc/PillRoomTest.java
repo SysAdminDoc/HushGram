@@ -6,6 +6,7 @@ package app.hushgram.extension.instagram.misc;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -53,6 +54,9 @@ public class PillRoomTest {
     private static final int NEW_BAR = 181;
     private static final int[] NAVS = {135, 68};
     private static final int FOOTER_ID = 0x7f0b0131;
+    private static final int STACK_ID = 0x7f0b0135;
+    /** The gap Instagram keeps between the stack of Instants and its own bar. */
+    private static final int STACK_GAP = 36;
 
     private ActivityController<Activity> controller;
     private Activity activity;
@@ -68,6 +72,8 @@ public class PillRoomTest {
         activity = controller.get();
         GlassTabBar.idForTests(PillRoom.FOOTERS[0], FOOTER_ID);
         GlassTabBar.idForTests(PillRoom.FOOTERS[1], 0);
+        GlassTabBar.idForTests(PillRoom.INSTANTS_STACK, STACK_ID);
+        GlassTabBar.idForTests(PillRoom.MESSAGES_BUTTON, 0);
         GlassTabBar.idForTests(GlassTabBar.REELS_ROOT, 0x7f0b0132);
         GlassTabBar.idForTests(GlassTabBar.STORY_ROOT, 0x7f0b0133);
         GlassTabBar.idForTests(GlassTabBar.CHAT_ROOT, 0x7f0b0134);
@@ -77,6 +83,7 @@ public class PillRoomTest {
     @After
     public void restore() {
         for (String name : PillRoom.FOOTERS) GlassTabBar.idForTests(name, null);
+        for (String name : PillRoom.FLOATERS) GlassTabBar.idForTests(name, null);
         GlassTabBar.idForTests(GlassTabBar.REELS_ROOT, null);
         GlassTabBar.idForTests(GlassTabBar.STORY_ROOT, null);
         GlassTabBar.idForTests(GlassTabBar.CHAT_ROOT, null);
@@ -190,6 +197,99 @@ public class PillRoomTest {
                 assertEquals(where + ": Instagram's margin back", 6, margin(footer));
             }
         }
+    }
+
+    /**
+     * The stack of Instants in the corner of Messages sat behind the pill, where Instagram keeps it above its own bar
+     * (#1274). Instagram inflates it into a box at the inbox's foot, or into a box that fills the inbox with the stack
+     * at its foot. Either way the stack now stops its own gap above the pill, on either bar and either navigation,
+     * beside the thread list and the selection bar. While Instagram hides it, as Hide Instants when there are none
+     * (#1269) has it do, it stays hidden, and once the pill goes it has Instagram's own margin back.
+     */
+    @Test
+    public void theInstantsStackStopsItsOwnGapAboveThePillOnBothBars() {
+        for (boolean fills : new boolean[] {false, true}) {
+            for (int nav : NAVS) {
+                for (int barPx : bars(nav)) {
+                    String where = (fills ? "a box filling the inbox" : "a box at the inbox's foot") + ", bar " + barPx
+                            + " px, navigation bar " + nav;
+                    FrameLayout inbox = new FrameLayout(activity);
+                    int full = ViewGroup.LayoutParams.MATCH_PARENT;
+                    RecyclerView threads = new RecyclerView(activity);
+                    inbox.addView(threads, new FrameLayout.LayoutParams(full, full));
+                    View footer = new View(activity);
+                    footer.setId(FOOTER_ID);
+                    inbox.addView(footer, new FrameLayout.LayoutParams(full, 60, Gravity.BOTTOM));
+                    FrameLayout box = new FrameLayout(activity);
+                    FrameLayout stack = new FrameLayout(activity);
+                    stack.setId(STACK_ID);
+                    FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(300, 400, Gravity.BOTTOM | Gravity.END);
+                    if (fills) {
+                        corner.bottomMargin = STACK_GAP;
+                        box.addView(stack, corner);
+                        inbox.addView(box, new FrameLayout.LayoutParams(full, full));
+                    } else {
+                        box.addView(stack, new FrameLayout.LayoutParams(300, 400));
+                        FrameLayout.LayoutParams boxAt = new FrameLayout.LayoutParams(300, 400, Gravity.BOTTOM | Gravity.END);
+                        boxAt.bottomMargin = STACK_GAP;
+                        inbox.addView(box, boxAt);
+                    }
+                    View raised = fills ? stack : box;
+                    screen(barPx, barPx > OLD_BAR + nav, inbox);
+                    assertEquals(where + ": the stack starts under the bar", topOf(bar) + barPx - STACK_GAP, bottomOf(stack));
+                    PillRoom room = new PillRoom();
+                    assertTrue(where + ": moved", frame(room, true));
+                    // A box beside the footer waits for the layout the footer's new margin asked for.
+                    frame(room, true);
+                    assertEquals(where + ": its own gap over the bar's room", STACK_GAP + barPx, margin(raised));
+                    assertEquals(where + ": its own gap above the pill", topOf(bar) - STACK_GAP, bottomOf(stack));
+                    assertEquals(where + ": the selection bar at the bar's top", barPx, margin(footer));
+                    assertEquals(where + ": the thread list given room", barPx, threads.getPaddingBottom());
+                    assertFalse(where + ": nothing more the next frame", frame(room, true));
+                    List<String> lines = new ArrayList<>();
+                    room.report(lines);
+                    assertTrue(where + ": " + lines, lines.contains("Instants stack: FrameLayout raised " + barPx
+                            + " px over its own " + STACK_GAP + " px margin"));
+
+                    box.setVisibility(View.GONE);
+                    assertFalse(where + ": nothing moves while Instagram hides it", frame(room, true));
+                    assertEquals(where + ": still hidden", View.GONE, box.getVisibility());
+                    box.setVisibility(View.VISIBLE);
+                    assertFalse(where + ": shown again where it was", frame(room, true));
+                    assertEquals(where, topOf(bar) - STACK_GAP, bottomOf(stack));
+
+                    assertTrue(where + ": the pill went", frame(room, false));
+                    assertEquals(where + ": Instagram's margin back", STACK_GAP, margin(raised));
+                    assertEquals(where + ": and its place", topOf(bar) + barPx - STACK_GAP, bottomOf(stack));
+                }
+            }
+        }
+    }
+
+    /** A stack Instagram put anywhere but its screen's foot, and one with no screen around it, stay where they are. */
+    @Test
+    public void aStackAwayFromItsScreensFootStaysWhereItIs() {
+        int barPx = NEW_BAR + NAVS[1];
+        FrameLayout inbox = new FrameLayout(activity);
+        FrameLayout stack = new FrameLayout(activity);
+        stack.setId(STACK_ID);
+        FrameLayout.LayoutParams top = new FrameLayout.LayoutParams(300, 400, Gravity.TOP | Gravity.END);
+        top.bottomMargin = STACK_GAP;
+        inbox.addView(stack, top);
+        screen(barPx, true, inbox);
+        PillRoom room = new PillRoom();
+        frame(room, true);
+        assertEquals("a stack at the top", STACK_GAP, margin(stack));
+        List<String> lines = new ArrayList<>();
+        room.report(lines);
+        assertTrue(lines.toString(), lines.contains("Instants stack: FrameLayout left where it is"));
+
+        FrameLayout page = new FrameLayout(activity);
+        View tall = new View(activity);
+        page.addView(tall, new FrameLayout.LayoutParams(WIDTH, HEIGHT - 100, Gravity.BOTTOM));
+        screen(barPx, true, page);
+        assertNull("a stack as tall as a screen", PillRoom.standing(tall, holder));
+        assertNull("a view right in the holder is a screen", PillRoom.standing(page, holder));
     }
 
     /**
