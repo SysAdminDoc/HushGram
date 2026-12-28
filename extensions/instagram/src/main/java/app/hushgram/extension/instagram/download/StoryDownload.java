@@ -982,7 +982,7 @@ public final class StoryDownload {
      * that keep the candidates' proportions and are the same picture. A smart frame is cropped, and
      * a still of other proportions isn't the cover, so one is left out, and so is every still when
      * the candidates state no size to compare with. A reel with a custom cover keeps a first frame
-     * that is a different picture from it, and 450 states nothing that says which a reel has, so a
+     * that is a different picture from it, and Instagram states nothing that says which a reel has, so a
      * still counts only when the file in its address is one of the candidates' files. Any doubt,
      * such as an address that names no file, leaves it out. A build where the stills can't be read
      * gives the candidates alone. Never null, never throws.

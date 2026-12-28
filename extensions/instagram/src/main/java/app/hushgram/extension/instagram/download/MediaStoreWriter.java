@@ -50,7 +50,7 @@ import app.hushgram.extension.shared.settings.StringSetting;
  * gallery. A save that the system stops half way through the copy leaves a pending row; the next
  * start of Instagram removes it ({@link SaveLeftovers}), and the platform would after about a week.
  *
- * <p>Instagram 449 runs from Android 9, whose MediaStore has neither {@code RELATIVE_PATH} nor
+ * <p>Instagram 460 runs from Android 9, whose MediaStore has neither {@code RELATIVE_PATH} nor
  * {@code IS_PENDING}. There the file is written straight into the same folder under Movies,
  * Pictures or Music, under a hidden {@code .pending-} name the media scanner skips, renamed when the last
  * byte is in and then handed to the scanner so the gallery shows it. That needs

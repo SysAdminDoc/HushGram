@@ -14,8 +14,8 @@ import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
 /**
- * Don't suggest posts from this account in the reel menu (#1077). Instagram 457 dropped the row
- * from a reel's three-dot menu, but still asks about the account in the sheet that follows Not
+ * Don't suggest posts from this account in the reel menu (#1077). A reel's three-dot menu has no
+ * such row of Instagram's own, but Instagram still asks about the account in the sheet that follows Not
  * interested, whose "dislike_author" answer sends Instagram's own request for it. With the switch
  * on, the menu gets a row of ours right before Not interested. A tap on it runs Not interested as
  * its own row does, and when that sheet comes up within a few seconds it is answered with the

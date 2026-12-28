@@ -299,7 +299,7 @@ public final class ProfileExtras {
     }
 
     /**
-     * Filled in by the patch: the account the profile screen's [model] holds, or null. 453 keeps it in
+     * Filled in by the patch: the account the profile screen's [model] holds, or null. Instagram keeps it in
      * the model's live data, wrapped in a holder, so it's read the way Show if a profile follows you
      * reads it rather than by walking fields (#234).
      */

@@ -20,13 +20,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Adds a plain text row to Instagram's newer pop-up list, the one next to a profile's three dots.
- * Its entries are all one class with a single constructor of 28 arguments (27 on Instagram 455, 26
- * on 454, 24 before), whose fifth is the row's click callback, an interface of one boolean method
- * and one void method, and whose first String is the label, with the subtitle right after it (the
- * twentieth and twenty-first on 456, the nineteenth and twentieth on 455, the eighteenth and
- * nineteenth on 454, a place earlier before). The names
- * are Instagram's own and change with every build, so the
- * class is never named here: a row Instagram already built in the same list is the template, and
+ * Its entries are all one class with a single constructor of 28 arguments, whose fifth is the row's
+ * click callback, an interface of one boolean method and one void method, and whose first String is
+ * the label, with the subtitle right after it. The names are
+ * Instagram's own and change with every build, so the class is never named here: a row Instagram already built in the same list is the template, and
  * the new one is made with that row's constructor and the same values, bar its icon, its label and
  * its callback. Which field holds which argument doesn't follow the field names, so the patch reads
  * it from the constructor and hands it over through {@link ProfilePicture#popupItemFields()}.
@@ -36,11 +33,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * boolean one answers true.
  */
 final class PopupRows {
-    /** The constructor's argument counts, 456's, 455's, 454's and the older one, and the places of the ones that change. */
+    /** The constructor's argument count, and the places of the ones that change. */
     static final int ARGUMENTS = 28;
-    static final int ARGUMENTS_455 = 27;
-    static final int ARGUMENTS_454 = 26;
-    static final int OLDER_ARGUMENTS = 24;
     static final int ICON = 0;
     static final int CLICK = 4;
 
@@ -70,7 +64,7 @@ final class PopupRows {
         final int label;
         /**
          * A row with no extra color: Instagram gives one an Integer color of -1 in the first Integer
-         * argument (the tenth before 455, the eleventh on 455) and nothing in the next, while a
+         * argument and nothing in the next, while a
          * highlighted one carries its color in both.
          */
         final int color;
@@ -156,10 +150,7 @@ final class PopupRows {
         Constructor<?>[] constructors = type.getDeclaredConstructors();
         if (constructors.length != 1) return null;
         Class<?>[] parameters = constructors[0].getParameterTypes();
-        if (parameters.length != ARGUMENTS && parameters.length != ARGUMENTS_455 && parameters.length != ARGUMENTS_454
-                && parameters.length != OLDER_ARGUMENTS) {
-            return null;
-        }
+        if (parameters.length != ARGUMENTS) return null;
         int label = labelAt(parameters);
         int color = colorAt(parameters);
         if (!parameters[CLICK].isInterface() || label < 0 || label + 1 >= parameters.length || parameters[label + 1] != String.class
