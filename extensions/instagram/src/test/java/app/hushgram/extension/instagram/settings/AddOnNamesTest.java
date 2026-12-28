@@ -98,7 +98,7 @@ public class AddOnNamesTest {
             "bottomSpace", "phoneLayout", "emojiStyle", "accentColor", "launchScreen", "headerText", "appIcon",
             "settingsRows", "font", "notificationGroups", "reactionPushes", "hdrBoost", "hdrPhotos", "hdrVideos",
             "stopLooping", "backgroundPlay", "mediaCache", "friendshipStatus", "followingListMark", "unfollowers",
-            "profileSuggestions", "profileHighlights", "profileFollowCounts", "activitySelectAll", "messageBox",
+            "profileSuggestions", "profileHighlights", "profileFollowCounts", "activitySelectAll", "messageBox", "keyboardMedia",
             "profileTabs", "threadsButton", "profileNotes", "profileBanners", "profileLinks", "profilePostsList",
             "profileGridJump", "profileReelSort", "profileLoadedOrder", "profileLoadedSearch", "savedLoadedSearch",
             "homeFeed", "tabSwipe", "tabBarLayout", "swipeToCreate", "homeLeftSwipe", "fullResolution",

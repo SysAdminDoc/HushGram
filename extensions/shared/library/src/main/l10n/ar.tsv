@@ -4049,3 +4049,9 @@ A speaker button on each story, by Like and Share, that mutes or unmutes it. At 
 Inset rounded media	وسائط مستديرة بهامش
 # context: Feed settings > summary of Inset rounded media; the gap is as wide as the rounded corner, taps and swipes still reach the picture where it's drawn
 Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	يعرض كل منشور وReel وقصة بحواف دائرية أصغر قليلًا، مع فراغ بعرض الزاوية على يساره ويمينه، فيستقر الشكل المستدير في المنتصف. وتبقى النقرات والسحب حيث تراها.
+# context: Messages settings, after Message box buttons; a switch that lets the keyboard's GIF and sticker panels (Gboard, SwiftKey) send into an Instagram chat
+Keyboard GIFs and stickers in chats	صور GIF والملصقات من لوحة المفاتيح في المحادثات
+# context: Messages settings > summary of Keyboard GIFs and stickers in chats; the send screen is the one Instagram opens when a picture is shared into a chat from another app; Send is Instagram's button
+Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen opens with it, and it goes to the chat when you tap Send.	يتيح لك اختيار صورة GIF أو ملصق من لوحة المفاتيح أثناء الكتابة في محادثة. تُفتح شاشة الإرسال في Instagram وهي فيها، وتصل إلى المحادثة عندما تضغط على إرسال.
+# context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
+Couldn't add this GIF or sticker	تعذّرت إضافة صورة GIF أو الملصق هذا

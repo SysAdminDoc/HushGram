@@ -644,6 +644,13 @@ public class PrivacyMessagesTraySettings extends EntryStoryVideoSettings {
     public static final BooleanSetting HIDE_KINDNESS_REMINDER = new BooleanSetting("hushgram_hide_kindness_reminder", FALSE);
 
     /**
+     * A GIF or sticker picked in the keyboard while writing in a chat opens Instagram's send screen
+     * with it, where you tap Send ({@link app.hushgram.extension.instagram.direct.KeyboardMedia}, #643).
+     * Read each time the message box asks for the keyboard, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting KEYBOARD_MEDIA = new BooleanSetting("hushgram_keyboard_media", FALSE);
+
+    /**
      * Who can ring your phone with an Instagram call
      * ({@link app.hushgram.extension.instagram.direct.CallBlocker}, #578). Everyone to start.
      */

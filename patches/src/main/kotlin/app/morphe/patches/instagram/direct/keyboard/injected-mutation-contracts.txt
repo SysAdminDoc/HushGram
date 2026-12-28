@@ -1,0 +1,6 @@
+# Keyboard GIFs and stickers in chats (#643): the message box field's onCreateInputConnection
+# (ComposerAutoCompleteTextView, a name Redex keeps, the one override calling IgAutoCompleteTextView's
+# and rewriting the keyboard's options) hands this, its EditorInfo and its InputConnection to
+# KeyboardMedia.connection right before its return, and returns what comes back. Left out, keyboards
+# still refuse to send a GIF or sticker into a chat; elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/direct/KeyboardMedia;->connection(Ljava/lang/Object;Landroid/view/inputmethod/EditorInfo;Landroid/view/inputmethod/InputConnection;)Landroid/view/inputmethod/InputConnection; in instance (Landroid/view/inputmethod/EditorInfo;)Landroid/view/inputmethod/InputConnection; calling instance Lcom/instagram/ui/widget/textview/IgAutoCompleteTextView;->onCreateInputConnection(Landroid/view/inputmethod/EditorInfo;)Landroid/view/inputmethod/InputConnection; holding Landroid/view/inputmethod/EditorInfo;->imeOptions:I

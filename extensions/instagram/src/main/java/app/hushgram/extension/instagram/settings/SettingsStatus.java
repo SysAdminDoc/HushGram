@@ -470,6 +470,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean keyboardMedia() {
+        return false;
+    }
+
     public static boolean profileTabs() {
         return false;
     }

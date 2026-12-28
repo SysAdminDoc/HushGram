@@ -4511,3 +4511,9 @@ A speaker button on each story, by Like and Share, that mutes or unmutes it. At 
 Inset rounded media	Abgerundete Medien einrücken
 # context: Feed settings > summary of Inset rounded media; the gap is as wide as the rounded corner, taps and swipes still reach the picture where it's drawn
 Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	Zeigt jeden abgerundeten Beitrag, jedes Reel und jede Story etwas kleiner, mit einem Abstand so breit wie die Ecke links und rechts, damit die abgerundete Form mittig sitzt. Tippen und Wischen landen weiter dort, wo du es siehst.
+# context: Messages settings, after Message box buttons; a switch that lets the keyboard's GIF and sticker panels (Gboard, SwiftKey) send into an Instagram chat
+Keyboard GIFs and stickers in chats	Tastatur-GIFs und -Sticker in Chats
+# context: Messages settings > summary of Keyboard GIFs and stickers in chats; the send screen is the one Instagram opens when a picture is shared into a chat from another app; Send is Instagram's button
+Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen opens with it, and it goes to the chat when you tap Send.	Damit kannst du beim Schreiben in einem Chat ein GIF oder einen Sticker in deiner Tastatur auswählen. Der Senden-Bildschirm von Instagram öffnet sich damit, und es geht an den Chat, wenn du auf Senden tippst.
+# context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
+Couldn't add this GIF or sticker	GIF oder Sticker konnte nicht hinzugefügt werden

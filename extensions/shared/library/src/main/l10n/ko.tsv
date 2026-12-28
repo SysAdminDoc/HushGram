@@ -4510,3 +4510,9 @@ A speaker button on each story, by Like and Share, that mutes or unmutes it. At 
 Inset rounded media	둥근 미디어 여백 두기
 # context: Feed settings > summary of Inset rounded media; the gap is as wide as the rounded corner, taps and swipes still reach the picture where it's drawn
 Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	둥근 게시물, 릴스, 스토리를 조금 작게 그려 왼쪽과 오른쪽에 모서리 너비만큼 여백을 두므로 둥근 모양이 가운데에 놓입니다. 탭과 스와이프는 보이는 곳에 그대로 닿습니다.
+# context: Messages settings, after Message box buttons; a switch that lets the keyboard's GIF and sticker panels (Gboard, SwiftKey) send into an Instagram chat
+Keyboard GIFs and stickers in chats	채팅에서 키보드 GIF와 스티커
+# context: Messages settings > summary of Keyboard GIFs and stickers in chats; the send screen is the one Instagram opens when a picture is shared into a chat from another app; Send is Instagram's button
+Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen opens with it, and it goes to the chat when you tap Send.	채팅에서 입력하는 중에 키보드에서 GIF나 스티커를 고를 수 있습니다. 고른 항목과 함께 Instagram의 보내기 화면이 열리고, 보내기를 누르면 채팅으로 보내집니다.
+# context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
+Couldn't add this GIF or sticker	이 GIF 또는 스티커를 추가할 수 없습니다

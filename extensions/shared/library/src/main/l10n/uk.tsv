@@ -3668,3 +3668,9 @@ A speaker button on each story, by Like and Share, that mutes or unmutes it. At 
 Inset rounded media	Відступ для закруглених медіа
 # context: Feed settings > summary of Inset rounded media; the gap is as wide as the rounded corner, taps and swipes still reach the picture where it's drawn
 Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	Показує кожен закруглений допис, рілс та історію трохи меншими, з відступом завширшки з кут ліворуч і праворуч, щоб закруглена форма стояла посередині. Дотики й свайпи й далі влучають туди, де ви їх бачите.
+# context: Messages settings, after Message box buttons; a switch that lets the keyboard's GIF and sticker panels (Gboard, SwiftKey) send into an Instagram chat
+Keyboard GIFs and stickers in chats	GIF і стікери з клавіатури в чатах
+# context: Messages settings > summary of Keyboard GIFs and stickers in chats; the send screen is the one Instagram opens when a picture is shared into a chat from another app; Send is Instagram's button
+Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen opens with it, and it goes to the chat when you tap Send.	Дає змогу вибрати GIF або стікер на клавіатурі, поки ви пишете в чаті. Відкриється екран надсилання Instagram з ним, і він піде в чат, коли ви натиснете «Надіслати».
+# context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
+Couldn't add this GIF or sticker	Не вдалося додати цей GIF або стікер

@@ -4514,3 +4514,9 @@ A speaker button on each story, by Like and Share, that mutes or unmutes it. At 
 Inset rounded media	圓角媒體內縮
 # context: Feed settings > summary of Inset rounded media; the gap is as wide as the rounded corner, taps and swipes still reach the picture where it's drawn
 Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	將每則圓角貼文、Reels 和限時動態縮小一點，左右各留出與圓角同寬的間距，讓圓角形狀置中。點按和滑動仍會落在你看到的位置。
+# context: Messages settings, after Message box buttons; a switch that lets the keyboard's GIF and sticker panels (Gboard, SwiftKey) send into an Instagram chat
+Keyboard GIFs and stickers in chats	在聊天中使用鍵盤 GIF 和貼圖
+# context: Messages settings > summary of Keyboard GIFs and stickers in chats; the send screen is the one Instagram opens when a picture is shared into a chat from another app; Send is Instagram's button
+Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen opens with it, and it goes to the chat when you tap Send.	在聊天中輸入時，可以從鍵盤選擇 GIF 或貼圖。Instagram 的傳送畫面會帶著它開啟，在你點按「傳送」後就會傳到聊天中。
+# context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
+Couldn't add this GIF or sticker	無法加入這個 GIF 或貼圖

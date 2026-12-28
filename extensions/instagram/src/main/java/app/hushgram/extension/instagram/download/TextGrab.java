@@ -462,9 +462,12 @@ public final class TextGrab {
         }
     }
 
-    /** The authority of [context]'s package's FileProvider, the one sharing its cache folder, or null. */
+    /**
+     * The authority of [context]'s package's FileProvider, the one sharing its cache folder, or null.
+     * Keyboard GIFs and stickers in chats offers its copies through it too.
+     */
     @Nullable
-    static String fileProvider(Context context) {
+    public static String fileProvider(Context context) {
         try {
             PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), PackageManager.GET_PROVIDERS);
             if (info.providers == null) return null;
