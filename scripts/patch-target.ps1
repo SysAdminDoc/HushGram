@@ -125,6 +125,27 @@ function Get-PatchTarget {
     }
 }
 
+function Get-DeclaredPatchTargets {
+    <#
+    .SYNOPSIS
+        Every app the catalog declares, with its exact versions and the patches that declare it.
+    .DESCRIPTION
+        The shared Hush release driver reads its targets this way in every repo. HushGram patches
+        one app, so this is Get-PatchTarget's answer plus the catalog's patch names.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory = $true)][object]$PatchList)
+
+    $target = Get-PatchTarget -PatchList $PatchList
+    [pscustomobject]@{
+        PackageName = $target.PackageName
+        PackageVersions = [string[]]@($target.PackageVersions)
+        PackageVersion = $target.PackageVersion
+        PackageVersionCodes = $target.PackageVersionCodes
+        PatchNames = [string[]]@(@($PatchList.patches) | ForEach-Object { [string]$_.name })
+    }
+}
+
 function Test-DeclaredBuild {
     <#
     .SYNOPSIS

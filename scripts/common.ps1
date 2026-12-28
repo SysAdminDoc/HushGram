@@ -107,6 +107,53 @@ function Get-ReleaseBundlePath {
     return Join-Path $Root "patches/build/release/patches-$Version.mpp"
 }
 
+function Get-BundlePublicKey {
+    <#
+    .SYNOPSIS
+        The Base64 Ed25519 key morphe-signing.pub publishes, for a release that signs its bundle.
+    .DESCRIPTION
+        HushGram's releases ship unsigned, so there's no such file on main and this throws saying
+        so. It's here because the shared Hush release driver asks every repo the same question.
+    #>
+    param([Parameter(Mandatory = $true)][string]$Root)
+
+    $path = Join-Path $Root 'morphe-signing.pub'
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "There's no morphe-signing.pub at $path, so the bundle ships unsigned." }
+    $key = (Get-Content -LiteralPath $path -Raw).Trim()
+    if ($key -cnotmatch '^[A-Za-z0-9+/]{43}=$') { throw "morphe-signing.pub doesn't hold a Base64 Ed25519 public key." }
+    return $key
+}
+
+function Get-BundleSignature {
+    <#
+    .SYNOPSIS
+        The MorpheSig1 signature a bundle carries in its zip comment, or $null for an unsigned one.
+    .DESCRIPTION
+        The comment reads "MorpheSig1 <public key> <signature>" (scripts/bundle_signature.py). This
+        reads its shape only: bundle_signature.py verify checks the signature itself. A comment that
+        isn't a signature, or a file that isn't a zip, throws.
+    #>
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    $data = [IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $Path).ProviderPath)
+    # The end-of-central-directory record is 22 bytes plus a comment of at most 64 KB, read backwards
+    # so a comment that happens to hold the record's signature can't be taken for it.
+    $lowest = [Math]::Max(0, $data.Length - 22 - 0xFFFF)
+    for ($at = $data.Length - 22; $at -ge $lowest; $at--) {
+        if ($data[$at] -ne 0x50 -or $data[$at + 1] -ne 0x4B -or $data[$at + 2] -ne 0x05 -or $data[$at + 3] -ne 0x06) { continue }
+        $length = [BitConverter]::ToUInt16($data, $at + 20)
+        if ($at + 22 + $length -ne $data.Length) { continue }
+        if ($length -eq 0) { return $null }
+        $comment = [Text.Encoding]::ASCII.GetString($data, $at + 22, $length)
+        $parts = $comment -csplit ' '
+        if ($parts.Count -ne 3 -or $parts[0] -cne 'MorpheSig1' -or $parts[1] -cnotmatch '^[A-Za-z0-9+/]{43}=$' -or $parts[2] -cnotmatch '^[A-Za-z0-9+/]{86}==$') {
+            throw "$Path has a zip comment that isn't a MorpheSig1 signature."
+        }
+        return [pscustomobject]@{ PublicKey = $parts[1]; Signature = $parts[2] }
+    }
+    throw "$Path isn't a zip archive."
+}
+
 function Get-ReleaseFactsArguments {
     <#
     .SYNOPSIS
