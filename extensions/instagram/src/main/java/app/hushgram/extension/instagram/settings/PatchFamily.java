@@ -79,7 +79,7 @@ public enum PatchFamily {
     STORY_PRIORITY(FamilyNames.STORY_PRIORITY, "storyPriority", null, Settings.STORY_PRIORITY),
     POST_PRIORITY(FamilyNames.POST_PRIORITY, "postPriority", null, Settings.POST_PRIORITY),
     STORY_SOUND(FamilyNames.STORY_SOUND, "storySound", null, Settings.START_STORIES_WITH_SOUND,
-            Settings.START_STORIES_ON_SILENT),
+            Settings.START_STORIES_ON_SILENT, Settings.SOUND_BUTTON_ON_STORIES),
     STORY_SWIPE_REPLY(FamilyNames.STORY_SWIPE_REPLY, "storySwipeReply", null, Settings.STOP_STORY_SWIPE_REPLY,
             Settings.STOP_STORY_SIDE_TAPS, Settings.STORY_MIDDLE_TAP_PAUSE, Settings.STORY_REEL_SHARE_PAUSE,
             Settings.STORY_DOUBLE_TAP_SKIP, Settings.STORY_MOVE_BUTTONS, Settings.STORY_FULL_REEL_MENU),

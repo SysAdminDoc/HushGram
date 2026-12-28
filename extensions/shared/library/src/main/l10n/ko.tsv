@@ -4496,3 +4496,13 @@ Hide badges on tabs	탭 배지 숨기기
 Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	체크한 탭마다 점이나 숫자를 없앱니다. 알림은 그대로 옵니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
 # context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
 Badges stay off %1$s. Restart Instagram to see the change.	%1$s 탭에 배지가 표시되지 않습니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+# context: Profiles: toast after Export usernames saved its CSV file, when exactly one username was saved; %1$d is the number (#1254)
+Saved %1$d username.	사용자 이름 %1$d개를 저장했어요.
+# context: the same toast for any other count; %1$d is how many usernames were saved
+Saved %1$d usernames.	사용자 이름 %1$d개를 저장했어요.
+# context: Profiles: toast after Export usernames saved its file; only the accounts the Following list has loaded so far are in it, and scrolling that list further loads more (#1254)
+Scroll further to load more.	더 스크롤하면 더 불러와요.
+# context: Stories settings: switch title for a speaker button HushGram adds on each story that mutes or unmutes the story playing (discussion #1278)
+Sound button on stories	스토리의 소리 버튼
+# context: Stories settings > summary of Sound button on stories; Like and Share are Instagram's buttons at the bottom right of a story, media volume is the phone's volume for music and video
+A speaker button on each story, by Like and Share, that mutes or unmutes it. At zero media volume, unmuting turns the volume up a step.	각 스토리의 좋아요와 공유 옆에 스피커 버튼을 두어 소리를 끄거나 켭니다. 미디어 볼륨이 0이면 소리를 켤 때 볼륨을 한 단계 올립니다.

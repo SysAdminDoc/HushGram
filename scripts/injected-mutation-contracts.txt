@@ -5963,6 +5963,10 @@ once-call Lapp/hushgram/extension/instagram/stories/StorySound;->pausing(Ljava/l
 once-call Lapp/hushgram/extension/instagram/stories/StorySound;->paused(Ljava/lang/Object;I)I in instance ()V holding ReelViewerFragment.onPause
 start-call Lapp/hushgram/extension/instagram/stories/StorySound;->resuming(Ljava/lang/Object;)I in instance ()V holding ReelViewerFragment.onResume
 once-call Lapp/hushgram/extension/instagram/stories/StorySound;->resuming(Ljava/lang/Object;)I in instance ()V holding ReelViewerFragment.onResume
+# Its Sound button on stories part (discussion #1278) hands the story's view holder to StorySoundButton in the
+# story item binder's toolbar bind, after the other buttons' hooks there, through one move into a borrowed
+# local. Left out, no story gets a sound button; twice or elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/stories/StorySoundButton;->bind(Ljava/lang/Object;)V in static (*)V holding ReelViewerItemBinder.bindToolbarViews
 # Seek bar on stories tells StorySeekBar the story viewer came and went, once in each, right after
 # ReelViewerFragment's onResume and onPause hand on to their superclass's (#355). Left out, no bar
 # shows and none goes away; twice or elsewhere, it isn't the call the patch wrote.

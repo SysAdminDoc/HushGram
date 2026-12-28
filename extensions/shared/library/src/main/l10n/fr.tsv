@@ -4495,3 +4495,13 @@ Hide badges on tabs	Masquer les badges des onglets
 Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	Retire le point ou le nombre de chaque onglet coché. Les notifications arrivent toujours. Redémarrez Instagram pour voir le changement.
 # context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
 Badges stay off %1$s. Restart Instagram to see the change.	Pas de badge sur : %1$s. Redémarrez Instagram pour voir le changement.
+# context: Profiles: toast after Export usernames saved its CSV file, when exactly one username was saved; %1$d is the number (#1254)
+Saved %1$d username.	%1$d nom d'utilisateur enregistré.
+# context: the same toast for any other count; %1$d is how many usernames were saved
+Saved %1$d usernames.	%1$d noms d'utilisateur enregistrés.
+# context: Profiles: toast after Export usernames saved its file; only the accounts the Following list has loaded so far are in it, and scrolling that list further loads more (#1254)
+Scroll further to load more.	Faites défiler pour en charger plus.
+# context: Stories settings: switch title for a speaker button HushGram adds on each story that mutes or unmutes the story playing (discussion #1278)
+Sound button on stories	Bouton Son sur les stories
+# context: Stories settings > summary of Sound button on stories; Like and Share are Instagram's buttons at the bottom right of a story, media volume is the phone's volume for music and video
+A speaker button on each story, by Like and Share, that mutes or unmutes it. At zero media volume, unmuting turns the volume up a step.	Un bouton haut-parleur sur chaque story, à côté de J'aime et Partager, qui coupe ou remet le son. Si le volume multimédia est à zéro, remettre le son le monte d'un cran.

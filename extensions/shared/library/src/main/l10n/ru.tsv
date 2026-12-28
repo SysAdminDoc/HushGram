@@ -3644,3 +3644,13 @@ Hide badges on tabs	Скрыть значки на вкладках
 Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	Убирает точку или счётчик с каждой отмеченной вкладки. Уведомления по-прежнему приходят. Перезапустите Instagram, чтобы изменения вступили в силу.
 # context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
 Badges stay off %1$s. Restart Instagram to see the change.	Без значков: %1$s. Перезапустите Instagram, чтобы изменения вступили в силу.
+# context: Profiles: toast after Export usernames saved its CSV file, when exactly one username was saved; %1$d is the number (#1254)
+Saved %1$d username.	Сохранено %1$d имя пользователя.
+# context: the same toast for any other count; %1$d is how many usernames were saved
+Saved %1$d usernames.	Сохранено имён пользователей: %1$d.
+# context: Profiles: toast after Export usernames saved its file; only the accounts the Following list has loaded so far are in it, and scrolling that list further loads more (#1254)
+Scroll further to load more.	Прокрутите дальше, чтобы загрузить ещё.
+# context: Stories settings: switch title for a speaker button HushGram adds on each story that mutes or unmutes the story playing (discussion #1278)
+Sound button on stories	Кнопка звука в историях
+# context: Stories settings > summary of Sound button on stories; Like and Share are Instagram's buttons at the bottom right of a story, media volume is the phone's volume for music and video
+A speaker button on each story, by Like and Share, that mutes or unmutes it. At zero media volume, unmuting turns the volume up a step.	Кнопка динамика на каждой истории, рядом с «Нравится» и «Поделиться», которая выключает или включает звук. Если громкость мультимедиа на нуле, включение звука поднимает её на одно деление.

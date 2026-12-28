@@ -49,6 +49,7 @@ public class StorySoundSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.START_STORIES_WITH_SOUND.resetToDefault();
         Settings.START_STORIES_ON_SILENT.resetToDefault();
+        Settings.SOUND_BUTTON_ON_STORIES.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
@@ -87,8 +88,23 @@ public class StorySoundSettingsTest {
         assertEquals(Arrays.toString(keys), Settings.START_STORIES_WITH_SOUND.key,
                 keys[Arrays.asList(keys).indexOf(Settings.START_STORIES_ON_SILENT.key) - 1]);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.START_STORIES_ON_SILENT.key));
-        assertEquals(Arrays.asList(Settings.START_STORIES_WITH_SOUND, Settings.START_STORIES_ON_SILENT),
-                PatchFamily.STORY_SOUND.switches);
+        assertEquals(Arrays.asList(Settings.START_STORIES_WITH_SOUND, Settings.START_STORIES_ON_SILENT,
+                Settings.SOUND_BUTTON_ON_STORIES), PatchFamily.STORY_SOUND.switches);
+    }
+    /** Sound button on stories sits right under Even on silent, starts off and is kept in a backup (discussion #1278). */
+    @Test public void theSoundButtonSitsUnderEvenOnSilentAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.STORY_SOUND));
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.SOUND_BUTTON_ON_STORIES.key);
+        assertNotNull(row);
+        assertEquals("Sound button on stories", row.getTitle().toString());
+        assertEquals("Stories", ((PreferenceGroup) row.getParent()).getTitle().toString());
+        assertFalse(Settings.SOUND_BUTTON_ON_STORIES.get());
+        PreferenceGroup stories = row.getParent();
+        String[] keys = new String[stories.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = stories.getPreference(i).getKey();
+        assertEquals(Arrays.toString(keys), Settings.START_STORIES_ON_SILENT.key,
+                keys[Arrays.asList(keys).indexOf(Settings.SOUND_BUTTON_ON_STORIES.key) - 1]);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SOUND_BUTTON_ON_STORIES.key));
     }
     @Test public void aSavedSwitchAnswersOffWhilePaused() throws Exception {
         open(EnumSet.of(PatchFamily.STORY_SOUND));

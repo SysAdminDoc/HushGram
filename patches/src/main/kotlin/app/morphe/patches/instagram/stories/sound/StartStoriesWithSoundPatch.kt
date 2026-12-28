@@ -65,6 +65,10 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * playing with sound (#342). The viewer's `onPause` puts it back to off unless you muted the story
  * yourself, and its `onResume` turns it on again for the story.
  *
+ * Sound button on stories (discussion #1278) adds a speaker button to each story through the story
+ * item binder's toolbar bind and the viewer's own story player ([findStorySoundButton]). A build where
+ * any of that has moved leaves the button out with a note in the patch log, and the rest goes on.
+ *
  * Found and checked before anything changes: a build that differs stops the patch naming what it
  * couldn't find.
  */
@@ -72,8 +76,8 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 val startStoriesWithSoundPatch = patch(
     name = "Start stories with sound",
     description = "Opens stories with their sound on, the same as tapping Instagram's speaker. Your phone's ringer " +
-        "and volume still count, unless `Even on silent` under it is on. Starts off. Turn it on in HushGram " +
-        "settings > Stories.",
+        "and volume still count, unless `Even on silent` under it is on. `Sound button on stories` adds a speaker " +
+        "button to each story that mutes or unmutes it. All start off. Turn them on in HushGram settings > Stories.",
 ) {
     category("Playback")
     dependsOn(settingsPatch, instagramExtensionPatch)
@@ -81,7 +85,10 @@ val startStoriesWithSoundPatch = patch(
 
     execute {
         requireStatusMethod("storySound")
-        applyStorySound(findStorySoundSite())
+        val site = findStorySoundSite()
+        val button = findStorySoundButtonOrSkip(site.factory)
+        applyStorySound(site)
+        button?.let(::applyStorySoundButton)
         enableStatus("storySound")
     }
 }
@@ -227,9 +234,9 @@ internal fun findAudioState(): Triple<MethodReference, MethodReference, MethodRe
 /**
  * The story viewer asks one object a question of the shape `(Integer, boolean, boolean) boolean`,
  * the story sound check, and that method reads the audio state through [factory]. Without both the
- * state isn't what a story plays by, and the patch stops.
+ * state isn't what a story plays by, and the patch stops. Answers the check.
  */
-private fun requireViewerReadsIt(factory: MethodReference) {
+internal fun requireViewerReadsIt(factory: MethodReference): MethodReference {
     val viewer = classDefBy(STORY_VIEWER)
     val checks = viewer.methods.flatMap { method -> method.code().mapNotNull { it.methodReference() } }
         .filter {
@@ -242,6 +249,7 @@ private fun requireViewerReadsIt(factory: MethodReference) {
     } ?: refuse("${check.definingClass}->${check.name} isn't declared once")
     val reads = declared.code().any { it.opcode == Opcode.INVOKE_STATIC && it.methodReference()?.toString() == factory.toString() }
     if (!reads) refuse("${check.definingClass}->${check.name}, the story sound check, doesn't read the audio state through $factory")
+    return check
 }
 
 /**

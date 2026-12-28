@@ -237,6 +237,9 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.START_STORIES_ON_SILENT, L10n.t("Even on silent"),
                     L10n.t("Stories open with sound with the phone on silent or vibrate too. Only the media "
                             + "volume counts.")));
+            stories.add(toggle(context, Settings.SOUND_BUTTON_ON_STORIES, L10n.t("Sound button on stories"),
+                    L10n.t("A speaker button on each story, by Like and Share, that mutes or unmutes it. At zero "
+                            + "media volume, unmuting turns the volume up a step.")));
         }
         if (build.contains(PatchFamily.STORY_SWIPE_REPLY)) {
             stories.add(toggle(context, Settings.STOP_STORY_SWIPE_REPLY, L10n.t("Stop swipe up to reply"),

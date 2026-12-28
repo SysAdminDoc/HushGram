@@ -512,6 +512,14 @@ public class EntryStoryVideoSettings extends BaseSettings {
             new BooleanSetting("hushgram_start_stories_on_silent", FALSE, parent(START_STORIES_WITH_SOUND));
 
     /**
+     * A speaker button on each story that mutes or unmutes the story playing (discussion #1278)
+     * ({@link app.hushgram.extension.instagram.stories.StorySoundButton}). Read at each story's bind
+     * and tap. Off to start.
+     */
+    public static final BooleanSetting SOUND_BUTTON_ON_STORIES =
+            new BooleanSetting("hushgram_sound_button_on_stories", FALSE);
+
+    /**
      * A swipe up on someone's story leaves the reply box closed
      * ({@link app.hushgram.extension.instagram.stories.StorySwipeReply}). Read at each swipe, so a
      * change applies at once. Off to start.

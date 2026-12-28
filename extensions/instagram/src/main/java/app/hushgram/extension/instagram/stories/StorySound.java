@@ -120,6 +120,7 @@ public final class StorySound {
      */
     public static int resuming(Object viewer) {
         try {
+            StorySoundButton.viewer(viewer);
             if (viewer == null) return 0;
             synchronized (StorySound.class) {
                 if (!Boolean.TRUE.equals(turnedOn.get(viewer))) return 0;
@@ -152,6 +153,7 @@ public final class StorySound {
     public static int startWithSound(Object viewer) {
         try {
             HookStatus.invoked(FamilyNames.STORY_SOUND);
+            StorySoundButton.viewer(viewer);
             if (viewer == null || !Utils.settingsReady() || !Settings.START_STORIES_WITH_SOUND.get()) return 0;
             if (!soundAllowed()) return 0;
             HookStatus.counted(FamilyNames.STORY_SOUND, STARTED);

@@ -4414,3 +4414,13 @@ Hide badges on tabs	Ẩn huy hiệu trên các tab
 Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	Gỡ dấu chấm hoặc con số khỏi mỗi tab bạn đánh dấu. Thông báo vẫn đến. Hãy khởi động lại Instagram để thấy thay đổi.
 # context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
 Badges stay off %1$s. Restart Instagram to see the change.	Không hiện huy hiệu trên %1$s. Hãy khởi động lại Instagram để thấy thay đổi.
+# context: Profiles: toast after Export usernames saved its CSV file, when exactly one username was saved; %1$d is the number (#1254)
+Saved %1$d username.	Đã lưu %1$d tên người dùng.
+# context: the same toast for any other count; %1$d is how many usernames were saved
+Saved %1$d usernames.	Đã lưu %1$d tên người dùng.
+# context: Profiles: toast after Export usernames saved its file; only the accounts the Following list has loaded so far are in it, and scrolling that list further loads more (#1254)
+Scroll further to load more.	Cuộn tiếp để tải thêm.
+# context: Stories settings: switch title for a speaker button HushGram adds on each story that mutes or unmutes the story playing (discussion #1278)
+Sound button on stories	Nút âm thanh trên tin
+# context: Stories settings > summary of Sound button on stories; Like and Share are Instagram's buttons at the bottom right of a story, media volume is the phone's volume for music and video
+A speaker button on each story, by Like and Share, that mutes or unmutes it. At zero media volume, unmuting turns the volume up a step.	Nút loa trên mỗi tin, cạnh Thích và Chia sẻ, để tắt hoặc bật tiếng. Khi âm lượng nội dung đa phương tiện bằng 0, bật tiếng sẽ tăng âm lượng thêm một nấc.
