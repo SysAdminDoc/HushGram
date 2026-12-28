@@ -509,6 +509,7 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                 }
                 if (Settings.REMOVE_BUILD_EXPIRED_POPUP.key.equals(key)) aliases.append(' ').append(L10n.t("Updates"));
                 if (Settings.DOWNLOAD_BUTTON_TICK.key.equals(key)) aliases.append(" haptic haptics feedback");
+                if (Settings.DOWNLOAD_PROGRESS_RING.key.equals(key)) aliases.append(" ring circle spinner percent queue");
                 if (Settings.DOWNLOAD_QUIET.key.equals(key)) aliases.append(" toast toasts popup popups silent message messages");
                 // The line under names and what's on it (#771).
                 if (Settings.HIDE_FEED_HEADER_LINE.key.equals(key) || Settings.HIDE_REEL_HEADER_LINE.key.equals(key)
@@ -740,7 +741,8 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.STORY_DOWNLOAD)
                             && (Settings.DOWNLOAD_SKIP_SAVED.key.equals(key) || CLEAR_DOWNLOAD_HISTORY.equals(key));
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.STORY_DOWNLOAD
-                            || family == PatchFamily.VIDEO_DOWNLOAD) && Settings.DOWNLOAD_BUTTON_TICK.key.equals(key);
+                            || family == PatchFamily.VIDEO_DOWNLOAD) && (Settings.DOWNLOAD_BUTTON_TICK.key.equals(key)
+                            || Settings.DOWNLOAD_PROGRESS_RING.key.equals(key));
                     // The feed post's Download icon takes the dot too (#792).
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.STORY_DOWNLOAD
                             || family == PatchFamily.VIDEO_DOWNLOAD) && Settings.DOWNLOAD_SAVED_MARK.key.equals(key);

@@ -358,7 +358,7 @@ public final class MediaSave {
             List<String> passedOver = new ArrayList<>();
             // The pages the check let through, each held until the carousel ends.
             List<String> held = new ArrayList<>();
-            boolean started = launch(application, false, snapshot.size(), poster(snapshot), line, save -> {
+            boolean started = launch(application, false, snapshot.size(), poster(snapshot), mediaOf(snapshot), line, save -> {
                 int saved = 0, failed = 0, skipped = 0, lower = 0, lowStorage = 0, already = 0;
                 String why = null;
                 boolean cancelled = false;
@@ -1985,7 +1985,8 @@ public final class MediaSave {
         // Read on the tap, for the account in front now. Null with Skip what's already saved off,
         // or for a save that doesn't know the media's id: it's saved as it always was.
         final String key = DownloadHistory.key(DownloadHistory.ownerIfOn(), known, kind);
-        return launch(application, video, audio, 0, key != null, known.owner, label(video, audio, known), null, save -> {
+        return launch(application, video, audio, 0, key != null, known.owner, label(video, audio, known),
+                new String[] {known.videoId}, null, save -> {
             if (key != null && DownloadHistory.saved(application, key)) {
                 info(() -> "save skipped: already saved");
                 DownloadHistory.offerAgain(Collections.singletonList(key));
@@ -2066,10 +2067,19 @@ public final class MediaSave {
     private interface Work { void run(SaveControl.Save save); }
 
     /** Atomically admits one logical save and retires it for every normal result. */
-    private static Thread launch(Context application, boolean video, int pages, String poster,
+    private static Thread launch(Context application, boolean video, int pages, String poster, String[] media,
             SaveLeftovers.Waiting line, Work work, Consumer<SaveControl.Save> finishing, Runnable finished) {
-        return launch(application, video, false, pages, false, poster, poster == null ? null : "@" + poster, line, work,
-                finishing, finished);
+        return launch(application, video, false, pages, false, poster, poster == null ? null : "@" + poster, media, line,
+                work, finishing, finished);
+    }
+
+    /** Instagram's ids of the carousel pages in [snapshot], for the ring on their Download icons (#792). */
+    private static String[] mediaOf(List<Item> snapshot) {
+        List<String> ids = new ArrayList<>();
+        for (Item page : snapshot) {
+            if (page != null && page.details != null && page.details.hasVideoId()) ids.add(page.details.videoId);
+        }
+        return ids.toArray(new String[0]);
     }
 
     /**
@@ -2116,19 +2126,21 @@ public final class MediaSave {
     /**
      * As above. [quiet] leaves the start's toast to [work], for a save that may turn out to be
      * one already saved and should say only that. [poster] is the account the media is from, or
-     * null, and [label] what the notification calls the save, or null.
+     * null, and [label] what the notification calls the save, or null. [media] holds Instagram's ids
+     * of what it saves, so their Download icons ring while it runs (#792).
      * With {@link #MAX_IN_FLIGHT} saves running it waits its turn in line, and the answer is
      * its worker, which starts when a save before it ends. Null when the line is full too.
      * [held] is the place on the list of a save that already waited, as a Download all does for
      * its turn, or null; a save that waits here gets one, and it's crossed off when it starts.
      */
     private static Thread launch(Context application, boolean video, boolean audio, int pages, boolean quiet,
-            String poster, String label, SaveLeftovers.Waiting held, Work work, Consumer<SaveControl.Save> finishing,
-            Runnable finished) {
+            String poster, String label, String[] media, SaveLeftovers.Waiting held, Work work,
+            Consumer<SaveControl.Save> finishing, Runnable finished) {
         // Shown once it's known whether the save starts now or waits.
         SaveControl.Save save = SaveControl.begin(application, video && !audio, audio, pages, false);
         save.label = label;
         save.owner = poster;
+        save.media(media);
         boolean[] queued = new boolean[1];
         SaveLeftovers.Waiting[] line = { held };
         // A quality picked on the tap for this one save goes with it to its worker (#1135).

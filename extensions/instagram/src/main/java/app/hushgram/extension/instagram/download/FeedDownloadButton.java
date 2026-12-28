@@ -460,7 +460,7 @@ public final class FeedDownloadButton {
         Object item = litho.item(state);
         if (lithoId == 0) lithoId = View.generateViewId();
         Object icon = litho.icon(save, modifier, new Click(post, item), new Hold(post, item), lithoId, description(context), drawable);
-        if (icon != null && post != null && SavedDot.wanted()) {
+        if (icon != null && post != null && SavedDot.wraps()) {
             Object kept = litho.specModifier(icon);
             if (kept != null) {
                 synchronized (MARKED) {
@@ -482,8 +482,8 @@ public final class FeedDownloadButton {
      * Called in the render of Instagram's row icon spec, for every icon of the row, with the spec's
      * [modifier] and the [icon] drawable it made from its glyph id, which it then mounts. The
      * Download icon of a post gets the drawable back wrapped in {@link SavedDot}, with the dot when
-     * the post was saved before. Any other icon, and any icon with Mark what you've saved off, gets
-     * [icon] itself. Never throws.
+     * the post was saved before and the ring while it's saved. Any other icon, and any icon with both
+     * Mark what you've saved and Show progress on the Download icon off, gets [icon] itself. Never throws.
      */
     public static Drawable rowIcon(Object modifier, Drawable icon) {
         try {
@@ -493,7 +493,7 @@ public final class FeedDownloadButton {
                 if (MARKED.isEmpty()) return icon;
                 post = MARKED.get(modifier);
             }
-            if (post == null || !SavedDot.wanted()) return icon;
+            if (post == null || !SavedDot.wraps()) return icon;
             Context context = Utils.getContext();
             if (context == null) return icon;
             return SavedDot.mark(context, icon, actions.mediaId(post), actions.pageIds(post));
@@ -696,7 +696,7 @@ public final class FeedDownloadButton {
             target.activity = new WeakReference<>(activity);
             Glyph glyph = (Glyph) SavedDot.unwrap(button.getDrawable());
             glyph.color = iconColor(button.getContext());
-            Drawable shown = SavedDot.wanted()
+            Drawable shown = SavedDot.wraps()
                     ? SavedDot.mark(button.getContext(), glyph, actions.mediaId(post), actions.pageIds(post)) : glyph;
             if (shown != button.getDrawable()) button.setImageDrawable(shown);
             button.setVisibility(View.VISIBLE);

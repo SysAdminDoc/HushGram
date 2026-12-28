@@ -59,8 +59,9 @@ public final class SavedTiles {
             Drawable old = MARKS.remove(view);
             if (old != null) view.getOverlay().remove(old);
             if (media == null || !SavedDot.wanted()) return;
+            // A tile is no Download icon, so it never takes the progress ring.
             Drawable mark = SavedDot.mark(view.getContext(), new ColorDrawable(Color.TRANSPARENT),
-                    mediaId.apply(media), pageIds.apply(media));
+                    mediaId.apply(media), pageIds.apply(media), false);
             if (!(mark instanceof SavedDot)) return;
             // The dot is drawn at the end corner, so the opposite direction puts it at the start one.
             mark.setLayoutDirection(view.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL

@@ -380,8 +380,9 @@ public final class ReelDownloadButton {
             if (media == null || !actions.savable(media)) return null;
             Context context = Utils.getContext();
             Drawable drawable = context == null ? null : drawable(context, filter instanceof ColorFilter ? (ColorFilter) filter : null);
-            // A green dot on it when something of this reel was saved before, or is saved while it shows (#792).
-            if (drawable != null && SavedDot.wanted()) {
+            // A green dot on it when something of this reel was saved before, or is saved while it shows,
+            // and a ring while it's saved (#792).
+            if (drawable != null && SavedDot.wraps()) {
                 drawable = SavedDot.mark(context, drawable, actions.mediaId(media), pageIds(media));
             }
             long under = aboveMore && drawable != null ? underAboveMore(column, context, margin) : margin;

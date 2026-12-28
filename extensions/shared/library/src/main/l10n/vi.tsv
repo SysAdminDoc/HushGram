@@ -4398,3 +4398,7 @@ After the heart pops up on a double tap, it flies to the post's Like button and 
 A save finished	Đã xong một lượt lưu
 # context: One toast counting saves that finished close together, in place of a Saved toast each (#792)
 %1$d saves finished	Đã xong %1$d lượt lưu
+# context: Downloads > switch: a ring round the Download icon fills while its save runs (#792)
+Show progress on the Download icon	Hiện tiến độ trên biểu tượng Tải xuống
+# context: Downloads > Show progress on the Download icon summary (#792)
+A green ring around the Download icon beside a post or a reel, or on a story, fills as its save runs. It goes when the save ends.	Một vòng xanh quanh biểu tượng Tải xuống bên cạnh bài viết hoặc reel, hay trên tin, sẽ đầy dần khi đang lưu. Vòng biến mất khi lưu xong.

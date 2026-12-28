@@ -10,6 +10,7 @@ import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 
@@ -41,6 +42,12 @@ import app.hushgram.extension.shared.Utils;
  * column made before the list of saves had been read (#792). Each wrapper still alive is looked up
  * again when a save is written down or forgotten, the list is cleared, or its first read finishes
  * ({@link #listChanged}), and redraws when its answer changed.
+ *
+ * <p>With Show progress on the Download icon on, the same wrapper draws a ring around a Download
+ * icon (never a grid tile) while a save of its media runs, filling as the save gets on (#792). The
+ * running saves are asked as it's drawn ({@link SaveControl#progressOf}), and each wrapper still
+ * alive redraws when a save moves on ({@link #savesChanged}). The ring stays inside what the view
+ * draws, so a tight spot makes it smaller rather than cut off.
  */
 public final class SavedDot extends Drawable implements Drawable.Callback {
     /** The dot's green, and the dark ring around it that keeps it visible over a light video. */
@@ -51,10 +58,24 @@ public final class SavedDot extends Drawable implements Drawable.Callback {
     static final float RADIUS_DP = 3.5f;
     static final float RING_DP = 1f;
 
+    /** The progress ring's stroke and its gap from the icon, in dp. */
+    static final float PROGRESS_STROKE_DP = 2f;
+    static final float PROGRESS_GAP_DP = 1.5f;
+
     final Drawable icon;
     private final float radius;
     private final float ring;
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    /** Whether this is a Download icon, which takes the progress ring, rather than a grid tile. */
+    private final boolean rings;
+    private final float stroke;
+    private final float gap;
+    private final Paint arc = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF arcBox = new RectF();
+    private final Rect clip = new Rect();
+    /** What the ring showed when it was last drawn, NaN for none. Main thread. */
+    private float ringShown = Float.NaN;
 
     /**
      * What a save of this icon's media is kept under: Instagram's id of the media with page 0, then
@@ -72,18 +93,39 @@ public final class SavedDot extends Drawable implements Drawable.Callback {
     /** Set from when {@link #listChanged} asks for a second look until that look runs. */
     private static final AtomicBoolean LOOKING = new AtomicBoolean();
 
-    private SavedDot(Drawable icon, float density, String[] ids, int[] pages) {
+    /** Set once the wrappers watch the running saves for their rings. */
+    private static final AtomicBoolean WATCHING = new AtomicBoolean();
+
+    /** Set from when {@link #savesChanged} asks the rings to redraw until that runs. */
+    private static final AtomicBoolean RINGING = new AtomicBoolean();
+
+    private SavedDot(Drawable icon, float density, String[] ids, int[] pages, boolean rings) {
         this.icon = icon;
         this.radius = RADIUS_DP * density;
         this.ring = RING_DP * density;
         this.ids = ids;
         this.pages = pages;
+        this.rings = rings;
+        this.stroke = PROGRESS_STROKE_DP * density;
+        this.gap = PROGRESS_GAP_DP * density;
+        arc.setStyle(Paint.Style.STROKE);
+        arc.setStrokeCap(Paint.Cap.ROUND);
         icon.setCallback(this);
     }
 
     /** Whether the Download icon beside a reel gets the dot: Mark what you've saved on, Skip what's already saved on. */
     static boolean wanted() {
         return Utils.settingsReady() && Settings.DOWNLOAD_SAVED_MARK.get() && Settings.DOWNLOAD_SKIP_SAVED.get();
+    }
+
+    /** Whether a Download icon gets the ring while its save runs: Show progress on the Download icon on (#792). */
+    static boolean ringWanted() {
+        return Utils.settingsReady() && Settings.DOWNLOAD_PROGRESS_RING.get();
+    }
+
+    /** Whether a Download icon is wrapped here at all: for the dot, the ring, or both. */
+    public static boolean wraps() {
+        return wanted() || ringWanted();
     }
 
     /**
@@ -110,13 +152,22 @@ public final class SavedDot extends Drawable implements Drawable.Callback {
     }
 
     /**
-     * [icon] wrapped when [wanted], with the dot when the media with Instagram's id [mediaId] was
-     * saved before, or any page of its carousel, whose own ids [pageIds] lists in order. Else [icon]
-     * itself. The wrapper takes or drops the dot later as the list of saves changes. Never throws.
+     * [icon], a Download icon, wrapped when [wraps]: with the dot when the media with Instagram's id
+     * [mediaId] was saved before, or any page of its carousel, whose own ids [pageIds] lists in order,
+     * and with the ring while one of them is saved. Else [icon] itself. The wrapper takes or drops the
+     * dot later as the list of saves changes. Never throws.
      */
     static Drawable mark(Context context, Drawable icon, @Nullable String mediaId, @Nullable List<String> pageIds) {
+        return mark(context, icon, mediaId, pageIds, true);
+    }
+
+    /** As above. A grid tile, which isn't a Download icon, passes no [rings] and is wrapped only for the dot. */
+    static Drawable mark(Context context, Drawable icon, @Nullable String mediaId, @Nullable List<String> pageIds,
+            boolean rings) {
         try {
-            if (icon == null || context == null || mediaId == null || mediaId.isEmpty() || !wanted()) return icon;
+            if (icon == null || context == null || mediaId == null || mediaId.isEmpty()) return icon;
+            boolean ringing = rings && ringWanted();
+            if (!ringing && !wanted()) return icon;
             Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
             int count = pageIds == null ? 0 : pageIds.size();
             List<String> ids = new ArrayList<>(count + 1);
@@ -132,12 +183,14 @@ public final class SavedDot extends Drawable implements Drawable.Callback {
             int[] numbers = new int[pages.size()];
             for (int index = 0; index < numbers.length; index++) numbers[index] = pages.get(index);
             SavedDot marked = new SavedDot(icon, context.getResources().getDisplayMetrics().density,
-                    ids.toArray(new String[0]), numbers);
+                    ids.toArray(new String[0]), numbers, rings);
             // On the list before its first look, so a save written down between the two is never missed.
             synchronized (LIVE) {
                 LIVE.add(marked);
             }
-            noted(application, mediaId, marked.look(application));
+            if (ringing) watchSaves();
+            DownloadHistory.Mark found = marked.look(application);
+            if (wanted()) noted(application, mediaId, found);
             return marked;
         } catch (Throwable failure) {
             return icon;
@@ -147,13 +200,13 @@ public final class SavedDot extends Drawable implements Drawable.Callback {
     /**
      * [current], the icon a view shows now, marked for the media with Instagram's id [mediaId]: kept
      * when it already marks that media, else its own icon wrapped again by {@link #mark}, which is
-     * the plain icon when the dot isn't wanted. For a view that shows one story after another with
-     * the same icon (#792). Never throws.
+     * the plain icon when neither the dot nor the ring is wanted. For a view that shows one story
+     * after another with the same icon (#792). Never throws.
      */
     public static Drawable remark(Context context, Drawable current, @Nullable String mediaId) {
         if (!(current instanceof SavedDot)) return mark(context, current, mediaId);
         SavedDot marked = (SavedDot) current;
-        if (marked.ids.length == 1 && marked.ids[0].equals(mediaId) && wanted()) return current;
+        if (marked.ids.length == 1 && marked.ids[0].equals(mediaId) && wraps()) return current;
         return mark(context, marked.icon, mediaId);
     }
 
@@ -225,12 +278,63 @@ public final class SavedDot extends Drawable implements Drawable.Callback {
         return changed;
     }
 
+    /**
+     * How far the save of this icon's media has got, 0 to 1, below 0 while that can't be told, or
+     * NaN while none runs or the ring isn't wanted.
+     */
+    float ringProgress() {
+        if (!rings || !ringWanted()) return Float.NaN;
+        return SaveControl.progressOf(ids);
+    }
+
+    /** The rings start following the running saves, once. */
+    private static void watchSaves() {
+        if (WATCHING.compareAndSet(false, true)) SaveControl.watch(SavedDot::savesChanged);
+    }
+
+    /**
+     * A save started, moved on or ended: every wrapper still alive is asked again on the main thread,
+     * once for any number of calls before that runs. On the save's own thread. Never throws.
+     */
+    static void savesChanged() {
+        try {
+            synchronized (LIVE) {
+                if (LIVE.isEmpty()) return;
+            }
+            if (!RINGING.compareAndSet(false, true)) return;
+            Utils.runOnMainThread(() -> {
+                RINGING.set(false);
+                ringAgain();
+            });
+        } catch (Throwable failure) {
+            RINGING.set(false);
+        }
+    }
+
+    /** Redraws each Download icon whose ring would show other than it last did. Main thread. Answers how many. */
+    static int ringAgain() {
+        List<SavedDot> live;
+        synchronized (LIVE) {
+            live = new ArrayList<>(LIVE);
+        }
+        int changed = 0;
+        for (SavedDot marked : live) {
+            if (marked == null || !marked.rings) continue;
+            float now = marked.ringProgress();
+            if (Float.compare(now, marked.ringShown) == 0) continue;
+            marked.invalidateSelf();
+            changed++;
+        }
+        return changed;
+    }
+
     /** Lets go of every wrapper, as a fresh start has none. */
     static void forgetForTests() {
         synchronized (LIVE) {
             LIVE.clear();
         }
         LOOKING.set(false);
+        RINGING.set(false);
         synchronized (SavedDot.class) {
             lastMedia = null;
             lastFound = null;
@@ -260,6 +364,7 @@ public final class SavedDot extends Drawable implements Drawable.Callback {
     @Override
     public void draw(@NonNull Canvas canvas) {
         icon.draw(canvas);
+        if (rings) drawRing(canvas);
         if (!dotted) return;
         Rect box = getBounds();
         if (box.isEmpty()) return;
@@ -271,6 +376,38 @@ public final class SavedDot extends Drawable implements Drawable.Callback {
         canvas.drawCircle(x, y, radius + ring, dot);
         dot.setColor(GREEN);
         canvas.drawCircle(x, y, radius, dot);
+    }
+
+    /**
+     * The ring round the icon while its save runs: a faint full circle, and over it in green the
+     * share done from the top, clockwise, or a quarter while that can't be told. Never throws, since
+     * it's drawn on the main thread.
+     */
+    private void drawRing(Canvas canvas) {
+        try {
+            float progress = ringProgress();
+            ringShown = progress;
+            if (Float.isNaN(progress)) return;
+            Rect box = getBounds();
+            if (box.isEmpty()) return;
+            float x = box.exactCenterX();
+            float y = box.exactCenterY();
+            float around = Math.max(box.width(), box.height()) / 2f + gap + stroke / 2f;
+            // Never past what the view draws: a tight spot gets a smaller ring, not a cut one.
+            if (canvas.getClipBounds(clip) && !clip.isEmpty()) {
+                float room = Math.min(Math.min(x - clip.left, clip.right - x), Math.min(y - clip.top, clip.bottom - y));
+                around = Math.min(around, room - stroke / 2f);
+            }
+            if (around <= stroke) return;
+            arcBox.set(x - around, y - around, x + around, y + around);
+            arc.setStrokeWidth(stroke);
+            arc.setColor(RING);
+            canvas.drawOval(arcBox, arc);
+            arc.setColor(GREEN);
+            canvas.drawArc(arcBox, -90f, progress < 0f ? 90f : Math.max(6f, 360f * progress), false, arc);
+        } catch (Throwable failure) {
+            ringShown = Float.NaN;
+        }
     }
 
     @Override
@@ -308,6 +445,7 @@ public final class SavedDot extends Drawable implements Drawable.Callback {
     public void setAlpha(int alpha) {
         icon.setAlpha(alpha);
         dot.setAlpha(alpha);
+        arc.setAlpha(alpha);
     }
 
     @Override

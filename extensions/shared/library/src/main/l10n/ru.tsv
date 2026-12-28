@@ -3628,3 +3628,7 @@ After the heart pops up on a double tap, it flies to the post's Like button and 
 A save finished	Сохранение завершено
 # context: One toast counting saves that finished close together, in place of a Saved toast each (#792)
 %1$d saves finished	Завершено сохранений: %1$d
+# context: Downloads > switch: a ring round the Download icon fills while its save runs (#792)
+Show progress on the Download icon	Показывать прогресс на значке «Скачать»
+# context: Downloads > Show progress on the Download icon summary (#792)
+A green ring around the Download icon beside a post or a reel, or on a story, fills as its save runs. It goes when the save ends.	Зелёное кольцо вокруг значка «Скачать» рядом с публикацией или Reels, а также в истории, заполняется по ходу сохранения. Оно исчезает, когда сохранение заканчивается.

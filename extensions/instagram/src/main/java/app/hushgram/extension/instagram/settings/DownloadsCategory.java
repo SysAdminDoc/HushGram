@@ -244,6 +244,11 @@ final class DownloadsCategory {
                         L10n.t("A short tick when you tap one of HushGram's Download icons, beside a post or a reel, "
                                 + "on a story or on a song's page. Your phone's touch feedback setting still decides "
                                 + "whether you feel it.")));
+                // The post's, the reel's and the story's Download icons know their media (#792).
+                downloads.addPreference(toggle(context, Settings.DOWNLOAD_PROGRESS_RING,
+                        L10n.t("Show progress on the Download icon"),
+                        L10n.t("A green ring around the Download icon beside a post or a reel, or on a story, fills "
+                                + "as its save runs. It goes when the save ends.")));
             }
             // Every save reads it, whichever patch started it (#1259).
             downloads.addPreference(toggle(context, Settings.DOWNLOAD_QUIET, L10n.t("Save quietly"),

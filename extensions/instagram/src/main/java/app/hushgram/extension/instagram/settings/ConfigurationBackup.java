@@ -524,6 +524,7 @@ public final class ConfigurationBackup {
             settings.put(Settings.DOWNLOAD_SKIP_SAVED.key, Settings.DOWNLOAD_SKIP_SAVED);
             settings.put(Settings.DOWNLOAD_SAVED_MARK.key, Settings.DOWNLOAD_SAVED_MARK);
             settings.put(Settings.DOWNLOAD_BUTTON_TICK.key, Settings.DOWNLOAD_BUTTON_TICK);
+            settings.put(Settings.DOWNLOAD_PROGRESS_RING.key, Settings.DOWNLOAD_PROGRESS_RING);
             // The switch only, like the one above. The list itself stays on the phone and is never exported.
             settings.put(Settings.VIEWING_HISTORY.key, Settings.VIEWING_HISTORY);
             settings.put(Settings.VIEWING_HISTORY_DAYS.key, Settings.VIEWING_HISTORY_DAYS);

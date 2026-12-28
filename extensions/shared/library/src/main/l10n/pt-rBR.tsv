@@ -4481,3 +4481,7 @@ After the heart pops up on a double tap, it flies to the post's Like button and 
 A save finished	Um salvamento concluído
 # context: One toast counting saves that finished close together, in place of a Saved toast each (#792)
 %1$d saves finished	%1$d salvamentos concluídos
+# context: Downloads > switch: a ring round the Download icon fills while its save runs (#792)
+Show progress on the Download icon	Mostrar o progresso no ícone de download
+# context: Downloads > Show progress on the Download icon summary (#792)
+A green ring around the Download icon beside a post or a reel, or on a story, fills as its save runs. It goes when the save ends.	Um anel verde em volta do ícone de download ao lado de uma publicação ou reel, ou em um story, se enche enquanto o salvamento acontece. Ele some quando o salvamento termina.

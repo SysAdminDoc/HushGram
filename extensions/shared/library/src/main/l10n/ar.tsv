@@ -4019,3 +4019,7 @@ After the heart pops up on a double tap, it flies to the post's Like button and 
 A save finished	انتهى حفظ واحد
 # context: One toast counting saves that finished close together, in place of a Saved toast each (#792)
 %1$d saves finished	عدد عمليات الحفظ المكتملة: %1$d
+# context: Downloads > switch: a ring round the Download icon fills while its save runs (#792)
+Show progress on the Download icon	إظهار التقدم على أيقونة التنزيل
+# context: Downloads > Show progress on the Download icon summary (#792)
+A green ring around the Download icon beside a post or a reel, or on a story, fills as its save runs. It goes when the save ends.	تمتلئ حلقة خضراء حول أيقونة التنزيل بجانب المنشور أو الريل، أو على القصة، أثناء الحفظ. وتختفي عند انتهاء الحفظ.

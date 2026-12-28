@@ -992,6 +992,9 @@ public class Settings extends TabBarReelPlaySettings {
      */
     public static final BooleanSetting DOWNLOAD_BUTTON_TICK =
             new BooleanSetting("hushgram_download_button_tick", FALSE);
+    /** A ring round a Download icon fills while its save runs (#792). */
+    public static final BooleanSetting DOWNLOAD_PROGRESS_RING =
+            new BooleanSetting("hushgram_download_progress_ring", FALSE);
 
     /**
      * Save quietly: a save says nothing when it starts, waits its turn or ends well, so no Saving,

@@ -56,8 +56,9 @@ import app.hushgram.extension.shared.Utils;
  * to list every running save under Downloads, with what it's doing and a Cancel of its own
  * ({@link #running}, {@link #watch}), so a save can be stopped either way. The latest carousel's
  * counts stay in memory for the settings to show in full. A running save keeps the name its
- * notification shows, the file's or the account's (#1196), which goes with it. No address is kept,
- * and none of it reaches a report.
+ * notification shows, the file's or the account's (#1196), which goes with it, and Instagram's ids of
+ * its media, for the ring on their Download icons (#792). No address is kept, and none of it reaches
+ * a report.
  */
 public final class SaveControl {
 
@@ -185,6 +186,36 @@ public final class SaveControl {
         return RUNNING.size() > 1;
     }
 
+    /** No ids, for a save that doesn't know Instagram's id of its media. */
+    static final String[] NO_MEDIA = new String[0];
+
+    /** What {@link #progressOf} answers while how far a save has got can't be told. */
+    static final float UNKNOWN = -1f;
+
+    /**
+     * How far the oldest save shown now of any of the media Instagram knows by [ids] has got, from 0
+     * to 1, for the ring on that media's Download icon (#792): 0 while it waits its turn,
+     * {@link #UNKNOWN} while it can't be told, and NaN when none of them is being saved. Never throws.
+     */
+    static float progressOf(String[] ids) {
+        try {
+            if (ids == null || ids.length == 0 || RUNNING.isEmpty()) return Float.NaN;
+            Save found = null;
+            for (Save save : RUNNING.values()) {
+                if ((found == null || save.id < found.id) && save.shown() && save.of(ids)) found = save;
+            }
+            return found == null ? Float.NaN : found.progress();
+        } catch (Throwable failure) {
+            return Float.NaN;
+        }
+    }
+
+    /** Instagram's id of a media without the owner's id it can carry after an underscore. */
+    static String bare(String id) {
+        int cut = id.indexOf('_');
+        return cut > 0 ? id.substring(0, cut) : id;
+    }
+
     /** The saves running now, oldest first. */
     public static List<Running> running() {
         List<Running> running = new ArrayList<>();
@@ -235,7 +266,10 @@ public final class SaveControl {
     /** The application the receiver is registered on: one per process, and one per test. */
     private static Context listeningOn;
 
-    /** Starts watching a save, and shows its notification when one can be shown. Never throws. */
+    /**
+     * Starts watching a save, and shows its notification when one can be shown. Never throws.
+     * The save says what media it's of with {@link Save#media}, for the ring on its Download icon.
+     */
     static Save begin(Context application, boolean video) {
         return begin(application, video, 0);
     }
@@ -448,7 +482,10 @@ public final class SaveControl {
         private long shownAt;
         private int shownPercent = -2;
         private boolean ended;
-        private boolean revealed;
+        /** Written under this save's lock, and read without it for the ring on a Download icon. */
+        private volatile boolean revealed;
+        /** Instagram's ids of the media saved, each without an owner's id, a carousel's every page. */
+        private volatile String[] media = NO_MEDIA;
         /** Whether it waited its turn behind running saves ({@link #waiting}) before it started. */
         private volatile boolean waited;
         /** What the notification calls the save, set before it's shown: see {@link MediaSave#label}. */
@@ -516,6 +553,55 @@ public final class SaveControl {
         /** Whether it waited its turn in line before it started. */
         boolean waited() {
             return waited;
+        }
+
+        /**
+         * Instagram's ids of the media this save is of, a carousel's pages each, so their Download
+         * icons ring while it runs (#792). Null and empty ids are left out.
+         */
+        void media(String... ids) {
+            List<String> kept = new ArrayList<>();
+            if (ids != null) {
+                for (String id : ids) if (id != null && !id.isEmpty()) kept.add(bare(id));
+            }
+            media = kept.toArray(new String[0]);
+            tell();
+        }
+
+        /** Whether its line shows: it started, or it waits in line, rather than checking it's needed at all. */
+        boolean shown() {
+            return revealed;
+        }
+
+        /** Whether it saves any of the media [ids] names. */
+        boolean of(String[] ids) {
+            for (String mine : media) {
+                for (String id : ids) if (id != null && mine.equals(bare(id))) return true;
+            }
+            return false;
+        }
+
+        /**
+         * How far it has got, 0 to 1: the download's bytes, then the conversion's share, and the
+         * whole of it while it joins or copies. A carousel counts its pages. 0 while it waits its
+         * turn, {@link #UNKNOWN} while the size isn't known.
+         */
+        float progress() {
+            float page;
+            switch (phase) {
+                case WAITING:
+                    return 0f;
+                case DOWNLOADING:
+                    page = total > 0 ? Math.min(1f, (float) done / total) : UNKNOWN;
+                    break;
+                case CONVERTING:
+                    page = converted >= 0 ? Math.min(1f, converted / 100f) : UNKNOWN;
+                    break;
+                default:
+                    page = 1f;
+            }
+            if (batchPages <= 0) return page;
+            return Math.min(1f, (batchPage - 1 + Math.max(0f, page)) / batchPages);
         }
 
         /** Its turn came: it starts downloading. */
