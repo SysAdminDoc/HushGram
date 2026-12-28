@@ -130,23 +130,29 @@ public final class FollowingExport {
                     HookStatus.threw(FamilyNames.FRIENDSHIP_STATUS, SAVE, failure);
                 }
                 boolean done = saved;
-                Utils.runOnMainThread(() -> said(done, name));
+                Utils.runOnMainThread(() -> said(done, name, names.size()));
             });
-            if (!started) said(false, name);
+            if (!started) said(false, name, 0);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FRIENDSHIP_STATUS, SAVE, failure);
         }
     }
 
-    private static void said(boolean saved, String name) {
+    /**
+     * How it went, in toasts that each fit two lines: how many were saved, where, the file's name,
+     * and that only the accounts the list had loaded are in it (#1254).
+     */
+    private static void said(boolean saved, String name, int count) {
         if (!saved) {
             Utils.showToastShort(L10n.t("Couldn't save the usernames."));
             return;
         }
+        Utils.showToastShort(L10n.quantity(count, "Saved %1$d username.", "Saved %1$d usernames.", count));
         Utils.showToastShort(ChatExport.appFolderOnly()
                 ? L10n.t("Usernames saved in the app's Download folder.")
                 : L10n.t("Usernames saved in Downloads/HushGram."));
         Utils.showToastShort(name);
+        Utils.showToastShort(L10n.t("Scroll further to load more."));
     }
 
     /** Nothing kept, as a restart leaves it, for tests. */

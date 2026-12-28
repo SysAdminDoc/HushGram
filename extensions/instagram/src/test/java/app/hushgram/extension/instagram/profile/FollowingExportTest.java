@@ -154,7 +154,10 @@ public class FollowingExportTest {
         assertEquals("HushGram following 2026-12-24 1405.csv", FollowingExport.fileName(at(2026, 12, 24, 14, 5)));
     }
 
-    /** The row's tap saves the file and names where it went, asks to open the list when none was seen, and says when it fails. */
+    /**
+     * The row's tap saves the file and says how many it saved, where it went and that scrolling loads more,
+     * asks to open the list when none was seen, and says when it fails.
+     */
     @Test
     public void theRowSavesTheFileAndSaysHowItWent() throws Exception {
         FakeList parts = new FakeList();
@@ -174,9 +177,11 @@ public class FollowingExportTest {
         assertEquals(1, saved.size());
         assertEquals("HushGram following 2026-12-24 1405.csv", saved.get(0)[0]);
         assertEquals("username\nana\nbo.b\n", saved.get(0)[1]);
+        assertTrue("how many (#1254)", ShadowToast.showedToast("Saved 2 usernames."));
         assertTrue(ShadowToast.showedToast(android.os.Build.VERSION.SDK_INT < 29
                 ? "Usernames saved in the app's Download folder." : "Usernames saved in Downloads/HushGram."));
-        assertEquals("HushGram following 2026-12-24 1405.csv", ShadowToast.getTextOfLatestToast());
+        assertTrue(ShadowToast.showedToast("HushGram following 2026-12-24 1405.csv"));
+        assertEquals("that scrolling loads more (#1254)", "Scroll further to load more.", ShadowToast.getTextOfLatestToast());
 
         saves = false;
         FollowingExport.export(context);

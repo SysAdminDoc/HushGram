@@ -333,7 +333,8 @@ public class L10nCatalogTest {
     @Test
     public void pluralRowsHaveToBelongToAnActualOtherForm() throws IOException {
         Set<String> others = quantityOthersInCode();
-        assertEquals("the source quantity scan must find each call", 23, others.size());
+        assertEquals("the source quantity scan must find each call", 24, others.size());
+        assertTrue("Export usernames' saved count has a quantity form", others.contains("Saved %1$d usernames."));
         assertTrue("notification counts have a quantity form", others.contains("%d notifications"));
         assertTrue("Select messages' copy count has a quantity form", others.contains("Copied %1$d messages."));
         assertTrue("hidden notification kinds have a quantity form",

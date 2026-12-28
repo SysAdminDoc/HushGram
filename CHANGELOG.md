@@ -74,8 +74,8 @@ Every HushGram release, newest first.
 * Posts and reels have `Copy text` in their three-dot menu. It copies the words Instagram found in the picture, or opens Google Lens. Asked for in #1119.
 * `Items when you hold a grid post` is new. It leaves Like, Share or Report out of the menu of a post you hold up from a grid. Asked for in #603.
 * `Hide older posts` is new under Feed. Home and Following leave out posts older than `Oldest post`, from 1 to 30 days, a week to start. Ads stay as they are. Asked for in #1047.
-* `Hide Message on your Following list` is new under Profiles. Your own Following list leaves the Message button off each account, so names get the room. Asked for in #1254 and #826.
-* `Export usernames` is new under Profiles. It saves the usernames your Following list has loaded as a CSV in Downloads/HushGram, with nothing more loaded, so scroll to the end first. Asked for in #826.
+* `Hide Message on your Following list` is new under Profiles. Your own Following list leaves the Message button off each account, so names get the room. The Follow button Instagram puts there after you unfollow someone stays off too. Asked for in #1254 and #826.
+* `Export usernames` is new under Profiles. It saves the usernames your Following list has loaded as a CSV in Downloads/HushGram, with nothing more loaded, so scroll to the end first. A message says how many it saved. Asked for in #826 and #1254.
 * `Watch full reel in the menu` is new under Stories. It takes the Watch full reel line off a story that shares a reel and puts it in the story's three-dot menu. Starts off. Asked for in #1067.
 * `Time above the name` is new under `Show a story's exact time`. It puts a story's time on its own line above the name. Starts off. Asked for in #1052.
 * `Hide the picture on shared posts` is new under Stories. It leaves the profile picture off the card of a post you share to your story, and the name stays where it was. Starts off. Asked for in #1064.
