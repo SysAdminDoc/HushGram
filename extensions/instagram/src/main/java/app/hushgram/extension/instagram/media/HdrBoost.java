@@ -30,7 +30,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * screen. Off, paused or unready, each call goes through with Instagram's own value.
  *
  * <p>On Android 14 and newer Instagram also draws some videos a frame at a time into an extended
- * range layer of its own (450 {@code LX/0201;->A02}), which shows them brighter than the rest of the
+ * range layer of its own, which shows them brighter than the rest of the
  * screen, and asks Android for three times the screen's white for it (#85). That request's desired
  * ratio is held the same way.
  *
@@ -51,11 +51,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * extended range sRGB, so Android doesn't treat it as an HDR layer (#85).
  *
  * <p>Instagram's own server options light HDR content on top of all that: "SDR super white on HDR
- * content", which gives ordinary reels a white brighter than the screen's, the option 452 and later
- * read for that super white instead, and "Ultra HDR always on". With the switch on, Instagram's
+ * content", which gives ordinary reels a white brighter than the screen's, the option Instagram
+ * reads for that super white instead, and "Ultra HDR always on". With the switch on, Instagram's
  * boolean read of each answers no (#85).
  *
- * <p>452 and later give a reel that super white only on a screen that reports an HDR/SDR ratio, so
+ * <p>Instagram gives a reel that super white only on a screen that reports an HDR/SDR ratio, so
  * a phone like the Galaxy S25 FE lifts and one that reports none never does. With the switch on,
  * that check answers no as well (#85).
  *

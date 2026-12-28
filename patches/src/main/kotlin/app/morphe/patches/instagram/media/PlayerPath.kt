@@ -18,10 +18,9 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 /*
- * Instagram 457 slimmed its video player interface (0Ify) down to a few calls. What 456's player
- * answered itself, its speed and its state among them, is now asked of what its one implementation
- * (08v5) holds: Instagram's own code casts the player to it and reads a field or two (08v5.A0B, then
- * 06n0.A0G for the speed). These read a call's receiver back the way Instagram's code reaches it, so
+ * Instagram's video player interface has only a few calls. What a player could answer itself, its
+ * speed and its state among them, is asked of what its one implementation holds: Instagram's own
+ * code casts the player to it and reads a field or two. These read a call's receiver back the way Instagram's code reaches it, so
  * the extension can walk the same way from the player it's handed.
  */
 

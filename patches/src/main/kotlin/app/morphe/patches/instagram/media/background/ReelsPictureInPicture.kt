@@ -21,9 +21,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 internal const val REELS_PIP = "$EXTENSION_PACKAGE/media/ReelsPip;->on()Z"
 
 /**
- * The server flag Instagram's check for picture in picture on reels reads (076m.A0A on 456's
- * 386214574; 455 also logged ClipsViewerExperimentUtil_isPictureInPictureEnabledPersistentVersion
- * there, which 456 dropped). The reels viewer sets its picture in picture up only when this or the
+ * The server flag Instagram's check for picture in picture on reels reads. The reels viewer sets its picture in picture up only when this or the
  * session check says yes, and both the menu row and the window's automatic start ask it through
  * ClipsViewerPipUtil.
  */
@@ -31,8 +29,7 @@ internal const val REELS_PIP = "$EXTENSION_PACKAGE/media/ReelsPip;->on()Z"
 internal const val PIP_ALLOWED_FLAG = 0x8109e600003917L
 
 /**
- * The server flag the check of Instagram's own switch for it reads (0ATr.A08 on 456's 386214574;
- * 455 also logged ClipsViewerPipUtil_isClipsPipEnabled there). The switch is a preference that
+ * The server flag the check of Instagram's own switch for it reads. The switch is a preference that
  * starts off and that only a menu row behind this flag turns on. A reel's picture in picture window
  * opens on its own as you leave only when this check says yes.
  */

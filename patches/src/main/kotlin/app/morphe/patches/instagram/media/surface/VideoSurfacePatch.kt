@@ -45,8 +45,8 @@ private const val SDK_INT = "Landroid/os/Build\$VERSION;->SDK_INT:I"
 
 /**
  * The static (UserSession, String)Z or (UserSession, String, Z)Z loading [SURFACE_CHOICE_MARKER], or
- * null unless there's exactly one. Some 454 builds drop the phone model test and its marker but still
- * read the model on the way to the server option (LX/04h7;->A00 on 386014758), and 459's builds have
+ * null unless there's exactly one. Some builds drop the phone model test and its marker but still
+ * read the model on the way to the server option, and 459's builds have
  * no marker at all: with no method loading it, it's the one static of either shape reading both
  * Build.MODEL and Build.VERSION.SDK_INT.
  */

@@ -247,7 +247,7 @@ internal fun applyQualityAnchors(anchors: QualityAnchors) {
 
 /**
  * Writes the custom-quality setter onto an evaluator that has none (458, whose Hero method does the
- * work itself), as 457's evaluator had it: a null label keeps no track, a label keeps the id of the
+ * work itself), as the other builds' evaluators have it: a null label keeps no track, a label keeps the id of the
  * first track carrying it, or no track when none does, and an evaluator with no tracks yet is left
  * as it is. Six locals, all its own.
  */

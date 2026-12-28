@@ -113,12 +113,12 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 /**
  * Finds all three places before anything changes, and throws naming the one that isn't there.
  *
- * The check (457 `0RjC.A00`) is the one static `(UserSession)Z` method [THUMBNAIL_PREVIEW]'s
- * onResume calls. It reads the Android version and returns once. The renderer (457 `0UGd.H39`) is
+ * The check is the one static `(UserSession)Z` method [THUMBNAIL_PREVIEW]'s
+ * onResume calls. It reads the Android version and returns once. The renderer is
  * the one method loading [FINAL_RENDERER_MARKER] that calls [SET_GAINMAP]. Its gain map is drawn
  * when the source's gain map is one channel, an `if-nez` on a boolean field, or when the flag for
  * gain maps in color says yes, the one other `if-nez` landing on the same instruction, right after
- * a call answering a boolean. The save step (457 `0D3E.A05`) is the one method loading
+ * a call answering a boolean. The save step is the one method loading
  * [PHOTO_SAVE_MARKER] that reads [JPEG_FORMAT]: its one JPEG write takes the picture, and the file
  * it writes to is made from the path just before.
  */

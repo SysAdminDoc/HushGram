@@ -626,7 +626,7 @@ private fun tellPrepared(story: StoryPlayerSites) {
 /**
  * Declares the extension's media service in [manifest], not exported, for media playback, and asks
  * for the two foreground service permissions it needs when the manifest doesn't already. Instagram
- * 454 asks for both itself, so on it only the service is new. Run twice, it changes nothing more.
+ * 460 asks for both itself, so on it only the service is new. Run twice, it changes nothing more.
  */
 internal fun addBackgroundPlayService(manifest: Document) {
     val root = manifest.documentElement

@@ -87,9 +87,9 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 /**
  * Finds the encoder search's SDR mark before anything changes, and throws naming what isn't there.
  *
- * The search (457 arm64 `0KCB.A00`, x86_64 `0KEq.A00`) is the one static method returning a
+ * The search is the one static method returning a
  * HashSet that loads [ENCODER_SEARCH_MARKER] and reads [COLOR_FORMATS]. Instagram's HDR capability
- * check for its camera (`HdrCapabilityUtil`, 457 arm64 `0bHZ.A03`) loads and reads the same, but
+ * check for its camera (`HdrCapabilityUtil`) loads and reads the same, but
  * returns a list of encoder names.
  *
  * For each encoder and profile level that fits, the search marks the candidate as keeping HLG: 1

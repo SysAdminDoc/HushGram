@@ -17,7 +17,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>Before Instagram uploads a video it encodes it again, and for an HDR source (HLG, or PQ on
  * Android 10 and newer) it first asks for a 10-bit HEVC encoder that keeps HLG. Its encoder search
- * (457 {@code 0KEq.A00}) marks a candidate as keeping HLG only on Android 13 and newer and only when
+ * marks a candidate as keeping HLG only on Android 13 and newer and only when
  * the encoder lists P010 among its input color formats. Many phones' hardware encoders take 10-bit
  * HEVC from a surface, which is how Instagram feeds them, yet don't list P010, so the candidate is
  * marked SDR and the video is encoded with BT.709 colors. The S22's {@code c2.qti.hevc.encoder} is

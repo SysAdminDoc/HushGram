@@ -16,12 +16,10 @@ import app.morphe.patches.instagram.media.taptoplay.PLAY_INTERNAL
 import app.morphe.patches.instagram.media.taptoplay.ReelsLogger
 import app.morphe.patches.instagram.media.taptoplay.findReelsLogger
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
-import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
-import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.patchLog
@@ -90,9 +88,8 @@ internal const val RESUME_USER_ID = "userId"
 internal const val RESUME_END_SESSION = "completeEndSession"
 internal const val RESUME_LOGGED_OUT = "isLoggedOut"
 
-/** UserSession's state field, and the kept listener call the end hands the sign-out flag to. */
+/** UserSession's state field, which its end reads first. */
 internal const val RESUME_SESSION_STATE = "sessionState"
-internal const val RESUME_WILL_END = "onUserSessionWillEnd"
 
 /** The position reader answers 0 past a day, so it holds this literal and the length reader doesn't. */
 private const val DAY_MS = 86_400_000
@@ -380,48 +377,15 @@ internal fun findPlayerVideoId(player: ClassDef): PlayerVideoId {
 }
 
 /**
- * Where Instagram lets a session go. Through 453 it's UserSession's own completeEndSession, hooked
- * first with the session itself. 454's Redex inlined it into the session manager's end
- * (`LX/02da;->A02` on 386014758), so there the end starts at the last read of the session's state
- * before a listener is handed its sign-out flag: one such method, the hook going in at that read
- * with the session's register, and nothing jumping onto it.
+ * Where Instagram lets a session go: UserSession's own completeEndSession, hooked first with the
+ * session itself.
  */
 private fun findSessionEnd(sessionClass: ClassDef): SessionEnd {
-    sessionClass.methods.singleOrNull {
+    val end = sessionClass.methods.singleOrNull {
         it.name == RESUME_END_SESSION && it.parameterTypes.isEmpty() && it.returnType == "V" &&
             !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null
-    }?.let { return SessionEnd(it, 0, "p0") }
-
-    val starts = classesAccessing(RESUME_SESSION, RESUME_LOGGED_OUT, Opcode.IGET_BOOLEAN).distinctBy { it.type }
-        .flatMap { it.methods }.mapNotNull { method ->
-            val code = method.code()
-            val tell = code.indices.firstOrNull { at -> code.handsSignOut(at) } ?: return@mapNotNull null
-            val session = (code[tell] as TwoRegisterInstruction).registerB
-            val start = (tell - 1 downTo 0).firstOrNull { at ->
-                val field = (code[at] as? ReferenceInstruction)?.reference as? FieldReference
-                code[at].opcode == Opcode.IGET_OBJECT && field?.definingClass == RESUME_SESSION &&
-                    field.name == RESUME_SESSION_STATE && (code[at] as TwoRegisterInstruction).registerB == session
-            } ?: return@mapNotNull null
-            if (start in method.jumpTargets()) {
-                throw PatchException("$PATCH: something in ${method.definingClass}->${method.name} jumps onto the session's end at $start")
-            }
-            SessionEnd(method, start, "v$session")
-        }
-    return starts.singleOrNull()
-        ?: throw PatchException("$PATCH: $RESUME_SESSION has no $RESUME_END_SESSION()V, and ${starts.size} methods, not one, " +
-            "read its $RESUME_SESSION_STATE and then hand $RESUME_WILL_END its $RESUME_LOGGED_OUT")
-}
-
-/** Whether [at] reads a session's sign-out flag and the next instruction hands it to [RESUME_WILL_END]. */
-private fun List<Instruction>.handsSignOut(at: Int): Boolean {
-    val read = this[at]
-    val field = (read as? ReferenceInstruction)?.reference as? FieldReference
-    if (read.opcode != Opcode.IGET_BOOLEAN || field?.definingClass != RESUME_SESSION || field.name != RESUME_LOGGED_OUT) return false
-    val call = getOrNull(at + 1) ?: return false
-    val target = call.methodReference() ?: return false
-    return call.opcode == Opcode.INVOKE_INTERFACE && target.name == RESUME_WILL_END &&
-        target.parameterTypes.map(Any::toString) == listOf("Z") &&
-        (call as FiveRegisterInstruction).registerCount == 2 && call.registerD == (read as TwoRegisterInstruction).registerA
+    } ?: throw PatchException("$PATCH: $RESUME_SESSION has no $RESUME_END_SESSION()V")
+    return SessionEnd(end, 0, "p0")
 }
 
 /**

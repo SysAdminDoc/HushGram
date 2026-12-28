@@ -38,7 +38,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 /**
  * Tap to play: videos, reels and stories wait for a tap.
  *
- * <p>Instagram 449 plays through IgGrootPlayer. A feed video or a reel starts through
+ * <p>Instagram plays through IgGrootPlayer. A feed video or a reel starts through
  * IgVideoPlayerImpl's playInternal, which then plays its IgGrootPlayer, and the story viewer and a
  * few other screens play an IgGrootPlayer themselves. The patch asks {@link #allowStart} first
  * thing in playInternal, handing it that IgGrootPlayer, and {@link #allowDirectStart} first thing

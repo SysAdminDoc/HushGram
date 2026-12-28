@@ -91,7 +91,7 @@ private const val FUNCTION0_RUN = "$FUNCTION0->invoke()$OBJECT"
 /**
  * Videos, reels and stories wait for a tap.
  *
- * Instagram 449 plays through IgGrootPlayer. A feed video or a reel starts through
+ * Instagram plays through IgGrootPlayer. A feed video or a reel starts through
  * IgVideoPlayerImpl's playInternal, which plays the IgGrootPlayer it holds; the story viewer and a
  * few other screens play an IgGrootPlayer themselves. Both starts ask the extension first, handing
  * it that IgGrootPlayer, and a start no tap asked for returns before it does anything. playInternal
@@ -276,7 +276,7 @@ internal fun findPlayerHooks(): PlayerHooks {
 
     // IgGrootPlayer's pause takes the reason and hands that same parameter on to the player
     // underneath, a (String) method of another class. Its other (String) method holds log lines and
-    // hands its parameter to a (String, String) one. On 451's 385713073 the pause also notes first
+    // hands its parameter to a (String, String) one. The pause may also note first
     // whether the reason is a tap's ("tapped", "single_tap_paused"), so it holds strings of its own.
     val pauses = groot.instanceMethods { method ->
         method.parameterTypes.map(Any::toString) == listOf(STRING) &&

@@ -19,7 +19,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>An Ultra HDR photo is a JPEG with a gain map beside the picture, which tells an HDR screen how
  * much brighter each part may go. Instagram keeps it only on Android 14 and newer, for an Ultra HDR
- * JPEG, and only when one of two server flags is on for the account (457 {@code 0RjC.A00}). With the
+ * JPEG, and only when one of two server flags is on for the account. With the
  * flags off, the editor reads the photo through Instagram's own JPEG decoder, which has no gain map,
  * and the photo it renders and uploads is plain SDR. With them on, it reads the photo with Android's
  * decoder, renders the gain map beside the picture and saves both with Android's JPEG encoder.

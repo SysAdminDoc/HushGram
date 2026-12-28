@@ -75,8 +75,8 @@ internal const val RECORDING_HDR_MARKER = "Exception in #getEncoderWithHdrCapabi
  * backs off by (#85). Then the dataspace that layer gives its frames, extended range sRGB, and
  * Instagram's three checks of whether the screen shows HDR, which decide whether synthetic HDR may
  * run, whether Dolby Vision streams and decoders are picked and what video and image requests say
- * the screen can show (#85). Last, whether the screen reports an HDR/SDR ratio at all, which 452
- * and later ask before they give an ordinary reel a white brighter than the screen's (#85).
+ * the screen can show (#85). Last, whether the screen reports an HDR/SDR ratio at all, which Instagram
+ * asks before it gives an ordinary reel a white brighter than the screen's (#85).
  */
 internal val HDR_CALLS = listOf(
     HdrCall("Landroid/view/SurfaceView;", "setDesiredHdrHeadroom", "(F)V", "surfaceViewHeadroom"),
@@ -128,7 +128,7 @@ val turnOffHdrBoostsPatch = patch(
 internal const val SUPER_WHITE_OPTION = 68885
 
 /**
- * The option 452 and later read for that super white instead, in ClipsItemUseCase's
+ * The option Instagram reads for that super white instead, in ClipsItemUseCase's
  * shouldRenderSdrInSuperWhite, beside whether the screen reports an HDR/SDR ratio (#85).
  */
 internal const val REEL_SUPER_WHITE_OPTION = 120903

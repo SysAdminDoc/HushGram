@@ -19,7 +19,7 @@ import app.hushgram.extension.shared.Utils;
  *
  * <p>A tap on a feed video itself, rather than on its play button, starts it through Instagram's
  * autoplay, so the button's click never runs and {@link PlayButtons} never hears of it: the video
- * played under its play button (#229). Instagram 451 mounts that button with Litho as a clickable
+ * played under its play button (#229). Instagram mounts that button with Litho as a clickable
  * image view, square, in the middle of the video's frame, inside the post's {@code video_container},
  * next to a larger empty host that isn't clickable and draws nothing, with the video's sound button
  * and overlays around them. This finds it from where the tap landed: the outermost

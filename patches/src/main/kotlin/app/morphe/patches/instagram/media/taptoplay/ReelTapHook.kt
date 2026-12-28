@@ -52,7 +52,7 @@ internal const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 
 /**
  * The trace the Reels controller (ClipsVideoPlayerController) writes when it pauses the current
- * player, which only that pause loads. Instagram 456 dropped the pause's purge marker.
+ * player, which only that pause loads. The pause has no purge marker.
  */
 internal const val REELS_PLAYER_PAUSE = "ClipsVideoPlayerController.pauseCurrentPlayer pauseReason="
 
@@ -95,7 +95,7 @@ internal fun reelsTap(pause: Method, refuse: (String) -> Nothing): Method {
 
 /**
  * Where [code] loads [CLIPS_PAUSE], when it loads it once: the first and the last index of the load.
- * A const-string is both. 456.1's Redex asks a static string pool for it instead, so the load is the
+ * A const-string is both. Redex may ask a static string pool for it instead, so the load is the
  * pool's number, the call and its move-result, and a branch to the pause path lands on the number.
  */
 internal fun clipsPauseLoad(code: List<Instruction>): IntRange? {

@@ -66,7 +66,7 @@ final class SpringSteps {
 
     /**
      * The class names of the frame callbacks seen. One's doFrame on the stack, outside a step, is a
-     * frame the screen gave Instagram's own looper. On 454 that's the shared lambda class 08lR, so
+     * frame the screen gave Instagram's own looper. That can be a shared lambda class, so
      * another frame it runs counts too, which only happens while the screen gives frames anyway.
      */
     private static final Set<String> loopers = new HashSet<>();

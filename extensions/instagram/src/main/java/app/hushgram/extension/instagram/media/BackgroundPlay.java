@@ -1062,7 +1062,7 @@ public final class BackgroundPlay {
      * Holds the video playing with sound in [screen]'s picture in picture window as the screen goes
      * off, with Keep the window playing with the screen off on. Instagram is still on screen in its
      * window here, before it stops, so the notification's service starts now: an app that targets
-     * Android 17, as Instagram 457 does, may only go on playing from the background with a media
+     * Android 17, as Instagram 460 does, may only go on playing from the background with a media
      * service it started while it could be seen.
      */
     static void armWindow(Activity screen) {

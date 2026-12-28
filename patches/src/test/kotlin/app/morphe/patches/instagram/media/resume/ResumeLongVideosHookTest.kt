@@ -23,7 +23,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
@@ -44,7 +43,6 @@ class ResumeLongVideosHookTest {
     private val request = "Lfixture/HeroRequest;"
     private val prefetch = "Lfixture/PrefetchLogger;"
     private val builder = "Lfixture/RequestBuilder;"
-    private val manager = "Lfixture/SessionManager;"
     private val logger = "Lfixture/VideoLogger;"
     private val clipsLogger = "Lfixture/ClipsVideoLogger;"
     private val string = "Ljava/lang/String;"
@@ -182,30 +180,6 @@ class ResumeLongVideosHookTest {
         assertFailsUntouched(classes(sessionEnd = false), "has no completeEndSession()V")
     }
 
-    /**
-     * 454 inlined completeEndSession into the session manager's end: the hook goes in at the last
-     * read of the session's state before a listener gets the sign-out flag, with the session's register.
-     */
-    @Test
-    fun anInlinedSessionEndIsHookedWhereItStarts() {
-        val context = PatchContexts.of(classes(sessionEnd = false, inlinedEnd = true))
-
-        resumeLongVideos()
-
-        val ending = context.method(manager, "A02").code()
-        val hook = ending[4] as RegisterRangeInstruction
-        assertEquals(SESSION_ENDED, (hook as Instruction).referenceText())
-        assertEquals("the session alone", 1 to 3, hook.registerCount to hook.startRegister)
-        assertEquals("Instagram's own end follows", "$RESUME_SESSION->sessionState:$string", ending[5].referenceText())
-        assertEquals("one hook", 1, ending.count { it.referenceText() == SESSION_ENDED })
-    }
-
-    @Test
-    fun anInlinedSessionEndSomethingJumpsOntoFailsBeforeAnythingChanges() {
-        val classes = classes(sessionEnd = false, inlinedEnd = true, endJumpedOnto = true)
-        assertFailsUntouched(classes, "jumps onto the session's end at 4")
-    }
-
     @Test
     fun aSessionWithoutItsSignOutFlagFailsBeforeAnythingChanges() {
         assertFailsUntouched(classes(loggedOut = false), "has no isLoggedOut:Z")
@@ -263,17 +237,9 @@ class ResumeLongVideosHookTest {
                 classDef.methods.any { it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == CLIPS_VIEWER_CONFIG }
             }
         }
-        // Where a build inlined the session's end: the classes handing listeners the sign-out flag.
-        val enders = mutableListOf<ClassDef>()
-        FixtureDex.forEach(bundle) { dex ->
-            if (dex.stringSection.none { it == RESUME_WILL_END }) return@forEach
-            dex.classes.filterTo(enders) { classDef ->
-                classDef.methods.any { method -> method.code().any { it.methodName() == RESUME_WILL_END } }
-            }
-        }
         val context = PatchContexts.of(
             (players + dumps + prefetch + builders + extra + madeWithConfig.map(ImmutableClassDef::of) +
-                enders.map(ImmutableClassDef::of) + ExtensionDex.classDef(RESUME_PLAYBACK)).distinctBy { it.type },
+                ExtensionDex.classDef(RESUME_PLAYBACK)).distinctBy { it.type },
         )
         val found = findResumePlayer()
         assertEquals("$label: the holder is the player's", found.player.type, found.holder.definingClass)
@@ -313,8 +279,6 @@ class ResumeLongVideosHookTest {
             ending.count { it.opcode != Opcode.NOP } - 1)
     }
 
-    private fun Instruction.methodName(): String? = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.name
-
     private fun assertFailsUntouched(classes: List<ClassDef>, message: String) {
         val context = PatchContexts.of(classes)
         val failure = assertThrows(PatchException::class.java) { resumeLongVideos() }
@@ -342,7 +306,7 @@ class ResumeLongVideosHookTest {
 
     private fun Instruction.stringText(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
-    // ---- stand-ins shaped like Instagram 449's -------------------------------------------------
+    // ---- stand-ins -------------------------------------------------------------------------------
 
     private fun classes(
         productReadTwice: Boolean = false,
@@ -354,8 +318,6 @@ class ResumeLongVideosHookTest {
         userId: Boolean = true,
         sessionEnd: Boolean = true,
         loggedOut: Boolean = true,
-        inlinedEnd: Boolean = false,
-        endJumpedOnto: Boolean = false,
         reelsLogger: Boolean = true,
         privateLogger: Boolean = false,
     ): List<ClassDef> {
@@ -427,7 +389,7 @@ class ResumeLongVideosHookTest {
                 if (secondSession) ImmutableField(player, "A0u", RESUME_SESSION, open, null, null, null) else null,
             ),
         )
-        // Shaped like 450's: the end checks the state, tells each listener the sign-out flag, and
+        // The session: its end checks the state, tells each listener the sign-out flag, and
         // moves the state on; endSessionAndBroadcast starts the end and isn't hooked.
         val session = classDef(
             RESUME_SESSION,
@@ -564,26 +526,6 @@ class ResumeLongVideosHookTest {
                 },
             ),
         )
-        // Shaped like 454's: the manager's end checks the state once, then reads it again where
-        // completeEndSession began and tells each listener the sign-out flag.
-        val sessionManager = classDef(
-            manager,
-            listOf(
-                method(manager, "A02", listOf(manager, RESUME_SESSION, string), "V", 7, static = true, body = """
-                    move-object v3, p1
-                    iget-object v1, v3, $RESUME_SESSION->sessionState:$string
-                    if-eqz v1, ${if (endJumpedOnto) ":start" else ":done"}
-                    const/4 v1, 0x0
-                    :start
-                    iget-object v1, v3, $RESUME_SESSION->sessionState:$string
-                    const/4 v2, 0x0
-                    iget-boolean v0, v3, $RESUME_SESSION->isLoggedOut:Z
-                    invoke-interface { v2, v0 }, Lfixture/SessionListener;->$RESUME_WILL_END(Z)V
-                    :done
-                    return-void
-                """),
-            ),
-        )
         // The feed's video logger and the Reels viewer's, made with the viewer's config.
         val videoLogger = classDef(logger, emptyList())
         val reelsViewerLogger = ImmutableClassDef(
@@ -598,8 +540,7 @@ class ResumeLongVideosHookTest {
             ),
         )
         return listOfNotNull(videoPlayer, playerVideo, videoSource, sourceLogger, heroRequest, prefetchLogger, requestBuilder, session,
-            if (inlinedEnd) sessionManager else null, videoLogger, if (reelsLogger) reelsViewerLogger else null,
-            ExtensionDex.classDef(RESUME_PLAYBACK))
+            videoLogger, if (reelsLogger) reelsViewerLogger else null, ExtensionDex.classDef(RESUME_PLAYBACK))
     }
 
     /** A media ID reader: the player's field, its IgVideoSource, the ID, each checked for null. */

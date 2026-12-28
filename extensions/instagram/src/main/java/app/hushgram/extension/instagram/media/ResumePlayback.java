@@ -39,7 +39,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Resume long videos: a video longer than {@link #MIN_DURATION_MS} that was left partway picks up
  * where it was left, once, the next time a player starts it.
  *
- * <p>Instagram 449 plays feed videos and reels through IgVideoPlayerImpl, and the patch tells this
+ * <p>Instagram plays feed videos and reels through IgVideoPlayerImpl, and the patch tells this
  * class about five moments of it:
  *
  * <ul>

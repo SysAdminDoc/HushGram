@@ -20,7 +20,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
- * Thrown by the spring system's activate for a spring id it doesn't know (02iJ.A03 on 454). The
+ * Thrown by the spring system's activate for a spring id it doesn't know. The
  * system is Rebound's BaseSpringSystem, which the story viewer's pager (ReboundViewPager) slides to
  * the next story with.
  */
@@ -32,8 +32,8 @@ internal const val SPRING_MOVING = "$BACKGROUND_PLAY->springMoving(Ljava/lang/Ob
 private const val FRAME_CALLBACK = "Landroid/view/Choreographer\$FrameCallback;"
 
 /**
- * The spring system's [activate] (String), its [looper] field (02iJ.A01 on 454) and the looper's
- * [frames], the Choreographer frame callback that steps every spring of the system (02iI.A03).
+ * The spring system's [activate] (String), its [looper] field and the looper's [frames], the
+ * Choreographer frame callback that steps every spring of the system.
  * From 458 the system keeps its looper as the abstract class, and [frames] is a field of the one
  * looper that runs on a Choreographer (08Dz.A04 holding a 0Kcj, and 03pG.A02).
  */

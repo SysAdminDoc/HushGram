@@ -32,14 +32,14 @@ internal const val AUTO_SCROLLED = "$TAP_TO_PLAY->autoScrolled()V"
 
 /**
  * The event the Reels auto scroller logs once it has moved the pager on, which only its move to
- * the next reel loads. 456 dropped the move's purge marker, so the move is found by this. Matched
+ * the next reel loads. The move has no purge marker, so it's found by this. Matched
  * whole, as a string the move loads itself or through Redex's pool.
  */
 internal const val AUTOPLAY_SCROLL_EVENT = "instagram_clips_viewer_autoplay_scroll"
 
 private const val OBJECT = "Ljava/lang/Object;"
 
-/** 451 called its pager class directly; 452 made the pager an interface, so the move is an interface call there. */
+/** The pager's move: a call on the pager's class, or an interface call where the pager is an interface. */
 private val PAGER_CALLS = setOf(
     Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE,
 )
@@ -58,8 +58,8 @@ internal class AutoScroll(val move: Method, val call: Int)
  * never plays never ends, so the scroller never moved again. The scroller's move now tells the
  * extension, which lets the next reel's first start through as if it were tapped.
  *
- * The call goes in right in front of the pager's move, not at the method's entry. On 449 the move
- * (07SD.A03) reads its pager from the field its superclass keeps (0Amt.A02) first thing, and when
+ * The call goes in right in front of the pager's move, not at the method's entry. The move reads its pager
+ * from the field its superclass keeps first thing, and when
  * there's none it still goes on to log and reaches the end without moving anything, so a call at
  * the entry would let a start through that no move brought. The pager's call is reached only by
  * falling through its own null check, so in front of it the hook runs when the pager moves and

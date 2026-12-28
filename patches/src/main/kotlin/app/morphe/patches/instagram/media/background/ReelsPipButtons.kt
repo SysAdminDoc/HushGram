@@ -41,9 +41,9 @@ internal const val PIP_UTIL_TAG = "ClipsViewerPipUtil"
 internal const val PIP_SKIP_BUTTONS = "$REELS_PIP_BUTTONS->skipButtons(I)Z"
 
 /**
- * The server flag ClipsPiPFragment's onCreate reads (0c0U on 457's 386314341) and keeps in a field
+ * The server flag ClipsPiPFragment's onCreate reads and keeps in a field
  * that turns on the window's moving between reels and the receiver for its Previous and Next. The
- * settings builder's own answer for setting those buttons is read from it too (0AMH.A05 there).
+ * settings builder's own answer for setting those buttons is read from it too.
  */
 // 460 moved it from 459's 0x810a0600093992.
 internal const val PIP_SKIP_FLAG = 0x8109e600093920L

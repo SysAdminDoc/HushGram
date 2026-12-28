@@ -108,8 +108,8 @@ internal class LoopSites(
 )
 
 /**
- * Finds [LoopSites]. The core's setLooping is an instance (boolean)void loading [SET_LOOPING]; on
- * 453 that's the Heaviside manager, whose method posts the flag to its handler. IgGrootPlayer, the
+ * Finds [LoopSites]. The core's setLooping is an instance (boolean)void loading [SET_LOOPING]; it's
+ * the Heaviside manager, whose method posts the flag to its handler. IgGrootPlayer, the
  * engine IgVideoPlayerImpl keeps, wraps it in a (boolean)void that reads the manager and calls it,
  * and that wrapper must be the one (boolean)void the player calls whose body calls a core.
  * playInternal calls it once with the flag it chose for the video starting; the player's own setter
