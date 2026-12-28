@@ -64,7 +64,7 @@ class CloneAccountsTest {
      * The loads of the host that stay, in host checks, host lists and links. armeabi-v7a loads it once more,
      * for a link's host check that builds its list of two hosts by a call (LX/0bbS;->A00 on 386614098).
      */
-    private val keptLoads = mapOf("386614099" to 27, "386614098" to 28, "386614100" to 27)
+    private val keptLoads = mapOf("386614099" to 27, "386614098" to 28, "386614100" to 27, "386614101" to 27)
 
     @Test fun theCopysTypeIsInstagramsWithThePackageInFront() {
         assertEquals(type, cloneAccountType(clone))

@@ -34,7 +34,7 @@ This project has no connection to Meta or to the Morphe project. Neither endorse
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.13.0 or newer.
 2. Add HushGram as a patch source by opening [this link](https://morphe.software/add-source?github=SysAdminDoc%2FHushGram) on your phone. Or in Manager open **Sources**, tap **+**, choose **Remote** and enter `github.com/SysAdminDoc/HushGram`. Use HushGram as your only Instagram source, since mixing in another one can stop patching.
-3. Get Instagram 460.0.0.45.74 from APKMirror. Take [the bundle labelled (arm64-v8a) (320-640dpi) (Android 9.0+), build 386614099](https://www.apkmirror.com/apk/instagram/instagram-instagram/instagram-460-0-0-45-74-release/). Older 32-bit phones take the armeabi-v7a bundle, build 386614098, and x86 emulators the x86 one, build 386614100 (see [Supported Instagram builds](#supported-instagram-builds)).
+3. Get Instagram 460.0.0.45.74 from APKMirror. Take [the bundle labelled (arm64-v8a) (320-640dpi) (Android 9.0+), build 386614099](https://www.apkmirror.com/apk/instagram/instagram-instagram/instagram-460-0-0-45-74-release/). Older 32-bit phones take the armeabi-v7a bundle, build 386614098. Emulators and x86 Chromebooks take the x86_64 one, build 386614101, or the x86 one, build 386614100 (see [Supported Instagram builds](#supported-instagram-builds)).
 4. Uninstall the Instagram you got from the Play Store. The patched app is signed with your own key, so Android won't install it over Meta's. Uninstalling signs you out, so have your password and two-factor codes ready. On a rooted phone, Manager's Root Mount can lay HushGram over the Play Store app instead, and you stay signed in.
 5. In Morphe Manager, pick the Instagram file, keep the default patch selection or change it, and patch.
 6. Open HushGram settings and turn on what you want. It's at the top of Instagram's Settings and activity. A long press on the Instagram logo at the top of your feed (or the feed's name, when that shows there) opens it too.
@@ -391,7 +391,7 @@ For something that's broken, use the [bug form](https://github.com/SysAdminDoc/H
 | arm64-v8a build | `386614099` (320-640dpi), for most phones |
 | armeabi-v7a build | `386614098`, for older 32-bit phones |
 | x86 build | `386614100`, for x86 emulators |
-| x86_64 build | Not checked yet for this version |
+| x86_64 build | `386614101`, for x86_64 emulators and Chromebooks |
 | Minimum Android version | Android 9 (API 28) |
 | Where to get it | [APKMirror](https://www.apkmirror.com/apk/instagram/instagram-instagram/) |
 

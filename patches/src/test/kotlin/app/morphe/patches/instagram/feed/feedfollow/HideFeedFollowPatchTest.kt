@@ -307,9 +307,10 @@ class HideFeedFollowPatchTest {
     }
 
     /**
-     * 460.0.0.45.74's three builds: each header has one candidate read, followed by Subscribe's label
-     * and the click that casts to the header and calls the logger's tap (A06 on all three). Each click
-     * is a merged class whose int picks the button. The header makes it once on arm64 and armeabi-v7a.
+     * 460.0.0.45.74's four builds: each header has one candidate read, followed by Subscribe's label
+     * and the click that casts to the header and calls the logger's tap (A06 on arm64, armeabi-v7a and x86). Each
+     * click is a merged class whose int picks the button. The header makes it once on arm64,
+     * armeabi-v7a and x86_64, whose label is arm64's 0x7f138c78.
      * On x86 it makes LX/0Hcq twice, the first for another button gated by the whole state's A0P, the
      * second for Subscribe gated by LX/06qQ. No helper makes the button on the 32-bit builds any more.
      */
@@ -317,6 +318,7 @@ class HideFeedFollowPatchTest {
         "386614099" to NativeSubscribe("LX/07OA;", "A0p", "LX/06pY;", "LX/0N9b;", "LX/0HMk;", 0x7f138c78),
         "386614098" to NativeSubscribe("LX/001K;", "A0p", "LX/07gh;", "LX/0PYg;", "LX/02ON;", 0x7f138c7a),
         "386614100" to NativeSubscribe("LX/07YA;", "A0p", "LX/06qQ;", "LX/0PM5;", "LX/0Hcq;", 0x7f138c7a),
+        "386614101" to NativeSubscribe("LX/07Hz;", "A0p", "LX/06pK;", "LX/0N8x;", "LX/0HMN;", 0x7f138c78),
     )
 
     private val FEED_BUTTON = "$EXTENSION_PACKAGE/feed/FeedFollowButton;"

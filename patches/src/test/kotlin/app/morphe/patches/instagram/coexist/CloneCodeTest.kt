@@ -39,18 +39,20 @@ class CloneCodeTest {
      * and kept 96. 459's arm64 build loads 30 (its other nine come from string pools), its armeabi-v7a and x86
      * builds 33, as the dex's const-string loads of the manifest's authorities count them; the arm64 build keeps
      * 95 package loads and the other two 96, since only arm64 moves the link launcher's fallback (see [usesBy]).
-     * 460 loads 29, 30 and 32, 14 of them com.instagram.fileprovider and the rest one or a few times each, and keeps
-     * 95, 96 and 95.
+     * 460 loads 29, 30, 32 and 29 (x86_64 as arm64), 14 of them com.instagram.fileprovider and the rest one or a
+     * few times each, and keeps 95, 96, 95 and 95.
      */
     private val authorityLoads = mapOf(
         "386614099" to 29,
         "386614098" to 30,
         "386614100" to 32,
+        "386614101" to 29,
     )
     private val keptLoads = mapOf(
         "386614099" to 95,
         "386614098" to 96,
         "386614100" to 95,
+        "386614101" to 95,
     )
 
     /**
@@ -94,6 +96,7 @@ class CloneCodeTest {
         "386614099" to 5,
         "386614098" to 5,
         "386614100" to 5,
+        "386614101" to 5,
     )
 
     /**
@@ -101,12 +104,14 @@ class CloneCodeTest {
      * ClipsMusicShareHandlerActivity, the builds of one version not always agreeing (456.0 and 456.1
      * had it the other way round from each other). 457's arm64 builds had it in the subclass, its
      * armeabi-v7a and x86_64 builds in the base class; 458's arm64 build had it in the subclass, and all three
-     * of 459's builds had it in the base class. 460's armeabi-v7a and x86 builds have it in the subclass again.
+     * of 459's builds had it in the base class. 460's armeabi-v7a and x86 builds have it in the subclass again,
+     * its arm64 and x86_64 builds in the base class.
      */
     private val shareHandler = mapOf(
         "386614099" to "BaseShareHandlerActivity",
         "386614098" to "ClipsMusicShareHandlerActivity",
         "386614100" to "ClipsMusicShareHandlerActivity",
+        "386614101" to "BaseShareHandlerActivity",
     )
 
     /**

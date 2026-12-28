@@ -220,7 +220,7 @@ class InstantsStackHookTest {
 
     private companion object {
         const val INSTANTS = "Lapp/hushgram/extension/instagram/direct/Instants;"
-        val BUILDS = listOf(386614099, 386614098, 386614100)
+        val BUILDS = listOf(386614099, 386614098, 386614100, 386614101)
         const val DUMPED_BUILD = 386614099
         const val STACK_COLLECTOR = "${STACK_COLLECTOR_PREFIX}2;"
         const val STACK_STATE_FIELD = "$STACK_COLLECTOR->A00:Ljava/lang/Object;"

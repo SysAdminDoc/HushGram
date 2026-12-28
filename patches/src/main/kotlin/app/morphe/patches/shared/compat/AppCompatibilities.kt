@@ -50,18 +50,20 @@ internal object AppCompatibilities {
      * is told about every one, so a 32-bit phone is pointed at the armeabi-v7a build rather than
      * the arm64 one, which it can't install (#346).
      *
-     * APKMirror has 11 builds of 460.0.0.45.74. These three are one series: armeabi-v7a 386614098,
-     * arm64-v8a 386614099 and x86 386614100 (the 32-bit two list Android 8.0 as their floor, which
-     * HushGram's own Android 9 floor overrides). The fixture tests read all three. The same series
-     * has an x86_64 build, 386614101, which no fixture holds and no test reads, so it isn't declared.
+     * APKMirror lists 17 builds of 460.0.0.45.74. These four are one series: armeabi-v7a 386614098,
+     * arm64-v8a 386614099, x86 386614100 and x86_64 386614101, the build emulators and x86
+     * Chromebooks install (the 32-bit two list Android 8.0 as their floor, which HushGram's own
+     * Android 9 floor overrides). The fixture tests read all four.
      */
     const val INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A = 386614098
     const val INSTAGRAM_TARGET_VERSION_CODE_X86 = 386614100
+    const val INSTAGRAM_TARGET_VERSION_CODE_X86_64 = 386614101
 
     val INSTAGRAM_TARGET_VERSION_CODES = mapOf(
         SupportedAbi.ARM64_V8A to INSTAGRAM_TARGET_VERSION_CODE,
         SupportedAbi.ARMEABI_V7A to INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A,
         SupportedAbi.X86 to INSTAGRAM_TARGET_VERSION_CODE_X86,
+        SupportedAbi.X86_64 to INSTAGRAM_TARGET_VERSION_CODE_X86_64,
     )
 
     /** Instagram's own floor, Android 9. */

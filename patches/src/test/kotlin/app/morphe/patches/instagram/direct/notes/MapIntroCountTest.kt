@@ -33,7 +33,7 @@ import org.junit.Test
  * shown hands the count to the hook right after it lands in its register, the hook's answer takes its place,
  * and nothing else in those methods moves. The two phone builds have no getter: the notes row's check and the
  * introduction's check read it themselves, as 457's 386314340 did (#995 again, its patch refused there).
- * 386614100 has the getter most 457 builds had, and both checks ask it.
+ * The x86 and x86_64 builds, 386614100 and 386614101, have the getter most 457 builds had, and both checks ask it.
  */
 class MapIntroCountTest {
     @Test fun theHookIsInTheExtension() {
@@ -61,7 +61,7 @@ class MapIntroCountTest {
             // What scripts/injected-mutation-contracts.txt picks for the hook on each build.
             // The dismissal's read, which adds one and writes the count back, isn't among them.
             val shapes = methods.keys.map { context.method(it).shape() }.sorted()
-            if (name.contains("-$GETTER_BUILD")) {
+            if (GETTER_BUILDS.any { name.contains("-$it") }) {
                 assertEquals("$name: one getter reads it", 1, shapes.size)
                 assertTrue("$name: a static getter of the preferences: $shapes", shapes.single().matches(Regex("static \\(LX/\\w+;\\)I")))
             } else {
@@ -111,8 +111,9 @@ class MapIntroCountTest {
     }
 
     private companion object {
-        val BUILDS = listOf(386614099, 386614098, 386614100)
-        const val GETTER_BUILD = 386614100
+        val BUILDS = listOf(386614099, 386614098, 386614100, 386614101)
+        /** The builds that read the count through one static getter, as the contracts' on and except say. */
+        val GETTER_BUILDS = listOf(386614100, 386614101)
         const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 
         /** The classes naming the preference, every class reading one of their static object fields, and their string pools, with the types naming it. */

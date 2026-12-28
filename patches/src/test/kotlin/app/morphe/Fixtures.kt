@@ -29,7 +29,7 @@ internal object Fixtures {
      * build and the others. The one number a new variant drop changes; a test that checks every
      * build asserts against it, so a missing fixture still fails it.
      */
-    const val BUILDS = 3
+    const val BUILDS = 4
 
     /**
      * The builds besides the arm64 one each target's bundle fixture holds. Every ABI's build is
@@ -53,9 +53,9 @@ internal object Fixtures {
      * The base APKs of the other builds of each declared Instagram version, sorted by build. Each
      * is in a folder named `instagram-<version>-<version code>` in the fixture folder, and the
      * declared build's own folder is left out. Instagram ships one version as several builds
-     * (460.0.0.45.74 as arm64-v8a 386614099, armeabi-v7a 386614098 and x86 386614100), each
-     * compiled on its own, and the patches find what they change by its shape, so these are
-     * read too (#77, #95). Empty while [OTHER_BUILDS] is zero.
+     * (460.0.0.45.74 as arm64-v8a 386614099, armeabi-v7a 386614098, x86 386614100 and x86_64
+     * 386614101), each compiled on its own, and the patches find what they change by its shape,
+     * so these are read too (#77, #95). Empty while [OTHER_BUILDS] is zero.
      */
     fun otherBuilds(): List<File> {
         val directory = folder()

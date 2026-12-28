@@ -73,7 +73,7 @@ class HideCommentReplyTapTest {
     private fun dropsTheTap(bundle: File, label: String) {
         val context = PatchContexts.of(tapClasses(bundle))
         val sites = findReplyTaps()
-        // The delegate takes nothing (merged into a function reference's invoke() on 386614100), and the
+        // The delegate takes nothing (merged into a function reference's invoke() on 386614100 and 386614101), and the
         // component row's merged lambda takes its one argument.
         assertEquals("$label: the Compose row's delegate and the component row's lambda start a reply from the Reply button: ${sites.map { it.type }}",
             listOf(0, 1), sites.map { it.parameters.size }.sorted())
@@ -123,7 +123,7 @@ class HideCommentReplyTapTest {
      * the hooked delegate and the hooked lambda, each alone.
      */
     private fun contractPicks(bundle: File, label: String, sites: List<ReplyTapSite>) {
-        val merged = label.contains("-$MERGED_DELEGATE_BUILD")
+        val merged = MERGED_DELEGATE_BUILDS.any { label.contains("-$it") }
         val held = FixtureDex.methodsWhere(bundle, { true }) { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size <= 1 && method.implementation != null &&
                 method.tokens().containsAll(listOf("A0R:$STRING", "A0U:$STRING", "A04:LX", HANDS_ON))
@@ -131,7 +131,8 @@ class HideCommentReplyTapTest {
         val delegates = held.filter {
             it.parameterTypes.isEmpty() && if (merged) it.returnType == OBJECT && "A0f:Z" in it.tokens() else it.returnType == "V"
         }
-        val lambdas = held.filter { it.parameterTypes.map(Any::toString) == listOf(OBJECT) && it.returnType == OBJECT && "A0N:LX" in it.tokens() }
+        val tell = if (ROW_A0R_BUILDS.any { label.contains("-$it") }) "A0R:LX" else "A0N:LX"
+        val lambdas = held.filter { it.parameterTypes.map(Any::toString) == listOf(OBJECT) && it.returnType == OBJECT && tell in it.tokens() }
         assertEquals("$label: the delegate's rule picks it alone",
             sites.filter { it.parameters.isEmpty() }.map { it.type + "->" + it.name }, delegates.map { it.definingClass + "->" + it.name })
         assertEquals("$label: the lambda's rule picks it alone",
@@ -158,8 +159,14 @@ class HideCommentReplyTapTest {
     }
 
     private companion object {
-        /** The build that merges the delegate into a function reference's invoke(), as the rules' on and except say. */
-        const val MERGED_DELEGATE_BUILD = "386614100"
+        /** The builds that merge the delegate into a function reference's invoke(), as the rules' on and except say. */
+        val MERGED_DELEGATE_BUILDS = listOf("386614100", "386614101")
+
+        /**
+         * The builds whose component row lambda reads no A0N of a Redex class (0S39.invoke on 386614101), so
+         * their rule tells it by the row's static A0R its reply case reads (LX/0DF0;->A0R:LX/00eH;).
+         */
+        val ROW_A0R_BUILDS = listOf("386614101")
         const val STRING = "Ljava/lang/String;"
         const val OBJECT = "Ljava/lang/Object;"
         const val HANDS_ON = "hands on"
