@@ -20,7 +20,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>Your messages are a list of sections (the search bar, the notes row, the inbox header, your
  * chats), and each time Instagram works the list out again it first names the sections it may
  * show. The patch hands that list of names to {@link #sections} before Instagram reads it, and
- * while the switch is on the notes row, the one Instagram 449 names {@link #NOTES}, is left out.
+ * while the switch is on the notes row, the one Instagram names {@link #NOTES}, is left out.
  * Its Map bubble sits inside that row, so it goes too. Every other section is built as before, so
  * search, requests and your chats stay, and so do notes elsewhere, like the bubble over a profile
  * picture.
@@ -32,7 +32,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * anything thrown, Instagram's own answer goes through untouched.
  */
 public final class NotesRow {
-    /** The constant name Instagram 449 gives the notes row's section. */
+    /** The constant name of the notes row's section. */
     static final String NOTES = "TRAY";
 
     /** The diagnostic counter route: how often the inbox named the row, and how often it was left out. */
@@ -107,7 +107,7 @@ public final class NotesRow {
 
     /**
      * The count Instagram answers for the map's introduction while the switch is on: far past the times it shows
-     * it (three on 457, and once from the notes row), and still far from overflowing if Instagram adds one.
+     * it (a few times, and once from the notes row), and still far from overflowing if Instagram adds one.
      */
     static final int MAP_INTRO_SEEN = 1 << 16;
 

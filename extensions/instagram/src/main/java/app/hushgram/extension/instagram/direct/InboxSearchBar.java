@@ -18,7 +18,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>It works where {@link NotesRow} does: each time Instagram works your messages out again it
  * first names the sections they may show, and the patch hands that list to {@link #sections}
- * before Instagram reads it. While the switch is on, the search bar's section, the one Instagram 452
+ * before Instagram reads it. While the switch is on, the search bar's section, the one Instagram
  * names {@link #SEARCH}, is left out. That section is the whole row, the Meta AI search bar
  * included, so nothing is built where it was and no gap is left. Notes, requests and your chats
  * are built as before.
@@ -29,7 +29,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * anything thrown, Instagram's own list goes through untouched.
  */
 public final class InboxSearchBar {
-    /** The constant name Instagram 452 gives the search bar's section. */
+    /** The constant name of the search bar's section. */
     static final String SEARCH = "SEARCH_BAR";
 
     /** The diagnostic counter route: how often the inbox named the search bar, and how often it was left out. */

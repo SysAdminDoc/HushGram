@@ -96,10 +96,6 @@ private const val RECT = "Landroid/graphics/RectF;"
 private const val VIEW = "Landroid/view/View;"
 private const val CONTEXT = "Landroid/content/Context;"
 
-/** How many arguments the page builder's call takes up to 457, and where Instagram's flags at its end start. */
-private const val PAGE_ARGUMENTS = 20
-private const val FIRST_FIXED_FLAG = 15
-
 /**
  * What a tap on a photo that isn't AI generated hands those flags. The plain reader's own are no model,
  * since the first of its flags makes a small round page with no header.
@@ -241,11 +237,10 @@ private class PageCall(
  * media come the message's kind, the media's type, the boxed time, the Long the reader was handed,
  * the sender and two texts, and further on the message's own answer to whether it expires.
  *
- * Up to 457 that call takes all [PAGE_ARGUMENTS], the five flags at its end among them, and the stub
- * makes the same call with a tap's flags. 458's Redex cut the call down to what the readers hand it
- * (386421780: eleven arguments, the last one flag): the rest, four of the flags with them, are
- * constants in the callee, which only hands everything on to the full builder. There the stub calls
- * that full builder, with what the callee would have handed it and a tap's flags (see [forwarded]).
+ * Redex cut that call down to what the readers hand it (the last argument one flag): the rest, four
+ * of the five flags with them, are constants in the callee, which only hands everything on to the
+ * full builder. The stub calls that full builder, with what the callee would have handed it and a
+ * tap's flags (see [forwarded]).
  */
 private fun pageCall(viewer: ClassDef): PageCall {
     val candidates = viewer.fields.map { it.type }.filter { it.startsWith("L") }.distinct()
@@ -312,19 +307,8 @@ private fun pageCall(viewer: ClassDef): PageCall {
     own[media + 6] = PageArgument.FIRST_TEXT
     own[media + 7] = PageArgument.SECOND_TEXT
 
-    val whole = types.size == PAGE_ARGUMENTS && media == 4 && expiringAt == FIRST_FIXED_FLAG - 1
-    val (built, arguments) = if (whole) {
-        for (position in listOf(1, 2, 3, 12, 13)) {
-            if (constant(position) != 0) refuse("${read.name}: argument $position isn't null")
-        }
-        val flags = types.subList(FIRST_FIXED_FLAG, PAGE_ARGUMENTS)
-        if (flags.any { it != "Z" }) refuse("${read.name}: the builder's last arguments aren't its flags: $flags")
-        PAGE_FLAGS.forEachIndexed { flag, value -> own[FIRST_FIXED_FLAG + flag] = if (value == 1) PageArgument.YES else PageArgument.NOTHING }
-        call to own.toList()
-    } else {
-        // The reader's own constants, which the callee hands on among its own: the one flag it still takes.
-        forwarded(holder, call, own, types.indices.map { constant(it) }, expiringAt)
-    }
+    // The reader's own constants, which the callee hands on among its own: the one flag it still takes.
+    val (built, arguments) = forwarded(holder, call, own, types.indices.map { constant(it) }, expiringAt)
     return PageCall(
         builder = holder.type,
         message = message,
@@ -391,14 +375,14 @@ private sealed class Handed {
 }
 
 /**
- * The full builder behind [cut], the cut-down call 458's readers make, and what the stub hands it.
+ * The full builder behind [cut], the cut-down call the readers make, and what the stub hands it.
  * [cut] must do nothing but hand on: constants, Boolean.FALSE and moves, one call of another static
  * maker of the same class and page, and a return of what that gave. Each argument of that call is
  * then one of [cut]'s own parameters, for which the stub hands what [own] says, or a constant, which
  * the stub hands as it stands.
  *
  * The five flags are found by the one the reader still hands over, its last argument: with the
- * constants before it they must read [PLAIN_FLAGS], the plain reader's five up to 457, and they get
+ * constants before it they must read [PLAIN_FLAGS], the plain reader's five, and they get
  * [PAGE_FLAGS] instead. The message's answer on expiring sits ahead of them and gets nothing, since a
  * walk leaves expiring messages out.
  */
