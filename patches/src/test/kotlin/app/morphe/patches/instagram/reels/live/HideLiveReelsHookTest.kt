@@ -66,11 +66,9 @@ class HideLiveReelsHookTest {
     private val part = "Lfixture/LivePart;"
     private val partBase = "Lfixture/TreePart;"
     private val tree = "Lfixture/Tree;"
-    private val fallback = "Lfixture/Fallback;"
     private val fallback1 = "Lfixture/Fallback1;"
     private val reads = "Lfixture/TreeReads;"
     private val broadcasts = "Lfixture/BroadcastHolder;"
-    private val function0 = "Lkotlin/jvm/functions/Function0;"
     private val function1 = "Lkotlin/jvm/functions/Function1;"
     private val objectType = "Ljava/lang/Object;"
     private val stringType = "Ljava/lang/String;"
@@ -110,10 +108,10 @@ class HideLiveReelsHookTest {
         assertEquals("$item->part($keyInterface)$objectType", live.lookup.toString())
         assertEquals(part, live.check.part)
         assertEquals("$part->tree:$tree", live.check.tree.toString())
-        assertEquals("$tree->read(I$function0)$objectType", live.check.read.toString())
+        assertEquals("$reads->read($tree${function1}I)$objectType", live.check.read.toString())
         assertEquals(0xeae4559, live.check.id)
-        assertEquals("$fallback-><init>(${objectType}I)V", live.check.fallback.toString())
-        assertEquals(0x31, live.check.fallbackCase)
+        assertEquals("$fallback1-><init>(I)V", live.check.fallback.toString())
+        assertEquals(8, live.check.fallbackCase)
         assertStubFilled("the stand-in", context, item, live)
     }
 
@@ -131,33 +129,12 @@ class HideLiveReelsHookTest {
     }
 
     /**
-     * 456's shape: the tree is read through a static helper handed the tree, a Function1 fallback
-     * holding the case alone, and the id, and the stub reads it the same way.
-     */
-    @Test
-    fun aReadThroughAStaticHelperIsFollowed() {
-        val context = PatchContexts.of(classes(helperRead = true))
-
-        val live = findLivePreviewKey(item)
-        fillLivePreview(item, live)
-
-        assertEquals("$holder->KEY:$keyType", live.key.toString())
-        assertEquals("$part->tree:$tree", live.check.tree.toString())
-        assertEquals("$reads->read($tree${function1}I)$objectType", live.check.read.toString())
-        assertTrue("the read goes through the helper", live.check.throughHelper)
-        assertEquals(0xeae4559, live.check.id)
-        assertEquals("$fallback1-><init>(I)V", live.check.fallback.toString())
-        assertEquals(8, live.check.fallbackCase)
-        assertStubFilled("the helper stand-in", context, item, live)
-    }
-
-    /**
-     * 458's shape: the part keeps its tree in its superclass, and the state names the field by that
-     * class. The check is still found, and the stub reads the tree off the part by the same name.
+     * The part keeps its tree in its superclass, and the state names the field by that class. The
+     * check is still found, and the stub reads the tree off the part by the same name.
      */
     @Test
     fun aTreeThePartsSuperclassHoldsIsRead() {
-        val context = PatchContexts.of(classes(helperRead = true, treeInherited = true))
+        val context = PatchContexts.of(classes(treeInherited = true))
 
         val live = findLivePreviewKey(item)
         fillLivePreview(item, live)
@@ -185,12 +162,10 @@ class HideLiveReelsHookTest {
             classes(checks = false) to "doesn't check the part part answers for a String it reads with a fallback",
             classes(caseMerged = true) to "doesn't check the part part answers for a String it reads with a fallback",
             classes(treePublic = false) to "$part->tree:$tree isn't a public field the extension can read",
-            classes(helperRead = true, treeInherited = true, treePublic = false) to "$partBase->tree:$tree isn't a public field the extension can read",
-            classes(fallbackPublic = false) to "$fallback-><init>(${objectType}I)V isn't a public constructor the extension can call",
-            classes(fallbackImplements = false) to "$fallback isn't a $function0",
-            classes(helperRead = true, fallbackPublic = false) to "$fallback1-><init>(I)V isn't a public constructor the extension can call",
-            classes(helperRead = true, fallbackImplements = false) to "$fallback1 isn't a $function1",
-            classes(helperRead = true, helperStatic = false) to
+            classes(treeInherited = true, treePublic = false) to "$partBase->tree:$tree isn't a public field the extension can read",
+            classes(fallbackPublic = false) to "$fallback1-><init>(I)V isn't a public constructor the extension can call",
+            classes(fallbackImplements = false) to "$fallback1 isn't a $function1",
+            classes(helperStatic = false) to
                 "$reads->read($tree${function1}I)$objectType isn't a public static method the extension can call",
             classes(extension = false) to "the extension has no $LIVE_REELS",
         )
@@ -259,7 +234,7 @@ class HideLiveReelsHookTest {
             assertStubFilled(bundle.name, context, itemType, live)
             checked++
         }
-        assertEquals("every build of 454 is read", Fixtures.BUILDS, checked)
+        assertEquals("every build is read", Fixtures.BUILDS, checked)
     }
 
     /**
@@ -298,7 +273,7 @@ class HideLiveReelsHookTest {
     }
 
     /**
-     * On the declared build and each other build of 454, the adapter's placeholder compare reads a
+     * On the declared build and each other build, the adapter's placeholder compare reads a
      * field of the item the Reels converter answers, and the stub is filled with it.
      */
     @Test
@@ -329,7 +304,7 @@ class HideLiveReelsHookTest {
             assertPlaceholderStubFilled(bundle.name, context, itemType, found)
             checked++
         }
-        assertEquals("every build of 454 is read", Fixtures.BUILDS, checked)
+        assertEquals("every build is read", Fixtures.BUILDS, checked)
     }
 
     private fun assertPlaceholderStubFilled(what: String, context: BytecodePatchContext, itemType: String, found: ReelsPlaceholder) {
@@ -364,7 +339,7 @@ class HideLiveReelsHookTest {
         assertInsertsFiltered("the stand-in", stock.single { it.type == dataSource }, context, sites)
     }
 
-    /** 456's add hands its list on to a sibling running the same helper; the hook goes on the add, not the sibling. */
+    /** An add can hand its list on to a sibling running the same helper; the hook goes on the add, not the sibling. */
     @Test
     fun anAddHandingItsListOnIsHookedWhereTheListComesIn() {
         val stock = dataSourceClasses(addSplit = true)
@@ -538,7 +513,7 @@ class HideLiveReelsHookTest {
     }
 
     /**
-     * On the declared build and each other build of 454, the add and the insert are on one data source
+     * On the declared build and each other build, the add and the insert are on one data source
      * whose constructor keeps the viewer's module name, both take the hook first thing, and the rest of
      * their code is Instagram's.
      */
@@ -560,7 +535,7 @@ class HideLiveReelsHookTest {
             assertInsertsFiltered(bundle.name, kept.single { it.type == sites.dataSource }, context, sites)
             checked++
         }
-        assertEquals("every build of 454 is read", Fixtures.BUILDS, checked)
+        assertEquals("every build is read", Fixtures.BUILDS, checked)
     }
 
     /**
@@ -606,7 +581,7 @@ class HideLiveReelsHookTest {
     }
 
     /**
-     * On the declared build and each other build of 456, both single inserts are on one adapter, read
+     * On the declared build and each other build, both single inserts are on one adapter, read
      * the data source the list hooks filter out of one field, take the hook first thing, and keep the
      * rest of their code as Instagram's.
      */
@@ -791,7 +766,7 @@ class HideLiveReelsHookTest {
                 Opcode.IGET_OBJECT to check.tree.toString(), Opcode.IF_EQZ to null,
                 Opcode.NEW_INSTANCE to check.fallback.definingClass, Opcode.CONST to null,
                 Opcode.INVOKE_DIRECT to check.fallback.toString(), Opcode.CONST to null,
-                (if (check.throughHelper) Opcode.INVOKE_STATIC else Opcode.INVOKE_INTERFACE) to check.read.toString(),
+                Opcode.INVOKE_STATIC to check.read.toString(),
                 Opcode.MOVE_RESULT_OBJECT to null,
                 Opcode.INSTANCE_OF to stringType, Opcode.IF_EQZ to null, Opcode.RETURN_OBJECT to null,
             ),
@@ -801,18 +776,12 @@ class HideLiveReelsHookTest {
         val literals = consts.map { (it as NarrowLiteralInstruction).narrowLiteral }
         assertEquals("$what: the fallback's case, then the id", listOf(check.fallbackCase, check.id), literals)
         val (case, id) = consts.map { (it as OneRegisterInstruction).registerA }
-        val partAt = (stub.code().single { it.opcode == Opcode.CHECK_CAST && it.referenceText() == check.part } as OneRegisterInstruction).registerA
         val treeAt = (stub.code().single { it.opcode == Opcode.IGET_OBJECT } as TwoRegisterInstruction).registerA
         val madeAt = (stub.code().single { it.opcode == Opcode.NEW_INSTANCE } as OneRegisterInstruction).registerA
         val built = stub.code().single { it.opcode == Opcode.INVOKE_DIRECT }.registersPassed()
         val asked = stub.code().single { it.referenceText() == check.read.toString() }.registersPassed()
-        if (check.throughHelper) {
-            assertEquals("$what: the fallback holds the case alone", listOf(madeAt, case), built)
-            assertEquals("$what: the helper is handed the tree, the fallback and the id", listOf(treeAt, madeAt, id), asked)
-        } else {
-            assertEquals("$what: the fallback holds the part and the case", listOf(madeAt, partAt, case), built)
-            assertEquals("$what: the tree is asked for the id with the fallback", listOf(treeAt, id, madeAt), asked)
-        }
+        assertEquals("$what: the fallback holds the case alone", listOf(madeAt, case), built)
+        assertEquals("$what: the helper is handed the tree, the fallback and the id", listOf(treeAt, madeAt, id), asked)
     }
 
     private fun Instruction.registersPassed(): List<Int> {
@@ -820,14 +789,13 @@ class HideLiveReelsHookTest {
         return listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount)
     }
 
-    // ---- stand-ins shaped like Instagram 454's --------------------------------------------------
+    // ---- stand-ins --------------------------------------------------------------------------------
 
     /**
      * The item with its part lookup; the key's interface, its type and the class holding it; another
-     * part's key; the live part with its tree, the tree's read and the fallback the read is handed;
-     * the use case whose state, taking the item, asks it for the live part first, checks it the way
-     * 454 does (or 456 with [helperRead]), asks for another part later and makes the preview's image
-     * from a broadcast; and the extension.
+     * part's key; the live part with its tree, the helper reading the tree and the fallback it is handed;
+     * the use case whose state, taking the item, asks it for the live part first, checks it, asks for
+     * another part later and makes the preview's image from a broadcast; and the extension.
      */
     private fun classes(
         states: Int = 1,
@@ -844,11 +812,10 @@ class HideLiveReelsHookTest {
         extension: Boolean = true,
         caseFirst: Boolean = false,
         caseMerged: Boolean = false,
-        helperRead: Boolean = false,
         helperStatic: Boolean = true,
         treeInherited: Boolean = false,
     ): List<ClassDef> {
-        // 458's part keeps its tree in its superclass, and the state names the field by that class.
+        // A part can keep its tree in its superclass, and the state names the field by that class.
         val treeOwner = if (treeInherited) partBase else part
         val treeField = ImmutableField(
             treeOwner, "tree", tree, (if (treePublic) AccessFlags.PUBLIC.value else AccessFlags.PRIVATE.value) or AccessFlags.FINAL.value, null, null, null,
@@ -863,20 +830,9 @@ class HideLiveReelsHookTest {
         )
         val treeClass = ImmutableClassDef(
             tree, AccessFlags.PUBLIC.value or AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value,
-            objectType, null, null, null, null,
-            listOf(
-                ImmutableMethod(
-                    tree, "read", listOf("I", function0).map { ImmutableMethodParameter(it, null, null) }, objectType,
-                    AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value, null, null, null,
-                ),
-            ),
+            objectType, null, null, null, null, null,
         )
-        val fallbackClass = classDef(
-            fallback,
-            listOf(method(fallback, "<init>", listOf(objectType, "I"), "V", 0, public = fallbackPublic, body = "return-void")),
-            interfaces = if (fallbackImplements) listOf(function0) else emptyList(),
-        )
-        // 456's fallback holds the case alone, and a static helper reads the tree with it.
+        // The fallback holds the case alone, and a static helper reads the tree with it.
         val fallback1Class = classDef(
             fallback1,
             listOf(method(fallback1, "<init>", listOf("I"), "V", 0, public = fallbackPublic, body = "return-void")),
@@ -917,32 +873,18 @@ class HideLiveReelsHookTest {
                 appendLine("invoke-virtual { p1, v0 }, $item->part($keyInterface)$objectType")
                 appendLine("move-result-object v1")
             }
-            if (asks && checks && helperRead) {
-                // 456's shape: the part is cast and its tree read, and a static helper is handed the
-                // tree, a fallback built from the case alone and the broadcast's id, the answer cast to a String.
-                appendLine("check-cast v1, $part")
-                appendLine("if-eqz v1, :none")
-                appendLine("iget-object v2, v1, $treeOwner->tree:$tree")
-                appendLine("const/16 v0, 0x8")
-                appendLine("new-instance v3, $fallback1")
-                appendLine("invoke-direct { v3, v0 }, $fallback1-><init>(I)V")
-                appendLine("const v0, 0xeae4559")
-                appendLine("invoke-static { v2, v3, v0 }, $reads->read($tree${function1}I)$objectType")
-                appendLine("move-result-object v0")
-                appendLine("check-cast v0, $stringType")
-                appendLine(":none")
-            } else if (asks && checks) {
-                // 454's shape: the part is cast, its tree read, and the tree asked for the broadcast's id
-                // with a fallback built from the part, the answer cast to a String.
+            if (asks && checks) {
+                // The part is cast and its tree read, and a static helper is handed the tree, a
+                // fallback built from the case alone and the broadcast's id, the answer cast to a String.
                 appendLine("check-cast v1, $part")
                 appendLine("if-eqz v1, :none")
                 appendLine("iget-object v2, v1, $treeOwner->tree:$tree")
                 val case = if (caseFirst || caseMerged) "v4" else "v0"
-                if (case == "v0") appendLine("const/16 v0, 0x31")
-                appendLine("new-instance v3, $fallback")
-                appendLine("invoke-direct { v3, v1, $case }, $fallback-><init>(${objectType}I)V")
+                if (case == "v0") appendLine("const/16 v0, 0x8")
+                appendLine("new-instance v3, $fallback1")
+                appendLine("invoke-direct { v3, $case }, $fallback1-><init>(I)V")
                 appendLine("const v0, 0xeae4559")
-                appendLine("invoke-interface { v2, v0, v3 }, $tree->read(I$function0)$objectType")
+                appendLine("invoke-static { v2, v3, v0 }, $reads->read($tree${function1}I)$objectType")
                 appendLine("move-result-object v0")
                 appendLine("check-cast v0, $stringType")
                 appendLine(":none")
@@ -963,13 +905,13 @@ class HideLiveReelsHookTest {
             appendLine("return-object v3")
         })))
         val useCaseClasses = listOf(useCase, otherUseCase).take(states).map(::useCaseClass)
-        return listOf(itemClass, keyInterfaceClass, keyClass, holderClass, otherClass, partClass, treeClass, fallbackClass, fallback1Class, readsClass) +
+        return listOf(itemClass, keyInterfaceClass, keyClass, holderClass, otherClass, partClass, treeClass, fallback1Class, readsClass) +
             (if (treeInherited) listOf(partBaseClass) else emptyList()) +
             useCaseClasses + if (extension) listOf(ExtensionDex.classDef(LIVE_REELS)) else emptyList()
     }
 
     /**
-     * The Reels viewer's data source shaped like 454's: a constructor keeping what the viewer's
+     * The Reels viewer's data source: a constructor keeping what the viewer's
      * getModuleName answers in a String field (and a label from elsewhere in another), its own
      * size(), the add (List)V running the helper loading [REELS_ADD_ITEM] and the insert (int, List)Z
      * loading [REELS_INSERT_TRACE]; and the extension.
@@ -1005,10 +947,10 @@ class HideLiveReelsHookTest {
             """),
             method(dataSource, "add", listOf(listType), "V", addLocals, body = buildString {
                 if (addLoops) appendLine(":top")
-                // 454's add loads a constant first.
+                // An add can load a constant first.
                 appendLine("const/4 v1, 0x0")
                 appendLine("invoke-virtual { p0, v1 }, $dataSource->addItem($objectType)V")
-                // 456's add hands the list on to a sibling running the same helper.
+                // An add can hand the list on to a sibling running the same helper.
                 if (addSplit) appendLine("invoke-virtual { p0, p1 }, $dataSource->addAll($listType)V")
                 if (addLoops) appendLine("if-eqz p1, :top")
                 appendLine("return-void")
@@ -1060,7 +1002,7 @@ class HideLiveReelsHookTest {
     }
 
     /**
-     * [dataSourceClasses] with the Reels adapter's two inserts of one item shaped like 456's: each
+     * [dataSourceClasses] with the Reels adapter's two inserts of one item: each
      * reads its data source field, typed as the data source's parent, and casts it to the data
      * source, after a cast of another field to another type, then loads its trace name. The extension
      * is in it unless [singleStub] is false, when it's one without single.
@@ -1105,7 +1047,7 @@ class HideLiveReelsHookTest {
     }
 
     /**
-     * The Reels adapter shaped like 454's: the item with its kind, the kind with the placeholder and
+     * The Reels adapter: the item with its kind, the kind with the placeholder and
      * another of its values as statics, and the adapter whose marked method asks the last item it
      * holds whether it's the placeholder, compares another field first, and has a compare a jump
      * lands in the middle of; and the extension.

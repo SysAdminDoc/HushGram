@@ -34,8 +34,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * posts beside the matching one with it, since a row with a hole in it isn't a layout Instagram draws.
  *
  * <p>A section's posts are found by walking its fields: a section holds its layout, the layout its
- * items, and each item Instagram's own post class ({@code com.instagram.feed.media.Media} up to 457,
- * a name 458's Redex took away, so the patch hands over the build's own). The walk follows only Instagram's classes and collections, goes {@link #DEPTH} steps down at
+ * items, and each item Instagram's own post class (Redex renames it, so the patch hands over the
+ * build's own). The walk follows only Instagram's classes and collections, goes {@link #DEPTH} steps down at
  * most and looks at {@link #VISITS} objects at most per section, and stops at each post, at users and
  * at the signed-in session.
  *
@@ -47,10 +47,10 @@ public final class CaptionWordSearch {
     /** The diagnostic counter route: the pages seen, and the sections taken out of them. */
     static final String ROUTE = "Caption word search";
 
-    /** The class of Instagram's posts as Redex kept it up to 457. 458 renamed it; see {@link #mediaClass()}. */
+    /** The post class's old kept name, the answer unpatched; the patch hands over the build's own ({@link #mediaClass()}). */
     static final String MEDIA = "com.instagram.feed.media.Media";
 
-    /** The class of Instagram's users as Redex kept it up to 457; the walk never goes into one. */
+    /** The user class's old kept name, the answer unpatched; the walk never goes into a user. */
     static final String USER = "com.instagram.user.model.User";
 
     /**

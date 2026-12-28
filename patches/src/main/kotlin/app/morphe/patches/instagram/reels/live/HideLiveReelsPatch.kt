@@ -65,8 +65,7 @@ internal val REELS_SINGLE_INSERT_TRACES = listOf(
 /**
  * The Reels viewer's data source has two ways a list joins its items: added at the end (a page, an
  * ad fetch, a refresh) or inserted at a position (a chain, items the server places). The insert loads
- * this trace name, and the add runs the helper loading [REELS_ADD_ITEM] for each item. 456 dropped
- * the purge markers 455 named both methods by.
+ * this trace name, and the add runs the helper loading [REELS_ADD_ITEM] for each item.
  */
 internal const val REELS_INSERT_TRACE = "ClipsStandaloneAdapterDataSource:insertItemsGranular"
 
@@ -78,15 +77,14 @@ private const val GET_MODULE_NAME = "getModuleName"
 /**
  * The trace name of Instagram's Reels adapter's add, which may put a placeholder at the end of a list
  * it adds, for the next page to show in once it's loaded, and checks whether its last item already is
- * one. 455 marked that check ClipsViewerAdapter_maybeReturnGhostClipsItem; 456 dropped the marker.
+ * one.
  */
 internal const val REELS_PLACEHOLDER = "ClipsViewerAdapter.addClipsItems"
 
 /**
  * The image a live preview in Reels shows, which the method working out what the preview shows
  * makes from the reel's broadcast ([BROADCAST]). That method asks the Reels item for its live preview
- * part first, by that part's key, and stops when there isn't one. 455 marked it
- * ClipsLivePreviewUseCase_getUiState; 456 dropped the marker, and it loads no string of its own.
+ * part first, by that part's key, and stops when there isn't one. It loads no string of its own.
  */
 internal const val LIVE_PREVIEW_IMAGE = "Lcom/instagram/common/typedurl/SimpleImageUrl;"
 
@@ -111,9 +109,8 @@ internal class LivePreviewKey(val key: FieldReference, val lookup: MethodReferen
  * every reel, so a part alone means nothing (#566). The code casts it to [part], reads its [tree],
  * and asks the tree through [read] for the value under [id], passing a [fallback] built from
  * [fallbackCase] that works the value out when the tree doesn't hold it. A live part answers a
- * String there, and the code stops on anything else. Up to 455 [read] is the tree's own (int,
- * Function0) read and the fallback a Function0 holding the part too; from 456 it's a static helper
- * handed the tree, a Function1 fallback holding the case alone, and the id.
+ * String there, and the code stops on anything else. [read] is a static helper handed the tree, a
+ * Function1 fallback holding the case alone, and the id.
  */
 internal class LiveCheck(
     val part: String,
@@ -122,15 +119,11 @@ internal class LiveCheck(
     val id: Int,
     val fallback: MethodReference,
     val fallbackCase: Int,
-) {
-    /** Whether [read] is 456's static helper rather than the tree's own read. */
-    val throughHelper: Boolean get() = read.parameterTypes.size == 3
-}
+)
 
-/** How far past the lookup the check is looked for. In 454 it ends 14 instructions on. */
+/** How far past the lookup the check is looked for. */
 private const val LIVE_CHECK_REACH = 32
 
-private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 
 private val LITERALS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
@@ -213,7 +206,7 @@ internal fun findLivePreviewKey(itemType: String): LivePreviewKey {
 
 /**
  * Reads the [LiveCheck] that follows the part lookup at [call]: the part's cast, its tree read, the
- * fallback built from the part and a literal case, and the tree's read of a literal id with that
+ * fallback built from a literal case, and the helper's read of the tree for a literal id with that
  * fallback, answered into a String cast. Null when the code after the lookup isn't that shape.
  *
  * A literal counts only on straight code from where it's loaded to where it's used: some builds load
@@ -258,34 +251,23 @@ private fun liveCheck(code: List<Instruction>, targets: Set<Int>, call: Int): Li
                 val method = (instruction as ReferenceInstruction).reference as? MethodReference ?: continue
                 val passed = instruction.registers()
                 if (method.definingClass != made || method.name != "<init>" || passed.firstOrNull() != madeAt) continue
-                val parameters = method.parameterTypes.map(Any::toString)
-                if (parameters == listOf(OBJECT, "I") && passed.size == 3 && passed[1] == part) {
-                    fallback = method
-                    fallbackCase = literals[passed[2]]
-                } else if (parameters == listOf("I") && passed.size == 2) {
-                    // 456's fallback holds the case alone.
+                // The fallback holds the case alone.
+                if (method.parameterTypes.map(Any::toString) == listOf("I") && passed.size == 2) {
                     fallback = method
                     fallbackCase = literals[passed[1]]
                 }
             }
-            Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE, Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE -> {
+            Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE -> {
                 val method = (instruction as ReferenceInstruction).reference as? MethodReference ?: continue
                 val passed = instruction.registers()
                 val treeRead = tree ?: continue
                 val made0 = fallback ?: continue
                 val parameters = method.parameterTypes.map(Any::toString)
                 val held = made0.parameterTypes.map(Any::toString)
-                val idAt = if (opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE) {
-                    // 456 reads the tree through a static helper handed the tree, the fallback and the id.
-                    if (passed.size != 3 || passed[0] != treeAt || passed[1] != madeAt || held != listOf("I")) continue
-                    if (method.returnType != OBJECT || parameters != listOf(treeRead.type, FUNCTION1, "I")) continue
-                    passed[2]
-                } else {
-                    if (passed.size != 3 || passed[0] != treeAt || passed[2] != madeAt || held != listOf(OBJECT, "I")) continue
-                    if (method.definingClass != treeRead.type || method.returnType != OBJECT || parameters != listOf("I", FUNCTION0)) continue
-                    passed[1]
-                }
-                val id = literals[idAt] ?: return null
+                // The tree is read through a static helper handed the tree, the fallback and the id.
+                if (passed.size != 3 || passed[0] != treeAt || passed[1] != madeAt || held != listOf("I")) continue
+                if (method.returnType != OBJECT || parameters != listOf(treeRead.type, FUNCTION1, "I")) continue
+                val id = literals[passed[2]] ?: return null
                 val answer = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } ?: return null
                 val string = code.getOrNull(at + 2)?.takeIf { it.opcode == Opcode.CHECK_CAST } ?: return null
                 if ((string as OneRegisterInstruction).registerA != (answer as OneRegisterInstruction).registerA) return null
@@ -318,7 +300,7 @@ private fun trackLiterals(literals: MutableMap<Int, Int>, instruction: Instructi
 /** Refuses a [check] whose part, tree field, tree read or fallback the extension's stub couldn't reach. */
 private fun requireReachable(check: LiveCheck) {
     val part = classDefByOrNull(check.part) ?: refuse("${check.part} isn't a class of the app")
-    // The class that declares the tree: the part up to 457, the part's superclass on 458.
+    // The class that declares the tree: the part, or its superclass.
     val owner = classDefByOrNull(check.tree.definingClass) ?: refuse("${check.tree.definingClass} isn't a class of the app")
     val tree = owner.fields.firstOrNull { it.name == check.tree.name && it.type == check.tree.type }
         ?: refuse("${check.tree} isn't in the app")
@@ -326,23 +308,13 @@ private fun requireReachable(check: LiveCheck) {
         !AccessFlags.PUBLIC.isSet(tree.accessFlags) || AccessFlags.STATIC.isSet(tree.accessFlags)
     ) refuse("${check.tree} isn't a public field the extension can read")
     val readParameters = check.read.parameterTypes.map(Any::toString)
-    if (check.throughHelper) {
-        val helper = classDefByOrNull(check.read.definingClass) ?: refuse("${check.read.definingClass} isn't a class of the app")
-        val read = helper.methods.firstOrNull {
-            it.name == check.read.name && it.returnType == OBJECT && it.parameterTypes.map(Any::toString) == readParameters
-        } ?: refuse("${check.read} isn't declared by ${helper.type}")
-        if (!AccessFlags.PUBLIC.isSet(helper.accessFlags) || !AccessFlags.PUBLIC.isSet(read.accessFlags) ||
-            !AccessFlags.STATIC.isSet(read.accessFlags)
-        ) refuse("${check.read} isn't a public static method the extension can call")
-    } else {
-        val treeType = classDefByOrNull(check.tree.type) ?: refuse("${check.tree.type} isn't a class of the app")
-        val read = treeType.methods.firstOrNull {
-            it.name == check.read.name && it.returnType == OBJECT && it.parameterTypes.map(Any::toString) == listOf("I", FUNCTION0)
-        } ?: refuse("${check.read} isn't declared by ${check.tree.type}")
-        if (!AccessFlags.PUBLIC.isSet(treeType.accessFlags) || !AccessFlags.INTERFACE.isSet(treeType.accessFlags) ||
-            !AccessFlags.PUBLIC.isSet(read.accessFlags)
-        ) refuse("${check.read} isn't a public interface method the extension can call")
-    }
+    val helper = classDefByOrNull(check.read.definingClass) ?: refuse("${check.read.definingClass} isn't a class of the app")
+    val read = helper.methods.firstOrNull {
+        it.name == check.read.name && it.returnType == OBJECT && it.parameterTypes.map(Any::toString) == readParameters
+    } ?: refuse("${check.read} isn't declared by ${helper.type}")
+    if (!AccessFlags.PUBLIC.isSet(helper.accessFlags) || !AccessFlags.PUBLIC.isSet(read.accessFlags) ||
+        !AccessFlags.STATIC.isSet(read.accessFlags)
+    ) refuse("${check.read} isn't a public static method the extension can call")
     val fallbackParameters = check.fallback.parameterTypes.map(Any::toString)
     val made = classDefByOrNull(check.fallback.definingClass) ?: refuse("${check.fallback.definingClass} isn't a class of the app")
     val made0 = made.methods.firstOrNull {
@@ -351,8 +323,7 @@ private fun requireReachable(check: LiveCheck) {
     if (!AccessFlags.PUBLIC.isSet(made.accessFlags) || !AccessFlags.PUBLIC.isSet(made0.accessFlags) ||
         AccessFlags.ABSTRACT.isSet(made.accessFlags)
     ) refuse("${check.fallback} isn't a public constructor the extension can call")
-    val function = if (check.throughHelper) FUNCTION1 else FUNCTION0
-    if (function !in made.interfaces) refuse("${made.type} isn't a $function")
+    if (FUNCTION1 !in made.interfaces) refuse("${made.type} isn't a $FUNCTION1")
 }
 
 private fun LiveCheck.describe() = "$part $tree $read $id $fallback $fallbackCase"
@@ -394,9 +365,9 @@ internal fun fillLivePreview(itemType: String, live: LivePreviewKey) {
             if-eqz v1, :none
             new-instance v2, ${check.fallback.definingClass}
             const v3, ${check.fallbackCase}
-            ${if (check.throughHelper) "invoke-direct { v2, v3 }, ${check.fallback}" else "invoke-direct { v2, v0, v3 }, ${check.fallback}"}
+            invoke-direct { v2, v3 }, ${check.fallback}
             const v3, ${check.id}
-            ${if (check.throughHelper) "invoke-static { v1, v2, v3 }, ${check.read}" else "invoke-interface { v1, v3, v2 }, ${check.read}"}
+            invoke-static { v1, v2, v3 }, ${check.read}
             move-result-object v1
             instance-of v1, v1, $STRING
             if-eqz v1, :none
