@@ -19,14 +19,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Helper for the comment box switch of the "Hide comments" patch (#762): keeps the box at the
  * bottom of a post's or reel's comments off the screen, your picture, the text field and Post with it.
  *
- * <p>On 456 the comment sheet stacks its list, the area above the box and the box's row in one
+ * <p>The comment sheet stacks its list, the area above the box and the box's row in one
  * column, and the row has an id of its own. {@link ViewHider} sets that row gone before the frame
  * that would show it, so the list takes the space. The newer box some sheets draw with Compose has
  * an id of its own too and goes the same way. No Instagram code changes, so the switch needs no
  * restart. With it on there is nowhere to type a comment; turning it off brings the box back the
  * next time comments are opened, since a sheet builds its box anew.
  *
- * <p>457 can draw the whole comment sheet with Compose (#850), with no view of the box to set gone.
+ * <p>Instagram can draw the whole comment sheet with Compose (#850), with no view of the box to set gone.
  * That sheet places its box from one of two hosts. One tests whether the box's state is the one
  * you type in and draws the box on a yes: the patch hands that test to {@link #composerShown}. The
  * other hands the state on to a composable that draws the box, which the patch has ask

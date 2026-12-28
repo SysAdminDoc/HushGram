@@ -73,8 +73,8 @@ internal const val LONG_AGO_PATTERN = "MMMM d"
 internal const val FEED_FOOTER = "CoalescedFooterUseCase#getUiState"
 
 /**
- * What the builder of the line under a feed post's comments traces. 452 moved the post's second
- * time out of the footer builder into this one, which the footer builder calls.
+ * What the builder of the line under a feed post's comments traces. It holds the post's second
+ * time, and the footer builder calls it.
  */
 internal const val FEED_LABEL = "LabelBelowCommentUseCase#getUiState"
 
@@ -184,8 +184,7 @@ internal class PostTimes(
  *  - the comment header: the one method loading one of [COMMENT_HEADER_KEYS]. Up to 451
  *    it called the formatter itself. From 452 its callers hand it the time's formatting as a
  *    lambda, so the calls are the formatter's static resources overload in the classes those
- *    callers create, themselves or through a static method that only makes one and returns it
- *    (454's 386014759: LX/0Wtj;->A00 gets its lambda LX/0BZ7 from LX/0AxE;->A19);
+ *    callers create, themselves or through a static method that only makes one and returns it;
  *  - the comment row: the one class whose render loads [COMMENT_ROW_TIME] and that keeps one Long,
  *    the comment's time, and each call, wherever it is, whose time is that Long read and unboxed in
  *    straight code just before it.

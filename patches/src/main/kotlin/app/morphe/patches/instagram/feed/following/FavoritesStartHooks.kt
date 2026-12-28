@@ -45,7 +45,7 @@ private const val BUNDLE = "Landroid/os/Bundle;"
 private fun refuseStart(detail: String): Nothing = throw PatchException("$FAVORITES_START: $detail")
 
 /**
- * Home's page for the Following feed, MainFeedFeedSwitcherPageHostFragment (LX/0c1B on 457):
+ * Home's page for the Following feed, MainFeedFeedSwitcherPageHostFragment:
  * [onCreate], the index of its one store of the feed it shows into [field] and the free local
  * [register] the hook borrows right after it, and [show], its static method showing that feed.
  */
@@ -91,8 +91,8 @@ internal class FollowingPage(
  * Finds Home's page for the Following feed: the one class loading both [PAGE_FOLLOWING_KEY] and
  * [PAGE_SELECTED_KEY] with an onCreate(Bundle). Its onCreate stores the feed it shows, a constant
  * of the feed type enum (the one loading [FOR_YOU_FEED]), once into a field of its own, and one
- * static method taking only the page reads that field to show its feed and hide the other. On 457
- * nothing else picks the page's feed: Instagram only ever names Following there. Fails when any of
+ * static method taking only the page reads that field to show its feed and hide the other.
+ * Nothing else picks the page's feed: Instagram only ever names Following there. Fails when any of
  * them isn't exactly one, since that's an update the patch hasn't seen.
  */
 internal fun findFollowingPage(): FollowingPage {

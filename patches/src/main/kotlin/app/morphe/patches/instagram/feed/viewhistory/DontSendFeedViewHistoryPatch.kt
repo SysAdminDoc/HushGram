@@ -67,7 +67,7 @@ internal data class FeedViewInfoSite(val method: Method, val test: Int, val regi
  * Every place a Home request adds [FEED_VIEW_INFO], by its shape rather than any class or field
  * name: the name loaded (as a constant or, on a Redex build, asked of a string pool), then a read
  * of an object field (the record), a null test on it, a read of the record's own string field, and
- * a `(String, String)V` call taking the name and that string. On 455 both builders of the
+ * a `(String, String)V` call taking the name and that string. Both builders of the
  * feed/timeline/ request have it, the cold start's and the one for each page after.
  */
 internal fun feedViewInfoSites(): List<FeedViewInfoSite> =

@@ -182,12 +182,6 @@ internal class CaughtUpCardTitle(
  *   the call hands the holder is made when that comes right before it (455). Every way there has to
  *   come from the card's cast through the title's call, with the card and the holder kept in their
  *   registers, and nothing may jump onto the title's call or between its reads and it.
- * On 451's 385713073 that's LX/05ws's bindView: LX/0Bft->A07 at 34 with LX/06LF->A0G and A0F, the
- * card, LX/06hB, in v8 with its getter A00, and the link's read of LX/06LI->A04 at 58 before
- * LX/0Bft->A06 on the holder in v3, with v0 and v1 free. On 455's 386113969 it's LX/07hJ's: the read
- * of LX/08ZF->A04 at 97, the checks the link is drawn after, and LX/09Qn made at 118 for
- * LX/0IBz->A06 at 120, which the card's buttons jump onto from 133 with their own text, past the
- * hook at 118. On 386113915 LX/0Jdc is made at 108, then the read and the call.
  *
  * In the getter, the one constructor taking one value, other than the section's, is the sections
  * view of the group set (LX/06LH from LX/06LE). The getter's read of a field of the group set's

@@ -93,8 +93,7 @@ internal class SuggestedSectionHeader(
  * reading a section's name: the link's, from the section it looks up by id, and the title's, from
  * the section it finds by walking the group set's sections, whose register comes straight from the
  * iterator's next() and a cast to the section class. That cast picks the title. The section class
- * has to be public with one public list field, its items. On 450's 385611438 that's bindView's
- * setText at 54, the title in v0 read from LX/09QK.A05 in v2, and the items LX/09QK.A06.
+ * has to be public with one public list field, its items.
  * Anything else is an update this patch hasn't seen, and it stops.
  */
 internal fun findSuggestedSectionHeader(): SuggestedSectionHeader {

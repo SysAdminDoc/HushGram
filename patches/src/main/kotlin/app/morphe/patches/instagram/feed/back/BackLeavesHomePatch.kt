@@ -234,7 +234,7 @@ internal fun enumConstantName(enum: ClassDef, field: FieldReference): String? {
         } ?: return null
         return code[load].stringLoaded()
     }
-    // Instagram 456 builds some constants in a high register and calls the constructor on a low copy of it.
+    // Instagram builds some constants in a high register and calls the constructor on a low copy of it.
     val construct = (store - 1 downTo 0).firstOrNull { index ->
         val called = code[index].methodReference()
         val receiver = code[index].argumentRegisters().firstOrNull()

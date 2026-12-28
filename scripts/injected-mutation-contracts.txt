@@ -2240,11 +2240,8 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedInterest;->hide()Z in insta
 #
 # Reels ask the same question in their footer (#131), and the patch passes the reel's control through
 # FeedInterest.reelsControl once, right before the footer's use case stores it in the row's component.
-# That use case is the one instance method taking two Redex objects and answering one that holds the
-# getOnImpressionControl marker (07NV.A02 on 452, storing into 0E93.A0A). On 453 it's 08YR.A02,
-# holding the footer component's getRankingControls marker instead. 456 dropped that marker: the use
-# case is the one method of that shape in the footer, the class loading its component key
-# (0DwQ.A02 on 386214574, storing into 0ER1.A0A).
+# That use case is the one instance method taking two Redex objects and answering the ranking
+# controls component in the footer, the class loading its component key.
 once-call Lapp/hushgram/extension/instagram/feed/FeedInterest;->reelsControl(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;LX/*;)LX/*; class-holding clips_full_width_footer_component
 #
 # Start Home on Following passes every read of the two flags behind Instagram's For you and

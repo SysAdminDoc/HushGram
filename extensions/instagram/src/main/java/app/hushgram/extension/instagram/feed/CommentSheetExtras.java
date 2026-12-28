@@ -22,7 +22,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * comment sheets show above the comments (a "Search" pill naming a topic), and the gift button at the
  * right end of the comment box.
  *
- * <p>On 457 the prompt is a view stub in the sheet that inflates to a row with the stub's id, and
+ * <p>The prompt is a view stub in the sheet that inflates to a row with the stub's id, and
  * the gift button has an id of its own in the box's row. {@link ViewHider} sets each gone before the
  * frame that would show it, so the comments move up and the text field takes the button's room.
  * Neither switch needs a restart; turning one off brings its view back the next time comments are

@@ -72,9 +72,8 @@ internal class HideCaughtUpCard(
  * Finds the end of feed card for Hide the caught up card. The binder is the one
  * bindView(int, View, Object, Object) loading both [END_CARD_HOLDER] and [END_CARD_UNIT], the card's
  * class the first cast after [END_CARD_UNIT], and its details the one field of the card the binder
- * reads whose class has one enum field, an enum naming [TOP_OF_FEED]. On 452's 385811006 that's
- * LX/01pR's bindView, the card LX/02bG, and its details LX/02bG->A01, an LX/06SZ whose kind is
- * LX/06SZ->A02 of LX/06SL (V2, TOP_OF_FEED, TOF_HOMECOMING_ALL and the rest). The card's class and
+ * reads whose class has one enum field, an enum naming [TOP_OF_FEED] (V2,
+ * TOP_OF_FEED, TOF_HOMECOMING_ALL and the rest). The card's class and
  * the field have to be public, since the extension reads it. Anything else is an update this patch
  * hasn't seen, and it stops.
  */

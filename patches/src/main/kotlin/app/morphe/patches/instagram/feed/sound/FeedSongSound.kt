@@ -58,9 +58,8 @@ internal class FeedSongSite(
 
 /**
  * Instagram's feed music controller is a class loading [FEED_MUSIC_STRING] with one static method
- * returning void that takes (the post, x, the controller, float), the post and how much of it shows. Up
- * to 457 the post comes as Media; 458 hands over the tree Media reads from (013y.A04 on 386421780), so
- * any object there counts and the rest of the shape tells the method apart. That
+ * returning void that takes (the post, x, the controller, float), the post and how much of it shows. The
+ * post comes as Media or as the tree Media reads from, so any object there counts and the rest of the shape tells the method apart. That
  * method takes the account audio state through [factory], the one the Reels audio toggle flips, asks it
  * `(Z)Z` with false, which answers the state or false when it was never set, and plays the song only on
  * a true. The call shape is exact: factory, move-result-object, const/4 0, the reader on that state,

@@ -36,7 +36,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 public final class CaughtUpCard {
     /** The kind of the card at the top of Home, which also marks the enum the card's kinds are in. */
     static final String TOP_OF_FEED = "TOP_OF_FEED";
-    /** The start of the other top of feed kinds' names: TOF_HOMECOMING_ALL, TOF_CA_SB_976 and so on on 452. */
+    /** The start of the other top of feed kinds' names: TOF_HOMECOMING_ALL, TOF_CA_SB_976 and so on. */
     static final String TOP_OF_FEED_PREFIX = "TOF_";
 
     /** The report's counts of how each card went. */

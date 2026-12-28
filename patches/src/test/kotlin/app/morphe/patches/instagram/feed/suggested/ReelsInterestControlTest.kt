@@ -65,34 +65,20 @@ class ReelsInterestControlTest {
         assertHooked("stand-in", context, found)
     }
 
-    /** 456 dropped the marker: the footer's component key and the controls' layout name find the same method. */
     @Test
-    fun anUnmarkedFooterIsFoundByItsStrings() {
-        val context = PatchContexts.of(classes(marked = false))
-        val found = findReelsInterestControl()
-
-        assertEquals(USE_CASE, found.type)
-        assertEquals("A02", found.name)
-        assertEquals("the store of the control", 10, found.storeAt)
-        assertEquals("the register it stores", 4, found.register)
-        found.write()
-        assertHooked("unmarked stand-in", context, found)
-    }
+    fun aFooterWithoutItsKeyFailsThePatch() = refused("found 0", classes(footerKey = false))
 
     @Test
-    fun anUnmarkedFooterWithoutItsKeyFailsThePatch() = refused("found 0", classes(marked = false, footerKey = false))
+    fun aFooterAnsweringAnotherComponentFailsThePatch() = refused("found 0", classes(controlsLayout = false))
 
     @Test
-    fun anUnmarkedFooterAnsweringAnotherComponentFailsThePatch() = refused("found 0", classes(marked = false, controlsLayout = false))
+    fun noUseCaseFailsThePatch() = refused("found 0", classes(leaveOut = true))
 
     @Test
-    fun noMarkedMethodFailsThePatch() = refused("found 0", classes(leaveOut = true))
+    fun twoUseCasesFailThePatch() = refused("found 2", classes(second = true))
 
     @Test
-    fun twoMarkedMethodsFailThePatch() = refused("found 2", classes(second = true))
-
-    @Test
-    fun aStaticMethodFailsThePatch() = refused("isn't an instance method", classes(static = true))
+    fun aStaticMethodFailsThePatch() = refused("found 0", classes(static = true))
 
     @Test
     fun noStoreOfTheControlFailsThePatch() = refused("found 0", classes(variant = "nostore"))
@@ -127,21 +113,16 @@ class ReelsInterestControlTest {
     }
 
     /**
-     * Every class holding the marker, so a second method holding it anywhere in the app would be
-     * there to find, or on a build without it (456) every class loading the footer's key or the
-     * controls' layout name, with the pools they ask.
+     * Every class loading the footer's key or the controls' layout name, with the pools they ask, so
+     * a second footer method of the same shape anywhere in the app would be there to find.
      */
     private fun hooksTheReelsControl(bundle: File, label: String) {
-        val marked = FixtureDex.classesHolding(bundle, "android_purge_26_q3_$REELS_CONTROL_MARKER")
-        val classes = marked.ifEmpty {
-            val loading = FixtureDex.classesLoading(bundle, REELS_FOOTER_KEY) + FixtureDex.classesLoading(bundle, REELS_CONTROLS_LAYOUT)
-            FixtureDex.withStringPools(bundle, loading.distinctBy { it.type })
-        }
-        val context = PatchContexts.of(classes)
+        val loading = FixtureDex.classesLoading(bundle, REELS_FOOTER_KEY) + FixtureDex.classesLoading(bundle, REELS_CONTROLS_LAYOUT)
+        val context = PatchContexts.of(FixtureDex.withStringPools(bundle, loading.distinctBy { it.type }))
 
         val found = findReelsInterestControl()
-        // The place and register of the store move between builds (455's 386113969: LX/0Ciy;->A02
-        // stores v14 into LX/0F5b;->A0A), so both come from the stock store itself.
+        // The place and register of the store move between builds, so both come from the stock
+        // store itself.
         assertEquals("$label: the use case", "A02", found.name)
         val stock = context.classDefBy(found.type).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameters
@@ -204,19 +185,18 @@ class ReelsInterestControlTest {
         const val COMPONENT = "Lfixture/RankingControls;"
 
         /**
-         * Shaped like 453's LX/08YT;->A02: the marker, the reel's control wrapped when there is one or
+         * Shaped like the footer's A02: a log call, the reel's control wrapped when there is one or
          * the fallback kept, and the jump that joins both landing on the store.
-         *   0 the fallback   1 the marker   5 the reel's control   7 none keeps the fallback
+         *   0 the fallback   1 the log call   5 the reel's control   7 none keeps the fallback
          *   10 the store of the control   11 another store   12 the return
          */
-        fun smali(variant: String, marked: Boolean = true): String {
+        fun smali(variant: String): String {
             val field = if (variant == "nostore") "A0A:Ljava/lang/Object;" else "A0A:$CONTROL"
             val other = if (variant == "twostores") "iput-object p2, v1, $COMPONENT->A0B:$CONTROL" else "iput-object p1, v1, $COMPONENT->A04:$STATE"
-            val marker = if (marked) "android_purge_26_q3_$REELS_CONTROL_MARKER" else "fixture"
             return """
                 move-object v4, p2
-                const-string v0, "$marker"
-                invoke-static {v0}, Lfixture/Purge;->A01(Ljava/lang/String;)V
+                const-string v0, "fixture"
+                invoke-static {v0}, Lfixture/Log;->A01(Ljava/lang/String;)V
                 new-instance v1, $COMPONENT
                 invoke-direct {v1}, $COMPONENT-><init>()V
                 invoke-virtual {p1}, $STATE->control()$OBJECT
@@ -240,7 +220,7 @@ class ReelsInterestControlTest {
             return ImmutableMethod.of(method)
         }
 
-        fun useCase(owner: String, variant: String, static: Boolean, marked: Boolean = true, footerKey: Boolean = true): ClassDef {
+        fun useCase(owner: String, variant: String, static: Boolean, footerKey: Boolean = true): ClassDef {
             val flags = AccessFlags.PRIVATE.value or AccessFlags.FINAL.value or (if (static) AccessFlags.STATIC.value else 0)
             val method = MutableMethod(
                 ImmutableMethod(
@@ -249,10 +229,10 @@ class ReelsInterestControlTest {
                 ),
             )
             // A static method has no this: its parameters are p0 and p1.
-            val code = if (static) smali(variant, marked).replace("p1", "p0").replace("p2", "p1") else smali(variant, marked)
+            val code = if (static) smali(variant).replace("p1", "p0").replace("p2", "p1") else smali(variant)
             method.addInstructions(0, code)
             // The footer's render, loading its component key.
-            val render = if (marked || !footerKey) emptyList() else listOf(loading(owner, "A0p", REELS_FOOTER_KEY))
+            val render = if (footerKey) listOf(loading(owner, "A0p", REELS_FOOTER_KEY)) else emptyList()
             return ImmutableClassDef(
                 owner, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, OBJECT, null, null, null, null,
                 listOf(ImmutableMethod.of(method)) + render,
@@ -264,11 +244,10 @@ class ReelsInterestControlTest {
             second: Boolean = false,
             static: Boolean = false,
             variant: String = "ok",
-            marked: Boolean = true,
             footerKey: Boolean = true,
             controlsLayout: Boolean = true,
         ): List<ClassDef> {
-            val found = if (leaveOut) emptyList() else listOf(useCase(USE_CASE, variant, static, marked, footerKey))
+            val found = if (leaveOut) emptyList() else listOf(useCase(USE_CASE, variant, static, footerKey))
             val other = if (second) listOf(useCase("Lfixture/OtherFooterUseCase;", "ok", false)) else emptyList()
             val component = ImmutableClassDef(
                 COMPONENT, AccessFlags.PUBLIC.value, OBJECT, null, null, null, null,

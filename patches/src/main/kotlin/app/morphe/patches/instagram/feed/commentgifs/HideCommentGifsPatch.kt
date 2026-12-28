@@ -62,7 +62,7 @@ internal const val KEPT_GIF = "$COMMENT_GIFS->keptGif(Ljava/lang/Object;)Ljava/l
 internal const val HIDES_MEDIA = "$COMMENT_GIFS->hidesMedia(Ljava/lang/Object;)Z"
 internal const val COMPOSER_TYPES = "$COMMENT_GIFS->composerTypes(Ljava/util/Set;)Ljava/util/Set;"
 
-/** Only the comment row builder (`LX/0JCn;->A00` on 454's 386014758) loads both. */
+/** Only the comment row builder loads both. */
 internal const val ROW_MISSING_INFO = "photo_comment_child_missing_overlay_info"
 internal const val ROW_SOURCE_MEDIA = " sourceMediaId="
 

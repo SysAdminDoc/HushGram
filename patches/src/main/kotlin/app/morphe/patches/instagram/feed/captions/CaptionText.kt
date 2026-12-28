@@ -99,8 +99,8 @@ internal class CaptionText(
 }
 
 /**
- * Finds where the caption builder [trim] found reads the caption's text. On 457's 386314341 the
- * builder, LX/02oM->A03, and the open caption's builder LX/02oM->A0F each read the caption out of the
+ * Finds where the caption builder [trim] found reads the caption's text. The
+ * builder and the open caption's builder each read the caption out of the
  * comment the props hold (its "text" field, or the translation when the post shows one), wrap it for
  * the reading direction and hand it, as a SpannableStringBuilder, to the private LX/02oM->A01, which
  * puts what the props' own String field holds after it and makes it tappable. That String field is

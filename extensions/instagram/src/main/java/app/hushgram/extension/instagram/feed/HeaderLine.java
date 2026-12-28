@@ -77,7 +77,7 @@ public final class HeaderLine {
     /** The kinds that stay: an ad's Sponsored and a paid partnership's label. */
     static final Set<String> KEPT = new HashSet<>(Arrays.asList("SPONSORED", "ORGANIC_BRANDED_CONTENT"));
 
-    /** The feed's kinds in a group other than {@link #OTHER}, by their names on 457. */
+    /** The feed's kinds in a group other than {@link #OTHER}, by their names. */
     static final Map<String, String> FEED_GROUPS = groups(
             SONG, "CLIPS_AUDIO_ATTRIBUTION", "MUSIC_ATTRIBUTION", "DOLBY_ATMOS_ATTRIBUTION",
             PLACE, "LOCATION",
@@ -88,16 +88,16 @@ public final class HeaderLine {
     static final String COUNT_REEL_KEPT = "reel header lines cut to a disclosure";
     static final String COUNT_REEL_LEFT = "reel header lines left by the pick";
 
-    /** The same two on a reel, as the reel line's own kinds name them on 456. */
+    /** The same two on a reel, as the reel line's own kinds name them. */
     static final Set<String> REEL_KEPT = new HashSet<>(Arrays.asList("SPONSORED_LABEL", "PAID_PARTNERSHIP"));
 
-    /** A sliding reel line's turn kinds in a group other than {@link #OTHER}, by their names on 457. */
+    /** A sliding reel line's turn kinds in a group other than {@link #OTHER}, by their names. */
     static final Map<String, String> REEL_GROUPS = groups(
             SONG, "MUSIC", "DOLBY_ATMOS",
             PLACE, "LOCAL_BUSINESS",
             SUGGESTED, "SUGGESTED_IN_TOPIC", "PUBLIC_ACCOUNT_FOLLOWERS");
 
-    /** A reel's single label in a group other than {@link #OTHER}, by how its toString opens on 457. */
+    /** A reel's single label in a group other than {@link #OTHER}, by how its toString opens. */
     static final Map<String, String> REEL_SHAPE_GROUPS = groups(
             SONG, "Music", "GlimmerMusic",
             PLACE, "LocalBusiness",
@@ -112,18 +112,18 @@ public final class HeaderLine {
     static final String PILL_HOOK = "caption translate pill";
 
     /**
-     * The kind of caption pill that offers "Translate with AI" on a reel's or post's caption, as 457 names it (#787).
+     * The kind of caption pill that offers "Translate with AI" on a reel's or post's caption, as Instagram names it (#787).
      * Its sibling META_AI_TRANSLATED, the "Translated with AI" pill that leads back to the original words, stays, and
      * so do the plain translate pills (BYOA_TRANSLATE, BYOA_TRANSLATED) and the creator's own ones.
      */
     static final String TRANSLATE_PILL = "META_AI_TRANSLATE";
 
-    /** The AI label kinds, as the feed's kinds and the reel line's kinds name them on 457 (#787). */
+    /** The AI label kinds, as the feed's kinds and the reel line's kinds name them (#787). */
     static final Set<String> AI_KINDS = new HashSet<>(Arrays.asList("META_AI", "AI_CHARACTER", "VOWEL_AI_ATTRIBUTION",
             "TRANSLATED_WITH_AI", "META_AI_VIDEO_ATTRIBUTION", "META_AI_APP_ATTRIBUTION", "META_AI_IMAGINE_VIDEO",
             "VIBES_APP_ATTRIBUTION", "GEN_AI_ATTRIBUTION", "AIGM_ACCOUNT_LABEL", "AIGM_MEDIA_LABEL"));
 
-    /** The reel line's AI shapes, by how their toString opens on 457, up to its parenthesis (#787). */
+    /** The reel line's AI shapes, by how their toString opens, up to its parenthesis (#787). */
     static final Set<String> AI_SHAPES = new HashSet<>(Arrays.asList("AICharacterAttribution", "AIGMAccountLabel",
             "AIGMMediaLabel", "VowelAIAttribution", "TranslatedWithAI", "MetaAIAttribution", "MetaAIVideoAttribution"));
 

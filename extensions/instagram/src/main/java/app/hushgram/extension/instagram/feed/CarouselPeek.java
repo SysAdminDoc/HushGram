@@ -314,7 +314,7 @@ public final class CarouselPeek {
      * <p>The pager keeps the count of pages it last laid out, and a layout that reuses the count reads
      * that many slots of the arrays. Instagram sets the buffer back to 0 as it binds a post to a pager
      * it recycles and lays out at once, so arrays sized for 0 under a count made with 1 crashed the app
-     * (ArrayIndexOutOfBoundsException in the pager's layout, seen on 454). So the buffer never drops
+     * (ArrayIndexOutOfBoundsException in the pager's layout). So the buffer never drops
      * again, the switch turned off included: one more page stays attached until the pager is gone.
      */
     public static int buffer(Object pager, int pages) {

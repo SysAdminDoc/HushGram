@@ -62,8 +62,8 @@ internal class CommentAiLabelPlan(
  * Where [method] reads its AI label flag, or null when it doesn't the one way this reads it: an
  * iget-boolean of a flag, an if-eqz on it, an iget-object of the label from the same object, an
  * if-eqz on that to the same place, and, before that place, a static call handing the label alone
- * to a getter answering its text, the label's words (456.1's 04G4.A0p: A0Q, then A02 into
- * 038m.A03, with "AI creator" when the label has no words).
+ * to a getter answering its text, the label's words (with "AI creator"
+ * when the label has no words).
  */
 private fun labelReadsIn(method: Method): List<Int> {
     val code = method.code()

@@ -90,7 +90,7 @@ public final class CarouselArrows {
     static final String DOTS = "carousel_page_indicator";
 
     /**
-     * The class of Instagram's page dots. In 453 the feed's button row holds them with no id at all, so
+     * The class of Instagram's page dots. The feed's button row holds them with no id at all, so
      * they're known by their class as well as by {@link #DOTS}.
      */
     static final String DOTS_CLASS = "CirclePageIndicator";

@@ -35,8 +35,7 @@ internal const val HIDE_BUBBLES = "$ACTIVITY_BUBBLES->hide(I)Z"
 
 /**
  * A module name Instagram's activity bubble check compares against: your own reposts grid in Reels,
- * where friends' pictures never show. Only the check and a Reels item builder load it. Instagram 456
- * dropped the experiment's purge marker the setting's constructor used to check.
+ * where friends' pictures never show. Only the check and a Reels item builder load it.
  */
 internal const val SELF_REPOSTS_GRID = "clips_viewer_self_reposts_grid"
 

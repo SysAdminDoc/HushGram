@@ -59,7 +59,7 @@ internal const val SUGGESTED_POST = "EXPLORE_STORY"
 
 /**
  * Threads' units: its posts, and the accounts, communities, live chats, game threads and topics it
- * suggests. The last two are new in Instagram 450.
+ * suggests.
  */
 internal val THREADS_UNITS = listOf(
     "THREADS_IN_FEED_UNIT", "TIFU_IN_EXPLORE", "EOF_TIFU", "KICKSTART_FEED_UNIT",
@@ -112,7 +112,7 @@ val hideSuggestedPostsPatch = patch(
         val nextPage = homeNextPageOrWarn()
         // The Suggested for you header after Home's end of feed card (#104). A build without it keeps the title.
         val sectionHeader = suggestedSectionHeaderOrWarn()
-        // On 451 the end of feed card shows that title itself, over the same section (#104).
+        // The end of feed card shows that title itself, over the same section (#104).
         val caughtUpTitle = caughtUpCardTitleOrWarn(sectionHeader)
         // Hide the caught up card folds the same card's row (#307). A build without it keeps the card.
         val caughtUpCard = hideCaughtUpCardOrWarn()
@@ -533,7 +533,7 @@ internal fun homeSuggestionMarksOrWarn(): HomeSuggestionMarks? = try {
 }
 
 /**
- * A feed item's suggested post unit ("explore_story", which Instagram 451 sends every suggested
+ * A feed item's suggested post unit ("explore_story", which Instagram sends every suggested
  * post on Home as) and the unit's two post fields, its "media_or_ad" and its "media".
  */
 internal class ExploreStoryPosts(val story: FieldReference, val mediaOrAd: FieldReference, val media: FieldReference)
@@ -642,7 +642,7 @@ private fun publicGetter(type: String, field: String, returns: String): Method {
 
 /**
  * The field a feed item of [itemType] keeps its post in: the one post field the item's static
- * factory from a post (taking a Media and answering an item) writes. On 450 that's the field the
+ * factory from a post (taking a Media and answering an item) writes. That's the field the
  * item's parser fills from "media_or_ad", where a post from an account you follow, a suggested
  * post and an ad all come. The item's other post fields hold other units' posts. It has to be a
  * public instance field of a public class, since the extension reads it. A failure names [patch].
@@ -671,8 +671,8 @@ internal fun itemPost(itemType: String, patch: String = PATCH): FieldReference {
 }
 
 /**
- * Passes each feed item Instagram's static parse helper answers through FeedSuggestions. On 449
- * that helper reads the home feed's page loads and its cache of recommended posts, and not
+ * Passes each feed item Instagram's static parse helper answers through FeedSuggestions. That
+ * helper reads the home feed's page loads and its cache of recommended posts, and not
  * Explore's grid.
  */
 internal fun filterSuggestedFeedItems() =

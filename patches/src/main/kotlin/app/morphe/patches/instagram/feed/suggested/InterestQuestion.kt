@@ -78,8 +78,7 @@ internal class InterestQuestion(
  * being [HOME_MODULE] or [OLDER_MODULE], and then the row's type constant and a jump to the shared
  * add. The question's absence and a module that isn't Home's both go straight to the builder's
  * return. The hook goes where the two module checks meet, so it only runs, and only counts, for a
- * row that was about to be added. On 451's 385713073 that's LX/05sE->buildRowViewTypes, Media.A2I()
- * and the add at instruction 442. Anything else is an update this patch hasn't seen, and it stops.
+ * row that was about to be added. Anything else is an update this patch hasn't seen, and it stops.
  */
 internal fun findInterestQuestion(): InterestQuestion {
     val found = mutableListOf<Pair<Method, List<Instruction>>>()
@@ -96,7 +95,7 @@ internal fun findInterestQuestion(): InterestQuestion {
             if (HOME_MODULE in names && OLDER_MODULE in names) found += method to code
         }
     }
-    // 453 has another adapter that checks the same two module names for a different row; the
+    // Another adapter checks the same two module names for a different row; the
     // question's builder is the one that reads a post's question right before the name.
     val candidates = found.filter { (_, code) ->
         code.indices.any { at ->
@@ -218,8 +217,7 @@ private fun Instruction.questionRegisters(): List<Int> = (this as? FiveRegisterI
  * only for [HOME_MODULE] and [OLDER_MODULE]. It's the one other method loading both names, held or
  * asked of a string pool, that loads [home]'s row type, and it loads it once: the load, its ordinal
  * and the add, right after a Home check and a style check that both skip the add. The hook goes on
- * the load, and a yes goes on to the instruction after the add. On 451's 385713073 that's
- * LX/05rL->A06 and the load at instruction 779. Anything else stops the patch.
+ * the load, and a yes goes on to the instruction after the add. Anything else stops the patch.
  */
 internal fun findGroupedInterestQuestion(home: InterestQuestion): InterestQuestion {
     val found = mutableListOf<Triple<Method, List<Instruction>, Int>>()

@@ -25,7 +25,7 @@ internal const val FEED_AUDIO_ICON = "$EXTENSION_PACKAGE/feed/FeedAudioIcon;"
 internal const val HIDES_AUDIO_ICON = "$FEED_AUDIO_ICON->hides(I)Z"
 
 /**
- * The text Instagram 453's feed post state prints in front of its hide-the-audio-icon flag. The state
+ * The text Instagram's feed post state prints in front of its hide-the-audio-icon flag. The state
  * is a Kotlin data class, so its toString names every field in the order the compiler wrote them
  * and the obfuscated field can be read off it (#464).
  */

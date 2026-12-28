@@ -38,14 +38,14 @@ internal const val COMMENT_COUNT_LABEL = ", shouldShowCommentCountInUfi="
  * a comment sheet, AI labels like "AI-generated profile" off each comment's name line (#787), and
  * the comment box off the bottom of it (#762). In simple mode with every switch off, so nothing
  * changes until one is turned on. Reply comes off both comment lines the app has, the composable
- * one and the component row a post's comments sheet draws on 454. When neither matches, the patch
+ * one and the component row a post's comments sheet draws. When neither matches, the patch
  * goes in without the Reply part and settings leave its switch out, and the same goes for the
  * heart when the row's like column doesn't match, for the AI label when the name line's read
  * of it doesn't, and for the row of comments from Facebook (#869) when the comment list's adds of
  * it don't. On the view comment sheet the comment box changes no code: the extension sets its row
  * gone while a screen shows it. The Meta AI search suggestion goes the same way, and from 460 the
  * runnable making it asks first (#1170), so the list's scroll-away header never slides the comments
- * for a hidden one. 457's Compose sheet (#850) has no view to set gone, so the box's
+ * for a hidden one. The Compose sheet (#850) has no view to set gone, so the box's
  * two hosts there ask the extension before composing it, when both are found. With Keep the counts
  * on (#1082), the reply icon, which shows how many replies a comment has, stays on the line, and
  * each place the Reply button starts a reply asks the extension first, so a tap on it does nothing.
@@ -114,7 +114,7 @@ internal class FeedCommentState(val type: String, val flags: List<FieldReference
  * Feed draws each post's action row from an immutable state whose toString prints whether the row
  * shows the Comment button after [COMMENTS_ENABLED_LABEL], and whether it shows the comment count
  * after [COMMENT_COUNT_LABEL]. Each is a final boolean field of the state's own, set only by its
- * constructors, and on 450 the action row's binders skip the button and the count when it's false.
+ * constructors, and the action row's binders skip the button and the count when it's false.
  * Its writes are read as the constructor is now, so one Hide the Repost button has already hooked
  * is found where it sits.
  *

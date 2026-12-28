@@ -22,8 +22,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>Each feed item carries its kind as an enum: a post (MEDIA), an ad, a row of suggested reels
  * (CLIPS_NETEGO), a row of accounts to follow (SUGGESTED_USERS) and so on, and each tray item its
  * reel type (USER_REEL, SUGGESTED_USER_REEL and so on). The kind is read from whichever of the
- * item's enum fields holds one of the names asked about. The feed item has three enum fields on
- * Instagram 449, and each patch reading this checks at patch time that only one of an item's enum
+ * item's enum fields holds one of the names asked about. The feed item has several enum
+ * fields, and each patch reading this checks at patch time that only one of an item's enum
  * types names any of its kinds.
  */
 public final class FeedItemKinds {

@@ -81,8 +81,8 @@ internal class CommentAboutPlan(
 
 /**
  * The types of what a comment sheet's (i) explains: a data class of two strings, its title and its
- * text, that [COMMENT_LIST_VIEW_MODEL] makes and answers from a method of its own (457's A06, making
- * 0RG7; 458's A06, making 0RO7). A data class here extends [DATA_CLASS_SUPER] (up to 457) or Object
+ * text, that [COMMENT_LIST_VIEW_MODEL] makes and answers from a method of its own. A data
+ * class here extends [DATA_CLASS_SUPER] (up to 457) or Object
  * (458) and declares its own equals, hashCode and toString. Empty when the view model is missing or
  * makes no such thing.
  */
@@ -100,7 +100,7 @@ internal fun commentExplanationTypes(): Set<String> {
 
 /**
  * Where [method] reads an explanation of [types] from a field of its own class and tests it for
- * null, with nothing in between but loads into other registers (457's 0TQj.A0p: the iget, the
+ * null, with nothing in between but loads into other registers (the iget, the
  * button role string, the if-eqz past the (i)).
  */
 private fun explanationReadsIn(method: Method, types: Set<String>): List<Int> {
@@ -223,8 +223,8 @@ private fun Instruction.isCollectionAdd(): Boolean {
 }
 
 /**
- * Finds where [COMMENT_LIST_VIEW_MODEL] adds the row with an (i) to a reel's comment list (457's
- * A07): the one method of it loading [XAR_INFO_ROW], once. After the key comes the first object of
+ * Finds where [COMMENT_LIST_VIEW_MODEL] adds the row with an (i) to a reel's comment list:
+ * the one method of it loading [XAR_INFO_ROW], once. After the key comes the first object of
  * an app class it makes, the row, then the first java.util add, which has to read the row as its
  * item. From the key to that add the code runs straight, nothing jumps into it or onto the add,
  * nothing writes the row's register again and nothing reads what the add answered, so the hook can

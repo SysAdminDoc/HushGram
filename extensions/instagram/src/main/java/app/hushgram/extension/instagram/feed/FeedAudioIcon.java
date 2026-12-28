@@ -13,7 +13,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Helper for the Hide the audio icon on posts patch (#464): keeps the small speaker circle Instagram
  * draws in the corner of a feed video off the video.
  *
- * <p>Instagram 453 builds one state object for each feed post it draws, and the state carries a flag
+ * <p>Instagram builds one state object for each feed post it draws, and the state carries a flag
  * for hiding the audio icon, which Instagram's own code reads before it draws the icon or the icon's
  * slide-in view. The patch hands the flag to {@link #hides} as the state is built, and a yes sets it, so
  * both drawing paths take their own way past the icon. Nothing else about the video changes, and a

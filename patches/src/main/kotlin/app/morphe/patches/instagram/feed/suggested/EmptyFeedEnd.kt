@@ -86,9 +86,7 @@ internal class FeedEnd(val adapter: String, val flag: FieldReference, val empty:
  * it asks again just before adding the loading row.
  *
  * The same object is the register the flag is read off or, when that register is a copy moved in
- * right before the read, the register it was copied from, which the read doesn't write. On 451's
- * 385713073 the builder copies the feed out of v27 into v6, reads the flag off v6 into v6 and asks
- * v27 (an invoke-virtual/range) whether it's empty.
+ * right before the read, the register it was copied from, which the read doesn't write.
  */
 /**
  * The home feed adapter's list builder (the method holding [BUILD_MODELS]) and the method of the same
@@ -285,7 +283,7 @@ internal class LoadingRow(val type: String, val name: String, val parameters: Li
  * nothing to run it again, so the row stays for good. The builders are the methods
  * that ask the load more policy ([findLoadMoreRow]'s class, through the interface it implements)
  * isLoading() ([loadingQuestion]), then branch on the answer, then ask the adapter isEmpty().
- * Instagram 450 has two, one for each of the contextual feed's adapters. One or two are taken, none
+ * There may be two, one for each of the contextual feed's adapters. One or two are taken, none
  * or more fails.
  */
 internal fun findLoadingRows(): List<LoadingRow> {

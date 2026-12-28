@@ -84,8 +84,7 @@ internal class HideChannelJoinBar(
  * class with an inflater (Context, ViewGroup)View that makes the view holder and tags the root with
  * it, and a static binder whose first parameter is that holder. The binder sets a touch listener and
  * an attach listener on the bar, and its first branch tests the details for null, falling through to
- * hide the holder's view and return. On 454's 386014758 that's LX/0fkf's A01 and A00, the holder
- * LX/0kcF, its row LX/0kcF->A02 and the details LX/0YGI. The holder's class and the row's field have
+ * hide the holder's view and return. The holder's class and the row's field have
  * to be public, since the extension reads the row. The inflater's view lookups aren't counted: the
  * armeabi-v7a build 386014704 moves one requireViewById into a shared helper. Anything else is an
  * update this patch hasn't seen, and it stops.

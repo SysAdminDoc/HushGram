@@ -9,25 +9,19 @@ import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
-import app.morphe.patches.instagram.misc.extension.markers
 import app.morphe.patches.instagram.misc.extension.patchLog
-import app.morphe.patches.instagram.misc.extension.typesMarked
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val PATCH = "Hide suggested posts"
 
-/** The marker of the Reels footer's method that picks the row's control (452.1's was ClipsFullWidthFooterUseCase_getOnImpressionControl). */
-internal const val REELS_CONTROL_MARKER = "ClipsFullWidthFooterComponent_getRankingControls"
-
 internal const val REELS_CONTROL = "$FEED_INTEREST->reelsControl(Ljava/lang/Object;)Ljava/lang/Object;"
 
-/** The Reels footer's component key, which its render loads (456 dropped the footer's purge markers). */
+/** The Reels footer's component key, which its render loads. */
 internal const val REELS_FOOTER_KEY = "clips_full_width_footer_component"
 
 /** What the ranking controls component's render loads for its layout of two buttons. */
@@ -65,55 +59,16 @@ internal class ReelsInterestControl(
 }
 
 /**
- * Finds the Reels footer's method holding [REELS_CONTROL_MARKER]: the one method with that marker,
- * an instance method taking the reel's state and a fallback control and answering the ranking
- * controls component. It reads the reel's own on-impression control (the wrapped
- * clips_on_impression_control model), or keeps the fallback when there is none, and stores what it
- * ends up with in the one field of the component of the fallback's type. The component
- * (ClipsRankingControlsComponent) draws an empty box when that field is null. On 453's 385914557
- * that's LX/08YW;->A02(LX/09Wo;LX/06CH;)LX/0D5R; storing v13 into LX/0D5R;->A0A at instruction 57,
- * and on 455's 386113969 LX/0Ciy;->A02 storing v14 into LX/0F5b;->A0A; the place and the register move
- * between builds. A build without the marker (456 dropped it) is read through [controlByFooter]
- * instead. Anything else is an update this patch hasn't seen, and it stops.
+ * Finds the Reels footer's control method: in a class loading [REELS_FOOTER_KEY], the one instance
+ * method taking the reel's state and a fallback control and answering the ranking controls
+ * component, the class whose code loads [REELS_CONTROLS_LAYOUT]. It reads the reel's own
+ * on-impression control (the wrapped clips_on_impression_control model), or keeps the fallback when
+ * there is none, and stores what it ends up with in the one field of the component of the fallback's
+ * type. The component (ClipsRankingControlsComponent) draws an empty box when that field is null. The
+ * place and the register move between builds. Anything else is an update this patch hasn't seen, and
+ * it stops.
  */
 internal fun findReelsInterestControl(): ReelsInterestControl {
-    val found = mutableListOf<Method>()
-    typesMarked(REELS_CONTROL_MARKER).forEach { type ->
-        classDefByOrNull(type)?.methods?.forEach { method -> if (REELS_CONTROL_MARKER in method.markers()) found += method }
-    }
-    val marked = found.distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}${it.returnType}" }
-    val method = when (marked.size) {
-        0 -> controlByFooter()
-        1 -> marked.single()
-        else -> refuse("expected one method holding the $REELS_CONTROL_MARKER marker, found ${marked.size}")
-    }
-    val where = "${method.definingClass}->${method.name}"
-    val parameters = method.parameterTypes.map(CharSequence::toString)
-    val component = method.returnType
-    if (AccessFlags.STATIC.isSet(method.accessFlags) || parameters.size != 2 || parameters.any { !it.startsWith("L") } ||
-        !component.startsWith("L")
-    ) {
-        refuse("$where isn't an instance method taking two objects and answering a component")
-    }
-    val controlType = parameters[1]
-    val code = method.implementation?.instructions?.toList() ?: refuse("$where has no code")
-    val stores = code.indices.filter { at ->
-        val field = (code[at] as? ReferenceInstruction)?.reference as? FieldReference
-        code[at].opcode == Opcode.IPUT_OBJECT && field?.definingClass == component && field.type == controlType
-    }
-    val storeAt = stores.singleOrNull()
-        ?: refuse("expected one store of a $controlType into $component in $where, found ${stores.size}")
-    val register = (code[storeAt] as TwoRegisterInstruction).registerA
-    return ReelsInterestControl(method.definingClass, method.name, parameters, component, storeAt, register, controlType)
-}
-
-/**
- * The footer's control method on a build without [REELS_CONTROL_MARKER]: in a class loading
- * [REELS_FOOTER_KEY], the one instance method taking two objects and answering a class whose code
- * loads [REELS_CONTROLS_LAYOUT], the ranking controls component. On 456's 386214574 that's
- * LX/0DwQ;->A02(LX/0Eo0;LX/0Enp;)LX/0ER1;, storing v14 into LX/0ER1;->A0A at instruction 57.
- */
-private fun controlByFooter(): Method {
     val components = HashMap<String, Boolean>()
     fun drawsControls(type: String): Boolean = components.getOrPut(type) {
         classDefByOrNull(type)?.methods?.any { loadsString(it, REELS_CONTROLS_LAYOUT) } == true
@@ -124,8 +79,21 @@ private fun controlByFooter(): Method {
                 method.parameterTypes.all { it.startsWith("L") } && method.returnType.startsWith("L") && drawsControls(method.returnType)
         }
     }
-    return found.singleOrNull()
-        ?: refuse("expected one method holding the $REELS_CONTROL_MARKER marker, or one of the footer loading \"$REELS_FOOTER_KEY\" answering the component loading \"$REELS_CONTROLS_LAYOUT\", found ${found.size}")
+    val method = found.singleOrNull()
+        ?: refuse("expected one method of the footer loading \"$REELS_FOOTER_KEY\" answering the component loading \"$REELS_CONTROLS_LAYOUT\", found ${found.size}")
+    val where = "${method.definingClass}->${method.name}"
+    val parameters = method.parameterTypes.map(CharSequence::toString)
+    val component = method.returnType
+    val controlType = parameters[1]
+    val code = method.implementation?.instructions?.toList() ?: refuse("$where has no code")
+    val stores = code.indices.filter { at ->
+        val field = (code[at] as? ReferenceInstruction)?.reference as? FieldReference
+        code[at].opcode == Opcode.IPUT_OBJECT && field?.definingClass == component && field.type == controlType
+    }
+    val storeAt = stores.singleOrNull()
+        ?: refuse("expected one store of a $controlType into $component in $where, found ${stores.size}")
+    val register = (code[storeAt] as TwoRegisterInstruction).registerA
+    return ReelsInterestControl(method.definingClass, method.name, parameters, component, storeAt, register, controlType)
 }
 
 /** [findReelsInterestControl], or null with a note: Reels keeps its question and Home is still hooked. */

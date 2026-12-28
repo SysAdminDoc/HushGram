@@ -120,7 +120,7 @@ public final class CaptionLength {
 
     /**
      * The line count for the Reels tab's own caption render, where Instagram picked [instagram] (#821).
-     * Instagram 456 draws that caption without the builder {@link #maxLines} sits in, so it asks here where
+     * Instagram draws that caption without the builder {@link #maxLines} sits in, so it asks here where
      * it settles its count: the count picked for reels with the reels switch on, the same as {@link #maxLines}
      * gives a reel surface, and Instagram's count otherwise. An open caption (a count past
      * {@link #MOST_PICKED}) and zero or less stay as they are. Never throws.
@@ -149,7 +149,7 @@ public final class CaptionLength {
 
     /**
      * Whether a Reels caption render draws the caption open, where Instagram's own open flag is [instagram],
-     * non-zero for open (#821). Instagram 456 keeps a reel's caption cut short and opens it in the caption and
+     * non-zero for open (#821). Instagram keeps a reel's caption cut short and opens it in the caption and
      * comments sheet on a tap of its "...", so a longer line count alone still left the "...". With the reels
      * switch on and the whole caption picked for reels, the render reads its caption as open everywhere it
      * asks, and draws it the way it draws a caption opened in place on the reel. A number of lines picked

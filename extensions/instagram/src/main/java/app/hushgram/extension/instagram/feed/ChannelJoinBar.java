@@ -22,7 +22,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Helper for Hide the Join bar on channel posts, a switch of the "Hide suggested posts" patch (#625).
  *
  * <p>A post from an account with a broadcast channel can carry a bar under it asking you to join
- * that channel ("Join EXCLUSIVE CONTENT | CINEVERSE >"). Instagram 454 binds that bar with the
+ * that channel ("Join EXCLUSIVE CONTENT | CINEVERSE >"). Instagram binds that bar with the
  * channel's details, and with none it sets the bar gone itself. The patch hands those details to
  * {@link #details} first thing in the binder, and a null answer takes that path. The bar is a row of
  * its own in the feed's list, which keeps a gone row's height, so the row also folds to no height and

@@ -30,12 +30,12 @@ internal const val HIDE_REEL_CAPTION = "$HIDE_CAPTIONS->hideReelCaption()Z"
 
 /**
  * The key a reel's caption keeps its expanded state under, which only the reel caption's renders load
- * (on 456, LX/0aex->A0p and LX/0Ee1->A0p, the two looks Instagram picks between).
+ * (the two looks Instagram picks between).
  */
 internal const val REEL_CAPTION_EXPANDED = "is_reels_caption_expanded"
 
 /**
- * The tag Instagram 453's feed caption gives its text. It only lives in the component's modifier,
+ * The tag Instagram's feed caption gives its text. It only lives in the component's modifier,
  * so no view carries it and the extension's id match never sees the caption (#395). The preview
  * comments under a post carry the same tag.
  */
@@ -78,9 +78,9 @@ internal class CaptionRender(
 
 /**
  * Finds the render that tags its text [FEED_CAPTION_TAG] and names its animation
- * [CAPTION_TRANSITION]: on 453's 385914557 LX/018d->A0o, a final instance method of (render scope)
+ * [CAPTION_TRANSITION]: a final instance method of (render scope)
  * returning a component, which returns null itself when the post's data is missing. The preview
- * comment rows (LX/08FS->A0o there) carry the tag without the animation and are left alone. Anything
+ * comment rows carry the tag without the animation and are left alone. Anything
  * else is an update this patch hasn't seen, and it stops.
  */
 internal fun findFeedCaption(): CaptionRender {
@@ -108,8 +108,8 @@ internal fun findFeedCaption(): CaptionRender {
 }
 
 /**
- * Finds the reel caption's renders (#680): every method loading [REEL_CAPTION_EXPANDED], on 456's
- * 386214574 LX/0aex->A0p and LX/0Ee1->A0p. Their caption host is a view the extension can set gone,
+ * Finds the reel caption's renders (#680): every method loading [REEL_CAPTION_EXPANDED].
+ * Their caption host is a view the extension can set gone,
  * but the layout had already kept its room, so a hidden caption left an empty strip under the
  * username. Asking at the render leaves no room at all. Each must override the very render [feed]
  * overrides, on the same parent component, which returns null itself, so what calls them takes a

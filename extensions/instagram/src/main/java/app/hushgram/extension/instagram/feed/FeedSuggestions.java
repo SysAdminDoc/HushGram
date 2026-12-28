@@ -50,7 +50,7 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
  * offer products. Each comes back as null while its switch is on, and every caller of that
  * helper skips a null item, the home feed's page loads and its cache of recommended posts alike.
  *
- * <p>Explore's grid doesn't go through that helper (S22, Instagram 449), so it keeps its posts.
+ * <p>Explore's grid doesn't go through that helper, so it keeps its posts.
  *
  * <p>Hide videos, Hide photos, Hide carousels and Hide posts you've liked filter by the post an item
  * carries, whoever posted it, and Hidden accounts ({@link HiddenAccounts}) by who posted it, so they
@@ -61,7 +61,7 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
 public final class FeedSuggestions {
     /**
      * The feed item kinds of suggested accounts, shops, hashtags and lists, by the constant names
-     * Instagram 449 gives them.
+     * Instagram gives them.
      */
     static final Set<String> ACCOUNT_UNITS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "SUGGESTED_USERS", "SUGGESTED_TOP_ACCOUNTS", "SUGGESTED_PRODUCERS", "SUGGESTED_PRODUCERS_V2",
@@ -160,7 +160,7 @@ public final class FeedSuggestions {
 
     /**
      * The inventory sources Instagram itself counts as unconnected: posts it put in the feed from
-     * accounts the viewer has no tie to. Instagram 457 keeps this set for the feed header, which then
+     * accounts the viewer has no tie to. Instagram keeps this set for the feed header, which then
      * shows the post's follow status, the "Suggested for you" line with a Follow button.
      */
     static final Set<String> UNCONNECTED_SOURCES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -1259,7 +1259,7 @@ public final class FeedSuggestions {
     /**
      * The post a feed item carries: its own post field (a post from an account you follow, or an
      * ad), else the post of the suggested post unit it holds ("explore_story", its "media_or_ad" and
-     * then its "media"), which is where Instagram 451 puts every suggested post on Home. Null when it
+     * then its "media"), which is where Instagram puts every suggested post on Home. Null when it
      * carries none, or when anything goes wrong.
      */
     static Object homePost(Object item) {
@@ -1469,13 +1469,13 @@ public final class FeedSuggestions {
     /**
      * Injected in the binder of Home's end of feed card where it draws the card's group set link
      * beside the title, with the title and the card, and the binder sets the card's title and
-     * subtitle again with the answer. On 451 the caught up card draws the Suggested for you header
+     * subtitle again with the answer. The caught up card draws the Suggested for you header
      * itself: "You've seen the latest posts from accounts you follow" on top, then the title with the
      * Older posts link beside it, so {@link #sectionTitle}'s header binder never runs for it (#104,
      * seen on a phone 2026-10-17). The title is the card's own text, not the section's name.
      * Answers "" while Hide suggested posts is on and the section the card's group set has open
      * shows nothing, as {@link #sectionTitle} decides, and [title] otherwise: for a card without a
-     * group set or with the switch off, and when anything goes wrong. 451's caught up card drops a
+     * group set or with the switch off, and when anything goes wrong. The caught up card drops a
      * title it's handed empty (seen on a phone), and other end of feed holders may leave a blank row
      * instead. Its subtitle and the link stay. Never throws.
      */

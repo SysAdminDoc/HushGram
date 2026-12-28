@@ -74,7 +74,7 @@ internal class ProductTagIndicator(
  * enum naming both [PRODUCTS] and [SHOPPING_ADS], its products constant is the field its static
  * initializer writes right after loading that name, and every method handing that constant back is
  * an instance method answering the enum, which reads it straight after a static check's yes, once.
- * On 450's 385611438 that's LX/04pB->A06 answering LX/04rH.A0I after LX/04rE->A00. 456 adds a second
+ * 456 adds a second
  * picker for its newer feed model, taking that model's parts in place of a post (`LX/00gI;->A0A`
  * beside `A09` on 386214574), with the same static check, so both are hooked. 458 keeps only the
  * newer model's picker (`LX/03p7;->A0F` on 386421780), whose Redex moved the answer to the method's

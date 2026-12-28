@@ -56,10 +56,6 @@ internal val MEDIA_EXT: String get() = modelMediaHelpers
 internal const val NO_IMAGE_URL =
     "instagram.features.feed.ui.rows.image.FeedImageUseCase#getImageSource() Could not generate imageUrl for mediaId= "
 
-/** 452 logs the same message without the media id part. */
-internal const val NO_IMAGE_URL_SHORT =
-    "instagram.features.feed.ui.rows.image.FeedImageUseCase#getImageSource() Could not generate imageUrl "
-
 /**
  * Loads feed photos at the largest size the server sends rather than the one Instagram picks for
  * the screen. Included in the default selection with its switch initially off, since a larger
@@ -138,15 +134,13 @@ internal fun findFullResolution(): FullResolutionSite {
     // 459's 386513438 and 386513440 move the log line into a static beside the method that picks
     // the address (02BK.A00 beside 02BK.A01, 00f9.A00 beside 00f9.A01), so the methods of the
     // logger's class calling it count as logging too.
-    val sources = listOf(NO_IMAGE_URL, NO_IMAGE_URL_SHORT).flatMap { message ->
-        classesLoadingString(message).flatMap { holder ->
-            val loggers = holder.methods.filter { method -> loadsString(method, message) }
-            val signatures = loggers.mapTo(HashSet()) { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-            val callers = holder.methods.filter { method ->
-                method.implementation?.instructions?.any { "${(it as? ReferenceInstruction)?.reference}" in signatures } == true
-            }
-            loggers + callers
+    val sources = classesLoadingString(NO_IMAGE_URL).flatMap { holder ->
+        val loggers = holder.methods.filter { method -> loadsString(method, NO_IMAGE_URL) }
+        val signatures = loggers.mapTo(HashSet()) { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        val callers = holder.methods.filter { method ->
+            method.implementation?.instructions?.any { "${(it as? ReferenceInstruction)?.reference}" in signatures } == true
         }
+        loggers + callers
     }.distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}" }.filter { method ->
         method.parameterTypes.size == 3 && method.parameterTypes.first() == CONTEXT && method.parameterTypes.last() == MEDIA
     }

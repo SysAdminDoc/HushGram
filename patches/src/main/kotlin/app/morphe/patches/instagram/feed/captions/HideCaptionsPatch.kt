@@ -16,7 +16,7 @@ internal const val HIDE_CAPTIONS_STATUS = "hideCaptions"
 /**
  * Takes the caption off feed posts and reels (#395). See HideCaptions in the extension.
  *
- * Instagram 453 draws a feed post's caption as a declarative component with no view of its own, so
+ * Instagram draws a feed post's caption as a declarative component with no view of its own, so
  * the patch asks the extension at the start of the caption's render and a yes draws nothing (see
  * [findFeedCaption]). A reel's caption is declarative too, with a host view the extension can set
  * gone, but its room stayed under the username (#680), so its renders get the same question (see

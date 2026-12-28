@@ -62,8 +62,8 @@ internal class ReelCaptionLines(
 }
 
 /**
- * Finds where each reel caption render picks its line count (#821). Instagram 456 draws a reel's caption in
- * a declarative render that loads [REEL_CAPTION_EXPANDED] (LX/0aex->A0p and LX/0Ee1->A0p on 386214574), and
+ * Finds where each reel caption render picks its line count (#821). Instagram draws a reel's caption in
+ * a declarative render that loads [REEL_CAPTION_EXPANDED], and
  * never through the feed caption builder [findCaptionTrim] hooks, so `Expand captions on reels` didn't reach
  * it. The render hands its caption-open flag, a boolean field, to String.valueOf right before that key. Later
  * it reads the same flag and, when the caption is open, jumps to a `const` of Integer.MAX_VALUE, its "no cut";
@@ -108,8 +108,8 @@ internal class ReelCaptionOpen(val type: String, val flag: String) {
 
 /**
  * Finds the classes of the reel caption renders and their caption-open flag (#821). A longer line count
- * ([findReelCaptionLines]) left the caption with Instagram's "...", which opens the caption and comments sheet
- * on 456, since the render also reads the flag to pick the closed caption's truncation, its "more" text and
+ * ([findReelCaptionLines]) left the caption with Instagram's "...", which opens the caption and comments sheet,
+ * since the render also reads the flag to pick the closed caption's truncation, its "more" text and
  * the box it sits in. The render's class reads the same flag in its helpers too (the date under an open caption,
  * the text with its "more"), so every read in the class goes through the question. One entry per class.
  */

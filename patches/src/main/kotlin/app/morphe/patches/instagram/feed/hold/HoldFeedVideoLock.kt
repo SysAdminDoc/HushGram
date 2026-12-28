@@ -32,9 +32,9 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patches.instagram.misc.extension.modelMedia
 
 /*
- * Keep 2x after you let go (#552). On 454's 386014758 the feed's 2x lives in one controller per feed
- * (07kE): an AtomicBoolean that says the video plays fast, and a static (controller, boolean)
- * boolean reset (07kE.A01) that clears it, puts the player back to 1x and answers whether it was
+ * Keep 2x after you let go (#552). The feed's 2x lives in one controller per feed:
+ * an AtomicBoolean that says the video plays fast, and a static (controller, boolean)
+ * boolean reset that clears it, puts the player back to 1x and answers whether it was
  * fast. The press entry calls the reset first thing, then sets the flag with compareAndSet and the
  * speed to 2x. The release (02g8.A09) calls the reset, and an answer of yes keeps the lift from
  * opening the post in Reels. The patch asks the extension before the release's reset whether this
@@ -42,8 +42,8 @@ import app.morphe.patches.instagram.misc.extension.modelMedia
  * press entry tells the extension before its own reset, so it can forget a kept flag Instagram has
  * since cleared (the video left the screen) and the next lift is a fresh one.
  *
- * The reset also puts the post's 2x look back to rest (456's 06vJ.A01 reads the feed item the press
- * stored on the controller and calls its A0S(003K) with INACTIVE; the press set ACTIVE, which shows
+ * The reset also puts the post's 2x look back to rest (it reads the feed item the press
+ * stored on the controller and calls its state setter with INACTIVE; the press set ACTIVE, which shows
  * the time and hides the name over the video). A kept lift does just that part of the reset itself,
  * so the name comes back while the video goes on at 2x (#552).
  *
@@ -51,17 +51,17 @@ import app.morphe.patches.instagram.misc.extension.modelMedia
  * setter the hold state (003K.A03 ACTIVE). The patch asks the extension right before that call, and
  * a yes hands it the resting state instead, so the post keeps its look while the video plays fast.
  *
- * A kept video that leaves the screen still bound (457's 06nQ resets only the item it's told about
+ * A kept video that leaves the screen still bound (Instagram resets only the item it's told about
  * when that item goes) keeps the feed's flag set, so the next video's first lift read as the lift
  * that lets a kept video go, and only its second hold kept 2x (#552, 12-06). The release hands the
  * extension the feed item the press stored on the controller (the look's item field, or the video
  * view where there's no look), the same object Instagram compares by identity there, so a lift on
  * another video than the kept one is a first lift.
  *
- * Show 2x after you let go (#860): Instagram's hold look on 457 hides the name over the video and
+ * Show 2x after you let go (#860): Instagram's hold look hides the name over the video and
  * shows the seek bar, with no 2x label anywhere (an S22 hold showed none), so handing a kept lift that
  * look shows nothing about the speed. The press entry stores the pressed video view on the controller
- * next to the feed item (457's 06nF.A00), and the reset reads it. A kept lift hands that view and the
+ * next to the feed item, and the reset reads it. A kept lift hands that view and the
  * fast flag to the extension, which puts its own 2x label over the video, and the reset tells the
  * extension the flag first thing, so whatever puts the speed back takes the label off with it.
  */

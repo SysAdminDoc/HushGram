@@ -387,7 +387,7 @@ internal fun hideFeedCounts(): Int = OTHER_COUNT_LABELS.count { (label, what) ->
 /**
  * The likes row under a feed post, "Liked by" someone "and others" or a number of likes (#762): the
  * render method of each component that draws it from a state of its own, found by that state's
- * type, which a post's media state prints after [LIKES_ROW_LABEL]. On 456 that's the row with
+ * type, which a post's media state prints after [LIKES_ROW_LABEL]. Those are the row with
  * Instagram's likes test tag and the newer one with friends' pictures beside the line. Each
  * component's class keeps the state in a field and its render method, the one taking one argument
  * and answering a type the class is, reads it. Nothing is changed until [LikesRows.write].
@@ -850,7 +850,7 @@ private fun commentConstructions(code: List<Instruction>, constructor: String): 
 
 /**
  * The type of the object [holder]'s toString prints after [label]: the field of its own whose value
- * the next `append(Object)` hands over. 456 reads every field into a register at the top and copies
+ * the next `append(Object)` hands over. A build may read every field into a register at the top and copy
  * it back right before appending it, so the value is followed back through those copies.
  */
 private fun printedObjectType(holder: com.android.tools.smali.dexlib2.iface.ClassDef, label: String): String {

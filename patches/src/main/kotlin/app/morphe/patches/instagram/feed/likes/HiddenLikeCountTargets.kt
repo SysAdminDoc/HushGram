@@ -76,7 +76,7 @@ private const val OBJECT = "Ljava/lang/Object;"
  */
 private const val READER_REACH = 100
 
-/** Fewer like rows than this asking one decider and it isn't the method every row asks. 450 has six. */
+/** Fewer like rows than this asking one decider and it isn't the method every row asks. */
 private const val FEWEST_READERS = 3
 
 private fun refuse(why: String): Nothing = throw PatchException("$HIDDEN_LIKE_COUNTS_PATCH: $why")
@@ -129,7 +129,7 @@ internal const val BOX_BOOLEAN = "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Bool
  * answering a Boolean (or, on 457's armeabi-v7a banner row and 458's like count model, a static
  * helper doing only that read and comparing it with true), and within [READER_REACH] instructions
  * hand it to an instance or static method taking the session, the poster's id and the flag and
- * answering whether to hide the count. On 450 it
+ * answering whether to hide the count. It
  * answers hidden at once when the flag is set, and otherwise asks whether the post is yours and
  * whether you hid like counts on everything. Fails when fewer than [FEWEST_READERS] rows ask one, when
  * rows ask more than one, or when its first instruction isn't a test of the flag that goes straight
@@ -267,7 +267,7 @@ private fun findDecider(): Triple<Method, Int, List<Pair<Method, Int>>> {
         ?: refuse("the like rows ask $reference, which isn't in the app")
     val code = decider.code()
     val flag = decider.parameterRegisterNumber(decider.idIndex() + 1)
-    // 450 and 451 test the flag first; 452 tests it after its enum and own-post checks. Either way
+    // The flag may be tested first or after the enum and own-post checks. Either way
     // a test of the flag, and nothing else, has to lead straight to answering hidden.
     val tests = code.indices.filter { at -> code[at].opcode == Opcode.IF_NEZ && (code[at] as OneRegisterInstruction).registerA == flag }
     if (tests.isEmpty()) refuse("$reference doesn't test the flag")
@@ -544,9 +544,8 @@ private fun MethodReference.key(): String = "$definingClass->$name(${parameterTy
 
 /**
  * Whether this is shaped like the decider: the session first, the poster's id and the flag last,
- * and at most one more parameter between (452's surface). 450 and 451 take just the three. 455 adds
- * a boolean after the flag that skips the own-post check (`LX/02Le;->A07(UserSession, LX/02Lh;,
- * String, Z, Z)Z` on 386113969).
+ * and at most one more parameter between (the surface), and maybe
+ * a boolean after the flag that skips the own-post check.
  */
 private fun MethodReference.isDeciderShaped(): Boolean = deciderIdIndex(parameterTypes.map(CharSequence::toString)) != null
 

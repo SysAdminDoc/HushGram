@@ -168,7 +168,7 @@ private class Hearts(
 
 /**
  * The heart view [LIKE_ACTION_VIEW] sets up the animation a double tap plays in one instance method
- * taking the session and one of Instagram's animations, an enum. On 450 it plays the plain heart
+ * taking the session and one of Instagram's animations, an enum. It plays the plain heart
  * when the animation is missing or the plain heart's own value, or when a check of the session
  * answers no, and otherwise hands it to [SET_UP_CUSTOM_LIKES].
  *
@@ -326,7 +326,7 @@ private fun findPlay(view: ClassDef, heart: String): String? {
 }
 
 /**
- * Since 452 the double tap heart of a feed post or a reel isn't [LIKE_ACTION_VIEW]: Litho components
+ * The double tap heart of a feed post or a reel isn't [LIKE_ACTION_VIEW]: Litho components
  * draw it. Each keeps the animation it was made with in a field and has a lambda read that field
  * straight into the static factory [SET_UP_CUSTOM_LIKES] builds the view's drawable with. A post's
  * animation comes from the one static method of the factory's class that answers the animation

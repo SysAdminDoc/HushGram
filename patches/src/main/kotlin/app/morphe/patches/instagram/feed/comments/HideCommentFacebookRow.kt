@@ -83,7 +83,7 @@ private fun Instruction.firstArgument(): Int? = when (this) {
 
 /**
  * Finds where [COMMENT_LIST_VIEW_MODEL] adds the row opening a post's comments from Facebook to a
- * comment list (#869; three adds in 457's static A07, the method that also adds the reel row with an
+ * comment list (#869; three adds in one static method, the one that also adds the reel row with an
  * (i)). The row is the one class whose constructor loads [CCP_INFORMATION_ROW]. The view model must
  * make it in one method only, and each object of it made there has to go straight from its
  * constructor to the first java.util add after it, which reads the row as its item: no branch or

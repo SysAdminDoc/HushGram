@@ -38,7 +38,7 @@ internal const val KEEPS_KEYBOARD_DOWN = "$EXTENSION_PACKAGE/feed/CommentKeyboar
 
 /**
  * The name of the reason the comment sheet records when it brings the keyboard up by itself. The
- * enum holding it (`LX/0GLz` on 452's 385810270) builds that constant in its static initializer.
+ * enum holding it builds that constant in its static initializer.
  */
 internal const val KEYBOARD_AUTO_SHOW = "KEYBOARD_AUTO_SHOW"
 
@@ -88,7 +88,7 @@ private fun autoShowConstant(): FieldReference {
  * followed by a goto. The block it ends starts at the nearest instruction something jumps to, at
  * most [BLOCK_REACH] before the read, and runs straight through to the goto. Each way into the
  * block (a feed post opened with an empty box, a notification, a link asking for the keyboard)
- * goes through that start. On 452's 385810270 that's LX/0FzY.A1E, the sheet's onCreate work.
+ * goes through that start, in the sheet's onCreate work.
  * Fails before anything changes when any of that isn't so.
  */
 internal fun findAutoShow(): AutoShowSite {

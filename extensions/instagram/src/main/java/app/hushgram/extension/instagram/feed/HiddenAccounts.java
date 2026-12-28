@@ -172,7 +172,7 @@ public final class HiddenAccounts {
 
     /**
      * Injected in the same builder after {@link #homeRequest}, where it reads the request's extra
-     * parameters. On 454 that's where Favorites' paging source rides when Home is on Favorites, so
+     * parameters. That's where Favorites' paging source rides when Home is on Favorites, so
      * a source found here wins over none in the parameters. The request's source is settled then,
      * and the log says which feed it leaves for each time that changes. Never throws.
      */

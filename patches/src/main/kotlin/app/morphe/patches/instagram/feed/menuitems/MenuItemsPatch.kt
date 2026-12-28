@@ -106,7 +106,7 @@ private var lateParts: List<MenuPart> = emptyList()
  * the extension before each return, and the extension's Report stub, the sample a row's option is
  * read against. Throws naming the patch when the builder moved.
  *
- * A post's three dots open Instagram's simplified sheet on 457, which keeps only the rows whose
+ * A post's three dots open Instagram's simplified sheet, which keeps only the rows whose
  * option is in the list one static (Z)List method makes, and sorts them by where the option stands
  * in that list (#1016). Download any video, Save in the post menu and Hide this account add their
  * options to that list before its returns, so the late change hands the list to the extension right
@@ -334,7 +334,7 @@ private fun resultAfter(code: List<Instruction>, at: Int): Int? =
 
 /**
  * The String field of a row the key in register [key] goes into, after [at]: put there by the
- * builder itself, or (from 457) handed to the row's constructor, which puts it there.
+ * builder itself, or handed to the row's constructor, which puts it there.
  */
 private fun rowKeyField(code: List<Instruction>, at: Int, key: Int): FieldReference? {
     for (index in at + 1 until code.size) {
@@ -368,7 +368,7 @@ private fun rowKeyField(code: List<Instruction>, at: Int, key: Int): FieldRefere
 
 /**
  * The Made with Edits part [method] builds, or null when it builds none: [EDITS_KEY] (loaded, or
- * asked of Redex's string pool) put into a String field of a row (by the builder, or from 457 by the
+ * asked of Redex's string pool) put into a String field of a row (by the builder, or by the
  * row's constructor), an array of those rows made into a List, and that List handed to one adder
  * that also takes the part's title. On 460 [method] only makes the row and answers it (0DSo.A06 on
  * 386614099, 0Ecv.A06 on 386614098, 0Ddw.A06 on 386614100), and the two methods of its class that

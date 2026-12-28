@@ -37,7 +37,7 @@ private fun refuseFavorites(detail: String): Nothing = throw PatchException("$FA
 
 /**
  * The one of Home's [switches] built for an activity: the listener the picker hands a picked feed
- * to, LX/00OV on 454. It opens any feed but For you and Following as a page on the current tab.
+ * to. It opens any feed but For you and Following as a page on the current tab.
  */
 internal fun findFavoritesSwitch(switches: List<FeedSwitch>): FeedSwitch {
     val built = switches.filter { switch -> classDefByOrNull(switch.type)?.methods?.any { it.buildsFor() } == true }

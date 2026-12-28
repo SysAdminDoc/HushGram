@@ -27,7 +27,7 @@ private const val PATCH = "Hide the audio icon on posts"
 internal const val TAG_INDICATOR = "$FEED_AUDIO_ICON->tagIndicator(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 
 /**
- * A name only the enum of a media's corner indicator kinds passes its constructor in Instagram 456:
+ * A name only the enum of a media's corner indicator kinds passes its constructor:
  * the kinds are NONE, PEOPLE, FB_USER, PRODUCTS and twenty more, OPEN_CAROUSEL_THANK among them (#762).
  */
 internal const val INDICATOR_KIND_NAME = "OPEN_CAROUSEL_THANK"
@@ -38,7 +38,7 @@ internal val PEOPLE_KIND_NAMES = listOf("PEOPLE", "FB_USER")
 private const val ENUM = "Ljava/lang/Enum;"
 private const val CLICK_LISTENER = "Landroid/view/View\$OnClickListener;"
 
-/** How far into the bind the state has to be tested for null, as Instagram 456's is at instruction 4. */
+/** How far into the bind the state has to be tested for null. */
 private const val NULL_TEST_REACH = 12
 
 /**

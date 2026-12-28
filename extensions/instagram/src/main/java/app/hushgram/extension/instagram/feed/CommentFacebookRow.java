@@ -19,7 +19,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>A post shared to Facebook too can have a row in its comments that opens the comments people
  * left there, "18 comments from Facebook" in English, most often after the last comment. Instagram's
  * comment sheet view model builds the list of rows the sheet shows in one method, and adds that row
- * to it in a few places (three on 457: two near the top for some posts, one after the comments). The
+ * to it in a few places (three: two near the top for some posts, one after the comments). The
  * patch hands the list and the row to {@link #add} in place of each of those adds, so with the switch
  * on the row stays out and the comments end with the last one.
  *

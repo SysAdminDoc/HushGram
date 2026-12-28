@@ -32,8 +32,8 @@ internal const val TRAY_COUNT = "direct_collab_collection_feed_creation_nux_impr
  * Instagram's check of whether a save opens the tray that asks you to start a collection: the one
  * (UserSession) boolean instance method loading [TRAY_COUNT]. It answers yes on a server switch, or
  * while the count of times the tray has shown stays under a server limit, and reads that count under
- * this name. On 453 Reels' save button and Feed's take the tray when it's yes and show the Saved
- * message when it's no. 453's 385914510 asks a string pool for the name, so it's found by what it
+ * this name. Reels' save button and Feed's take the tray when it's yes and show the Saved
+ * message when it's no. A build may ask a string pool for the name, so it's found by what it
  * loads rather than by a fingerprint's string. A static method of the same shape is some other
  * reader of the count. None or more than one stops the patch.
  */

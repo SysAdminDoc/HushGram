@@ -18,7 +18,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Helper for the Hide the comment emoji row patch (#248): keeps the row of quick emoji Instagram
  * shows above the comment box out of the comment sheet.
  *
- * <p>On 451 the comment sheet draws the strip as one part of the area above its box, beside the
+ * <p>The comment sheet draws the strip as one part of the area above its box, beside the
  * "Replying to" bar, and draws it only when it has emoji to show. {@link #hidesRow} answers that
  * check as empty while the switch is on, so the strip isn't drawn and the box closes up under the
  * comments. The other parts of that area are not touched.

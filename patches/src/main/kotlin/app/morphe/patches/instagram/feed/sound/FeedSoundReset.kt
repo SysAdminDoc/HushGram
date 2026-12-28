@@ -29,7 +29,7 @@ private fun refuseReset(detail: String): Nothing = throw PatchException("$RESET_
  * static method of the state class returning void that takes (the state, Boolean) and stores that Boolean
  * in a Boolean field of the state class. Instagram's taps and toggles hand it true or false; after ten
  * minutes in the background, or on a foreground the server asks for, Instagram hands it null, which
- * forgets the state. 457's is `LX/03id;->A01(LX/03id;Ljava/lang/Boolean;)V` on 386314341. Found
+ * forgets the state. Found
  * from [factory], the state's factory the Reels audio toggle calls, and checked before anything changes.
  */
 internal fun findAudioStateReset(factory: MethodReference): Method {

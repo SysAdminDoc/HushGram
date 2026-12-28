@@ -32,7 +32,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * of a profile's buttons before Instagram lays them out.
  */
 public final class ProductTags {
-    /** The name Instagram 450 gives the indicator of a post's products. */
+    /** The name Instagram gives the indicator of a post's products. */
     static final String PRODUCTS = "PRODUCTS";
 
     /**

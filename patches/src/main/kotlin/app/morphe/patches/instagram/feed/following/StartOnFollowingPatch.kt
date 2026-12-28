@@ -78,13 +78,13 @@ private const val FREEZE_REACH = 6
 /** The preference Instagram keeps the feed you last picked from Home's feed picker in. */
 internal const val SAVED_FEED_KEY = "last_selected_feed_type"
 
-/** The server flag that has Instagram remember the feed you pick. 451 had it as 810e5f00064f24, 453 as 810e3300064e36, 454 as 810dfb00064e49, 455 as 810de400064e1b. */
+/** The server flag that has Instagram remember the feed you pick. */
 // 460 moved it from 459's 0x810d5e00064c4a.
 internal const val REMEMBERED_FEED_FLAG = 0x810d3000064bf0L
 
 /**
  * The server flag that puts For you first in Home's feed picker and the picked feed's name at the
- * top of Home. 451 had it as 810e5f00004f1e, 453 as 810e3300004e30, 454 as 810dfb00004e43, 455 as 810de400004e15. Without it the picker has no
+ * top of Home. Without it the picker has no
  * For you, since Home stands for it, and Home's top shows only the picker's arrow.
  */
 // 460 moved it from 459's 0x810d5e00004c44.
@@ -537,8 +537,8 @@ internal class FeedSwitch(val type: String, val name: String, val feedType: Stri
 /**
  * Finds where Home switches to a feed: each instance method among [reads] that reads
  * [REMEMBERED_FEED_FLAG], takes only a feed type (a constant of the enum loading [FOR_YOU_FEED]) and
- * returns nothing. On 452 that's the picker's switch, LX/02tF.A00, and the listener it hands the
- * feed to, LX/02tL.A00. With the flag on, the listener switches Home in place to For you or
+ * returns nothing: the picker's switch, and the listener it hands the
+ * feed to. With the flag on, the listener switches Home in place to For you or
  * Following and opens any other feed as a page of its own, named by the feed type. Fails when
  * there's no feed type enum or no such method, since that's an update the patch hasn't seen.
  */

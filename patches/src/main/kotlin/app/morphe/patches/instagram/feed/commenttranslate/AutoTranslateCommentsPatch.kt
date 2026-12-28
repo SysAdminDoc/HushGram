@@ -253,8 +253,8 @@ private fun enumConstants(anchor: String, names: List<String>, wanted: List<Stri
  * the screen's comment actions: one interface call taking (Activity, the state, String, String) and
  * answering nothing (`LX/0eyo;->I2j` on 386314341), right after the read or through one goto. The
  * IDs, the screen and the actions are read in the few instructions before it, from the comment and
- * the row. On each 457 build that's one row, `LX/0EC9` on 386314341, `LX/0EGz` on 385714286 and
- * `LX/0EhK` on 386314340. Where the state is a number (459) the taps are looked for only in the
+ * the row.
+ * Where the state is a number (459) the taps are looked for only in the
  * classes reading a comment's state, since the pool's boxed number is read all over the app; on
  * 386513489 the row is `LX/0EbH`, and the Compose row's own actions holder (`LX/0Dqy`), which
  * keeps the comment as its supertype, is left out here: [findComposeActions] reads it.

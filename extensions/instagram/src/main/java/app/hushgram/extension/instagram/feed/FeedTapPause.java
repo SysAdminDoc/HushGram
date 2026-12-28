@@ -26,7 +26,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 /**
  * Helper for the "Tap a feed video to pause it" patch.
  *
- * <p>Instagram 450 sends every tap on a feed post through one handler, which decides between
+ * <p>Instagram sends every tap on a feed post through one handler, which decides between
  * opening the post in the Reels viewer, showing its tags, turning its sound on and a few more. Only
  * with TalkBack on does the feed video controller it ends in pause and play the video. The patch
  * asks {@link #tapped} first thing in that handler, and a yes ends the handler there.
@@ -55,7 +55,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * {@link #tapped} and {@link #opening} know that one tap as the end of the hold and leave the video
  * playing.
  *
- * <p>On Instagram 451 a tap can open Reels without reaching that handler: the video's overlays open
+ * <p>A tap can open Reels without reaching that handler: the video's overlays open
  * Reels on their own, the end screen a finished feed reel shows among them, and Instagram's own tap
  * can be sent to Reels by a server setting. All of them end in the feed's one Reels launcher, which
  * asks {@link #opening} first thing with where it was asked from. A tap on a video (Instagram's

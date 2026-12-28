@@ -35,7 +35,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>Instagram has a feed picker at the top of Home that offers For you, Following and Favorites,
  * shows the picked feed's name and remembers the pick. Two server flags turn it on: one has the
- * pick remembered, read on 449 by Home, the picker and the feed request among others, and one puts
+ * pick remembered, read by Home, the picker and the feed request among others, and one puts
  * For you in the picker and the name at the top. The patch passes every read of both through
  * {@link #flag}, which answers yes while the switch is on, and the remembered pick through
  * {@link #saved}, which answers Following while there's none yet, and in place of a For you
@@ -68,7 +68,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * on Following as with the first switch, and then shows Favorites under the stories row with the
  * tab bar kept. Where Home has a page per feed, {@link #followingPage} has the Following page, made
  * fresh at a start, show Favorites in place of Following. Where Home is one feed the picker
- * switches in place (457 on some accounts), there's no such page: {@link #savedFeedWins} marks each
+ * switches in place (on some accounts), there's no such page: {@link #savedFeedWins} marks each
  * request for the top of Home, and the saved feed that request reads next ({@link #saved}) answers
  * Favorites in place of Following, so Home asks for Favorites' posts. Instagram makes its first such
  * request while it starts, before its first screen, so that screen coming up doesn't start over
@@ -86,7 +86,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * {@link #picked} answer for that account as they do with the first switch on.
  */
 public final class FollowingFeed {
-    /** The name Instagram 449 saves for the Following feed, its feed type constant's. */
+    /** The name Instagram saves for the Following feed, its feed type constant's. */
     static final String FOLLOWING = "FOLLOWING";
 
     /** The Favorites feed's name, which Start Home on Favorites has Home's Following page show (#643). */

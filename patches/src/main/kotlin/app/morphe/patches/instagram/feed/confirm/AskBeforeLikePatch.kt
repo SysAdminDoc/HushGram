@@ -54,7 +54,6 @@ internal const val COMMENT_LIST_REPOSITORY = "Lcom/instagram/comments/mvvm/data/
 
 /**
  * The tag the reel's Like handler (LikeActionHandler) logs under, which only its class loads (#603).
- * Instagram 456 dropped the handler's purge marker.
  */
 internal const val REEL_LIKE_HANDLER = "LikeActionHandler"
 

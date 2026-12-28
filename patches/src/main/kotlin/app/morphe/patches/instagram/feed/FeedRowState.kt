@@ -52,7 +52,7 @@ private fun refuse(patch: String, detail: String): Nothing = throw PatchExceptio
 /**
  * One write of a flag in a constructor of Feed's action-row state: `iput-boolean` of [value] into
  * [holder]'s [field] at [at], and the register the hook's answer goes into. The method is [owner]'s
- * [name], the state's constructor on 451 and a factory method on 452, where Redex inlined it. That's [value] itself
+ * [name], the state's constructor, or a factory method where Redex inlined it. That's [value] itself
  * when nothing reads it after the write, and otherwise a spare one the write then stores.
  */
 internal class FeedStateWrite(
@@ -133,7 +133,7 @@ internal fun Method.holdsString(value: String) = implementation?.instructions?.a
 
 /**
  * The flag this toString prints under [label]: the boolean field of [type] it loads from itself
- * and appends right after appending the label. Instagram 450 copies most flags into another
+ * and appends right after appending the label. Instagram may copy flags into another
  * register once loaded and back right before appending, so copies are followed both ways.
  * Refuses, saying what it found instead.
  */
@@ -165,9 +165,9 @@ internal fun Method.printedFlag(patch: String, type: String, label: String): Fie
 }
 
 /**
- * Each write of [flag] in [state], which has to be a boolean field of its own. On 451 it's final,
- * so only the state's constructors set it. 452's Redex inlined the constructor into the one
- * method that builds the state, and left the fields open, so there each write is an `iput-boolean`
+ * Each write of [flag] in [state], which has to be a boolean field of its own. Where it's final,
+ * only the state's constructors set it. Where Redex inlined the constructor into the one
+ * method that builds the state, and left the fields open, each write is an `iput-boolean`
  * in a method that makes the state with `new-instance`. Refuses when another method sets it all
  * the same, or when a write has no register for the hook's answer.
  */

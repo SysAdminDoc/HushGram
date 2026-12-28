@@ -19,7 +19,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
 /**
  * Helper for the "Start feed videos with sound" patch, and its Start feed videos muted switch.
  *
- * <p>Instagram 450's feed video controller starts each video through one method that makes the
+ * <p>Instagram's feed video controller starts each video through one method that makes the
  * video's state object and gives it a sound flag, which Instagram works out from its own server
  * settings and which is false for nearly everyone. The video's speaker icon and the volume the
  * player is prepared with both follow that flag. The patch asks {@link #startWithSound(Object)}

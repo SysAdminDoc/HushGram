@@ -16,7 +16,7 @@ internal const val FEED_AUDIO_ICON_STATUS = "feedAudioIcon"
 /**
  * Takes the small speaker icon off feed videos (#464). See FeedAudioIcon in the extension.
  *
- * Instagram 453 builds one state object for each post it draws, and that state holds a flag its own
+ * Instagram builds one state object for each post it draws, and that state holds a flag its own
  * drawing code reads before it draws the icon or the icon's slide-in view. The patch hands the flag
  * to the extension as the constructor stores it (see [findFeedAudioIcon]). A tap on the video still
  * toggles sound, because nothing about the tap is touched. The patch switches the status method on,

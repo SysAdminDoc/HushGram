@@ -42,7 +42,7 @@ internal const val HIDES_EMOJI_ROW = "$EXTENSION_PACKAGE/feed/CommentEmojiRow;->
 
 /**
  * Parts the comment sheet draws above its box, by the keys Instagram gives them. Only the
- * component that lays out that area (`LX/0Fas.A0o` on 451's 385713073) loads both.
+ * component that lays out that area loads both.
  */
 internal const val REPLYING_TO_BAR = "replying_to_bar"
 internal const val GROUP_MENTION_BANNER = "group_mention_banner"
@@ -134,7 +134,7 @@ internal fun emojiListField(component: EmojiStripSite): FieldReference {
 }
 
 /**
- * Finds the composable strip (#850). 457 can draw the area above the box with Compose instead, from
+ * Finds the composable strip (#850). Instagram can draw the area above the box with Compose instead, from
  * the same emoji list, and a sheet drawn that way kept its strip. A static method reading the list
  * field the component's check reads ([emojiListField]) hands the list on to a composable that checks
  * it the same way: List.isEmpty, its answer, an if-nez past the strip, and the list then handed to
@@ -337,9 +337,9 @@ internal fun hideEmojiStrip(site: EmojiStripSite) {
 /**
  * Takes the row of quick emoji off above the comment box (#248). See CommentEmojiRow in the extension.
  *
- * On 451 the comment sheet draws the strip as part of the area above its box, and the hook answers
+ * The comment sheet draws the strip as part of the area above its box, and the hook answers
  * its emoji check as empty while the switch is on, so the strip isn't drawn at all and nothing is
- * left for a gap. 457 can draw that area with Compose instead, from the same list, and the same
+ * left for a gap. Instagram can draw that area with Compose instead, from the same list, and the same
  * check there is answered too (#850). The older picker some sheets inflate from a ViewStub is kept gone by the
  * extension's view hider, started by the application-start hook the settings patch already writes.
  * In the default selection with its switch off.
@@ -398,8 +398,8 @@ private fun Instruction.registers(): List<Int> = when (this) {
 
 /**
  * Whether a component made within [STRIP_REACH] of [from] gets the list in [register]: written to
- * one of its List fields (the constructor inlined, as on 451), or passed to its constructor as a
- * List argument (454's 386014704 copies both into a range first).
+ * one of its List fields (the constructor inlined), or passed to its constructor as a
+ * List argument (a range call's too).
  */
 private fun List<Instruction>.handsListToNewComponent(from: Int, register: Int?): Boolean {
     if (register == null) return false

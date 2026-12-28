@@ -132,7 +132,7 @@ public final class FeedSeekBar {
     static final int ROW_LEVELS = 2;
 
     /**
-     * How far above a carousel video's frame its sound button is looked for (#711): Instagram 456 puts
+     * How far above a carousel video's frame its sound button is looked for (#711): Instagram puts
      * the video four wrappers, each the video's size, under the post's row that also holds the overlay
      * with the sound button's corner.
      */
@@ -1003,7 +1003,7 @@ public final class FeedSeekBar {
     /**
      * Instagram's rows of buttons along the bottom of the video in [frame] (#794): the sound button's
      * {@link #buttonRow}, then each holder beside it that shows a button, ends where it ends, takes less
-     * than half the video's height and lies within its width. Instagram 456 and 457 keep the tags button
+     * than half the video's height and lies within its width. Instagram keeps the tags button
      * in one of those, a holder across the start side that stops at the sound button's, not in the
      * sound button's row. Empty when there's no row.
      */

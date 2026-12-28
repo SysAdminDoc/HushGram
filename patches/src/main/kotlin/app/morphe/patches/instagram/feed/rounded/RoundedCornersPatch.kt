@@ -54,7 +54,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 /**
  * Cuts the corners of a feed post's photo, video and carousel pages.
  *
- * Instagram 450 makes one touch holder for each media frame of a feed post: the class that makes a
+ * Instagram makes one touch holder for each media frame of a feed post: the class that makes a
  * GestureDetector and keeps the post's Media and its MediaFrameLayout in instance fields (Long press
  * to zoom and Download any video find it the same way). The patch hands each new holder to the
  * extension last thing in the holder's one constructor, and the extension reads the holder's frame

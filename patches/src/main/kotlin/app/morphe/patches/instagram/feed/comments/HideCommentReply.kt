@@ -157,7 +157,7 @@ internal fun findCommentReplyOrWarn(): CommentReplyPlan? = try {
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
 /**
- * The comment row built as a component tree, the one a post's comments sheet draws on 454, and the
+ * The comment row built as a component tree, the one a post's comments sheet draws, and the
  * one call in it that adds Reply to the row, with a register its hook may borrow. Plain text and
  * numbers only, like [CommentReplyPlan].
  */

@@ -23,7 +23,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Closes the band Instagram leaves over a carousel post's buttons for its page dots, while Page dots
  * on a pill stands in for them (#527).
  *
- * <p>In 454 a carousel's button row is 20 dp taller than a single post's: the dots sit in a band along
+ * <p>A carousel's button row is 20 dp taller than a single post's: the dots sit in a band along
  * its top and the buttons start under it. With the dots faded under the pill that band is an empty gap
  * between the photo and the buttons. The row is its own item in the feed's list, so it's pulled up by
  * the band with a negative top margin, and the list lays the rest of the feed out after it as usual.

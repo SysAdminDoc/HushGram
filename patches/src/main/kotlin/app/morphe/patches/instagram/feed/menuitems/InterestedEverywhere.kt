@@ -88,8 +88,8 @@ private fun readsInterested(method: Method) =
     method.readOnly().implementation?.instructions?.any { it.opcode == Opcode.SGET_OBJECT && it.reference()?.toString() == INTERESTED } == true
 
 /**
- * Where [method] tests whether you follow a reel's account right before adding Interested (457's
- * three-dot list 0Ckr.A06 and the sheet 0Ckr.A0B, which takes the press's point): Object.equals, its
+ * Where [method] tests whether you follow a reel's account right before adding Interested (the
+ * three-dot list and the sheet, which takes the press's point): Object.equals, its
  * move-result, an if-nez on it landing on the read of Not interested, and the read of Interested
  * right after. 458's sheet (0AEb.A0C on 386421780) reads the menu's option remapper (one
  * iget-object) between the test and that read, so one such read may come first. Answers each such
@@ -127,8 +127,8 @@ private fun readsInterestedAfter(code: List<Instruction>, at: Int): Boolean {
 }
 
 /**
- * The boolean a post menu reads and tests right before loading [INTERESTED_KEY] (457's 0Clj.A01
- * reading 0e6N.A03): the field of the menu's flags saying it offers Interested.
+ * The boolean a post menu reads and tests right before loading [INTERESTED_KEY]: the field of
+ * the menu's flags saying it offers Interested.
  */
 internal fun interestedFlag(): FieldReference =
     classesLoadingString(INTERESTED_KEY).flatMap { it.methods }.filter { loadsString(it, INTERESTED_KEY) }
@@ -174,7 +174,7 @@ private fun Method.branchTargets(): Set<Int> = try {
 
 /**
  * Finds every hook before anything changes. The reel menus are the methods testing whether you
- * follow the account right before adding Interested ([followTestsIn]), once each; 457 and 458 have two, the
+ * follow the account right before adding Interested ([followTestsIn]), once each; there are two, the
  * three-dot list and the sheet a press on a reel opens, and each gets its own hook. The post menu's flags are
  * made by the one static method answering the class of [interestedFlag] that writes a parameter of
  * its own to it, and the one method opening [POST_SHEET] for a view and a post calls that maker once;

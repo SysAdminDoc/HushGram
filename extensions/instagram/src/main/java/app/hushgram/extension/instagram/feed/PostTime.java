@@ -22,8 +22,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>Instagram writes how long ago a post went up ("3 hours ago") and how long ago a comment was
  * written ("3h") with one relative formatter, handed the time in seconds by the phone's clock. The
  * patch puts {@link #time} in place of that call where a feed post's footer, a comment's header and
- * a comment row ask for it, on the same arguments: the formatter, the context and the time. From
- * 452 the comment header's time is written by a lambda that calls the formatter's static overload
+ * a comment row ask for it, on the same arguments: the formatter, the context and the time. The
+ * comment header's time is written by a lambda that calls the formatter's static overload
  * with the resources instead of a context, and the patch puts the resources form of {@link #time}
  * in place of that call. While the switch is on it answers the date and time the way a story's
  * exact time does, like Oct 2, 3:45 PM, with the year for another year. Otherwise it hands the call

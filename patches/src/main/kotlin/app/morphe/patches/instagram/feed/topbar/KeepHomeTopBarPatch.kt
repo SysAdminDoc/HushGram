@@ -40,7 +40,7 @@ internal const val SLIDE_BY = "$HOME_TOP_BAR->slideBy(Ljava/util/List;F)F"
 
 /**
  * The argument Home's fragment reads, and then drops, in the method that hands its header to the
- * scroll controller: on 453's 385914557 only MainFeedFragment (LX/04rY) A0g(Z) holds it.
+ * scroll controller. Only that method of MainFeedFragment holds it.
  */
 internal const val NAVBAR_HIDDEN_ARGUMENT = "was_previous_homecoming_tab_navbar_hidden"
 
@@ -51,7 +51,7 @@ private const val LIST = "Ljava/util/List;"
  * extension.
  *
  * Home wraps its header in a list of one and hands it, with a listener, the header's height and a
- * flag, to a controller (LX/04mZ->A0W on 453) that slides every view in the list as the feed
+ * flag, to a controller that slides every view in the list as the feed
  * scrolls. The patch passes the list through the extension right before that call, and with the
  * switch on the controller gets an empty list, which is how Instagram itself leaves it when Home
  * lets go. The controller also fades the header's logo and buttons by how far it slid, so the
@@ -141,7 +141,7 @@ internal fun findHeaderHandOff(): HeaderHandOff {
 
 /**
  * The controller's slide step: a static method of the controller's class taking the controller and
- * how far to move (LX/02nT->A02 on 454). It adds the move to the controller's offset, clamped
+ * how far to move. It adds the move to the controller's offset, clamped
  * between zero and the header's height, slides the views in the list the setup kept and fades the
  * header's logo and buttons by that offset.
  */

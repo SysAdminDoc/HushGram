@@ -25,8 +25,8 @@ internal const val HIDDEN_ACCOUNTS = "$EXTENSION_PACKAGE/feed/HiddenAccounts;"
 internal const val HOME_SESSION = "$HIDDEN_ACCOUNTS->homeSession(Ljava/lang/Object;)V"
 
 /**
- * Home's cache source, which Instagram makes once for each signed-in session. It keeps its name in
- * every 450 and 451 build, and so does the session's getUserId().
+ * Home's cache source, which Instagram makes once for each signed-in session. It keeps its name,
+ * and so does the session's getUserId().
  */
 internal const val MAIN_FEED_CACHE_SOURCE = "Lcom/instagram/mainfeed/network/MainFeedCacheDataSource;"
 private const val SESSION = "Lcom/instagram/common/session/UserSession;"
@@ -45,7 +45,7 @@ internal class HomeStart(val start: MutableMethod, val sessionField: FieldRefere
 
 /**
  * Hidden accounts' account hook, found: the cache source's one constructor taking a boolean and the
- * session (in that order on 450, the other way round on 451), the register the session comes in,
+ * session (in either order), the register the session comes in,
  * the session's public getUserId(), and HiddenAccounts.accountOf, the stub reading it.
  * [write] fills the stub and hands the session over first thing in the constructor, so the list
  * Home leaves out is the signed-in account's own.

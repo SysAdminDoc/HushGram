@@ -83,7 +83,7 @@ private fun boxBranchTarget(code: List<Instruction>, at: Int): Int {
 }
 
 /**
- * 457 can draw the comment sheet with Compose (#850), where the box sits under the comments in one of
+ * Instagram can draw the comment sheet with Compose (#850), where the box sits under the comments in one of
  * two hosts, the only two composables loading [COMPOSER_PAGE] that are handed the comment list's
  * view model. Both read the box's state from it and test it for the one state with a box to type
  * in, the only type both of them test.

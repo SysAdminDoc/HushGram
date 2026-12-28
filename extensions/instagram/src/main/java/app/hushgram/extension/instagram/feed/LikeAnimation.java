@@ -29,7 +29,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * the plain heart. The patch hands each set-up's animation through {@link #pick} first, so while the
  * switch is on it gets the one picked in settings, and passes the check Instagram makes before it
  * plays any of its own animations through {@link #allow}, so that check doesn't put the plain heart
- * back. Since 452 feed posts and reels draw the heart without the old view, so a post's animation
+ * back. Feed posts and reels draw the heart without the old view, so a post's animation
  * goes through {@link #pick} where Instagram reads it off the post, each heart's where it's kept, and
  * every check after a comparison with the plain heart through {@link #allow}. Nothing Instagram
  * stores is written, so with the switch off or HushGram paused the plain heart (or a Rings

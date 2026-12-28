@@ -56,7 +56,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 /**
  * Press and hold a photo in a feed to see it bigger.
  *
- * Instagram 450 handles the touches on a feed post's picture in one class for each post's media
+ * Instagram handles the touches on a feed post's picture in one class for each post's media
  * frame: it keeps the post's Media and its MediaFrameLayout, makes a GestureDetector, and keeps a
  * gesture listener whose long press method starts Instagram's own long press on the post (a preview
  * or a menu, as Instagram's server settings decide). The patch hooks two places there. The frame's

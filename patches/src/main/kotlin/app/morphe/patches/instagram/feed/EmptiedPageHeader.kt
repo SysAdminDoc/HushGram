@@ -52,8 +52,7 @@ internal val emptiedPageHeaderPatch = patch {
 internal fun guardNewPostsHeader() {
     var guarded = 0
     val owners = classesLoadingString(NEW_POSTS_HEADER).distinctBy { it.type }
-    // 457 moved the title into the header's own constructor (0C2n on 386314341), so the page names
-    // the header by making one.
+    // The title can sit in the header's own constructor, so the page names the header by making one.
     val headers = owners.flatMap { owner -> owner.methods.filter { it.name == "<init>" && loadsString(it, NEW_POSTS_HEADER) } }
         .mapTo(HashSet()) { "${it.definingClass}(${it.parameterTypes.joinToString("")})" }
     val makers = headers.flatMap { classesCalling(it.substringBefore('('), "<init>") }

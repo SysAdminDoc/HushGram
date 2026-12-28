@@ -133,8 +133,8 @@ private val SPUTS = setOf(Opcode.SPUT, Opcode.SPUT_WIDE, Opcode.SPUT_OBJECT, Opc
 private const val REDEX_FENCE = "Lredex/"
 
 /**
- * Finds every place a comment row puts a heart and like count into its column. 456 draws them with
- * two components, each a class with a method loading both [COMMENT_LIKE_TAG] and
+ * Finds every place a comment row puts a heart and like count into its column. Instagram draws them
+ * with two components, each a class with a method loading both [COMMENT_LIKE_TAG] and
  * [COMMENT_LIKE_COUNT_TAG]: one the row's own text column adds under its Reply line, and one the
  * row's container, and a second row, add on the right. Every method making one of them has to add
  * it the one way [likesAddAt] reads, or be a lambda body whose answer the column adds through a
@@ -445,7 +445,7 @@ internal class ComposedRowLikesPlan(
 )
 
 /**
- * 457 can draw a comment row with Compose instead of components (#850). There the heart, its count
+ * Instagram can draw a comment row with Compose instead of components (#850). There the heart, its count
  * and the dislike button under them are one static composable, the one method loading both
  * [COMMENT_LIKE_COUNT_TAG] and [COMMENT_DISLIKE_TAG], so the switch leaves the whole call out: a
  * composable that opens no group of its own keeps every group and slot Compose remembered for the

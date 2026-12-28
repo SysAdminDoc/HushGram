@@ -45,7 +45,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * Puts a back and a next arrow on each feed carousel (#417).
  *
  * Instagram's carousel pager slides to a page through one public method taking the page and a speed,
- * the one Instagram's own buttons call with a speed of 0 (A0S on 453). The patch writes the body of the
+ * the one Instagram's own buttons call with a speed of 0. The patch writes the body of the
  * extension's [CAROUSEL_TARGETS] bridge to call it, and turns the extension's arrows on. Nothing of
  * Instagram's code changes: the extension finds each carousel on screen the way Peek at the next
  * carousel page does, adds the arrows above it and calls the bridge when one is tapped.

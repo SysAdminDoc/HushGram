@@ -20,7 +20,7 @@ internal const val EXPAND_CAPTIONS_STATUS = "expandCaptions"
  * takes the line count to stop at, one or two lines depending on the feed. The patch asks the
  * extension for that count right before the cut, with the surface the post shows on, so the feeds
  * get the count picked in settings, reels the whole caption on their own switch (#752), and stories
- * keep Instagram's (see [findCaptionTrim]). The Reels tab's own caption, which Instagram 456 draws
+ * keep Instagram's (see [findCaptionTrim]). The Reels tab's own caption, which Instagram draws
  * without that builder, asks the same reels switch where it settles its line count, and whether its
  * caption is open wherever it reads that, so it draws the caption open on the reel rather than cut
  * short with a "..." that opens the caption sheet (#821, see [findReelCaptionLines] and

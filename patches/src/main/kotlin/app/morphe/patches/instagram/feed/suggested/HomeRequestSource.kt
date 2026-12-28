@@ -34,7 +34,7 @@ internal const val HOME_REQUEST = "$HIDDEN_ACCOUNTS->homeRequest(Ljava/util/Map;
 /** The same, for a builder that works the paging source out as one value and adds it to the request by itself (458). */
 internal const val HOME_REQUEST_VALUE = "$HIDDEN_ACCOUNTS->homeRequestSource(Ljava/lang/Object;)V"
 
-/** Where the same builder reads the request's extra parameters, Favorites' paging source on 454. */
+/** Where the same builder reads the request's extra parameters, Favorites' paging source. */
 internal const val HOME_REQUEST_EXTRAS = "$HIDDEN_ACCOUNTS->homeRequestExtras(Ljava/util/Map;)V"
 
 /** The request parameter naming the feed a page of Home is asked for: favorites, following or none. */

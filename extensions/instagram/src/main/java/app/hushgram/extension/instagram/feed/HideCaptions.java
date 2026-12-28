@@ -24,7 +24,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * of the Reels viewer alone and leaves feed posts' captions. The post, the reel and the comments sheet, which shows the
  * caption at its top, stay as Instagram draws them.
  *
- * <p>Instagram 453 draws a feed post's caption as a declarative component with no view of its own,
+ * <p>Instagram draws a feed post's caption as a declarative component with no view of its own,
  * so the patch asks {@link #hideFeedCaption} at the start of each caption render, and a yes draws
  * nothing. A reel's caption is declarative too: its host is a view, but setting that gone left the
  * room the layout gave it, an empty strip under the username (#680), so its renders ask
@@ -33,7 +33,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * alone and the next bind brings them back.
  */
 public final class HideCaptions {
-    /** The caption host of a feed post and of a reel in the Reels viewer, as Instagram 453 names them. */
+    /** The caption host of a feed post and of a reel in the Reels viewer, as Instagram names them. */
     static final String POST_CAPTION = "media_caption_component";
     static final String REEL_CAPTION = "clips_caption_component";
 

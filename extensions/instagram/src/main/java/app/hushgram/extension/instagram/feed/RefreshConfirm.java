@@ -29,7 +29,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * inbox, Reels or any other list built on one of Instagram's two pull-down refresh layouts, while
  * the switch is on.
  *
- * <p>Home, the inbox and most lists on 450 pull with Instagram's nested-scrolling layout. Once a
+ * <p>Home, the inbox and most lists pull with Instagram's nested-scrolling layout. Once a
  * pull passes the point where it refreshes, the layout reads its refresh listener and calls it. The
  * patch hands that listener to {@link #pull} right after the read. While the question is up it
  * answers null, so Instagram's own null check skips the refresh and the spinner stays where the

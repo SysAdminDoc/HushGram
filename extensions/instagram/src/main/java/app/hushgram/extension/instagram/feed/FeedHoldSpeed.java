@@ -38,7 +38,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 /**
  * Helper for the "Hold for 2x on feed videos" patch (#552).
  *
- * <p>Instagram 454 already plays a feed video at twice its speed while a finger holds it, behind
+ * <p>Instagram already plays a feed video at twice its speed while a finger holds it, behind
  * server flags it reads in the feed's press entry, where a press held past the hold delay goes: one
  * for the whole thing, one for each kind of post, one for the speed-up and one for a carousel's. Two
  * more say where a hold counts, a strip along each side that is either a fixed width or a share of
@@ -60,7 +60,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * (#552, 12-06: only the second hold on the next video kept 2x).
  *
  * <p>Show 2x after you let go (#860) puts HushGram's own 2x label across the top of a video a lift keeps at 2x,
- * through {@link #keptLabel}, since Instagram's hold look on 457 hides the name over the video and shows the seek
+ * through {@link #keptLabel}, since Instagram's hold look hides the name over the video and shows the seek
  * bar but no 2x label anywhere. The lift also asks {@link #showsKept}, and a yes hands the post the hold state the
  * press entry hands it, in place of the resting one, so the video looks the way it did while held. Instagram's
  * speed reset tells {@link #speedReset} first thing, which takes the label off whatever put the speed back: the

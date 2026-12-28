@@ -93,8 +93,7 @@ internal const val FEED_COUNTDOWN = "$FEED_SEEK_BAR->countdown(I)Z"
  * Puts a seek bar along the bottom of the video playing in a feed (#389). See FeedSeekBar in the
  * extension. In the default selection with its switch off.
  *
- * On 453.0.0.57.79's arm64 build 385914557 the feed's video player (05cP; 05oF and 05nU on the 32-bit
- * builds, so it's found by shape) hears where its video is through a progress callback (G3c), the one
+ * The feed's video player (found by shape) hears where its video is through a progress callback, the one
  * (int position, int length, boolean) method holding [COVER_REPORT]. That callback reads the player's
  * current item (A01), the item's video holder (A0A, an interface) and the holder's view (CWW, the
  * video's cover image, which Instagram hides while the video plays but which shares the video's frame),
@@ -225,7 +224,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 /**
  * The countdown's setter (#788): the one instance (boolean) method named [COUNTDOWN_SETTER] in
  * [MEDIA_ACTIONS_VIEW], with code, nothing jumping back to its start, and not calling the extension yet.
- * On 457.0.0.55.73 it keeps the countdown's TextView (countdown_timer) gone unless its boolean is true,
+ * It keeps the countdown's TextView (countdown_timer) gone unless its boolean is true,
  * and the overlay's state changes only show it while that boolean was last true.
  */
 internal fun findFeedCountdown(): Method {
@@ -311,7 +310,7 @@ internal fun findFeedSeek(): FeedSeekSites {
     val code = callback.code()
     if (code.any { it.method()?.definingClass == FEED_SEEK_BAR }) refuse("${player.type}->${callback.name} already calls $FEED_SEEK_BAR")
 
-    // 453.0.0.57.79's 385914510 keeps the holder in v17 and asks it with invoke-interface/range, so
+    // A build may keep the holder in a high register and ask it with invoke-interface/range, so
     // every call here is taken in either form.
     val views = code.filter { it.opcode in INTERFACE_CALLS }.mapNotNull { it.method() }
         .filter { it.parameterTypes.isEmpty() && it.returnType == VIEW }.distinctBy(Any::toString)

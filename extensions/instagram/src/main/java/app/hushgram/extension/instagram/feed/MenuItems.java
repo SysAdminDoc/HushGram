@@ -60,7 +60,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * after them in the order Instagram gave it ({@link #ordered}). A post's rows move in {@link
  * #feedRows}; Instagram's own layout then still pulls its icon row (Share, Copy link, Save, Remix,
  * Favorites, Unfollow) to the top and Delete to the end where it uses that layout. A post's three
- * dots open a simplified sheet on 457, which keeps the rows whose option is in one list of options
+ * dots open a simplified sheet, which keeps the rows whose option is in one list of options
  * and sorts them by where that option stands in it, so the list goes through {@link #shortOptions}
  * too. A reel's rows are added one at a time, so the adder tells {@link #reelRowAdding} and {@link
  * #reelRowAdded} around each one, and the rows it added move among themselves; a row it didn't add
@@ -193,7 +193,7 @@ public final class MenuItems {
     /**
      * The item Instagram's option named [option] is, or null when the setting doesn't offer it. The
      * rows HushGram adds to these menus carry options of its own, named HUSHGRAM_ and the rest, and go
-     * by the same names. Instagram 456 gives a feed video's Interested and Not interested rows SEE_MORE
+     * by the same names. Instagram gives a feed video's Interested and Not interested rows SEE_MORE
      * and SEE_FEWER (#707), and a post from an account the user follows has SEE_FEWER_CONNECTED
      * for Not interested (#1016).
      */

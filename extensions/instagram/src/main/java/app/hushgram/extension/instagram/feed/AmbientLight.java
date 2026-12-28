@@ -148,13 +148,13 @@ public final class AmbientLight {
     static final int STAGE_DEPTH = 16;
     /**
      * How many parents of a stage are asked whether they span the window and light the bands round
-     * it. On 454 the Reels tab's reel is 18 views below that one (#722), so this looks further than
+     * it. The Reels tab's reel can be 18 views below that one (#722), so this looks further than
      * {@link #STAGE_DEPTH}. The walk still stops at the activity's content view.
      */
     static final int HOST_DEPTH = 40;
     /**
      * How many parents above a photo reel's stage are asked whether the picture leaves room in them.
-     * On 454 the reel's own view is one up. Past two, a full screen photo reaches the window's layout.
+     * The reel's own view is one up. Past two, a full screen photo reaches the window's layout.
      * Only parents from the reel's frame up count: the views inside it are the photo's own (#1129).
      */
     static final int PHOTO_STAGE_DEPTH = 2;
@@ -570,7 +570,7 @@ public final class AmbientLight {
     /**
      * The view whose colour shows in a reel's [frame]'s corners once they're cut round (#722): the
      * outermost of Instagram's rounded layouts between the frame and its [host] that paints its own
-     * corners, else the view the frame sits in, which on 454 is the reel's stage. Null without a frame.
+     * corners, else the view the frame sits in, which is the reel's stage. Null without a frame.
      */
     @Nullable
     static ViewGroup reelBackOf(@Nullable View frame, @Nullable ViewGroup host) {
@@ -1744,7 +1744,7 @@ public final class AmbientLight {
                 onto(stage, band, onHost);
             }
             // The host leaves the stage to draw its own part, so a picture just short of the stage keeps
-            // its glow there: 456's reels sit 12 px in from their page, and those rims stayed black (#796).
+            // its glow there: reels sit 12 px in from their page, and those rims stayed black (#796).
             if (fills && (onHost.isEmpty() || coversToThePixel(at, stage))) at.setEmpty();
             int reach = Math.round(Settings.AMBIENT_LIGHT_SPREAD.get().dp * stage.getResources().getDisplayMetrics().density);
             // A story's bands can be deeper than the glow reaches, so the glow reaches the edge of the

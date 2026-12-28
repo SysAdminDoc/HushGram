@@ -56,8 +56,8 @@ internal const val ANIMATION_LISTENER = "Landroid/view/animation/Animation\$Anim
 internal const val PULL_LISTENER = "$REFRESH_CONFIRM->pull(Landroid/view/View;Ljava/lang/Object;)Ljava/lang/Object;"
 
 /**
- * Instagram's nested-scrolling refresh layout, which Home, the inbox and most lists pull with on
- * 450. It keeps its name, since screens find it by name in their layouts.
+ * Instagram's nested-scrolling refresh layout, which Home, the inbox and most lists pull
+ * with. It keeps its name, since screens find it by name in their layouts.
  */
 internal const val NESTED_LAYOUT = "Lcom/instagram/ui/widget/refresh/RefreshableNestedScrollingParent;"
 

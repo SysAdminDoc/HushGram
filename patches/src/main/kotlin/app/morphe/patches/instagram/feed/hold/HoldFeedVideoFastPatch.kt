@@ -36,12 +36,10 @@ internal const val FIXED_STRIP = "$FEED_HOLD->fixedStrip(I)Z"
 internal const val STRIP = "$FEED_HOLD->strip(D)D"
 
 /**
- * The feature as a whole, read by a static (UserSession) helper (02c4.A00 on 456's 386214574). The
+ * The feature as a whole, read by a static (UserSession) helper. The
  * press entry calls that helper once, and a dozen other places in the feed call it too; the patch
  * answers the press entry's call alone, so the rest of the feed stays Instagram's.
  */
-// 456 renumbered the whole config from 455's 0x810ead (config index -29, slot -43), as 455 did from
-// 454's 0x810ec4 (config index -23, slot -33).
 // 460 moved it from 459's 0x810e1d00025009.
 internal const val HOLD_FLAG = 0x810deb00024fabL
 
@@ -62,7 +60,7 @@ internal const val CAROUSEL_FLAG = 0x810deb00004fa9L
 // 460 moved it from 459's 0x20810e1d0006500d.
 internal const val FIXED_STRIP_FLAG = 0x20810deb00064fafL
 
-/** The strip as a share of the video's width, when it isn't fixed. Read as a double on every 456 build. */
+/** The strip as a share of the video's width, when it isn't fixed. Read as a double. */
 // 460 moved it from 459's 0x840e1d00070366.
 internal const val STRIP_FLAG = 0x840deb00070368L
 

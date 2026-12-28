@@ -50,7 +50,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 /**
  * Helper for the "Long press to zoom" patch.
  *
- * <p>Every photo and video in a feed of posts on Instagram 450 gets a touch helper of Instagram's,
+ * <p>Every photo and video in a feed of posts gets a touch helper of Instagram's,
  * made with the post and the frame its picture sits in. The patch hands each touch on that frame to
  * {@link #touch(MotionEvent)} before Instagram reads it, and hands the frame and the post to
  * {@link #press(View, Object)} when Instagram's own long press detector fires, which it only does

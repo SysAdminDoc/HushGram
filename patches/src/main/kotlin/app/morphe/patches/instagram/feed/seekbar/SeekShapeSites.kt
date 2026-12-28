@@ -58,8 +58,7 @@ internal class ChatVideoSite(val method: Method, val after: Int, val register: I
 /**
  * The seek bar shape for the story progress segments (#630): [SEGMENTED_PROGRESS_BAR], its public
  * onDraw(Canvas) with nothing jumping to its start, and every Canvas.drawRoundRect its methods make,
- * one or more. On 454.0.0.54.77 those are onDraw's four and its helpers A0A's three, A0B's two and
- * A00's one, all in 35c form. Null after the log says why, so the feed's seek bar goes in without it.
+ * one or more. Null after the log says why, so the feed's seek bar goes in without it.
  * An onDraw that writes over its canvas parameter gets no end calls, after the log says so (#796).
  */
 internal fun findStoryBarShape(): StoryBarSites? = try {
@@ -116,7 +115,7 @@ internal fun hookStoryBarShape(sites: StoryBarSites) {
  * The seek bar shape for a video opened from a chat (#630): among the classes loading [CHAT_VIDEO_KEY],
  * the one instance onCreateView(LayoutInflater, ViewGroup, Bundle) that loads it and keeps one
  * [SEEK_BAR] it built in a field, with nothing jumping to the instruction after that, and not yet
- * calling the extension. On 454.0.0.54.77's 386014758 that's 0GOB's, keeping it in 0NHs.A0C. Null
+ * calling the extension. Null
  * after the log says why, so the feed's seek bar goes in without it.
  */
 internal fun findChatVideoShape(): ChatVideoSite? = try {

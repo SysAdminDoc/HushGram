@@ -122,8 +122,8 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * A tap on the video playing in a feed pauses it in place instead of opening it in Reels, and the
  * next tap plays it again.
  *
- * The text promises the play too since the S22 on 451 (385713073) showed a tap pausing and the next
- * one playing, through the tap handler both times (2026-10-15). The pause leaves the controller's playing item bound (only its bind and the player's stop
+ * The text promises the play too, since a phone showed a tap pausing and the next
+ * one playing, through the tap handler both times. The pause leaves the controller's playing item bound (only its bind and the player's stop
  * callback write it), so the next tap finds the same post and the controller's play resumes it: an
  * S25 run on 385611438 counted one tap left with nothing playing yet, one pause and one play, all in
  * place. Its fourth tap opened Reels without reaching the tap handler at all. That was a press held
@@ -131,7 +131,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * handler class's press entry in place of the tap handler. The patch now guards that entry and its
  * release too (see [applyFeedTapPause]).
  *
- * Instagram 450 and 451 send every tap on a feed post through one handler, which decides between opening
+ * Instagram sends every tap on a feed post through one handler, which decides between opening
  * the post in the Reels viewer, showing its tags, turning its sound on and a few more. Only with
  * TalkBack on does the feed video controller it ends in pause and play the video. That pause and
  * play is a short run of the controller's own tap: ask the player whether it's playing, then call
@@ -151,7 +151,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * press on the playing video under the same checks, so the press entry returns, and its lift then
  * pauses or plays the video like a tap.
  *
- * On 451 a tap can reach Reels without the handler too: a phone run on 385713073 with the switch on
+ * A tap can reach Reels without the handler too: a phone run with the switch on
  * opened Reels and never asked. The video's overlays open Reels on their own (a finished feed reel's end
  * screen among them, which is what that run tapped), and a server setting can send Instagram's own tap
  * there. Every one of those
@@ -248,7 +248,7 @@ internal class TapSpot(val point: String, val width: FieldReference, val height:
 
 /**
  * Where on the video a tap landed, for Only the middle pauses it (#706), read from the [point] the tap handler and
- * the press entry get (0C2g on 456's 386214575). Its one constructor taking (int, int, float, float, boolean) keeps
+ * the press entry get. Its one constructor taking (int, int, float, float, boolean) keeps
  * its first four in public fields of its own, and its one static factory calling that constructor hands it a View's
  * width and height and a MotionEvent's x and y, in that order. Null on a build that differs, which leaves the stub
  * unfilled: the pause works as before, and the extension reports the spot missing once that switch is on.
@@ -295,7 +295,7 @@ internal class VideoCover(val holder: FieldReference, val cover: MethodReference
 
 /**
  * Where the paused icon goes over a feed video (#926). The controller's progress callback, its one instance (int, int,
- * boolean) method loading [COVER_REPORT] (06mP.GAd on 457's 386314286), asks one interface for a View, the cover image
+ * boolean) method loading [COVER_REPORT], asks one interface for a View, the cover image
  * laid over the video, whose parent is the video's frame, and asks it of the one field of the [item]'s class it reads
  * with that interface's type, the video's holder. Null on a build that differs or keeps any of it out of the extension's
  * reach, which leaves the stub unfilled: the pause works as before, with no icon.
@@ -345,7 +345,7 @@ private fun findVideoCover(controller: ClassDef, item: FieldReference): VideoCov
  * its pause reason and whether to play (see [findPlayOrPause]). The play's flags and its reason are
  * read there, the pause's reason from the tap's calls, and the state is told right after each call.
  *
- * On 456 the controller's tap may also hand the playing video over to Reels before it asks the
+ * The controller's tap may also hand the playing video over to Reels before it asks the
  * launcher: at most one call, which nothing branches onto, on one of the controller's own fields
  * with the module's name, into a method that tells the controller to stop.
  */
@@ -595,9 +595,9 @@ internal fun findFeedTap(): FeedTap {
         refuse("$shown doesn't look its post up the way $tapName looks up the tapped one")
     }
 
-    // The hand-off to Reels a server setting runs before the launcher, 06vI.A01 on 456's 386214574: a call
+    // The hand-off to Reels a server setting runs before the launcher: a call
     // on one of the controller's own fields with the module's name, whose body pauses the controller and
-    // lets its player go (03hQ.A0D, "fragment_paused"). A launcher that then keeps the tap finds the
+    // lets its player go ("fragment_paused"). A launcher that then keeps the tap finds the
     // video stopped (#706). A build whose tap has none hands nothing over.
     val fieldTypes = controllerClass.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.mapTo(mutableSetOf()) { it.type }
     val handoffs = code.indices.filter { at ->
@@ -719,7 +719,7 @@ internal fun findFeedTap(): FeedTap {
 internal class ReelsLauncher(val method: Method, val supplier: FieldReference, val value: MethodReference, val isInterface: Boolean)
 
 /**
- * The feed's Reels launcher (00R0.A00 on 451's 385713073), the one way into the Reels viewer from a feed
+ * The feed's Reels launcher, the one way into the Reels viewer from a feed
  * post: the one instance void method of a class loading [REELS_LAUNCHER_STRING] that takes (View, entry
  * point, a, b, Media, [state], List, boolean, boolean) and asks a static method for the viewer's source,
  * the entry point being the enum naming [VIDEO_TAP] and [FEED_PREVIEW]. It reads [module], the one the
@@ -741,8 +741,8 @@ private fun findReelsLauncher(state: String, module: String): ReelsLauncher {
     val where = "${launcher.definingClass}->${launcher.name}"
     if (launcher.localRegisterCount() < LAUNCHER_LOCALS) refuse("$where has ${launcher.localRegisterCount()} local register(s), needs $LAUNCHER_LOCALS")
 
-    // Its way to the module: a lazy field of its own, asked for its value and cast to the module, with
-    // moves in between on 451.
+    // Its way to the module: a lazy field of its own, asked for its value and cast to the module, maybe with
+    // moves in between.
     val code = launcher.code()
     val suppliers = code.indices.mapNotNull { at ->
         val asked = code[at]

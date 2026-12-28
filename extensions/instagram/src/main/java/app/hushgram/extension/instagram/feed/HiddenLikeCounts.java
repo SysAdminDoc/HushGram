@@ -20,7 +20,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 /**
  * Helper for the "Show hidden like counts" patch.
  *
- * <p>When a poster hides the like count on a post or reel, Instagram 450 still gets the post's
+ * <p>When a poster hides the like count on a post or reel, Instagram still gets the post's
  * {@code like_count} with it, or doesn't, and a flag saying the count is hidden. Every caller that
  * decides whether to draw the count, the feed's like row, a reel's item config, the grid's and the
  * likes text, asks one method, with the session, the poster's id and that flag. The patch hands the

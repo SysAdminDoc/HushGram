@@ -196,7 +196,7 @@ internal class DecodeSite(
 
 /**
  * Finds the field [IG_IMAGE_VIEW]'s kept getter answers and every method of the view taking one
- * [IMAGE_URL] that reads it (two in 454, setting a picture by either of Instagram's pipelines).
+ * [IMAGE_URL] that reads it (one for each of Instagram's picture pipelines).
  * Each must read it once, into a register other than the view's, with nothing jumping in right
  * after, and never write over the picture it's handed. Fails before anything changes when any of
  * it doesn't hold, or the hooks can't have the low registers they need.

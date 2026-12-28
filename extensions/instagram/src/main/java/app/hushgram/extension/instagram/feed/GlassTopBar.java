@@ -157,7 +157,7 @@ public final class GlassTopBar {
     }
     /**
      * How much of a header slid up behind the status bar may still show below it and count as slid away, in dp,
-     * at least a pixel: Instagram 456 stops the slide with the header's one pixel divider still below the clock (#450).
+     * at least a pixel: Instagram stops the slide with the header's one pixel divider still below the clock (#450).
      */
     static final float SLID_SLACK = 1;
     /** How many parents up from the header the one drawing the feed before it is looked for. */
@@ -895,7 +895,7 @@ public final class GlassTopBar {
             above = Math.max(0, top);
             below = Math.max(0, gap - top - header.getHeight());
             // An empty frosted band across the feed helps nobody: only the strip behind the clock stays (#513).
-            // Instagram 456 slides the header itself up behind the status bar, not its views out of it, so a
+            // Instagram slides the header itself up behind the status bar, not its views out of it, so a
             // header with no more than its divider still below the status bar leaves only that strip too (#450).
             float density = header.getResources().getDisplayMetrics().density;
             int slack = Math.max(1, Math.round(SLID_SLACK * density));
@@ -940,7 +940,7 @@ public final class GlassTopBar {
 
         /**
          * Takes the fill off the views drawn after a pill picture that cover the whole of it, and off the views in
-         * them that do, down to {@link #CLEAR_DEPTH}: Instagram 454's text area sits in a row over its message
+         * them that do, down to {@link #CLEAR_DEPTH}: Instagram's text area sits in a row over its message
          * bar's pill, and the glass on the picture under them would never show (#391).
          */
         private void uncover() {

@@ -57,7 +57,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 /**
  * Starts feed videos with their sound on, through Instagram's own audio state.
  *
- * Instagram 450's feed video controller starts each video through one method that takes the post's
+ * Instagram's feed video controller starts each video through one method that takes the post's
  * Media, the player holder, three ints and three booleans. It makes the video's state object there
  * and gives it a boolean, whether the video starts with sound, that Instagram works out from the
  * account's audio state (the one the speaker icon flips, off until you tap it). The video's sound
@@ -221,7 +221,7 @@ private fun flagCall(method: Method): FlagCall? {
             call.registerC == register
     }
     val at = calls.singleOrNull() ?: return null
-    // Every way to the call makes the object first (457 branches onto the call from after it's made).
+    // Every way to the call makes the object first (a build may branch onto the call from after it's made).
     if (!passesFirst(method, at, newAt)) return null
     val flag = (code[at] as FiveRegisterInstruction).registerD
     // Nothing rewrites the made object's register between making it and the call.
@@ -322,8 +322,8 @@ internal fun writesReaching(method: Method, at: Int, register: Int): Set<Int> {
  * boolean where it takes one, as the story hook does. No session goes straight on. When the flag is
  * already true, ask [FEED_KEEPS_MUTED], and on a yes make it false, leaving the account's state alone.
  *
- * The hook takes the call's own label, so a branch to the call goes through the hook too (457's video
- * start has five, `06mS.A0D` on 386314341): the call goes in again right after itself, the hook in
+ * The hook takes the call's own label, so a branch to the call goes through the hook too.
+ * The call goes in again right after itself, the hook in
  * front of that copy, and the original comes out, handing its label to the hook's first instruction.
  */
 internal fun applyFeedSound(site: FeedSoundSite) {
