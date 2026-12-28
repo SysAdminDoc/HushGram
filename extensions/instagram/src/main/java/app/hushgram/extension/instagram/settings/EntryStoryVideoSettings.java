@@ -480,6 +480,22 @@ public class EntryStoryVideoSettings extends BaseSettings {
             new StringSetting("hushgram_story_priority_accounts", "", parent(STORY_PRIORITY));
 
     /**
+     * A new post from an account on {@link #POST_PRIORITY_ACCOUNTS} moves to the top of the page of Home it
+     * comes in, in the list's order ({@link app.hushgram.extension.instagram.feed.PostPriority}). New means
+     * posted within the last day, not liked and not moved up before. Off to start (#1279).
+     */
+    public static final BooleanSetting POST_PRIORITY =
+            new BooleanSetting("hushgram_post_priority", FALSE);
+
+    /**
+     * The usernames {@link #POST_PRIORITY} puts first, typed the way {@link #STORY_PRIORITY_ACCOUNTS} is: one per
+     * line, the first line first, or by the number from 1 to 10 after a name. A value control, not a switch.
+     * Empty to start.
+     */
+    public static final StringSetting POST_PRIORITY_ACCOUNTS =
+            new StringSetting("hushgram_post_priority_accounts", "", parent(POST_PRIORITY));
+
+    /**
      * Stories open with their sound on, through Instagram's own audio state, when the phone's ringer
      * is on and its volume is up ({@link app.hushgram.extension.instagram.stories.StorySound}). Off
      * to start.

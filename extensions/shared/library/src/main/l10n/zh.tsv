@@ -4474,3 +4474,6 @@ Adds View transcript to the menu a reel's three dots open when the reel has capt
 View transcript	查看文字稿
 Transcript	文字稿
 Turn on captions first.	请先打开字幕。
+# context: Feed switch Post priority and its summary; the list row reuses Stories priority's Priority accounts strings (#1279)
+Post priority	帖子优先级
+Moves new posts from the accounts on your list to the top of each page of Home that Instagram sends, in the order of the list. A post counts as new for a day after it's posted, until you like it or it's been moved up once. The rest of Home keeps Instagram's order, and so do Following and Favorites.	将名单中账户的新帖子移到 Instagram 发来的每一页首页的顶部，按名单顺序排列。帖子发布后一天内算作新帖子，直到你点赞或它已被移到顶部一次。首页的其余部分保持 Instagram 的顺序，“已关注”和“特别关注”也一样。

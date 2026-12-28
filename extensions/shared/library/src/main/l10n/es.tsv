@@ -4471,3 +4471,6 @@ Adds View transcript to the menu a reel's three dots open when the reel has capt
 View transcript	Ver transcripción
 Transcript	Transcripción
 Turn on captions first.	Activa primero los subtítulos.
+# context: Feed switch Post priority and its summary; the list row reuses Stories priority's Priority accounts strings (#1279)
+Post priority	Prioridad de publicaciones
+Moves new posts from the accounts on your list to the top of each page of Home that Instagram sends, in the order of the list. A post counts as new for a day after it's posted, until you like it or it's been moved up once. The rest of Home keeps Instagram's order, and so do Following and Favorites.	Mueve las publicaciones nuevas de las cuentas de tu lista al principio de cada página de Inicio que envía Instagram, en el orden de la lista. Una publicación cuenta como nueva durante un día después de publicarse, hasta que le das me gusta o ya se ha subido una vez. El resto de Inicio mantiene el orden de Instagram, igual que Seguidos y Favoritos.

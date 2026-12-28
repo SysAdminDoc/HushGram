@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Post priority` is new under Feed. New posts from the accounts on your list move to the top of each page of Home as it arrives, and the rest keeps Instagram's order. Starts off. Asked for in #1279.
 * `Lower the button row` is new under `Reel buttons in a row`. It moves the row of buttons down beside the name, as far as the lines under it. Asked for in #1157.
 * `Shadow behind the reel's name` is new. It puts a soft dark shadow around a reel's author name, so white text stays readable on white reels. Starts off. Asked for in #1113.
 * With `Show the pause button first`, a speaker button shows above the pause button on reels. A tap flips the sound and the reel keeps playing. Asked for in #706.

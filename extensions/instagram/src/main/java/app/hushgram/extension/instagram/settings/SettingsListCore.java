@@ -1553,6 +1553,25 @@ abstract class SettingsListCore extends SettingsRowBasics {
         return row;
     }
 
+    /** The usernames Post priority puts first, typed the way Stories priority's are (#1279). */
+    static AccountsRow postPriorityAccountsRow(Context context) {
+        AccountsRow row = new AccountsRow(context);
+        row.setKey(Settings.POST_PRIORITY_ACCOUNTS.key);
+        row.setTitle(L10n.t("Priority accounts"));
+        row.setDialogTitle(L10n.t("Priority accounts"));
+        row.setDialogMessage(L10n.t("Usernames, one on each line. The first line goes first. To rank them, put a number "
+                + "from 1 to 10 after a name, like anna 2. Lower numbers go first, and a name without a number counts "
+                + "as 5. A leading @ and capital letters don't matter."));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        field.setMaxLines(8);
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ConfigurationBackup.MAX_WORDS_TEXT)});
+        row.setText(Settings.POST_PRIORITY_ACCOUNTS.savedValue());
+        return row;
+    }
+
     /** The people Call blocker's list reads, one to a line (#578). */
     static AccountsRow callBlockAccountsRow(Context context) {
         AccountsRow row = new AccountsRow(context);

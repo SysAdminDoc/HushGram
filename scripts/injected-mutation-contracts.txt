@@ -1812,6 +1812,10 @@ shared-call Lapp/hushgram/extension/instagram/feed/FeedSuggestions;->homeItem(Lj
 start-call Lapp/hushgram/extension/instagram/feed/FeedSuggestions;->homePageStarts()V in instance (L*;)Ljava/lang/Object; holding feed_items pull_to_refresh_window_ms
 once-call Lapp/hushgram/extension/instagram/feed/FeedSuggestions;->homePageStarts()V in instance (L*;)Ljava/lang/Object; holding feed_items pull_to_refresh_window_ms
 shared-call Lapp/hushgram/extension/instagram/feed/FeedSuggestions;->homePageParsed()V in instance (L*;)Ljava/lang/Object; sites 2 holding feed_items pull_to_refresh_window_ms
+# Post priority (#1279) hands the page's feed_items list to PostPriority.order once, in the same parser,
+# right before the parser keeps it in its field, so the items the filters above left are what it
+# reorders. The loop that fills the list leaves through the hook. Left out, Home keeps Instagram's order.
+once-call Lapp/hushgram/extension/instagram/feed/PostPriority;->order(Ljava/util/List;)Ljava/util/List; in instance (L*;)Ljava/lang/Object; holding feed_items pull_to_refresh_window_ms
 # Instagram adds its "New posts for you" header after a page's first post, at index 1. A page the
 # filters emptied has no index 1, so that insert goes through FeedPageHeader. Left out, Home crashes.
 # 457 moved the title into the header's constructor, so the page's builder is picked by its rug pull log.

@@ -5431,6 +5431,45 @@
       "options": []
     },
     {
+      "name": "Post priority",
+      "description": "Moves new posts from the accounts on your list to the top of each page of your home feed as Instagram sends it. The rest stays in Instagram's order. Starts off. Turn it on and type the accounts in HushGram settings > Feed.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "HushGram settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.instagram.android": [
+          "460.0.0.45.74"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Instagram",
+          "packageName": "com.instagram.android",
+          "description": null,
+          "appIconColor": 14757996,
+          "signatures": [
+            "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014",
+            "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305"
+          ],
+          "targets": [
+            {
+              "version": "460.0.0.45.74",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 386614099,
+                "ARMEABI_V7A": 386614098,
+                "X86": 386614100
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Preview chats",
       "description": "Long press a chat in your messages and tap Preview to read its newest messages without opening it, so nobody sees Seen. You can reply from there too. Starts off. Turn it on in HushGram settings > Messages. Either way, a chat's menu opens above the chat when it wouldn't fit between the chat and the tab bar.",
       "category": "Messages",

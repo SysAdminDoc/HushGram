@@ -3628,3 +3628,6 @@ Adds View transcript to the menu a reel's three dots open when the reel has capt
 View transcript	Переглянути розшифровку
 Transcript	Розшифровка
 Turn on captions first.	Спочатку увімкніть субтитри.
+# context: Feed switch Post priority and its summary; the list row reuses Stories priority's Priority accounts strings (#1279)
+Post priority	Пріоритет дописів
+Moves new posts from the accounts on your list to the top of each page of Home that Instagram sends, in the order of the list. A post counts as new for a day after it's posted, until you like it or it's been moved up once. The rest of Home keeps Instagram's order, and so do Following and Favorites.	Переміщує нові дописи акаунтів із вашого списку на початок кожної сторінки Головної, яку надсилає Instagram, у порядку списку. Допис вважається новим протягом доби після публікації, доки ви його не вподобаєте або доки його вже не підняли один раз. Решта Головної зберігає порядок Instagram, як і «Підписки» та «Вибране».

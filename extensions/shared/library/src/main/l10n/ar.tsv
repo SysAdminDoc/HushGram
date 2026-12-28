@@ -4009,3 +4009,6 @@ Adds View transcript to the menu a reel's three dots open when the reel has capt
 View transcript	عرض النص
 Transcript	النص
 Turn on captions first.	شغّل الترجمة المرئية أولاً.
+# context: Feed switch Post priority and its summary; the list row reuses Stories priority's Priority accounts strings (#1279)
+Post priority	أولوية المنشورات
+Moves new posts from the accounts on your list to the top of each page of Home that Instagram sends, in the order of the list. A post counts as new for a day after it's posted, until you like it or it's been moved up once. The rest of Home keeps Instagram's order, and so do Following and Favorites.	ينقل المنشورات الجديدة من الحسابات الموجودة في قائمتك إلى أعلى كل صفحة من الرئيسية يرسلها Instagram، بترتيب القائمة. يُعدّ المنشور جديدًا لمدة يوم بعد نشره، حتى تُعجب به أو يُنقل إلى الأعلى مرة واحدة. يحتفظ باقي الرئيسية بترتيب Instagram، وكذلك Following والمفضلة.

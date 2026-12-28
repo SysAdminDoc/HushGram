@@ -712,6 +712,7 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                             || Settings.UPLOAD_FRAME_RATE.key.equals(key) || Settings.UPLOAD_PHOTO_QUALITY.key.equals(key)
                             || Settings.UPLOAD_PHOTO_SIZE.key.equals(key));
                     belongs |= family == PatchFamily.STORY_PRIORITY && Settings.STORY_PRIORITY_ACCOUNTS.key.equals(key);
+                    belongs |= family == PatchFamily.POST_PRIORITY && Settings.POST_PRIORITY_ACCOUNTS.key.equals(key);
                     belongs |= family == PatchFamily.CALL_BLOCKER
                             && (Settings.CALL_BLOCK_MODE.key.equals(key) || Settings.CALL_BLOCK_ACCOUNTS.key.equals(key)
                             || Settings.CALL_BLOCK_DECLINE.key.equals(key));

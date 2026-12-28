@@ -261,6 +261,7 @@ public final class ConfigurationBackup {
             if (PatchFamily.feedTypesInBuild()) settings.put(Settings.HIDE_LOW_VIEW_HOME.key, Settings.HIDE_LOW_VIEW_HOME);
         }
         if (PatchFamily.STORY_PRIORITY.inBuild()) settings.put(Settings.STORY_PRIORITY_ACCOUNTS.key, Settings.STORY_PRIORITY_ACCOUNTS);
+        if (PatchFamily.POST_PRIORITY.inBuild()) settings.put(Settings.POST_PRIORITY_ACCOUNTS.key, Settings.POST_PRIORITY_ACCOUNTS);
         if (PatchFamily.STORY_DOWNLOAD.inBuild() && PatchFamily.FULL_SCREEN_BARS.inBuild()) {
             settings.put(Settings.WHOLE_STORY_IN_STORY_MENU.key, Settings.WHOLE_STORY_IN_STORY_MENU);
         }
@@ -870,6 +871,7 @@ public final class ConfigurationBackup {
         }
         int longest = setting == Settings.REELS_BLOCKED_WORDS || setting == Settings.REELS_KEPT_LANGUAGES
                 || setting == Settings.AUTO_TRANSLATE_SKIP_LANGUAGES || setting == Settings.STORY_PRIORITY_ACCOUNTS || setting == Settings.FRIENDS_TAB_PICKS
+                || setting == Settings.POST_PRIORITY_ACCOUNTS
                 || setting == Settings.CALL_BLOCK_ACCOUNTS || setting == Settings.PROFILE_HISTORY_ACCOUNTS
                 || setting == Settings.STORY_VIEWS_HIDDEN_FROM
                 || setting == Settings.HIDDEN_SETTINGS_ROWS
@@ -1021,6 +1023,7 @@ public final class ConfigurationBackup {
         if (setting == Settings.REELS_BLOCKED_WORDS || setting == Settings.REELS_KEPT_LANGUAGES
                 || setting == Settings.AUTO_TRANSLATE_SKIP_LANGUAGES
                 || setting == Settings.STORY_PRIORITY_ACCOUNTS || setting == Settings.FRIENDS_TAB_PICKS
+                || setting == Settings.POST_PRIORITY_ACCOUNTS
                 || setting == Settings.CALL_BLOCK_ACCOUNTS || setting == Settings.PROFILE_HISTORY_ACCOUNTS
                 || setting == Settings.STORY_VIEWS_HIDDEN_FROM) {
             return blockedWordsAllowed(text);

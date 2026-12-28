@@ -20,6 +20,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.feedSkipLengthRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.homeSwipeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onFlip;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.postPriorityAccountsRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.seekShapeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.slowsOlderPhones;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
@@ -90,12 +91,13 @@ final class FeedCategory {
         boolean activityBubbles = build.contains(PatchFamily.ACTIVITY_BUBBLES);
         boolean feedViewHistory = build.contains(PatchFamily.FEED_VIEW_HISTORY);
         boolean fastScroll = build.contains(PatchFamily.SAVED_ON_PROFILE);
+        boolean postPriority = build.contains(PatchFamily.POST_PRIORITY);
         PreferenceCategory feed = suggestions || following || swipe || fullResolution || homeFeed || feedViewHistory || tabSwipe
                 || fastScroll
                 || askLike || askRefresh || saveTray || postTime || hiddenLikes || backHome || homePlace || feedSound || feedTapPause || feedHoldFast || feedSeekBar || longPressZoom
                 || roundedCorners || carouselArrows || ambientLight
                 || fullScreen || feedFollow || editsLabel || headerLine || homeReels || feedSave || watchAgain || hideCaptions || expandCaptions || feedAudioIcon || feedAutoScroll || homeTopBar
-                || activityBubbles || menuItems || blockedPosts
+                || activityBubbles || menuItems || blockedPosts || postPriority
                 ? category(screen, L10n.t("Feed"), SettingsIcons.FEED,
                         L10n.t("Choose what Home shows and how it behaves.")) : null;
         if (following) {
@@ -198,6 +200,14 @@ final class FeedCategory {
                                     + "leave them out. Pull down on Home to refresh after changing it.")));
                 }
             }
+        }
+        if (postPriority) {
+            feed.addPreference(toggle(context, Settings.POST_PRIORITY, L10n.t("Post priority"),
+                    L10n.t("Moves new posts from the accounts on your list to the top of each page of Home that "
+                            + "Instagram sends, in the order of the list. A post counts as new for a day after it's "
+                            + "posted, until you like it or it's been moved up once. The rest of Home keeps Instagram's "
+                            + "order, and so do Following and Favorites.")));
+            feed.addPreference(postPriorityAccountsRow(context));
         }
         if (homeFeed) {
             feed.addPreference(toggle(context, Settings.HIDE_HOME_FEED, L10n.t("Hide the home feed"),

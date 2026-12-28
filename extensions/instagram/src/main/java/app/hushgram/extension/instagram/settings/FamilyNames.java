@@ -39,6 +39,7 @@ public final class FamilyNames {
     public static final String SMOOTH_STORY_OPEN = "Smooth story opening";
     public static final String STORY_ZOOM_PLAY = "Keep stories playing while zooming";
     public static final String STORY_PRIORITY = "Stories priority";
+    public static final String POST_PRIORITY = "Post priority";
     public static final String STORY_SOUND = "Start stories with sound";
     public static final String STORY_SWIPE_REPLY = "Stop swipe up to reply";
     public static final String STORY_REPLY_BOX = "Hide the reply box on stories";

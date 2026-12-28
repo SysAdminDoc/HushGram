@@ -57,6 +57,7 @@ import app.morphe.patches.instagram.explore.recent.dontSaveRecentSearchesPatch
 import app.morphe.patches.instagram.explore.recent.showAllRecentSearchesPatch
 import app.morphe.patches.instagram.feed.back.backLeavesHomePatch
 import app.morphe.patches.instagram.feed.place.keepHomePlacePatch
+import app.morphe.patches.instagram.feed.postpriority.postPriorityPatch
 import app.morphe.patches.instagram.feed.commentkeyboard.commentKeyboardPatch
 import app.morphe.patches.instagram.feed.commentlinebreaks.commentLineBreaksPatch
 import app.morphe.patches.instagram.feed.commentphotoback.commentPhotoBackPatch
@@ -358,6 +359,7 @@ class DefaultCatalogTest {
         keepStoriesPlayingOnZoomPatch,
         savedStoryRingsPatch,
         storiesPriorityPatch,
+        postPriorityPatch,
         spoofLocationPatch,
         appProxyPatch,
         skipSetupPopupsPatch,
@@ -470,7 +472,7 @@ class DefaultCatalogTest {
     }
 
     @Test fun initiallyNeutralControlsAreAvailableInSimpleMode() {
-        assertEquals(195, neutral.size)
+        assertEquals(196, neutral.size)
         neutral.forEach { assertEquals(it.name, true, it.default) }
     }
 
@@ -499,7 +501,7 @@ class DefaultCatalogTest {
     @Test fun generatedCatalogMatchesAllReviewedDeclarations() {
         val all = prior + neutral + optIn
         val declarations = all.associate { it.name!! to it.default }
-        assertEquals("every named patch needs one reviewed decision", 218, all.size)
+        assertEquals("every named patch needs one reviewed decision", 219, all.size)
         assertEquals("the review must not name a patch twice", all.size, declarations.size)
         val features = featurePatches() - declarations.keys
         val file = File("patches-list.json").takeIf(File::isFile) ?: File("../patches-list.json")

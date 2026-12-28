@@ -4470,3 +4470,6 @@ Adds View transcript to the menu a reel's three dots open when the reel has capt
 View transcript	스크립트 보기
 Transcript	스크립트
 Turn on captions first.	먼저 자막을 켜세요.
+# context: Feed switch Post priority and its summary; the list row reuses Stories priority's Priority accounts strings (#1279)
+Post priority	게시물 우선 표시
+Moves new posts from the accounts on your list to the top of each page of Home that Instagram sends, in the order of the list. A post counts as new for a day after it's posted, until you like it or it's been moved up once. The rest of Home keeps Instagram's order, and so do Following and Favorites.	목록에 있는 계정의 새 게시물을 Instagram이 보내는 홈의 각 페이지 맨 위로 목록 순서대로 옮깁니다. 게시물은 올라온 뒤 하루 동안, 좋아요를 누르거나 한 번 위로 옮겨질 때까지 새 게시물로 칩니다. 홈의 나머지와 팔로잉, 즐겨찾기는 Instagram의 순서를 그대로 유지합니다.

@@ -113,6 +113,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean postPriority() {
+        return false;
+    }
+
     public static boolean storySound() {
         return false;
     }
