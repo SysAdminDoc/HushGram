@@ -62,6 +62,8 @@ public class PillRoomTest {
     private Activity activity;
     private FrameLayout holder;
     private View bar;
+    /** How far down the bar the pill is drawn from its top: at its top, unless a test says otherwise. */
+    private int pillAt;
     private long now;
 
     @Before
@@ -115,7 +117,7 @@ public class PillRoomTest {
     /** One look a second later, so the lists and footers are looked for again, and the layout it asks for. */
     private boolean frame(PillRoom room, boolean floating) {
         now += 1000L;
-        boolean moved = room.keep(bar, floating, now);
+        boolean moved = room.keep(bar, floating, pillAt, now);
         layout();
         return moved;
     }
@@ -264,6 +266,37 @@ public class PillRoomTest {
                 }
             }
         }
+    }
+
+    /**
+     * Where Instagram's own tab bar floats, as some accounts have it, the stack's own margin already keeps it over that
+     * bar and over the pill as drawn, below the room the newer bar keeps above its tabs. The room on top stood it about
+     * 300 px over the pill (#1274). It's left where Instagram put it now, its margin and place as they were.
+     */
+    @Test
+    public void aStackWhoseOwnMarginClearsThePillStaysWhereItIs() {
+        int barPx = NEW_BAR + NAVS[1];
+        pillAt = NEW_BAR - OLD_BAR;
+        // Instagram's floating bar has the stack's foot 8 px over the pill, as it stood on the screen it was seen on.
+        int own = barPx - pillAt + 8;
+        FrameLayout inbox = new FrameLayout(activity);
+        FrameLayout stack = new FrameLayout(activity);
+        stack.setId(STACK_ID);
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(300, 400, Gravity.BOTTOM | Gravity.END);
+        corner.bottomMargin = own;
+        inbox.addView(stack, corner);
+        screen(barPx, true, inbox);
+        int foot = bottomOf(stack);
+        assertEquals("the stack starts over the pill", topOf(bar) + pillAt - 8, foot);
+        PillRoom room = new PillRoom();
+        assertFalse("nothing moves", frame(room, true));
+        assertFalse("nor the next frame", frame(room, true));
+        assertEquals("its own margin", own, margin(stack));
+        assertEquals("its place", foot, bottomOf(stack));
+        List<String> lines = new ArrayList<>();
+        room.report(lines);
+        assertTrue(lines.toString(), lines.contains("Instants stack: FrameLayout left where it is, its own " + own
+                + " px margin keeps it over the pill"));
     }
 
     /** A stack Instagram put anywhere but its screen's foot, and one with no screen around it, stay where they are. */

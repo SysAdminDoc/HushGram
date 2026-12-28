@@ -34,7 +34,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *
  * <p>The stack of Instants in the corner of Messages, and the round button Instagram may show there, sat under
  * the pill too, where Instagram keeps them above its own bar (#1274). They stop above the pill now with the gap
- * Instagram gave them over its bar, and get their own margin back once the pill doesn't show.
+ * Instagram gave them over its bar, and get their own margin back once the pill doesn't show. Where Instagram's own
+ * bar floats, as some accounts have it, their margin already keeps them over it and over the pill as drawn, so they're
+ * left there: the room on top had the stack stand that far over the pill again.
  */
 final class PillRoom {
     static final String COUNT_FOOTER_LIFTED = "Selection bar kept above the pill";
@@ -68,6 +70,8 @@ final class PillRoom {
 
     /** Each footer and floater given room, with Instagram's own bottom margin and the margin it was given. */
     private final WeakHashMap<View, int[]> footers = new WeakHashMap<>();
+    /** Each floater at its screen's foot whose own margin already keeps it over the pill as drawn, with that margin. */
+    private final WeakHashMap<View, Integer> clearing = new WeakHashMap<>();
     private final ArrayList<WeakReference<View>> floatersFound = new ArrayList<>();
     /** The part of the stack of Instants the last look found standing in its screen, for the [TAB BAR] report. */
     private WeakReference<View> stackFound = new WeakReference<>(null);
@@ -95,9 +99,10 @@ final class PillRoom {
 
     /**
      * Keeps the room under [bar] for this frame, or puts everything back when it isn't a floating pill on the
-     * screen. True when a margin or padding changed, so the frame waits for the layout that follows.
+     * screen. [pillInBar] is how far down the bar the pill is drawn from its top, past the room Instagram's newer bar
+     * keeps above its tabs. True when a margin or padding changed, so the frame waits for the layout that follows.
      */
-    boolean keep(View bar, boolean floating, long now) {
+    boolean keep(View bar, boolean floating, int pillInBar, long now) {
         int pillTop = floating ? pillTop(bar) : Integer.MIN_VALUE;
         if (pillTop == Integer.MIN_VALUE) return release();
         ViewGroup holder = (ViewGroup) bar.getParent();
@@ -124,11 +129,11 @@ final class PillRoom {
         }
         for (WeakReference<View> ref : footersFound) {
             View footer = ref.get();
-            if (footer != null) moved |= lift(footer, bar, pillTop, false);
+            if (footer != null) moved |= lift(footer, bar, pillTop, pillInBar, false);
         }
         for (WeakReference<View> ref : floatersFound) {
             View floater = ref.get();
-            if (floater != null) moved |= lift(floater, bar, pillTop, true);
+            if (floater != null) moved |= lift(floater, bar, pillTop, pillInBar, true);
         }
         if (now - listsAt >= LIST_LOOK_MS) {
             listsAt = now;
@@ -155,12 +160,12 @@ final class PillRoom {
     /** Gives every footer and list its own margin and padding back. True when one changed. */
     boolean release() {
         boolean moved = false;
-        if (footers.isEmpty() && lists.isEmpty() && footersFound.isEmpty()) return false;
+        if (footers.isEmpty() && lists.isEmpty() && footersFound.isEmpty() && floatersFound.isEmpty()) return false;
         for (Map.Entry<View, int[]> held : new ArrayList<>(footers.entrySet())) {
             View footer = held.getKey();
             if (footer != null && footer.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
                 ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) footer.getLayoutParams();
-                if (params.bottomMargin == held.getValue()[1]) {
+                if (params.bottomMargin == held.getValue()[1] && held.getValue()[1] != held.getValue()[0]) {
                     params.bottomMargin = held.getValue()[0];
                     footer.setLayoutParams(params);
                     moved = true;
@@ -168,6 +173,7 @@ final class PillRoom {
             }
         }
         footers.clear();
+        clearing.clear();
         footersFound.clear();
         floatersFound.clear();
         if (!lists.isEmpty()) {
@@ -193,9 +199,12 @@ final class PillRoom {
      * Stops [footer] above the pill, when it sits at its screen's foot. One Instagram placed anywhere else is
      * left where it is, and a margin that isn't the one given is Instagram's own, with the room on top. With
      * [ownGap], as for the stack of Instants, it keeps its own margin above the pill, as it does above
-     * Instagram's bar, and a footer's foot goes right to the pill's top.
+     * Instagram's bar, and a footer's foot goes right to the pill's top. One with [ownGap] whose own margin
+     * already keeps its foot at or over the pill as drawn, [pillInBar] down the bar, is left where it is: that
+     * margin is Instagram's room over a floating bar of its own, and the room on top stood it that far over the
+     * pill again (#1274). A footer's own margin already counts against the room it gets.
      */
-    private boolean lift(View footer, View bar, int pillTop, boolean ownGap) {
+    private boolean lift(View footer, View bar, int pillTop, int pillInBar, boolean ownGap) {
         if (!(footer.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) || !(footer.getParent() instanceof View)
                 || !footer.isShown() || footer.isLayoutRequested()) {
             return false;
@@ -206,9 +215,18 @@ final class PillRoom {
         int[] held = footers.get(footer);
         int own = held != null && params.bottomMargin == held[1] ? held[0] : params.bottomMargin;
         int floor = parent.getHeight() - parent.getPaddingBottom();
-        if (footer.getBottom() + params.bottomMargin != floor) return false;
+        if (footer.getBottom() + params.bottomMargin != floor) {
+            clearing.remove(footer);
+            return false;
+        }
         parent.getLocationInWindow(at);
-        int room = Math.max(0, Math.min(at[1] + floor - (ownGap ? 0 : own) - pillTop, bar.getHeight()));
+        boolean clear = ownGap && at[1] + floor - own <= pillTop + pillInBar;
+        if (clear) {
+            clearing.put(footer, own);
+        } else {
+            clearing.remove(footer);
+        }
+        int room = clear ? 0 : Math.max(0, Math.min(at[1] + floor - (ownGap ? 0 : own) - pillTop, bar.getHeight()));
         int wanted = own + room;
         if (held == null) {
             if (room == 0) return false;
@@ -351,10 +369,12 @@ final class PillRoom {
             // Where the stack of Instants went, so a report of it under the pill says why (#1274).
             View stack = stackFound.get();
             int[] held = stack == null ? null : footers.get(stack);
+            Integer clear = stack == null ? null : clearing.get(stack);
             if (stack == null) {
                 lines.add("Instants stack: nothing of it stands in its screen");
-            } else if (held == null) {
-                lines.add("Instants stack: " + stack.getClass().getSimpleName() + " left where it is");
+            } else if (held == null || held[1] == held[0]) {
+                lines.add("Instants stack: " + stack.getClass().getSimpleName() + " left where it is"
+                        + (clear == null ? "" : ", its own " + clear + " px margin keeps it over the pill"));
             } else {
                 lines.add("Instants stack: " + stack.getClass().getSimpleName() + " raised " + (held[1] - held[0])
                         + " px over its own " + held[0] + " px margin");

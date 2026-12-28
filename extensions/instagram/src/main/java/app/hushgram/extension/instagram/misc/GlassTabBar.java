@@ -3793,8 +3793,9 @@ public final class GlassTabBar {
                     keepTheStripOnTheReel(parent);
                 }
                 // Messages' selection bar stops above a floating pill, which drew over it and took its taps (D#838),
-                // and a list behind the pill gets room for its last row (D#966).
-                if (pillRoom.keep(bar, floating, now)) screensMoved = true;
+                // and a list behind the pill gets room for its last row (D#966). The Instants stack is judged against
+                // the pill as drawn, as pillBounds has it, not the bar's top (#1274).
+                if (pillRoom.keep(bar, floating, geometry.pillTop(pillInset()), now)) screensMoved = true;
             }
             arrangeTabs();
         }
