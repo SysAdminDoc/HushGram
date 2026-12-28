@@ -4480,3 +4480,7 @@ Moves new posts from the accounts on your list to the top of each page of Home t
 # context: Reels page switch Fly the heart to the Like button and its summary, under the like animation rows; Like is Instagram's Like button label (#1280)
 Fly the heart to the Like button	让爱心飞到赞按钮
 After the heart pops up on a double tap, it flies to the post's Like button and shrinks into it, the way Instagram does on iPhone. Works on feed posts and reels. Where the Like button doesn't show, the heart plays as usual.	双击弹出爱心后，爱心会飞到帖子的赞按钮并缩进去，就像 iPhone 上的 Instagram。适用于信息流帖子和 Reels。看不到赞按钮时，爱心照常播放。
+# context: Toast for saves that finished close together, the one form (#792); only shown for two or more
+A save finished	一项保存作业已完成
+# context: One toast counting saves that finished close together, in place of a Saved toast each (#792)
+%1$d saves finished	%1$d 项保存作业已完成

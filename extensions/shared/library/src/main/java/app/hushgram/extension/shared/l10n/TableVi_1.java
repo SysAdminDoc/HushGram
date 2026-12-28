@@ -127,6 +127,8 @@ public final class TableVi_1 {
                 "%1$d h\u00e0ng b\u1ecb b\u1ecf kh\u1ecfi C\u00e0i \u0111\u1eb7t v\u00e0 ho\u1ea1t \u0111\u1ed9ng c\u1ee7a Instagram.");
         table.put("%1$d saved in lower quality than on Instagram.",
                 "%1$d m\u1ee5c \u0111\u01b0\u1ee3c l\u01b0u \u1edf ch\u1ea5t l\u01b0\u1ee3ng th\u1ea5p h\u01a1n tr\u00ean Instagram.");
+        table.put("%1$d saves finished",
+                "\u0110\u00e3 xong %1$d l\u01b0\u1ee3t l\u01b0u");
         table.put("%1$d saves stopped. Reopen the media and save again.",
                 "%1$d l\u01b0\u1ee3t l\u01b0u \u0111\u00e3 d\u1eebng. H\u00e3y m\u1edf l\u1ea1i n\u1ed9i dung v\u00e0 l\u01b0u l\u1ea1i.");
         table.put("%1$d saves were interrupted",
@@ -197,11 +199,11 @@ public final class TableVi_1 {
                 "%1$s l\u00e0 m\u00e3 r\u00fat g\u1ecdn c\u1ee7a b\u00e0i vi\u1ebft. Tin v\u00e0 b\u00e0i vi\u1ebft kh\u00f4ng r\u00f5 s\u1ebd b\u1ecf qua.");
         table.put("%1$s is unlocked",
                 "%1$s \u0111\u00e3 m\u1edf kh\u00f3a");
-        table.put("%1$s is unpinned",
-                "%1$s \u0111\u00e3 b\u1ecf ghim");
     }
 
     private static void fill1(Map<String, String> table) {
+        table.put("%1$s is unpinned",
+                "%1$s \u0111\u00e3 b\u1ecf ghim");
         table.put("%1$s of %2$s",
                 "%1$s / %2$s");
         table.put("%1$s pops up in place of the heart, even with an animation picked above. Tap to pick another.",
@@ -320,11 +322,11 @@ public final class TableVi_1 {
                 "M\u1ed9t m\u00e0u cho li\u00ean k\u1ebft g\u1ed3m s\u00e1u ch\u1eef s\u1ed1 th\u1eadp l\u1ee5c ph\u00e2n, nh\u01b0 #4A6B82. Li\u00ean k\u1ebft d\u00f9ng m\u00e0u n\u00e0y thay cho m\u00e0u b\u1ea1n \u0111\u00e3 ch\u1ecdn. \u0110\u1ec3 tr\u1ed1ng \u0111\u1ec3 gi\u1eef m\u00e0u \u0111\u00f3. Kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y.");
         table.put("A color for text as six hex digits, like #4A6B82. Text in the accent color uses it instead of the icons' color. Leave it empty to keep that. Restart Instagram to see it.",
                 "M\u1ed9t m\u00e0u cho ch\u1eef g\u1ed3m s\u00e1u ch\u1eef s\u1ed1 th\u1eadp l\u1ee5c ph\u00e2n, nh\u01b0 #4A6B82. \"V\u0103n b\u1ea3n theo m\u00e0u nh\u1ea5n\" d\u00f9ng m\u00e0u n\u00e0y thay cho m\u00e0u c\u1ee7a bi\u1ec3u t\u01b0\u1ee3ng. \u0110\u1ec3 tr\u1ed1ng \u0111\u1ec3 gi\u1eef m\u00e0u \u0111\u00f3. Kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y.");
-        table.put("A color for the thin lines between rows and sections, as six hex digits, like #4A6B82. Leave it empty to keep Instagram's gray. Restart Instagram to see it.",
-                "M\u1ed9t m\u00e0u cho c\u00e1c \u0111\u01b0\u1eddng m\u1ea3nh gi\u1eefa c\u00e1c h\u00e0ng v\u00e0 c\u00e1c ph\u1ea7n, g\u1ed3m s\u00e1u ch\u1eef s\u1ed1 th\u1eadp l\u1ee5c ph\u00e2n, nh\u01b0 #4A6B82. \u0110\u1ec3 tr\u1ed1ng \u0111\u1ec3 gi\u1eef m\u00e0u x\u00e1m c\u1ee7a Instagram. Kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y.");
     }
 
     private static void fill2(Map<String, String> table) {
+        table.put("A color for the thin lines between rows and sections, as six hex digits, like #4A6B82. Leave it empty to keep Instagram's gray. Restart Instagram to see it.",
+                "M\u1ed9t m\u00e0u cho c\u00e1c \u0111\u01b0\u1eddng m\u1ea3nh gi\u1eefa c\u00e1c h\u00e0ng v\u00e0 c\u00e1c ph\u1ea7n, g\u1ed3m s\u00e1u ch\u1eef s\u1ed1 th\u1eadp l\u1ee5c ph\u00e2n, nh\u01b0 #4A6B82. \u0110\u1ec3 tr\u1ed1ng \u0111\u1ec3 gi\u1eef m\u00e0u x\u00e1m c\u1ee7a Instagram. Kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y.");
         table.put("A comment GIF you saved with Save comment photo, picked from your gallery in the comment box, goes up right away as the same GIF, animated. Other pictures go up as before.",
                 "GIF b\u00ecnh lu\u1eadn b\u1ea1n \u0111\u00e3 l\u01b0u b\u1eb1ng L\u01b0u \u1ea3nh trong b\u00ecnh lu\u1eadn, khi ch\u1ecdn t\u1eeb Th\u01b0 vi\u1ec7n trong \u00f4 b\u00ecnh lu\u1eadn, s\u1ebd \u0111\u01b0\u1ee3c \u0111\u0103ng ngay d\u01b0\u1edbi d\u1ea1ng ch\u00ednh GIF \u0111\u00f3, v\u1eabn chuy\u1ec3n \u0111\u1ed9ng. C\u00e1c \u1ea3nh kh\u00e1c v\u1eabn t\u1ea3i l\u00ean nh\u01b0 tr\u01b0\u1edbc.");
         table.put("A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.",
@@ -443,13 +445,15 @@ public final class TableVi_1 {
                 "Reel b\u1ea1n vu\u1ed1t qua s\u1ebd ti\u1ebfp t\u1ee5c t\u1eeb ch\u1ed7 b\u1ea1n d\u1eebng khi b\u1ea1n vu\u1ed1t l\u1ea1i, cho \u0111\u1ebfn khi b\u1ea1n \u0111\u00f3ng Instagram.");
         table.put("A reel's comments open with its caption at the top, the way a post's comments do.",
                 "B\u00ecnh lu\u1eadn c\u1ee7a reel m\u1edf ra v\u1edbi ch\u00fa th\u00edch \u1edf tr\u00ean c\u00f9ng, gi\u1ed1ng b\u00ecnh lu\u1eadn c\u1ee7a b\u00e0i vi\u1ebft.");
-        table.put("A rounded bar split by a tall handle, on feed videos only.",
-                "M\u1ed9t thanh bo tr\u00f2n \u0111\u01b0\u1ee3c chia b\u1edfi m\u1ed9t n\u00fat cao, ch\u1ec9 tr\u00ean video b\u1ea3ng feed.");
     }
 
     private static void fill3(Map<String, String> table) {
+        table.put("A rounded bar split by a tall handle, on feed videos only.",
+                "M\u1ed9t thanh bo tr\u00f2n \u0111\u01b0\u1ee3c chia b\u1edfi m\u1ed9t n\u00fat cao, ch\u1ec9 tr\u00ean video b\u1ea3ng feed.");
         table.put("A rounded bar split by a tall handle.",
                 "M\u1ed9t thanh bo tr\u00f2n \u0111\u01b0\u1ee3c chia b\u1edfi m\u1ed9t n\u00fat cao.");
+        table.put("A save finished",
+                "\u0110\u00e3 xong m\u1ed9t l\u01b0\u1ee3t l\u01b0u");
         table.put("A save stopped. Reopen the media and save again.",
                 "M\u1ed9t l\u01b0\u1ee3t l\u01b0u \u0111\u00e3 d\u1eebng. H\u00e3y m\u1edf l\u1ea1i n\u1ed9i dung v\u00e0 l\u01b0u l\u1ea1i.");
         table.put("A save was interrupted",
@@ -564,13 +568,13 @@ public final class TableVi_1 {
                 "C\u00e1c t\u00e0i kho\u1ea3n \u0111\u01b0\u1ee3c nh\u1eafc trong tin n\u00e0y");
         table.put("Active %1$s at %2$s",
                 "Ho\u1ea1t \u0111\u1ed9ng %1$s l\u00fac %2$s");
+    }
+
+    private static void fill4(Map<String, String> table) {
         table.put("Active at %1$s",
                 "Ho\u1ea1t \u0111\u1ed9ng l\u00fac %1$s");
         table.put("Active yesterday at %1$s",
                 "Ho\u1ea1t \u0111\u1ed9ng h\u00f4m qua l\u00fac %1$s");
-    }
-
-    private static void fill4(Map<String, String> table) {
         table.put("Activity",
                 "Ho\u1ea1t \u0111\u1ed9ng");
         table.put("Activity, the screen the heart opens, blurs softly under its top bar and above the tab bar. Needs Android 12 or newer for the blur.",
@@ -687,13 +691,13 @@ public final class TableVi_1 {
                 "Th\u00eam Hi\u1ec7n to\u00e0n b\u1ed9 tin v\u00e0o menu m\u00e0 d\u1ea5u ba ch\u1ea5m c\u1ee7a tin m\u1edf ra khi Tin l\u1ea5p \u0111\u1ea7y m\u00e0n h\u00ecnh \u0111ang b\u1eadt. Ch\u1ea1m m\u1ed9t l\u1ea7n \u0111\u1ec3 tin \u0111\u00f3 hi\u1ec7n tr\u1ecdn trong m\u00e0n h\u00ecnh cho \u0111\u1ebfn tin ti\u1ebfp theo. L\u1ea5p \u0111\u1ea7y m\u00e0n h\u00ecnh trong c\u00f9ng menu s\u1ebd l\u1ea5p \u0111\u1ea7y l\u1ea1i.");
         table.put("Adds Translate to a selected comment's menu while Instagram offers to translate it, as if you'd tapped See translation.",
                 "Th\u00eam D\u1ecbch v\u00e0o menu c\u1ee7a b\u00ecnh lu\u1eadn \u0111\u00e3 ch\u1ecdn khi Instagram \u0111\u1ec1 ngh\u1ecb d\u1ecbch, nh\u01b0 th\u1ec3 b\u1ea1n \u0111\u00e3 ch\u1ea1m Xem b\u1ea3n d\u1ecbch.");
+    }
+
+    private static void fill5(Map<String, String> table) {
         table.put("Adds Turn on auto scroll or Turn off auto scroll to the menu a reel's three dots open, so one tap changes it from the next reel on. It works on accounts where Instagram doesn't offer auto scroll too. Restart Instagram to see the change.",
                 "Th\u00eam B\u1eadt t\u1ef1 \u0111\u1ed9ng cu\u1ed9n ho\u1eb7c T\u1eaft t\u1ef1 \u0111\u1ed9ng cu\u1ed9n v\u00e0o menu m\u1edf ra t\u1eeb ba d\u1ea5u ch\u1ea5m c\u1ee7a reel, \u0111\u1ec3 m\u1ed9t l\u1ea7n ch\u1ea1m \u0111\u1ed5i \u0111\u01b0\u1ee3c t\u1eeb reel k\u1ebf ti\u1ebfp. D\u00f9ng \u0111\u01b0\u1ee3c c\u1ea3 tr\u00ean t\u00e0i kho\u1ea3n m\u00e0 Instagram kh\u00f4ng c\u00f3 t\u1ef1 \u0111\u1ed9ng cu\u1ed9n. H\u00e3y kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y thay \u0111\u1ed5i.");
         table.put("Adds View profile picture to the menu on someone's profile. Opens their picture full screen at the largest size Instagram has, with pinch zoom and a Save button.",
                 "Th\u00eam Xem \u1ea3nh \u0111\u1ea1i di\u1ec7n v\u00e0o menu tr\u00ean trang c\u00e1 nh\u00e2n c\u1ee7a ai \u0111\u00f3. M\u1edf \u1ea3nh to\u00e0n m\u00e0n h\u00ecnh \u1edf k\u00edch th\u01b0\u1edbc l\u1edbn nh\u1ea5t m\u00e0 Instagram c\u00f3, c\u00f3 thu ph\u00f3ng b\u1eb1ng hai ng\u00f3n tay v\u00e0 n\u00fat L\u01b0u.");
-    }
-
-    private static void fill5(Map<String, String> table) {
         table.put("Adds View profile to a selected comment's menu, for the account that wrote it.",
                 "Th\u00eam Xem trang c\u00e1 nh\u00e2n v\u00e0o menu c\u1ee7a b\u00ecnh lu\u1eadn \u0111\u00e3 ch\u1ecdn, cho t\u00e0i kho\u1ea3n \u0111\u00e3 vi\u1ebft b\u00ecnh lu\u1eadn.");
         table.put("Adds View transcript to the menu a reel's three dots open when the reel has captions. It lists what the captions say, each line with its time, and Copy all copies them. Turn on Instagram's captions first.",
@@ -810,13 +814,13 @@ public final class TableVi_1 {
                 "Bi\u1ec3u t\u01b0\u1ee3ng con m\u1eaft \u1edf \u0111\u1ea7u m\u1ed7i cu\u1ed9c tr\u00f2 chuy\u1ec7n gi\u1eef ho\u1eb7c g\u1eedi \u0110\u00e3 xem ch\u1ec9 trong cu\u1ed9c tr\u00f2 chuy\u1ec7n \u0111\u00f3, b\u1ea5t k\u1ec3 \u0110\u1ecdc tin nh\u1eafn m\u00e0 kh\u00f4ng b\u00e1o \u0111\u00e3 xem \u0111ang b\u1eadt hay t\u1eaft. Thay \u0111\u1ed5i n\u00f3 kh\u00f4ng t\u1ef1 g\u1eedi g\u00ec c\u1ea3.");
         table.put("Android bubble settings",
                 "C\u00e0i \u0111\u1eb7t bong b\u00f3ng c\u1ee7a Android");
+    }
+
+    private static void fill6(Map<String, String> table) {
         table.put("Android can't play that video.",
                 "Android kh\u00f4ng ph\u00e1t \u0111\u01b0\u1ee3c video \u0111\u00f3.");
         table.put("Android's Material 3 switches on this page. They're outlined with a small handle when off, and filled with a bigger handle when on.",
                 "C\u00f4ng t\u1eafc Material 3 c\u1ee7a Android tr\u00ean trang n\u00e0y. Khi t\u1eaft c\u00f3 vi\u1ec1n v\u00e0 n\u00fat g\u1ea1t nh\u1ecf, khi b\u1eadt \u0111\u01b0\u1ee3c t\u00f4 m\u00e0u v\u1edbi n\u00fat g\u1ea1t l\u1edbn h\u01a1n.");
-    }
-
-    private static void fill6(Map<String, String> table) {
         table.put("Any age",
                 "Kh\u00f4ng gi\u1edbi h\u1ea1n th\u1eddi gian");
         table.put("Any date",
@@ -933,13 +937,13 @@ public final class TableVi_1 {
                 "Blend");
         table.put("Blend post edges",
                 "H\u00f2a vi\u1ec1n b\u00e0i \u0111\u0103ng");
+    }
+
+    private static void fill7(Map<String, String> table) {
         table.put("Block",
                 "Ch\u1eb7n");
         table.put("Block button on follow lists",
                 "N\u00fat Ch\u1eb7n trong danh s\u00e1ch theo d\u00f5i");
-    }
-
-    private static void fill7(Map<String, String> table) {
         table.put("Block button on reels",
                 "N\u00fat Ch\u1eb7n tr\u00ean reel");
         table.put("Block in a post's menu",
@@ -1056,13 +1060,13 @@ public final class TableVi_1 {
                 "\u0110\u00e3 \u0111\u1eb7t h\u00ecnh n\u1ec1n \u0111o\u1ea1n chat.");
         table.put("Chat bubbles",
                 "Bong b\u00f3ng chat");
+    }
+
+    private static void fill8(Map<String, String> table) {
         table.put("Chat groups",
                 "Nh\u00f3m cu\u1ed9c tr\u00f2 chuy\u1ec7n");
         table.put("Chat history",
                 "L\u1ecbch s\u1eed tr\u00f2 chuy\u1ec7n");
-    }
-
-    private static void fill8(Map<String, String> table) {
         table.put("Chat menu buttons",
                 "N\u00fat trong menu tr\u00f2 chuy\u1ec7n");
         table.put("Chat photos go where they used to.",
@@ -1179,13 +1183,13 @@ public final class TableVi_1 {
                 "B\u00ecnh lu\u1eadn");
         table.put("Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.",
                 "Nh\u1eefng b\u00ecnh lu\u1eadn v\u00e0 ch\u00fa th\u00edch b\u00e0i vi\u1ebft Instagram \u0111\u1ec1 ngh\u1ecb d\u1ecbch s\u1ebd \u0111\u01b0\u1ee3c d\u1ecbch khi hi\u1ec7n ra, nh\u01b0 th\u1ec3 b\u1ea1n \u0111\u00e3 ch\u1ea1m Xem b\u1ea3n d\u1ecbch, m\u1ed7i gi\u00e2y m\u1ed9t m\u1ee5c.");
+    }
+
+    private static void fill9(Map<String, String> table) {
         table.put("Comments are off in Ghost mode.",
                 "B\u00ecnh lu\u1eadn \u0111\u00e3 b\u1ecb t\u1eaft \u1edf ch\u1ebf \u0111\u1ed9 \u1ea9n.");
         table.put("Comments aren't looked at",
                 "Kh\u00f4ng x\u00e9t b\u00ecnh lu\u1eadn");
-    }
-
-    private static void fill9(Map<String, String> table) {
         table.put("Comments on the post: %1$s.",
                 "B\u00ecnh lu\u1eadn c\u1ee7a b\u00e0i vi\u1ebft: %1$s.");
         table.put("Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.",
@@ -1302,13 +1306,13 @@ public final class TableVi_1 {
                 "Kh\u00f4ng sao ch\u00e9p \u0111\u01b0\u1ee3c ch\u00fa th\u00edch");
         table.put("Couldn't copy the full name",
                 "Kh\u00f4ng sao ch\u00e9p \u0111\u01b0\u1ee3c t\u00ean \u0111\u1ea7y \u0111\u1ee7");
+    }
+
+    private static void fill10(Map<String, String> table) {
         table.put("Couldn't copy the hashtags",
                 "Kh\u00f4ng sao ch\u00e9p \u0111\u01b0\u1ee3c hashtag");
         table.put("Couldn't copy the media link",
                 "Kh\u00f4ng sao ch\u00e9p \u0111\u01b0\u1ee3c li\u00ean k\u1ebft ph\u01b0\u01a1ng ti\u1ec7n");
-    }
-
-    private static void fill10(Map<String, String> table) {
         table.put("Couldn't copy the username",
                 "Kh\u00f4ng sao ch\u00e9p \u0111\u01b0\u1ee3c t\u00ean ng\u01b0\u1eddi d\u00f9ng");
         table.put("Couldn't copy this screen",
@@ -1425,13 +1429,13 @@ public final class TableVi_1 {
                 "Ng\u00e0y t\u1ea1o: %1$s");
         table.put("Creator tools",
                 "C\u00f4ng c\u1ee5 cho nh\u00e0 s\u00e1ng t\u1ea1o");
+    }
+
+    private static void fill11(Map<String, String> table) {
         table.put("Custom",
                 "T\u00f9y ch\u1ec9nh");
         table.put("Custom app icon",
                 "Bi\u1ec3u t\u01b0\u1ee3ng \u1ee9ng d\u1ee5ng t\u00f9y ch\u1ec9nh");
-    }
-
-    private static void fill11(Map<String, String> table) {
         table.put("Custom color",
                 "M\u00e0u t\u00f9y ch\u1ec9nh");
         table.put("Custom ring color",
@@ -1548,13 +1552,13 @@ public final class TableVi_1 {
                 "T\u1ea3i xu\u1ed1ng d\u1ea1ng \u1ea3nh");
         table.put("Download as video",
                 "T\u1ea3i xu\u1ed1ng d\u1ea1ng video");
+    }
+
+    private static void fill12(Map<String, String> table) {
         table.put("Download audio",
                 "T\u1ea3i \u00e2m thanh");
         table.put("Download button on feed posts",
                 "N\u00fat t\u1ea3i xu\u1ed1ng tr\u00ean b\u00e0i vi\u1ebft b\u1ea3ng feed");
-    }
-
-    private static void fill12(Map<String, String> table) {
         table.put("Download button on reels",
                 "N\u00fat t\u1ea3i xu\u1ed1ng tr\u00ean reel");
         table.put("Download button on stories",
@@ -1671,13 +1675,13 @@ public final class TableVi_1 {
                 "K\u1ec3 c\u1ea3 khi im l\u1eb7ng");
         table.put("Every button in the message box shows. Untick the ones you don't use. The text box and Send always stay.",
                 "M\u1ecdi n\u00fat trong \u00f4 tin nh\u1eafn \u0111\u1ec1u hi\u1ec7n. B\u1ecf t\u00edch nh\u1eefng n\u00fat b\u1ea1n kh\u00f4ng d\u00f9ng. \u00d4 v\u0103n b\u1ea3n v\u00e0 G\u1eedi lu\u00f4n \u0111\u01b0\u1ee3c gi\u1eef.");
+    }
+
+    private static void fill13(Map<String, String> table) {
         table.put("Every button sits together on the left of the logo. Restart Instagram to see the change.",
                 "M\u1ecdi n\u00fat n\u1eb1m c\u00f9ng nhau \u1edf b\u00ean tr\u00e1i logo. H\u00e3y kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y thay \u0111\u1ed5i.");
         table.put("Every button sits together on the right of the logo. Restart Instagram to see the change.",
                 "M\u1ecdi n\u00fat n\u1eb1m c\u00f9ng nhau \u1edf b\u00ean ph\u1ea3i logo. H\u00e3y kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y thay \u0111\u1ed5i.");
-    }
-
-    private static void fill13(Map<String, String> table) {
         table.put("Every button under the people on the share sheet shows. Untick the ones you don't use.",
                 "M\u1ecdi n\u00fat b\u00ean d\u01b0\u1edbi danh s\u00e1ch ng\u01b0\u1eddi tr\u00ean b\u1ea3ng chia s\u1ebb \u0111\u1ec1u hi\u1ec7n. B\u1ecf t\u00edch nh\u1eefng n\u00fat b\u1ea1n kh\u00f4ng d\u00f9ng.");
         table.put("Every chat",
@@ -1794,13 +1798,13 @@ public final class TableVi_1 {
                 "GIF b\u00ecnh lu\u1eadn y\u00eau th\u00edch");
         table.put("Favorites on the Reels tab",
                 "Y\u00eau th\u00edch tr\u00ean tab Reels");
+    }
+
+    private static void fill14(Map<String, String> table) {
         table.put("Favorites still shows them.",
                 "Y\u00eau th\u00edch v\u1eabn hi\u1ec3n th\u1ecb ch\u00fang.");
         table.put("Feed",
                 "B\u1ea3ng feed");
-    }
-
-    private static void fill14(Map<String, String> table) {
         table.put("Feed seek bar shape",
                 "H\u00ecnh d\u1ea1ng thanh tua tr\u00ean b\u1ea3ng feed");
         table.put("Feed videos and reels stop at their last frame instead of playing again. Reels still loop while auto scroll is on, so it can move on.",
@@ -1917,13 +1921,13 @@ public final class TableVi_1 {
                 "Qu\u00ean m\u1ecdi th\u1ee9 m\u00e0 B\u1ecf qua nh\u1eefng g\u00ec \u0111\u00e3 l\u01b0u ghi nh\u1edb, cho m\u1ecdi t\u00e0i kho\u1ea3n c\u1ee7a b\u1ea1n. T\u1ec7p \u0111\u00e3 l\u01b0u v\u1eabn gi\u1eef.");
         table.put("Forgets the saved Followers lists and everyone listed above, for all your accounts.",
                 "Qu\u00ean c\u00e1c danh s\u00e1ch Ng\u01b0\u1eddi theo d\u00f5i \u0111\u00e3 l\u01b0u v\u00e0 m\u1ecdi ng\u01b0\u1eddi \u1edf tr\u00ean, cho m\u1ecdi t\u00e0i kho\u1ea3n c\u1ee7a b\u1ea1n.");
+    }
+
+    private static void fill15(Map<String, String> table) {
         table.put("Forgot PIN?",
                 "Qu\u00ean m\u00e3 PIN?");
         table.put("Freed %1$s.",
                 "\u0110\u00e3 gi\u1ea3i ph\u00f3ng %1$s.");
-    }
-
-    private static void fill15(Map<String, String> table) {
         table.put("Freed %1$s. The videos go the next time Instagram starts.",
                 "\u0110\u00e3 gi\u1ea3i ph\u00f3ng %1$s. Video s\u1ebd b\u1ecb x\u00f3a v\u00e0o l\u1ea7n kh\u1edfi \u0111\u1ed9ng Instagram ti\u1ebfp theo.");
         table.put("Frequent",
@@ -2040,13 +2044,13 @@ public final class TableVi_1 {
                 "L\u00e0m \u00f4 G\u1eedi tin nh\u1eafn tr\u00ean tin c\u1ee7a ng\u01b0\u1eddi kh\u00e1c c\u00f3 hi\u1ec7u \u1ee9ng k\u00ednh m\u1edd, \u0111\u1ec3 d\u1ec5 \u0111\u1ecdc tr\u00ean m\u1ecdi tin. Hi\u1ec7u \u1ee9ng l\u00e0m m\u1edd c\u1ea7n Android 12 tr\u1edf l\u00ean. B\u1eadt c\u1ea3 Tin l\u1ea5p \u0111\u1ea7y m\u00e0n h\u00ecnh \u0111\u1ec3 tin ch\u1ea1y ti\u1ebfp ph\u00eda sau \u00f4.");
         table.put("Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.",
                 "Cho menu b\u1eb1ng k\u00ednh m\u1ed9t vi\u1ec1n s\u00e1ng v\u00e0 r\u1ed9ng h\u01a1n, \u0111\u1ec3 menu t\u1ed1i kh\u00f4ng b\u1ecb l\u1eabn v\u00e0o m\u00e0n h\u00ecnh \u0111en.");
+    }
+
+    private static void fill16(Map<String, String> table) {
         table.put("Gives the seek bar on reels rounded ends and the same gap on each side, so it starts where the name and caption start and ends at the edge of the buttons. The time sits at its right end.",
                 "Cho thanh tua tr\u00ean reel hai \u0111\u1ea7u bo tr\u00f2n v\u00e0 kho\u1ea3ng c\u00e1ch hai b\u00ean b\u1eb1ng nhau, b\u1eaft \u0111\u1ea7u t\u1eeb ch\u1ed7 t\u00ean v\u00e0 ch\u00fa th\u00edch b\u1eaft \u0111\u1ea7u v\u00e0 k\u1ebft th\u00fac \u1edf m\u00e9p c\u00e1c n\u00fat. Th\u1eddi gian n\u1eb1m \u1edf \u0111\u1ea7u b\u00ean ph\u1ea3i c\u1ee7a thanh.");
         table.put("Glass and blur on the tab bar, Home, chats, sheets and Reels.",
                 "K\u00ednh v\u00e0 hi\u1ec7u \u1ee9ng m\u1edd tr\u00ean thanh tab, Trang ch\u1ee7, \u0111o\u1ea1n chat, b\u1ea3ng tr\u01b0\u1ee3t v\u00e0 Reels.");
-    }
-
-    private static void fill16(Map<String, String> table) {
         table.put("Glass buttons in chats",
                 "N\u00fat k\u00ednh trong tr\u00f2 chuy\u1ec7n");
         table.put("Glass buttons on Home's header",
@@ -2163,13 +2167,13 @@ public final class TableVi_1 {
                 "\u1ea8n H\u1ecfi Meta AI trong Gi\u1edbi thi\u1ec7u v\u1ec1 reel n\u00e0y");
         table.put("Hide Blend in chats",
                 "\u1ea8n Blend trong cu\u1ed9c tr\u00f2 chuy\u1ec7n");
+    }
+
+    private static void fill17(Map<String, String> table) {
         table.put("Hide Blend on reels",
                 "\u1ea8n Blend tr\u00ean reel");
         table.put("Hide Complete your profile",
                 "\u1ea8n Ho\u00e0n thi\u1ec7n trang c\u00e1 nh\u00e2n");
-    }
-
-    private static void fill17(Map<String, String> table) {
         table.put("Hide Create on Home's header",
                 "\u1ea8n n\u00fat T\u1ea1o \u1edf \u0111\u1ea7u trang ch\u1ee7");
         table.put("Hide Draw in the plus menu",
@@ -2286,13 +2290,13 @@ public final class TableVi_1 {
                 "\u1ea8n ho\u1ea1t \u0111\u1ed9ng c\u1ee7a b\u1ea1n b\u00e8 v\u00e0 b\u1ea3n xem tr\u01b0\u1edbc b\u00ecnh lu\u1eadn");
         table.put("Hide group buttons",
                 "\u1ea8n n\u00fat nh\u00f3m");
+    }
+
+    private static void fill18(Map<String, String> table) {
         table.put("Hide hashtags in captions",
                 "\u1ea8n hashtag trong ch\u00fa th\u00edch");
         table.put("Hide highlight rings",
                 "\u1ea8n v\u00f2ng tr\u00f2n c\u1ee7a tin n\u1ed5i b\u1eadt");
-    }
-
-    private static void fill18(Map<String, String> table) {
         table.put("Hide highlights",
                 "\u1ea8n tin n\u1ed5i b\u1eadt");
         table.put("Hide interests",
@@ -2409,13 +2413,13 @@ public final class TableVi_1 {
                 "\u1ea8n n\u00fat B\u00ecnh lu\u1eadn tr\u00ean tin");
         table.put("Hide the Community Standards reminder",
                 "\u1ea8n l\u1eddi nh\u1eafc Ti\u00eau chu\u1ea9n c\u1ed9ng \u0111\u1ed3ng");
+    }
+
+    private static void fill19(Map<String, String> table) {
         table.put("Hide the Create button",
                 "\u1ea8n n\u00fat T\u1ea1o");
         table.put("Hide the Create button on reels",
                 "\u1ea8n n\u00fat T\u1ea1o tr\u00ean reel");
-    }
-
-    private static void fill19(Map<String, String> table) {
         table.put("Hide the Create button on saved reels",
                 "\u1ea8n n\u00fat T\u1ea1o tr\u00ean reel \u0111\u00e3 l\u01b0u");
         table.put("Hide the Create tab",
@@ -2532,13 +2536,13 @@ public final class TableVi_1 {
                 "\u1ea8n b\u00e0i h\u00e1t tr\u00ean trang c\u00e1 nh\u00e2n");
         table.put("Hide the reply bar on reels from chats",
                 "\u1ea8n thanh tr\u1ea3 l\u1eddi tr\u00ean reel t\u1eeb cu\u1ed9c tr\u00f2 chuy\u1ec7n");
+    }
+
+    private static void fill20(Map<String, String> table) {
         table.put("Hide the reply box on stories",
                 "\u1ea8n \u00f4 tr\u1ea3 l\u1eddi tr\u00ean tin");
         table.put("Hide the search bar",
                 "\u1ea8n thanh t\u00ecm ki\u1ebfm");
-    }
-
-    private static void fill20(Map<String, String> table) {
         table.put("Hide the search bar in Messages",
                 "\u1ea8n thanh t\u00ecm ki\u1ebfm trong Tin nh\u1eafn");
         table.put("Hide the seek bar on reels",
@@ -2655,13 +2659,13 @@ public final class TableVi_1 {
                 "Gi\u1eef tab B\u1ea1n b\u00e8 tr\u00ean Reels r\u1ed3i ch\u1ecdn trong s\u1ed1 nh\u1eefng ng\u01b0\u1eddi b\u1ea1n tab \u0111\u00e3 hi\u1ec7n. Sau \u0111\u00f3 tab ch\u1ec9 gi\u1eef c\u00e1c reel h\u1ecd \u0111\u00e3 th\u00edch ho\u1eb7c chia s\u1ebb.");
         table.put("Hold the Friends tab to pick friends",
                 "Gi\u1eef tab B\u1ea1n b\u00e8 \u0111\u1ec3 ch\u1ecdn b\u1ea1n b\u00e8");
+    }
+
+    private static void fill21(Map<String, String> table) {
         table.put("Hold the middle to pause it",
                 "Gi\u1eef ph\u1ea7n gi\u1eefa \u0111\u1ec3 t\u1ea1m d\u1eebng");
         table.put("Hold time",
                 "Th\u1eddi gian gi\u1eef");
-    }
-
-    private static void fill21(Map<String, String> table) {
         table.put("Hold to download",
                 "Gi\u1eef \u0111\u1ec3 t\u1ea3i xu\u1ed1ng");
         table.put("Hold two fingers still on a feed post's picture or video, or on a reel, and it saves what's under them, the same as Download in the menu. Fingers below can make it three. Instagram's one-finger long press stays as it was. Needs Download feed videos or photos, and Download on reels for reels.",
@@ -2778,13 +2782,13 @@ public final class TableVi_1 {
                 "\u0110\u1ed9 \u0111\u1eadm c\u1ee7a m\u00e0u ph\u1ee7 tr\u00ean thanh tab k\u00ednh. C\u00e0ng th\u1ea5p c\u00e0ng th\u1ea5y r\u00f5 ph\u00eda sau.");
         table.put("How tall the tab bar is. Restart Instagram to see a change.",
                 "Chi\u1ec1u cao c\u1ee7a thanh tab. Kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y thay \u0111\u1ed5i.");
+    }
+
+    private static void fill22(Map<String, String> table) {
         table.put("How the time shows",
                 "C\u00e1ch hi\u1ec7n th\u1eddi gian");
         table.put("How thick the progress bar along the top of a story is.",
                 "\u0110\u1ed9 d\u00e0y c\u1ee7a thanh ti\u1ebfn tr\u00ecnh \u1edf \u0111\u1ea7u tin.");
-    }
-
-    private static void fill22(Map<String, String> table) {
         table.put("How thick the story rings are.",
                 "\u0110\u1ed9 d\u00e0y c\u1ee7a c\u00e1c v\u00f2ng tin.");
         table.put("How vivid the colors behind the glass look through it.",
@@ -2901,13 +2905,13 @@ public final class TableVi_1 {
                 "Instagram k\u00ednh");
         table.put("Instagram in pink",
                 "Instagram m\u00e0u h\u1ed3ng");
+    }
+
+    private static void fill23(Map<String, String> table) {
         table.put("Instagram is locked",
                 "Instagram \u0111\u00e3 kh\u00f3a");
         table.put("Instagram isn't told which stories you watch, so you stay off their viewer lists. Replying or reacting still shows you, and stories you've watched keep showing as new.",
                 "Instagram kh\u00f4ng bi\u1ebft b\u1ea1n xem tin n\u00e0o n\u00ean b\u1ea1n kh\u00f4ng c\u00f3 trong danh s\u00e1ch ng\u01b0\u1eddi xem. Tr\u1ea3 l\u1eddi ho\u1eb7c b\u00e0y t\u1ecf c\u1ea3m x\u00fac v\u1eabn hi\u1ec7n b\u1ea1n, v\u00e0 tin b\u1ea1n \u0111\u00e3 xem v\u1eabn hi\u1ec7n nh\u01b0 tin m\u1edbi.");
-    }
-
-    private static void fill23(Map<String, String> table) {
         table.put("Instagram keeps the screen on while Reels is open. With this on, a paused reel lets your phone's screen timeout run, and a playing one keeps it on.",
                 "Instagram gi\u1eef m\u00e0n h\u00ecnh s\u00e1ng su\u1ed1t l\u00fac Reels \u0111ang m\u1edf. Khi b\u1eadt t\u00f9y ch\u1ecdn n\u00e0y, reel \u0111ang t\u1ea1m d\u1eebng s\u1ebd \u0111\u1ec3 th\u1eddi gian ch\u1edd m\u00e0n h\u00ecnh c\u1ee7a \u0111i\u1ec7n tho\u1ea1i ch\u1ea1y, c\u00f2n reel \u0111ang ph\u00e1t s\u1ebd gi\u1eef m\u00e0n h\u00ecnh s\u00e1ng.");
         table.put("Instagram kept crashing, so HushGram paused itself.",
@@ -3024,13 +3028,13 @@ public final class TableVi_1 {
                 "Chuy\u1ec3n \u0111\u1ebfn m\u1ed9t ng\u00e0y");
         table.put("Jump to the first message",
                 "Chuy\u1ec3n \u0111\u1ebfn tin nh\u1eafn \u0111\u1ea7u ti\u00ean");
+    }
+
+    private static void fill24(Map<String, String> table) {
         table.put("Jump to the first message or a date",
                 "Chuy\u1ec3n \u0111\u1ebfn tin nh\u1eafn \u0111\u1ea7u ti\u00ean ho\u1eb7c m\u1ed9t ng\u00e0y");
         table.put("Just the white dots with no pill behind them. A soft shadow keeps them clear on a bright photo.",
                 "Ch\u1ec9 c\u00f3 c\u00e1c ch\u1ea5m tr\u1eafng, kh\u00f4ng c\u00f3 vi\u00ean thu\u1ed1c ph\u00eda sau. B\u00f3ng m\u1edd nh\u1eb9 gi\u00fap ch\u1ea5m v\u1eabn r\u00f5 tr\u00ean \u1ea3nh s\u00e1ng.");
-    }
-
-    private static void fill24(Map<String, String> table) {
         table.put("KakaoTalk",
                 "KakaoTalk");
         table.put("Keep 2x after you let go",
@@ -3147,13 +3151,13 @@ public final class TableVi_1 {
                 "Ng\u0103n th\u1ebb Nh\u1ea1c d\u00e0nh cho b\u1ea1n c\u1ee7a Instagram xu\u1ea5t hi\u1ec7n gi\u1eefa c\u00e1c tin b\u1ea1n xem. B\u1ea3n th\u00e2n c\u00e1c tin v\u1eabn gi\u1eef.");
         table.put("Keeps Instagram's logo at the top of Home in place of the feed's name. Tap it to switch feeds. Restart Instagram to see the change.",
                 "Gi\u1eef logo Instagram \u1edf \u0111\u1ea7u trang ch\u1ee7 thay cho t\u00ean b\u1ea3ng feed. Nh\u1ea5n v\u00e0o \u0111\u00f3 \u0111\u1ec3 chuy\u1ec3n b\u1ea3ng feed. H\u00e3y kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y thay \u0111\u1ed5i.");
+    }
+
+    private static void fill25(Map<String, String> table) {
         table.put("Keeps a list of the accounts you've asked to follow that haven't let you in yet, from what their follow buttons show while this is on. Nothing extra is asked of Instagram, and the list stays on your phone.",
                 "Gi\u1eef danh s\u00e1ch c\u00e1c t\u00e0i kho\u1ea3n b\u1ea1n \u0111\u00e3 xin theo d\u00f5i nh\u01b0ng ch\u01b0a ch\u1ea5p nh\u1eadn b\u1ea1n, d\u1ef1a tr\u00ean nh\u1eefng g\u00ec n\u00fat theo d\u00f5i c\u1ee7a h\u1ecd hi\u1ec7n khi t\u00ednh n\u0103ng n\u00e0y b\u1eadt. Kh\u00f4ng y\u00eau c\u1ea7u th\u00eam g\u00ec t\u1eeb Instagram v\u00e0 danh s\u00e1ch \u1edf l\u1ea1i tr\u00ean \u0111i\u1ec7n tho\u1ea1i c\u1ee7a b\u1ea1n.");
         table.put("Keeps only the search results posted from the From day through the To day, both today to start. It filters what Instagram sent back, so a search can show few posts or none.",
                 "Ch\u1ec9 gi\u1eef c\u00e1c k\u1ebft qu\u1ea3 t\u00ecm ki\u1ebfm \u0111\u01b0\u1ee3c \u0111\u0103ng t\u1eeb ng\u00e0y \u1edf m\u1ee5c T\u1eeb \u0111\u1ebfn ng\u00e0y \u1edf m\u1ee5c \u0110\u1ebfn, l\u00fac \u0111\u1ea7u c\u1ea3 hai l\u00e0 h\u00f4m nay. N\u00f3 l\u1ecdc nh\u1eefng g\u00ec Instagram g\u1eedi v\u1ec1, n\u00ean m\u1ed9t l\u1ea7n t\u00ecm c\u00f3 th\u1ec3 hi\u1ec7n \u00edt b\u00e0i vi\u1ebft ho\u1eb7c kh\u00f4ng c\u00f3 b\u00e0i n\u00e0o.");
-    }
-
-    private static void fill25(Map<String, String> table) {
         table.put("Keeps the Instagram logo and the buttons beside it at the top of Home while you scroll, instead of sliding them away.",
                 "Gi\u1eef logo Instagram v\u00e0 c\u00e1c n\u00fat b\u00ean c\u1ea1nh \u1edf \u0111\u1ea7u trang ch\u1ee7 khi b\u1ea1n cu\u1ed9n, thay v\u00ec tr\u01b0\u1ee3t \u0111i.");
         table.put("Keeps the Reels title, the Friends tab and the buttons beside them at the top while you swipe through reels, instead of sliding them away.",
@@ -3270,13 +3274,13 @@ public final class TableVi_1 {
                 "\u0110\u00e3 b\u1ecf kh\u1ecfi trang c\u00e1 nh\u00e2n c\u1ee7a b\u1ea1n: %1$s. L\u01b0\u1edbi b\u00e0i vi\u1ebft v\u1eabn gi\u1eef.");
         table.put("Left out by your download switches",
                 "B\u1ecb b\u1ecf qua b\u1edfi c\u00f4ng t\u1eafc t\u1ea3i xu\u1ed1ng c\u1ee7a b\u1ea1n");
+    }
+
+    private static void fill26(Map<String, String> table) {
         table.put("Let Instagram close after account checks",
                 "Cho Instagram \u0111\u00f3ng sau khi ki\u1ec3m tra t\u00e0i kho\u1ea3n");
         table.put("Let a chat's notifications open as a bubble over other apps.",
                 "Cho th\u00f4ng b\u00e1o c\u1ee7a cu\u1ed9c tr\u00f2 chuy\u1ec7n m\u1edf th\u00e0nh bong b\u00f3ng tr\u00ean c\u00e1c \u1ee9ng d\u1ee5ng kh\u00e1c.");
-    }
-
-    private static void fill26(Map<String, String> table) {
         table.put("Let the screen sleep when a reel stops",
                 "Cho m\u00e0n h\u00ecnh t\u1eaft khi reel d\u1eebng");
         table.put("Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.",
@@ -3393,13 +3397,13 @@ public final class TableVi_1 {
                 "B\u1ed9 s\u01b0u t\u1eadp \u0111\u00e3 kh\u00f3a");
         table.put("Log out",
                 "\u0110\u0103ng xu\u1ea5t");
+    }
+
+    private static void fill27(Map<String, String> table) {
         table.put("Log out in Home's menu",
                 "\u0110\u0103ng xu\u1ea5t trong menu trang ch\u1ee7");
         table.put("Logo and titles at the start",
                 "Logo v\u00e0 ti\u00eau \u0111\u1ec1 \u1edf \u0111\u1ea7u thanh");
-    }
-
-    private static void fill27(Map<String, String> table) {
         table.put("Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, that comes first.",
                 "Nh\u1ea5n gi\u1eef %1$s \u0111\u1ec3 m\u1edf Y\u00eau th\u00edch thay cho thao t\u00e1c th\u01b0\u1eddng c\u1ee7a tab \u0111\u00f3. Nh\u1ea5n b\u00ecnh th\u01b0\u1eddng v\u00e0 c\u00e1c tab kh\u00e1c kh\u00f4ng \u0111\u1ed5i. N\u1ebfu c\u00f9ng tab m\u1edf HushGram, ch\u1ecdn ch\u1ea5t l\u01b0\u1ee3ng ph\u00e1t, b\u1eadt t\u1eaft Ch\u1ebf \u0111\u1ed9 \u1ea9n ho\u1eb7c m\u1edf Trang c\u00e1 nh\u00e2n \u0111\u00e3 l\u01b0u th\u00ec m\u1ee5c \u0111\u00f3 \u0111\u01b0\u1ee3c \u01b0u ti\u00ean.");
         table.put("Long press %1$s to open HushGram instead of that tab's usual action. Normal taps and other tabs stay the same. Only tabs your account shows can be used.",
@@ -3516,13 +3520,13 @@ public final class TableVi_1 {
                 "Material You");
         table.put("Material You needs Android 12 or newer, so Instagram's blue stays.",
                 "Material You c\u1ea7n Android 12 tr\u1edf l\u00ean n\u00ean m\u00e0u xanh c\u1ee7a Instagram v\u1eabn gi\u1eef.");
+    }
+
+    private static void fill28(Map<String, String> table) {
         table.put("Material look",
                 "Ki\u1ec3u Material");
         table.put("Maximum comments",
                 "S\u1ed1 b\u00ecnh lu\u1eadn t\u1ed1i \u0111a");
-    }
-
-    private static void fill28(Map<String, String> table) {
         table.put("Maximum likes",
                 "S\u1ed1 l\u01b0\u1ee3t th\u00edch t\u1ed1i \u0111a");
         table.put("Maximum saves",
@@ -3639,13 +3643,13 @@ public final class TableVi_1 {
                 "\u0110\u01b0a thanh t\u00ecm ki\u1ebfm trong T\u00ecm ki\u1ebfm xu\u1ed1ng gi\u1eefa thanh ch\u1ee9a n\u00f3, \u0111\u1ec3 c\u00f3 kho\u1ea3ng tr\u1ed1ng d\u01b0\u1edbi thanh tr\u1ea1ng th\u00e1i v\u00e0 g\u1ea7n nh\u01b0 kh\u00f4ng x\u00ea d\u1ecbch khi b\u1ea1n ch\u1ea1m v\u00e0o.");
         table.put("Mute",
                 "T\u1eaft ti\u1ebfng");
+    }
+
+    private static void fill29(Map<String, String> table) {
         table.put("Mute button in clear mode",
                 "N\u00fat t\u1eaft ti\u1ebfng trong ch\u1ebf \u0111\u1ed9 xem s\u1ea1ch");
         table.put("Mute button on reels",
                 "N\u00fat t\u1eaft ti\u1ebfng tr\u00ean reel");
-    }
-
-    private static void fill29(Map<String, String> table) {
         table.put("Mute notification types",
                 "T\u1eaft ti\u1ebfng lo\u1ea1i th\u00f4ng b\u00e1o");
         table.put("Mute reaction notifications",
@@ -3762,13 +3766,13 @@ public final class TableVi_1 {
                 "Kh\u00f4ng c\u00f3 th\u00f4ng b\u00e1o khi ai \u0111\u00f3 b\u00e0y t\u1ecf c\u1ea3m x\u00fac ho\u1eb7c th\u00edch tin nh\u1eafn c\u1ee7a b\u1ea1n trong \u0111o\u1ea1n chat. C\u1ea3m x\u00fac v\u1eabn hi\u1ec7n trong \u0111o\u1ea1n chat. C\u00e1c th\u00f4ng b\u00e1o tin nh\u1eafn kh\u00e1c v\u1eabn gi\u1eef nguy\u00ean.");
         table.put("No notifications seen yet. Open your notifications in Instagram once, then come back here.",
                 "Ch\u01b0a th\u1ea5y th\u00f4ng b\u00e1o n\u00e0o. H\u00e3y m\u1edf th\u00f4ng b\u00e1o c\u1ee7a b\u1ea1n trong Instagram m\u1ed9t l\u1ea7n, r\u1ed3i quay l\u1ea1i \u0111\u00e2y.");
+    }
+
+    private static void fill30(Map<String, String> table) {
         table.put("No one has left since then.",
                 "T\u1eeb \u0111\u00f3 \u0111\u1ebfn nay ch\u01b0a ai r\u1eddi \u0111i.");
         table.put("No one has viewed half of this period's stories yet.",
                 "Ch\u01b0a ai xem m\u1ed9t n\u1eeda s\u1ed1 tin c\u1ee7a kho\u1ea3ng n\u00e0y.");
-    }
-
-    private static void fill30(Map<String, String> table) {
         table.put("No one yet",
                 "Ch\u01b0a c\u00f3 ai");
         table.put("No other way into HushGram is on, so the row stays in Instagram's menu.",
@@ -3885,13 +3889,13 @@ public final class TableVi_1 {
                 "Kh\u00f4ng ghi \u00e2m \u0111\u01b0\u1ee3c g\u00ec");
         table.put("Notifications",
                 "Th\u00f4ng b\u00e1o");
+    }
+
+    private static void fill31(Map<String, String> table) {
         table.put("Notify me of unfollowers",
                 "B\u00e1o cho t\u00f4i khi c\u00f3 ng\u01b0\u1eddi b\u1ecf theo d\u00f5i");
         table.put("OK",
                 "OK");
-    }
-
-    private static void fill31(Map<String, String> table) {
         table.put("Off",
                 "T\u1eaft");
         table.put("Off. It can cover the Home, Reels and Explore tabs for a break after you've spent a while on them.",
@@ -4008,13 +4012,13 @@ public final class TableVi_1 {
                 "H\u00e3y m\u1edf C\u00e0i \u0111\u1eb7t v\u00e0 ho\u1ea1t \u0111\u1ed9ng trong Instagram m\u1ed9t l\u1ea7n r\u1ed3i quay l\u1ea1i \u0111\u00e2y. C\u00e1c h\u00e0ng c\u1ee7a n\u00f3 s\u1ebd hi\u1ec7n trong danh s\u00e1ch n\u00e0y \u0111\u1ec3 b\u1ecf t\u00edch.");
         table.put("Open a chat in Instagram, then come back here to give it a picture of its own.",
                 "M\u1edf m\u1ed9t \u0111o\u1ea1n chat trong Instagram, r\u1ed3i quay l\u1ea1i \u0111\u00e2y \u0111\u1ec3 \u0111\u1eb7t \u1ea3nh ri\u00eang cho n\u00f3.");
+    }
+
+    private static void fill32(Map<String, String> table) {
         table.put("Open a chat in Instagram, then come back here to hide it.",
                 "H\u00e3y m\u1edf m\u1ed9t cu\u1ed9c tr\u00f2 chuy\u1ec7n trong Instagram r\u1ed3i quay l\u1ea1i \u0111\u00e2y \u0111\u1ec3 \u1ea9n.");
         table.put("Open a chat in Instagram, then come back here to lock it.",
                 "H\u00e3y m\u1edf m\u1ed9t cu\u1ed9c tr\u00f2 chuy\u1ec7n trong Instagram r\u1ed3i quay l\u1ea1i \u0111\u00e2y \u0111\u1ec3 kh\u00f3a.");
-    }
-
-    private static void fill32(Map<String, String> table) {
         table.put("Open a chat in Instagram, then come back here to pin it.",
                 "H\u00e3y m\u1edf m\u1ed9t cu\u1ed9c tr\u00f2 chuy\u1ec7n trong Instagram r\u1ed3i quay l\u1ea1i \u0111\u00e2y \u0111\u1ec3 ghim.");
         table.put("Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Export chat. The whole chat is saved as a text file in Downloads, HushGram folder, one line per message. Select messages in the same menu lets you tick messages to copy, share or save.",
@@ -4131,13 +4135,13 @@ public final class TableVi_1 {
                 "B\u1ed1 c\u1ee5c \u0111i\u1ec7n tho\u1ea1i tr\u00ean m\u00e0n h\u00ecnh l\u1edbn");
         table.put("Phone lock",
                 "Kh\u00f3a \u0111i\u1ec7n tho\u1ea1i");
+    }
+
+    private static void fill33(Map<String, String> table) {
         table.put("Phone width in landscape",
                 "Chi\u1ec1u r\u1ed9ng \u0111i\u1ec7n tho\u1ea1i khi xoay ngang");
         table.put("Photo and carousel reels go in Instagram's small window for reels too. A carousel shows a dot for each page, and Previous and Next go through its pages first.",
                 "Reel \u1ea3nh v\u00e0 reel b\u0103ng chuy\u1ec1n c\u0169ng v\u00e0o c\u1eeda s\u1ed5 nh\u1ecf c\u1ee7a Instagram cho reel. B\u0103ng chuy\u1ec1n hi\u1ec7n m\u1ed9t ch\u1ea5m cho m\u1ed7i trang, v\u00e0 Tr\u01b0\u1edbc v\u00e0 Ti\u1ebfp theo \u0111i qua c\u00e1c trang c\u1ee7a n\u00f3 tr\u01b0\u1edbc.");
-    }
-
-    private static void fill33(Map<String, String> table) {
         table.put("Photo or video",
                 "\u1ea2nh ho\u1eb7c video");
         table.put("Photo posts that play a song don't get the seek bar, its button or the time. Videos keep theirs.",
@@ -4254,13 +4258,13 @@ public final class TableVi_1 {
                 "Kh\u00f4ng \u0111\u1ed5i \u0111\u01b0\u1ee3c tr\u1ea1ng th\u00e1i ph\u00e1t");
         table.put("Playback quality",
                 "Ch\u1ea5t l\u01b0\u1ee3ng ph\u00e1t");
+    }
+
+    private static void fill34(Map<String, String> table) {
         table.put("Playback quality: %1$s. The next video uses it.",
                 "Ch\u1ea5t l\u01b0\u1ee3ng ph\u00e1t: %1$s. Video sau s\u1ebd d\u00f9ng m\u1ee9c n\u00e0y.");
         table.put("Playback speed",
                 "T\u1ed1c \u0111\u1ed9 ph\u00e1t");
-    }
-
-    private static void fill34(Map<String, String> table) {
         table.put("Playback speed, %1$s",
                 "T\u1ed1c \u0111\u1ed9 ph\u00e1t, %1$s");
         table.put("Playing in the background",
@@ -4377,13 +4381,13 @@ public final class TableVi_1 {
                 "S\u1eafp x\u1ebfp c\u00e1c m\u1ee5c trong menu ba ch\u1ea5m theo th\u1ee9 t\u1ef1 c\u1ee7a ri\u00eang b\u1ea1n. Hi\u1ec7n m\u1ecdi menu \u0111\u1ec1u gi\u1eef th\u1ee9 t\u1ef1 c\u1ee7a Instagram.");
         table.put("Put the sound button on the reel",
                 "\u0110\u1eb7t n\u00fat \u00e2m thanh tr\u00ean reel");
+    }
+
+    private static void fill35(Map<String, String> table) {
         table.put("Puts Activity, the screen the heart opens, on the tab bar before Profile. Tab order can move it, and Hide notifications on Home's header takes the heart away. Restart Instagram to see the change.",
                 "\u0110\u01b0a Ho\u1ea1t \u0111\u1ed9ng, m\u00e0n h\u00ecnh m\u00e0 bi\u1ec3u t\u01b0\u1ee3ng tr\u00e1i tim m\u1edf ra, l\u00ean thanh tab tr\u01b0\u1edbc Trang c\u00e1 nh\u00e2n. Th\u1ee9 t\u1ef1 tab c\u00f3 th\u1ec3 d\u1eddi v\u1ecb tr\u00ed n\u00e0y, c\u00f2n \u1ea8n th\u00f4ng b\u00e1o \u1edf \u0111\u1ea7u trang ch\u1ee7 s\u1ebd g\u1ee1 bi\u1ec3u t\u01b0\u1ee3ng tr\u00e1i tim. H\u00e3y kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y thay \u0111\u1ed5i.");
         table.put("Puts HushGram settings in the menu you get by holding Instagram's icon. Off, it leaves that menu.",
                 "\u0110\u01b0a c\u00e0i \u0111\u1eb7t HushGram v\u00e0o menu hi\u1ec7n khi b\u1ea1n gi\u1eef bi\u1ec3u t\u01b0\u1ee3ng Instagram. Khi t\u1eaft, m\u1ee5c n\u00e0y r\u1eddi kh\u1ecfi menu \u0111\u00f3.");
-    }
-
-    private static void fill35(Map<String, String> table) {
         table.put("Puts HushGram's logo and name back at the top of this page.",
                 "\u0110\u01b0a logo v\u00e0 t\u00ean HushGram tr\u1edf l\u1ea1i \u0111\u1ea7u trang n\u00e0y.");
         table.put("Puts Instagram's logo and every bar's title at the start of the bar, where Instagram used to show them. Turn it on if Instagram centers them for you. It wins over the centering switches above. Restart Instagram to see the change on Home.",
@@ -4500,13 +4504,13 @@ public final class TableVi_1 {
                 "\u0110\u1ecdc ch\u1eef b\u1eb1ng Lens");
         table.put("Read the warning from the top of these settings again",
                 "\u0110\u1ecdc l\u1ea1i c\u1ea3nh b\u00e1o \u1edf \u0111\u1ea7u ph\u1ea7n c\u00e0i \u0111\u1eb7t n\u00e0y");
+    }
+
+    private static void fill36(Map<String, String> table) {
         table.put("Reading the list\u2026",
                 "\u0110ang \u0111\u1ecdc danh s\u00e1ch\u2026");
         table.put("Reads each entry in Blocked words as a regular expression, whatever the case. One that isn't valid, or could take too long to check, is matched as plain words, and Blocked words says which.",
                 "\u0110\u1ecdc m\u1ed7i m\u1ee5c trong T\u1eeb b\u1ecb ch\u1eb7n nh\u01b0 m\u1ed9t bi\u1ec3u th\u1ee9c ch\u00ednh quy, kh\u00f4ng ph\u00e2n bi\u1ec7t ch\u1eef hoa ch\u1eef th\u01b0\u1eddng. M\u1ee5c kh\u00f4ng h\u1ee3p l\u1ec7, ho\u1eb7c c\u00f3 th\u1ec3 m\u1ea5t qu\u00e1 l\u00e2u \u0111\u1ec3 ki\u1ec3m tra, s\u1ebd \u0111\u01b0\u1ee3c so kh\u1edbp nh\u01b0 t\u1eeb th\u00f4ng th\u01b0\u1eddng v\u00e0 T\u1eeb b\u1ecb ch\u1eb7n s\u1ebd cho bi\u1ebft \u0111\u00f3 l\u00e0 m\u1ee5c n\u00e0o.");
-    }
-
-    private static void fill36(Map<String, String> table) {
         table.put("Recent unfollowers",
                 "Ng\u01b0\u1eddi b\u1ecf theo d\u00f5i g\u1ea7n \u0111\u00e2y");
         table.put("Recently seen",
@@ -4623,13 +4627,13 @@ public final class TableVi_1 {
                 "X\u00f3a t\u1ea5t c\u1ea3 t\u1eeb t\u00e0i kho\u1ea3n n\u00e0y");
         table.put("Remove build expired popup",
                 "G\u1ee1 c\u1eeda s\u1ed5 b\u00e1o b\u1ea3n d\u1ef1ng \u0111\u00e3 h\u1ebft h\u1ea1n");
+    }
+
+    private static void fill37(Map<String, String> table) {
         table.put("Remove favorite",
                 "B\u1ecf y\u00eau th\u00edch");
         table.put("Remove folder",
                 "G\u1ee1 th\u01b0 m\u1ee5c");
-    }
-
-    private static void fill37(Map<String, String> table) {
         table.put("Remove from Stories priority",
                 "X\u00f3a kh\u1ecfi \u01afu ti\u00ean tin");
         table.put("Remove from favorite GIFs",
@@ -4746,13 +4750,13 @@ public final class TableVi_1 {
                 "Th\u1eed l\u1ea1i");
         table.put("Right",
                 "B\u00ean ph\u1ea3i");
+    }
+
+    private static void fill38(Map<String, String> table) {
         table.put("Right away",
                 "Ngay l\u1eadp t\u1ee9c");
         table.put("Rim around the message bar",
                 "Vi\u1ec1n quanh thanh tin nh\u1eafn");
-    }
-
-    private static void fill38(Map<String, String> table) {
         table.put("Ring color",
                 "M\u00e0u v\u00f2ng");
         table.put("Ring size",
@@ -4869,13 +4873,13 @@ public final class TableVi_1 {
                 "\u0110\u00e3 l\u01b0u t\u1eeb @%1$s v\u00e0o %2$s");
         table.put("Saved in lower quality",
                 "\u0110\u00e3 l\u01b0u \u1edf ch\u1ea5t l\u01b0\u1ee3ng th\u1ea5p h\u01a1n");
+    }
+
+    private static void fill39(Map<String, String> table) {
         table.put("Saved is locked",
                 "M\u1ee5c \u0110\u00e3 l\u01b0u \u0111\u00e3 kh\u00f3a");
         table.put("Saved photos and videos take up %1$s now.",
                 "\u1ea2nh v\u00e0 video \u0111\u00e3 l\u01b0u hi\u1ec7n chi\u1ebfm %1$s.");
-    }
-
-    private static void fill39(Map<String, String> table) {
         table.put("Saved profiles",
                 "Trang c\u00e1 nh\u00e2n \u0111\u00e3 l\u01b0u");
         table.put("Saved profiles added: %d.",
@@ -4992,13 +4996,13 @@ public final class TableVi_1 {
                 "Thanh tr\u1ea1ng th\u00e1i trong su\u1ed1t");
         table.put("See-through status bar on Reels",
                 "Thanh tr\u1ea1ng th\u00e1i trong su\u1ed1t tr\u00ean Reels");
+    }
+
+    private static void fill40(Map<String, String> table) {
         table.put("See-through top bar",
                 "Thanh tr\u00ean c\u00f9ng trong su\u1ed1t");
         table.put("Seek bar",
                 "Thanh tua");
-    }
-
-    private static void fill40(Map<String, String> table) {
         table.put("Seek bar button on feed videos",
                 "N\u00fat thanh tua tr\u00ean video b\u1ea3ng feed");
         table.put("Seek bar like DM videos",
@@ -5115,13 +5119,13 @@ public final class TableVi_1 {
                 "\u0110\u00e3 \u0111\u1eb7t logo trang c\u00e0i \u0111\u1eb7t.");
         table.put("Settings page name",
                 "T\u00ean trang c\u00e0i \u0111\u1eb7t");
+    }
+
+    private static void fill41(Map<String, String> table) {
         table.put("Settings per account",
                 "C\u00e0i \u0111\u1eb7t theo t\u1eebng t\u00e0i kho\u1ea3n");
         table.put("Settings restored.",
                 "\u0110\u00e3 kh\u00f4i ph\u1ee5c c\u00e0i \u0111\u1eb7t.");
-    }
-
-    private static void fill41(Map<String, String> table) {
         table.put("Settings shortcut on the app icon",
                 "L\u1ed1i t\u1eaft c\u00e0i \u0111\u1eb7t tr\u00ean bi\u1ec3u t\u01b0\u1ee3ng \u1ee9ng d\u1ee5ng");
         table.put("Shadow behind a chat's name",
@@ -5238,13 +5242,13 @@ public final class TableVi_1 {
                 "\u0110ang hi\u1ec7n %1$s");
         table.put("Showing all chats",
                 "\u0110ang hi\u1ec7n t\u1ea5t c\u1ea3 cu\u1ed9c tr\u00f2 chuy\u1ec7n");
+    }
+
+    private static void fill42(Map<String, String> table) {
         table.put("Showing all loaded posts",
                 "\u0110ang hi\u1ec7n t\u1ea5t c\u1ea3 b\u00e0i vi\u1ebft \u0111\u00e3 t\u1ea3i");
         table.put("Showing everyone",
                 "\u0110ang hi\u1ec7n m\u1ecdi ng\u01b0\u1eddi");
-    }
-
-    private static void fill42(Map<String, String> table) {
         table.put("Showing private accounts",
                 "\u0110ang hi\u1ec7n t\u00e0i kho\u1ea3n ri\u00eang t\u01b0");
         table.put("Showing public accounts",
@@ -5361,13 +5365,13 @@ public final class TableVi_1 {
                 "M\u1ed9t ng\u01b0\u1eddi ch\u1ec9 hi\u1ec7n \u0110ang ho\u1ea1t \u0111\u1ed9ng trong m\u1ed9t ph\u00fat sau khi r\u1eddi \u0111i, gi\u1ed1ng tr\u00ean trang web, thay v\u00ec s\u00e1u ph\u00fat r\u01b0\u1ee1i. H\u00e3y kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y thay \u0111\u1ed5i.");
         table.put("Song",
                 "B\u00e0i h\u00e1t");
+    }
+
+    private static void fill43(Map<String, String> table) {
         table.put("Sort comments by likes",
                 "S\u1eafp x\u1ebfp b\u00ecnh lu\u1eadn theo l\u01b0\u1ee3t th\u00edch");
         table.put("Sort reels on profiles",
                 "S\u1eafp x\u1ebfp th\u01b0\u1edbc phim tr\u00ean trang c\u00e1 nh\u00e2n");
-    }
-
-    private static void fill43(Map<String, String> table) {
         table.put("Sound",
                 "\u00c2m thanh");
         table.put("Sound didn't change",
@@ -5484,13 +5488,13 @@ public final class TableVi_1 {
                 "Ng\u1eebng vu\u1ed1t \u0111\u1ec3 m\u1edf Tin nh\u1eafn");
         table.put("Stop swipe to create",
                 "Ng\u1eebng vu\u1ed1t \u0111\u1ec3 t\u1ea1o");
+    }
+
+    private static void fill44(Map<String, String> table) {
         table.put("Stop swipe up to reply",
                 "Ng\u1eebng vu\u1ed1t l\u00ean \u0111\u1ec3 tr\u1ea3 l\u1eddi");
         table.put("Stop swiping between tabs",
                 "Ng\u1eebng vu\u1ed1t gi\u1eefa c\u00e1c tab");
-    }
-
-    private static void fill44(Map<String, String> table) {
         table.put("Stop the background heartbeat",
                 "Ng\u1eebng nh\u1ecbp n\u1ec1n");
         table.put("Stop the wait",
@@ -5607,13 +5611,13 @@ public final class TableVi_1 {
                 "Vu\u1ed1t sang tr\u00e1i tr\u00ean trang ch\u1ee7 s\u1ebd m\u1edf Tin nh\u1eafn, gi\u1ed1ng Instagram ng\u00e0y tr\u01b0\u1edbc. \u1ea2nh nhi\u1ec1u trang v\u00e0 h\u00e0ng tin v\u1eabn vu\u1ed1t \u0111\u01b0\u1ee3c nh\u01b0 c\u0169.");
         table.put("Swiping through a chat's reels skips the ones you sent there, so it only goes through the reels the other person shared. Works with Swipe through a chat's reels on.",
                 "Khi vu\u1ed1t qua c\u00e1c reel c\u1ee7a m\u1ed9t cu\u1ed9c tr\u00f2 chuy\u1ec7n, nh\u1eefng reel b\u1ea1n \u0111\u00e3 g\u1eedi \u1edf \u0111\u00f3 s\u1ebd b\u1ecb b\u1ecf qua, ch\u1ec9 \u0111i qua c\u00e1c reel ng\u01b0\u1eddi kia chia s\u1ebb. Ho\u1ea1t \u0111\u1ed9ng khi b\u1eadt Vu\u1ed1t qua c\u00e1c reel c\u1ee7a cu\u1ed9c tr\u00f2 chuy\u1ec7n.");
+    }
+
+    private static void fill45(Map<String, String> table) {
         table.put("Swiping up on a reel you opened from a chat goes through the other reels shared in that chat before any suggested reels. Back takes you to the chat.",
                 "Vu\u1ed1t l\u00ean tr\u00ean reel b\u1ea1n m\u1edf t\u1eeb cu\u1ed9c tr\u00f2 chuy\u1ec7n s\u1ebd \u0111i qua c\u00e1c reel kh\u00e1c \u0111\u01b0\u1ee3c chia s\u1ebb trong \u0111\u00f3 tr\u01b0\u1edbc khi \u0111\u1ebfn reel g\u1ee3i \u00fd. Quay l\u1ea1i s\u1ebd \u0111\u01b0a b\u1ea1n v\u1ec1 cu\u1ed9c tr\u00f2 chuy\u1ec7n.");
         table.put("Switched to this account's settings.",
                 "\u0110\u00e3 chuy\u1ec3n sang c\u00e0i \u0111\u1eb7t c\u1ee7a t\u00e0i kho\u1ea3n n\u00e0y.");
-    }
-
-    private static void fill45(Map<String, String> table) {
         table.put("Switches Ghost mode turns",
                 "C\u00f4ng t\u1eafc m\u00e0 Ch\u1ebf \u0111\u1ed9 \u1ea9n b\u1eadt t\u1eaft");
         table.put("System tick",
@@ -5730,13 +5734,13 @@ public final class TableVi_1 {
                 "B\u1ecf c\u00e1c h\u00e0ng trong l\u01b0\u1edbi Kh\u00e1m ph\u00e1 v\u00e0 k\u1ebft qu\u1ea3 t\u00ecm ki\u1ebfm khi c\u00f3 b\u00e0i vi\u1ebft trong \u0111\u00f3 ch\u1ee9a t\u1eeb ho\u1eb7c c\u1ee5m t\u1eeb trong danh s\u00e1ch, ho\u1eb7c \u0111\u1ebfn t\u1eeb t\u00e0i kho\u1ea3n m\u00e0 danh s\u00e1ch ghi b\u1eb1ng @.");
         table.put("Takes rows that only suggest something off your notifications, like a thread from an account you don't follow or someone you might know. Likes, comments, mentions and new followers stay.",
                 "G\u1ee1 c\u00e1c h\u00e0ng ch\u1ec9 \u0111\u1ec3 g\u1ee3i \u00fd \u0111i\u1ec1u g\u00ec \u0111\u00f3 kh\u1ecfi th\u00f4ng b\u00e1o, nh\u01b0 chu\u1ed7i t\u1eeb t\u00e0i kho\u1ea3n b\u1ea1n kh\u00f4ng theo d\u00f5i ho\u1eb7c ng\u01b0\u1eddi b\u1ea1n c\u00f3 th\u1ec3 bi\u1ebft. L\u01b0\u1ee3t th\u00edch, b\u00ecnh lu\u1eadn, l\u01b0\u1ee3t nh\u1eafc v\u00e0 ng\u01b0\u1eddi theo d\u00f5i m\u1edbi v\u1eabn gi\u1eef.");
+    }
+
+    private static void fill46(Map<String, String> table) {
         table.put("Takes stories from business and creator accounts, like brands, shops and pages, out of the row of stories at the top of Home. Friends with a creator account go too. To pick accounts one at a time, mute their stories and turn on Hide stories you've muted instead. Pull down on Home to refresh after changing it.",
                 "G\u1ee1 tin c\u1ee7a t\u00e0i kho\u1ea3n doanh nghi\u1ec7p v\u00e0 nh\u00e0 s\u00e1ng t\u1ea1o, nh\u01b0 th\u01b0\u01a1ng hi\u1ec7u, c\u1eeda h\u00e0ng v\u00e0 trang, kh\u1ecfi h\u00e0ng tin \u1edf \u0111\u1ea7u trang ch\u1ee7. B\u1ea1n b\u00e8 d\u00f9ng t\u00e0i kho\u1ea3n nh\u00e0 s\u00e1ng t\u1ea1o c\u0169ng b\u1ecb \u1ea9n. \u0110\u1ec3 ch\u1ecdn t\u1eebng t\u00e0i kho\u1ea3n, h\u00e3y t\u1eaft ti\u1ebfng tin c\u1ee7a h\u1ecd v\u00e0 b\u1eadt \u1ea8n c\u00e1c tin b\u1ea1n \u0111\u00e3 t\u1eaft ti\u1ebfng thay v\u00e0o \u0111\u00f3. Sau khi thay \u0111\u1ed5i, h\u00e3y k\u00e9o trang ch\u1ee7 xu\u1ed1ng \u0111\u1ec3 l\u00e0m m\u1edbi.");
         table.put("Takes the \"Liked by\" line off posts in your feed.",
                 "G\u1ee1 d\u00f2ng cho bi\u1ebft ai \u0111\u00e3 th\u00edch kh\u1ecfi b\u00e0i vi\u1ebft trong b\u1ea3ng feed c\u1ee7a b\u1ea1n.");
-    }
-
-    private static void fill46(Map<String, String> table) {
         table.put("Takes the \"Made with Edits\" label out of the line under a post's author. The song, the place and the other labels keep taking turns there.",
                 "B\u1ecf nh\u00e3n \"Made with Edits\" kh\u1ecfi d\u00f2ng d\u01b0\u1edbi t\u00ean ng\u01b0\u1eddi \u0111\u0103ng b\u00e0i vi\u1ebft. B\u00e0i h\u00e1t, \u0111\u1ecba \u0111i\u1ec3m v\u00e0 c\u00e1c nh\u00e3n kh\u00e1c v\u1eabn thay phi\u00ean hi\u1ec7n \u1edf \u0111\u00f3.");
         table.put("Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.",
@@ -5853,13 +5857,13 @@ public final class TableVi_1 {
                 "B\u1ecf d\u00f2ng cho bi\u1ebft \u1ee9ng d\u1ee5ng d\u00f9ng \u0111\u1ec3 t\u1ea1o tin, nh\u01b0 Made with Edits. Tin v\u1eabn gi\u1eef nguy\u00ean.");
         table.put("Takes the line naming the camera tool or effect a story was made with, like Layout or Boomerang, out from under the name. The story stays.",
                 "B\u1ecf d\u00f2ng d\u01b0\u1edbi t\u00ean cho bi\u1ebft c\u00f4ng c\u1ee5 m\u00e1y \u1ea3nh ho\u1eb7c hi\u1ec7u \u1ee9ng d\u00f9ng \u0111\u1ec3 t\u1ea1o tin, nh\u01b0 Layout hay Boomerang. Tin v\u1eabn gi\u1eef nguy\u00ean.");
+    }
+
+    private static void fill47(Map<String, String> table) {
         table.put("Takes the link to someone's WhatsApp from under their bio. Yours keeps it.",
                 "G\u1ee1 li\u00ean k\u1ebft \u0111\u1ebfn WhatsApp c\u1ee7a ng\u01b0\u1eddi kh\u00e1c b\u00ean d\u01b0\u1edbi ti\u1ec3u s\u1eed. Trang c\u1ee7a b\u1ea1n v\u1eabn gi\u1eef.");
         table.put("Takes the links to someone's Facebook profile, page or group from under their bio. Yours keeps them.",
                 "G\u1ee1 li\u00ean k\u1ebft \u0111\u1ebfn trang c\u00e1 nh\u00e2n, Trang ho\u1eb7c nh\u00f3m Facebook c\u1ee7a ng\u01b0\u1eddi kh\u00e1c b\u00ean d\u01b0\u1edbi ti\u1ec3u s\u1eed. Trang c\u1ee7a b\u1ea1n v\u1eabn gi\u1eef.");
-    }
-
-    private static void fill47(Map<String, String> table) {
         table.put("Takes the little person icon off posts with people tagged in them. Tapping the photo still shows who's tagged.",
                 "G\u1ee1 bi\u1ec3u t\u01b0\u1ee3ng h\u00ecnh ng\u01b0\u1eddi nh\u1ecf kh\u1ecfi c\u00e1c b\u00e0i vi\u1ebft c\u00f3 g\u1eafn th\u1ebb ng\u01b0\u1eddi kh\u00e1c. Ch\u1ea1m v\u00e0o \u1ea3nh v\u1eabn hi\u1ec7n nh\u1eefng ng\u01b0\u1eddi \u0111\u01b0\u1ee3c g\u1eafn th\u1ebb.");
         table.put("Takes the little round pictures off posts and reels that show a friend liked, commented on or reshared them. Posts already on screen change when they load again.",
@@ -5976,13 +5980,13 @@ public final class TableVi_1 {
                 "Xanh lam l\u1ee5c");
         table.put("Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or reel is saved from Instagram's website when that copy is VP9 where the app has AV1, or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert to keep the full size turns those into H.264.",
                 "B\u00e1o cho Instagram l\u00e0 \u0111i\u1ec7n tho\u1ea1i c\u1ee7a b\u1ea1n kh\u00f4ng c\u00f3 b\u1ed9 gi\u1ea3i m\u00e3 AV1, c\u1ea7n kh\u1edfi \u0111\u1ed9ng l\u1ea1i. B\u00e0i vi\u1ebft ho\u1eb7c reel c\u00f4ng khai s\u1ebd \u0111\u01b0\u1ee3c l\u01b0u t\u1eeb trang web Instagram khi b\u1ea3n \u1edf \u0111\u00f3 l\u00e0 VP9 trong khi \u1ee9ng d\u1ee5ng ch\u1ec9 c\u00f3 AV1, ho\u1eb7c n\u00e9t h\u01a1n hay m\u01b0\u1ee3t h\u01a1n, t\u1ed1i \u0111a 1440p 60 fps. Tin v\u1eabn c\u00f3 th\u1ec3 l\u00e0 AV1, v\u00e0 Chuy\u1ec3n \u0111\u1ed5i \u0111\u1ec3 gi\u1eef k\u00edch th\u01b0\u1edbc \u0111\u1ea7y \u0111\u1ee7 s\u1ebd chuy\u1ec3n ch\u00fang sang H.264.");
+    }
+
+    private static void fill48(Map<String, String> table) {
         table.put("Tells Instagram your phone is at %1$s.",
                 "B\u00e1o cho Instagram bi\u1ebft \u0111i\u1ec7n tho\u1ea1i c\u1ee7a b\u1ea1n \u0111ang \u1edf %1$s.");
         table.put("Tells Instagram your phone is at the place set below, for the location sticker, nearby places and maps. Photos keep their own places.",
                 "B\u00e1o cho Instagram bi\u1ebft \u0111i\u1ec7n tho\u1ea1i c\u1ee7a b\u1ea1n \u0111ang \u1edf \u0111\u1ecba \u0111i\u1ec3m \u0111\u1eb7t b\u00ean d\u01b0\u1edbi, cho nh\u00e3n d\u00e1n v\u1ecb tr\u00ed, \u0111\u1ecba \u0111i\u1ec3m l\u00e2n c\u1eadn v\u00e0 b\u1ea3n \u0111\u1ed3. \u1ea2nh v\u1eabn gi\u1eef \u0111\u1ecba \u0111i\u1ec3m ri\u00eang.");
-    }
-
-    private static void fill48(Map<String, String> table) {
         table.put("Text color",
                 "M\u00e0u ch\u1eef");
         table.put("Text in the accent color",
@@ -6099,13 +6103,13 @@ public final class TableVi_1 {
                 "Tr\u00e1i tim \u1edf \u0111\u1ea7u trang ch\u1ee7 hi\u1ec7n s\u1ed1 th\u00f4ng b\u00e1o \u0111ang ch\u1edd, gi\u1ed1ng con s\u1ed1 tr\u00ean Tin nh\u1eafn, thay cho ch\u1ea5m \u0111\u1ecf. H\u00e3y kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y thay \u0111\u1ed5i.");
         table.put("The heart goes back to the animation picked above, or to Instagram's own.",
                 "Tr\u00e1i tim tr\u1edf l\u1ea1i hi\u1ec7u \u1ee9ng \u0111\u00e3 ch\u1ecdn \u1edf tr\u00ean, ho\u1eb7c tr\u00e1i tim c\u1ee7a Instagram.");
+    }
+
+    private static void fill49(Map<String, String> table) {
         table.put("The heart plays %1$s when you double tap a post.",
                 "Tr\u00e1i tim ph\u00e1t %1$s khi b\u1ea1n nh\u1ea5n \u0111\u00fap v\u00e0o b\u00e0i vi\u1ebft.");
         table.put("The heart that pops up when you double tap a post plays the animation you pick below. They're animations Instagram made for its Rings creators.",
                 "Tr\u00e1i tim hi\u1ec7n l\u00ean khi b\u1ea1n nh\u1ea5n \u0111\u00fap v\u00e0o b\u00e0i vi\u1ebft s\u1ebd ph\u00e1t hi\u1ec7u \u1ee9ng b\u1ea1n ch\u1ecdn b\u00ean d\u01b0\u1edbi. \u0110\u00f3 l\u00e0 c\u00e1c hi\u1ec7u \u1ee9ng Instagram l\u00e0m cho nh\u00e0 s\u00e1ng t\u1ea1o Rings.");
-    }
-
-    private static void fill49(Map<String, String> table) {
         table.put("The icon on your home screen and in the app drawer. It changes the next time Instagram goes to the background.",
                 "Bi\u1ec3u t\u01b0\u1ee3ng tr\u00ean m\u00e0n h\u00ecnh ch\u00ednh v\u00e0 trong ng\u0103n \u1ee9ng d\u1ee5ng. Bi\u1ec3u t\u01b0\u1ee3ng \u0111\u1ed5i v\u00e0o l\u1ea7n t\u1edbi Instagram ch\u1ea1y n\u1ec1n.");
         table.put("The icons on the tab bar are %1$s of the size Instagram gives them.",
@@ -6222,13 +6226,13 @@ public final class TableVi_1 {
                 "Tab b\u1ea1n nh\u1ea5n gi\u1eef \u0111\u1ec3 d\u00f9ng t\u00ednh n\u0103ng n\u00e0y. Ch\u1ea1m th\u01b0\u1eddng v\u00e0o tab \u0111\u00f3 v\u1eabn m\u1edf tab nh\u01b0 c\u0169.");
         table.put("The time on the seek bar counts down what's left of the video, like -0:33 / 0:45. A tap on the time switches back.",
                 "Th\u1eddi gian tr\u00ean thanh tua \u0111\u1ebfm ng\u01b0\u1ee3c ph\u1ea7n c\u00f2n l\u1ea1i c\u1ee7a video, nh\u01b0 -0:33 / 0:45. Ch\u1ea1m v\u00e0o th\u1eddi gian \u0111\u1ec3 chuy\u1ec3n l\u1ea1i.");
+    }
+
+    private static void fill50(Map<String, String> table) {
         table.put("The top of Home goes back to your header text, or to Instagram's logo.",
                 "\u0110\u1ea7u trang ch\u1ee7 tr\u1edf l\u1ea1i ch\u1eef c\u1ee7a b\u1ea1n, ho\u1eb7c logo Instagram.");
         table.put("The top of Home says %1$s.",
                 "\u0110\u1ea7u trang ch\u1ee7 ghi %1$s.");
-    }
-
-    private static void fill50(Map<String, String> table) {
         table.put("The top of Home shows %1$s. Tap to pick another.",
                 "\u0110\u1ea7u trang ch\u1ee7 \u0111ang hi\u1ec7n %1$s. Nh\u1ea5n \u0111\u1ec3 ch\u1ecdn \u1ea3nh kh\u00e1c.");
         table.put("The top of HushGram's main page says %1$s.",
@@ -6345,13 +6349,13 @@ public final class TableVi_1 {
                 "\u0110\u1ec3 l\u1eb7p l\u1ea1i ri\u00eang m\u1ed9t tin, nh\u1ea5n L\u1eb7p l\u1ea1i tin n\u00e0y trong menu c\u1ee7a tin \u0111\u00f3.");
         table.put("To loop one video anyway, tap Loop this video in its menu.",
                 "\u0110\u1ec3 v\u1eabn l\u1eb7p l\u1ea1i ri\u00eang m\u1ed9t video, nh\u1ea5n L\u1eb7p l\u1ea1i video n\u00e0y trong menu c\u1ee7a video \u0111\u00f3.");
+    }
+
+    private static void fill51(Map<String, String> table) {
         table.put("To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.",
                 "\u0110\u1ec3 gi\u1ea3m r\u1ee7i ro ngay t\u1eeb \u0111\u1ea7u, h\u00e3y th\u1eed b\u1eb1ng m\u1ed9t t\u00e0i kho\u1ea3n ph\u1ee5 tr\u01b0\u1edbc. C\u00e0i b\u1ea3n c\u1eadp nh\u1eadt \u0111\u00e8 l\u00ean v\u1edbi c\u00f9ng kh\u00f3a k\u00fd s\u1ebd gi\u1eef d\u1eef li\u1ec7u Instagram v\u00e0 \u0111\u0103ng nh\u1eadp c\u1ee7a b\u1ea1n, v\u00e0 tr\u00ean \u0111i\u1ec7n tho\u1ea1i \u0111\u00e3 root, c\u00e0i \u0111\u1eb7t b\u1eb1ng Root Mount s\u1ebd gi\u1eef phi\u00ean \u0111\u0103ng nh\u1eadp hi\u1ec7n c\u00f3.");
         table.put("To make dark mode pure black instead of dark gray, which can save battery on an OLED screen, pick Pure black dark mode in Morphe Manager the next time you patch Instagram.",
                 "\u0110\u1ec3 ch\u1ebf \u0111\u1ed9 t\u1ed1i th\u00e0nh \u0111en ho\u00e0n to\u00e0n thay v\u00ec x\u00e1m \u0111\u1eadm, gi\u00fap ti\u1ebft ki\u1ec7m pin tr\u00ean m\u00e0n h\u00ecnh OLED, h\u00e3y ch\u1ecdn Ch\u1ebf \u0111\u1ed9 t\u1ed1i \u0111en ho\u00e0n to\u00e0n trong Morphe Manager l\u1ea7n t\u1edbi khi b\u1ea1n v\u00e1 Instagram.");
-    }
-
-    private static void fill51(Map<String, String> table) {
         table.put("To see followers with no view recorded, turn on Recent unfollowers and open your Followers list once.",
                 "\u0110\u1ec3 th\u1ea5y ng\u01b0\u1eddi theo d\u00f5i ch\u01b0a c\u00f3 l\u01b0\u1ee3t xem \u0111\u01b0\u1ee3c ghi l\u1ea1i, h\u00e3y b\u1eadt Ng\u01b0\u1eddi b\u1ecf theo d\u00f5i g\u1ea7n \u0111\u00e2y v\u00e0 m\u1edf danh s\u00e1ch Ng\u01b0\u1eddi theo d\u00f5i c\u1ee7a b\u1ea1n m\u1ed9t l\u1ea7n.");
         table.put("Toasts above the tab bar",
@@ -6468,13 +6472,13 @@ public final class TableVi_1 {
                 "T\u1eaft kh\u00f3a");
         table.put("Turns Instagram's blue, on Follow buttons, links and the like, into the color you pick below. Restart Instagram to see the change.",
                 "\u0110\u1ed5i m\u00e0u xanh c\u1ee7a Instagram, tr\u00ean n\u00fat Theo d\u00f5i, li\u00ean k\u1ebft v\u00e0 n\u00fat th\u00edch, th\u00e0nh m\u00e0u b\u1ea1n ch\u1ecdn b\u00ean d\u01b0\u1edbi. H\u00e3y kh\u1edfi \u0111\u1ed9ng l\u1ea1i Instagram \u0111\u1ec3 th\u1ea5y thay \u0111\u1ed5i.");
+    }
+
+    private static void fill52(Map<String, String> table) {
         table.put("Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.",
                 "T\u1eaft hai tr\u00ecnh tr\u1ee3 gi\u00fap m\u00e0 Instagram d\u00f9ng \u0111\u1ec3 ti\u1ebfp t\u1ee5c ch\u1ea1y sau khi b\u1ea1n r\u1eddi \u1ee9ng d\u1ee5ng. Nh\u1edd v\u1eady Android c\u00f3 th\u1ec3 \u0111\u00f3ng n\u00f3 s\u1edbm h\u01a1n. Instagram c\u00f3 th\u1ec3 m\u1edf ch\u1eadm h\u01a1n m\u1ed9t ch\u00fat sau m\u1ed9t th\u1eddi gian kh\u00f4ng d\u00f9ng, v\u00e0 th\u00f4ng b\u00e1o v\u1eabn \u0111\u1ebfn b\u00ecnh th\u01b0\u1eddng.");
         table.put("Turns the switches that keep what you do to yourself on or off in one go, like View stories anonymously and Hide that you're typing. Each one keeps its own switch.",
                 "B\u1eadt ho\u1eb7c t\u1eaft c\u00f9ng l\u00fac c\u00e1c c\u00f4ng t\u1eafc gi\u1eef k\u00edn vi\u1ec7c b\u1ea1n l\u00e0m, nh\u01b0 Xem tin \u1ea9n danh v\u00e0 \u1ea8n vi\u1ec7c b\u1ea1n \u0111ang nh\u1eadp. M\u1ed7i c\u00f4ng t\u1eafc v\u1eabn c\u00f3 n\u00fat ri\u00eang.");
-    }
-
-    private static void fill52(Map<String, String> table) {
         table.put("Twice as thick",
                 "D\u00e0y g\u1ea5p \u0111\u00f4i");
         table.put("Two arrows flash on the side you double tapped, with the seconds skipped under them, like on feed videos.",
@@ -6591,13 +6595,13 @@ public final class TableVi_1 {
                 "\u0110\u00e3 l\u01b0u t\u00ean ng\u01b0\u1eddi d\u00f9ng v\u00e0o th\u01b0 m\u1ee5c Download.");
         table.put("Usernames, one on each line. A leading @ and capital letters don't matter.",
                 "T\u00ean ng\u01b0\u1eddi d\u00f9ng, m\u1ed7i d\u00f2ng m\u1ed9t t\u00ean. D\u1ea5u @ \u1edf \u0111\u1ea7u v\u00e0 ch\u1eef hoa kh\u00f4ng quan tr\u1ecdng.");
+    }
+
+    private static void fill53(Map<String, String> table) {
         table.put("Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ and capital letters don't matter.",
                 "T\u00ean ng\u01b0\u1eddi d\u00f9ng, m\u1ed7i d\u00f2ng m\u1ed9t t\u00ean. \u0110\u1ec3 tr\u1ed1ng \u0111\u1ec3 gi\u1eef m\u1ecdi trang c\u00e1 nh\u00e2n b\u1ea1n m\u1edf. D\u1ea5u @ \u1edf \u0111\u1ea7u v\u00e0 ch\u1eef hoa kh\u00f4ng quan tr\u1ecdng.");
         table.put("Usernames, one on each line. The first line goes first. To rank them, put a number from 1 to 10 after a name, like anna 2. Lower numbers go first, and a name without a number counts as 5. A leading @ and capital letters don't matter.",
                 "T\u00ean ng\u01b0\u1eddi d\u00f9ng, m\u1ed7i d\u00f2ng m\u1ed9t t\u00ean. D\u00f2ng \u0111\u1ea7u ti\u00ean \u0111\u1ee9ng \u0111\u1ea7u. \u0110\u1ec3 x\u1ebfp th\u1ee9 t\u1ef1, th\u00eam m\u1ed9t s\u1ed1 t\u1eeb 1 \u0111\u1ebfn 10 sau t\u00ean, v\u00ed d\u1ee5 anna 2. S\u1ed1 nh\u1ecf h\u01a1n \u0111\u1ee9ng tr\u01b0\u1edbc, v\u00e0 t\u00ean kh\u00f4ng c\u00f3 s\u1ed1 \u0111\u01b0\u1ee3c t\u00ednh l\u00e0 5. D\u1ea5u @ \u1edf \u0111\u1ea7u v\u00e0 ch\u1eef hoa kh\u00f4ng quan tr\u1ecdng.");
-    }
-
-    private static void fill53(Map<String, String> table) {
         table.put("Usernames, one on each line. Their stories won't show you on the viewer list, even with View stories anonymously off. A leading @ and capital letters don't matter.",
                 "T\u00ean ng\u01b0\u1eddi d\u00f9ng, m\u1ed7i d\u00f2ng m\u1ed9t t\u00ean. Tin c\u1ee7a h\u1ecd s\u1ebd kh\u00f4ng hi\u1ec7n b\u1ea1n trong danh s\u00e1ch ng\u01b0\u1eddi xem, k\u1ec3 c\u1ea3 khi Xem tin \u1ea9n danh \u0111ang t\u1eaft. D\u1ea5u @ \u1edf \u0111\u1ea7u v\u00e0 ch\u1eef hoa kh\u00f4ng quan tr\u1ecdng.");
         table.put("VP9 request failed. Saved the app's copy.",
@@ -6714,13 +6718,13 @@ public final class TableVi_1 {
                 "T\u1eebng l\u00e0 @%1$s, %2$s");
         table.put("Watch again in the feed",
                 "Xem l\u1ea1i ngay trong b\u1ea3ng feed");
+    }
+
+    private static void fill54(Map<String, String> table) {
         table.put("Watch full reel",
                 "Xem to\u00e0n b\u1ed9 reel");
         table.put("Watch full reel in the menu",
                 "Xem to\u00e0n b\u1ed9 reel trong menu");
-    }
-
-    private static void fill54(Map<String, String> table) {
         table.put("Watch on TV",
                 "Xem tr\u00ean TV");
         table.put("Wave",
@@ -6837,13 +6841,13 @@ public final class TableVi_1 {
                 "Khi b\u1ea1n xem \u1ea9n danh, vi\u1ec7c th\u00edch m\u1ed9t tin, tr\u1ea3 l\u1eddi tin \u0111\u00f3 ho\u1eb7c g\u1eedi c\u1ea3m x\u00fac nhanh s\u1ebd \u0111\u01b0a b\u1ea1n v\u00e0o danh s\u00e1ch ng\u01b0\u1eddi xem c\u1ee7a tin \u0111\u00f3 tr\u01b0\u1edbc. C\u00e1c tin kh\u00e1c v\u1eabn \u1ea9n.");
         table.put("White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.",
                 "H\u00e0ng v\u00e0 h\u1ed9p tho\u1ea1i m\u00e0u tr\u1eafng, t\u00ean HushGram \u1edf tr\u00ean c\u00f9ng. Thay cho Trang c\u00e0i \u0111\u1eb7t m\u00e0u \u0111en khi \u0111ang b\u1eadt.");
+    }
+
+    private static void fill55(Map<String, String> table) {
         table.put("White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.",
                 "M\u00e0u tr\u1eafng khi Instagram s\u00e1ng v\u00e0 m\u00e0u t\u1ed1i khi Instagram t\u1ed1i. Thay cho Trang c\u00e0i \u0111\u1eb7t m\u00e0u s\u00e1ng khi \u0111ang b\u1eadt.");
         table.put("Who can call you",
                 "Ai c\u00f3 th\u1ec3 g\u1ecdi cho b\u1ea1n");
-    }
-
-    private static void fill55(Map<String, String> table) {
         table.put("Who can ring your phone with an Instagram call.",
                 "Ai c\u00f3 th\u1ec3 l\u00e0m \u0111i\u1ec7n tho\u1ea1i b\u1ea1n \u0111\u1ed5 chu\u00f4ng b\u1eb1ng cu\u1ed9c g\u1ecdi Instagram.");
         table.put("Who stopped following you, after you open your Followers list",
@@ -6960,13 +6964,13 @@ public final class TableVi_1 {
                 "Ph\u00f4ng ch\u1eef c\u1ee7a b\u1ea1n tr\u00ean nh\u00e3n d\u00e1n");
         table.put("Your fonts in story text",
                 "Ph\u00f4ng ch\u1eef c\u1ee7a b\u1ea1n trong v\u0103n b\u1ea3n tin");
+    }
+
+    private static void fill56(Map<String, String> table) {
         table.put("Your inbox and chats stay covered until your fingerprint, face or screen lock says it's you. Message notifications say only that a message came.",
                 "H\u1ed9p th\u01b0 v\u00e0 cu\u1ed9c tr\u00f2 chuy\u1ec7n c\u1ee7a b\u1ea1n v\u1eabn b\u1ecb che cho \u0111\u1ebfn khi v\u00e2n tay, khu\u00f4n m\u1eb7t ho\u1eb7c kh\u00f3a m\u00e0n h\u00ecnh x\u00e1c nh\u1eadn l\u00e0 b\u1ea1n. Th\u00f4ng b\u00e1o tin nh\u1eafn ch\u1ec9 cho bi\u1ebft c\u00f3 tin nh\u1eafn \u0111\u1ebfn.");
         table.put("Your messages are locked",
                 "Tin nh\u1eafn c\u1ee7a b\u1ea1n \u0111\u00e3 kh\u00f3a");
-    }
-
-    private static void fill56(Map<String, String> table) {
         table.put("Your own Followers and Following lists show since when each account follows you, or you them. Dates start the first time you scroll a list to the end with this on, so accounts already there get none.",
                 "Danh s\u00e1ch Ng\u01b0\u1eddi theo d\u00f5i v\u00e0 \u0110ang theo d\u00f5i c\u1ee7a ch\u00ednh b\u1ea1n cho bi\u1ebft t\u1eeb khi n\u00e0o m\u1ed7i t\u00e0i kho\u1ea3n theo d\u00f5i b\u1ea1n, ho\u1eb7c b\u1ea1n theo d\u00f5i h\u1ecd. Ng\u00e0y b\u1eaft \u0111\u1ea7u t\u1eeb l\u1ea7n \u0111\u1ea7u b\u1ea1n cu\u1ed9n m\u1ed9t danh s\u00e1ch \u0111\u1ebfn cu\u1ed1i khi b\u1eadt m\u1ee5c n\u00e0y, n\u00ean c\u00e1c t\u00e0i kho\u1ea3n \u0111\u00e3 c\u00f3 s\u1eb5n s\u1ebd kh\u00f4ng c\u00f3 ng\u00e0y.");
         table.put("Your phone won't let HushGram use your fingerprint or face right now. Check its fingerprint and face settings.",

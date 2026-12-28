@@ -4476,3 +4476,7 @@ Moves new posts from the accounts on your list to the top of each page of Home t
 # context: Reels page switch Fly the heart to the Like button and its summary, under the like animation rows; Like is Instagram's Like button label (#1280)
 Fly the heart to the Like button	하트를 좋아요 버튼으로 날리기
 After the heart pops up on a double tap, it flies to the post's Like button and shrinks into it, the way Instagram does on iPhone. Works on feed posts and reels. Where the Like button doesn't show, the heart plays as usual.	두 번 탭해서 하트가 나타난 뒤, 하트가 게시물의 좋아요 버튼으로 날아가 그 안으로 작아집니다. iPhone의 Instagram과 같습니다. 피드 게시물과 릴스에서 작동합니다. 좋아요 버튼이 보이지 않으면 하트는 평소처럼 재생됩니다.
+# context: Toast for saves that finished close together, the one form (#792); only shown for two or more
+A save finished	저장 작업 1개 완료
+# context: One toast counting saves that finished close together, in place of a Saved toast each (#792)
+%1$d saves finished	저장 작업 %1$d개 완료

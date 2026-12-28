@@ -3624,3 +3624,7 @@ Moves new posts from the accounts on your list to the top of each page of Home t
 # context: Reels page switch Fly the heart to the Like button and its summary, under the like animation rows; Like is Instagram's Like button label (#1280)
 Fly the heart to the Like button	Отправлять сердце к кнопке «Нравится»
 After the heart pops up on a double tap, it flies to the post's Like button and shrinks into it, the way Instagram does on iPhone. Works on feed posts and reels. Where the Like button doesn't show, the heart plays as usual.	После того как сердце появится при двойном касании, оно летит к кнопке «Нравится» под публикацией и уменьшается в ней, как в Instagram на iPhone. Работает в публикациях ленты и в Reels. Если кнопка «Нравится» не видна, сердце показывается как обычно.
+# context: Toast for saves that finished close together, the one form (#792); only shown for two or more
+A save finished	Сохранение завершено
+# context: One toast counting saves that finished close together, in place of a Saved toast each (#792)
+%1$d saves finished	Завершено сохранений: %1$d

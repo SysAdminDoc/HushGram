@@ -15,9 +15,11 @@ import android.os.SystemClock;
 import android.widget.Toast;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Iterator;
 
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.DiagnosticCategory;
@@ -39,6 +41,11 @@ import app.hushgram.extension.shared.diagnostics.DiagnosticCategory;
  * with Android at once. Past that, a {@linkplain #note note} that a save started or is waiting is
  * cut short to make room, since its result says more, and a result waits here for its turn rather
  * than being lost.
+ *
+ * <p>Even so, a burst of saves gave one "Saved" toast each, back to back, for longer than the
+ * burst took (#792). So the word that a save went well waits while other saves still run beside
+ * it, for theirs to join it, and saves finishing close together get one toast that counts them
+ * ({@link #done}). A save with none beside it says its own word at once.
  */
 final class Feedback {
 
@@ -57,6 +64,13 @@ final class Feedback {
     private static final long SHORT_MS = 2_000;
     private static final long LONG_MS = 3_500;
     private static final long BETWEEN_MS = 300;
+
+    /**
+     * How long the word that a save went well waits after it, while other saves still run, for
+     * another to finish and join it, and the longest the first of them waits that way (#792).
+     */
+    static final long GATHER_MS = 4_000;
+    static final long MOST_GATHER_MS = 15_000;
 
     /**
      * A toast handed to Android, or shown above the tab bar (#1084), what cuts it short, the note it may be, and
@@ -94,6 +108,11 @@ final class Feedback {
     // Touched on the main thread only.
     private static final ArrayDeque<Shown> SHOWN = new ArrayDeque<>();
     private static final ArrayDeque<Line> WAITING = new ArrayDeque<>();
+    /** The words that saves went well, waiting for the saves still running to join them. */
+    private static final ArrayList<Line> GATHERED = new ArrayList<>();
+    /** When the first of them came, and when they're shown if no other comes first. */
+    private static long gatheredSince;
+    private static long gatheredUntil;
     private static Context owner;
     private static boolean pumpPosted;
 
@@ -119,10 +138,76 @@ final class Feedback {
     /**
      * Like {@link #show}, for a save that ended well. With Save quietly on it says nothing, as a
      * {@link #note} doesn't (#1259): what's left is what went wrong or came out other than asked.
+     * Called by the save before it ends, so another save running or waiting beside it makes the
+     * word wait to be counted with theirs (#792).
      */
     static void done(Context applicationContext, String text, boolean longToast) {
         if (quiet()) return;
-        post(applicationContext, text, longToast, false);
+        gather(applicationContext, text, longToast, SaveControl.othersRunning());
+    }
+
+    /**
+     * The word [text] that a save went well, with [othersRunning] when other saves still run or wait
+     * beside it. With none running and none gathered it shows at once. Otherwise it waits up to
+     * {@link #GATHER_MS} for another to finish, and every one that does in time waits again, up to
+     * {@link #MOST_GATHER_MS} from the first. The last save of a burst shows them straight away.
+     * One left alone shows as it is, and several as one toast that counts them.
+     */
+    static void gather(Context applicationContext, String text, boolean longToast, boolean othersRunning) {
+        if (applicationContext == null || text == null) return;
+        try {
+            new Handler(Looper.getMainLooper()).post(() -> {
+                try {
+                    forgetAnother(applicationContext);
+                    if (GATHERED.isEmpty() && !othersRunning) {
+                        enqueue(applicationContext, text, longToast, false);
+                        pump();
+                        return;
+                    }
+                    long now = SystemClock.uptimeMillis();
+                    if (GATHERED.isEmpty()) gatheredSince = now;
+                    GATHERED.add(new Line(applicationContext, text, longToast, false));
+                    if (!othersRunning) {
+                        showGathered();
+                        return;
+                    }
+                    gatheredUntil = Math.min(gatheredSince + MOST_GATHER_MS, now + GATHER_MS);
+                    new Handler(Looper.getMainLooper()).postDelayed(Feedback::showGatheredWhenDue,
+                            Math.max(1, gatheredUntil - now));
+                } catch (Throwable t) {
+                    Logger.diagnosticError(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "could not show a message", t);
+                }
+            });
+        } catch (Throwable t) {
+            Logger.diagnosticError(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "could not reach the main thread", t);
+        }
+    }
+
+    /** Shows what's gathered once its time came. A later save may have moved that time on. Main thread. */
+    private static void showGatheredWhenDue() {
+        try {
+            if (GATHERED.isEmpty() || SystemClock.uptimeMillis() < gatheredUntil) return;
+            showGathered();
+        } catch (Throwable t) {
+            Logger.diagnosticError(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "could not show a message", t);
+        }
+    }
+
+    /** One gathered word as it is, or one toast counting several. Main thread. */
+    private static void showGathered() {
+        Line first = GATHERED.get(0);
+        if (GATHERED.size() == 1) {
+            enqueue(first.context, first.text, first.longToast, false);
+        } else {
+            enqueue(first.context, together(first.context, GATHERED.size()), false, false);
+        }
+        GATHERED.clear();
+        pump();
+    }
+
+    /** What one toast for [count] saves that went well says, in the phone's language. */
+    static String together(Context context, int count) {
+        return L10n.quantity(context, count, "A save finished", "%1$d saves finished");
     }
 
     /** Save quietly is on (#1259). Off until the app's settings can be read, and never throws. */
@@ -144,10 +229,7 @@ final class Feedback {
                 // looper and stops the app.
                 try {
                     forgetAnother(applicationContext);
-                    for (String line : text.split("\n")) {
-                        if (line.trim().isEmpty()) continue;
-                        WAITING.add(new Line(applicationContext, line, longToast, note));
-                    }
+                    enqueue(applicationContext, text, longToast, note);
                     pump();
                 } catch (Throwable t) {
                     Logger.diagnosticError(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "could not show a message", t);
@@ -155,6 +237,14 @@ final class Feedback {
             });
         } catch (Throwable t) {
             Logger.diagnosticError(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "could not reach the main thread", t);
+        }
+    }
+
+    /** Each line of [text] waits its turn as a toast of its own. Main thread. */
+    private static void enqueue(Context context, String text, boolean longToast, boolean note) {
+        for (String line : text.split("\n")) {
+            if (line.trim().isEmpty()) continue;
+            WAITING.add(new Line(context, line, longToast, note));
         }
     }
 
@@ -169,6 +259,7 @@ final class Feedback {
         owner = app;
         SHOWN.clear();
         WAITING.clear();
+        GATHERED.clear();
         pumpPosted = false;
     }
 

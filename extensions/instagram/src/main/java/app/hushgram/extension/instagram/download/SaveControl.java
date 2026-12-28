@@ -177,6 +177,14 @@ public final class SaveControl {
         }
     }
 
+    /**
+     * Whether another save runs or waits its turn beside the one asking, which still counts as
+     * running until it ends.
+     */
+    static boolean othersRunning() {
+        return RUNNING.size() > 1;
+    }
+
     /** The saves running now, oldest first. */
     public static List<Running> running() {
         List<Running> running = new ArrayList<>();

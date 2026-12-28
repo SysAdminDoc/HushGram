@@ -4474,3 +4474,7 @@ Moves new posts from the accounts on your list to the top of each page of Home t
 # context: Reels page switch Fly the heart to the Like button and its summary, under the like animation rows; Like is Instagram's Like button label (#1280)
 Fly the heart to the Like button	ให้หัวใจบินไปที่ปุ่มถูกใจ
 After the heart pops up on a double tap, it flies to the post's Like button and shrinks into it, the way Instagram does on iPhone. Works on feed posts and reels. Where the Like button doesn't show, the heart plays as usual.	หลังจากหัวใจเด้งขึ้นเมื่อแตะสองครั้ง หัวใจจะบินไปที่ปุ่มถูกใจของโพสต์แล้วหดเล็กลงเข้าไปในปุ่ม เหมือน Instagram บน iPhone ใช้ได้กับโพสต์ในฟีดและ Reels ถ้าไม่เห็นปุ่มถูกใจ หัวใจจะแสดงตามปกติ
+# context: Toast for saves that finished close together, the one form (#792); only shown for two or more
+A save finished	บันทึกเสร็จแล้ว 1 รายการ
+# context: One toast counting saves that finished close together, in place of a Saved toast each (#792)
+%1$d saves finished	บันทึกเสร็จแล้ว %1$d รายการ

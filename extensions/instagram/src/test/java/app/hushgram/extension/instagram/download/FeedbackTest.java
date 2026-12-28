@@ -116,6 +116,63 @@ public class FeedbackTest {
         assertEquals("Result 5", ShadowToast.getTextOfLatestToast());
     }
 
+    /**
+     * Three saves ending close together, the first two while others still run: one toast counts
+     * them, not one each (#792).
+     */
+    @Test
+    public void savesFinishingTogetherGiveOneToast() {
+        SaveControl.Save one = SaveControl.begin(app, false);
+        SaveControl.Save two = SaveControl.begin(app, true);
+        SaveControl.Save three = SaveControl.begin(app, false);
+        try {
+            Feedback.done(app, "Saved from @a to Pictures", false);
+            one.end();
+            idle();
+            Feedback.done(app, "Saved from @b to Pictures", false);
+            two.end();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1_000));
+            assertEquals("a word shown while saves still ran", 0, ShadowToast.shownToastCount());
+
+            Feedback.done(app, "Saved from @c to Pictures", false);
+            three.end();
+            idle();
+            assertEquals(1, ShadowToast.shownToastCount());
+            assertEquals("3 saves finished", ShadowToast.getTextOfLatestToast());
+        } finally {
+            one.end();
+            two.end();
+            three.end();
+        }
+    }
+
+    /**
+     * A save with none beside it says its own word at once, and one that waited for a save still
+     * running says its own word once the wait is over.
+     */
+    @Test
+    public void aSaveAloneSaysItsOwnWord() {
+        Feedback.done(app, "Saved from @a to Pictures", false);
+        idle();
+        assertEquals(1, ShadowToast.shownToastCount());
+        assertEquals("Saved from @a to Pictures", ShadowToast.getTextOfLatestToast());
+
+        SaveControl.Save other = SaveControl.begin(app, true);
+        SaveControl.Save mine = SaveControl.begin(app, false);
+        try {
+            Feedback.done(app, "Saved from @b to Pictures", false);
+            mine.end();
+            idle();
+            assertEquals("shown while another save ran", 1, ShadowToast.shownToastCount());
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(Feedback.GATHER_MS));
+            assertEquals(2, ShadowToast.shownToastCount());
+            assertEquals("Saved from @b to Pictures", ShadowToast.getTextOfLatestToast());
+        } finally {
+            other.end();
+            mine.end();
+        }
+    }
+
     /** A long message's lines are each a toast, in order. */
     @Test
     public void eachLineIsAToastOfItsOwn() {
