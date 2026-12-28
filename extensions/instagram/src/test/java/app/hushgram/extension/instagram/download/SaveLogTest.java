@@ -123,6 +123,41 @@ public class SaveLogTest {
         }
     }
 
+    /**
+     * Saving now is the download queue (#792): only the saves running or waiting, each named by the
+     * account or file its notification shows, and a tap cancels one. The log's rows stay off it.
+     */
+    @Test
+    public void savingNowListsTheQueueAloneAndATapCancels() throws Exception {
+        SaveLog.add(context, SaveLog.Kind.REEL, SaveLog.Status.FAILED, PostDetails.of("2", "bo", null),
+                null, null, "the test's own failure", null);
+        SaveControl.Save save = SaveControl.begin(context, true);
+        save.label = "@amy";
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            DownloadLogPageForTests page = DownloadLogPageForTests.open(controller.get());
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            app.hushgram.extension.shared.Utils.awaitBackgroundTasksForTests();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("All lists the running save and the log's", 2, page.count());
+
+            page.pick(SaveLog.Filter.QUEUE);
+            assertEquals(1, page.count());
+            LinearLayout words = (LinearLayout) page.row(0).getChildAt(1);
+            assertEquals(app.hushgram.extension.shared.L10n.isolate("@amy") + " · Saving a video",
+                    String.valueOf(((TextView) words.getChildAt(0)).getText()));
+
+            page.tap(0);
+            assertTrue("the tap didn't cancel the save", save.cancelled());
+            save.end();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(0, page.count());
+            assertEquals("Nothing is saving or waiting.", String.valueOf(page.empty().getText()));
+            page.dismiss();
+        } finally {
+            save.end();
+        }
+    }
+
     private void awaitEntries(int count) throws InterruptedException {
         long until = System.currentTimeMillis() + 30_000;
         while (SaveLog.all(context).size() < count && System.currentTimeMillis() < until) Thread.sleep(20);

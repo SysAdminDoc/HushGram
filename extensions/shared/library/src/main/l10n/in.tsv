@@ -4485,3 +4485,9 @@ A save finished	Satu penyimpanan selesai
 Show progress on the Download icon	Tampilkan progres di ikon Unduh
 # context: Downloads > Show progress on the Download icon summary (#792)
 A green ring around the Download icon beside a post or a reel, or on a story, fills as its save runs. It goes when the save ends.	Cincin hijau di sekitar ikon Unduh di samping postingan atau reel, atau di cerita, terisi selama penyimpanan berjalan. Cincin hilang saat penyimpanan selesai.
+# context: Download log > tab: the saves running or waiting now, the download queue (#792)
+Saving now	Sedang disimpan
+# context: Download log > Saving now tab, empty (#792)
+Nothing is saving or waiting.	Tidak ada yang sedang disimpan atau menunggu.
+# context: Download log > hint above the tabs while Saving now is picked (#792)
+Tap a save to cancel it.	Ketuk penyimpanan untuk membatalkannya.

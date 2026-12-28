@@ -4484,3 +4484,9 @@ A save finished	저장 작업 1개 완료
 Show progress on the Download icon	다운로드 아이콘에 진행 상황 표시
 # context: Downloads > Show progress on the Download icon summary (#792)
 A green ring around the Download icon beside a post or a reel, or on a story, fills as its save runs. It goes when the save ends.	게시물이나 릴스 옆, 또는 스토리의 다운로드 아이콘 주위에 초록색 링이 저장이 진행되는 동안 채워집니다. 저장이 끝나면 사라집니다.
+# context: Download log > tab: the saves running or waiting now, the download queue (#792)
+Saving now	저장 중
+# context: Download log > Saving now tab, empty (#792)
+Nothing is saving or waiting.	저장 중이거나 대기 중인 항목이 없습니다.
+# context: Download log > hint above the tabs while Saving now is picked (#792)
+Tap a save to cancel it.	저장 항목을 탭하면 취소됩니다.

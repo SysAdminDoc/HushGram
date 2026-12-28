@@ -4488,3 +4488,9 @@ A save finished	一项保存作业已完成
 Show progress on the Download icon	在下载图标上显示进度
 # context: Downloads > Show progress on the Download icon summary (#792)
 A green ring around the Download icon beside a post or a reel, or on a story, fills as its save runs. It goes when the save ends.	帖子或 Reel 旁、或快拍上的下载图标周围会出现绿色圆环，随保存进度填满。保存结束后就会消失。
+# context: Download log > tab: the saves running or waiting now, the download queue (#792)
+Saving now	正在保存
+# context: Download log > Saving now tab, empty (#792)
+Nothing is saving or waiting.	目前没有正在保存或等待的项目。
+# context: Download log > hint above the tabs while Saving now is picked (#792)
+Tap a save to cancel it.	点按保存项即可取消。

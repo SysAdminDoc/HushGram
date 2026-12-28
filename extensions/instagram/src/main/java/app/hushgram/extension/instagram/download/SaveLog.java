@@ -89,13 +89,17 @@ public final class SaveLog {
         }
     }
 
-    /** What the page shows of the log: everything, one way of ending, or one kind. */
+    /**
+     * What the page shows of the log: everything, one way of ending, or one kind. QUEUE shows only the
+     * saves running or waiting now (#792), so no entry of the log matches it.
+     */
     public enum Filter {
-        ALL, FAILED, LOWER, POST, REEL, STORY, COMMENT, AUDIO;
+        ALL, FAILED, LOWER, POST, REEL, STORY, COMMENT, AUDIO, QUEUE;
 
         public boolean matches(Entry entry) {
             switch (this) {
                 case ALL: return true;
+                case QUEUE: return false;
                 case FAILED: return entry.status == Status.FAILED;
                 case LOWER: return entry.status == Status.LOWER;
                 case POST: return entry.kind == Kind.POST;

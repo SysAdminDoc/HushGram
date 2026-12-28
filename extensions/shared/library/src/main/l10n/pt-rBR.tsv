@@ -4485,3 +4485,9 @@ A save finished	Um salvamento concluído
 Show progress on the Download icon	Mostrar o progresso no ícone de download
 # context: Downloads > Show progress on the Download icon summary (#792)
 A green ring around the Download icon beside a post or a reel, or on a story, fills as its save runs. It goes when the save ends.	Um anel verde em volta do ícone de download ao lado de uma publicação ou reel, ou em um story, se enche enquanto o salvamento acontece. Ele some quando o salvamento termina.
+# context: Download log > tab: the saves running or waiting now, the download queue (#792)
+Saving now	Salvando agora
+# context: Download log > Saving now tab, empty (#792)
+Nothing is saving or waiting.	Nada está sendo salvo nem esperando.
+# context: Download log > hint above the tabs while Saving now is picked (#792)
+Tap a save to cancel it.	Toque em um salvamento para cancelá-lo.

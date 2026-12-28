@@ -4482,3 +4482,9 @@ A save finished	บันทึกเสร็จแล้ว 1 รายกา�
 Show progress on the Download icon	แสดงความคืบหน้าบนไอคอนดาวน์โหลด
 # context: Downloads > Show progress on the Download icon summary (#792)
 A green ring around the Download icon beside a post or a reel, or on a story, fills as its save runs. It goes when the save ends.	วงแหวนสีเขียวรอบไอคอนดาวน์โหลดข้างโพสต์หรือรีล หรือบนสตอรี่ จะเต็มขึ้นระหว่างที่บันทึก และหายไปเมื่อบันทึกเสร็จ
+# context: Download log > tab: the saves running or waiting now, the download queue (#792)
+Saving now	กำลังบันทึก
+# context: Download log > Saving now tab, empty (#792)
+Nothing is saving or waiting.	ไม่มีรายการที่กำลังบันทึกหรือรออยู่
+# context: Download log > hint above the tabs while Saving now is picked (#792)
+Tap a save to cancel it.	แตะการบันทึกเพื่อยกเลิก

@@ -4485,3 +4485,9 @@ A save finished	Bir kaydetme işlemi tamamlandı
 Show progress on the Download icon	İndirme simgesinde ilerlemeyi göster
 # context: Downloads > Show progress on the Download icon summary (#792)
 A green ring around the Download icon beside a post or a reel, or on a story, fills as its save runs. It goes when the save ends.	Bir gönderinin ya da reel'in yanındaki veya bir hikayedeki indirme simgesinin çevresindeki yeşil halka, kaydetme ilerledikçe dolar. Kaydetme bitince kaybolur.
+# context: Download log > tab: the saves running or waiting now, the download queue (#792)
+Saving now	Kaydediliyor
+# context: Download log > Saving now tab, empty (#792)
+Nothing is saving or waiting.	Kaydedilen ya da bekleyen bir şey yok.
+# context: Download log > hint above the tabs while Saving now is picked (#792)
+Tap a save to cancel it.	İptal etmek için bir kaydetmeye dokunun.

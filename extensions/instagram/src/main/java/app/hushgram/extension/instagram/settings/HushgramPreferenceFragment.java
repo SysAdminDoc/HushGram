@@ -509,7 +509,11 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                 }
                 if (Settings.REMOVE_BUILD_EXPIRED_POPUP.key.equals(key)) aliases.append(' ').append(L10n.t("Updates"));
                 if (Settings.DOWNLOAD_BUTTON_TICK.key.equals(key)) aliases.append(" haptic haptics feedback");
-                if (Settings.DOWNLOAD_PROGRESS_RING.key.equals(key)) aliases.append(" ring circle spinner percent queue");
+                if (Settings.DOWNLOAD_PROGRESS_RING.key.equals(key)) aliases.append(" ring circle spinner percent");
+                // The log's Saving now tab is the download queue (#792).
+                if (DOWNLOAD_LOG_ROW.equals(key)) {
+                    aliases.append(' ').append(L10n.t("Saving now")).append(" queue waiting running cancel history");
+                }
                 if (Settings.DOWNLOAD_QUIET.key.equals(key)) aliases.append(" toast toasts popup popups silent message messages");
                 // The line under names and what's on it (#771).
                 if (Settings.HIDE_FEED_HEADER_LINE.key.equals(key) || Settings.HIDE_REEL_HEADER_LINE.key.equals(key)

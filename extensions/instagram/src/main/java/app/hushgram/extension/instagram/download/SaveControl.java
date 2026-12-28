@@ -164,9 +164,12 @@ public final class SaveControl {
         /** Zero for an individual save, otherwise the bounded carousel's page count. */
         public final int batchPages;
         public final int batchPage;
+        /** What its notification calls it, the file's name or the account, or null for neither (#1196). */
+        public final String label;
 
         Running(Save save) {
             id = save.id;
+            label = save.label;
             video = save.video;
             audio = save.audio;
             phase = save.phase;

@@ -57,8 +57,9 @@ import app.hushgram.extension.shared.ui.Dim;
 /**
  * The Download log's page (#1116): the saves running or waiting now, each with a ring for how far it
  * has got, then every save of the log, the newest first, with the account, how it ended, the quality
- * it asked for and when. Tabs show only the failed ones, the ones in lower quality, or one kind
- * (posts, reels, stories, comments or sounds, #1169). A tap on a running save cancels it, on a failed
+ * it asked for and when. Tabs show only the saves running or waiting, as a download queue named by
+ * account or file (#792), the failed ones, the ones in lower quality, or one kind (posts, reels,
+ * stories, comments or sounds, #1169). A tap on a running save cancels it, on a failed
  * or lower one starts it again while Instagram still holds it, and on any other opens its post. Clear
  * empties the log at once. Nothing here goes over the network.
  */
@@ -66,7 +67,7 @@ import app.hushgram.extension.shared.ui.Dim;
 public final class DownloadLogPage {
     /** The tabs in order. */
     static final SaveLog.Filter[] TABS = {
-        SaveLog.Filter.ALL, SaveLog.Filter.FAILED, SaveLog.Filter.LOWER, SaveLog.Filter.POST,
+        SaveLog.Filter.ALL, SaveLog.Filter.QUEUE, SaveLog.Filter.FAILED, SaveLog.Filter.LOWER, SaveLog.Filter.POST,
         SaveLog.Filter.REEL, SaveLog.Filter.STORY, SaveLog.Filter.COMMENT, SaveLog.Filter.AUDIO,
     };
 
@@ -77,6 +78,8 @@ public final class DownloadLogPage {
     final TextView[] tabs = new TextView[TABS.length];
     final ListView list;
     final TextView empty;
+    /** The line under the title, which says what a tap does on the tab picked. */
+    final TextView hint;
     private final ScreenColors palette = ScreenColors.current();
     private final Rows rows;
     private SaveLog.Filter filter = SaveLog.Filter.ALL;
@@ -111,8 +114,7 @@ public final class DownloadLogPage {
                 new LinearLayout.LayoutParams(Dim.dp(48), Dim.dp(48)));
         root.addView(bar);
 
-        TextView hint = new TextView(context);
-        hint.setText(L10n.t(context, "Tap a failed save to try it again, or another one to open its post."));
+        hint = new TextView(context);
         hint.setTextColor(palette.summary);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         hint.setPaddingRelative(Dim.dp(18), 0, Dim.dp(18), Dim.dp(4));
@@ -226,17 +228,22 @@ public final class DownloadLogPage {
             tabs[at].setTextColor(picked ? palette.heading : palette.summary);
             tabs[at].setTypeface(Typeface.create("sans-serif-medium", picked ? Typeface.BOLD : Typeface.NORMAL));
         }
+        Context context = dialog.getContext();
+        hint.setText(wanted == SaveLog.Filter.QUEUE ? L10n.t(context, "Tap a save to cancel it.")
+                : L10n.t(context, "Tap a failed save to try it again, or another one to open its post."));
         show();
     }
 
-    /** The saves running now, then the log's that the tab shows. */
+    /** The saves running now, then the log's that the tab shows. Saving now shows only the first. */
     void show() {
         List<Object> shown = new ArrayList<>();
-        if (filter == SaveLog.Filter.ALL) shown.addAll(SaveControl.running());
-        shown.addAll(SaveLog.matching(all, filter));
+        boolean queue = filter == SaveLog.Filter.QUEUE;
+        if (filter == SaveLog.Filter.ALL || queue) shown.addAll(SaveControl.running());
+        if (!queue) shown.addAll(SaveLog.matching(all, filter));
         rows.set(shown);
-        empty.setText(all.isEmpty() ? L10n.t(dialog.getContext(), "Nothing saved yet.")
-                : L10n.t(dialog.getContext(), "Nothing matches."));
+        Context context = dialog.getContext();
+        empty.setText(queue ? L10n.t(context, "Nothing is saving or waiting.")
+                : all.isEmpty() ? L10n.t(context, "Nothing saved yet.") : L10n.t(context, "Nothing matches."));
     }
 
     /** A running save cancels, a failed or lower one starts again, any other opens its post. */
@@ -276,6 +283,7 @@ public final class DownloadLogPage {
 
     static String tabLabel(Context context, SaveLog.Filter filter) {
         switch (filter) {
+            case QUEUE: return L10n.t(context, "Saving now");
             case FAILED: return L10n.t(context, "Failed");
             case LOWER: return L10n.t(context, "Lower quality");
             case POST: return L10n.t(context, "Posts");
@@ -285,6 +293,15 @@ public final class DownloadLogPage {
             case AUDIO: return L10n.t(context, "Audio");
             default: return L10n.t(context, "All");
         }
+    }
+
+    /**
+     * What a running save's row is called: the file or account its notification names, then what it
+     * saves, so a queue of saves tells one from another (#792). Just what it saves when neither is known.
+     */
+    static String runningTitle(SaveControl.Running save) {
+        String what = SaveControl.title(save);
+        return save.label == null || save.label.isEmpty() ? what : L10n.isolate(save.label) + " · " + what;
     }
 
     /** What a log row says under the account: how it ended, the quality it asked for, when, and where or why. */
@@ -359,10 +376,10 @@ public final class DownloadLogPage {
             TextView what = (TextView) words.getChildAt(1);
             if (item instanceof SaveControl.Running) {
                 SaveControl.Running save = (SaveControl.Running) item;
-                who.setText(SaveControl.title(save));
+                who.setText(runningTitle(save));
                 what.setText(SaveControl.status(save));
                 ring.show(palette.heading, save.total > 0 ? (float) save.done / save.total : -1f);
-                row.setContentDescription(SaveControl.title(save) + ". " + SaveControl.cancelDescription(save));
+                row.setContentDescription(runningTitle(save) + ". " + SaveControl.cancelDescription(save));
             } else {
                 SaveLog.Entry entry = (SaveLog.Entry) item;
                 who.setText(entry.owner.isEmpty() ? tabLabel(context, kindTab(entry.kind)) : "@" + entry.owner);
