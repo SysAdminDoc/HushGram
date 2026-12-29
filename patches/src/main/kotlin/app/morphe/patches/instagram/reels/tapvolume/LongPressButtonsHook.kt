@@ -326,6 +326,7 @@ private fun speedRow(code: List<Instruction>, where: String): SpeedRow {
 
 /** The switch row: the class the builder gives a checked listener. */
 private fun toggleRow(code: List<Instruction>, where: String): ToggleRow {
+    if (code.none { it.lpIsPut() && it.lpField()?.type == CHECKED_LISTENER }) return madeToggleRow(code, where)
     val type = rowClass(code, where, "switch row") { fields -> CHECKED_LISTENER in fields }
     val puts = code.puts(type).map { code[it].lpField()!! }
     val listeners = puts.filter { it.type == CHECKED_LISTENER }.distinctBy { it.name }
@@ -334,6 +335,62 @@ private fun toggleRow(code: List<Instruction>, where: String): ToggleRow {
     val on = flags.singleOrNull() ?: missing("expected $where to set one boolean of the switch row, found ${flags.size}")
     val (icon, title) = iconAndOther(code, type, where, "switch row")
     return ToggleRow(type, publicField(listener), publicField(on), title, icon)
+}
+
+private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
+
+/**
+ * The switch row where Redex moved its making out of the builder into a static factory taking the
+ * checked listener and ints (0SH1.A0k on 460's x86_64 build 386614101): the factory makes the row's
+ * class, keeps each parameter in one of its fields and returns it. One int goes in a boolean field,
+ * whether it's on, and of the other two the icon is the one the builder hands a getIconDrawable() result.
+ */
+private fun madeToggleRow(code: List<Instruction>, where: String): ToggleRow {
+    val calls = code.indices.filter { at ->
+        code[at].opcode in STATIC_CALLS && code[at].lpMethod()?.let { call ->
+            val parameters = call.parameterTypes.map(Any::toString)
+            parameters.size > 1 && parameters[0] == CHECKED_LISTENER && parameters.drop(1).all { it == "I" } && call.returnType.startsWith("L")
+        } == true
+    }
+    val factories = calls.map { code[it].lpMethod()!! }.distinctBy { "$it" }
+    val factory = factories.singleOrNull() ?: missing("expected $where to fill one switch row, found ${factories.size}")
+    val made = "${factory.definingClass}->${factory.name}"
+    val type = factory.returnType
+    publicClass(type)
+    val parameters = factory.parameterTypes.map(Any::toString)
+    val method = classDefByOrNull(factory.definingClass)?.methods?.singleOrNull {
+        it.name == factory.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == type &&
+            it.parameterTypes.map(Any::toString) == parameters && it.implementation != null
+    } ?: missing("$made, which $where makes its switch row with, has no body")
+    val body = method.lpCode()
+    val first = method.implementation!!.registerCount - parameters.size
+    val news = body.indices.filter { body[it].opcode == Opcode.NEW_INSTANCE }
+    val new = news.singleOrNull()?.takeIf { body[it].lpType() == type } ?: missing("expected $made to make one $type")
+    val self = (body[new] as OneRegisterInstruction).registerA
+    if (body.none { it.opcode == Opcode.RETURN_OBJECT && (it as OneRegisterInstruction).registerA == self }) {
+        missing("$made doesn't return the $type it makes")
+    }
+    fun stored(parameter: Int): Pair<FieldReference, Opcode> {
+        val register = first + parameter
+        val puts = body.indices.filter { at ->
+            val put = body[at]
+            put.lpIsPut() && put is TwoRegisterInstruction && put.registerA == register && put.registerB == self &&
+                put.lpField()?.definingClass == type && body.lpWriter(at, register) < 0 && body.lpWriter(at, self) == new
+        }.map { body[it].lpField()!! to body[it].opcode }.distinctBy { it.first.name }
+        val put = puts.singleOrNull() ?: missing("expected $made to keep its parameter ${parameter + 1} in one field, found ${puts.size}")
+        return publicField(put.first) to put.second
+    }
+    val (listener, kept) = stored(0)
+    if (kept != Opcode.IPUT_OBJECT || listener.type != CHECKED_LISTENER) missing("$made doesn't keep its listener")
+    val ints = (1 until parameters.size).map { it to stored(it) }
+    val flags = ints.filter { it.second.second == Opcode.IPUT_BOOLEAN }
+    val on = flags.singleOrNull()?.second?.first ?: missing("expected $made to set one boolean of the switch row, found ${flags.size}")
+    val numbers = ints.filter { it.second.second == Opcode.IPUT }
+    if (numbers.size != 2) missing("expected $made to give the switch row two ints, found ${numbers.size}")
+    val icons = numbers.filter { (parameter, _) -> calls.all { at -> code.fromIconDrawable(at, code[at].lpArguments()[parameter]) } }
+    val icon = icons.singleOrNull() ?: missing("expected $where to give the switch row one icon, found ${icons.size}")
+    val title = numbers.single { it !== icon }
+    return ToggleRow(type, listener, on, title.second.first, icon.second.first)
 }
 
 /** The one class whose fields the builder writes that [wanted] picks by those fields' types. */
