@@ -29,9 +29,7 @@ import app.hushgram.extension.instagram.misc.AppIcon;
 import app.hushgram.extension.instagram.misc.AppIconChoice;
 import app.hushgram.extension.instagram.misc.HeaderPicture;
 import app.hushgram.extension.instagram.misc.HeaderText;
-import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
-import app.hushgram.extension.shared.Utils;
 
 /**
  * The top of the home page (#455, in every look since #970): HushGram's icon at the start, and
@@ -48,7 +46,6 @@ final class SettingsHeader extends Preference {
     /** Tags of its parts, for the tests. */
     static final String ICON = "hushgram-header-icon";
     static final String NAME = "hushgram-header-name";
-    static final String VERSION = "hushgram-header-version";
 
     /** What the header shows when no name of your own is saved. */
     static final String DEFAULT_NAME = "HushGram";
@@ -96,35 +93,22 @@ final class SettingsHeader extends Preference {
     }
 
     /** The logo's size, and the room between it and the name. */
-    static final int LOGO_DP = 36;
-    static final int LOGO_GAP_DP = 12;
+    static final int LOGO_DP = 28;
+    static final int LOGO_GAP_DP = 10;
 
     /**
-     * How far the row keeps from either side: the cards' text edge below it, or Instagram's 16 in
-     * its look, where the rows reach the screen's edges.
+     * The main page's name in the bar beside Back (the 2026-12-28 review): the logo and the name on
+     * one line. Back sat alone on a bar over a header row of its own, and the two took about 100 dp
+     * before the first setting.
      */
-    static int sideDp(ScreenColors colors) {
-        return colors.flat ? ScreenColors.FLAT_SIDE_DP : ScreenColors.LABEL_SIDE_DP;
-    }
-
-    /**
-     * One compact row (#970): the logo at the start, centred on the name and the version line beside
-     * it. The column it replaced, the logo centred over the name, took about 183 dp over the notice.
-     */
-    @Override
-    protected View onCreateView(ViewGroup parent) {
-        Context context = getContext();
+    static LinearLayout brand(Context context, ScreenColors colors) {
         float density = context.getResources().getDisplayMetrics().density;
-        ScreenColors colors = ScreenColors.current();
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        int side = Math.round(sideDp(colors) * density);
-        row.setPaddingRelative(side, Math.round(2 * density), side, Math.round(6 * density));
 
         ImageView icon = new ImageView(context);
         icon.setTag(ICON);
-        icon.setImageDrawable(logo(context, colors));
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         // The name beside it says the same.
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -132,6 +116,9 @@ final class SettingsHeader extends Preference {
         LinearLayout.LayoutParams iconSpace = new LinearLayout.LayoutParams(size, size);
         iconSpace.setMarginEnd(Math.round(LOGO_GAP_DP * density));
         row.addView(icon, iconSpace);
+        // With text past 130% the name needs the logo's room to stay whole between Back and search:
+        // Android 13 and older grow it in step with the scale, so at 200% it lost its last letters.
+        if (context.getResources().getConfiguration().fontScale > 1.3f) icon.setVisibility(View.GONE);
 
         LinearLayout text = new LinearLayout(context);
         text.setOrientation(LinearLayout.VERTICAL);
@@ -139,54 +126,68 @@ final class SettingsHeader extends Preference {
 
         TextView name = new TextView(context);
         name.setTag(NAME);
-        name.setText(name());
-        // Plain bold in the title colour, as the redesign has it (#970), on one line: a long name of
-        // your own ends in an ellipsis rather than pushing the page down.
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        // Plain bold in the title colour on one line: a long name of your own ends in an ellipsis
+        // rather than pushing the page down.
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        name.setTextColor(colors.title);
         name.setMaxLines(1);
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         name.setAccessibilityHeading(true);
         text.addView(name, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView version = new TextView(context);
-        version.setTag(VERSION);
-        version.setText(L10n.f("Version %1$s for Instagram %2$s",
-                L10n.isolate(Utils.getPatchesReleaseVersion()), L10n.isolate(Utils.getAppVersionName())));
-        // Two lines at most at the usual sizes, and never cut short: larger text wraps it further.
-        version.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        version.setTextColor(colors.summary);
-        version.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        text.addView(version, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // No version line: its two lines made the bar taller than a search's, so the rows jumped as a
+        // search began. The version and build sit under About.
+        paint(row, context, colors);
+        shown = new java.lang.ref.WeakReference<>(row);
         return row;
     }
 
     /**
-     * Sets the logo and the name again each time the list draws this row. After a change the list
-     * draws it into the view it drew before, without onCreateView, so a name or logo set only there
-     * stayed as it was until the page opened again.
+     * Sets [brand]'s logo, name and colours as saved now, in [colors]. Finds its parts by their tags,
+     * so it does nothing to a view without them.
+     */
+    static void paint(View brand, Context context, ScreenColors colors) {
+        View icon = brand.findViewWithTag(ICON);
+        if (icon instanceof ImageView) ((ImageView) icon).setImageDrawable(logo(context, colors));
+        View name = brand.findViewWithTag(NAME);
+        if (name instanceof TextView) {
+            if (!TextUtils.equals(name(), ((TextView) name).getText())) ((TextView) name).setText(name());
+            ((TextView) name).setTextColor(colors.title);
+        }
+    }
+
+    /**
+     * Nothing on the page itself: the bar over it shows the logo and the name. The row stays first on
+     * the main page, so what reads the page's rows still finds where it starts.
+     */
+    @Override
+    protected View onCreateView(ViewGroup parent) {
+        View empty = new View(getContext());
+        empty.setMinimumHeight(0);
+        empty.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return empty;
+    }
+
+    /**
+     * Sets the bar's logo and name again each time the list draws this row: after a name or logo of
+     * your own is saved, the page draws its rows again and the bar follows.
      */
     @Override
     protected void onBindView(View view) {
         super.onBindView(view);
-        Context context = getContext();
-        View icon = view.findViewWithTag(ICON);
-        if (icon instanceof ImageView) ((ImageView) icon).setImageDrawable(logo(context, ScreenColors.current()));
-        ScreenColors colors = ScreenColors.current();
-        View name = view.findViewWithTag(NAME);
-        if (name instanceof TextView) {
-            ((TextView) name).setText(name());
-            ((TextView) name).setTextColor(colors.title);
-        }
-        // A look flipped since: the list draws this row into the view it drew before.
-        View version = view.findViewWithTag(VERSION);
-        if (version instanceof TextView) ((TextView) version).setTextColor(colors.summary);
-        int side = Math.round(sideDp(colors) * context.getResources().getDisplayMetrics().density);
-        view.setPaddingRelative(side, view.getPaddingTop(), side, view.getPaddingBottom());
+        // The last brand made, not this row's root: a row the list makes anew isn't on screen yet as it binds.
+        View brand = shown == null ? null : shown.get();
+        if (brand != null) paint(brand, getContext(), ScreenColors.current());
+    }
+
+    /** The brand the bar shows now, the last one {@link #brand} made. */
+    @Nullable private static java.lang.ref.WeakReference<View> shown;
+
+    /** The bar's logo and name on show, or null before a bar has made one. */
+    @Nullable
+    static View shownBrand() {
+        return shown == null ? null : shown.get();
     }
 
     /** Draws the header again with the name and logo saved now. */

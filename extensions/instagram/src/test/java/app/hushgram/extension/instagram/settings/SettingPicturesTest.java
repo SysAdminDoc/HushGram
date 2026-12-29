@@ -217,6 +217,8 @@ public class SettingPicturesTest {
                     if (key == null || row.getTitle() == null) continue;
                     if (!SettingPictures.has(key)) {
                         if (!(row instanceof TwoStatePreference) || TextUtils.isEmpty(row.getSummary())) continue;
+                        // A greyed-out switch shows what to turn on first, so its own lines are behind a ?.
+                        if (ScreenColors.restingLine(row) != row.getSummary()) continue;
                         TextView name = render(row).findViewById(android.R.id.title);
                         assertFalse(title + ": " + row.getTitle() + " has no picture, so no ? with the lines shown",
                                 badged(name));
@@ -230,7 +232,8 @@ public class SettingPicturesTest {
                     TextView name = view.findViewById(android.R.id.title);
                     TextView summary = view.findViewById(android.R.id.summary);
                     assertTrue(title + ": " + row.getTitle() + " has its ?", badged(name));
-                    if (!TextUtils.isEmpty(row.getSummary())) {
+                    // Under a greyed-out row that already says why, the line steps aside or shows the value.
+                    if (!TextUtils.isEmpty(row.getSummary()) && (row.isEnabled() || !ScreenColors.sameReasonAsAbove(row))) {
                         assertEquals(row.getTitle() + " keeps its line under the title", View.VISIBLE, summary.getVisibility());
                     }
                     assertFalse("the start of the title is the row's", DescriptionInfo.onMark(name, 1));

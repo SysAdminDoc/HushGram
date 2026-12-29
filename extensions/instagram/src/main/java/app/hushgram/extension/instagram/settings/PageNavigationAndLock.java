@@ -341,7 +341,17 @@ abstract class PageNavigationAndLock extends PicturesAndPickers {
      * Expanded sections do not add a navigation level.
      */
     boolean closeCategory() {
-        return endSearch() || closeMeta() || closePage();
+        return endSearch() || foldOpenSearch() || closeMeta() || closePage();
+    }
+
+    /**
+     * Back with the search field opened and nothing typed folds it away, on the main page and on a
+     * category's page alike; the next Back leaves the page.
+     */
+    private boolean foldOpenSearch() {
+        if (!foldSearch()) return false;
+        showTitle();
+        return true;
     }
 
     /**
@@ -357,6 +367,9 @@ abstract class PageNavigationAndLock extends PicturesAndPickers {
         // it there is no field, and the next one is built from the query.
         if (field != null) field.setText("");
         if (!searchQuery.isEmpty()) searchSettings("");
+        // The field the bar's search button opened folds away with it: device pass 3 (2026-12-28) found an
+        // empty, focused field left above the tabs, so leaving the page took a third Back.
+        if (foldSearch()) showTitle();
         // The list's other views of the field take the cleared search as they bind again.
         rebindRows();
         ListView list = listView();

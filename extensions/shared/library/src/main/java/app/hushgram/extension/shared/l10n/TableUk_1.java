@@ -1479,8 +1479,6 @@ public final class TableUk_1 {
                 "Instagram \u043f\u0440\u0438\u0439\u043c\u0430\u0454 \u0446\u044e \u0437\u0431\u0456\u0440\u043a\u0443");
         table.put("Instagram blue",
                 "\u0421\u0438\u043d\u0456\u0439 Instagram");
-        table.put("Instagram can suspend or ban accounts that use changed apps like this one, sometimes for good. Meta can see the switches with a red !, so leave those off if you're worried.",
-                "Instagram \u043c\u043e\u0436\u0435 \u043f\u0440\u0438\u0437\u0443\u043f\u0438\u043d\u0438\u0442\u0438 \u0430\u0431\u043e \u0437\u0430\u0431\u043b\u043e\u043a\u0443\u0432\u0430\u0442\u0438 \u0430\u043a\u0430\u0443\u043d\u0442\u0438, \u0449\u043e \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u044e\u0442\u044c\u0441\u044f \u0437\u043c\u0456\u043d\u0435\u043d\u0438\u043c\u0438 \u0437\u0430\u0441\u0442\u043e\u0441\u0443\u043d\u043a\u0430\u043c\u0438 \u043d\u0430 \u043a\u0448\u0442\u0430\u043b\u0442 \u0446\u044c\u043e\u0433\u043e, \u0456\u043d\u043e\u0434\u0456 \u043d\u0430\u0437\u0430\u0432\u0436\u0434\u0438. Meta \u043c\u043e\u0436\u0435 \u0431\u0430\u0447\u0438\u0442\u0438 \u043f\u0435\u0440\u0435\u043c\u0438\u043a\u0430\u0447\u0456 \u0437 \u0447\u0435\u0440\u0432\u043e\u043d\u0438\u043c !, \u0442\u043e\u0436 \u043d\u0435 \u0432\u043c\u0438\u043a\u0430\u0439 \u0457\u0445, \u044f\u043a\u0449\u043e \u0445\u0432\u0438\u043b\u044e\u0454\u0448\u0441\u044f.");
         table.put("Instagram can't read your phone's advertising ID or tell Android's ad services which ads you saw or tapped. The permissions for them are gone from this build.",
                 "Instagram \u043d\u0435 \u043c\u043e\u0436\u0435 \u0437\u0447\u0438\u0442\u0443\u0432\u0430\u0442\u0438 \u0440\u0435\u043a\u043b\u0430\u043c\u043d\u0438\u0439 \u0456\u0434\u0435\u043d\u0442\u0438\u0444\u0456\u043a\u0430\u0442\u043e\u0440 \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0430 \u0430\u0431\u043e \u043f\u043e\u0432\u0456\u0434\u043e\u043c\u043b\u044f\u0442\u0438 \u0440\u0435\u043a\u043b\u0430\u043c\u043d\u0438\u043c \u0441\u0435\u0440\u0432\u0456\u0441\u0430\u043c Android, \u044f\u043a\u0456 \u043e\u0433\u043e\u043b\u043e\u0448\u0435\u043d\u043d\u044f \u0432\u0438 \u0431\u0430\u0447\u0438\u043b\u0438 \u0447\u0438 \u043d\u0430\u0442\u0438\u0441\u043a\u0430\u043b\u0438. \u0412\u0456\u0434\u043f\u043e\u0432\u0456\u0434\u043d\u0456 \u0434\u043e\u0437\u0432\u043e\u043b\u0438 \u0432\u0438\u0434\u0430\u043b\u0435\u043d\u043e \u0437 \u0446\u0456\u0454\u0457 \u0437\u0431\u0456\u0440\u043a\u0438.");
         table.put("Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.",
@@ -1525,11 +1523,11 @@ public final class TableUk_1 {
                 "\u041b\u043e\u0433\u043e\u0442\u0438\u043f Instagram \u0437\u0430\u043b\u0438\u0448\u0430\u0454\u0442\u044c\u0441\u044f \u0432\u0433\u043e\u0440\u0456 \u0413\u043e\u043b\u043e\u0432\u043d\u043e\u0457.");
         table.put("Instagram's map didn't open.",
                 "\u041a\u0430\u0440\u0442\u0430 Instagram \u043d\u0435 \u0432\u0456\u0434\u043a\u0440\u0438\u043b\u0430\u0441\u044f.");
+        table.put("Instagram's messages too",
+                "\u0406 \u043f\u043e\u0432\u0456\u0434\u043e\u043c\u043b\u0435\u043d\u043d\u044f Instagram");
     }
 
     private static void fill12(Map<String, String> table) {
-        table.put("Instagram's messages too",
-                "\u0406 \u043f\u043e\u0432\u0456\u0434\u043e\u043c\u043b\u0435\u043d\u043d\u044f Instagram");
         table.put("Instagram's order",
                 "\u041f\u043e\u0440\u044f\u0434\u043e\u043a Instagram");
         table.put("Instagram's own checks of who signed the app keep passing on this patched build.",
@@ -1648,11 +1646,11 @@ public final class TableUk_1 {
                 "\u0417\u0430\u043b\u0438\u0448\u0430\u0454 \u0437\u043d\u0430\u0447\u043e\u043a \u0434\u0438\u043d\u0430\u043c\u0456\u043a\u0430 \u043f\u043e\u0440\u0443\u0447 \u0456\u0437 \u043a\u043d\u043e\u043f\u043a\u043e\u044e \u0432\u0438\u0445\u043e\u0434\u0443 \u0437 \u0447\u0438\u0441\u0442\u043e\u0433\u043e \u0440\u0435\u0436\u0438\u043c\u0443.");
         table.put("Keeps your phone's languages: %1$s",
                 "\u0417\u0431\u0435\u0440\u0456\u0433\u0430\u0454 \u043c\u043e\u0432\u0438 \u0432\u0430\u0448\u043e\u0433\u043e \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0430: %1$s");
+        table.put("LINE",
+                "LINE");
     }
 
     private static void fill13(Map<String, String> table) {
-        table.put("LINE",
-                "LINE");
         table.put("Languages to keep",
                 "\u041c\u043e\u0432\u0438, \u044f\u043a\u0456 \u0437\u0430\u043b\u0438\u0448\u0430\u0442\u0438");
         table.put("Languages to leave alone",
@@ -1771,11 +1769,11 @@ public final class TableUk_1 {
                 "\u0417\u0430\u0431\u043b\u043e\u043a\u0443\u0432\u0430\u0442\u0438 \u0446\u0456 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u043d\u044f");
         table.put("Lock turned off",
                 "\u0411\u043b\u043e\u043a\u0443\u0432\u0430\u043d\u043d\u044f \u0432\u0438\u043c\u043a\u043d\u0435\u043d\u043e");
+        table.put("Locked collections",
+                "\u0417\u0430\u0431\u043b\u043e\u043a\u043e\u0432\u0430\u043d\u0456 \u0434\u043e\u0431\u0456\u0440\u043a\u0438");
     }
 
     private static void fill14(Map<String, String> table) {
-        table.put("Locked collections",
-                "\u0417\u0430\u0431\u043b\u043e\u043a\u043e\u0432\u0430\u043d\u0456 \u0434\u043e\u0431\u0456\u0440\u043a\u0438");
         table.put("Log out",
                 "\u0412\u0438\u0439\u0442\u0438");
         table.put("Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode on or off, or opens Saved profiles, that comes first.",
@@ -1860,6 +1858,8 @@ public final class TableUk_1 {
                 "Messenger");
         table.put("Meta AI rows",
                 "\u041f\u0443\u043d\u043a\u0442\u0438 Meta AI");
+        table.put("Meta can see the switches with a red !, so leave those off if you're worried.",
+                "Meta \u043c\u043e\u0436\u0435 \u0431\u0430\u0447\u0438\u0442\u0438 \u043f\u0435\u0440\u0435\u043c\u0438\u043a\u0430\u0447\u0456 \u0437 \u0447\u0435\u0440\u0432\u043e\u043d\u0438\u043c !, \u0442\u043e\u0436 \u043d\u0435 \u0432\u043c\u0438\u043a\u0430\u0439 \u0457\u0445, \u044f\u043a\u0449\u043e \u0445\u0432\u0438\u043b\u044e\u0454\u0448\u0441\u044f.");
         table.put("Meta can see when these are on. Using them can get your account suspended.",
                 "Meta \u043c\u043e\u0436\u0435 \u0431\u0430\u0447\u0438\u0442\u0438, \u043a\u043e\u043b\u0438 \u0432\u043e\u043d\u0438 \u0432\u0432\u0456\u043c\u043a\u043d\u0435\u043d\u0456. \u0407\u0445 \u0432\u0438\u043a\u043e\u0440\u0438\u0441\u0442\u0430\u043d\u043d\u044f \u043c\u043e\u0436\u0435 \u043f\u0440\u0438\u0437\u0432\u0435\u0441\u0442\u0438 \u0434\u043e \u043f\u0440\u0438\u0437\u0443\u043f\u0438\u043d\u0435\u043d\u043d\u044f \u0430\u043a\u0430\u0443\u043d\u0442\u0430.");
         table.put("Minimum comments",

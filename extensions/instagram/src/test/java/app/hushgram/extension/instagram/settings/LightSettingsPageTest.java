@@ -247,6 +247,9 @@ public class LightSettingsPageTest {
 
     @Test public void turningItOnRepaintsTheCardsAndTheSearchField() throws Exception {
         open();
+        // Folded away until the bar's search button opens it.
+        page.openSearch();
+        ShadowLooper.idleMainLooper();
         Preference search = page.findPreference("hushgram_settings_search");
         View row = render(search, null);
         // #970: the field and the cards are filled with the rows' colour in every look.

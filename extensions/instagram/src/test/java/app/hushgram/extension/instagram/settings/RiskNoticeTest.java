@@ -51,9 +51,8 @@ import org.robolectric.annotation.Config;
 @Config(sdk = 30)
 @SuppressWarnings("deprecation")
 public class RiskNoticeTest {
-    /** Two short sentences since the 2026-12-28 redesign; the whole warning moved to the dialog About opens. */
-    private static final String SUMMARY = "Instagram can suspend or ban accounts that use changed apps like this one, "
-            + "sometimes for good. Meta can see the switches with a red !, so leave those off if you're worried.";
+    /** One sentence under the title since the 2026-12-28 review; the whole warning is in the dialog About opens. */
+    private static final String SUMMARY = "Meta can see the switches with a red !, so leave those off if you're worried.";
 
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 

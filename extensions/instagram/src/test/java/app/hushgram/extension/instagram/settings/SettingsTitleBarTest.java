@@ -95,10 +95,10 @@ public class SettingsTitleBarTest {
     public void rightToLeftTheNameSitsByTheBackArrow() throws Exception {
         RuntimeEnvironment.getApplication().getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
         openDialog();
-        TextView title = barTitle();
+        TextView title = barName();
         View back = bar().getChildAt(0);
         assertEquals(View.LAYOUT_DIRECTION_RTL, title.getLayoutDirection());
-        assertTrue("the back arrow is on the right", back.getLeft() > title.getLeft());
+        assertTrue("the back arrow is on the right", back.getLeft() > brand().getLeft());
         assertEquals(View.TEXT_ALIGNMENT_VIEW_START, title.getTextAlignment());
         android.text.Layout layout = title.getLayout();
         assertNotNull("the name was laid out", layout);
@@ -109,8 +109,18 @@ public class SettingsTitleBarTest {
         return (LinearLayout) ((LinearLayout) dialog.getView()).getChildAt(0);
     }
 
+    /** The search's title, beside Back while a search is on. */
     private TextView barTitle() {
         return (TextView) bar().getChildAt(1);
+    }
+
+    /** The main page's logo and name, in the bar beside Back since the 2026-12-28 review. */
+    private View brand() {
+        return (View) barName().getParent().getParent();
+    }
+
+    private TextView barName() {
+        return bar().findViewWithTag(SettingsHeader.NAME);
     }
 
     private ListView list() {
@@ -156,14 +166,14 @@ public class SettingsTitleBarTest {
         layoutPage();
     }
 
-    @Test public void theBlackPageShowsTheNameOnceInItsHeader() throws Exception {
+    @Test public void theBlackPageShowsTheNameOnceInItsBar() throws Exception {
         openDialog();
         assertTrue("Black settings page is on by default", Settings.SETTINGS_BLACK_LOOK.savedValue());
-        assertEquals(SettingsHeader.KEY, page.getPreferenceScreen().getPreference(0).getKey());
-        TextView name = page.getView().findViewWithTag(SettingsHeader.NAME);
-        assertNotNull("the header's name is on the page", name);
-        assertTrue(name.isShown());
-        assertEquals("the bar leaves the name to the header", View.INVISIBLE, barTitle().getVisibility());
+        assertEquals("the header row still leads the page", SettingsHeader.KEY,
+                page.getPreferenceScreen().getPreference(0).getKey());
+        assertNotNull("the name sits in the bar", barName());
+        assertTrue(barName().isShown());
+        assertEquals("the search's title stays away", View.GONE, barTitle().getVisibility());
         assertEquals(1, shown(dialog.getView(), "HushGram"));
         assertTrue("Back stays in the bar", bar().getChildAt(0).isShown());
     }
@@ -175,54 +185,43 @@ public class SettingsTitleBarTest {
         layoutPage();
         assertEquals(View.VISIBLE, barTitle().getVisibility());
         assertEquals("Search settings", barTitle().getText().toString());
+        assertFalse("the name makes way for it", barName().isShown());
         assertEquals("the rows don't move when the title shows", height, bar().getHeight());
         page.searchSettings("");
         layoutPage();
-        // The search scrolled its field to the top and the header away, so the bar names the page.
         assertEquals("the page is named once after a search", 1, shown(dialog.getView(), "HushGram"));
-        scrollToTop();
-        assertEquals("back at the top the header has the name", View.INVISIBLE, barTitle().getVisibility());
-        assertEquals(1, shown(dialog.getView(), "HushGram"));
+        assertTrue(barName().isShown());
+        assertEquals(View.GONE, barTitle().getVisibility());
         assertEquals(height, bar().getHeight());
     }
 
-    @Test public void scrollingTheHeaderAwayPutsTheNameBackInTheBar() throws Exception {
+    @Test public void scrollingKeepsTheNameInTheBar() throws Exception {
         openDialog();
-        assertEquals(View.INVISIBLE, barTitle().getVisibility());
         scrollBy(list().getHeight());
-        assertTrue("the header row has scrolled off", list().getFirstVisiblePosition() > 0);
-        assertEquals(View.VISIBLE, barTitle().getVisibility());
-        assertEquals("HushGram", barTitle().getText().toString());
+        assertTrue("the page has scrolled", list().getFirstVisiblePosition() > 0);
+        assertTrue(barName().isShown());
+        assertEquals(View.GONE, barTitle().getVisibility());
         assertEquals(1, shown(dialog.getView(), "HushGram"));
         scrollToTop();
-        assertEquals(View.INVISIBLE, barTitle().getVisibility());
         assertEquals(1, shown(dialog.getView(), "HushGram"));
     }
 
-    @Test public void theClassicPageNamesItselfOnceInTheHeader() throws Exception {
+    @Test public void theClassicPageNamesItselfOnceInTheBar() throws Exception {
         Settings.SETTINGS_BLACK_LOOK.save(false);
         openDialog();
-        // #970: the header leads every look, so the classic page names itself in the header too.
-        assertEquals(SettingsHeader.KEY, page.getPreferenceScreen().getPreference(0).getKey());
-        assertEquals(View.INVISIBLE, barTitle().getVisibility());
-        assertEquals("HushGram", barTitle().getText().toString());
+        assertTrue(barName().isShown());
+        assertEquals(View.GONE, barTitle().getVisibility());
         assertEquals(1, shown(dialog.getView(), "HushGram"));
     }
 
-    @Test public void flippingBlackSettingsPageMovesTheName() throws Exception {
+    @Test public void flippingBlackSettingsPageKeepsTheNameInTheBar() throws Exception {
         Settings.SETTINGS_BLACK_LOOK.save(false);
         openDialog();
         flip(true);
-        assertEquals(SettingsHeader.KEY, page.getPreferenceScreen().getPreference(0).getKey());
         assertEquals(1, shown(dialog.getView(), "HushGram"));
-        scrollToTop();
-        assertEquals(View.INVISIBLE, barTitle().getVisibility());
-        assertEquals(1, shown(dialog.getView(), "HushGram"));
+        assertEquals(ScreenColors.current().title, barName().getCurrentTextColor());
         flip(false);
-        // #970: the header stays in the classic look, so the name stays in it, not the bar.
-        assertEquals(SettingsHeader.KEY, page.getPreferenceScreen().getPreference(0).getKey());
-        scrollToTop();
-        assertEquals(View.INVISIBLE, barTitle().getVisibility());
         assertEquals(1, shown(dialog.getView(), "HushGram"));
+        assertEquals(ScreenColors.current().title, barName().getCurrentTextColor());
     }
 }

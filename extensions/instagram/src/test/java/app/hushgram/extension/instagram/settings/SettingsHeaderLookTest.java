@@ -130,10 +130,10 @@ public class SettingsHeaderLookTest {
         return bytes.toByteArray();
     }
 
-    /** The header drawn on its own, as the page draws it. */
+    /** The logo and name drawn on their own, as the bar beside Back draws them. */
     private static View header() {
         Context context = app();
-        View view = new SettingsHeader(context).onCreateView(new FrameLayout(context));
+        View view = SettingsHeader.brand(context, ScreenColors.current());
         int width = Math.round(320 * context.getResources().getDisplayMetrics().density);
         view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
@@ -179,23 +179,32 @@ public class SettingsHeaderLookTest {
         return -1;
     }
 
-    /** The page's own header row, drawn by the page's adapter. */
+    /**
+     * The bar's logo and name as the page's header row paints them when the page's adapter draws it. The
+     * page here has no dialog round it, so a brand made for the test stands in for the bar's.
+     */
     private View pageHeader() {
+        if (shownRow == null) SettingsHeader.brand(controller.get(), ScreenColors.current());
+        shownRow = drawHeaderRow(null);
+        return SettingsHeader.shownBrand();
+    }
+
+    /** The header row drawn again into the view it drew before, as the list does after a change. */
+    private View pageHeaderAgain(View drawn) {
+        assertTrue("the list's row view is drawn again, not made anew", drawHeaderRow(shownRow) == shownRow);
+        return SettingsHeader.shownBrand();
+    }
+
+    /** The header row's view from the last {@link #pageHeader}. */
+    private View shownRow;
+
+    /** The header row drawn into [convert], or a new view when that's null. */
+    private View drawHeaderRow(View convert) {
         Preference header = page.getPreferenceScreen().findPreference(SettingsHeader.KEY);
         assertNotNull("the header shows with Black settings page on", header);
         ListAdapter adapter = page.getPreferenceScreen().getRootAdapter();
         for (int i = 0; i < adapter.getCount(); i++) {
-            if (adapter.getItem(i) == header) return adapter.getView(i, null, new FrameLayout(controller.get()));
-        }
-        throw new AssertionError("the header isn't on the page");
-    }
-
-    /** The page's header row drawn again into [drawn], the view the list hands back after a change. */
-    private View pageHeaderAgain(View drawn) {
-        Preference header = page.getPreferenceScreen().findPreference(SettingsHeader.KEY);
-        ListAdapter adapter = page.getPreferenceScreen().getRootAdapter();
-        for (int i = 0; i < adapter.getCount(); i++) {
-            if (adapter.getItem(i) == header) return adapter.getView(i, drawn, new FrameLayout(controller.get()));
+            if (adapter.getItem(i) == header) return adapter.getView(i, convert, new FrameLayout(controller.get()));
         }
         throw new AssertionError("the header isn't on the page");
     }
@@ -208,13 +217,11 @@ public class SettingsHeaderLookTest {
         View header = header();
         assertEquals("HushGram", nameIn(header));
         assertNotNull(logoIn(header));
-        TextView version = header.findViewWithTag(SettingsHeader.VERSION);
-        assertTrue(version.getText().toString(), version.getText().toString().startsWith("Version "));
     }
 
     /** The header made and laid out on its own at [width] px, in the direction asked for. */
     private static View laidOut(Context context, int width, boolean rtl) {
-        View view = new SettingsHeader(context).onCreateView(new FrameLayout(context));
+        View view = SettingsHeader.brand(context, ScreenColors.current());
         view.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
@@ -247,18 +254,17 @@ public class SettingsHeaderLookTest {
             float density = context.getResources().getDisplayMetrics().density;
             assertEquals(2.625f, density, 0.001f);
             int width = 1080;
-            int side = Math.round(SettingsHeader.sideDp(ScreenColors.current()) * density);
+            // The bar gives the brand its room beside Back, so the logo starts at the brand's own edge.
+            int side = 0;
             for (boolean rtl : new boolean[]{false, true}) {
                 String label = rtl ? "right to left" : "left to right";
                 View header = laidOut(context, width, rtl);
                 ImageView icon = header.findViewWithTag(SettingsHeader.ICON);
                 TextView name = header.findViewWithTag(SettingsHeader.NAME);
-                TextView version = header.findViewWithTag(SettingsHeader.VERSION);
                 Rect logo = within(header, icon);
                 Rect named = within(header, name);
                 Rect text = within(header, (View) name.getParent());
-                Rect versioned = within(header, version);
-                assertEquals(label + ": a 44 dp logo", Math.round(SettingsHeader.LOGO_DP * density), logo.width());
+                assertEquals(label + ": the logo's size", Math.round(SettingsHeader.LOGO_DP * density), logo.width());
                 int gap = Math.round(SettingsHeader.LOGO_GAP_DP * density);
                 if (rtl) {
                     assertEquals(label + ": the logo at the start, on the right", width - side, logo.right);
@@ -271,15 +277,10 @@ public class SettingsHeaderLookTest {
                 }
                 assertEquals(label + ": the logo centred on the text beside it",
                         text.exactCenterY(), logo.exactCenterY(), 2 * density);
-                assertTrue(label + ": the version under the name", versioned.top >= named.bottom);
                 assertEquals(label + ": the name on one line", 1, name.getLineCount());
                 assertEquals(label + ": HushGram whole", 0, name.getLayout().getEllipsisCount(0));
-                assertTrue(label + ": the version on two lines at most", version.getLineCount() <= 2);
-                for (int line = 0; line < version.getLineCount(); line++) {
-                    assertEquals(label + ": the version never cut short", 0, version.getLayout().getEllipsisCount(line));
-                }
-                assertTrue(label + ": under 80 dp tall, not " + header.getHeight() / density + " dp",
-                        header.getHeight() < 80 * density);
+                assertTrue(label + ": no taller than the bar's 48 dp buttons, not " + header.getHeight() / density + " dp",
+                        header.getHeight() <= 48 * density);
             }
 
             int height = laidOut(context, width, false).getHeight();
@@ -315,8 +316,6 @@ public class SettingsHeaderLookTest {
         assertEquals("Gram Two", SettingsHeader.name());
         View header = header();
         assertEquals("Gram Two", nameIn(header));
-        TextView version = header.findViewWithTag(SettingsHeader.VERSION);
-        assertTrue("the version line stays", version.getText().toString().startsWith("Version "));
     }
 
     @Test public void instagramsIconCanTakeTheLogosPlace() {

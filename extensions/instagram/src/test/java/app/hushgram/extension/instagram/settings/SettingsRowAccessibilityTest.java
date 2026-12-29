@@ -115,6 +115,8 @@ public class SettingsRowAccessibilityTest {
         controller.get().getFragmentManager().beginTransaction()
                 .add(host.getId(), page, "accessibility-page").commitNow();
         Utils.awaitBackgroundTasksForTests();
+        // The field folds away until the bar's search button opens it (the 2026-12-28 review).
+        page.openSearch();
         layout();
     }
 

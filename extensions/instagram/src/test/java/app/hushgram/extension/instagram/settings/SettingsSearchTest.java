@@ -96,6 +96,9 @@ public class SettingsSearchTest {
                 .add(android.R.id.content, page, "search-page").commitNow();
         Utils.awaitBackgroundTasksForTests();
         ShadowLooper.idleMainLooper();
+        // The field folds away until the bar's search button opens it (the 2026-12-28 review).
+        page.openSearch();
+        ShadowLooper.idleMainLooper();
     }
 
     private Preference visible(String key) { return page.getPreferenceScreen().findPreference(key); }

@@ -229,7 +229,7 @@ public class SettingsRedesignTest {
     /** The bar's search button, last in it. */
     private View searchButton() {
         LinearLayout bar = (LinearLayout) ((LinearLayout) dialog.getView()).getChildAt(0);
-        return bar.getChildAt(3);
+        return bar.getChildAt(bar.getChildCount() - 1);
     }
 
     private static boolean press(TextView title, float x) {
@@ -325,7 +325,8 @@ public class SettingsRedesignTest {
     @Test public void everyPageIsNamedInTheBarAndItsSearchOpensFromThere() throws Exception {
         openDialog();
         assertEquals("the home page has no page name", View.GONE, pageName().getVisibility());
-        assertEquals("nor the bar's search button, with the field on the page", View.GONE, searchButton().getVisibility());
+        assertEquals("its search opens from the bar too", View.VISIBLE, searchButton().getVisibility());
+        assertTrue("and the bar shows HushGram's logo and name", ((View) SettingsHeader.shownBrand()).isShown());
         for (Object[] category : CATEGORIES) {
             String title = (String) category[1];
             HushgramPreferenceFragment.Heading heading = openPage(title);
@@ -353,6 +354,8 @@ public class SettingsRedesignTest {
         assertTrue("the button opens it", opened.getHeight() >= Math.round(48 * density));
         View field = opened.findViewWithTag("hushgram-settings-search");
         assertEquals(View.VISIBLE, field.getVisibility());
+        assertTrue("Back folds the open field first", page.closeCategory());
+        assertEquals("and stays on the page", "Feed", pageName().getText().toString());
         leavePage();
         openPage("Reels");
         assertEquals("another page starts with it folded again", 0, render(searchRow).getHeight());
@@ -366,19 +369,72 @@ public class SettingsRedesignTest {
         Settings.GLASS_TAB_BAR.save(false);
         openDialog();
         openPage("Liquid glass");
-        int said = 0, quiet = 0;
+        int said = 0, quiet = 0, cards = 0;
         String reason = null;
+        java.util.Set<Integer> saidIn = new java.util.HashSet<>();
         for (Preference row : drawnRows()) {
-            if (row.isEnabled() || row.getSummary() == null) continue;
-            String line = ScreenColors.reason(row.getSummary());
+            if (ScreenColors.opensCard(row)) cards++;
+            CharSequence resting = row.isEnabled() ? null : ScreenColors.restingLine(row);
+            if (resting == null) continue;
+            String line = bare(ScreenColors.reason(resting));
             if (!line.startsWith("Turn on Glass tab bar")) continue;
-            View summary = render(row).findViewById(android.R.id.summary);
-            if (summary.getVisibility() == View.VISIBLE) said++;
-            else quiet++;
+            // The rows under the first show their value, or nothing, where the reason would be.
+            TextView summary = render(row).findViewById(android.R.id.summary);
+            if (summary.getVisibility() == View.VISIBLE && bare(summary.getText()).startsWith("Turn on Glass tab bar")) {
+                said++;
+                assertTrue("one row in a card says why: " + row.getTitle(), saidIn.add(cards));
+            } else quiet++;
             reason = line;
         }
-        assertEquals("one row says why: " + reason, 1, said);
+        assertTrue("a row says why: " + reason, said >= 1);
         assertTrue("the rest under it don't", quiet >= 2);
+    }
+
+    /** [text] without the direction marks L10n.isolate puts around a name. */
+    private static String bare(CharSequence text) {
+        StringBuilder kept = new StringBuilder();
+        for (int at = 0; at < text.length(); at++) {
+            char c = text.charAt(at);
+            if (c < 0x2066 || c > 0x2069) kept.append(c);
+        }
+        return kept.toString();
+    }
+
+    /** A greyed-out switch names the switch it waits on, and its own description goes behind its "?". */
+    @Test public void aRestingSwitchNamesTheSwitchItWaitsOn() throws Exception {
+        Settings.HIDE_SHARE_SHEET_PEOPLE.save(false);
+        openDialog();
+        openPage("Sharing");
+        Preference keep = null;
+        for (Preference row : drawnRows()) {
+            if (Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH.key.equals(row.getKey())) keep = row;
+        }
+        assertNotNull("Keep people after a search is on the page", keep);
+        assertFalse("it rests while Hide people until you search is off", keep.isEnabled());
+        View view = render(keep);
+        TextView summary = view.findViewById(android.R.id.summary);
+        StringBuilder shown = new StringBuilder();
+        for (char c : summary.getText().toString().toCharArray()) if (c < 0x2066 || c > 0x2069) shown.append(c);
+        assertEquals("Turn on Hide people until you search first.", shown.toString());
+        TextView title = view.findViewById(android.R.id.title);
+        assertTrue("its description is behind a ?", title.getCompoundDrawablesRelative()[2] instanceof DescriptionInfo.Mark);
+    }
+
+    /** One Back ends a search on a category's page and folds the field the bar opened; the next leaves the page. */
+    @Test public void backEndsACategorysSearchAndFoldsItsField() throws Exception {
+        openDialog();
+        HushgramPreferenceFragment.Heading sharing = openPage("Sharing");
+        page.openSearch();
+        layoutPage();
+        android.widget.EditText field = page.getView().findViewWithTag("hushgram-settings-search");
+        assertNotNull("the bar's search opened a field", field);
+        field.setText("blur");
+        layoutPage();
+        assertTrue("Back ends the search", page.closeCategory());
+        layoutPage();
+        assertTrue("the field folds with it", page.searchFolded());
+        assertEquals("still on Sharing", sharing.getKey(), page.currentPage());
+        leavePage();
     }
 
     /**
@@ -407,13 +463,21 @@ public class SettingsRedesignTest {
         assertTrue("a slider checked", sliders > 0);
         assertTrue("a row of choices checked", choices > 0);
 
+        // Greyed out, the first slider says why under its title and the ones below it keep their number at the end.
         Settings.GLASS_TAB_BAR.save(false);
         openPage("Liquid glass");
+        int valued = 0;
         for (Preference row : drawnRows()) {
             if (!(row instanceof SettingsListCore.SliderRow) || row.isEnabled()) continue;
+            SettingsListCore.SliderRow slider = (SettingsListCore.SliderRow) row;
             TextView summary = render(row).findViewById(android.R.id.summary);
-            if (summary.getVisibility() == View.VISIBLE) assertFalse(row.getTitle() + ": reason under it", ScreenColors.atEnd(summary));
+            assertEquals(row.getTitle() + ": never blank", View.VISIBLE, summary.getVisibility());
+            if (summary.getText().toString().equals(slider.label(slider.valueOf(slider.getText())))) {
+                assertTrue(row.getTitle() + ": its number at the end", ScreenColors.atEnd(summary));
+                valued++;
+            } else assertFalse(row.getTitle() + ": reason under it", ScreenColors.atEnd(summary));
         }
+        assertTrue("a greyed-out slider under the reason keeps its number", valued > 0);
     }
 
     /** [view] drawn on its own, at the size it was laid out. */
@@ -936,7 +1000,7 @@ public class SettingsRedesignTest {
             contrast(look.getKey(), "title", colors.title, colors.rows, 4.5);
             contrast(look.getKey(), "summary", colors.summary, colors.rows, 4.5);
             contrast(look.getKey(), "section name", colors.heading, colors.background, 4.5);
-            contrast(look.getKey(), "? badge", colors.heading, DescriptionInfo.Mark.fill(colors), 4.5);
+            contrast(look.getKey(), "? mark", colors.hint, colors.rows, 3.0);
         }
     }
 

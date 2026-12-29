@@ -143,6 +143,10 @@ final class CategoryStrip extends Preference {
         HorizontalScrollView scroll = new HorizontalScrollView(context);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setFillViewport(true);
+        // A tab cut off at a screen edge fades out there, so it reads as "more this way" rather than
+        // a stray fragment of a word. Only an edge with more tabs past it fades.
+        scroll.setHorizontalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(Math.round(24 * context.getResources().getDisplayMetrics().density));
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         scroll.addView(row, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -201,7 +205,7 @@ final class CategoryStrip extends Preference {
 
     /** A tab's height, the room either side of its name, and its underline's thickness. */
     static final int TAB_HEIGHT_DP = 48;
-    static final int TAB_SIDE_DP = 12;
+    static final int TAB_SIDE_DP = 16;
     static final int UNDERLINE_DP = 2;
 
     private static void center(HorizontalScrollView scroll, @Nullable View current) {

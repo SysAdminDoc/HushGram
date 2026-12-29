@@ -56,6 +56,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.shared.Utils;
+import app.hushgram.extension.shared.L10n;
+import app.hushgram.extension.shared.settings.Setting;
 import app.hushgram.extension.shared.settings.preference.ImmediateAction;
 
 /** Shared black and charcoal surfaces, in Instagram's own blues, for HushGram's settings and runtime controls. */
@@ -251,14 +253,15 @@ public final class ScreenColors {
             return;
         }
         background = Color.BLACK;
-        // The raised grey of the redesign's cards on the black page (#970): every text colour below
-        // reads on it at 4.8:1 or more.
-        rows = 0xFF1C1C1E;
-        divider = 0xFF38383A;
-        dialog = pureBlack ? Color.BLACK : 0xFF18161D;
-        title = 0xFFF8F5F8;
-        summary = 0xFFAAA5AF;
-        hint = 0xFF8C8792;
+        // The cards' grey on the black page, just raised enough to show the groups (the 2026-12-28
+        // review: #1C1C1E outweighed the rows on it): every text colour below reads on it at 5:1 or more.
+        rows = 0xFF121214;
+        divider = 0xFF2A2A2D;
+        // Neutral greys (the 2026-12-28 review): the purple-tinted text sat oddly on the neutral cards.
+        dialog = pureBlack ? Color.BLACK : 0xFF18181B;
+        title = 0xFFF5F5F7;
+        summary = 0xFFA1A1A6;
+        hint = 0xFF8E8E93;
         // Instagram's own blues (AccentColor.role): its link on a dark screen, 7:1 on the charcoal,
         // and its Prism indigo button fill, which white text reads on at 5:1.
         heading = 0xFF85A1FF;
@@ -266,9 +269,9 @@ public final class ScreenColors {
         // 3.6:1 on the cards, 4.5:1 on the black page and 3.8:1 on a dialog, with the grey knob at
         // 3.4:1 on it.
         switchOff = 0xFF737379;
-        card = pureBlack ? Color.BLACK : 0xFF151419;
-        outline = 0xFF2D2832;
-        iconSurface = 0xFF211D27;
+        card = pureBlack ? Color.BLACK : 0xFF151517;
+        outline = 0xFF2C2C2E;
+        iconSurface = 0xFF1F1F22;
         onAccent = Color.WHITE;
         error = 0xFFFFB4AB;
     }
@@ -328,6 +331,15 @@ public final class ScreenColors {
      */
     static ColorStateList dimmedWhenDisabled(int color) {
         int dimmed = (color & 0x00FFFFFF) | 0x61000000;
+        return new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{dimmed, color});
+    }
+
+    /**
+     * [color] for a disabled row's title, at 60% (the 2026-12-28 review): at 38% the title read
+     * dimmer than its own summary at 75%, so the row's hierarchy turned upside down while it rested.
+     */
+    static ColorStateList titleWhenDisabled(int color) {
+        int dimmed = (color & 0x00FFFFFF) | 0x99000000;
         return new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{dimmed, color});
     }
 
@@ -452,7 +464,7 @@ public final class ScreenColors {
         boolean overview = preference.getParent() instanceof PreferenceScreen;
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
-            title.setTextColor(dimmedWhenDisabled(this.title));
+            title.setTextColor(titleWhenDisabled(this.title));
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP,
                     "hushgram_status".equals(preference.getKey()) ? 15 : TITLE_SP);
             title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
@@ -476,9 +488,19 @@ public final class ScreenColors {
             summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, SUMMARY_SP);
             summary.setLineSpacing(0, 1);
             summary.setPaddingRelative(0, dp(row, 2), 0, 0);
+            // A greyed-out switch names the one to turn on first in place of its description.
+            if (!preference.isEnabled()) {
+                CharSequence line = restingLine(preference);
+                if (line != preference.getSummary() && line != null) summary.setText(line);
+            }
             // Greyed-out rows in a run that rest for the same reason say it once, on the first:
             // "Turn on Glass tab bar to use this slider." under four rows in a row was a wall of it.
-            if (!preference.isEnabled() && sameReasonAsAbove(preference)) summary.setVisibility(View.GONE);
+            // A slider or a row of choices there keeps its value instead, which valueAtEnd puts at the end.
+            if (!preference.isEnabled() && sameReasonAsAbove(preference)) {
+                CharSequence value = restingValue(preference);
+                if (TextUtils.isEmpty(value)) summary.setVisibility(View.GONE);
+                else summary.setText(value);
+            }
             // A page's own action goes by its name in the heading blue; Undo under the page says what
             // it did. Its line stays the row's summary, for search and a screen reader.
             if (pageAction(preference)) summary.setVisibility(View.GONE);
@@ -559,25 +581,77 @@ public final class ScreenColors {
      */
     static boolean sameReasonAsAbove(Preference preference) {
         PreferenceGroup parent = preference.getParent();
-        if (parent == null || preference.getSummary() == null) return false;
-        String reason = reason(preference.getSummary());
+        CharSequence line = restingLine(preference);
+        if (parent == null || line == null) return false;
+        String reason = reason(line);
         Preference below = preference;
         for (int at = indexIn(parent, preference) - 1; at >= 0; at--) {
             if (opensCard(below)) return false;
             Preference above = parent.getPreference(at);
-            if (!above.isEnabled() && above.getSummary() != null && reason(above.getSummary()).equals(reason)) {
-                return true;
-            }
+            CharSequence aboveLine = above.isEnabled() ? null : restingLine(above);
+            if (aboveLine != null && reason(aboveLine).equals(reason)) return true;
             below = above;
         }
         return false;
     }
 
+    /**
+     * What a greyed-out switch says under its title: "Turn on X first." for the switch it waits on, when
+     * its own line doesn't already say what to turn on (the 2026-12-28 review: a resting row showed its
+     * whole description, up to four lines, and never said why it rested). The summary itself, the same
+     * object, for a row that's on, has a "to use this" line of its own, or waits on nothing found here.
+     */
+    @Nullable
+    static CharSequence restingLine(Preference preference) {
+        CharSequence summary = preference.getSummary();
+        if (preference.isEnabled() || !(preference instanceof android.preference.TwoStatePreference)) return summary;
+        if (summary != null && summary.toString().contains(" to use this ")) return summary;
+        String key = preference.getKey();
+        Setting<?> setting = key == null ? null : Setting.getSettingFromPath(key);
+        CharSequence waitsOn = setting == null ? null : offParentTitle(preference, setting, 0);
+        return waitsOn == null ? summary : L10n.f("Turn on %s first.", L10n.isolate(waitsOn.toString()));
+    }
+
+    /**
+     * The value a greyed-out slider or row of choices still holds, or null for any other row. Device pass 3
+     * (2026-12-28): with Glass tab bar off, the glass sliders under the one giving the reason showed nothing.
+     */
+    @Nullable
+    static CharSequence restingValue(Preference preference) {
+        if (preference instanceof SettingsListCore.SliderRow) {
+            SettingsListCore.SliderRow slider = (SettingsListCore.SliderRow) preference;
+            return slider.label(slider.valueOf(slider.getText()));
+        }
+        return preference instanceof ListPreference ? ((ListPreference) preference).getEntry() : null;
+    }
+
+    /** The title of the switch [setting] waits on that is off, looking up past ones that are on but resting. */
+    @Nullable
+    private static CharSequence offParentTitle(Preference preference, Setting<?> setting, int depth) {
+        if (depth > 4 || preference.getPreferenceManager() == null) return null;
+        for (Setting<?> parent : setting.getParentSettings()) {
+            // A choice it waits on has no "on" to name.
+            if (!(parent.defaultValue instanceof Boolean)) continue;
+            if (Boolean.TRUE.equals(parent.savedValue())) {
+                if (parent.isAvailable()) continue;
+                CharSequence higher = offParentTitle(preference, parent, depth + 1);
+                if (higher != null) return higher;
+                continue;
+            }
+            Preference row = preference.getPreferenceManager().findPreference(parent.key);
+            if (row != null && !TextUtils.isEmpty(row.getTitle())) return row.getTitle();
+        }
+        return null;
+    }
+
     /** [summary] up to " to use this", where the dependent rows' lines name what to turn on. */
     static String reason(CharSequence summary) {
-        String text = summary.toString();
+        // "Turn on %s first." isolates the name in direction marks, a slider's own line doesn't.
+        String text = summary.toString().replaceAll("[\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]", "");
         int cut = text.lastIndexOf(" to use this ");
-        return cut > 0 ? text.substring(0, cut) : text;
+        if (cut > 0) return text.substring(0, cut);
+        // "Turn on X first." rests for the same reason as "Turn on X to use this slider."
+        return text.endsWith(" first.") ? text.substring(0, text.length() - " first.".length()) : text;
     }
 
     /**
@@ -822,8 +896,8 @@ public final class ScreenColors {
     static final int CARD_SIDE_DP = 16;
     /** How far a row's text keeps from its card's edge. */
     static final int CARD_TEXT_DP = 16;
-    /** The least a row inside a card is tall: a category's, and the home page's. */
-    static final int ROW_MIN_DP = 56;
+    /** The least a row inside a card is tall: a category's, and the home page's, the same rhythm. */
+    static final int ROW_MIN_DP = 52;
     static final int OVERVIEW_ROW_MIN_DP = 52;
 
     /**
@@ -854,7 +928,7 @@ public final class ScreenColors {
                 ? new RippleDrawable(interactionRipple(heading), inset, null).mutate() : inset);
         // Explicit padding after the inset background prevents its padding from moving the text.
         int horizontal = CARD_SIDE_DP + CARD_TEXT_DP;
-        int vertical = overview ? 8 : 12;
+        int vertical = overview ? 8 : 10;
         row.setPaddingRelative(dp(row, horizontal), dp(row, vertical + above),
                 dp(row, horizontal), dp(row, vertical + below));
         row.setMinimumHeight(dp(row, "hushgram_view_toggle".equals(preference.getKey())
@@ -884,12 +958,16 @@ public final class ScreenColors {
     }
 
     /** A section label's size, and how far it keeps from the screen's side: just in from the card's edge. */
-    static final int LABEL_SP = 14;
+    static final int LABEL_SP = 15;
     static final int LABEL_SIDE_DP = CARD_SIDE_DP + 4;
+    /** A label's room over it and under it, before the card's own 6 dp edge (the 2026-12-28 review). */
+    static final int LABEL_ABOVE_DP = 14;
+    static final int LABEL_BELOW_DP = 4;
 
     /**
      * A group's name over its first category: a quiet grey label in sentence case outside any card,
-     * 24 over it and 8 to the card under it (the 2026-12-28 redesign; small capitals before that).
+     * 20 from the card over it and 10 to the card under it (the 2026-12-28 redesign; small capitals
+     * before that).
      */
     void paintGroupLabel(View row) {
         TextView title = row.findViewById(android.R.id.title);
@@ -897,7 +975,7 @@ public final class ScreenColors {
         row.setBackground(null);
         row.setForeground(null);
         int side = flat ? FLAT_SIDE_DP : LABEL_SIDE_DP;
-        row.setPaddingRelative(dp(row, side), dp(row, 18), dp(row, side), dp(row, 8));
+        row.setPaddingRelative(dp(row, side), dp(row, LABEL_ABOVE_DP), dp(row, side), dp(row, LABEL_BELOW_DP));
         row.setMinimumHeight(0);
     }
 
@@ -915,7 +993,7 @@ public final class ScreenColors {
         row.setForeground(null);
         if (title != null) paintLabelText(title);
         int side = flat ? FLAT_SIDE_DP : LABEL_SIDE_DP;
-        row.setPaddingRelative(dp(row, side), dp(row, 18), dp(row, side), dp(row, 8));
+        row.setPaddingRelative(dp(row, side), dp(row, LABEL_ABOVE_DP), dp(row, side), dp(row, LABEL_BELOW_DP));
     }
 
     /** Marks the chevron a row was given, so a recycled row's can be found and taken off. */

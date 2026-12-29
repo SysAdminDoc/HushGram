@@ -296,16 +296,16 @@ abstract class SettingsListCore extends SettingsRowBasics {
 
     /**
      * The bar's title: the search while there is one, the page's name on a category's page, else
-     * HushGram unless the header shows it. HushGram's name, like its header and the risk notice, is
-     * the main page's alone (Matt, 2026-12-03); a category's page is named in the bar next to Back
-     * since the 2026-12-28 redesign, in place of the tile and name that headed the page.
+     * HushGram's logo and name. HushGram's name, like the risk notice, is the main page's alone
+     * (Matt, 2026-12-03); a category's page is named in the bar next to Back since the 2026-12-28
+     * redesign, and the main page's name moved up into the bar beside Back after its review.
      */
     void showTitle() {
         if (!(getParentFragment() instanceof SettingsDialog)) return;
         boolean searching = !searchText(searchQuery).trim().isEmpty();
         PreferenceCategory page = searching ? null : pageOnShow();
         ((SettingsDialog) getParentFragment()).showTitle(searching ? L10n.t("Search settings") : null,
-                page != null || headerNameShown(), page == null ? null : page.getTitle());
+                true, page == null ? null : page.getTitle());
     }
 
     /** The category or Settings Meta can see on its own page, or null on the home page. */
@@ -315,8 +315,8 @@ abstract class SettingsListCore extends SettingsRowBasics {
     }
 
     /**
-     * Whether the search field folds away: on a category's page, with nothing typed, until the bar's
-     * search button opens it. The home page always shows it.
+     * Whether the search field folds away: with nothing typed, until the bar's search button opens
+     * it, on the main page too since the 2026-12-28 review (its field took 54 dp over the rows).
      */
     boolean searchFolded() {
         PreferenceCategory page = pageOnShow();
@@ -324,7 +324,16 @@ abstract class SettingsListCore extends SettingsRowBasics {
             searchOpened = false;
             searchOpenedOn = null;
         }
-        return page != null && searchQuery.isEmpty() && !searchOpened;
+        return searchQuery.isEmpty() && !searchOpened;
+    }
+
+    /** Folds an opened search with nothing typed in it away again. Answers whether one was open. */
+    boolean foldSearch() {
+        if (!searchOpened || !searchQuery.isEmpty()) return false;
+        searchOpened = false;
+        searchOpenedOn = null;
+        rebindRows();
+        return true;
     }
 
     /** The bar's search button: the field opens at the top of the page with the keyboard up. */
@@ -344,17 +353,6 @@ abstract class SettingsListCore extends SettingsRowBasics {
                 if (keys != null) keys.showSoftInput(found, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
             });
         });
-    }
-
-    /**
-     * Whether some of the header's HushGram name is on the screen. A search that starts scrolls its
-     * field to the top and the header away, and so can a reader, and then the bar names the page.
-     */
-    private boolean headerNameShown() {
-        ListView list = listView();
-        if (list == null || header == null || header.getParent() != getPreferenceScreen()) return false;
-        View name = list.findViewWithTag(SettingsHeader.NAME);
-        return name != null && name.isShown() && name.getLocalVisibleRect(new android.graphics.Rect());
     }
 
     /** Keeps the screen's Restart now bar in step with what waits on a restart. */
@@ -1474,7 +1472,12 @@ abstract class SettingsListCore extends SettingsRowBasics {
             showAllText(view);
             ScreenColors.row(view, this);
             // A greyed-out row's line says why, so it stays in sight; one with a picture keeps its "?" for it.
-            DescriptionInfo.bind(view, isEnabled() ? getSummary() : null, getSummary(), getKey());
+            // One that names the switch to turn on first has its own description behind its "?".
+            if (!isEnabled() && ScreenColors.restingLine(this) != getSummary()) {
+                DescriptionInfo.bindResting(view, getSummary(), getKey());
+            } else {
+                DescriptionInfo.bind(view, isEnabled() ? getSummary() : null, getSummary(), getKey());
+            }
             view.setAccessibilityDelegate(new RowSemantics(this, Switch.class));
         }
     }

@@ -427,12 +427,12 @@ abstract class SettingsRowBasics extends AbstractPreferenceFragment {
     }
 
     /**
-     * The notice's two sentences: the ban risk and what the red ! means (the 2026-12-28 redesign, so the
-     * settings start higher on the page). The whole warning stays in the dialog About opens.
+     * The notice's one sentence under its title, which already says the ban risk: what the red ! means
+     * (the 2026-12-28 review, so the settings start higher on the page). The whole warning stays in the
+     * dialog About opens.
      */
     static String shortRiskText() {
-        return L10n.t("Instagram can suspend or ban accounts that use changed apps like this one, sometimes for good. "
-                + "Meta can see the switches with a red !, so leave those off if you're worried.");
+        return L10n.t("Meta can see the switches with a red !, so leave those off if you're worried.");
     }
 
     /** The risk notice's whole warning, in the dialog About opens with it. */

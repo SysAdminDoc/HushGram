@@ -552,16 +552,18 @@ public class SettingsDialogBoundaryTest {
         assertEquals(30, root.getPaddingBottom());
         ViewGroup header = (ViewGroup) root.getChildAt(0);
         View back = header.getChildAt(0);
-        TextView title = (TextView) header.getChildAt(1);
+        // The main page's name sits in the bar's logo-and-name block since the 2026-12-28 review.
+        TextView title = header.findViewWithTag(SettingsHeader.NAME);
+        View brand = (View) title.getParent().getParent();
         assertEquals("HushGram", String.valueOf(title.getText()));
         assertEquals(0, title.getLayout().getEllipsisCount(0));
         assertEquals(title.getText().length(), title.getLayout().getLineEnd(title.getLineCount() - 1));
         assertTrue(title.getHeight() >= title.getLayout().getHeight());
-        assertTrue(title.getBottom() <= header.getHeight() - header.getPaddingBottom());
+        assertTrue(brand.getBottom() <= header.getHeight() - header.getPaddingBottom());
         assertTrue(back.getWidth() >= 96);
         assertTrue(back.getHeight() >= 96);
         assertEquals(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR, header.getLayoutDirection());
-        assertTrue(rtl ? title.getRight() <= back.getLeft() : back.getRight() <= title.getLeft());
+        assertTrue(rtl ? brand.getRight() <= back.getLeft() : back.getRight() <= brand.getLeft());
         View container = root.findViewById(SettingsDialog.CONTAINER_ID);
         assertTrue(container.getBottom() <= root.getHeight() - root.getPaddingBottom());
     }

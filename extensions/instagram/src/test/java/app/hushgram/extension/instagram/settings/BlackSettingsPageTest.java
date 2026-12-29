@@ -50,7 +50,7 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 @SuppressWarnings("deprecation")
 public class BlackSettingsPageTest {
     /** The grouped cards' grey on both dark looks (#970); the switch blackens the dialogs and panels. */
-    private static final int ROW_CARD = 0xFF1C1C1E;
+    private static final int ROW_CARD = 0xFF121214;
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
     private ActivityController<Activity> controller;
     private HushgramPreferenceFragment page;
@@ -193,20 +193,25 @@ public class BlackSettingsPageTest {
         Preference header = page.getPreferenceScreen().getPreference(0);
         assertTrue(header instanceof SettingsHeader);
         assertFalse("nothing to tap", header.isSelectable());
-        View view = render(header, null);
+        // The logo and name sit in the bar since the 2026-12-28 review; the row paints the bar's brand.
+        SettingsHeader.brand(controller.get(), ScreenColors.DEFAULT);
+        render(header, null);
+        View view = SettingsHeader.shownBrand();
+        int width = Math.round(320 * view.getResources().getDisplayMetrics().density);
+        view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        view.layout(0, 0, width, view.getMeasuredHeight());
         TextView name = view.findViewWithTag(SettingsHeader.NAME);
         assertEquals("HushGram", name.getText().toString());
         assertFalse("#970: plain bold, no gradient", ShimmerTitle.wears(name));
         assertEquals(ScreenColors.current().title, name.getCurrentTextColor());
         assertTrue(name.isAccessibilityHeading());
-        TextView version = view.findViewWithTag(SettingsHeader.VERSION);
-        assertTrue(version.getText().toString(), version.getText().toString().startsWith("Version "));
         ImageView icon = view.findViewWithTag(SettingsHeader.ICON);
         assertNotNull(icon.getDrawable());
         assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, icon.getImportantForAccessibility());
         View text = (View) name.getParent();
         assertTrue("#970: the icon sits beside the name, at the start", icon.getRight() <= text.getLeft());
-        assertTrue("and beside the version line too", icon.getTop() < text.getBottom() && icon.getBottom() > text.getTop());
+        assertTrue("on the name's line", icon.getTop() < text.getBottom() && icon.getBottom() > text.getTop());
     }
 
     @Test public void aSearchKeepsTheHeaderAndFindsTheSwitchByAmoled() throws Exception {
@@ -225,6 +230,9 @@ public class BlackSettingsPageTest {
     @Test public void theSearchFieldsCardFollowsTheSwitchOnItsNextBind() throws Exception {
         Settings.SETTINGS_BLACK_LOOK.save(false);
         open();
+        // Folded away until the bar's search button opens it.
+        page.openSearch();
+        ShadowLooper.idleMainLooper();
         Preference search = page.findPreference("hushgram_settings_search");
         View field = render(search, null);
         assertEquals("#970: a filled field in the row grey", ScreenColors.DEFAULT.rows, cardColor(field));

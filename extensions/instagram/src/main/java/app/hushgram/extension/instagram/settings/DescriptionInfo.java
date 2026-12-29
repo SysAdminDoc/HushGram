@@ -8,7 +8,6 @@ import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
@@ -79,14 +78,27 @@ final class DescriptionInfo {
         bind(row, null, help, key, true);
     }
 
-    @SuppressLint("ClickableViewAccessibility") // A screen reader keeps the description shown instead.
+    /**
+     * A greyed-out switch whose line under the title names the switch to turn on first (the 2026-12-28
+     * review): its own description goes behind its "?", so the row is two lines, not five.
+     */
+    static void bindResting(View row, @Nullable CharSequence sheet, @Nullable String key) {
+        bind(row, null, sheet, key, false, true);
+    }
+
     private static void bind(View row, @Nullable CharSequence description, @Nullable CharSequence sheet,
                              @Nullable String key, boolean value) {
+        bind(row, description, sheet, key, value, false);
+    }
+
+    @SuppressLint("ClickableViewAccessibility") // A screen reader keeps the description shown instead.
+    private static void bind(View row, @Nullable CharSequence description, @Nullable CharSequence sheet,
+                             @Nullable String key, boolean value, boolean resting) {
         TextView title = row.findViewById(android.R.id.title);
         TextView summary = row.findViewById(android.R.id.summary);
         if (title == null || summary == null) return;
         boolean behind = wanted(row.getContext(), description);
-        boolean pictured = pictured(row.getContext(), key) || value && helped(row.getContext(), sheet);
+        boolean pictured = pictured(row.getContext(), key) || (value || resting) && helped(row.getContext(), sheet);
         if (!behind && !pictured) {
             if (TAG.equals(title.getTag())) {
                 title.setCompoundDrawablesRelative(null, null, null, null);
@@ -104,7 +116,7 @@ final class DescriptionInfo {
         // A little under the title's letters, so a larger font size grows it along with them.
         int size = Math.max(dp(title, 16), Math.round(title.getTextSize() * 0.9f));
         ScreenColors colors = ScreenColors.current();
-        Mark mark = new Mark(Mark.fill(colors), colors.summary, size);
+        Mark mark = new Mark(colors.hint, size);
         mark.setBounds(0, 0, size, size);
         Drawable dot = title.getCompoundDrawablesRelative()[2];
         if (dot != null && NewRowDots.TAG.equals(title.getTag())) {
@@ -341,42 +353,22 @@ final class DescriptionInfo {
     }
 
     /**
-     * A small round badge with a "?" in it (#970): the heading blue on a disc of that blue a quarter
-     * strength over the row's card, 5:1 or more in every look.
+     * A plain "?" in the hint grey (the 2026-12-28 review): no disc behind it, so a page of switches
+     * doesn't grow a second column of badges beside them. It reads at 4.5:1 or better on the rows in
+     * every look.
      */
     static final class Mark extends Drawable {
         /** The "?" it shows. */
         static final String GLYPH = "?";
-        final int fill;
         final int color;
-        private final Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint letter = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        Mark(int fill, int color, int size) {
-            this.fill = fill;
+        Mark(int color, int size) {
             this.color = color;
-            disc.setStyle(Paint.Style.FILL);
-            disc.setColor(fill);
             letter.setColor(color);
             letter.setTextAlign(Paint.Align.CENTER);
-            letter.setTextSize(size * 0.66f);
-            letter.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        }
-
-        /**
-         * The disc's colour in [colors]: their title colour at 12% over the card the rows sit on, a
-         * neutral grey rather than the blue badge it was, faint enough that the summary-grey ? on
-         * it reads at 4.5:1 or better in every look.
-         */
-        static int fill(ScreenColors colors) {
-            return blend(colors.title, colors.rows, 0.12f);
-        }
-
-        static int blend(int over, int under, float amount) {
-            int r = Math.round(Color.red(over) * amount + Color.red(under) * (1 - amount));
-            int g = Math.round(Color.green(over) * amount + Color.green(under) * (1 - amount));
-            int b = Math.round(Color.blue(over) * amount + Color.blue(under) * (1 - amount));
-            return Color.rgb(r, g, b);
+            letter.setTextSize(size * 0.95f);
+            letter.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         }
 
         @Override
@@ -384,21 +376,18 @@ final class DescriptionInfo {
             Rect bounds = getBounds();
             float x = bounds.exactCenterX();
             float y = bounds.exactCenterY();
-            canvas.drawCircle(x, y, Math.min(bounds.width(), bounds.height()) / 2f, disc);
             Paint.FontMetrics metrics = letter.getFontMetrics();
             canvas.drawText(GLYPH, x, y - (metrics.ascent + metrics.descent) / 2, letter);
         }
 
         @Override
         public void setAlpha(int alpha) {
-            disc.setAlpha(alpha);
             letter.setAlpha(alpha);
             invalidateSelf();
         }
 
         @Override
         public void setColorFilter(@Nullable ColorFilter filter) {
-            disc.setColorFilter(filter);
             letter.setColorFilter(filter);
             invalidateSelf();
         }

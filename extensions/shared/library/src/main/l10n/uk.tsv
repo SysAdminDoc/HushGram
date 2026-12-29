@@ -3678,5 +3678,7 @@ Couldn't add this GIF or sticker	Не вдалося додати цей GIF а�
 Meta can see this.	Meta може це бачити.
 # context: one line at the top of the settings page that lists every switch Meta can see
 Meta can see when these are on. Using them can get your account suspended.	Meta може бачити, коли вони ввімкнені. Їх використання може призвести до призупинення акаунта.
-# context: the short risk notice at the top of the settings; the red ! is the mark on switches Meta can see
-Instagram can suspend or ban accounts that use changed apps like this one, sometimes for good. Meta can see the switches with a red !, so leave those off if you're worried.	Instagram може призупинити або заблокувати акаунти, що користуються зміненими застосунками на кшталт цього, іноді назавжди. Meta може бачити перемикачі з червоним !, тож не вмикай їх, якщо хвилюєшся.
+# context: the one-line body of the risk notice at the top of the settings, under its title 'Your account could get banned'; the red ! is the mark on switches Meta can see
+Meta can see the switches with a red !, so leave those off if you're worried.	Meta може бачити перемикачі з червоним !, тож не вмикай їх, якщо хвилюєшся.
+# context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
+Turn on %s first.	Спершу увімкни %s.
