@@ -10,12 +10,17 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.SystemClock;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -47,6 +52,24 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *       code, so the gallery's result handler imports the pick like any other.</li>
  *   <li>{@link #resultType}: the result handler's read of the picked item's MIME type, which the picker
  *       leaves out, filled in from the content resolver.</li>
+ * </ul>
+ *
+ * <p>That menu opens only on the story and reels tabs. On the post tab the album name opens Instagram's
+ * album sheet, which has a Google Photos row of its own behind a config argument. There the patch
+ * calls in at eight more places:
+ * <ul>
+ *   <li>{@link #sheetConfig}: the sheet's config writer, with the arguments it fills in.</li>
+ *   <li>{@link #postSheet}: right after the post gallery opened the sheet, with the gallery's fragment
+ *       and the request code its menu action starts with. It claims the arguments written just now on
+ *       this thread.</li>
+ *   <li>{@link #sheetEntry}: the sheet's view model reading its Google Photos argument. Claimed
+ *       arguments make it a picker sheet, which answers yes.</li>
+ *   <li>{@link #sheetEmpty}, {@link #sheetHasEntry}, {@link #sheetLabel} and {@link #sheetIcon}: the
+ *       section builder. A picker sheet goes on with no albums (no photo permission and no Meta
+ *       albums), lists the row and gives it the picker's label and icon.</li>
+ *   <li>{@link #sheetPick}: the controller's album pick. For the row it starts the picker through
+ *       {@link #launch} from the gallery's fragment under that request code, so the gallery's result
+ *       handler imports the pick, and the sheet closes.</li>
  * </ul>
  *
  * <p>Fails open: with the switch off, HushGram paused, the settings not read yet, Android older than
@@ -86,6 +109,34 @@ public final class SystemPhotoPicker {
 
     /** Whether the factory's last answer was the picker's entry, so the menu draws its icon. */
     private static volatile boolean lastWasPicker;
+
+    /** The album sheet arguments written last, by which thread, and when. */
+    private static volatile WeakReference<Bundle> lastArguments = new WeakReference<>(null);
+    private static volatile Thread lastArgumentsBy;
+    private static volatile long lastArgumentsAt;
+
+    /**
+     * The post gallery behind an album sheet: its fragment, held weakly since the fragment holds the
+     * sheet (a strong value would keep both keys of the maps below alive), and its request code.
+     */
+    private static final class Gallery {
+        final WeakReference<Object> fragment;
+        final int request;
+
+        Gallery(Object fragment, int request) {
+            this.fragment = new WeakReference<>(fragment);
+            this.request = request;
+        }
+    }
+
+    /** Album sheets the post gallery opened, by their arguments. */
+    private static final Map<Bundle, Gallery> galleries = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** The view models of sheets listing the picker, each with its post gallery. */
+    private static final Map<Object, Gallery> pickerSheets = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** The picker sheet opened last, whose row a pick comes from. */
+    private static volatile WeakReference<Object> lastPickerSheet = new WeakReference<>(null);
 
     private SystemPhotoPicker() {
     }
@@ -228,6 +279,133 @@ public final class SystemPhotoPicker {
         }
     }
 
+    /** The album sheet's config writer, with the [arguments] it fills in, noted for {@link #postSheet}. */
+    public static void sheetConfig(@Nullable Bundle arguments) {
+        try {
+            if (arguments == null || !on()) return;
+            lastArguments = new WeakReference<>(arguments);
+            lastArgumentsBy = Thread.currentThread();
+            lastArgumentsAt = clock.now();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SYSTEM_PHOTO_PICKER, "sheet arguments", failure);
+        }
+    }
+
+    /**
+     * Right after the post gallery opened its album sheet, with the gallery's [fragment] and the
+     * [request] code its menu action starts the outside gallery with. The sheet's arguments, written
+     * during that call on this thread, keep both for as long as the sheet lives. Each written set is
+     * claimed once.
+     */
+    public static void postSheet(@Nullable Object fragment, int request) {
+        try {
+            Bundle arguments = lastArguments.get();
+            lastArguments = new WeakReference<>(null);
+            if (fragment == null || arguments == null || lastArgumentsBy != Thread.currentThread()
+                    || clock.now() - lastArgumentsAt >= ARMED_MS || pickerIntent() == null) {
+                return;
+            }
+            galleries.put(arguments, new Gallery(fragment, request));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SYSTEM_PHOTO_PICKER, "album sheet", failure);
+        }
+    }
+
+    /**
+     * The sheet's view model reading its Google Photos argument off [arguments]. Arguments the post
+     * gallery's sheet claimed make [sheet] a picker sheet, and the answer is yes; any other sheet
+     * gets the argument as Instagram read it (an int, non-zero is yes).
+     */
+    public static boolean sheetEntry(@Nullable Bundle arguments, int original, @Nullable Object sheet) {
+        try {
+            HookStatus.invoked(FamilyNames.SYSTEM_PHOTO_PICKER);
+            if (sheet == null) return original != 0;
+            Gallery gallery = arguments == null ? null : galleries.get(arguments);
+            if (gallery == null || pickerIntent() == null) {
+                pickerSheets.remove(sheet);
+                return original != 0;
+            }
+            pickerSheets.put(sheet, gallery);
+            lastPickerSheet = new WeakReference<>(sheet);
+            Logger.printInfo(() -> "System photo picker: the album sheet lists the photo picker");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SYSTEM_PHOTO_PICKER, "sheet entry", failure);
+            return original != 0;
+        }
+    }
+
+    /**
+     * The section builder's test for no sections, after which it gives up without listing anything.
+     * A picker sheet goes on, so its row shows with no photo permission and no Meta albums.
+     */
+    public static boolean sheetEmpty(int empty, @Nullable Object sheet) {
+        try {
+            return empty != 0 && !isPickerSheet(sheet);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SYSTEM_PHOTO_PICKER, "sheet sections", failure);
+            return empty != 0;
+        }
+    }
+
+    /** The section builder's check that Google Photos is on the phone: yes for a picker sheet. */
+    public static boolean sheetHasEntry(int original, @Nullable Object sheet) {
+        try {
+            return original != 0 || isPickerSheet(sheet);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SYSTEM_PHOTO_PICKER, "sheet row", failure);
+            return original != 0;
+        }
+    }
+
+    /** The row's label: the picker's on a picker sheet, otherwise Instagram's. */
+    public static String sheetLabel(String original, @Nullable Object sheet) {
+        try {
+            if (isPickerSheet(sheet)) return pickerLabel();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SYSTEM_PHOTO_PICKER, "sheet label", failure);
+        }
+        return original;
+    }
+
+    /** The row's icon, a drawable resource id: Android's gallery glyph on a picker sheet, otherwise Instagram's. */
+    public static Integer sheetIcon(Integer original, @Nullable Object sheet) {
+        try {
+            if (isPickerSheet(sheet)) return android.R.drawable.ic_menu_gallery;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SYSTEM_PHOTO_PICKER, "sheet icon", failure);
+        }
+        return original;
+    }
+
+    /**
+     * First thing in the controller's album pick, handed the picked album's id and the row's. For the
+     * picker sheet's row it starts the picker from the post gallery's fragment under the gallery's
+     * request code ({@link #launch}, as the menu's entry does), so the gallery's result handler
+     * imports the pick, and answers true, so the sheet closes without switching albums (also when the
+     * start fails). Anything else answers false and is Instagram's.
+     */
+    public static boolean sheetPick(int item, int row) {
+        try {
+            if (item != row || !on()) return false;
+            Object sheet = lastPickerSheet.get();
+            Gallery gallery = sheet == null ? null : pickerSheets.get(sheet);
+            Object fragment = gallery == null ? null : gallery.fragment.get();
+            Intent intent = fragment == null ? null : pickerIntent();
+            if (intent == null) return false;
+            Logger.printInfo(() -> "System photo picker: the album sheet opens the photo picker");
+            launch(intent, fragment, gallery.request);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SYSTEM_PHOTO_PICKER, "sheet pick", failure);
+            return false;
+        }
+    }
+
+    private static boolean isPickerSheet(@Nullable Object sheet) {
+        return sheet != null && on() && pickerSheets.containsKey(sheet);
+    }
+
     /** Whether [uri] is one the photo picker hands out: content://media/picker/... and its variants. */
     static boolean isPickerItem(@Nullable Uri uri) {
         if (uri == null || !"content".equals(uri.getScheme()) || !"media".equals(uri.getAuthority())) return false;
@@ -249,11 +427,17 @@ public final class SystemPhotoPicker {
         return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.SYSTEM_PHOTO_PICKER.get();
     }
 
-    /** Drops the arm and the last answer, for tests. */
+    /** Drops the arm, the last answer and every sheet, for tests. */
     static void resetForTests() {
         armedBy = null;
         armedAt = 0L;
         lastWasPicker = false;
+        lastArguments = new WeakReference<>(null);
+        lastArgumentsBy = null;
+        lastArgumentsAt = 0L;
+        galleries.clear();
+        pickerSheets.clear();
+        lastPickerSheet = new WeakReference<>(null);
         clock = SystemClock::uptimeMillis;
     }
 }

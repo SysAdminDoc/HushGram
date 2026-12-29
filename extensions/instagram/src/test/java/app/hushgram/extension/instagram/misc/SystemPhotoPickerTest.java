@@ -23,6 +23,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 
 import org.junit.After;
 import org.junit.Before;
@@ -148,6 +149,77 @@ public class SystemPhotoPickerTest {
         assertNull("only a picker item is filled in", SystemPhotoPicker.resultType(gallery, null));
         Settings.SYSTEM_PHOTO_PICKER.save(false);
         assertNull("off, nothing is filled in", SystemPhotoPicker.resultType(picked, null));
+    }
+
+    /**
+     * The post tab's album sheet. Only arguments written just now on this thread and claimed by the
+     * post gallery's handover make a picker sheet. That sheet goes on with no albums, lists the row
+     * with the picker's label and icon, and its row starts the picker from the gallery's fragment
+     * under the gallery's request code, closing the sheet even when the start fails. Every other
+     * sheet, album and pick stays Instagram's, and so does everything once the switch is off.
+     */
+    @Test
+    public void theAlbumSheetListsThePickerOnlyForThePostGallery() throws InterruptedException {
+        Bundle arguments = new Bundle();
+        Object model = new Object();
+        Host gallery = new Host();
+        Integer icon = 0x7f0802a4;
+        SystemPhotoPicker.sheetConfig(arguments);
+        SystemPhotoPicker.postSheet(gallery, 0x1339);
+        assertFalse("off, the sheet is Instagram's", SystemPhotoPicker.sheetEntry(arguments, 0, model));
+        assertTrue(SystemPhotoPicker.sheetEmpty(1, model));
+        assertFalse(SystemPhotoPicker.sheetPick(-11, -11));
+
+        Settings.SYSTEM_PHOTO_PICKER.save(true);
+        Bundle unclaimed = new Bundle();
+        SystemPhotoPicker.sheetConfig(unclaimed);
+        assertFalse("a sheet the post gallery didn't claim keeps the argument", SystemPhotoPicker.sheetEntry(unclaimed, 0, model));
+        assertTrue(SystemPhotoPicker.sheetEntry(unclaimed, 1, model));
+        assertFalse(SystemPhotoPicker.sheetHasEntry(0, model));
+        assertEquals("Google Photos", SystemPhotoPicker.sheetLabel("Google Photos", model));
+
+        SystemPhotoPicker.sheetConfig(arguments);
+        SystemPhotoPicker.postSheet(gallery, 0x1339);
+        assertTrue("the post gallery's sheet lists the picker", SystemPhotoPicker.sheetEntry(arguments, 0, model));
+        assertFalse("with no albums it goes on", SystemPhotoPicker.sheetEmpty(1, model));
+        assertTrue("the row shows without Google Photos", SystemPhotoPicker.sheetHasEntry(0, model));
+        assertEquals("Photo picker", SystemPhotoPicker.sheetLabel("Google Photos", model));
+        assertEquals(Integer.valueOf(android.R.drawable.ic_menu_gallery), SystemPhotoPicker.sheetIcon(icon, model));
+        Object other = new Object();
+        assertTrue("another sheet gives up on no albums as before", SystemPhotoPicker.sheetEmpty(1, other));
+        assertSame(icon, SystemPhotoPicker.sheetIcon(icon, other));
+
+        assertFalse("an album is Instagram's", SystemPhotoPicker.sheetPick(5, -11));
+        assertNull(gallery.started);
+        assertTrue("the row opens the picker and closes the sheet", SystemPhotoPicker.sheetPick(-11, -11));
+        assertEquals(SystemPhotoPicker.ACTION_PICK_IMAGES, gallery.started.getAction());
+        assertTrue(gallery.started.getBooleanExtra(SystemPhotoPicker.MARKER, false));
+        assertEquals("from the gallery under its request code", 0x1339, gallery.request);
+
+        Bundle detached = new Bundle();
+        Object detachedModel = new Object();
+        SystemPhotoPicker.sheetConfig(detached);
+        SystemPhotoPicker.postSheet(new Refusing(), 0x1339);
+        assertTrue(SystemPhotoPicker.sheetEntry(detached, 0, detachedModel));
+        assertTrue("a start that fails still closes the sheet", SystemPhotoPicker.sheetPick(-11, -11));
+
+        Bundle elsewhere = new Bundle();
+        Thread writer = new Thread(() -> SystemPhotoPicker.sheetConfig(elsewhere));
+        writer.start();
+        writer.join();
+        SystemPhotoPicker.postSheet(gallery, 0x1339);
+        assertFalse("arguments written on another thread aren't claimed", SystemPhotoPicker.sheetEntry(elsewhere, 0, new Object()));
+        long[] now = {1_000L};
+        SystemPhotoPicker.clock = () -> now[0];
+        Bundle old = new Bundle();
+        SystemPhotoPicker.sheetConfig(old);
+        now[0] += SystemPhotoPicker.ARMED_MS;
+        SystemPhotoPicker.postSheet(gallery, 0x1339);
+        assertFalse("nor are old ones", SystemPhotoPicker.sheetEntry(old, 0, new Object()));
+
+        Settings.SYSTEM_PHOTO_PICKER.save(false);
+        assertTrue("off, the sheet gives up on no albums again", SystemPhotoPicker.sheetEmpty(1, model));
+        assertFalse("and the row is Instagram's", SystemPhotoPicker.sheetPick(-11, -11));
     }
 
     /** Stands in for the gallery fragment: its startActivityForResult, by the name the extension calls. */

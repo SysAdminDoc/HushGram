@@ -38,8 +38,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val PATCH = "Use the system photo picker"
@@ -54,6 +56,14 @@ internal const val ENTRY_ICON =
     "$SYSTEM_PHOTO_PICKER->entryIcon(Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;"
 internal const val LAUNCH = "$SYSTEM_PHOTO_PICKER->launch(Landroid/content/Intent;Ljava/lang/Object;I)Z"
 internal const val RESULT_TYPE = "$SYSTEM_PHOTO_PICKER->resultType(Landroid/content/Intent;Ljava/lang/String;)Ljava/lang/String;"
+internal const val POST_SHEET = "$SYSTEM_PHOTO_PICKER->postSheet(Ljava/lang/Object;I)V"
+internal const val SHEET_CONFIG = "$SYSTEM_PHOTO_PICKER->sheetConfig(Landroid/os/Bundle;)V"
+internal const val SHEET_ENTRY = "$SYSTEM_PHOTO_PICKER->sheetEntry(Landroid/os/Bundle;ILjava/lang/Object;)Z"
+internal const val SHEET_EMPTY = "$SYSTEM_PHOTO_PICKER->sheetEmpty(ILjava/lang/Object;)Z"
+internal const val SHEET_HAS_ENTRY = "$SYSTEM_PHOTO_PICKER->sheetHasEntry(ILjava/lang/Object;)Z"
+internal const val SHEET_LABEL = "$SYSTEM_PHOTO_PICKER->sheetLabel(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;"
+internal const val SHEET_ICON = "$SYSTEM_PHOTO_PICKER->sheetIcon(Ljava/lang/Integer;Ljava/lang/Object;)Ljava/lang/Integer;"
+internal const val SHEET_PICK = "$SYSTEM_PHOTO_PICKER->sheetPick(II)Z"
 internal const val SYSTEM_PHOTO_PICKER_STATUS = "systemPhotoPicker"
 
 /** The package Instagram's outside gallery entry looks for, loaded by the factory that builds the entry. */
@@ -65,6 +75,9 @@ internal const val DRAFTS_TAB_VIEW = "draftsTabView"
 /** What the new post gallery's fragment throws under when its staging proxy is missing, loaded by its result handler. */
 internal const val STAGED_PROXY = "stagedProxy"
 
+/** The album sheet's argument for its Google Photos row, put by its config writer and read by its view model. */
+internal const val GOOGLE_PHOTOS_ARGUMENT = "args_can_show_google_photos_entry_point"
+
 internal const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
 internal const val PACKAGE_MANAGER = "Landroid/content/pm/PackageManager;"
 internal const val INTENT = "Landroid/content/Intent;"
@@ -75,6 +88,9 @@ private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val STRING = "Ljava/lang/String;"
 private const val OBJECT = "Ljava/lang/Object;"
+private const val BUNDLE = "Landroid/os/Bundle;"
+private const val BASE_BUNDLE = "Landroid/os/BaseBundle;"
+private const val INTEGER = "Ljava/lang/Integer;"
 
 /** How far past the factory call the album menu loads the entry's icon. 5 on 460. */
 private const val ICON_REACH = 12
@@ -97,6 +113,17 @@ private const val CASE_REACH = 40
  * the launcher starts the picker's intent (it carries the extension's marker) straight from the
  * fragment; and the result handler's read of the item's MIME type, which the picker leaves out, is
  * filled in. Stories, chats and the older album picker keep Google Photos as Instagram has it.
+ *
+ * That menu only opens for the story and reels tabs. On the post tab the album name opens Instagram's
+ * album sheet ("Select album") instead, whatever the photo permission, and the sheet has its own
+ * Google Photos row its config can switch on. Eight more hooks put the picker there: the post
+ * gallery hands the sheet it just opened its fragment and the request code the menu's action starts
+ * with, the sheet's config writer notes the arguments it filled in so that handover can claim them,
+ * the sheet's view model asks whether its arguments are the post gallery's before reading the Google
+ * Photos argument, its section builder keeps going for such a sheet when it has no albums and lists
+ * the row with the picker's label and icon, and the controller's album pick, handed that row, starts
+ * the picker from the gallery's fragment under that request code (so the same result handler imports
+ * the pick) and closes the sheet without switching albums.
  */
 @Suppress("unused")
 val systemPhotoPickerPatch = patch(
@@ -111,7 +138,10 @@ val systemPhotoPickerPatch = patch(
 
     execute {
         requireStatusMethod(SYSTEM_PHOTO_PICKER_STATUS)
-        hookPickerSites(findPickerSites())
+        val sites = findPickerSites()
+        val sheet = findSheetSites(sites)
+        hookPickerSites(sites)
+        hookSheetSites(sheet)
         enableStatus(SYSTEM_PHOTO_PICKER_STATUS)
     }
 }
@@ -122,7 +152,9 @@ val systemPhotoPickerPatch = patch(
  * [iconAt]. The [opener] reads the server flag into [flagRegister] before [flagAt], and calls the
  * menu at [menuCallAt] with the action in [actionRegister]. The [launcher] starts the action's
  * intent. The [result] handler reads the item's type from [intentRegister] into [typeRegister], and
- * its hook goes at [typeAt].
+ * its hook goes at [typeAt]. The action's case starts the intent from the gallery's [fragmentField]
+ * with the request code [request]. The opener's other branch opens the album sheet and returns at
+ * [sheetAt], with the gallery in [galleryRegister].
  */
 internal class PickerSites(
     val factory: Method,
@@ -144,6 +176,10 @@ internal class PickerSites(
     val typeAt: Int,
     val intentRegister: Int,
     val typeRegister: Int,
+    val fragmentField: FieldReference,
+    val request: Int,
+    val sheetAt: Int,
+    val galleryRegister: Int,
 )
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
@@ -252,10 +288,24 @@ internal fun findPickerSites(): PickerSites {
     } ?: refuse("$actionType has no invoke(Object) of its own")
     val invokeCode = invoke.code()
     val case = caseOf(invokeCode, key) ?: refuse("$actionType's switch has no case $key")
-    val launchers = caseRun(invokeCode, case)
-        .mapNotNull { it.methodRef() }.filter { it.isLauncher() }.distinctBy { it.toString() }
+    val run = caseRun(invokeCode, case)
+    val launchers = run.mapNotNull { it.methodRef() }.filter { it.isLauncher() }.distinctBy { it.toString() }
     val launcherCall = launchers.singleOrNull()
         ?: refuse("expected case $key of $actionType to call one launcher, found ${launchers.size}")
+
+    // What that case hands the launcher: the gallery's fragment, read off the gallery the action holds,
+    // and a constant request code.
+    val launch = run.indexOfFirst { it.methodRef()?.isLauncher() == true }
+    val (fragmentRegister, requestRegister) = run[launch].argumentRegisters().let { it.getOrNull(1) to it.getOrNull(2) }
+    fun lastWrite(register: Int?) = (launch - 1 downTo 0).firstOrNull { at ->
+        val written = run[at] as? OneRegisterInstruction
+        written != null && run[at].opcode.setsRegister() && written.registerA == register
+    }?.let { run[it] }
+    val fragmentField = lastWrite(fragmentRegister)?.takeIf { it.opcode == Opcode.IGET_OBJECT }?.fieldRef()
+        ?.takeIf { it.definingClass == opener.definingClass }
+        ?: refuse("case $key of $actionType doesn't hand the launcher a fragment read off ${opener.definingClass}")
+    val request = (lastWrite(requestRegister) as? NarrowLiteralInstruction)?.narrowLiteral
+        ?: refuse("case $key of $actionType doesn't hand the launcher a constant request code")
     val launcher = classDefByOrNull(launcherCall.definingClass)?.methods?.singleOrNull {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.name == launcherCall.name && it.isLauncher()
     } ?: refuse("this build has no static $launcherCall")
@@ -288,20 +338,203 @@ internal fun findPickerSites(): PickerSites {
     val typeAt = typeRead + 2
     if (typeAt in result.jumpTargets()) refuse("something in ${result.text()} jumps to where the type hook goes")
 
+    // The other branch opens the album sheet through the menu's own class, with no arguments, and
+    // returns. Nothing is live after that call, so right before the return two locals can carry the
+    // gallery's fragment, read off the opener's gallery parameter (which nothing in the opener
+    // writes), and the request code.
+    val sheetCalls = code.indices.filter { at ->
+        val called = code[at].methodRef()
+        called != null && called.definingClass == menu.definingClass && called.parameterTypes.isEmpty() &&
+            called.returnType == "V" && code.getOrNull(at + 1)?.opcode == Opcode.RETURN_VOID
+    }
+    val sheetAt = (sheetCalls.singleOrNull() ?: refuse("expected ${opener.text()} to open the album sheet once, found ${sheetCalls.size}")) + 1
+    if (sheetAt in opener.jumpTargets()) refuse("something in ${opener.text()} jumps to the return after the album sheet")
+    val galleryRegister = opener.firstParameterRegister() + 1
+    if (galleryRegister > 15 || opener.writes(galleryRegister)) refuse("${opener.text()} doesn't keep its gallery parameter as is in v0 to v15")
+    if (opener.localRegisterCount() < 2) refuse("${opener.text()} has fewer than two locals for the album sheet hook")
+
     return PickerSites(
         factory, pojo, init, field(INTENT), field(DRAWABLE), field(STRING),
         menu, iconAt, (menuCode[icon + 1] as OneRegisterInstruction).registerA,
         opener, flagAt, flagRegister, menuCallAt, actionRegister,
         launcher, result, typeAt, intentRegister, typeRegister,
+        fragmentField, request, sheetAt, galleryRegister,
     )
 }
 
-/** Writes the six hooks. The opener's later index goes in first, so the earlier one is still where it was read. */
+/**
+ * Where the album sheet's hooks go. The [config] writer (Bundle)V puts [flagField] under the Google
+ * Photos argument. The view model's [reader] reads that argument from [bundleRegister] into
+ * [readRegister], and its hook goes at [readAt] with the model in [readerModel]. The model's
+ * [builder] tests its sections' [emptyRegister] at [emptyAt], reads whether Google Photos is there
+ * into [installedRegister] at [installedAt], loads the row's label into [labelRegister] before
+ * [labelAt] and its icon into [iconRegister] before [iconAt], with the model in [builderModel], and
+ * gives the row the id [rowId]. The controller's album [pick] reads the picked item from
+ * [itemField], whose id [getId] answers, and closes the sheet from [dismissAt].
+ */
+internal class SheetSites(
+    val config: Method,
+    val flagField: FieldReference,
+    val reader: Method,
+    val readAt: Int,
+    val bundleRegister: Int,
+    val readRegister: Int,
+    val readerModel: Int,
+    val builder: Method,
+    val emptyAt: Int,
+    val emptyRegister: Int,
+    val installedAt: Int,
+    val installedRegister: Int,
+    val labelAt: Int,
+    val labelRegister: Int,
+    val iconAt: Int,
+    val iconRegister: Int,
+    val builderModel: Int,
+    val rowId: Int,
+    val pick: Method,
+    val itemField: FieldReference,
+    val getId: MethodReference,
+    val dismissAt: Int,
+)
+
+internal fun findSheetSites(sites: PickerSites): SheetSites {
+    val holders = classesLoadingString(GOOGLE_PHOTOS_ARGUMENT).flatMap { it.methods }.filter { loadsString(it, GOOGLE_PHOTOS_ARGUMENT) }
+
+    // The config writer: the config's own (Bundle)V putting the argument, the boolean read between
+    // the key and the put.
+    val writers = holders.filter { method ->
+        method.returnType == "V" && method.parameterTypes.map(Any::toString) == listOf(BUNDLE) && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.code().any { it.methodRef()?.let { put -> put.definingClass == BASE_BUNDLE && put.name == "putBoolean" } == true }
+    }
+    val config = writers.singleOrNull() ?: refuse("expected one album sheet config writer putting \"$GOOGLE_PHOTOS_ARGUMENT\", found ${writers.size}")
+    if (0 in config.jumpTargets()) refuse("something in ${config.text()} jumps to its start")
+    val configCode = config.code()
+    val keyAt = configCode.indexOfFirst { it.loadsText(GOOGLE_PHOTOS_ARGUMENT) }
+    if (keyAt < 0) refuse("${config.text()} doesn't load the Google Photos argument's key itself")
+    val putAt = (keyAt + 1 until configCode.size).firstOrNull { configCode[it].methodRef()?.name == "putBoolean" }
+        ?: refuse("${config.text()} never puts the Google Photos argument")
+    val flagField = (keyAt + 1 until putAt).mapNotNull { at -> configCode[at].takeIf { it.opcode == Opcode.IGET_BOOLEAN }?.fieldRef() }.singleOrNull()
+        ?: refuse("${config.text()} doesn't put one boolean field under the Google Photos argument")
+
+    // The view model's reader: (Bundle, boolean)V getting the argument off the bundle into a register.
+    val readers = holders.filter { method ->
+        method.returnType == "V" && method.parameterTypes.map(Any::toString) == listOf(BUNDLE, "Z") && !AccessFlags.STATIC.isSet(method.accessFlags)
+    }
+    val reader = readers.singleOrNull() ?: refuse("expected one album sheet view model reading \"$GOOGLE_PHOTOS_ARGUMENT\", found ${readers.size}")
+    val readerCode = reader.code()
+    val readKey = readerCode.indexOfFirst { it.loadsText(GOOGLE_PHOTOS_ARGUMENT) }
+    if (readKey < 0) refuse("${reader.text()} doesn't load the Google Photos argument's key itself")
+    val get = readerCode.getOrNull(readKey + 1)
+    if (get?.methodRef()?.let { it.definingClass == BASE_BUNDLE && it.name == "getBoolean" && it.parameterTypes.size == 1 } != true ||
+        readerCode.getOrNull(readKey + 2)?.opcode != Opcode.MOVE_RESULT
+    ) refuse("${reader.text()} doesn't read the Google Photos argument with getBoolean right after its key")
+    val bundleRegister = get.argumentRegisters().first()
+    val readRegister = (readerCode[readKey + 2] as OneRegisterInstruction).registerA
+    val readAt = readKey + 3
+    val readerModel = reader.firstParameterRegister()
+    if (readAt in reader.jumpTargets()) refuse("something in ${reader.text()} jumps to where the argument hook goes")
+    if (reader.writes(readerModel)) refuse("${reader.text()} writes over its own view model's register")
+    if (maxOf(bundleRegister, readRegister, readerModel) > 15) refuse("${reader.text()} keeps the argument in registers past v15")
+
+    // The section builder: the view model's one method reading the config's field. There the flag's
+    // if-eqz and the Google Photos one (a boolean of the model's own) skip past the row; in between
+    // come the row's label (Context.getString), its icon (Integer.valueOf) and the row, whose int
+    // field takes a constant id.
+    val model = reader.definingClass
+    val builders = (classDefByOrNull(model) ?: refuse("this build has no $model")).methods.filter { method ->
+        method.code().any { it.opcode == Opcode.IGET_BOOLEAN && it.fieldRef()?.text() == flagField.text() }
+    }
+    val builder = builders.singleOrNull() ?: refuse("expected one album sheet section builder reading ${flagField.text()}, found ${builders.size}")
+    val built = builder.code()
+    val targets = branchTargets(built)
+    val flagRead = built.indexOfFirst { it.opcode == Opcode.IGET_BOOLEAN && it.fieldRef()?.text() == flagField.text() }
+    val skip = targets[flagRead + 1]?.takeIf { built[flagRead + 1].opcode == Opcode.IF_EQZ }
+        ?: refuse("${builder.text()} doesn't branch on the Google Photos flag right after reading it")
+    val installed = built.getOrNull(flagRead + 2)?.takeIf {
+        it.opcode == Opcode.IGET_BOOLEAN && it.fieldRef()?.definingClass == model && built[flagRead + 3].opcode == Opcode.IF_EQZ &&
+            targets[flagRead + 3] == skip
+    } as? TwoRegisterInstruction ?: refuse("${builder.text()} doesn't check its own Google Photos boolean after the flag")
+    val installedAt = flagRead + 3
+    val builderModel = installed.registerB
+    val row = (installedAt + 1 until skip)
+    val label = row.firstOrNull { built[it].invokes(CONTEXT, "getString", listOf("I"), STRING) && built[it + 1].opcode == Opcode.MOVE_RESULT_OBJECT }
+        ?: refuse("${builder.text()} loads no label for the Google Photos row")
+    val icon = row.firstOrNull { it > label && built[it].invokes(INTEGER, "valueOf", listOf("I"), INTEGER) && built[it + 1].opcode == Opcode.MOVE_RESULT_OBJECT }
+        ?: refuse("${builder.text()} loads no icon for the Google Photos row")
+    val labelRegister = (built[label + 1] as OneRegisterInstruction).registerA
+    val iconRegister = (built[icon + 1] as OneRegisterInstruction).registerA
+    val made = row.firstOrNull { it > icon && built[it].opcode == Opcode.NEW_INSTANCE } ?: refuse("${builder.text()} makes no Google Photos row")
+    val rowRegister = (built[made] as OneRegisterInstruction).registerA
+    val stores = row.filter { it > made && built[it] is TwoRegisterInstruction && (built[it] as TwoRegisterInstruction).registerB == rowRegister }
+    fun stored(opcode: Opcode, type: String) = stores.firstOrNull { built[it].opcode == opcode && built[it].fieldRef()?.type == type }
+    val idStore = stored(Opcode.IPUT, "I") ?: refuse("${builder.text()} gives the Google Photos row no id")
+    if (stored(Opcode.IPUT_OBJECT, INTEGER)?.let { (built[it] as TwoRegisterInstruction).registerA } != iconRegister ||
+        stored(Opcode.IPUT_OBJECT, STRING)?.let { (built[it] as TwoRegisterInstruction).registerA } != labelRegister
+    ) refuse("the Google Photos row in ${builder.text()} doesn't take the label and icon loaded for it")
+    val idRegister = (built[idStore] as TwoRegisterInstruction).registerA
+    val rowId = (made - 1 downTo icon + 2).firstNotNullOfOrNull { at ->
+        (built[at] as? NarrowLiteralInstruction)?.takeIf { (built[at] as OneRegisterInstruction).registerA == idRegister }?.narrowLiteral
+    } ?: refuse("the Google Photos row in ${builder.text()} gets no constant id")
+
+    // The early return: sections tested with isEmpty, and an if-eqz jumping over a return-void.
+    val empties = built.indices.filter { at ->
+        built[at].methodRef()?.let { it.name == "isEmpty" && it.parameterTypes.isEmpty() && it.returnType == "Z" } == true &&
+            built.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT && built.getOrNull(at + 2)?.opcode == Opcode.IF_EQZ &&
+            targets[at + 2]?.let { end -> (at + 3 until end).any { built[it].opcode == Opcode.RETURN_VOID } } == true
+    }
+    val empty = empties.singleOrNull() ?: refuse("expected ${builder.text()} to give up once on no sections, found ${empties.size}")
+    val emptyAt = empty + 2
+    val emptyRegister = (built[empty + 1] as OneRegisterInstruction).registerA
+    val jumped = builder.jumpTargets()
+    for (at in listOf(emptyAt, installedAt, label + 2, icon + 2)) if (at in jumped) refuse("something in ${builder.text()} jumps to where a sheet hook goes")
+    if (builder.writes(builderModel)) refuse("${builder.text()} writes over its view model's register")
+    if (maxOf(emptyRegister, installed.registerA, labelRegister, iconRegister, builderModel) > 15) {
+        refuse("${builder.text()} keeps the row's values in registers past v15")
+    }
+
+    // The controller's album pick: (item, int)V on the menu's class, reading the item's own field and
+    // closing the sheet from a field of the controller whose value comes out of a lazy getValue().
+    val controller = classDefByOrNull(sites.menu.definingClass) ?: refuse("this build has no ${sites.menu.definingClass}")
+    val picks = controller.methods.filter { method ->
+        val types = method.parameterTypes.map(Any::toString)
+        method.returnType == "V" && types.size == 2 && types[1] == "I" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.code().any { it.opcode == Opcode.IGET_OBJECT && it.fieldRef()?.definingClass == types[0] } && method.dismissAt() != null
+    }
+    val pick = picks.singleOrNull() ?: refuse("expected one album pick on ${controller.type}, found ${picks.size}")
+    val item = pick.parameterTypes[0].toString()
+    val itemField = pick.code().mapNotNull { instruction -> instruction.takeIf { it.opcode == Opcode.IGET_OBJECT }?.fieldRef() }
+        .filter { it.definingClass == item }.distinctBy { it.text() }.singleOrNull()
+        ?: refuse("${pick.text()} doesn't read one field of its $item")
+    val dismissAt = pick.dismissAt()!!
+    if (0 in pick.jumpTargets()) refuse("something in ${pick.text()} jumps to its start")
+    if (pick.localRegisterCount() < 2) refuse("${pick.text()} has fewer than two locals for the pick hook")
+    if (pick.firstParameterRegister() + 1 > 15) refuse("${pick.text()} keeps its item past v15")
+    val getIds = (classDefByOrNull(model)?.methods ?: emptyList()).flatMap { it.code() }.mapNotNull { it.methodRef() }
+        .filter { it.definingClass == itemField.type && it.name == "getId" && it.parameterTypes.isEmpty() && it.returnType == "I" }
+        .distinctBy { it.toString() }
+    val getId = getIds.singleOrNull() ?: refuse("the view model never asks a ${itemField.type} for its id")
+
+    return SheetSites(
+        config, flagField, reader, readAt, bundleRegister, readRegister, readerModel,
+        builder, emptyAt, emptyRegister, installedAt, installed.registerA, label + 2, labelRegister, icon + 2, iconRegister,
+        builderModel, rowId, pick, itemField, getId, dismissAt,
+    )
+}
+
+/**
+ * Writes the six hooks, and the sheet branch's handover of the gallery's fragment and request code.
+ * The opener's later indexes go in first, so the earlier ones are still where they were read.
+ */
 internal fun hookPickerSites(sites: PickerSites) {
     mutable(sites.opener).apply {
         val action = sites.actionRegister
         val flag = sites.flagRegister
         val hooks = listOf(
+            sites.sheetAt to """
+                iget-object v0, v${sites.galleryRegister}, ${sites.fragmentField.text()}
+                const v1, ${sites.request}
+                invoke-static { v0, v1 }, $POST_SHEET
+            """,
             sites.menuCallAt to "invoke-static/range { v$action .. v$action }, $POST_MENU",
             sites.flagAt to """
                 invoke-static/range { v$flag .. v$flag }, $SHOW_ENTRY
@@ -356,6 +589,44 @@ internal fun hookPickerSites(sites: PickerSites) {
                 return-object v1
             """,
             ExternalLabel("original", getInstruction(0)),
+        )
+    }
+}
+
+/** Writes the album sheet's hooks, later indexes of one method first. */
+internal fun hookSheetSites(sites: SheetSites) {
+    mutable(sites.config).addInstructions(0, "invoke-static { p1 }, $SHEET_CONFIG")
+    val read = sites.readRegister
+    mutable(sites.reader).addInstructions(
+        sites.readAt,
+        """
+            invoke-static { v${sites.bundleRegister}, v$read, v${sites.readerModel} }, $SHEET_ENTRY
+            move-result v$read
+        """,
+    )
+    val model = sites.builderModel
+    mutable(sites.builder).apply {
+        val hooks = listOf(
+            sites.emptyAt to "invoke-static { v${sites.emptyRegister}, v$model }, $SHEET_EMPTY\nmove-result v${sites.emptyRegister}",
+            sites.installedAt to "invoke-static { v${sites.installedRegister}, v$model }, $SHEET_HAS_ENTRY\nmove-result v${sites.installedRegister}",
+            sites.labelAt to "invoke-static { v${sites.labelRegister}, v$model }, $SHEET_LABEL\nmove-result-object v${sites.labelRegister}",
+            sites.iconAt to "invoke-static { v${sites.iconRegister}, v$model }, $SHEET_ICON\nmove-result-object v${sites.iconRegister}",
+        )
+        for ((at, smali) in hooks.sortedByDescending { it.first }) addInstructions(at, smali)
+    }
+    mutable(sites.pick).apply {
+        addInstructions(
+            0,
+            """
+                iget-object v0, p1, ${sites.itemField.text()}
+                invoke-interface { v0 }, ${sites.getId}
+                move-result v0
+                const v1, ${sites.rowId}
+                invoke-static { v0, v1 }, $SHEET_PICK
+                move-result v0
+                if-nez v0, :dismiss
+            """,
+            ExternalLabel("dismiss", getInstruction(sites.dismissAt)),
         )
     }
 }
@@ -432,6 +703,47 @@ private fun Instruction.calls(method: Method): Boolean {
 private fun Instruction.reads(name: String, returnType: String): Boolean {
     val called = methodRef() ?: return false
     return called.definingClass == INTENT && called.name == name && called.parameterTypes.isEmpty() && called.returnType == returnType
+}
+
+/** Whether this is a call to [owner]'s [name] taking [parameters] and answering [returnType]. */
+private fun Instruction.invokes(owner: String, name: String, parameters: List<String>, returnType: String): Boolean {
+    val called = methodRef() ?: return false
+    return called.definingClass == owner && called.name == name && called.returnType == returnType &&
+        called.parameterTypes.map(Any::toString) == parameters
+}
+
+/** Whether this loads the string [text] itself. */
+private fun Instruction.loadsText(text: String): Boolean =
+    (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) &&
+        ((this as ReferenceInstruction).reference as? StringReference)?.string == text
+
+/**
+ * Where this controller method closes the album sheet: its one read of a field of its own class
+ * into a register a lazy's getValue() is called on right after. Null unless there is exactly one.
+ */
+private fun Method.dismissAt(): Int? {
+    val code = code()
+    val self = firstParameterRegister()
+    return code.indices.filter { at ->
+        val read = code[at] as? TwoRegisterInstruction
+        val next = code.getOrNull(at + 1)
+        code[at].opcode == Opcode.IGET_OBJECT && read != null && read.registerB == self &&
+            code[at].fieldRef()?.definingClass == definingClass && next?.opcode == Opcode.INVOKE_INTERFACE &&
+            next.methodRef()?.let { it.name == "getValue" && it.parameterTypes.isEmpty() && it.returnType == OBJECT } == true &&
+            next.argumentRegisters() == listOf(read.registerA)
+    }.singleOrNull()
+}
+
+/** The register of the method's first parameter, `this` for an instance method. */
+private fun Method.firstParameterRegister(): Int =
+    implementation!!.registerCount - parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 } -
+        (if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1)
+
+/** Whether any instruction of the method writes [register]. */
+private fun Method.writes(register: Int): Boolean = code().any { instruction ->
+    val written = (instruction as? OneRegisterInstruction)?.registerA
+    written != null && (instruction.opcode.setsRegister() && written == register ||
+        instruction.opcode.setsWideRegister() && written + 1 == register)
 }
 
 /** Whether this instruction names [type]: a method of it or answering it, a field of it or holding it, or the type itself. */
