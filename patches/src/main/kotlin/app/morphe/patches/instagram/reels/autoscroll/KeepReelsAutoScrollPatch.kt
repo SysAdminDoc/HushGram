@@ -84,12 +84,12 @@ private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
  * rule. In the default selection with its switch off: auto scroll is Instagram's own choice to
  * make, and keeping it on across restarts is the user's pick. Asked for in #21.
  *
- * Instagram 449's auto scroll plugin answers whether auto scroll is on from memory, a timer or a
+ * Instagram's auto scroll plugin answers whether auto scroll is on from memory, a timer or a
  * saved preference, as its server says. The scroller and each auto scroll switch ask the plugin, and
  * each of its answers passes through the extension, and so does each answer of the saved
  * preference's getter, through a hook of its own that remembers nothing. Two more places read the
- * memory itself rather than asking: the Reels viewer's state (07Bj.A0V on 449) and its picture in
- * picture (0Xrc.onCreate). Every read of the memory outside the plugin's check passes through the
+ * memory itself rather than asking: the Reels viewer's state (0Blu.A0R on 386614099) and its picture
+ * in picture (0ZO5.onCreate). Every read of the memory outside the plugin's check passes through the
  * extension too, so they get the same answer. The plugin's handler for its switches hands the
  * extension the choice first thing, and again right after it keeps it in memory or saves it, so an
  * "on" made there is remembered at once. The Reels tab's long-press action hands its choice over
@@ -180,7 +180,7 @@ internal class MemoryRead(val method: MethodSite, val index: Int, val register: 
  * a boolean, has to be called by the handler, saving the choice it was handed (see
  * [requireKeepsChoice]), so the choice read first thing is the one Instagram goes on to save.
  *
- * The setter has three callers on 449: the handler, the Reels viewer's onPause, which loads
+ * The setter has three callers on every 460 build: the handler, the Reels viewer's onPause, which loads
  * [AUTO_SCROLL_SURFACE] and clears the preference, and the Reels tab's long-press action, an
  * instance method taking nothing in a class keeping a [MAIN_ACTIVITY]. That last one, which calls
  * the setter once with no jump landing right after the call, is where its choice is read. From 459
@@ -275,8 +275,9 @@ internal fun findReelAutoScroll(): ReelAutoScrollSites {
         }
         MemoryRead(method.site(), index, (read as TwoRegisterInstruction).registerA)
     }
-    // A copy answers what the check does from the memory, the timer and the getter; 454's reads the timer
-    // too, so its memory read alone isn't enough and every return goes through the check's answer.
+    // A copy answers what the check does from the memory, the timer and the getter; 460's (0FTn.A03 on
+    // 386614099) asks the getter too, so its memory read alone isn't enough and every return goes
+    // through the check's answer.
     val checkCopies = reads.map { it.first }.distinctBy { it.text() }.filter { method ->
         method.text() != isActive.text() && method.isStatic() && method.returnType == "Z" &&
             method.parameters() == listOf(USER_SESSION) && method.code().any { it.calls(getter) }
@@ -416,8 +417,8 @@ private val PLAIN_MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
  * last, and its one write to [memory] keeps it: the setter's boolean, and the value written, have to
  * be the choice's own register, or a copy of it made by plain moves, with nothing written over the
  * choice or the copy on any path from the start, along branches and exception handlers alike. On
- * 449 the handler copies the choice once (`move/from16`) near its start, keeps the copy in memory
- * where Instagram goes by memory and saves it where Instagram goes by the preference. Answers where
+ * 460 the handler copies the choice once (`move/from16`, 0CR8.A01 on 386614099) near its start,
+ * keeps the copy in memory where Instagram goes by memory and saves it where Instagram goes by the preference. Answers where
  * each of those happens and which register holds the choice there.
  */
 private fun Method.requireKeepsChoice(setter: Method, memory: FieldReference): List<Kept> {

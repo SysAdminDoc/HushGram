@@ -692,10 +692,10 @@ shared-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideProductP
 # enum there, and its music sticker's builder (0BSl.A0R on 386614099) puts an object before its own
 # Function0 too, so the rule spells the use case's shape out whole (0BWN.A00 on 386614099, 0COP.A00 on
 # 386614098, 0Bfu.A00 on 386614100). Its check for bubbles above the author is the static method taking
-# three objects that reads the info overlay's flags. 456 merges the check that left out the Liked by line
-# into the method making it, the one instance method answering a boolean that loads the coexistence marker
-# itself (Redex's pool loads it too). The flag the bubbles check reads is A1K()Z on 457's arm64 and A1H()Z
-# on its armeabi-v7a (0KvZ.A01), so that name is data.
+# three objects that reads the info overlay's flags. The check that left out the Liked by line sits in the
+# method making it, the one instance method answering a boolean that loads the coexistence marker itself
+# (Redex's pool loads it too). The flag the bubbles check reads is A1b()Z on 460's arm64 (01V8.A01 on
+# 386614099), A1e()Z on armeabi-v7a, A1d()Z on x86 and A1f()Z on x86_64, so that name is data.
 shared-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideProductPills()Z in instance (LX/*;)LX/*; pooled holding ads_on_pause_cta_
 start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialFooter()Z in static (LX/*;LX/*;LX/*;)Z holding LX/*;->*()Z LX/*;->A0U:Z LX/*;->A0L:LX/*; LX/*;->A09:Z
 shared-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialFooter()Z in static (LX/*;LX/*;LX/*;)Z holding LX/*;->*()Z LX/*;->A0U:Z LX/*;->A0L:LX/*; LX/*;->A09:Z

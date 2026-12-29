@@ -141,7 +141,7 @@ internal fun findTimerChoices(check: Method, click: Method, prefs: String): Time
         if ((valueAt + 1..at).any { it in targets || flow.normal[it - 1] != listOf(it) }) {
             refuseTimer("${type.type}'s duration callback doesn't save a proved future time at $at")
         }
-        // 455 reads and casts the preferences right before each save; 456 does it once, first thing, for all three.
+        // Every 460 build reads and casts the preferences right before each save (LX/1Dnl;->invoke on 386614099).
         val castAt = callback.writesReaching(args[0], at, flow).singleOrNull() ?: -1
         val readAt = castAt - 1
         val read = code.getOrNull(readAt)

@@ -47,11 +47,11 @@ public final class CaptionWordSearch {
     /** The diagnostic counter route: the pages seen, and the sections taken out of them. */
     static final String ROUTE = "Caption word search";
 
-    /** The post class's old kept name, the answer unpatched; the patch hands over the build's own ({@link #mediaClass()}). */
-    static final String MEDIA = "com.instagram.feed.media.Media";
+    /** No class, the answer unpatched; the patch always hands over the build's own post class ({@link #mediaClass()}). */
+    static final String MEDIA = "";
 
-    /** The user class's old kept name, the answer unpatched; the walk never goes into a user. */
-    static final String USER = "com.instagram.user.model.User";
+    /** No class, the answer unpatched; the patch always hands over the build's own user class, which the walk never goes into. */
+    static final String USER = "";
 
     /**
      * The signed-in session, a name Redex keeps. A keyword search's rows can hold it, and it leads to

@@ -332,10 +332,10 @@ public class CaptionWordSearchTest {
         assertTrue(missing, missing.contains("'search sections'"));
     }
 
-    /** The hook the patch calls reads Instagram's own post class by its kept name and never throws. */
+    /** Unpatched, the hook knows no post class, so it takes nothing out, and it never throws. */
     @Test
-    public void theHookReadsInstagramsPostClassByName() {
-        assertEquals("com.instagram.feed.media.Media", CaptionWordSearch.MEDIA);
+    public void theHookKnowsNoPostClassUnpatched() {
+        assertEquals("", CaptionWordSearch.mediaClass());
         List<Section> sections = new ArrayList<>(Collections.singletonList(
                 new Section(new Layout(new Item(new Post("spoiler", "a"))))));
         Settings.HIDE_CAPTION_WORD_REELS.save(true);
@@ -358,7 +358,6 @@ public class CaptionWordSearchTest {
     public void theWalkSkipsUsersAndTheSession() {
         assertTrue(CaptionWordSearch.follows("X.0CV7"));
         assertTrue(CaptionWordSearch.follows("com.instagram.search.common.analytics.SearchContext"));
-        assertFalse(CaptionWordSearch.follows(CaptionWordSearch.USER));
         assertFalse(CaptionWordSearch.follows(CaptionWordSearch.SESSION));
         assertEquals("com.instagram.common.session.UserSession", CaptionWordSearch.SESSION);
         assertFalse(CaptionWordSearch.follows("java.lang.Thread"));

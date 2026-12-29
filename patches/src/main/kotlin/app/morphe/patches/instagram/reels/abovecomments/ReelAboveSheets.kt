@@ -587,7 +587,8 @@ private fun Method.recipe(): CommentsRecipe? {
         }
         if (writes.size != 4 || writes.map { it.first.type } != listOf("Z", "I", "F", "Z")) return@mapNotNull null
         val (dim, mode, height, pinned) = writes
-        // 457 keeps a 1 it set up near the top in the flag's register, so a flag read before the max counts too.
+        // Every 460 build keeps a 1 it set up near the top in the flag's register (LX/0UeW;->A00 on 386614099
+        // loads it at instruction 22), so a flag read before the max counts too.
         fun value(register: Int) = constants[register] ?: constantBefore(code, max, register)
         if (value(dim.second) != 0 || value(pinned.second) != 1) return@mapNotNull null
         if (height.second != (result as OneRegisterInstruction).registerA) return@mapNotNull null
