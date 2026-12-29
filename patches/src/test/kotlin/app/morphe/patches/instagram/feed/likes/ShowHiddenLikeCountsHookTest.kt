@@ -95,35 +95,6 @@ class ShowHiddenLikeCountsHookTest {
         assertRowHook(context.mutableClassDefBy(LikeFixture.FACEPILE).methods.single(), original, row.at, row.tree, row.flag)
     }
 
-    /**
-     * 457's armeabi-v7a banner row: the read moved into a static helper comparing it with Boolean.TRUE,
-     * the answer a boolean, which the hook boxes into a free local for the extension.
-     */
-    @Test fun aFlagReadOutlinedIntoAHelperIsBoxedForTheExtension() {
-        val input = LikeFixture.classes() + LikeFixture.banner() + LikeFixture.helpers()
-        val context = PatchContexts.of(input)
-        val anchors = findHiddenLikeCounts()
-        assertEquals(4, anchors.rows.size)
-        val row = anchors.rows.single { it.method.definingClass == LikeFixture.BANNER }
-        assertEquals("the kept answer, the tree, the boolean and the free local", listOf(5, 4, 3, 0), listOf(row.at, row.tree, row.flag, row.box))
-        assertEquals("the other rows keep a Boolean", listOf(null), anchors.rows.filter { it !== row }.map { it.box }.distinct())
-        val original = LikeFixture.banner().methods.single().code()
-        applyHiddenLikeCounts(anchors)
-        assertBoxedRowHook(context.mutableClassDefBy(LikeFixture.BANNER).methods.single(), original, row.at, row.tree, row.flag, row.box!!)
-        assertEquals("the helper is Instagram's to keep", snapshot(LikeFixture.helpers().methods),
-            snapshot(context.mutableClassDefBy(LikeFixture.HELPERS).methods))
-    }
-
-    /** A helper compared with anything but Boolean.TRUE, or doing more than the read, doesn't answer the flag. */
-    @Test fun anOutlinedReadComparedWithFalseOrAHelperDoingMoreIsNoRow() {
-        for (input in listOf(
-            LikeFixture.classes() + LikeFixture.banner(comparand = 0) + LikeFixture.helpers(),
-            LikeFixture.classes() + LikeFixture.banner() + LikeFixture.helpers(more = true),
-        )) {
-            assertEquals(3, PatchContexts.of(input).let { _ -> findHiddenLikeCounts() }.rows.size)
-        }
-    }
-
     /** 458's like row binder (03Ok.A01) asks the decider 74 instructions after its read, and is a row all the same. */
     @Test fun aRowAskingTheDeciderFarAfterItsReadIsHooked() {
         val input = LikeFixture.classes() + LikeFixture.binder()
@@ -360,8 +331,6 @@ internal object LikeFixture {
     const val COUNTER = "Lfixture/LikeCounter;"
     const val POSTERS = "Lfixture/LikePosters;"
     const val FACEPILE = "Lfixture/LikeFacepile;"
-    const val BANNER = "Lfixture/LikeBanner;"
-    const val HELPERS = "Lfixture/LikeHelpers;"
     const val BINDER = "Lfixture/LikeBinder;"
     const val COUNT_MODEL = "Lfixture/LikeCountModel;"
     const val OUTLINED = "Lfixture/Outlined;"
@@ -471,40 +440,6 @@ internal object LikeFixture {
         )
         return clazz(FACEPILE, listOf(method(FACEPILE, "facepile", listOf(TREE, SESSION, STRING), "Z", 6, code,
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
-    }
-
-    /**
-     * 457's armeabi-v7a banner row: Boolean.valueOf([comparand]) into v2, the key into v0, the tree
-     * (p0, v4) handed to [HELPERS]' A0m, its boolean kept in v3 at instruction 5, then the decider.
-     */
-    fun banner(comparand: Int = 1): ClassDef = clazz(BANNER, listOf(method(BANNER, "banner", listOf(TREE, SESSION, STRING), "Z", 7, listOf(
-        ImmutableInstruction11n(Opcode.CONST_4, 1, comparand),
-        ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(BOOLEAN, "valueOf", listOf("Z"), BOOLEAN)),
-        ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 2),
-        ImmutableInstruction31i(Opcode.CONST, 0, LIKES_HIDDEN_KEY),
-        ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 4, 2, 0, 0, 0, ImmutableMethodReference(HELPERS, "A0m", listOf(TREE, OBJECT, "I"), "Z")),
-        ImmutableInstruction11x(Opcode.MOVE_RESULT, 3),
-        ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 4, 4, 5, 6, 3, 0, ImmutableMethodReference(DECIDER, "A06", DECIDE, "Z")),
-        ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
-        ImmutableInstruction11x(Opcode.RETURN, 0),
-    ), AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
-
-    /**
-     * 457's armeabi-v7a 0124.A0m: reads its int's key off the tree and answers whether its object
-     * equals that. [more] makes it read the key twice.
-     */
-    fun helpers(more: Boolean = false): ClassDef {
-        val read = listOf(
-            ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 2, 0, 2, 0, 0, 0, flagRead),
-            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
-        )
-        return clazz(HELPERS, listOf(method(HELPERS, "A0m", listOf(TREE, OBJECT, "I"), "Z", 3, (if (more) read else emptyList()) + listOf(
-            ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 2, 0, 2, 0, 0, 0, flagRead),
-            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
-            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 1, 0, 0, 0, 0, ImmutableMethodReference(OBJECT, "equals", listOf(OBJECT), "Z")),
-            ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
-            ImmutableInstruction11x(Opcode.RETURN, 0),
-        ), AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
     }
 
     /**

@@ -57,26 +57,17 @@ internal const val SCREEN_FORMAT = "%sdpi; %sx%s"
 
 /**
  * Instagram's size picker: static, taking a mode, a photo's sizes and the width it's shown at, and
- * answering the size nearest that width. It reads each size's width, or on 455 hands the sizes and
- * the width on to a picker taking functions that read them (`LX/00VP;->A02` calls `LX/00VQ;->A00`
- * on 386113969) and casts that picker's answer back to a size. 456 answers the size as the
- * [IMAGE_URL] it is (`LX/06Vz;->A02` on 386214574).
+ * answering the size nearest that width as the [IMAGE_URL] it is. Every 460 build hands the sizes
+ * and the width on to a picker taking functions that read them and casts that picker's answer back.
  */
 internal object SizePickerFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/Integer;", "Ljava/util/List;", "I"),
     custom = { method, _ ->
         val code = method.implementation?.instructions?.toList().orEmpty()
-        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType in PICKED_SIZE_TYPES && (
-            code.any {
-                val called = (it as? ReferenceInstruction)?.reference as? MethodReference
-                called != null && called.definingClass == EXTENDED_IMAGE_URL && called.name == "getWidth"
-            } || code.indices.any { at -> handsOnToAPicker(code, at, method.returnType) }
-            )
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == IMAGE_URL &&
+            code.indices.any { at -> handsOnToAPicker(code, at, method.returnType) }
     },
 )
-
-/** What the size picker answers: the size itself, or on 456 the [IMAGE_URL] a size is. */
-internal val PICKED_SIZE_TYPES = setOf(EXTENDED_IMAGE_URL, IMAGE_URL)
 
 /**
  * Whether [code] casts to [answers], the picker's own return type, at [at] what the call two

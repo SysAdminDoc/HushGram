@@ -148,26 +148,18 @@ internal fun findFullResolution(): FullResolutionSite {
         ?: refuse("expected exactly one feed photo address method logging that it found none in this Instagram build, found ${sources.ifEmpty { null }?.joinToString { "${it.definingClass}->${it.name}" } ?: "none"}")
     val where = "${method.definingClass}->${method.name}"
     val code = method.instructions()
-    // 451 asks the helper for the size for a Context. 452 inlines that helper, so the pick is the
-    // helper for a width, handed the width of the Context's screen by the call just before it.
-    val forContext = code.indices.filter { at ->
+    // Every 460 build asks the helper for the size for a Context (LX/09bt;->A0A from 00c2.A00 on 386614099).
+    val calls = code.indices.filter { at ->
         val called = code[at].staticCall()
         called != null && called.definingClass == MEDIA_EXT &&
             called.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT, MEDIA) && called.returnType == EXTENDED_IMAGE_URL
     }
-    val forWidth = code.indices.filter { at ->
-        val called = code[at].staticCall()
-        called != null && called.definingClass == MEDIA_EXT &&
-            called.parameterTypes.map(CharSequence::toString) == listOf(MEDIA, "I") && called.returnType == EXTENDED_IMAGE_URL
-    }
-    val calls = forContext.ifEmpty { forWidth }
     val call = calls.singleOrNull()
         ?: refuse("expected $where to ask Media's helpers once for the size for a Context, found ${calls.size}")
-    val mediaArgument = if (forContext.isEmpty()) 0 else 1
     val result = code.getOrNull(call + 1)
     if (result?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse("$where doesn't keep the size it's handed")
     val size = (result as OneRegisterInstruction).registerA
-    val media = code[call].arguments()[mediaArgument]
+    val media = code[call].arguments()[1]
     if (size == media) refuse("$where keeps the size in the post's own register v$media")
     if (size > 15 || media > 15) refuse("$where keeps the post in v$media and the size in v$size, past what a plain invoke can name")
     if (call + 2 in method.jumpTargets()) {
@@ -191,14 +183,10 @@ internal fun findFullResolution(): FullResolutionSite {
  * ([pickerPages]). Fails before anything changes when any of it isn't there exactly once.
  */
 internal fun findPickerSizes(site: FullResolutionSite): PickerSizes {
-    val widthHelper = { call: MethodReference -> call.parameterTypes.map(CharSequence::toString) == listOf(MEDIA, "I") }
-    val forWidth = if (widthHelper(site.forScreen)) {
-        site.forScreen
-    } else {
-        helper(site.forScreen).instructions().mapNotNull { it.staticCall() }.filter {
-            it.definingClass == MEDIA_EXT && widthHelper(it) && it.returnType == EXTENDED_IMAGE_URL
-        }.singleOrNull() ?: refuse("expected ${site.forScreen} to ask Media's helpers once for the size for a width")
-    }
+    val forWidth = helper(site.forScreen).instructions().mapNotNull { it.staticCall() }.filter {
+        it.definingClass == MEDIA_EXT && it.parameterTypes.map(CharSequence::toString) == listOf(MEDIA, "I") &&
+            it.returnType == EXTENDED_IMAGE_URL
+    }.singleOrNull() ?: refuse("expected ${site.forScreen} to ask Media's helpers once for the size for a width")
     val picker = helper(forWidth)
     val code = picker.instructions()
     val reads = code.indices.filter { at ->

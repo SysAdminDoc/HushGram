@@ -109,40 +109,19 @@ class ShowPostTimeHookTest {
         assertEquals("$FORMATTER->relative(${CONTEXT}D)$STRING", stubCall("$OBJECT${CONTEXT}D", Opcode.INVOKE_VIRTUAL))
         assertEquals("$FORMATTER->short(${CONTEXT}J)$STRING", stubCall("$OBJECT${CONTEXT}J", Opcode.INVOKE_VIRTUAL))
         assertEquals(FROM_RESOURCES.toString(), stubCall("$RESOURCES$OBJECT$OBJECT${OBJECT}D", Opcode.INVOKE_STATIC_RANGE))
-        assertEquals(listOf(UNIT, FORMATTER, INTEGER), resourcesCasts(context))
-    }
-
-    /** 460 hands the formatter an enum style before itself, and the stub casts each to its own type. */
-    @Test
-    fun anEnumStyleBeforeTheFormatterIsHandedOnInItsPlace() {
-        val context = PatchContexts.of(standIns(style = STYLE) + ExtensionDex.classDef(POST_TIME))
-        val found = findPostTimes()
-        val before = standIns(style = STYLE).single { it.type == HEADER_TIME }.methods.single().code()
-        showPostTime(found)
-        assertReplaced(context.mutableClassDefBy(HEADER_TIME).methods.single(), before, TIME_FROM_RESOURCES, 1)
+        // The enum style comes before the formatter, and the stub casts each to its own type.
         assertEquals(listOf(UNIT, STYLE, FORMATTER), resourcesCasts(context))
     }
 
     @Test
-    fun aStyleThatIsNoEnumFailsThePatch() = refuses("neither an Integer nor an enum") {
-        PatchContexts.of(standIns(style = STYLE).map { if (it.type == STYLE) type(STYLE, emptyList()) else it } + ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
+    fun aStyleThatIsNoEnumFailsThePatch() = refuses("not an enum") {
+        PatchContexts.of(standIns().map { if (it.type == STYLE) type(STYLE, emptyList()) else it } + ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
     }
 
-    /** What the stub for a time from the resources casts its unit, formatter and style to, in order. */
+    /** What the stub for a time from the resources casts its unit, style and formatter to, in order. */
     private fun resourcesCasts(context: BytecodePatchContext) = context.mutableClassDefBy(POST_TIME).methods
         .single { it.name == INSTAGRAM_TIME && it.parameterTypes.size == 5 }.code()
         .filter { it.opcode == Opcode.CHECK_CAST }.map { (it.reference() as TypeReference).type }
-
-    /** Up to 451 the header asked the formatter itself, and that call is the one replaced. */
-    @Test
-    fun aHeaderAskingTheFormatterItselfIsReplacedInPlace() {
-        val context = PatchContexts.of(standIns(directHeader = true) + ExtensionDex.classDef(POST_TIME))
-        val found = findPostTimes()
-        assertEquals(HEADER, found.header.single().method.definingClass)
-        val before = standIns(directHeader = true).single { it.type == HEADER }.methods.single().code()
-        showPostTime(found)
-        assertReplaced(context.mutableClassDefBy(HEADER).methods.single(), before, TIME_AS_LONG, 1)
-    }
 
     /** How a header caller's static helper makes the lambda: as 454's LX/0AxE;->A19 does, or not quite. */
     enum class Outlined { MAKES, MAKES_ANOTHER, DOES_MORE, NOT_STATIC }
@@ -279,7 +258,7 @@ class ShowPostTimeHookTest {
             classDef.times() == 1 && classDef.methods.any { loadsString(it, COMMENT_ROW_TIME) }
         }
         val time = row.fields.single { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == LONG_BOX }
-        // From 452 the header's callers hand it the time as a lambda they make, so the callers come
+        // Every 460 build's header gets the time as a lambda its callers make, so the callers come
         // too, and then what they make.
         val header = kept.flatMap { it.methods }.single { it.loadsHeaderKey() }
         val made = HashSet<String>()
@@ -365,7 +344,7 @@ class ShowPostTimeHookTest {
     private fun Method.isPool() = AccessFlags.STATIC.isSet(accessFlags) && returnType == STRING && parameterTypes.map(CharSequence::toString) == listOf("I")
     /** How many boxed Long instance fields the class keeps. */
     private fun Method.loadsHeaderKey() = code().any {
-        !it.opcode.setsWideRegister() && (it as? NarrowLiteralInstruction)?.narrowLiteral in COMMENT_HEADER_KEYS
+        !it.opcode.setsWideRegister() && (it as? NarrowLiteralInstruction)?.narrowLiteral == COMMENT_HEADER_KEY
     }
 
     private fun ClassDef.times() = fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == LONG_BOX }
@@ -390,7 +369,7 @@ class ShowPostTimeHookTest {
         const val FUNCTION = "Lkotlin/jvm/functions/Function1;"
         const val ROW = "Lfixture/CommentRow;"
         const val ROW_TIME = "Lfixture/CommentRowTime;"
-        val HEADER_TRACE = ImmutableInstruction31i(Opcode.CONST, 0, COMMENT_HEADER_KEYS.first())
+        val HEADER_TRACE = ImmutableInstruction31i(Opcode.CONST, 0, COMMENT_HEADER_KEY)
         val PUBLIC_FINAL = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
         val PUBLIC_STATIC = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
         val ROW_FIELD = ImmutableFieldReference(ROW, "time", LONG_BOX)
@@ -403,9 +382,8 @@ class ShowPostTimeHookTest {
         val RELATIVE = formatting("relative", "D")
         val RELATIVE_TOO = formatting("relativeToo", "D")
         val SHORT = formatting("short", "J")
-        val FROM_RESOURCES = ImmutableMethodReference(FORMATTER, "fromResources", listOf(RESOURCES, UNIT, FORMATTER, INTEGER, "D"), STRING)
         const val STYLE = "LX/Style;"
-        val FROM_STYLE = ImmutableMethodReference(FORMATTER, "fromResources", listOf(RESOURCES, UNIT, STYLE, FORMATTER, "D"), STRING)
+        val FROM_RESOURCES = ImmutableMethodReference(FORMATTER, "fromResources", listOf(RESOURCES, UNIT, STYLE, FORMATTER, "D"), STRING)
         val COMPOSE = ImmutableMethodReference(HEADER, "compose", listOf(FUNCTION), "V")
         const val MAKER = "Lfixture/Maker;"
         val MAKE = ImmutableMethodReference(MAKER, "make", emptyList(), HEADER_TIME)
@@ -456,21 +434,17 @@ class ShowPostTimeHookTest {
         }
 
         /**
-         * Shaped like 452's: the formatter, the footer and the label under the comments, the Compose
-         * header and the lambda its caller hands it, the row and the row's time lambda. With
-         * [directHeader] the header asks the formatter itself, as up to 451. With [pooledRow] the row
-         * asks [pool] for its tag, as 450's 385611395 and 385611400 do. With [style] the formatter
-         * takes that enum before itself instead of an Integer after, as from 460.
+         * The formatter, taking its enum [STYLE] before itself, the footer and the label under the
+         * comments, the Compose header and the lambda its caller hands it, the row and the row's time
+         * lambda. With [pooledRow] the row asks [pool] for its tag, as 450's 385611395 and 385611400 do.
          */
         fun standIns(
             secondFormatting: Boolean = false,
             rowTime: Boolean = true,
             pooledRow: Boolean = false,
-            directHeader: Boolean = false,
             outlined: Outlined? = null,
-            style: String? = null,
         ): List<ClassDef> {
-            val fromResources = if (style == null) FROM_RESOURCES else FROM_STYLE
+            val fromResources = FROM_RESOURCES
             val formatter = type(FORMATTER, listOf(
                 method(FORMATTER, "core", fromResources.parameterTypes.map(CharSequence::toString) + listOf("D", "Z", "Z", "Z", "Z"),
                     STRING, PUBLIC_STATIC, 13, listOf(string(0, LONG_AGO_PATTERN), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0))),
@@ -485,19 +459,10 @@ class ShowPostTimeHookTest {
             ))
             val footer = builder(FOOTER, FEED_FOOTER, RELATIVE)
             val label = builder(LABEL, FEED_LABEL, if (secondFormatting) RELATIVE_TOO else RELATIVE)
-            val header = if (directHeader) {
-                type(HEADER, listOf(method(HEADER, "compose", listOf(FORMATTER, CONTEXT, "J"), "V", PUBLIC_STATIC, 5, listOf(
-                    HEADER_TRACE,
-                    call(SHORT, 1, 2, 3, 4),
-                    ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
-                    ImmutableInstruction10x(Opcode.RETURN_VOID),
-                ))))
-            } else {
-                type(HEADER, listOf(method(HEADER, COMPOSE.name, listOf(FUNCTION), "V", PUBLIC_STATIC, 2, listOf(
-                    HEADER_TRACE,
-                    ImmutableInstruction10x(Opcode.RETURN_VOID),
-                ))))
-            }
+            val header = type(HEADER, listOf(method(HEADER, COMPOSE.name, listOf(FUNCTION), "V", PUBLIC_STATIC, 2, listOf(
+                HEADER_TRACE,
+                ImmutableInstruction10x(Opcode.RETURN_VOID),
+            ))))
             // Makes a class that isn't in the app and the time lambda, and hands the header the lambda.
             // With [outlined], a static method of [MAKER] makes the lambda, as 454's 386014759 does.
             val lambdaMade = if (outlined == null) {
@@ -561,7 +526,7 @@ class ShowPostTimeHookTest {
             ), lambdaFields.map { ImmutableField(ROW_TIME, it.name, it.type, PUBLIC_FINAL, null, null, null) })
             return listOf(formatter, footer, label, header, caller, headerTime(HEADER_TIME, fromResources), headerTime(ELSEWHERE, fromResources), row, lambda) +
                 (if (pooledRow) listOf(pool()) else emptyList()) +
-                listOfNotNull(outlined?.let(::maker), style?.let { type(it, emptyList(), superclass = "Ljava/lang/Enum;") })
+                listOfNotNull(outlined?.let(::maker), type(STYLE, emptyList(), superclass = "Ljava/lang/Enum;"))
         }
 
         /** The static method making the caller's lambda, as [outlined] has it. this is v1 when it isn't static. */

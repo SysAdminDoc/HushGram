@@ -49,7 +49,6 @@ internal const val STRING = "Ljava/lang/String;"
 internal const val OBJECT = "Ljava/lang/Object;"
 internal const val LONG_BOX = "Ljava/lang/Long;"
 internal const val RESOURCES = "Landroid/content/res/Resources;"
-internal const val INTEGER = "Ljava/lang/Integer;"
 
 /** The hooks that take the place of Instagram's call, for a time given as a double and as a long. */
 internal const val TIME_AS_DOUBLE = "$POST_TIME->time($OBJECT${CONTEXT}D)$STRING"
@@ -57,9 +56,9 @@ internal const val TIME_AS_LONG = "$POST_TIME->time($OBJECT${CONTEXT}J)$STRING"
 
 /**
  * The hook for a time Instagram writes from the resources rather than a context, on the static
- * call's own arguments: the resources, the unit, the formatter and the style, and the time. Up to
- * 458 a flag came last; 459 dropped it (`LX/03ea;->A08` on 386513489). 460 made the style an enum
- * and put it before the formatter (`LX/03eg;->A09` on 386614099), so both go over as objects.
+ * call's own arguments: the resources, the unit, the style and the formatter, and the time. The
+ * style is an enum handed over before the formatter (`LX/03eg;->A09` on 386614099), so both go over
+ * as objects.
  */
 internal const val TIME_FROM_RESOURCES = "$POST_TIME->time($RESOURCES$OBJECT$OBJECT${OBJECT}D)$STRING"
 
@@ -79,13 +78,10 @@ internal const val FEED_FOOTER = "CoalescedFooterUseCase#getUiState"
 internal const val FEED_LABEL = "LabelBelowCommentUseCase#getUiState"
 
 /**
- * The Compose trace keys of the comment header (author, time and badges), CommentAuthorHeader in
- * CommentAuthorHeader.kt (`LX/036q;->A00` on 386214574). 456 dropped the trace name this patch knew
- * it by; the first key is the one 455 to 457 had. 458's header takes one more flag and its key
- * moved with that (`LX/0DZr;->A00` on 386421780), the second. 459's header moved again
- * (`LX/0Cqr;->A00` on 386513489), the third.
+ * The Compose trace key of the comment header (author, time and badges), CommentAuthorHeader in
+ * CommentAuthorHeader.kt, the one every 460 build's header loads.
  */
-internal val COMMENT_HEADER_KEYS = listOf(0xf9c68cf7.toInt(), 0x7c18d253, 0xda35d31c.toInt())
+internal val COMMENT_HEADER_KEY = 0xda35d31c.toInt()
 
 /** The test tag of a comment row's time, in the row's render. */
 internal const val COMMENT_ROW_TIME = "row_comment_textview_time_ago"
@@ -93,9 +89,9 @@ internal const val COMMENT_ROW_TIME = "row_comment_textview_time_ago"
 /**
  * The core of Instagram's relative time formatter: a static method of the formatter's class taking
  * the resources, the unit to start from, the formatter itself, the style, the time and now as
- * doubles and four flags, which writes an old time as a date. The style is an Integer up to 459.
- * 460's is an enum handed over before the formatter (`LX/03eg;->A0A` on 386614099, whose
- * `LX/01JC;` it reads with ordinal()), which [findPostTimes] checks.
+ * doubles and four flags, which writes an old time as a date. The style is an enum handed over
+ * before the formatter (`LX/03eg;->A0A` on 386614099, whose `LX/01JC;` it reads with ordinal()),
+ * which [findPostTimes] checks.
  */
 internal object RelativeTimeFingerprint : Fingerprint(
     returnType = STRING,
@@ -110,16 +106,12 @@ internal object RelativeTimeFingerprint : Fingerprint(
 private val PLATFORM = listOf("Ljava/", "Landroid/", "Lkotlin/")
 
 /**
- * The style's type among the parameters of one of [formatter]'s static methods: an Integer after
- * the formatter, or a class of Instagram's before it. Null for any other parameters.
+ * The style's type among the parameters of one of [formatter]'s static methods: a class of
+ * Instagram's right before the formatter. Null for any other parameters.
  */
 private fun styleBesideFormatter(parameters: List<CharSequence>, formatter: String): String? {
     val (before, after) = parameters.drop(2).map(CharSequence::toString)
-    return when {
-        before == formatter && after == INTEGER -> after
-        after == formatter && before != formatter && before.startsWith("L") && PLATFORM.none(before::startsWith) -> before
-        else -> null
-    }
+    return before.takeIf { after == formatter && it != formatter && it.startsWith("L") && PLATFORM.none(it::startsWith) }
 }
 
 /**
@@ -181,10 +173,10 @@ internal class PostTimes(
  *  - the relative formatter, the class of the one core method [RelativeTimeFingerprint] finds;
  *  - the feed: the one method loading [FEED_FOOTER] that calls the formatter, and the one loading
  *    [FEED_LABEL] that does, the same method on 453, whose calls are taken once;
- *  - the comment header: the one method loading one of [COMMENT_HEADER_KEYS]. Up to 451
- *    it called the formatter itself. From 452 its callers hand it the time's formatting as a
- *    lambda, so the calls are the formatter's static resources overload in the classes those
- *    callers create, themselves or through a static method that only makes one and returns it;
+ *  - the comment header: the one method loading [COMMENT_HEADER_KEY]. Its callers hand it the
+ *    time's formatting as a lambda, so the calls are the formatter's static resources overload in
+ *    the classes those callers create, themselves or through a static method that only makes one
+ *    and returns it;
  *  - the comment row: the one class whose render loads [COMMENT_ROW_TIME] and that keeps one Long,
  *    the comment's time, and each call, wherever it is, whose time is that Long read and unboxed in
  *    straight code just before it.
@@ -196,9 +188,7 @@ internal fun findPostTimes(): PostTimes {
     val core = uniqueMethod(POST_TIME_PATCH, "relative time formatter holding \"$LONG_AGO_PATTERN\"", RelativeTimeFingerprint)
     val formatter = core.definingClass
     val style = styleBesideFormatter(core.parameterTypes, formatter)!!
-    if (style != INTEGER && classDefByOrNull(style)?.superclass != "Ljava/lang/Enum;") {
-        refuse("$formatter's style is $style, neither an Integer nor an enum")
-    }
+    if (classDefByOrNull(style)?.superclass != "Ljava/lang/Enum;") refuse("$formatter's style is $style, not an enum")
 
     fun Method.formatterCalls(): List<PostTimeSite> = code().mapIndexedNotNull { at, instruction ->
         val call = instruction.call() ?: return@mapIndexedNotNull null
@@ -232,26 +222,22 @@ internal fun findPostTimes(): PostTimes {
         one("feed footer builder loading \"$FEED_FOOTER\"", FEED_FOOTER) +
             one("feed label builder loading \"$FEED_LABEL\"", FEED_LABEL)
         ).distinctBy { Triple(it.method.definingClass, it.method.name + it.method.parameterTypes + it.method.returnType, it.index) }
-    val headers = COMMENT_HEADER_KEYS.flatMap { key ->
-        classesLoading(key.toLong()).filterNot { it.type.startsWith(EXTENSION_ROOT) }.flatMap { it.methods }.filter { it.loadsTraceKey(key) }
-    }
+    val headers = classesLoading(COMMENT_HEADER_KEY.toLong()).filterNot { it.type.startsWith(EXTENSION_ROOT) }
+        .flatMap { it.methods }.filter { it.loadsTraceKey(COMMENT_HEADER_KEY) }
     val headerMethod = headers.singleOrNull() ?: refuse(
-        "expected one comment header loading its trace key " +
-            "${COMMENT_HEADER_KEYS.joinToString(" or ") { "0x${Integer.toHexString(it)}" }}, found ${headers.size}",
+        "expected one comment header loading its trace key 0x${Integer.toHexString(COMMENT_HEADER_KEY)}, found ${headers.size}",
     )
-    val header = headerMethod.formatterCalls().ifEmpty {
-        val callers = classesCalling(headerMethod.definingClass, headerMethod.name).flatMap { it.methods }.filter { it.calls(headerMethod) }
-        val created = callers.flatMap { caller ->
-            caller.code().mapNotNull { instruction ->
-                when (instruction.opcode) {
-                    Opcode.NEW_INSTANCE -> (instruction.reference() as? TypeReference)?.type
-                    Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE -> instruction.call()?.let { madeBy(it) }
-                    else -> null
-                }
+    val callers = classesCalling(headerMethod.definingClass, headerMethod.name).flatMap { it.methods }.filter { it.calls(headerMethod) }
+    val created = callers.flatMap { caller ->
+        caller.code().mapNotNull { instruction ->
+            when (instruction.opcode) {
+                Opcode.NEW_INSTANCE -> (instruction.reference() as? TypeReference)?.type
+                Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE -> instruction.call()?.let { madeBy(it) }
+                else -> null
             }
-        }.distinct().filter { it != formatter }
-        created.mapNotNull { classDefByOrNull(it) }.flatMap { it.methods }.flatMap { it.resourcesCalls() }
-    }
+        }
+    }.distinct().filter { it != formatter }
+    val header = created.mapNotNull { classDefByOrNull(it) }.flatMap { it.methods }.flatMap { it.resourcesCalls() }
     if (header.isEmpty()) refuse("nothing asks $formatter for the time in ${headerMethod.definingClass}->${headerMethod.name} or the lambdas its callers make")
 
     // 450's 385611395 and 385611400 ask a string pool for the row's tag, so the class holding it

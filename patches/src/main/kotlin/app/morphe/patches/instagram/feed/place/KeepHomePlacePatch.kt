@@ -69,17 +69,14 @@ private const val LONG = "Ljava/lang/Long;"
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /**
- * Home's warm-start check: the instance `(Integer)Z` that loads [HOT_START_TRACE] and [MIN_TIME_AWAY].
- * 455 folds it into the warm start itself, an `(Integer)V` (`LX/06lQ;->A0e` on 386113969), and 460 makes
- * the way Home was opened an enum of its own, so it's an `(enum)V` (`LX/02rI;->A0g` on 386614099).
- * [findHomePlaceSite] looks at the parameter's class.
+ * Home's warm-start check, folded into the warm start itself: the instance `(enum)V` that loads
+ * [HOT_START_TRACE] and [MIN_TIME_AWAY], taking the way Home was opened as an enum of its own
+ * (`LX/02rI;->A0g` on 386614099). [findHomePlaceSite] looks at the parameter's class.
  */
 internal object HomeHotStartFingerprint : Fingerprint(
+    returnType = "V",
     parameters = listOf("L"),
-    custom = { method, _ ->
-        (method.returnType == "Z" || method.returnType == "V") &&
-            method.loadsConstString(HOT_START_TRACE) && method.loadsConstString(MIN_TIME_AWAY)
-    },
+    custom = { method, _ -> method.loadsConstString(HOT_START_TRACE) && method.loadsConstString(MIN_TIME_AWAY) },
 )
 
 /** The alarm that reloads Home in the background: an `onAlarm()V` that loads [BACKGROUND_RELOAD_FIRED] and [SINCE_BACKGROUNDED]. */
@@ -190,23 +187,23 @@ internal class HomePlaceSite(
  * - One instance method matches [HomeHotStartFingerprint].
  * - It makes one `invoke-virtual` of a `(UserSession, long)Z` method, and the long is a register pair.
  * - Nothing jumps to the call, so the hook goes in front of it and every path still passes through it.
- * - It logs its answer once, with a `(Integer, Long)V` call on its own class or, on 455, a static
- *   `(logger, Integer, Long)V` on the logger's (`LX/00N4;->A07` on 386113969), after the minimum check.
+ * - It logs its answer once, with a static `(logger, Integer, Long)V` on the logger's class, after
+ *   the minimum check.
  * - The first `if-ne` after that compares the answer, unchanged since, with a register holding one
  *   `sget-object` of an Integer both there and right after the log: Instagram's "nothing to do"
  *   value. 458 uses that register for other things first (`LX/0074;->A0f` reads a config through
- *   v11 on 386421780), so only the writes that can still be in it count. 455 copies the value from
- *   a high register right before the compare, and the copy is followed back to it.
+ *   v11 on 386421780), so only the writes that can still be in it count. Every 460 build copies the
+ *   value from a high register right before the compare, and the copy is followed back to it.
  * - Nothing jumps to the instruction after the log call. A value past v15 is copied to a local
  *   nothing reads afterwards, so the hook can hand both over without a range call.
  */
 internal fun findHomePlaceSite(): HomePlaceSite {
     val checks = HomeHotStartFingerprint.matchAllOrNull().orEmpty().map { it.method }
         .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }
-        .filter { method -> method.parameterTypes.single().toString().let { it == INTEGER || classDefByOrNull(it)?.superclass == ENUM } }
+        .filter { method -> classDefByOrNull(method.parameterTypes.single().toString())?.superclass == ENUM }
         .distinctBy { it.definingClass + it.name }
     val check = checks.singleOrNull()
-        ?: refuse("expected one (Integer or enum)Z or V loading \"$HOT_START_TRACE\" and \"$MIN_TIME_AWAY\", found ${checks.size}")
+        ?: refuse("expected one (enum)V loading \"$HOT_START_TRACE\" and \"$MIN_TIME_AWAY\", found ${checks.size}")
     val where = "${check.definingClass}->${check.name}"
     val code = check.implementation?.instructions?.toList().orEmpty()
     val calls = code.indices.filter { at ->
@@ -227,13 +224,11 @@ internal fun findHomePlaceSite(): HomePlaceSite {
     val logs = code.indices.filter { at ->
         val called = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
         val types = called?.parameterTypes?.map(Any::toString)
-        called != null && called.returnType == "V" && (
-            called.definingClass == check.definingClass && types == listOf(INTEGER, LONG) ||
-                (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) &&
-                types == listOf(called.definingClass, INTEGER, LONG)
-            )
+        called != null && called.returnType == "V" &&
+            (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            types == listOf(called.definingClass, INTEGER, LONG)
     }
-    val log = logs.singleOrNull() ?: refuse("expected $where to log its answer with one (Integer, Long)V call, found ${logs.size}")
+    val log = logs.singleOrNull() ?: refuse("expected $where to log its answer with one static (logger, Integer, Long)V call, found ${logs.size}")
     if (log < index) refuse("$where logs its answer before its minimum time away call")
     val answer = code[log].argumentRegisters().getOrNull(1) ?: refuse("$where doesn't hand its answer to the log call")
     val compare = (log + 1 until code.size).firstOrNull { at ->

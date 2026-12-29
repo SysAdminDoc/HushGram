@@ -265,9 +265,7 @@ class FullResolutionPhotosHookTest {
             }
         }
         val site = PatchContexts.of(pool.values).let { _ -> findFullResolution() }
-        // 452 inlines the helper for a screen, so the pick is the helper for a width.
-        val forWidth = if (site.forScreen.parameterTypes.map(Any::toString) == listOf(MEDIA, "I")) site.forScreen
-        else pool.getValue(MEDIA_EXT).method(site.forScreen, label).code().mapNotNull { it.call() }
+        val forWidth = pool.getValue(MEDIA_EXT).method(site.forScreen, label).code().mapNotNull { it.call() }
             .one("$label: ${site.forScreen}'s ask for a width") { it.definingClass == MEDIA_EXT && it.returnType == EXTENDED_IMAGE_URL }
         val pickerCode = pool.getValue(MEDIA_EXT).method(forWidth, label).code()
         val picker = pickerCode.mapNotNull { it.call() }
@@ -381,12 +379,9 @@ class FullResolutionPhotosHookTest {
         val pick = code[hook - 2]
         val picked = (pick as ReferenceInstruction).reference as MethodReference
         assertEquals("$what: what comes before", helpers, picked.definingClass)
-        val handed = picked.parameterTypes.map(CharSequence::toString)
-        // 451 hands the Context and the post. 452 inlines that and hands the post and a width.
-        assertTrue("$what: what it's handed: $handed", handed == listOf(contextType, post) || handed == listOf(post, "I"))
+        assertEquals("$what: what it's handed", listOf(contextType, post), picked.parameterTypes.map(CharSequence::toString))
         assertEquals("$what: what it answers", EXTENDED_IMAGE_URL, picked.returnType)
-        assertEquals("$what: the post handed to the pick", media,
-            if (handed.first() == post) (pick as FiveRegisterInstruction).registerC else (pick as FiveRegisterInstruction).registerD)
+        assertEquals("$what: the post handed to the pick", media, (pick as FiveRegisterInstruction).registerD)
         assertEquals("$what: the kept size", Opcode.MOVE_RESULT_OBJECT, code[hook - 1].opcode)
         assertEquals("$what: the kept size's register", size, (code[hook - 1] as OneRegisterInstruction).registerA)
         assertEquals("$what: the call", Opcode.INVOKE_STATIC, code[hook].opcode)

@@ -180,10 +180,9 @@ private fun Method.branchTargets(): Set<Int> = try {
  * its own to it, and the one method opening [POST_SHEET] for a view and a post calls that maker once;
  * the hook goes in front of that call, on that parameter's register.
  *
- * Up to 457 the opener loads the sheet's name itself. 458 moved the half of it that builds the sheet
- * into a static helper taking more than the view and the post (03z9.A05, called from 02Rb.FGe on
- * 386421780), so there the opener is the one method handed a view and a post first that calls the
- * method loading the name.
+ * The half of the opener that builds the sheet is a static helper taking more than the view and the
+ * post (014b.A07, called from 06bR.FHM on 386614099), so the opener is the one method handed a view
+ * and a post first that calls the method loading the name.
  */
 internal fun findInterested(): InterestedPlan = discovering(INTERESTED_PATCH) {
     val flag = interestedFlag()
@@ -211,8 +210,7 @@ internal fun findInterested(): InterestedPlan = discovering(INTERESTED_PATCH) {
 
     val (maker, index) = makers.one("static method making ${flag.definingClass}, a post menu's flags, from its parameters")
     val sheets = classesLoadingString(POST_SHEET).flatMap { it.methods }.filter { loadsString(it, POST_SHEET) }.map { it.text() }.toSet()
-    val opener = menus.filter { it.text() in sheets }
-        .ifEmpty { menus.filter { menu -> menu.code().any { call -> (call.reference() as? MethodReference)?.let { it.toString() in sheets } == true } } }
+    val opener = menus.filter { menu -> menu.code().any { call -> (call.reference() as? MethodReference)?.let { it.toString() in sheets } == true } }
         .one("method opening $POST_SHEET for a view and a post")
     val code = opener.code()
     val calls = code.indices.filter { at ->

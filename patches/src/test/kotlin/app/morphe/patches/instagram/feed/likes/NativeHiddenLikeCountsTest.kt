@@ -72,11 +72,11 @@ class NativeHiddenLikeCountsTest {
             for (row in anchors.rows) {
                 val rowCode = row.method.code()
                 if (row.box != null) {
-                    // 457's armeabi-v7a banner row and 458's like count model read through a static helper answering a boolean.
+                    // 458's like count model reads through a static helper answering a boolean.
                     assertEquals("$name: ${row.method} keeps the boolean", Opcode.MOVE_RESULT, rowCode[row.at].opcode)
                     val helper = rowCode[row.at - 1].methodReference()
                     assertEquals("$name: ${row.method} asks a static helper", Opcode.INVOKE_STATIC, rowCode[row.at - 1].opcode)
-                    assertTrue("$name: $helper takes the tree, then an object and the key or the key and a boolean",
+                    assertTrue("$name: $helper takes the tree, then the key and a boolean",
                         helper.parameterTypes.drop(1).map(Any::toString) in OUTLINED_TAILS)
                     assertTrue("$name: ${row.method}'s box is a local", row.box!! < row.method.implementation!!.registerCount - row.method.parameterTypes.size)
                     continue
@@ -189,8 +189,8 @@ class NativeHiddenLikeCountsTest {
             "LX/0eO7;->A00(LX/0YOx;LX/0eO7;LX/0qdb;LX/0mAt;LX/0mTp;)LX/0jGy;",
         )
 
-        /** What an outlined flag read takes after the tree: 457's (Object, int) or 458's (int, boolean). */
-        val OUTLINED_TAILS = listOf(listOf("Ljava/lang/Object;", "I"), listOf("I", "Z"))
+        /** What an outlined flag read takes after the tree: 458's (int, boolean). */
+        val OUTLINED_TAILS = listOf(listOf("I", "Z"))
         const val SESSION = "Lcom/instagram/common/session/UserSession;"
         fun isDecide(types: List<String>) =
             types.size in 3..5 && types.first() == SESSION && (
@@ -223,8 +223,8 @@ class NativeHiddenLikeCountsTest {
                         for (instruction in method.code()) {
                             val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: continue
                             if (called.returnType == "Z" && isDecide(called.parameterTypes.map(Any::toString))) asked += called.definingClass
-                            // 457's armeabi-v7a reads the banner row's flag through a static (tree, Object, int)Z
-                            // helper, 458 the like count model's through a (tree, int, boolean)Z one.
+                            // 458 reads the like count model's flag through a static (tree, int, boolean)Z
+                            // helper.
                             if (instruction.opcode == Opcode.INVOKE_STATIC && called.returnType == "Z" &&
                                 called.parameterTypes.size == 3 && called.parameterTypes.drop(1).map(Any::toString) in OUTLINED_TAILS
                             ) {

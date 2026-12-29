@@ -42,6 +42,7 @@ class KeepHomePlaceHookTest {
     private val planType = "Lfixture/Plan;"
     private val request = "Lfixture/PlanRequest;"
     private val opened = "Lfixture/HomeOpened;"
+    private val logger = "Lfixture/Logger;"
     private val userSession = "Lcom/instagram/common/session/UserSession;"
 
     /** The hook the patch writes is in the HomePlace the bundle ships, public and static. */
@@ -320,16 +321,16 @@ class KeepHomePlaceHookTest {
         assertEquals(listOf(7, 6), code[site.settled + 2].arguments())
     }
 
-    /** 460's check takes the way Home was opened as an enum constant. A parameter of any other class isn't the check. */
+    /** The check takes the way Home was opened as an enum constant. A parameter of any other class isn't the check. */
     @Test
-    fun aCheckTakingAnEnumIsFoundToo() {
-        val context = PatchContexts.of(classes(opened = opened) + classDef(opened, emptyList(), "Ljava/lang/Enum;"))
+    fun aCheckTakingAnythingButAnEnumIsntTheCheck() {
+        val context = PatchContexts.of(classes())
         val site = findHomePlaceSite()
         assertEquals(opened, site.check.parameterTypes.single().toString())
         keepHomePlace(site)
         assertEquals(1, context.check().code().count { it.referenceText() == TIME_AWAY })
 
-        val other = PatchContexts.of(classes(opened = opened) + classDef(opened, emptyList()))
+        PatchContexts.of(classes(openedEnum = false))
         val failure = assertThrows(PatchException::class.java) { findHomePlaceSite() }
         assertTrue(failure.message, failure.message!!.contains("found 0"))
     }
@@ -338,14 +339,14 @@ class KeepHomePlaceHookTest {
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
         val cases = listOf(
-            classes(minTimeAway = false) to "expected one (Integer or enum)Z or V loading \"$HOT_START_TRACE\" and \"$MIN_TIME_AWAY\", found 0",
-            classes(twoChecks = true) to "expected one (Integer or enum)Z or V loading \"$HOT_START_TRACE\" and \"$MIN_TIME_AWAY\", found 2",
+            classes(minTimeAway = false) to "expected one (enum)V loading \"$HOT_START_TRACE\" and \"$MIN_TIME_AWAY\", found 0",
+            classes(twoChecks = true) to "expected one (enum)V loading \"$HOT_START_TRACE\" and \"$MIN_TIME_AWAY\", found 2",
             classes(calls = 0) to "to make one (UserSession, long)Z call, found 0",
             classes(calls = 2) to "to make one (UserSession, long)Z call, found 2",
             classes(static = true) to "doesn't make its minimum time away call with invoke-virtual",
             classes(jumpToCall = true) to "jumps to its minimum time away call",
-            classes(decision = "no log") to "to log its answer with one (Integer, Long)V call, found 0",
-            classes(decision = "two logs") to "to log its answer with one (Integer, Long)V call, found 2",
+            classes(decision = "no log") to "to log its answer with one static (logger, Integer, Long)V call, found 0",
+            classes(decision = "two logs") to "to log its answer with one static (logger, Integer, Long)V call, found 2",
             classes(decision = "log first") to "logs its answer before its minimum time away call",
             classes(decision = "no compare") to "never compares its answer after logging it",
             classes(decision = "answer changed") to "changes its answer between the log and the compare",
@@ -373,14 +374,15 @@ class KeepHomePlaceHookTest {
     private fun app.morphe.patcher.patch.BytecodePatchContext.check(): MutableMethod =
         mutableClassDefBy(home).methods.single { it.name == "A0F" }
 
-    // ---- stand-ins shaped like Instagram 452's ---------------------------------------------------
+    // ---- stand-ins ---------------------------------------------------------------------------------
 
     /**
-     * Home's warm-start controller: an `(Integer)Z` that loads the trace name and the skip reason, works out
-     * a time away into a register pair and hands it with the session to the minimum time away check, then logs
-     * the answer it settled on and compares it with its "nothing to do" value. [decision] names a way the
-     * answer's part can differ from 452's. Beside it, the background reload alarm: an `onAlarm()V` that loads the
-     * event it logs; [alarm] names a way it can differ. [opened] is the type of the way Home was opened.
+     * Home's warm start: an `(enum)V` that loads the trace name and the skip reason, works out a time away
+     * into a register pair and hands it with the session to the minimum time away check, then logs the answer
+     * it settled on through the logger's static call and compares it with its "nothing to do" value.
+     * [decision] names a way the answer's part can differ. Beside it, the background reload alarm: an
+     * `onAlarm()V` that loads the event it logs; [alarm] names a way it can differ. [openedEnum] says
+     * whether the way Home was opened is an enum.
      */
     private fun classes(
         minTimeAway: Boolean = true,
@@ -392,7 +394,7 @@ class KeepHomePlaceHookTest {
         decision: String = "",
         alarm: String = "",
         reset: String = "",
-        opened: String = "Ljava/lang/Integer;",
+        openedEnum: Boolean = true,
     ): List<ClassDef> {
         val invoke = when {
             static -> "invoke-static { v5, v2, v3 }, $timer->check($userSession J)Z"
@@ -410,7 +412,7 @@ class KeepHomePlaceHookTest {
         """
         val strings = "const-string v0, \"$HOT_START_TRACE\"\n" + if (minTimeAway) "const-string v0, \"$MIN_TIME_AWAY\"" else ""
         val none = if (decision == "none not an Integer") "sget-object v6, $timer->NONE:$timer" else "sget-object v6, $timer->NONE:Ljava/lang/Integer;"
-        val log = "invoke-direct { v9, v7, v8 }, $home->A07(Ljava/lang/Integer;Ljava/lang/Long;)V"
+        val log = "invoke-static { v9, v7, v8 }, $logger->A07(${logger}Ljava/lang/Integer;Ljava/lang/Long;)V"
         val logs = when (decision) {
             "no log", "log first" -> ""
             "two logs" -> "$log\n$log"
@@ -440,16 +442,16 @@ class KeepHomePlaceHookTest {
             ${if (decision == "none after log") none else ""}
             const/4 v1, 0x1
             ${if (decision == "no compare") "if-eq v7, v6, :reload" else "if-ne v7, v6, :reload"}
-            return v0
+            return-void
             :reload
-            return v1
+            return-void
         """
         val methods = listOf(
-            method(home, "A0F", listOf(opened), "Z", 18, body = body),
+            method(home, "A0F", listOf(opened), "V", 18, body = body),
             method(home, "other", emptyList(), "V", 1, body = "return-void"),
         )
-        val result = mutableListOf(classDef(home, methods))
-        if (twoChecks) result += classDef("Lfixture/Twin;", listOf(method("Lfixture/Twin;", "A0F", listOf("Ljava/lang/Integer;"), "Z", 18, body = body)))
+        val result = mutableListOf(classDef(home, methods), classDef(opened, emptyList(), if (openedEnum) "Ljava/lang/Enum;" else "Ljava/lang/Object;"))
+        if (twoChecks) result += classDef("Lfixture/Twin;", listOf(method("Lfixture/Twin;", "A0F", listOf(opened), "V", 18, body = body)))
         val alarmBody = """
             ${if (alarm == "loop") ":top" else ""}
             const-string v0, "$BACKGROUND_RELOAD_FIRED"
@@ -465,7 +467,7 @@ class KeepHomePlaceHookTest {
     }
 
     /**
-     * The app reset, shaped like 452's ActivityBackstackManager: the static `(manager, plan, long)V` its timer
+     * The app reset, shaped like ActivityBackstackManager: the static `(manager, plan, long)V` its timer
      * runs, and [FOREGROUNDED], which picks a plan with a `(double)` call. [reset] names a way it can differ.
      */
     private fun resetClass(reset: String): ClassDef {
