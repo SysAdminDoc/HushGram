@@ -20,7 +20,6 @@ import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -194,9 +193,6 @@ public final class FollowingFeed {
     private static volatile boolean loggedFavoritesAsked;
     private static volatile boolean loggedPickerFavorites;
     private static volatile boolean loggedHeaderFavorites;
-
-    /** The parameter naming the feed a request for Home's posts is for. */
-    static final String SOURCE_PARAM = "pagination_source";
 
     /** What's counted each time the picked feed's source takes the place of one Instagram put in first. */
     static final String SOURCE_REPLACED = "Picked feed's source kept over Instagram's own";
@@ -583,8 +579,7 @@ public final class FollowingFeed {
 
     /**
      * Injected where Instagram asks whether a request for the top of Home is still without a
-     * source, with that answer and the source so far (458 hands it over by itself, earlier builds
-     * in the request's parameters): a yes has the feed you last
+     * source, with that answer and the source so far: a yes has the feed you last
      * picked ({@link #saved}) set its source. Instagram gives some accounts a source of its own there
      * first, a mixed feed, so the picker showed Following over posts from accounts you don't follow
      * after each start (#952). Answers yes then too while either switch keeps Home to Following, or
@@ -593,14 +588,14 @@ public final class FollowingFeed {
      * While Start Home on Favorites decides the start, a yes also marks this request, so the saved
      * feed it reads next answers Favorites (#643). Never throws.
      */
-    public static boolean savedFeedWins(@Nullable Object params, int empty) {
-        boolean wins = sourceWins(params, empty);
+    public static boolean savedFeedWins(@Nullable Object source, int empty) {
+        boolean wins = sourceWins(source, empty);
         ASKING_FOR_FAVORITES.set(wins && favoritesStart());
         return wins;
     }
 
     /** {@link #savedFeedWins}'s answer. Never throws. */
-    private static boolean sourceWins(@Nullable Object params, int empty) {
+    private static boolean sourceWins(@Nullable Object source, int empty) {
         if (empty != 0) return true;
         try {
             HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
@@ -609,7 +604,6 @@ public final class FollowingFeed {
             HookStatus.counted(FamilyNames.FOLLOWING_FEED, SOURCE_REPLACED);
             if (!loggedSource) {
                 loggedSource = true;
-                Object source = params instanceof Map ? ((Map<?, ?>) params).get(SOURCE_PARAM) : params;
                 Logger.printDebug(() -> "Following feed: the picked feed's source takes the place of " + source);
             }
             return true;

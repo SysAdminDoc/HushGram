@@ -20,7 +20,6 @@ import org.robolectric.annotation.Config;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.function.ToIntFunction;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -111,10 +110,10 @@ public class HomeProfessionalPostsTest {
     public void favoritesKeepsThem() {
         Settings.HIDE_FEED_PROFESSIONAL.save(true);
         Item business = new Item(FeedSuggestions.PROFESSIONAL_ACCOUNT);
-        HiddenAccounts.homeRequest(Map.of(HiddenAccounts.PAGINATION_SOURCE, HiddenAccounts.FAVORITES));
+        HiddenAccounts.homeRequestSource(HiddenAccounts.FAVORITES);
         assertSame(business, home(business));
         assertEquals("Favorites reads no author", 0, professionalReads);
-        HiddenAccounts.homeRequest(Map.of());
+        HiddenAccounts.homeRequestSource(null);
         assertNull(home(business));
     }
 

@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.After;
 import org.junit.Before;
@@ -332,7 +331,7 @@ public class FollowingFeedTest {
         assertEquals("FOLLOWING", FollowingFeed.saved(null));
         FollowingFeed.activityCreated();
         assertEquals("the page keeps Following", Feed.FOLLOWING, FollowingFeed.followingPage(new Object(), Feed.FOLLOWING, null));
-        assertEquals("Home's request keeps Following", "FOLLOWING", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals("Home's request keeps Following", "FOLLOWING", homeRequest("BLENDED_FOR_YOU", null));
     }
 
     /**
@@ -352,32 +351,29 @@ public class FollowingFeedTest {
     }
 
     /**
-     * A request for the top of Home as 457's builder makes it: the source check with [params]
-     * so far, the remembered feed flag, the saved feed ([savedName], the last For you or
-     * Following picked), the saved feed's paging source put in, which For you has none of, and
-     * the request's extra parameters read. Answers the feed the request went out for, as the
-     * builder's saved read got it.
+     * A request for the top of Home as 460's builder makes it: the source check with the [source]
+     * worked out so far (null for none), the remembered feed flag, the saved feed ([savedName],
+     * the last For you or Following picked) giving its paging source, which For you has none of,
+     * the source added to the request, and the request's extra parameters read. Answers the feed
+     * the request went out for, as the source check's saved read got it.
      */
-    private static String homeRequest(String savedName, Map<String, Object> params) {
-        Map<String, Object> sent = new HashMap<>(params);
+    private static String homeRequest(String savedName, String source) {
+        String sent = source;
         String feed = null;
-        if (FollowingFeed.savedFeedWins(params, params.isEmpty() ? 1 : 0)) {
+        if (FollowingFeed.savedFeedWins(source, source == null ? 1 : 0)) {
             assertTrue(FollowingFeed.flag(0));
             feed = FollowingFeed.saved(savedName);
             if (feed != null && !FollowingFeed.FOR_YOU.contains(feed)) {
-                sent.put(FollowingFeed.SOURCE_PARAM, feed.toLowerCase(java.util.Locale.ROOT));
+                sent = feed.toLowerCase(java.util.Locale.ROOT);
             }
         }
-        HiddenAccounts.homeRequest(sent);
+        HiddenAccounts.homeRequestSource(sent);
         HiddenAccounts.homeRequestExtras(new HashMap<>());
         return feed;
     }
 
-    private static Map<String, Object> homecoming() {
-        Map<String, Object> params = new HashMap<>();
-        params.put(FollowingFeed.SOURCE_PARAM, "homecoming_all");
-        return params;
-    }
+    /** A paging source of Instagram's own that some accounts get for the top of Home. */
+    private static final String HOMECOMING = "homecoming_all";
 
     private static String status() {
         return String.join("\n", HookStatus.report());
@@ -395,13 +391,13 @@ public class FollowingFeedTest {
         Settings.START_ON_FAVORITES.save(true);
         HookStatus.clear();
         assertEquals("Home's own read", "FOLLOWING", start("BLENDED_FOR_YOU"));
-        assertEquals("the request for the top of Home", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals("the request for the top of Home", "FAVORITES", homeRequest("BLENDED_FOR_YOU", null));
         assertEquals(FollowingFeed.FAVORITES, FeedSuggestions.homeFeed());
         assertTrue(status(), status().contains(FollowingFeed.FAVORITES_ASKED + " 1"));
         assertEquals("the logo in place of Following's name", 1, logo(titleInHomeHeader()));
-        assertEquals("pulled to refresh", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
-        assertEquals("over Instagram's own source", "FAVORITES", homeRequest("BLENDED_FOR_YOU", homecoming()));
-        assertEquals("nothing ever picked", "FAVORITES", homeRequest(null, new HashMap<>()));
+        assertEquals("pulled to refresh", "FAVORITES", homeRequest("BLENDED_FOR_YOU", null));
+        assertEquals("over Instagram's own source", "FAVORITES", homeRequest("BLENDED_FOR_YOU", HOMECOMING));
+        assertEquals("nothing ever picked", "FAVORITES", homeRequest(null, null));
         assertEquals("Home's fragment made again keeps Following", "FOLLOWING", FollowingFeed.saved("BLENDED_FOR_YOU"));
     }
 
@@ -419,11 +415,11 @@ public class FollowingFeedTest {
         BaseSettings.DEBUG.save(true);
         try {
             ShadowLog.reset();
-            assertEquals("the request made while Instagram starts", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+            assertEquals("the request made while Instagram starts", "FAVORITES", homeRequest("BLENDED_FOR_YOU", null));
             assertEquals("Home's own read", "FOLLOWING", start("BLENDED_FOR_YOU"));
             assertEquals("Home's feed reads as Favorites", FollowingFeed.FAVORITES, FeedSuggestions.homeFeed());
             assertEquals("the logo in place of Following's name", 1, logo(titleInHomeHeader()));
-            assertEquals("pulled to refresh", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+            assertEquals("pulled to refresh", "FAVORITES", homeRequest("BLENDED_FOR_YOU", null));
             assertTrue("the request made before the screen", logged("Hidden accounts: Home's request leaves for favorites, while no Instagram screen is up"));
             assertTrue("the header", logged("Following feed: Home's header shows Instagram's logo in place of Following, with the picker's arrow"));
             assertTrue("the request made with Home up", saidLast("Hidden accounts: Home's request leaves for favorites"));
@@ -431,13 +427,13 @@ public class FollowingFeedTest {
             close();
             assertEquals("FOLLOWING", start("BLENDED_FOR_YOU"));
             assertEquals("a later start starts over", FollowingFeed.FOLLOWING, FollowingFeed.shownFeed());
-            assertEquals("and its request asks for Favorites again", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+            assertEquals("and its request asks for Favorites again", "FAVORITES", homeRequest("BLENDED_FOR_YOU", null));
             assertEquals(1, logo(titleInHomeHeader()));
 
             assertEquals(Feed.BLENDED_FOR_YOU, FollowingFeed.picked(Feed.BLENDED_FOR_YOU));
             assertEquals("For you picked shows its name", 0, FollowingFeed.keepLogo(titleInHomeHeader(), 1, "For you"));
             assertTrue(logged("Following feed: Home's header shows For you, with the picker's arrow"));
-            assertEquals("BLENDED_FOR_YOU", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+            assertEquals("BLENDED_FOR_YOU", homeRequest("BLENDED_FOR_YOU", null));
             assertTrue(logged("Hidden accounts: Home's request leaves with no paging source (For you)"));
         } finally {
             BaseSettings.DEBUG.resetToDefault();
@@ -472,14 +468,14 @@ public class FollowingFeedTest {
         Settings.START_ON_FOLLOWING.save(false);
         Settings.START_ON_FAVORITES.save(true);
         HookStatus.clear();
-        assertEquals("the request made while Instagram starts", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals("the request made while Instagram starts", "FAVORITES", homeRequest("BLENDED_FOR_YOU", null));
         assertEquals("Home's own read", "FOLLOWING", start("BLENDED_FOR_YOU"));
         assertEquals("the picker's check", "FAVORITES",
                 pickerChecks("BLENDED_FOR_YOU", Feed.BLENDED_FOR_YOU, Feed.FOLLOWING, Feed.FAVORITES));
         assertTrue(status(), status().contains("Home's feed picker started on Favorites 1"));
         assertEquals("Favorites' name at the top of Home", 0, FollowingFeed.keepLogo(titleInHomeHeader(), 1, "Favorites"));
         assertEquals("Home's own reads after it", "FOLLOWING", FollowingFeed.saved("BLENDED_FOR_YOU"));
-        assertEquals("pulled to refresh", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals("pulled to refresh", "FAVORITES", homeRequest("BLENDED_FOR_YOU", null));
         assertEquals(FollowingFeed.FAVORITES, FeedSuggestions.homeFeed());
 
         assertEquals("a picker without Favorites", "FOLLOWING",
@@ -490,7 +486,7 @@ public class FollowingFeedTest {
         assertEquals("Following picked", "FOLLOWING",
                 pickerChecks("FOLLOWING", Feed.BLENDED_FOR_YOU, Feed.FOLLOWING, Feed.FAVORITES));
         assertEquals("Following's own name", 0, logo(titleInHomeHeader()));
-        assertEquals("FOLLOWING", homeRequest("FOLLOWING", new HashMap<>()));
+        assertEquals("FOLLOWING", homeRequest("FOLLOWING", null));
 
         close();
         assertEquals("FOLLOWING", start("FOLLOWING"));
@@ -513,7 +509,7 @@ public class FollowingFeedTest {
         Settings.START_ON_FOLLOWING.save(false);
         Settings.START_ON_FAVORITES.save(true);
         HookStatus.clear();
-        assertEquals("FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals("FAVORITES", homeRequest("BLENDED_FOR_YOU", null));
         assertEquals("Home's own read", "FOLLOWING", start("BLENDED_FOR_YOU"));
         assertFalse("before the picker is made", FollowingFeed.headerOnFavorites(Feed.FAVORITES));
         assertEquals("the picker's check", "FAVORITES",
@@ -569,29 +565,29 @@ public class FollowingFeedTest {
         Settings.LOGO_ON_FOLLOWING.save(true);
         HookStatus.clear();
         assertEquals("For you was picked before this start", "FOLLOWING", start("BLENDED_FOR_YOU"));
-        assertEquals("FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals("FAVORITES", homeRequest("BLENDED_FOR_YOU", null));
         assertEquals(FollowingFeed.FAVORITES, FeedSuggestions.homeFeed());
         assertTrue(status(), status().contains(FollowingFeed.FAVORITES_ASKED + " 1"));
 
         assertEquals(Feed.BLENDED_FOR_YOU, FollowingFeed.picked(Feed.BLENDED_FOR_YOU));
-        assertEquals("For you picked", "BLENDED_FOR_YOU", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals("For you picked", "BLENDED_FOR_YOU", homeRequest("BLENDED_FOR_YOU", null));
         assertEquals(FeedSuggestions.FOR_YOU_FEED, FeedSuggestions.homeFeed());
         FollowingFeed.activityDestroyed(true);
         FollowingFeed.activityCreated();
-        assertEquals("through a rotation", "BLENDED_FOR_YOU", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals("through a rotation", "BLENDED_FOR_YOU", homeRequest("BLENDED_FOR_YOU", null));
 
         close();
         assertEquals("FOLLOWING", start("BLENDED_FOR_YOU"));
-        assertEquals("the next start", "FAVORITES", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals("the next start", "FAVORITES", homeRequest("BLENDED_FOR_YOU", null));
         assertEquals(Feed.FOLLOWING, FollowingFeed.picked(Feed.FOLLOWING));
-        assertEquals("Following picked", "FOLLOWING", homeRequest("FOLLOWING", new HashMap<>()));
+        assertEquals("Following picked", "FOLLOWING", homeRequest("FOLLOWING", null));
         assertEquals(FollowingFeed.FOLLOWING, FeedSuggestions.homeFeed());
 
         close();
         start("FOLLOWING");
-        assertEquals("FAVORITES", homeRequest("FOLLOWING", new HashMap<>()));
+        assertEquals("FAVORITES", homeRequest("FOLLOWING", null));
         assertEquals(Feed.FAVORITES, FollowingFeed.picked(Feed.FAVORITES));
-        assertEquals("Favorites picked while Home is on it", "FAVORITES", homeRequest("FOLLOWING", new HashMap<>()));
+        assertEquals("Favorites picked while Home is on it", "FAVORITES", homeRequest("FOLLOWING", null));
     }
 
     /**
@@ -604,9 +600,9 @@ public class FollowingFeedTest {
         Settings.ONLY_FOLLOWING.save(true);
         Settings.START_ON_FAVORITES.save(true);
         assertEquals("FOLLOWING", start("BLENDED_FOR_YOU"));
-        assertEquals("FAVORITES", homeRequest("BLENDED_FOR_YOU", homecoming()));
+        assertEquals("FAVORITES", homeRequest("BLENDED_FOR_YOU", HOMECOMING));
         FollowingFeed.picked(Feed.BLENDED_FOR_YOU);
-        assertEquals("For you kept out", "FOLLOWING", homeRequest("BLENDED_FOR_YOU", new HashMap<>()));
+        assertEquals("For you kept out", "FOLLOWING", homeRequest("BLENDED_FOR_YOU", null));
     }
 
     /**
@@ -618,23 +614,20 @@ public class FollowingFeedTest {
     @Test
     public void thePickedFeedsSourceWinsWhileHomeIsKeptToFollowing() {
         HookStatus.clear();
-        Map<String, Object> mixed = new HashMap<>();
-        mixed.put(FollowingFeed.SOURCE_PARAM, "homecoming");
-        assertTrue("no source yet", FollowingFeed.savedFeedWins(mixed, 1));
+        String mixed = "homecoming";
+        assertTrue("no source yet", FollowingFeed.savedFeedWins(null, 1));
         assertTrue("Start Home on Following", FollowingFeed.savedFeedWins(mixed, 0));
         assertTrue(String.join("\n", HookStatus.report()), String.join("\n", HookStatus.report())
                 .contains(FollowingFeed.SOURCE_REPLACED + " 1"));
         Settings.START_ON_FOLLOWING.save(false);
         try {
             assertFalse("both off", FollowingFeed.savedFeedWins(mixed, 0));
-            assertTrue("both off, no source yet", FollowingFeed.savedFeedWins(mixed, 1));
+            assertTrue("both off, no source yet", FollowingFeed.savedFeedWins(null, 1));
             Settings.ONLY_FOLLOWING.save(true);
             assertTrue("Only accounts you follow", FollowingFeed.savedFeedWins(mixed, 0));
-            assertTrue("no parameters", FollowingFeed.savedFeedWins(null, 0));
-            // 458 hands the source over by itself.
-            assertTrue("a source by itself", FollowingFeed.savedFeedWins("homecoming", 0));
+            assertTrue("a source that can't be read", FollowingFeed.savedFeedWins(null, 0));
             Settings.ONLY_FOLLOWING.resetToDefault();
-            assertFalse("a source by itself, both off", FollowingFeed.savedFeedWins("homecoming", 0));
+            assertFalse("both off again", FollowingFeed.savedFeedWins(mixed, 0));
         } finally {
             Settings.ONLY_FOLLOWING.resetToDefault();
             Settings.START_ON_FOLLOWING.save(true);

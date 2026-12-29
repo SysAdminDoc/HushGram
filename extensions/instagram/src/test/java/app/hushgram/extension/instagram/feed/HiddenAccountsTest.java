@@ -82,11 +82,9 @@ public class HiddenAccountsTest {
         Settings.HIDDEN_KEEP_POSTS.resetToDefault();
     }
 
-    /** What Instagram's request for a page of Home carries, with [source] as its paging source. */
+    /** What Instagram's request for a page of Home is given, with [source] as its paging source. */
     private static void asks(String source) {
-        Map<String, String> params = new LinkedHashMap<>();
-        if (source != null) params.put(HiddenAccounts.PAGINATION_SOURCE, source);
-        HiddenAccounts.homeRequest(params);
+        HiddenAccounts.homeRequestSource(source);
     }
 
     private void clear() {
@@ -305,7 +303,7 @@ public class HiddenAccountsTest {
         assertTrue(String.join("\n", HookStatus.report()).contains("threw"));
     }
 
-    /** A request with no parameters, or a paging source that isn't text, reads as For you's and never throws. */
+    /** A request with no paging source, or one that isn't text, reads as For you's and never throws. */
     @Test
     public void anOddRequestReadsAsForYou() {
         signIn("1");
@@ -313,13 +311,11 @@ public class HiddenAccountsTest {
         Settings.HIDDEN_IN_FAVORITES.save(true);
         asks(HiddenAccounts.FAVORITES);
 
-        HiddenAccounts.homeRequest(null);
+        HiddenAccounts.homeRequestSource(null);
         assertNull(home(new Item("nasa")));
 
         asks(HiddenAccounts.FAVORITES);
-        Map<String, Object> odd = new LinkedHashMap<>();
-        odd.put(HiddenAccounts.PAGINATION_SOURCE, 7);
-        HiddenAccounts.homeRequest(odd);
+        HiddenAccounts.homeRequestSource(7);
         assertNull(home(new Item("nasa")));
         assertFalse(String.join("\n", HookStatus.report()).contains("threw"));
     }

@@ -20,7 +20,6 @@ import org.robolectric.annotation.Config;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.function.ToIntFunction;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -144,10 +143,10 @@ public class HomeFollowingPostsTest {
     public void favoritesKeepsItsPosts() {
         Settings.ONLY_FOLLOWING.save(true);
         Item stranger = new Item(notFollowed("1"));
-        HiddenAccounts.homeRequest(Map.of(HiddenAccounts.PAGINATION_SOURCE, HiddenAccounts.FAVORITES));
+        HiddenAccounts.homeRequestSource(HiddenAccounts.FAVORITES);
         assertSame(stranger, home(stranger));
         assertEquals(0, reads);
-        HiddenAccounts.homeRequest(Map.of());
+        HiddenAccounts.homeRequestSource(null);
         assertNull(home(stranger));
     }
 

@@ -18,7 +18,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
-import java.util.Map;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
@@ -145,7 +144,7 @@ public class HomeMarkedSuggestionsTest {
     }
 
     private static void request(String source) {
-        HiddenAccounts.homeRequest(Map.of(HiddenAccounts.PAGINATION_SOURCE, source));
+        HiddenAccounts.homeRequestSource(source);
     }
 
     private static String report() {
@@ -222,7 +221,7 @@ public class HomeMarkedSuggestionsTest {
         Item post = suggested();
         assertSame(post, home(post));
         FollowingFeed.picked(Feed.FAVORITES);
-        HiddenAccounts.homeRequest(Map.of());
+        HiddenAccounts.homeRequestSource(null);
         assertSame(post, home(post));
     }
 
@@ -231,7 +230,7 @@ public class HomeMarkedSuggestionsTest {
      * check, the remembered feed flag, the saved feed [savedName], and that feed's paging source.
      */
     private static void builderRequest(String savedName) {
-        assertTrue(FollowingFeed.savedFeedWins(new java.util.HashMap<>(), 1));
+        assertTrue(FollowingFeed.savedFeedWins(null, 1));
         assertTrue(FollowingFeed.flag(0));
         String feed = FollowingFeed.saved(savedName);
         request(feed.toLowerCase(java.util.Locale.ROOT));

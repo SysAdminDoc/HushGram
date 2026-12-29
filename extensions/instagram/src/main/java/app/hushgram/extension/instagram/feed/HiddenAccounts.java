@@ -142,25 +142,11 @@ public final class HiddenAccounts {
     }
 
     /**
-     * Injected where Instagram has built the parameters of a request for a page of Home, For you,
-     * Following and Favorites alike, just before it copies them into the request. Notes the paging
-     * source they carry, Favorites' when Home is on Favorites and none on For you. Home asks for one
-     * page at a time, so the page parsed next is that request's. Never throws.
-     */
-    public static void homeRequest(@Nullable Map<?, ?> params) {
-        try {
-            Object source = params == null ? null : params.get(PAGINATION_SOURCE);
-            lastSource = source instanceof String ? (String) source : null;
-        } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, "home request source", failure);
-        }
-    }
-
-    /**
-     * Injected in its place on builds whose request builder gets the paging source worked out as one
-     * value and adds it to the request by itself (458), right before that add: the value is the
-     * source, and none for For you. Instagram leaves a missing source out of the request, so anything
-     * that isn't text reads as none here too. Never throws.
+     * Injected where Instagram's builder of a request for a page of Home, For you, Following and
+     * Favorites alike, adds the paging source it worked out to the request, right before that add:
+     * the value is the source, Favorites' when Home is on Favorites and none for For you. Instagram
+     * leaves a missing source out of the request, so anything that isn't text reads as none here
+     * too. Home asks for one page at a time, so the page parsed next is that request's. Never throws.
      */
     public static void homeRequestSource(@Nullable Object source) {
         try {
@@ -171,7 +157,7 @@ public final class HiddenAccounts {
     }
 
     /**
-     * Injected in the same builder after {@link #homeRequest}, where it reads the request's extra
+     * Injected in the same builder after {@link #homeRequestSource}, where it reads the request's extra
      * parameters. That's where Favorites' paging source rides when Home is on Favorites, so
      * a source found here wins over none in the parameters. The request's source is settled then,
      * and the log says which feed it leaves for each time that changes. Never throws.

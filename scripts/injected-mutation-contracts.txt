@@ -1816,10 +1816,9 @@ once-call Lapp/hushgram/extension/instagram/feed/HiddenAccounts;->homeSession(Lj
 start-call Lapp/hushgram/extension/instagram/feed/HiddenAccounts;->homeSession(Ljava/lang/Object;)V in instance (L*;)V holding MainFeedCacheDataSource.start feed_schedule_initial_cache_load
 once-call Lapp/hushgram/extension/instagram/feed/HiddenAccounts;->homeSession(Ljava/lang/Object;)V in instance (L*;)V holding MainFeedCacheDataSource.start feed_schedule_initial_cache_load
 # Keep hidden accounts in Favorites (#601) reads which feed each request for a page of Home is for. Every feed/timeline
-# request, For you, Following and Favorites alike, is built in one static method holding both strings below. Up to 457
-# it put the paging source in a map and copied that map into the request; 458 gathers no map and adds pagination_source
-# from a helper's String, so that String goes to homeRequestSource right before the add. Left out, Favorites leaves
-# hidden accounts' posts out like the other feeds.
+# request, For you, Following and Favorites alike, is built in one static method holding both strings below. It adds
+# pagination_source from a helper's String by itself (03ch.A02 on 386614099), so that String goes to homeRequestSource
+# right before the add. Left out, Favorites leaves hidden accounts' posts out like the other feeds.
 once-call Lapp/hushgram/extension/instagram/feed/HiddenAccounts;->homeRequestSource(Ljava/lang/Object;)V in static (Landroid/content/Context;LX/*;LX/*;Lcom/instagram/common/session/UserSession;LX/*;LX/*;)V pooled holding pagination_source is_feed_eager_refresh
 # On 454 Favorites' paging source rides in the request config's extra parameters instead, which the same builder reads
 # later; they go to homeRequestExtras right after that read.
