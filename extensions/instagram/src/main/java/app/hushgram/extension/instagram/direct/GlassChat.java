@@ -754,6 +754,17 @@ public final class GlassChat {
             this.disc = disc;
             this.original = original;
         }
+
+        /**
+         * Never drawn as a projection, though the press ripple under it may be one (#1286). Our own header buttons
+         * wear a borderless ripple, and a layer list holding one asks to be projected whole: the disc was then
+         * drawn on the header's background instead of in the button, past the fade and the clip of the row it
+         * sits in, so on Home it stayed at the top right over the feed once the header slid up and away.
+         */
+        @Override
+        public boolean isProjected() {
+            return false;
+        }
     }
 
     private static final class Watcher implements Application.ActivityLifecycleCallbacks {

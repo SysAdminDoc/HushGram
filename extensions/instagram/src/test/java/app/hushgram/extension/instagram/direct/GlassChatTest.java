@@ -12,12 +12,14 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -728,6 +730,30 @@ public class GlassChatTest {
         frost.draw(new Canvas(bitmap));
 
         assertEquals("the bottom row is the glass, not a line", bitmap.getPixel(50, 20), bitmap.getPixel(50, 49));
+    }
+
+    /**
+     * #1286: Home's Menu button and our other header buttons wear a borderless ripple, which asks to be drawn on
+     * the nearest ancestor's background instead of in the button. Under a disc the whole layer list asked the same,
+     * so the disc skipped the fade of the header's rows and stayed at the top right over the feed as Home's header
+     * slid away. The disc stays the button's own drawing, and taking it off gives the ripple back.
+     */
+    @Test
+    public void aDiscOverABorderlessRippleStaysInItsButton() {
+        ImageView button = new ImageView(activity);
+        Drawable ripple = new RippleDrawable(ColorStateList.valueOf(Color.GRAY), null, null);
+        button.setBackground(ripple);
+        button.layout(0, 0, 132, 132);
+        assertTrue("a borderless ripple asks for projection", ripple.isProjected());
+
+        assertTrue(GlassChat.putDisc(button, true, 3f));
+        Drawable rim = button.getBackground();
+        assertTrue(rim instanceof GlassChat.Rim);
+        assertSame("the ripple stays under the disc", ripple, ((GlassChat.Rim) rim).original);
+        assertFalse("the disc draws in the button, so it slides and fades with it", rim.isProjected());
+
+        GlassChat.takeDisc(button);
+        assertSame(ripple, button.getBackground());
     }
 
     /**
