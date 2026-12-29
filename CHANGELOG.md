@@ -364,6 +364,7 @@ Every HushGram release, newest first.
 * **Tooling:** The release walk stops at once with the reason when its emulator dies, instead of waiting about 50 minutes on a dead ADB call. Every ADB call it makes now has a time limit.
 * **Tooling:** The translation tables are generated as one class per language, split further past 1 MB, instead of one 12.8 MB file. Lint reads every file at its default size limit again.
 * **Tooling:** the extension's unit tests start a fresh test process every 50 test classes, so their memory stays level on long runs instead of running out.
+* **Tooling:** The injected-register check stops with a clear message when the clean APK is another ABI's build than the patched one. A device build carries a raised version code, so before this an armeabi-v7a or x86 build was quietly compared with the arm64 fixture and failed on thousands of "removed" methods.
 * HushGram's background threads close after ten idle seconds and start again for the next task, instead of staying for the life of the app.
 * Hide shopping now also hides the product labels a tap on a post shows, the View shop bar under the photo and the Shop button on profiles, without leaving a gap.
 * **Tooling:** The README's section for add-on authors lists every HushGram setting key southstar21's patches read, with the default a missing key means and when a change takes effect. A test keeps those names and defaults from changing.

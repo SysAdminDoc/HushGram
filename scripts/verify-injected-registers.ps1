@@ -226,6 +226,25 @@ if (-not $CleanMerged) {
     $CleanMerged = Get-MergedApk -Apk $CleanApk -Destination (Join-Path $work 'clean-merged.apk') -Java $Java -DesktopJar $DesktopJar
 }
 if (-not (Test-Path -LiteralPath $CleanMerged -PathType Leaf)) { throw "No merged clean APK at $CleanMerged." }
+# A device build carries the raised version code the allowlist reviewed, so the check above can't tell
+# Meta's arm64 build from its armeabi-v7a or x86 build of the same version. Their native libraries can:
+# a patched build compared with another ABI's clean build reports thousands of "removed host methods"
+# that are only the other build's own dex.
+function Get-NativeAbis([string]$Apk) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($Apk)
+    try {
+        @($zip.Entries | Where-Object { $_.FullName -match '^lib/([^/]+)/[^/]+\.so$' } |
+            ForEach-Object { $_.FullName.Split('/')[1] } | Sort-Object -Unique)
+    } finally { $zip.Dispose() }
+}
+$cleanAbis = @(Get-NativeAbis $CleanMerged)
+$patchedAbis = @(Get-NativeAbis $PatchedApk)
+if (($cleanAbis -join ',') -cne ($patchedAbis -join ',')) {
+    throw ("The clean APK holds native code for $($cleanAbis -join ', ') and the patched one for " +
+        "$($patchedAbis -join ', '); they're different builds of $($patched.versionName). " +
+        'Pass -CleanApk with Meta''s build for that ABI (the full bundles sit in the fixture folder''s full-bundles).')
+}
 
 Write-Host "[registers] clean   $CleanApk (Instagram $($clean.versionName), signed by Meta)"
 Write-Host "[registers] merged  $CleanMerged (the dex comparison's clean side)"
