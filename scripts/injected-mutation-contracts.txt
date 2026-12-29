@@ -1001,6 +1001,13 @@ once-call Lapp/hushgram/extension/instagram/misc/SettingsRows;->built(Ljava/lang
 # other registers, another view gets it. LogoLongPressTest checks all seven 450 builds. On 459 that
 # method takes a boolean after the state (MainFeedActionBar.A0A on 386513489, A0C on the other two).
 sole-call Lapp/hushgram/extension/instagram/settings/SettingsEntry;->setLogoLongClickListener(Landroid/view/View;Landroid/view/View$OnLongClickListener;)V replacing Landroid/view/View;->setOnLongClickListener(Landroid/view/View$OnLongClickListener;)V in instance (LX/*;Lcom/instagram/common/session/UserSession;LX/*;Z)V holding null\scannot\sbe\scast\sto\snon-null\stype\scom.instagram.notifications.badging.ui.component.ToastingBadge null\scannot\sbe\scast\sto\snon-null\stype\sandroid.widget.ImageView
+# Some accounts get Home's header in the screen's top bar instead, set up by the method taking the
+# action bar that holds "MainFeedActionBarDelegate:configureActionBar" (the one the Meta AI chats
+# button's rule picks), and the title there, the logo or the feed's name, gets its long press from
+# that method's one setOnLongClickListener call. The settings patch sends that call to the same
+# stand-in. Left out, a long press on the feed's name opens Instagram's empty menu; on other
+# registers, another view gets it. LogoLongPressTest checks all three 460 builds.
+sole-call Lapp/hushgram/extension/instagram/settings/SettingsEntry;->setLogoLongClickListener(Landroid/view/View;Landroid/view/View$OnLongClickListener;)V replacing Landroid/view/View;->setOnLongClickListener(Landroid/view/View$OnLongClickListener;)V in instance (L*;L*;)V pooled holding MainFeedActionBarDelegate:configureActionBar hatch
 # Home's newer header (MergedFeedsActionBar) gives its Instagram logo no long press, so the settings
 # patch hands the logo view to SettingsEntry.watchLogo right after the header's constructor keeps
 # it, once. The header loads no strings and Redex renames the field between builds, so the rule
