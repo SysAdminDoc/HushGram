@@ -5,6 +5,7 @@
 package app.morphe.patches.instagram.direct.glass
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -15,11 +16,13 @@ import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -32,6 +35,14 @@ internal const val SET_BOTTOM_PADDING = "$GLASS_TOP_BAR->bottomPadding(Landroid/
 
 /** The extension's hook on a chat's message list's bottom padding as Instagram's chat code reads it back (#528). */
 internal const val READ_BOTTOM_PADDING = "$GLASS_TOP_BAR->ownBottomPadding(Landroid/view/View;I)I"
+
+/** The extension's hook on the padding at the bottom of the Compose chat list's content, in dp (#1283). */
+internal const val COMPOSE_BOTTOM_PADDING = "$GLASS_TOP_BAR->composeBottomPadding(F)F"
+
+/** Compose's own padding class, which keeps its name in Instagram: its one interface is PaddingValues. */
+internal const val PADDING_VALUES_IMPL = "Landroidx/compose/foundation/layout/PaddingValuesImpl;"
+
+private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 
 /** The view a chat's messages are listed in. */
 internal const val MESSAGE_LIST = "Lcom/instagram/ui/recyclerview/CustomFadingEdgeRecyclerView;"
@@ -56,6 +67,9 @@ internal class PaddingSetter(val method: Method, val call: Int, val view: Int, v
 internal class PaddingRead(val method: Method, val result: Int, val list: Int, val value: Int)
 
 internal class ChatPaddingSites(val setter: PaddingSetter, val read: PaddingRead)
+
+/** The bottom padding method of the Compose chat list's PaddingValues, and the indexes of its returns. */
+internal class ComposeBottom(val method: Method, val returns: List<Int>)
 
 private fun refuse(why: String): Nothing = throw PatchException("$PATCH: $why")
 
@@ -128,6 +142,92 @@ internal fun keepChatPadding() {
             move-result v${read.value}
         """,
     )
+}
+
+/**
+ * Instagram 460 draws some chats' messages in a Compose list (#1210), and pads the bottom of its content through a
+ * PaddingValues of its own that reads the padding in pixels from two lambdas each time the list is measured (05YC
+ * on 386614099, made by the list's layout, 05XC.A05, alone). Of the app's four PaddingValues it's the one whose
+ * constructor takes a Density and two lambdas. Which of the interface's methods is the bottom one is read off
+ * PaddingValuesImpl: the one answering the field its constructor keeps its last float in. Answers that method in
+ * Instagram's class with the indexes of its returns, or null with a note when any of it isn't exactly one. Refuses
+ * without the extension's hook.
+ */
+internal fun findComposeBottom(): ComposeBottom? {
+    fun none(why: String): ComposeBottom? {
+        patchLog.info("$PATCH: $why, so a chat's Compose message list keeps its bottom above the message bar")
+        return null
+    }
+    val impl = classDefByOrNull(PADDING_VALUES_IMPL) ?: return none("found no PaddingValuesImpl")
+    val paddingValues = impl.interfaces.singleOrNull() ?: return none("PaddingValuesImpl has ${impl.interfaces.size} interfaces")
+    val bottom = bottomName(impl) ?: return none("found no bottom padding on PaddingValuesImpl")
+    val owners = classesReadingType(FUNCTION0).filter { classDef ->
+        paddingValues in classDef.interfaces && classDef.methods.any { it.name == "<init>" && takesDensityAndTwoLambdas(it) }
+    }
+    val owner = owners.singleOrNull() ?: return none("found ${owners.size} PaddingValues taking a Density and two lambdas")
+    val method = owner.methods.singleOrNull { it.name == bottom && it.parameterTypes.isEmpty() && it.returnType == "F" }
+        ?: return none("its PaddingValues has no bottom padding")
+    val code = method.code()
+    val returns = code.indices.filter { code[it].opcode == Opcode.RETURN }
+    if (returns.isEmpty()) return none("its bottom padding never returns")
+    if (classDefByOrNull(GLASS_TOP_BAR)?.methods?.any {
+            "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == COMPOSE_BOTTOM_PADDING &&
+                AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+        } != true
+    ) {
+        refuse("the extension has no public static $COMPOSE_BOTTOM_PADDING")
+    }
+    return ComposeBottom(method, returns)
+}
+
+/**
+ * The bottom padding Instagram gives its Compose chat list goes through GlassTopBar.composeBottomPadding on each of
+ * its returns, which adds the room the glass gives the messages under the message bar while it takes that list down
+ * behind the bar (#1283). The extension only takes the list down once the list has asked through it, so without
+ * this the list keeps its bottom as before.
+ */
+internal fun roomUnderComposeList() {
+    val found = findComposeBottom() ?: return
+    val method = mutable(found.method)
+    for (at in found.returns.sortedDescending()) {
+        val value = (method.getInstruction(at) as OneRegisterInstruction).registerA
+        val call = if (value <= 15) "invoke-static { v$value }" else "invoke-static/range { v$value .. v$value }"
+        method.addInstructionsAtControlFlowLabel(
+            at,
+            """
+                $call, $COMPOSE_BOTTOM_PADDING
+                move-result v$value
+            """,
+        )
+    }
+}
+
+/**
+ * The name of [impl]'s method answering its bottom padding: the one taking nothing that returns the float field its
+ * four-float constructor keeps its last parameter in (Compose's PaddingValuesImpl(start, top, end, bottom)). Null
+ * when that isn't exactly one.
+ */
+private fun bottomName(impl: ClassDef): String? {
+    val constructor = impl.methods.singleOrNull { it.name == "<init>" && it.parameterTypes.map(Any::toString) == listOf("F", "F", "F", "F") }
+        ?: return null
+    val last = (constructor.implementation?.registerCount ?: return null) - 1
+    val field = constructor.code().singleOrNull {
+        it.opcode == Opcode.IPUT && (it as TwoRegisterInstruction).registerA == last
+    }?.let { ((it as ReferenceInstruction).reference as FieldReference) } ?: return null
+    return impl.methods.filter { method ->
+        method.parameterTypes.isEmpty() && method.returnType == "F" && method.code().let { code ->
+            code.size == 2 && code[0].opcode == Opcode.IGET && ((code[0] as ReferenceInstruction).reference as FieldReference).let {
+                it.name == field.name && it.definingClass == field.definingClass
+            } && code[1].opcode == Opcode.RETURN
+        }
+    }.singleOrNull()?.name
+}
+
+/** Whether [constructor] takes a Density (an interface, no lambda) then two lambdas. */
+private fun takesDensityAndTwoLambdas(constructor: Method): Boolean {
+    val parameters = constructor.parameterTypes.map(Any::toString)
+    return parameters.size == 3 && parameters[1] == FUNCTION0 && parameters[2] == FUNCTION0 &&
+        parameters[0] != FUNCTION0 && parameters[0].startsWith("L")
 }
 
 private fun mutable(method: Method) = mutableClassDefBy(method.definingClass).methods.single {

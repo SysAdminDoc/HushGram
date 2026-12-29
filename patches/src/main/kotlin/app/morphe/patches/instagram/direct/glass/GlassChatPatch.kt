@@ -23,7 +23,9 @@ import app.morphe.patches.shared.compat.AppCompatibilities
  * a video under the glass comes through the blur. Included in the default selection with its switches off.
  *
  * The bottom padding Instagram gives a chat's messages goes through the extension, so the room the glass
- * gives them under the message bar stays as the bar changes height (see [keepChatPadding]).
+ * gives them under the message bar stays as the bar changes height (see [keepChatPadding]). The padding at the
+ * bottom of the Compose list some chats draw their messages in goes through it too, so that list can run on
+ * down behind the message bar with its newest message still above it (see [roomUnderComposeList]).
  */
 @Suppress("unused")
 val glassChatPatch = patch(
@@ -44,5 +46,6 @@ val glassChatPatch = patch(
         requireStatusMethod("glassChat")
         enableStatus("glassChat")
         keepChatPadding()
+        roomUnderComposeList()
     }
 }

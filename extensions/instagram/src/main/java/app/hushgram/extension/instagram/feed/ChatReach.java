@@ -15,6 +15,7 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -59,9 +60,12 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * glass comes off only that clip and the list's own clipping and fade go back.
  *
  * <p>Instagram 460 draws some chats' messages in a Compose list, with the old list still there but hidden (#1210). That
- * one is pulled up the same way but not padded, since padding a ComposeView shrinks what it draws in, and not taken
- * down: the oldest message can scroll up under the glass, and the message bar's glass has messages behind its top
- * half only, as before #729.
+ * one is pulled up the same way but not padded, since padding a ComposeView shrinks what it draws in, so the oldest
+ * message can scroll up under the glass. It's taken down the same way too (#1283), with the room handed to the list
+ * as padding at the bottom of its content instead: the patch sends the bottom padding Instagram gives that list
+ * through {@link #composeBottomPadding}, which adds it, so the newest message still stops above the message bar.
+ * Until Instagram's list has asked for that padding there, the list keeps its bottom, and the message bar's glass has
+ * messages behind its top half only, as before #729.
  */
 final class ChatReach {
     /** How many parents up from the header's the one at the window's top is looked for. */
@@ -76,9 +80,23 @@ final class ChatReach {
     /** The lists taken down now, by the reach that took each. Weak, so a chat that's gone goes with it. Main thread. */
     private static final Map<View, ChatReach> STRETCHED = new WeakHashMap<>();
 
+    /**
+     * The reach that took a Compose list down, whose {@link #room} that list has at the bottom of its content (#1283).
+     * Only one chat shows at a time, and the patch finds one padding for that list, so one owner does. Weak, so a chat
+     * that's gone takes its room with it. Main thread.
+     */
+    @Nullable static WeakReference<ChatReach> composeOwner;
+    /**
+     * Whether Instagram's Compose list has read its bottom padding through {@link #composeBottomPadding}. It reads it
+     * each time it's measured, so by the time the list shows, a patch that found the padding has had it asked for.
+     */
+    static boolean composeAsked;
+
     /** Counted for each chat whose messages run on under the glass, and once a chat for each reason they don't yet. */
     static final String UNDER = "chats with messages under the top bar";
     static final String NOT_UNDER = "messages not under the top bar, ";
+    /** Counted once a chat whose Compose list keeps its bottom, since its padding doesn't come through the hook. */
+    static final String COMPOSE_NOT_DOWN = "Compose message lists kept above the message bar, no padding hook";
 
     /** The ids of the view beside the header holding the messages, of the list in it, and of the pinned message's bar. */
     private final int messagesId;
@@ -110,8 +128,9 @@ final class ChatReach {
     /** Whether Instagram ran the list on up under the header itself, so its margin and padding are its own (#1249). */
     private boolean theirs;
     /**
-     * Whether the list is the Compose one (#1210), which is pulled up but never padded or taken down: padding a
-     * ComposeView shrinks what it draws in, so the messages would still stop at the header.
+     * Whether the list is the Compose one (#1210), which is pulled up and taken down but never padded: padding a
+     * ComposeView shrinks what it draws in, so the messages would still stop at the header. The room below goes into
+     * its content's padding instead ({@link #room}, #1283).
      */
     private boolean lazy;
     /** The parents this reach told not to clip. */
@@ -133,6 +152,8 @@ final class ChatReach {
     /** How far the list was taken down, and how much of that is behind the navigation bar. */
     private int down;
     private int beneath;
+    /** The room in dp a Compose list taken down has at the bottom of its content: {@link #down} in its units (#1283). */
+    private float room;
     /** Whether the parents down to the window's bottom stopped clipping, and whether the stretch was checked or let go. */
     private boolean unclippedBelow;
     private boolean checkedDown;
@@ -180,6 +201,48 @@ final class ChatReach {
         ChatReach reach = view == null || STRETCHED.isEmpty() ? null : STRETCHED.get(view);
         if (reach == null || reach.list != view || bottom != reach.listBottomPadding + reach.down) return bottom;
         return reach.listBottomPadding;
+    }
+
+    /**
+     * [bottom], the padding in dp Instagram gives the bottom of its Compose chat list's content, with the room this
+     * gives that list while it's taken down behind the message bar (#1283). The list reads it each time it's measured,
+     * and a list taken down is measured again at its new height, so the room and the height change together.
+     */
+    static float composeBottomPadding(float bottom) {
+        composeAsked = true;
+        WeakReference<ChatReach> held = composeOwner;
+        ChatReach owner = held == null ? null : held.get();
+        return owner == null ? bottom : bottom + owner.room;
+    }
+
+    /** [px] in dp at [density], the way Compose turns a view's pixels into its own units. 0 at no density. */
+    static float dp(int px, float density) {
+        return density > 0f ? px / density : 0f;
+    }
+
+    /** Hands the Compose list [px] of room at the bottom of its content, or takes this reach's back at 0. */
+    private void composeRoom(View list, int px) {
+        room = px > 0 ? dp(px, list.getResources().getDisplayMetrics().density) : 0f;
+        WeakReference<ChatReach> held = composeOwner;
+        ChatReach owner = held == null ? null : held.get();
+        if (px > 0 && owner != this) {
+            composeOwner = new WeakReference<>(this);
+        } else if (px <= 0 && owner == this) {
+            composeOwner = null;
+        }
+    }
+
+    /**
+     * Whether the Compose list can be taken down: only once it has read its bottom padding through the hook, which
+     * adds the room, or its newest message would drop behind the message bar. Says once a chat when it can't.
+     */
+    private boolean composeReady() {
+        if (composeAsked) return true;
+        if (told.add(COMPOSE_NOT_DOWN)) {
+            HookStatus.counted(FamilyNames.GLASS_CHAT, COMPOSE_NOT_DOWN);
+            Logger.printDebug(() -> "Chat glass: the Compose list keeps its bottom, its padding isn't read through the hook");
+        }
+        return false;
     }
 
     static int navigationBar(View view) {
@@ -351,7 +414,7 @@ final class ChatReach {
         pulled = pull;
         by = up;
         gap = top != null ? status : 0;
-        View stretch = failedDown || lazy ? null : stretchable(found, content);
+        View stretch = failedDown || (lazy && !composeReady()) ? null : stretchable(found, content);
         if (stretch != null) {
             unclipBetween(stretch, content, true);
             stretched = stretch;
@@ -364,7 +427,8 @@ final class ChatReach {
             described = true;
             HookStatus.counted(FamilyNames.GLASS_CHAT, UNDER);
             String stretching = stretch == null ? "nothing to stretch down" : "taken down " + down + " on "
-                    + stretch.getClass().getSimpleName() + ", behind the navigation bar " + beneath;
+                    + stretch.getClass().getSimpleName() + ", behind the navigation bar " + beneath
+                    + (lazy ? ", the Compose list's content padded " + room + "dp more" : "");
             String fade = listFaded ? ", the list's own fade off" : "";
             String pulling = instagrams ? "messages already under the header, " + (headerTop - listTop) + " above its top"
                     : "messages pulled up " + up + " on " + pull.getClass().getSimpleName();
@@ -376,14 +440,14 @@ final class ChatReach {
 
     /**
      * Stretches [stretch], and [found] in it, down to the bottom of [content], or on to the window's bottom when
-     * only the navigation bar is below [content], padding the list by as much. Puts back the margin and padding
-     * Instagram set again since. Says how far down it goes.
+     * only the navigation bar is below [content], padding the list by as much, or the Compose list's content
+     * (#1283). Puts back the margin and padding Instagram set again since. Says how far down it goes.
      */
     private void reachDown(View stretch, View found, View content) {
         if (!(stretch.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) || !(stretch.getParent() instanceof View)) return;
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) stretch.getLayoutParams();
         if (params.bottomMargin != stretchedMargin - down) stretchedMargin = params.bottomMargin;
-        if (found.getPaddingBottom() != listBottomPadding + down) listBottomPadding = found.getPaddingBottom();
+        if (!lazy && found.getPaddingBottom() != listBottomPadding + down) listBottomPadding = found.getPaddingBottom();
         View parent = (View) stretch.getParent();
         int natural = windowTop(parent) + parent.getHeight() - parent.getPaddingBottom() - stretchedMargin;
         int bottom = windowTop(content) + content.getHeight();
@@ -404,16 +468,20 @@ final class ChatReach {
             params.bottomMargin = stretchedMargin - want;
             relay(stretch, params);
         }
-        if (found.getPaddingBottom() != listBottomPadding + want) pad(found, found.getPaddingTop(), listBottomPadding + want);
+        if (lazy) {
+            composeRoom(found, want);
+        } else if (found.getPaddingBottom() != listBottomPadding + want) {
+            pad(found, found.getPaddingTop(), listBottomPadding + want);
+        }
         down = want;
-        if (want > 0) {
+        if (want > 0 && !lazy) {
             STRETCHED.put(found, this);
         } else if (STRETCHED.get(found) == this) {
             STRETCHED.remove(found);
         }
     }
 
-    /** Puts the stretched view's margin and the list's bottom padding back as Instagram had them. */
+    /** Puts the stretched view's margin and the list's bottom padding, or the Compose list's room, back as Instagram had them. */
     private void letDown() {
         View stretch = stretched;
         if (stretch != null && stretch.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
@@ -424,13 +492,16 @@ final class ChatReach {
             }
         }
         View found = list;
-        if (stretch != null && found != null && found.getPaddingBottom() == listBottomPadding + down) {
+        if (lazy) {
+            if (found != null) composeRoom(found, 0);
+        } else if (stretch != null && found != null && found.getPaddingBottom() == listBottomPadding + down) {
             pad(found, found.getPaddingTop(), listBottomPadding);
         }
         if (found != null && STRETCHED.get(found) == this) STRETCHED.remove(found);
         stretched = null;
         down = 0;
         beneath = 0;
+        room = 0f;
         checkedDown = false;
     }
 

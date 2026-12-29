@@ -258,6 +258,21 @@ public final class GlassTopBar {
     }
 
     /**
+     * Injected where the Compose list Instagram 460 draws some chats' messages in reads the padding at the bottom of its
+     * content, in dp: [bottom], with the room the glass gives the messages under the message bar while it takes that
+     * list down behind the bar (#1283). Never throws.
+     */
+    public static float composeBottomPadding(float bottom) {
+        try {
+            HookStatus.invoked(FamilyNames.GLASS_CHAT);
+            return ChatReach.composeBottomPadding(bottom);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.GLASS_CHAT, HOOK, failure);
+            return bottom;
+        }
+    }
+
+    /**
      * Gives a message box, [box], the glass as a pill while [on] says so (#391): a chat's message bar or the
      * reply box on a story. The glass records what the view with the id [source] draws before the view holding
      * the box, the messages or the story, and [dark] keeps it dark whatever the theme, as the story viewer is.

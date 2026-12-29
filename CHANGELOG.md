@@ -184,6 +184,7 @@ Every HushGram release, newest first.
 * Chat history tools (Jump, Export chat, Select messages) work again in chats Instagram draws with its newer message list. Reported in #1151.
 * `Glass in chats` and `Blur the chat behind a held message` work in chats Instagram 460 draws with its newer message list. Messages run under the glass top bar again and a held message blurs the rest. Reported in #1210.
 * `Glass in chats` covers chats with the floating header too, its top bar and its message bar. Reported in #1249 and #1205.
+* `Glass in chats` blurs messages behind the whole message bar in chats Instagram 460 draws with its newer message list, where only the bar's top half had any. The newest message still sits above the bar. Reported in #1283.
 * The Seen eye, the check mark and the history button show in the newer centered chat header, left of its three-dot button. Reported in #1214.
 * A chat opened from a chat bubble stays inside the bubble instead of opening in the app. Reported in #1072.
 * A pinned message's bar no longer shows blurred inside a chat's glass top bar. Reported in discussion #900.
