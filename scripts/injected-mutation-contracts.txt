@@ -1668,14 +1668,15 @@ next-call Lapp/hushgram/extension/instagram/direct/ChatReelsNotice;->page(Ljava/
 # method of that shape loading three of the setup's MobileConfig flags.
 # 460's armeabi-v7a build (386614098) splits it too, into 0Aax.A0h, which holds the setup's refresh
 # trace. On 386614099 Redex moves the setter case into a static of its merged lambda, taking the
-# case's number and two objects (0QGP.A01), so that build's rule asks for that shape.
+# case's number and two objects (0QGP.A01), and so does 386614101 (0KBh.A01), so those builds' rule
+# asks for that shape.
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in static (LX/*;I)LX/*; sites 2 holding ClipsTabRecyclerAdapter.createFragmentForPosition Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z
 except 386614098 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in static (Landroid/os/BaseBundle;Landroid/view/View;*)V holding ClipsViewerFragment.onViewCreated:viewPagerSetup
 on 386614098 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in static (Landroid/os/BaseBundle;Landroid/view/View;LX/*;LX/*;LX/*;LX/*;LX/*;Ljava/lang/Object;LX/*;LX/*;LX/*;)V holding ClipsViewerFragment.onViewCreated:refreshInflate
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in instance (ZZ)V holding refresh_not_allowed
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in (*)Ljava/lang/Object; holding LX/*;->receiver:Ljava/lang/Object; Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z Lcom/instagram/clips/intf/ClipsViewerConfig;->A3L:Z
-except 386614099 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in instance (Ljava/lang/Object;)Ljava/lang/Object; calling instance LX/*;->*(Z)V holding Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z Lcom/instagram/clips/intf/ClipsViewerConfig;->A3L:Z
-on 386614099 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in static (ILjava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; calling instance LX/*;->*(Z)V holding Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z Lcom/instagram/clips/intf/ClipsViewerConfig;->A3L:Z
+except 386614099,386614101 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in instance (Ljava/lang/Object;)Ljava/lang/Object; calling instance LX/*;->*(Z)V holding Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z Lcom/instagram/clips/intf/ClipsViewerConfig;->A3L:Z
+on 386614099,386614101 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in static (ILjava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; calling instance LX/*;->*(Z)V holding Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z Lcom/instagram/clips/intf/ClipsViewerConfig;->A3L:Z
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in instance ()Ljava/lang/Object; holding Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z Lcom/instagram/clips/intf/ClipsWatchAndBrowseData;->A0h:Z const:0x8108f4001f340b const:0x81114900036414
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in instance (Landroid/os/Bundle;)V sites 3 holding direct_search_thread_match_seed_grid Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in static (Lcom/instagram/clips/intf/ClipsViewerConfig;Ljava/lang/String;)Lcom/instagram/clips/intf/ClipsViewerConfig; holding Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z
@@ -2276,10 +2277,10 @@ shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in i
 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance (Landroid/os/Bundle;)V holding MainFeedFragment.onCreate launched_in_tab
 # 460's page path builder no longer names pagination_source (03ch.A00 on 386614099), so it's picked by
 # the Following flag it reads, with the lookup of a feed by its name and the path it reads off that feed.
-# 386614100 writes that whole builder into the title's tap handler too (0cei.onClick), so the handler has a
-# rule of its own there.
+# 386614100 and 386614101 write that whole builder into the title's tap handler too (0cei.onClick and
+# 0dkV.onClick), so the handler has a rule of its own there.
 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in static (Lcom/instagram/common/session/UserSession;Ljava/lang/String;ZZ)Ljava/lang/String; holding const:0x810d3000064bf0 LX/*;->*(Ljava/lang/String;)LX/*; LX/*;->*:Ljava/lang/String;
-on 386614100 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance (Landroid/view/View;)V holding const:0x810d3000064bf0 LX/*;->*(Ljava/lang/String;)LX/*; LX/*;->*:Ljava/lang/String;
+on 386614100,386614101 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance (Landroid/view/View;)V holding const:0x810d3000064bf0 LX/*;->*(Ljava/lang/String;)LX/*; LX/*;->*:Ljava/lang/String;
 except 386614099,386614098,386614100,386614101 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance (Z)V holding feed_title_with_chevron logo_with_chevron
 on 386614099,386614098,386614100,386614101 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance (Z)V calling instance Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;->setInitialTitleLocked(Z)V holding const:0x810d3000004bea LX/*;->*(Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;Lcom/instagram/common/session/UserSession;LX/*;ZZ)V
 on 386614099,386614098,386614100,386614101 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in static (Linstagram/features/feed/mainfeed/actionbar/MainFeedActionBar;LX/*;LX/*;)V calling instance Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;->setInitialTitleLocked(Z)V sites 2 holding const:0x810d3000064bf0 const:0x810d3000004bea LX/*;->*(Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;Lcom/instagram/common/session/UserSession;LX/*;ZZ)V
@@ -2522,11 +2523,12 @@ once-call Lapp/hushgram/extension/instagram/download/ReelDownload;->rows(Ljava/l
 # by a method of another object, which takes the Activity and the dict and hands the dict to the sheet
 # (0nPH.A01), so the rule picks that one. The handler takes the option alone up to 457 and the option
 # then another object on 458 (0AF9.A0g). 460's armeabi-v7a build (386614098) hands pick() the reason in
-# the static that takes the sheet apart (0a24.A01), the one of that shape loading the author reasons.
+# the static that takes the sheet apart (0a24.A01), the one of that shape loading the author reasons,
+# and so does its x86_64 build (0oxq.A01 on 386614101).
 once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->asked(Ljava/lang/Object;)Z in instance (Lcom/instagram/feed/media/mediaoption/MediaOption$Option;*)V holding android_purge_26_q3_ClipsOrganicMoreOptionsHelper_handleEditingTools
 once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->row(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/feed/media/mediaoption/MediaOption$Option;LX/*;LX/*;Ljava/lang/Integer;Ljava/lang/String;)V holding not_interested
-except 386614098 once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->pick(Ljava/lang/Object;Ljava/lang/Object;)Z in instance (Landroid/app/Activity;LX/*;Lcom/instagram/api/schemas/FeedDemotionControlDictIntf;LX/*;LX/*;LX/*;LX/*;)V holding LX/*;->*(Lcom/instagram/api/schemas/FeedDemotionControlDictIntf;)V
-on 386614098 once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->pick(Ljava/lang/Object;Ljava/lang/Object;)Z in static (Landroid/app/Activity;LX/*;LX/*;LX/*;Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;)V holding itas-android uncomfortable dislike_author
+except 386614098,386614101 once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->pick(Ljava/lang/Object;Ljava/lang/Object;)Z in instance (Landroid/app/Activity;LX/*;Lcom/instagram/api/schemas/FeedDemotionControlDictIntf;LX/*;LX/*;LX/*;LX/*;)V holding LX/*;->*(Lcom/instagram/api/schemas/FeedDemotionControlDictIntf;)V
+on 386614098,386614101 once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->pick(Ljava/lang/Object;Ljava/lang/Object;)Z in static (Landroid/app/Activity;LX/*;LX/*;LX/*;Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;)V holding itas-android uncomfortable dislike_author
 # The reduced reel menu, a short list of options that never had Download, hands its list to addTo()
 # where it returns. It returns once on 449, so one call, and addTo() is called nowhere else. 457 made
 # the list static, taking a part of the post's tree, the sheet's state and the helper (0Ckr.A06).
@@ -3560,11 +3562,11 @@ once-call Lapp/hushgram/extension/instagram/share/QuickSend;->labelId(I)I in ins
 # and keeps what comes back in its place, so a row that never reached the screen is dropped and built
 # again. Left out, a hold after a row that never opened shows nothing; twice or elsewhere, it isn't
 # the call the patch wrote. QuickSendKeptHookTest checks where it lands on the 457 fixture.
-# 460's arm64 build fills the row in a method of its own (0ID5.A08 on 386614099, still loading
-# add_content_note), so there the fetch and the kept row are picked by the flag their method reads
-# (0QZt.A00); 386614098 and 386614100 keep all three in one.
-except 386614099 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->keptRow(Landroid/widget/PopupWindow;)Landroid/widget/PopupWindow; in instance (*)V pooled holding add_content_note
-on 386614099 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->keptRow(Landroid/widget/PopupWindow;)Landroid/widget/PopupWindow; in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;Landroidx/fragment/app/FragmentActivity;*)V holding const:0x810e7a000052d2
+# 460's arm64 and x86_64 builds fill the row in a method of their own (0ID5.A08 on 386614099, 0HyI.A04
+# on 386614101, still loading add_content_note), so there the fetch and the kept row are picked by the
+# flag their method reads (0QZt.A00 and 0Qf8.A00); 386614098 and 386614100 keep all three in one.
+except 386614099,386614101 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->keptRow(Landroid/widget/PopupWindow;)Landroid/widget/PopupWindow; in instance (*)V pooled holding add_content_note
+on 386614099,386614101 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->keptRow(Landroid/widget/PopupWindow;)Landroid/widget/PopupWindow; in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;Landroidx/fragment/app/FragmentActivity;*)V holding const:0x810e7a000052d2
 # Diagnostics says how far a hold on Share got (#889): the long press on a post's Share button, the
 # (Rect, ViewParent, Media, int)V method loading the row test's id, hands its answer about Instagram's
 # update prompt to QuickSend.updateDialog and the feed's flag to QuickSend.pageAway, and the same
@@ -3574,8 +3576,8 @@ on 386614099 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->keptR
 # each lands on every declared build.
 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->updateDialog(I)I in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;L*;I)V holding const:0x2081038900000e13
 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->pageAway(I)I in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;L*;I)V holding const:0x2081038900000e13
-except 386614099 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->fetched(I)Z in instance (*)V pooled holding add_content_note
-on 386614099 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->fetched(I)Z in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;Landroidx/fragment/app/FragmentActivity;*)V holding const:0x810e7a000052d2
+except 386614099,386614101 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->fetched(I)Z in instance (*)V pooled holding add_content_note
+on 386614099,386614101 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->fetched(I)Z in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;Landroidx/fragment/app/FragmentActivity;*)V holding const:0x810e7a000052d2
 # The row's constructor reads the same test for its layout, so it asks QuickSend.fetchedLayout right
 # after its own read: people in the apps' layout crashed Instagram on accounts whose test says no
 # (#889). It also places the row by QuickSend.startsAt before it returns, and the one method following
@@ -4754,15 +4756,16 @@ once-call Lapp/hushgram/extension/instagram/reels/HomeLogo;->chevronRoom(I)I in 
 # Messages button; twice or elsewhere, it isn't the hook the patch wrote. MessagesBadgeHookTest
 # checks all four 456 builds.
 once-call Lapp/hushgram/extension/instagram/reels/MessagesBadge;->count(I)I in instance (LX/*;)V holding LX/*;->*(ILjava/lang/Long;)V
-# Its Hide badges on tabs pick asks TabBadges.hidden with the tab button's own tab first thing in two
+# Its Hide badges on tabs pick asks TabBadges.hidden with the tab button's own tab at the top of two
 # methods: the tab button's count update, the only maker of DefaultMainTab$handleUpdatingBadge$1
-# (00bQ.A0D on 386614099), which returns for a picked tab; and the toasting badge's own class's one
-# (boolean)V method that sets its badge's visibility through getBadge (01Ak.A0H), which is told to hide
-# it. Left out, the dot or count stays on a picked tab; twice or elsewhere, it isn't the hook the
-# patch wrote. TabBadgesHookTest checks every declared 460 build.
+# (00bQ.A0D on 386614099), which asks first and returns for a picked tab; and the toasting badge's own
+# class's one (boolean)V method that sets its badge's visibility through getBadge (01Ak.A0H), which is
+# told to hide it. That one reads the tab button off its view's tag before it asks, so its ask comes
+# after that call and the instance-of test, and it gets a once-call alone. Left out, the dot or count
+# stays on a picked tab; twice or elsewhere, it isn't the hook the patch wrote. TabBadgesHookTest
+# checks every declared 460 build.
 start-call Lapp/hushgram/extension/instagram/reels/TabBadges;->hidden(Ljava/lang/Object;)I in instance (ILjava/lang/Long;)V holding Lcom/instagram/mainactivity/maintab/ui/DefaultMainTab$handleUpdatingBadge$1;-><init>(Landroid/widget/TextView;LX/*;LX/*;IZ)V
 once-call Lapp/hushgram/extension/instagram/reels/TabBadges;->hidden(Ljava/lang/Object;)I in instance (ILjava/lang/Long;)V holding Lcom/instagram/mainactivity/maintab/ui/DefaultMainTab$handleUpdatingBadge$1;-><init>(Landroid/widget/TextView;LX/*;LX/*;IZ)V
-start-call Lapp/hushgram/extension/instagram/reels/TabBadges;->hidden(Ljava/lang/Object;)I in instance (Z)V holding LX/*;->getBadge()LX/*; LX/*;->getVisibility()I LX/*;->setVisibility(I)V
 once-call Lapp/hushgram/extension/instagram/reels/TabBadges;->hidden(Ljava/lang/Object;)I in instance (Z)V holding LX/*;->getBadge()LX/*; LX/*;->getVisibility()I LX/*;->setVisibility(I)V
 # Its Hide the tab bar with one tab left switch has the main activity hand ReelsTab.barVisibility the
 # visibility its tab bar is to have, first thing in the two methods that take it: the one screens call
