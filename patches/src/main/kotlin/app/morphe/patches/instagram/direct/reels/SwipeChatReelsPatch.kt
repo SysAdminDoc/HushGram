@@ -126,9 +126,9 @@ internal const val CHAT_REELS_FLAG = 0x8113cd00007287L
 internal const val DUAL_PAGING = "AbstractPaginatingClipsItemsFetcher.makeDualPaginationRequest"
 
 /**
- * What the source of a chat's reels asks the server for to page the chat's own shared reels. Up to
- * 455 only that source's page loads it. 456 moved the request into a static builder of its own,
- * which the page calls, and which the blend source calls too when a blend was opened from a chat.
+ * What the source of a chat's reels asks the server for to page the chat's own shared reels. A static
+ * request builder of its own loads it, which the page calls, and which the blend source calls too when
+ * a blend was opened from a chat.
  */
 internal const val CHAT_REELS_PATH = "clips/direct_thread_clips/"
 
@@ -172,12 +172,10 @@ private const val LIST = "Ljava/util/List;"
 private const val POSITION = "Ljava/lang/Integer;"
 
 /**
- * Whether [type] says whose reels of a chat to show (all, sent or received): an Integer up to 459, and
- * on 460 the enum behind it, a class of its own again (LX/0A2T; on 386614099, whose names are ALL, SENT
- * and RECEIVED).
+ * Whether [type] says whose reels of a chat to show (all, sent or received): an enum of its own
+ * (LX/0A2T; on 386614099, whose names are ALL, SENT and RECEIVED).
  */
-internal fun saysWhoseReels(type: String): Boolean =
-    type == POSITION || classDefByOrNull(type)?.superclass == "Ljava/lang/Enum;"
+internal fun saysWhoseReels(type: String): Boolean = classDefByOrNull(type)?.superclass == "Ljava/lang/Enum;"
 private const val VIEW = "Landroid/view/View;"
 
 internal const val OPEN = "$CHAT_REELS->open(Ljava/lang/Object;Landroid/view/View;)Z"
@@ -340,8 +338,8 @@ private fun fieldsTouched(method: Method, opcode: Opcode, owner: String): Set<St
 
 /**
  * Finds the method that registers a chat's messages for the chain before anything changes. The class
- * holding it asks the chat reels test [read] (in that constructor up to 458, in a static of its own
- * since 459) and has a constructor, handed the session first, that keeps flags; the method is the one
+ * holding it asks the chat reels test [read] (in a static of its own) and has a constructor, handed the
+ * session first, that keeps flags; the method is the one
  * instance method of that class taking one object and returning nothing that reads such a flag. The object holds one field typed as a subclass of the
  * direct message class [fields] reads (the message itself), with three locals for the hook and nothing
  * jumping to the method's first instruction. The method asks the object, with nothing, for one reel
@@ -353,8 +351,8 @@ internal fun findReelCollector(
     read: FlagLoad = findChatReels(),
     fields: MessageFields = findMessageFields(),
 ): ReelCollector {
-    // Up to 458 the constructor asked the test itself. 459 asks it in a static of the same class
-    // (LX/03Ue;->A00 on 386513489), and the chat screen hands the answers to the constructor.
+    // The test is asked in a static of the same class (LX/04GE; on 386614099), and the chat
+    // screen hands the answers to the constructor.
     val gates = methodsCalling(read.type, read.name).map { it.definingClass }.distinct().flatMap { owner ->
         classDefBy(owner).methods.filter { it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == USER_SESSION }
     }
@@ -540,19 +538,15 @@ private fun Instruction.onlyArgument(): Int? = when (this) {
 /** An opener's read of its chain's rebuilt flag at [read] and the `if-nez` that tests it at [test]. */
 private class ChainRebuildRead(val read: Int, val test: Int)
 
-/** The tests a 459 opener puts between its read of the flag and its test of it, none reading the flag. */
-private const val CHAIN_TESTS_BETWEEN = 2
-
 /**
  * Where in [code] the opener reads whether its chat's chain was already rebuilt for a tap: an
  * `iget-boolean` of a chain's flag tested by an `if-nez`, where a few instructions on a static call
- * handed only that chain resets it and the opener sets the same flag on it (LX/07Go;->A0F on 457's
- * 386314341, read before the "DirectInitialReshareChain.notificationControl" trace). Up to 458 the
- * test comes right after the read. 459 hoists the read above its test of whether the chain is this
- * screen's (LX/0IBl;->A01 on 386513489 reads LX/03CL;->A0A, then `if-eqz` on that answer, then the
- * flag's `if-nez`), and its other branch, which rebuilds the chat's collector when the flag is set,
- * tests the same read. So up to [CHAIN_TESTS_BETWEEN] conditional branches on other registers may sit
- * between the read and its `if-nez`.
+ * handed only that chain resets it and the opener sets the same flag on it, read before the
+ * "DirectInitialReshareChain.notificationControl" trace. The read sits above the opener's test of
+ * whether the chain is this screen's (LX/0Ei1;->A01 on 386614099: the flag's read, an `if-eqz` on the
+ * screen's answer, then the flag's `if-nez`), and that test's other branch, which rebuilds the chat's collector
+ * when the flag is set, tests the same read. So one conditional branch on other registers sits between
+ * the read and its `if-nez`.
  */
 private fun chainRebuildReads(code: List<Instruction>): List<ChainRebuildRead> = code.indices.mapNotNull { at ->
     val read = code[at]
@@ -560,12 +554,10 @@ private fun chainRebuildReads(code: List<Instruction>): List<ChainRebuildRead> =
     if (read.opcode != Opcode.IGET_BOOLEAN || flag == null || flag.type != "Z") return@mapNotNull null
     val answer = (read as TwoRegisterInstruction).registerA
     val chain = read.registerB
-    val test = (at + 1..minOf(code.size - 1, at + 1 + CHAIN_TESTS_BETWEEN)).firstOrNull { index ->
-        val next = code[index]
-        next.opcode == Opcode.IF_NEZ && (next as OneRegisterInstruction).registerA == answer
-    } ?: return@mapNotNull null
-    val between = code.subList(at + 1, test).all { it.isTestOfOthers(answer) }
-    if (!between) return@mapNotNull null
+    val test = at + 2
+    val tested = code.getOrNull(test)
+    if (tested?.opcode != Opcode.IF_NEZ || (tested as OneRegisterInstruction).registerA != answer) return@mapNotNull null
+    if (!code[at + 1].isTestOfOthers(answer)) return@mapNotNull null
     val resets = (test + 1 until minOf(code.size - 1, test + 13)).any { reset ->
         val call = code[reset]
         val method = (call as? ReferenceInstruction)?.reference as? MethodReference
@@ -607,8 +599,8 @@ internal fun findChainRebuild(opener: ChatReelOpener): FieldReference {
  * reels is on, rebuilds the chain as Instagram does at a chat's first tap and the viewer opens on that
  * reel, not the chain's first (#979). On 457 the opener reads it only when it opens a reel from a
  * notification; a tap in the chat finds its reel through the chain's filter ([keepSentReelsOutOfTheChain]).
- * The hook goes right before the flag's `if-nez`, so on 459 the branch that rebuilds the collector
- * when the chain belongs to another screen still tests Instagram's own read.
+ * The hook goes right before the flag's `if-nez`, so the branch that rebuilds the collector when the
+ * chain belongs to another screen still tests Instagram's own read.
  */
 internal fun rebuildChainForSentTaps(opener: ChatReelOpener, flag: FieldReference) {
     val method = opener.opener
@@ -708,9 +700,9 @@ internal fun keepChainWhole(opener: ChatReelOpener) {
 }
 
 /**
- * The chain's own filter of a chat's messages (LX/07Go;->A07 on 457's 386314341), static and handed a
- * message, the chain, whose reels to show, the media's product type name and whether to test it, and
- * the chain's field holding its account ([session]), which the filter reads off the chain it's handed.
+ * The chain's own filter of a chat's messages (LX/03OZ;->A09 on 386614099), static and handed whose
+ * reels to show, a message, the chain, the media's product type name and whether to test it, and the
+ * chain's field holding its account ([session]), which the filter reads off the chain it's handed.
  * The message is its parameter [message], the chain the one after it, and [whose] the type of whose
  * reels to show.
  */
@@ -718,9 +710,8 @@ internal class ChainFilter(val filter: MutableMethod, val chain: String, val ses
 
 /**
  * Finds the chain's own filter before anything changes: the one static method of [chain], the class of
- * the chain the chat opener reads, taking a [collector] message, the chain, whose reels to show
- * ([saysWhoseReels]), a String and a boolean and answering a boolean, that reads the account's
- * [USER_ID]. 460 hands it whose reels first (LX/03OZ;->A09 on 386614099). The chain's lookup of its reels,
+ * the chain the chat opener reads, taking whose reels to show ([saysWhoseReels]), a [collector] message,
+ * the chain, a String and a boolean, and answering a boolean, that reads the account's [USER_ID]. The chain's lookup of its reels,
  * the opener's search for the tapped message and the opener's list of the chain's keys all ask it. It
  * reads one [USER_SESSION] field of the chain it's handed, it has a local for the hook's answer, nothing
  * jumps to its first instruction, and the message and chain sit where a four-bit call reaches. Fails
@@ -731,14 +722,13 @@ internal fun findChainFilter(chain: String, collector: ReelCollector): ChainFilt
     val filters = classDefBy(chain).methods.filter { method ->
         val takes = method.parameterTypes.map(CharSequence::toString)
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && takes.size == 5 &&
-            takes.takeLast(2) == listOf(STRING, "Z") &&
-            (takes.take(2) == handed && saysWhoseReels(takes[2]) || takes.subList(1, 3) == handed && saysWhoseReels(takes[0])) &&
+            takes.takeLast(2) == listOf(STRING, "Z") && takes.subList(1, 3) == handed && saysWhoseReels(takes[0]) &&
             method.implementation?.instructions?.any { "${(it as? ReferenceInstruction)?.reference}" == USER_ID } == true
     }
     val filter = filters.singleOrNull() ?: refuse("expected one filter of $chain's messages reading the account's id, found ${filters.size}")
     val where = "$chain->${filter.name}"
     val takes = filter.parameterTypes.map(CharSequence::toString)
-    val message = takes.indexOf(collector.message.type)
+    val message = 1
     if (filter.localRegisterCount() < 1) refuse("$where has no local for the hook")
     if (0 in filter.jumpTargets()) refuse("a jump or exception handler enters $where at its first instruction")
     val chainRegister = filter.parameterRegisterNumber(message + 1)
@@ -750,7 +740,7 @@ internal fun findChainFilter(chain: String, collector: ReelCollector): ChainFilt
     val mutable = mutableClassDefBy(chain).methods.single { method ->
         method.name == filter.name && AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(CharSequence::toString) == takes
     }
-    return ChainFilter(mutable, chain, session, message, takes[if (message == 0) 2 else 0])
+    return ChainFilter(mutable, chain, session, message, takes[0])
 }
 
 /** The extension's public static bridge [name], taking an Object and answering [returns], for the patch to write. */
@@ -831,7 +821,7 @@ internal fun findChainLookup(found: ChainFilter, collector: ReelCollector): Chai
     val lookup = lookups.singleOrNull() ?: refuse("expected one lookup of $chain's reels asking its filter, found ${lookups.size}")
     val where = "$chain->${lookup.name}"
     val code = lookup.implementation!!.instructions.toList()
-    // 458's lookup loads a constant ahead of the read (05WN.A0J on 386421780), which changes nothing the read or the hook sees.
+    // The lookup loads a constant ahead of the read (03OZ.A0I on 386614099), which changes nothing the read or the hook sees.
     val firstAt = code.indexOfFirst { it.opcode !in LOOKUP_CONSTANTS }
     val first = code.getOrNull(firstAt)
     val entries = (first as? ReferenceInstruction)?.reference as? FieldReference
@@ -1220,11 +1210,11 @@ private val INTERFACE_CALLS = setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTER
 
 /**
  * Finds the viewer's dual paging request and the source of a chat's reels, before anything changes.
- * The request is the one method loading [DUAL_PAGING]: an instance method taking a source and three
- * flags (458 hands it one more object between them), with a local for the hook's answer and nothing jumping to its first instruction. Its first
- * branch is an `if-eqz` on the last flag that goes to the source's page of the chat's own reels, the
- * one method loading [CHAT_REELS_PATH] or, where a static builder loads it, the page [chatReelsPage]
- * finds calling that builder, in a class that is that source. Falling through asks for the
+ * The request is the one method loading [DUAL_PAGING]: an instance method taking a source, any objects
+ * (one on 460, LX/0DV8;->A02 on 386614099) and three flags, with a local for the hook's answer and
+ * nothing jumping to its first instruction. Its first branch is an `if-eqz` on the last flag that goes
+ * to the source's page of the chat's own reels, the page [chatReelsPage] finds calling the one static
+ * builder loading [CHAT_REELS_PATH], in a class that is that source. Falling through asks for the
  * stock side, Instagram's suggested reels. Fails when any of it isn't so.
  */
 internal fun findChatReelsEnd(): ChatReelsEnd {
@@ -1250,9 +1240,9 @@ internal fun findChatReelsEnd(): ChatReelsEnd {
         }
     }
     val ask = asks.singleOrNull() ?: refuse("expected one method asking for $CHAT_REELS_PATH, found ${asks.size}")
-    val page = if (AccessFlags.STATIC.isSet(ask.accessFlags)) chatReelsPage(ask, source) else ask
+    if (!AccessFlags.STATIC.isSet(ask.accessFlags)) refuse("${ask.definingClass}->${ask.name} asks for $CHAT_REELS_PATH outside a static builder")
+    val page = chatReelsPage(ask, source)
     val chat = page.definingClass
-    if (source !in classDefBy(chat).interfaces) refuse("$chat asks for $CHAT_REELS_PATH but isn't a $source, what $where pages")
 
     val code = paging.implementation!!.instructions.toList()
     val address = IntArray(code.size + 1)
@@ -1278,8 +1268,8 @@ internal fun findChatReelsEnd(): ChatReelsEnd {
 }
 
 /**
- * The page of the source of a chat's reels where [builder], a static request builder, is what asks
- * for [CHAT_REELS_PATH], as on 456. The page is the one method of a [source] that calls [builder]
+ * The page of the source of a chat's reels, where [builder], a static request builder, is what asks
+ * for [CHAT_REELS_PATH]. The page is the one method of a [source] that calls [builder]
  * and no other static method answering what it answers. The blend source calls [builder] too, for a
  * blend opened from a chat, but asks for blends otherwise, so it isn't the chat's own.
  */

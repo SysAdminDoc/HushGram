@@ -81,7 +81,11 @@ class SwipeChatReelsHookTest {
         assertTrue("$VIEWER is not in the extension: $exit", VIEWER.substringAfter("->") in exit)
     }
 
-    /** The dual paging request asks the extension first, for the stock side of a chat's source only (#390). */
+    /**
+     * The dual paging request asks the extension first, for the stock side of a chat's source only
+     * (#390). The chat's source is the one paging through the static request builder alone, never the
+     * blend source that asks it too.
+     */
     @Test
     fun theStockSideOfAChatAsksFirst() {
         val context = PatchContexts.of(pagingClasses())
@@ -92,24 +96,10 @@ class SwipeChatReelsHookTest {
 
         assertEquals(chatSource, found.chat)
         assertStops("stand-in", context.mutableClassDefBy(fetcher).methods.single { it.name == "page" }, chatSource, before)
-        val chat = context.mutableClassDefBy(chatSource).methods.single().code()
-        assertTrue("the chat's source was touched", chat.none { it.referenceText() == STOP })
-    }
-
-    /**
-     * With the request for a chat's reels in a static builder (456), the chat's source is the one
-     * paging through that builder alone, never the blend source that asks it too.
-     */
-    @Test
-    fun aChatsSourceAskingThroughABuilderIsTheOneStopped() {
-        val context = PatchContexts.of(pagingClasses(built = true))
-        val found = findChatReelsEnd()
-        val before = found.paging.implementation!!.instructions.count()
-
-        stopAfterChatReels(found)
-
-        assertEquals(chatSource, found.chat)
-        assertStops("stand-in", context.mutableClassDefBy(fetcher).methods.single { it.name == "page" }, chatSource, before)
+        for (type in listOf(chatSource, blendSource, builderOwner)) {
+            val touched = context.mutableClassDefBy(type).methods.filter { method -> method.code().any { it.referenceText() == STOP } }
+            assertTrue("$type was touched", touched.isEmpty())
+        }
     }
 
     /** A build the end finder can't read fails at patch time, saying what it found, before anything is written. */
@@ -121,15 +111,16 @@ class SwipeChatReelsHookTest {
         val cases = listOf(
             pagingClasses(pagings = 0) to "expected one method loading \"$DUAL_PAGING\", found 0",
             pagingClasses(pagings = 2) to "expected one method loading \"$DUAL_PAGING\", found 2",
-            pagingClasses(static = true) to "$paging(${source}ZZZ)V $shape",
-            pagingClasses(takes = listOf(source, "Z", "Z")) to "$paging(${source}ZZ)V $shape",
+            pagingClasses(static = true) to "$paging(${source}Ljava/lang/Object;ZZZ)V $shape",
+            pagingClasses(takes = listOf(source, "Ljava/lang/Object;", "Z", "Z")) to "$paging(${source}Ljava/lang/Object;ZZ)V $shape",
+            pagingClasses(takes = listOf(source, "I", "Z", "Z", "Z")) to "$paging(${source}IZZZ)V $shape",
             pagingClasses(locals = 0) to "$paging has no local for the answer",
             pagingClasses(entered = true) to "a jump or exception handler enters $paging at its first instruction",
             pagingClasses(pages = 0) to "expected one method asking for $CHAT_REELS_PATH, found 0",
             pagingClasses(pages = 2) to "expected one method asking for $CHAT_REELS_PATH, found 2",
-            pagingClasses(chatIs = emptyList()) to "$chatSource asks for $CHAT_REELS_PATH but isn't a $source, what $paging pages",
-            pagingClasses(built = true, chatPages = 0) to "expected one $source asking only $builderOwner->chatReels for $CHAT_REELS_PATH, found 0",
-            pagingClasses(built = true, chatPages = 2) to "expected one $source asking only $builderOwner->chatReels for $CHAT_REELS_PATH, found 2",
+            pagingClasses(askedInPage = true) to "$chatSource->chat asks for $CHAT_REELS_PATH outside a static builder",
+            pagingClasses(chatPages = 0) to "expected one $source asking only $builderOwner->chatReels for $CHAT_REELS_PATH, found 0",
+            pagingClasses(chatPages = 2) to "expected one $source asking only $builderOwner->chatReels for $CHAT_REELS_PATH, found 2",
             pagingClasses(flag = "p3") to branch,
             pagingClasses(test = "if-nez") to branch,
             pagingClasses(chatOnTheJump = false) to branch,
@@ -184,8 +175,7 @@ class SwipeChatReelsHookTest {
 
     /**
      * The classes asking a static method of [pooled] that loads [CHAT_REELS_PATH], the request
-     * builder 456 moved it into, so the slice holds the chat's source and the blend source too.
-     * Builds asking for it in the source itself have no such method and add nothing.
+     * builder, so the slice holds the chat's source and the blend source too.
      */
     private fun builderCallers(bundle: File, pooled: List<ClassDef>): Collection<ClassDef> {
         val byType = pooled.associateBy { it.type }
@@ -218,7 +208,7 @@ class SwipeChatReelsHookTest {
         assertEquals("$what: the flag test", Opcode.IF_EQZ, code[0].opcode)
         assertEquals("$what: the last flag", last, (code[0] as OneRegisterInstruction).registerA)
         assertEquals("$what: the source's copy", Opcode.MOVE_OBJECT_FROM16, code[1].opcode)
-        // The source is the first parameter, p1, with only one-word parameters after it (458 hands an object before the flags).
+        // The source is the first parameter, p1, with only one-word parameters after it (an object, then the flags).
         assertEquals("$what: the source", last + 1 - method.parameterTypes.size, (code[1] as TwoRegisterInstruction).registerB)
         assertEquals("$what: the chat check", Opcode.INSTANCE_OF, code[2].opcode)
         assertEquals("$what: the chat's source", chat, code[2].referenceText())
@@ -235,28 +225,28 @@ class SwipeChatReelsHookTest {
     }
 
     /**
-     * A fetcher shaped like Instagram 453's 0Dyx: its dual paging request loads [DUAL_PAGING], and an
-     * `if-eqz` on its last flag jumps to the source's page of the chat's own reels, else asks for the
-     * stock side. A source shaped like 0Mfh asks for [CHAT_REELS_PATH] in that page. The fetcher holds
-     * the source it pages as the items interface the source extends, as 0Dyz holds a 0Nwk, next to a
-     * field of another type and a static one.
+     * A fetcher shaped like Instagram 460's 0DV8: its dual paging request loads [DUAL_PAGING] and takes
+     * the source, an object and three flags, and an `if-eqz` on its last flag jumps to the source's page
+     * of the chat's own reels, else asks for the stock side. The fetcher holds the source it pages as the
+     * items interface the source extends, next to a field of another type and a static one. [pages]
+     * static builders load [CHAT_REELS_PATH] ([askedInPage] loads it in the chat source's page instead),
+     * [chatPages] sources page a chat's reels through that builder alone (the first is [chatSource]),
+     * and a blend source asks it too, next to a builder of blends.
      */
     private fun pagingClasses(
         pagings: Int = 1,
-        takes: List<String> = listOf(source, "Z", "Z", "Z"),
+        takes: List<String> = listOf(source, "Ljava/lang/Object;", "Z", "Z", "Z"),
         static: Boolean = false,
         locals: Int = 2,
         entered: Boolean = false,
         pages: Int = 1,
-        chatIs: List<String> = listOf(source),
+        askedInPage: Boolean = false,
         flag: String = if (static) "p${takes.size - 1}" else "p${takes.size}",
         test: String = "if-eqz",
         chatOnTheJump: Boolean = true,
         sourceFields: Int = 1,
-        built: Boolean = false,
         chatPages: Int = 1,
     ): List<ClassDef> {
-        if (built) return builtPagingClasses(chatPages)
         val (jump, fall) = if (chatOnTheJump) "chat" to "stock" else "stock" to "chat"
         val held = if (static) "p0" else "p1"
         val scratch = if (locals == 0) "p2" else "v${locals - 1}"
@@ -271,35 +261,23 @@ class SwipeChatReelsHookTest {
             invoke-interface {$held}, $source->$jump()V
             return-void
         """
-        val flags = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value or (if (static) AccessFlags.STATIC.value else 0)
-        val requests = List(maxOf(pagings, 1)) { method(fetcher, if (it == 0) "page" else "page$it", takes, "V", locals, flags, body) }
-        val asks = List(maxOf(pages, 1)) {
-            val load = if (pages == 0) "" else "const-string v0, \"$CHAT_REELS_PATH\"\n"
-            method(chatSource, if (it == 0) "chat" else "chat$it", emptyList(), "V", 1, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "${load}return-void")
-        }
         val final = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
+        val flags = final or (if (static) AccessFlags.STATIC.value else 0)
+        val requests = List(maxOf(pagings, 1)) { method(fetcher, if (it == 0) "page" else "page$it", takes, "V", locals, flags, body) }
         val fields = List(sourceFields) { ImmutableField(fetcher, if (it == 0) "items" else "items$it", items, final, null, null, null) } +
             ImmutableField(fetcher, "NONE", items, final or AccessFlags.STATIC.value, null, null, null) +
             ImmutableField(fetcher, "name", "Ljava/lang/String;", final, null, null, null)
-        return listOf(classDef(fetcher, requests, fields = fields), classDef(chatSource, asks, chatIs), classDef(source, emptyList(), listOf(items)))
-    }
 
-    /**
-     * The same fetcher, with the request for [CHAT_REELS_PATH] moved into a static builder as 456
-     * has it. [chatPages] sources page a chat's reels through that builder alone (the first is
-     * [chatSource]), and a blend source asks it too, next to a builder of blends.
-     */
-    private fun builtPagingClasses(chatPages: Int): List<ClassDef> {
-        val stock = pagingClasses().filter { it.type != chatSource }
-        val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
-        val final = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
-        val builders = listOf(
-            method(builderOwner, "chatReels", emptyList(), builtRequest, 1, static, "const-string v0, \"$CHAT_REELS_PATH\"\nconst/4 v0, 0x0\nreturn-object v0"),
-            method(builderOwner, "blends", emptyList(), builtRequest, 1, static, "const/4 v0, 0x0\nreturn-object v0"),
-        )
+        val statics = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
+        val load = "const-string v0, \"$CHAT_REELS_PATH\"\n"
+        val builders = List(maxOf(pages, 1)) {
+            val loads = if (pages == 0 || askedInPage) "" else load
+            method(builderOwner, if (it == 0) "chatReels" else "chatReels$it", emptyList(), builtRequest, 1, statics, "${loads}const/4 v0, 0x0\nreturn-object v0")
+        } + method(builderOwner, "blends", emptyList(), builtRequest, 1, statics, "const/4 v0, 0x0\nreturn-object v0")
         val chats = List(chatPages) { at ->
             val owner = if (at == 0) chatSource else "Lfixture/ChatSource$at;"
-            classDef(owner, listOf(method(owner, "chat", emptyList(), "V", 1, final, "invoke-static {}, $builderOwner->chatReels()$builtRequest\nreturn-void")), listOf(source))
+            val asks = if (askedInPage && at == 0) load else ""
+            classDef(owner, listOf(method(owner, "chat", emptyList(), "V", 1, final, "${asks}invoke-static {}, $builderOwner->chatReels()$builtRequest\nreturn-void")), listOf(source))
         }
         val blend = classDef(
             blendSource,
@@ -310,7 +288,8 @@ class SwipeChatReelsHookTest {
             """)),
             listOf(source),
         )
-        return stock + chats + blend + classDef(builderOwner, builders)
+        return listOf(classDef(fetcher, requests, fields = fields), classDef(source, emptyList(), listOf(items))) + chats + blend +
+            classDef(builderOwner, builders)
     }
 
     /** A viewer opened from a chat asks the extension first when it asks for more reels (#390). */

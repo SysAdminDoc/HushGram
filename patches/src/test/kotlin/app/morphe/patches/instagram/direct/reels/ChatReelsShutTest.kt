@@ -177,44 +177,15 @@ class ChatReelsShutTest {
     }
 
     /**
-     * The opener hands its read of whether the chat's chain was rebuilt for a tap to the extension
-     * before its own test, so a tap on a reel you sent that's out of the chain rebuilds it (#979).
+     * The opener reads whether the chat's chain was rebuilt for a tap above its test of whether the
+     * chain is this screen's, and tests the read on both branches (LX/0Ei1;->A01 on 386614099). It hands
+     * the read to the extension right before the flag's own test, so a tap on a reel you sent that's out
+     * of the chain rebuilds it (#979), and the other branch, which rebuilds the chat's collector when
+     * the flag is set, keeps Instagram's read.
      */
     @Test
-    fun theOpenersRebuildReadAsksTheExtension() {
+    fun theOpenersRebuildReadAsksTheExtensionAtTheFlagsTest() {
         val context = context()
-        val found = findChatReelOpener(findChatReels(), collector())
-        val flag = findChainRebuild(found)
-        assertEquals("$chain->rebuilt:Z", "$flag")
-        val stock = found.opener.implementation!!.instructions.toList()
-        keepChatReelsShut(found)
-        rebuildChainForSentTaps(found, flag)
-
-        val code = found.opener.implementation!!.instructions.toList()
-        assertEquals("added", stock.size + 4 + 2, code.size)
-        assertEquals("asked once", 1, code.count { it.text() == REBUILT })
-        val read = code.indexOfFirst { it.opcode == Opcode.IGET_BOOLEAN }
-        val answer = (code[read] as TwoRegisterInstruction).registerA
-        val asks = code[read + 1] as RegisterRangeInstruction
-        assertEquals("right after the read", REBUILT, code[read + 1].text())
-        assertEquals("handed the read", listOf(answer, 1), listOf(asks.startRegister, asks.registerCount))
-        assertEquals("its answer", Opcode.MOVE_RESULT, code[read + 2].opcode)
-        assertEquals("replaces the read", answer, (code[read + 2] as OneRegisterInstruction).registerA)
-        assertEquals("Instagram's test follows", Opcode.IF_NEZ, code[read + 3].opcode)
-        assertEquals("on the answer", answer, (code[read + 3] as OneRegisterInstruction).registerA)
-        val skip = code.indexOfFirst { it.opcode == Opcode.IF_EQZ }
-        // Past the read, the two hook instructions, the test, the reset and the flag set.
-        assertEquals("a missing chain still skips the read", read + 6, (code[skip] as BuilderOffsetInstruction).target.location.index)
-    }
-
-    /**
-     * 459 reads the flag above its test of whether the chain is this screen's and tests the read on
-     * both branches (LX/0IBl;->A01 on 386513489): the hook goes right before the flag's own test, and
-     * the other branch, which rebuilds the chat's collector when the flag is set, keeps Instagram's read.
-     */
-    @Test
-    fun aReadAboveTheScreensTestIsAskedAtTheFlagsTest() {
-        val context = context(chainHoisted = true)
         val found = findChatReelOpener(findChatReels(), collector())
         val flag = findChainRebuild(found)
         assertEquals("$chain->rebuilt:Z", "$flag")
@@ -237,6 +208,9 @@ class ChatReelsShutTest {
         assertEquals("the other branch tests the read", Opcode.IF_EQZ, code[other].opcode)
         assertEquals("Instagram's own read", answer, (code[other] as OneRegisterInstruction).registerA)
         assertEquals("then rebuilds", "$chains->rebuild($chain)V", code[other + 1].text())
+        val skip = code.indexOfFirst { it.opcode == Opcode.IF_EQZ }
+        // Past the read, the screen's test, the two hook instructions, the flag's test, the reset, the flag set and the other branch.
+        assertEquals("a missing chain still skips the read", read + 10, (code[skip] as BuilderOffsetInstruction).target.location.index)
     }
 
     @Test
@@ -247,8 +221,9 @@ class ChatReelsShutTest {
             context(chainReads = 2) to "$none 2",
             context(chainSetsOther = true) to "$none 0",
             context(chainJumped = true) to "something in $opener->open jumps to the test of whether the chat's chain was rebuilt",
-            context(chainHoisted = true, chainJumped = true) to "something in $opener->open jumps to the test of whether the chat's chain was rebuilt",
-            context(chainHoisted = true, chainBetweenReadsFlag = true) to "$none 0",
+            context(chainBetweenReadsFlag = true) to "$none 0",
+            // A flag's test right after its read, with no test of the screen between, isn't the opener's.
+            context(chainTestRightAfterRead = true) to "$none 0",
         )
         for ((context, expected) in cases) {
             PatchContexts.use(context)
@@ -317,25 +292,26 @@ class ChatReelsShutTest {
         chainReads: Int = 1,
         chainJumped: Boolean = false,
         chainSetsOther: Boolean = false,
-        chainHoisted: Boolean = false,
+        chainTestRightAfterRead: Boolean = false,
         chainBetweenReadsFlag: Boolean = false,
         heldElsewhere: Boolean = false,
     ) = PatchContexts.of(classes(lookup, product, link, reels, openers, entered, publicLink, publicFirst, objectFirst, castFirst,
-        chainReads, ChainShape(chainJumped, chainSetsOther, chainHoisted, chainBetweenReadsFlag), heldElsewhere) +
+        chainReads, ChainShape(chainJumped, chainSetsOther, !chainTestRightAfterRead, chainBetweenReadsFlag), heldElsewhere) +
         ImmutableClassDef.of(ExtensionDex.classDef(CHAT_REELS)))
 
     /**
-     * How the opener reads its chain's rebuilt flag ([chainRead]). [hoisted] is 459's shape, and
-     * [betweenReadsFlag] has the test between the read and the flag's own test read the flag too.
+     * How the opener reads its chain's rebuilt flag ([chainRead]). [hoisted] is 460's shape (without it
+     * the flag's test comes right after its read), and [betweenReadsFlag] has the test between the read
+     * and the flag's own test read the flag too.
      */
     private class ChainShape(val jumped: Boolean, val setsOther: Boolean, val hoisted: Boolean, val betweenReadsFlag: Boolean)
 
     /**
-     * Shaped like 457's opener reading its chain's rebuilt flag (07Go.A0F): a static call answers the
-     * chat's chain, the flag is read and tested, and a reset handed only the chain comes before the flag
-     * is set on it. A jumped shape has a jump land on the flag's test, setsOther sets another flag. A
-     * hoisted one is 459's (LX/0IBl;->A01 on 386513489): the read comes before a test of whether the
-     * chain is this screen's, whose other branch tests the read too and rebuilds the collector.
+     * Shaped like 460's opener reading its chain's rebuilt flag (LX/0Ei1;->A01 on 386614099): a static
+     * call answers the chat's chain, the flag is read before a test of whether the chain is this screen's,
+     * whose other branch tests the read too and rebuilds the collector, and after the flag's test a reset
+     * handed only the chain comes before the flag is set on it. A jumped shape has a jump land on the
+     * flag's test, setsOther sets another flag.
      */
     private fun chainRead(at: Int, shape: ChainShape): String {
         val read = listOf(
