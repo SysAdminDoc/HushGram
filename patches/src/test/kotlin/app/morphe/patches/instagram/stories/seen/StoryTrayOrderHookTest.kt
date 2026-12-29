@@ -319,8 +319,8 @@ class StoryTrayOrderHookTest {
         val stateWrite = stateClass.methods.single {
             AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf(state, STRING, "J")
         }.key()
-        // 456's reel write calls the store's own write of a reel's time, which calls the state's.
-        // 457's store write calls a write of the state's own first (02th.A04), which calls it.
+        // The reel's write calls the store's write of a reel's time, which calls the state's own
+        // forward-only write, which calls the static one (A0q, the store's A05 and the state's A04 on 386614099).
         val stateWriters = callersOf(bundle, stateWrite)
         val forwards = stateWriters.filter { it.definingClass == state && it.parameterTypes.map(Any::toString) == listOf(STRING, "J") }
         val forwardWriters = forwards.flatMap { callersOf(bundle, it.key()) }

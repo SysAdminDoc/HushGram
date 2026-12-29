@@ -67,8 +67,8 @@ internal class StoryRingTargets(
  *
  * Instagram keeps a seen time per reel on the phone, in a store it saves to disk (its constructor,
  * the one taking the account and the store's state, holds [LOCAL_SEEN_STORE]). The state has one
- * static write of a reel's time. Besides the store's own (resetting a NUX), its one caller is the
- * reel's write of its seen time for an account, which only moves the time forward. That write is
+ * static write of a reel's time, which its own forward-only write calls, and the store's write of a
+ * reel's time calls that. The reel's write of its seen time for an account calls the store's. That write is
  * called when Instagram reads a tray from the server, with the time the server sent, and from the
  * story viewer, with the time of the story it's showing, read off the story right before. The
  * viewer's call is the one whose time comes from a story getter, and there must be exactly one.
@@ -91,24 +91,24 @@ internal fun findStoryRings(): StoryRingTargets {
     val stateWrite = stateWrites.singleOrNull()
         ?: refuseRings("expected $state to have one static write of a reel's seen time, found ${stateWrites.size}")
 
-    // 456 moved the reel's write into the store, as a write of a reel's time that only moves it
-    // forward (02nv.A02 on 386214574), and the reel's write calls that. The story viewer's controller
-    // calls it too, for another reel than the one it shows, so only a write shaped like the reel's counts.
-    // 457 moved that forward-only check into the state, as a write of its own the store's calls
-    // (02th.A04 on 386314341), which calls the static one.
+    // The reel's write goes through the store's write of a reel's time, which calls the state's own
+    // write that only moves the time forward, which makes the static one (on 386614099 the reel's
+    // A0q, the store's A05 and the state's A04). On 456 the story viewer's controller called the
+    // store's write too, for another reel than the one it shows, so only a write shaped like the reel's counts.
     val stateForwards = stateClass.methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(Any::toString) == listOf(STRING, "J") &&
             method.body().any { it.calledMethod()?.sameCall(stateWrite) == true }
     }
+    if (stateForwards.isEmpty()) refuseRings("expected $state to have a forward-only write calling ${stateWrite.name}, found none")
     val storeWrites = (classDefByOrNull(store.definingClass) ?: refuseRings("${store.definingClass}, the store of the stories seen, isn't in this build"))
         .methods.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
                 method.parameterTypes.map(Any::toString) == listOf(STRING, "J") && method.body().any { instruction ->
                     val called = instruction.calledMethod() ?: return@any false
-                    called.sameCall(stateWrite) || stateForwards.any(called::sameCall)
+                    stateForwards.any(called::sameCall)
                 }
         }
-    val reelWrites = (listOf(stateWrite) + storeWrites).flatMap { write ->
+    val reelWrites = storeWrites.flatMap { write ->
         classesCalling(write.definingClass, write.name)
             .filter { it.type != store.definingClass && it.type != state }
             .flatMap { classDef -> classDef.methods.filter { method -> method.body().any { it.calledMethod()?.sameCall(write) == true } } }
@@ -136,8 +136,9 @@ internal fun findStoryRings(): StoryRingTargets {
             code.indices.filter { at -> code[at].calledMethod()?.sameCall(reelWrite) == true && code.storyTimeAt(at) }.map { method to it }
         }
     }
-    // 453 writes the seen time from the viewer's controller as well as from another story helper;
-    // only the controller the story viewer keeps is the one whose write the viewer makes.
+    // Each declared build writes the seen time from the viewer's controller as well as from another
+    // story helper (031B.A0F and 0lHe.A05 on 386614099); only the controller the story viewer keeps
+    // is the one whose write the viewer makes.
     val held = classDefByOrNull(STORY_VIEWER)?.fields?.mapTo(HashSet()) { it.type }.orEmpty()
     val viewerSites = allSites.filter { (method, _) -> method.definingClass == STORY_VIEWER || method.definingClass in held }
     val sites = if (allSites.size > 1 && viewerSites.isNotEmpty()) viewerSites else allSites
