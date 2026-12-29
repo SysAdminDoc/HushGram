@@ -153,45 +153,6 @@ class DownloadVoiceMessagesHookTest {
     }
 
     /**
-     * 458's player handed the second step the answer inside a new object. The bridge makes the same
-     * read and the same object.
-     */
-    @Test
-    fun aModelHandedOnInsideANewObjectIsReadTheSameWay() {
-        val context = context(player = player(wrapped = true))
-        val found = findVoiceMessages()
-        assertEquals("the schema", "itas-android", found.reads.tree.schema)
-        assertEquals("the type id", 0x1ce524e1, found.reads.tree.type)
-        applyVoiceMessages(found)
-
-        val audio = context.method(VOICE_MESSAGE, AUDIO_BRIDGE).instructions()
-        assertEquals(
-            listOf(
-                "$MESSAGE->voice:$VOICE", "$VOICE->media:$FEED_MEDIA", "$FEED_MEDIA->tree(ILjava/lang/String;)$TREE",
-                "$VOICE_MEDIA->of($WRAP)$VOICE_MEDIA", "$VOICE_MEDIA->source:$SOURCE", "$SOURCE->url()Ljava/lang/String;",
-            ),
-            audio.filter { it.opcode in READS }.map { it.referenceText() },
-        )
-        val read = audio.indexOfFirst { it.referenceText() == "$FEED_MEDIA->tree(ILjava/lang/String;)$TREE" }
-        val (type, schema) = (audio[read] as FiveRegisterInstruction).let { listOf(it.registerD, it.registerE) }
-        assertEquals("the schema's load", "itas-android", (audio.last { audio.indexOf(it) < read && (it as? OneRegisterInstruction)?.registerA == schema }.reference() as StringReference).string)
-        assertEquals("the type's load", 0x1ce524e1, (audio.last { audio.indexOf(it) < read && (it as? OneRegisterInstruction)?.registerA == type } as NarrowLiteralInstruction).narrowLiteral)
-        val made = audio.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE }
-        assertEquals("the object made", WRAP, (audio[made].reference() as TypeReference).type)
-        assertEquals("$WRAP-><init>($TREE)V", audio[made + 1].referenceText())
-        val init = audio[made + 1] as FiveRegisterInstruction
-        assertEquals("the object it fills", (audio[made] as OneRegisterInstruction).registerA, init.registerC)
-        assertEquals("the object is handed the model", (audio[read + 1] as OneRegisterInstruction).registerA, init.registerD)
-        assertEquals("$VOICE_MEDIA->of($WRAP)$VOICE_MEDIA", audio[made + 2].referenceText())
-        assertEquals("the second step is handed the object", init.registerC, (audio[made + 2] as FiveRegisterInstruction).registerC)
-    }
-
-    @Test
-    fun anObjectMadeSomewhereElseFailsThePatch() = refuses("without making that object right before") {
-        context(player = player(wrapped = true, madeBefore = false)).let { _ -> findVoiceMessages() }
-    }
-
-    /**
      * The x86_64 build 385611440 looks the message up through a static copy of the lookup taking
      * one more argument, copied into place between loading the name and the call.
      */
@@ -386,7 +347,6 @@ class DownloadVoiceMessagesHookTest {
         const val VOICE_MEDIA = "Lfixture/VoiceMedia;"
         const val SOURCE = "Lfixture/AudioSource;"
         const val TREE = "Lfixture/AudioTree;"
-        const val WRAP = "Lfixture/AudioTreeHolder;"
         const val FEED_MEDIA = "Lcom/instagram/feed/media/Media;"
         const val PARSER = "Lfixture/VoiceParser;"
         const val JSON = "Lfixture/Json;"
@@ -504,21 +464,13 @@ class DownloadVoiceMessagesHookTest {
         fun player(
             address: String = "Ljava/lang/String;",
             schema: Boolean = true,
-            wrapped: Boolean = false,
-            madeBefore: Boolean = true,
         ): ClassDef {
-            val make = "new-instance v1, $WRAP"
             val toTree = listOfNotNull(
-                make.takeIf { wrapped && !madeBefore },
                 "const-string v3, \"itas-android\"".takeIf { schema },
                 "const v2, 0x1ce524e1",
                 "invoke-virtual { v0, v2, v3 }, $FEED_MEDIA->tree(ILjava/lang/String;)$TREE",
             ).joinToString("\n")
-            val toAudio = if (!wrapped) "invoke-static { v0 }, $VOICE_MEDIA->of($TREE)$VOICE_MEDIA" else listOfNotNull(
-                make.takeIf { madeBefore },
-                "invoke-direct { v1, v0 }, $WRAP-><init>($TREE)V",
-                "invoke-static { v1 }, $VOICE_MEDIA->of($WRAP)$VOICE_MEDIA",
-            ).joinToString("\n")
+            val toAudio = "invoke-static { v0 }, $VOICE_MEDIA->of($TREE)$VOICE_MEDIA"
             val body = """
                 const-string v0, "$AUDIO_SOURCE"
                 invoke-static { v0 }, Lfixture/Trace;->step(Ljava/lang/String;)V

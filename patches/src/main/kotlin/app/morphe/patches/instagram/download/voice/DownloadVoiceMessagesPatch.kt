@@ -95,8 +95,7 @@ private fun refuse(why: String): Nothing = throw PatchException("$VOICE_MESSAGE_
  * The reads the bridges make off a [message]: its [voice] media, that media's [media], the two
  * [steps] turning it into its audio, the audio's [source], the recording's [address], and the
  * voice media's [viewMode]. The first step is the media's own reading of itself as the model
- * [tree] names. On 458 the second step is handed the model inside a new object, made with the
- * one-argument constructor [wrap].
+ * [tree] names.
  */
 internal class VoiceReads(
     val message: String,
@@ -107,7 +106,6 @@ internal class VoiceReads(
     val address: Instruction,
     val viewMode: FieldReference,
     val tree: TreeRead,
-    val wrap: MethodReference? = null,
 )
 
 /**
@@ -135,8 +133,7 @@ internal fun findVoiceMessages(): VoiceMessages {
  * (StellaDirectMessagingService's binder), not the voice media's getter. The first step is the
  * media reading itself as the audio model, type id first (`LX/06xt;->AK0(0x1ce524e1, "itas-android")`
  * in the binder's A00 on 386614099), so its schema and type id are read off the constants loaded
- * before it; the second is static. 458 wrapped the model in a new object for the second step, which
- * the bridge makes the same way. The bridge takes the second path only: a pending clip's path is a
+ * before it; the second is static and handed the model as it is. The bridge takes the second path only: a pending clip's path is a
  * file on the sender's phone, which the saver can't fetch.
  * The voice media's view mode is what its parser, the one method making the voice media while
  * holding [VIEW_MODE_KEY] and [WAVEFORM_KEY], stores the string read for [VIEW_MODE_KEY] in.
@@ -173,8 +170,7 @@ internal fun findVoiceReads(message: String): VoiceReads {
     val treeAt = step(mediaAt, mediaHeld, TREE_STEP)
     val tree = treeRead(code, mediaAt, treeAt)
     val modelHeld = (code[treeAt + 1] as OneRegisterInstruction).registerA
-    val wrapAt = wrapOf(code, treeAt + 1, modelHeld)
-    val audioAt = step(wrapAt ?: (treeAt + 1), wrapAt?.let { code[it].arguments().first() } ?: modelHeld, "the media's audio")
+    val audioAt = step(treeAt + 1, modelHeld, "the media's audio")
     val audio = code[audioAt].call()!!.returnType
     val audioHeld = (code[audioAt + 1] as OneRegisterInstruction).registerA
     // The pending clip's path and the media's audio meet at one read of the audio's source, before the media is read.
@@ -203,33 +199,10 @@ internal fun findVoiceReads(message: String): VoiceReads {
     }
     val viewMode = kept.singleOrNull()?.field() ?: refuse("expected the view mode kept in one field of ${voice.type}, found ${kept.size}")
     val steps = listOf(tree.call, code[audioAt].call()!!)
-    return VoiceReads(message, voice, code[mediaAt].field()!!, steps, source, code[addressAt], viewMode, tree, wrapAt?.let { code[it].call()!! })
+    return VoiceReads(message, voice, code[mediaAt].field()!!, steps, source, code[addressAt], viewMode, tree)
 }
 
 private const val TREE_STEP = "the media's audio model"
-
-/**
- * 458's player hands the second step the audio model inside a new object (`new LX/0V6H(model)`
- * before `LX/06kH;->A01(LX/0V6H;)` on 386421780). The index of that object's one-argument
- * `<init>` handed the model [held], when it comes within a few instructions past [after] and
- * before any static call handed the model itself; null when the player hands the model on as it is.
- */
-private fun wrapOf(code: List<Instruction>, after: Int, held: Int): Int? {
-    val at = (after + 1..minOf(after + 6, code.lastIndex)).firstOrNull {
-        code[it].opcode == Opcode.INVOKE_STATIC && code[it].arguments() == listOf(held) ||
-            code[it].opcode == Opcode.INVOKE_DIRECT && code[it].call()?.let { call -> call.name == "<init>" && call.parameterTypes.size == 1 } == true &&
-            code[it].arguments().getOrNull(1) == held
-    } ?: return null
-    if (code[at].opcode == Opcode.INVOKE_STATIC) return null
-    val made = code[at - 1]
-    val wrap = code[at].call()!!
-    if (made.opcode != Opcode.NEW_INSTANCE || (made as OneRegisterInstruction).registerA != code[at].arguments().first() ||
-        (made.reference() as? TypeReference)?.type != wrap.definingClass
-    ) {
-        refuse("the player hands the media's audio model to $wrap without making that object right before")
-    }
-    return at
-}
 
 /** A model's schema name as the bridge loads it again: plain enough to write into smali as is. */
 private val SCHEMA_NAME = Regex("[A-Za-z0-9_.-]+")
@@ -269,12 +242,7 @@ internal fun applyVoiceMessages(found: VoiceMessages) {
         const v3, ${tree.type}
         invoke-virtual { v1, v3, v2 }, ${reads.steps[0]}
     """.trimIndent()
-    val wrap = reads.wrap
-    val toAudio = if (wrap == null) "invoke-static { v1 }, ${reads.steps[1]}" else """
-        new-instance v2, ${wrap.definingClass}
-        invoke-direct { v2, v1 }, $wrap
-        invoke-static { v2 }, ${reads.steps[1]}
-    """.trimIndent()
+    val toAudio = "invoke-static { v1 }, ${reads.steps[1]}"
     replace(
         AUDIO_BRIDGE, 4,
         """
