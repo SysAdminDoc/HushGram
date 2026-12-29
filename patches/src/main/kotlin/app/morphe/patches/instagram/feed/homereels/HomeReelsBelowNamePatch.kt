@@ -184,16 +184,9 @@ internal fun afterLiveBranch(code: List<Instruction>): Int? {
     if (result.opcode != Opcode.MOVE_RESULT || branch.opcode != Opcode.IF_EQZ) return null
     if ((branch as OneRegisterInstruction).registerA != (result as OneRegisterInstruction).registerA) return null
     val target = targetOf(code, equals + 2) ?: return null
-    if (target <= equals + 2 || (equals + 3 until target).none { answersAt(code, it) }) return null
+    if (target <= equals + 2 || (equals + 3 until target).none { code[it].opcode == Opcode.RETURN }) return null
     return target
 }
-
-/**
- * A return at [at], or a branch there landing on one: 459's v7a and x86 builds ask an outlined live
- * check (LX/02eU;->A01 on 386513438) and jump to the method's shared yes.
- */
-internal fun answersAt(code: List<Instruction>, at: Int): Boolean = code[at].opcode == Opcode.RETURN ||
-    code[at] is OffsetInstruction && targetOf(code, at)?.let { code[it].opcode == Opcode.RETURN } == true
 
 /** The index a branch at [from] lands on. */
 internal fun targetOf(code: List<Instruction>, from: Int): Int? {
@@ -307,13 +300,13 @@ internal fun findPostShape(): PostShapeSite {
     val read = reads.singleOrNull() ?: refuse("expected $text to read one (float, boolean) holder's float, found ${reads.size}")
     val shown = (code[read] as TwoRegisterInstruction).registerA
     val at = read + 1
-    // The arm64 builds move it on right after the read; 459's 32-bit builds keep it where it was read
-    // and move it into the constructor's register from there (v10, then v65, in 386513438's LX/07fr;->A0B).
+    // Every 460 build moves it on right after the read, then into the constructor's register
+    // (LX/06iQ;->A02 on 386614099).
     val move = (code.getOrNull(at) as? TwoRegisterInstruction)?.takeIf { it.opcode in FLOAT_MOVES && it.registerB == shown }
-    val carried = move?.registerA ?: shown
+        ?: refuse("$text doesn't move the shape shown in v$shown on right after reading it")
+    val carried = move.registerA
     val handed = carried == kept || code.indices.any { k ->
-        code[k].opcode in FLOAT_MOVES && (code[k] as TwoRegisterInstruction).registerA == kept && (code[k] as TwoRegisterInstruction).registerB == carried &&
-            (move != null || k > read && (read + 1 until k).none { code[it].writesRegister(shown) })
+        code[k].opcode in FLOAT_MOVES && (code[k] as TwoRegisterInstruction).registerA == kept && (code[k] as TwoRegisterInstruction).registerB == carried
     }
     if (!handed) refuse("$text doesn't hand v$carried to the constructor's shape shown in v$kept")
     if (shown > 15) refuse("$text reads the shape shown into v$shown, past v15")

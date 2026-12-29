@@ -38,14 +38,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Translate comments automatically (#920): on every 457 build the patch finds the one comment row
+ * Translate comments automatically (#920): on every 460 build the patch finds the one comment row
  * and the two caption headers whose See translation it can ask for the way their taps do, hands each
  * to the extension first in its render, and fills the bridges that read what they show and ask for it.
  * The See translation link under a feed caption goes to the extension each time it's drawn.
  */
 class AutoTranslateCommentsPatchTest {
     private val enumType = "Ljava/lang/Enum;"
-    private val integerType = "Ljava/lang/Integer;"
     private val media = "Lcom/instagram/feed/media/Media;"
 
     /** A build without the comment rows stops the patch, naming it, with its status left off. */
@@ -77,14 +76,11 @@ class AutoTranslateCommentsPatchTest {
     }
 
     /**
-     * Each 457 build has one such row (LX/0EC9 on 386314341, LX/0EGz on 385714286, LX/0EhK on
-     * 386314340). Its render starts with the hook, handing over the row and nothing else, and goes
-     * on as it was; the bridges read the fields the row's own See translation reads. The caption
-     * headers above the comments go the same way (LX/0EBw and LX/0Mu2 on 386314341, LX/0EFp and
-     * LX/0MwX on 385714286, LX/0Ega and LX/0MsW on 386314340). 459 keeps the state as a boxed number
-     * named only by the comment's hash of it (LX/0OxD;->A00 on 386513489). 460's is an enum again, and
-     * its two headers (LX/0Lx3 and LX/0DH1 on 386614099) hand their caption over whole, the second
-     * asking whether to show See translation in a method of its own.
+     * Each 460 build has one such row. Its render starts with the hook, handing over the row and
+     * nothing else, and goes on as it was; the bridges read the fields the row's own See translation
+     * reads. The state is the enum naming the four states (LX/0CF3 on 386614099). The caption headers
+     * above the comments go the same way: the two (LX/0Lx3 and LX/0DH1 on 386614099) hand their
+     * caption over whole, the second asking whether to show See translation in a method of its own.
      */
     @Test
     fun eachBuildFindsTheCommentRowAndHooksItsRender() {
@@ -94,14 +90,8 @@ class AutoTranslateCommentsPatchTest {
         for (bundle in bundles) {
             val loading = FixtureDex.classesLoadingAny(bundle, setOf(SHOW_TRANSLATION))
             val enums = loading.filter { it.superclass == enumType }.mapTo(HashSet()) { it.type }
-            // 459 numbers the states: the comment is the class hashing one, and the pool the readers' boxed numbers come from.
-            val comments = hashing(bundle, loading.flatMap { it.methods }.filter { it.namesStates() }).mapTo(HashSet()) { it.type }
-            val slice = loading + touching(bundle, enums + comments)
-            val pools = if (comments.isEmpty()) emptySet() else slice.flatMap { it.methods }
-                .flatMap { it.implementation?.instructions?.toList().orEmpty() }
-                .filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { (it as ReferenceInstruction).reference as? FieldReference }
-                .filter { it.type == integerType }.mapTo(HashSet()) { it.definingClass }
-            val base = (slice + FixtureDex.classes(bundle, pools - slice.map { it.type }.toSet()).values + captionTaps(bundle)).distinctBy { it.type }
+            val slice = loading + touching(bundle, enums)
+            val base = (slice + captionTaps(bundle)).distinctBy { it.type }
             val classes = FixtureDex.withStringPools(bundle, (base + composeClasses(bundle, base)).distinctBy { it.type }) +
                 ExtensionDex.classDef(AUTO_TRANSLATE_NATIVE) + ExtensionDex.classDef(SETTINGS_STATUS)
             val context = PatchContexts.of(classes)
@@ -110,9 +100,7 @@ class AutoTranslateCommentsPatchTest {
             assertEquals("${bundle.name}: one comment row", 1, rows.size)
             val row = rows.single()
             val where = "${bundle.name} ${row.row}"
-            val numbered = row.state.type == integerType
-            assertEquals("$where: the state is numbered exactly where nothing names it as an enum", comments.isNotEmpty(), numbered)
-            if (numbered) assertTrue("$where: the comment is the one hashing its state", row.comment.type in comments)
+            assertTrue("$where: the state is the enum naming the four states", row.state.type in enums)
 
             assertEquals(where, row.row, row.comment.definingClass)
             assertEquals(where, row.comment.type, row.first.definingClass)
@@ -388,24 +376,23 @@ class AutoTranslateCommentsPatchTest {
     }
 
     /**
-     * Each 459 build has one See translation link under a feed caption (LX/04QS on 386513489,
-     * LX/07Mt on 386513438, LX/04VV on 386513440). It gets an updateDrawState that hands it to the
-     * extension first and then draws it as its superclass does, and nothing else of it changes. The
-     * bridges read its state, its post's ID through the post's id getter (459's onClick no longer
-     * reads it) and the caption's text, and ask through its onClick, with no view, only while its
-     * state is Original.
+     * Each 460 build has one See translation link under a feed caption (LX/065y on 386614099). It
+     * gets an updateDrawState that hands it to the extension first and then draws it as its
+     * superclass does, and nothing else of it changes. The bridges read its state, its post's ID
+     * through the post's id getter and the caption's text, and ask through its onClick, with no
+     * view, only while its state is Original.
      */
     @Test
     fun eachBuildFindsTheFeedCaptionLinkAndHooksItsDraw() {
         val bundles = bundles()
-        assertEquals("every 459 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 460 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val media = FixtureDex.models(bundle).media
             val loading = FixtureDex.classesLoadingAny(bundle, setOf("PartiallyTranslated"))
             val enums = loading.filter { it.superclass == enumType }.mapTo(HashSet()) { it.type }
             val readers = touching(bundle, enums)
             val post = FixtureDex.classes(bundle, setOf(media)).values
-            // 458 has no caption getter: the refresh's case for it names the caption's interface and its tree class.
+            // Media holds its caption: the refresh's case for it names the caption's interface and its tree class.
             val named = post.flatMap { it.methods }.filter { it.parameterTypes.isEmpty() }.flatMap { method ->
                 val types = method.implementation?.instructions?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type }.orEmpty()
                 if (types.isEmpty()) emptyList() else types + method.returnType
@@ -577,32 +564,6 @@ class AutoTranslateCommentsPatchTest {
                     } == true
                 }
                 if (touches) found[classDef.type] = ImmutableClassDef.of(classDef)
-            }
-        }
-        return found.values.toList()
-    }
-
-    /** Whether this is a static (Integer)int that loads SHOW_TRANSLATION, the way 459's hash of a numbered state does. */
-    private fun Method.namesStates(): Boolean = AccessFlags.STATIC.isSet(accessFlags) && returnType == "I" &&
-        parameterTypes.map(Any::toString) == listOf(integerType) && implementation?.instructions?.any { instruction ->
-            (instruction.opcode == Opcode.CONST_STRING || instruction.opcode == Opcode.CONST_STRING_JUMBO) &&
-                ((instruction as ReferenceInstruction).reference as StringReference).string == SHOW_TRANSLATION
-        } == true
-
-    /** Every class with code calling one of [namers]. */
-    private fun hashing(bundle: File, namers: List<Method>): List<ClassDef> {
-        if (namers.isEmpty()) return emptyList()
-        val wanted = namers.mapTo(HashSet()) { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        val owners = namers.mapTo(HashSet()) { it.definingClass }
-        val found = LinkedHashMap<String, ClassDef>()
-        FixtureDex.forEach(bundle) { dex ->
-            if (dex.stringSection.none { it in owners }) return@forEach
-            for (classDef in dex.classes) {
-                if (classDef.type in found) continue
-                val calls = classDef.methods.any { method ->
-                    method.implementation?.instructions?.any { it.opcode == Opcode.INVOKE_STATIC && it.method() in wanted } == true
-                }
-                if (calls) found[classDef.type] = ImmutableClassDef.of(classDef)
             }
         }
         return found.values.toList()

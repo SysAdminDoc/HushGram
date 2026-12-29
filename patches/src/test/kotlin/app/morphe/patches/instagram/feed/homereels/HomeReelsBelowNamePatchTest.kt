@@ -36,7 +36,7 @@ import java.io.File
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 /**
- * Reels on Home below the name (#788): the hook is in the extension, and on every build of 456 the
+ * Reels on Home below the name (#788): the hook is in the extension, and on every build of 460 the
  * row picker's two tests each ask it with the feed's module name before they can answer yes, the
  * feed test right where its live video branch ends and the tall test first thing.
  */
@@ -110,17 +110,14 @@ class HomeReelsBelowNamePatchTest {
             }
             assertEquals("$name: the constructor takes two floats", 2, floats.size)
             assertEquals("$name: the media's own shape first", floats[0], site.own)
-            // The arm64 builds move the shape shown on at the site; 459's 32-bit builds keep it where it was
-            // read and move it into the constructor's register later (v10, then v65, in 386513438's LX/07fr;->A0B).
+            // Every build moves the shape shown on at the site (LX/06iQ;->A02 on 386614099).
             val moved = (stock[site.at] as? TwoRegisterInstruction)?.takeIf { stock[site.at].opcode in moves && it.registerB == site.shown }
-            val carried = moved?.registerA ?: site.shown
+            assertTrue("$name: the shape shown moves on right after its read", moved != null)
+            val carried = moved!!.registerA
             val handOff = stock.indices.firstOrNull { k ->
                 stock[k].opcode in moves && (stock[k] as TwoRegisterInstruction).let { it.registerA == floats[1] && it.registerB == carried }
             }
             assertTrue("$name: on to the constructor's shape shown", handOff != null)
-            if (moved == null) {
-                assertTrue("$name: nothing writes the shape shown before it's handed on", (site.at until handOff!!).none { writes(stock[it], site.shown) })
-            }
             val ownSet = stock.indices.single { writes(stock[it], site.own) }
             assertEquals("$name: the media's own shape is a call's answer", Opcode.MOVE_RESULT, stock[ownSet].opcode)
             assertEquals("$name: a float", "F", (stock[ownSet - 1].reference() as MethodReference).returnType)
@@ -194,9 +191,8 @@ class HomeReelsBelowNamePatchTest {
             val live = feedStock.indices.first { stringLoadedAt(feedStock, it) == LIVE_IN_FEED }
             val branch = (live until sites.afterLive).first { feedStock[it].opcode == Opcode.IF_EQZ }
             assertEquals("$name: the live branch ends at the site", sites.afterLive, targetOf(feedStock, branch))
-            // In place, or on 459's v7a and x86 builds through a jump to the shared return (LX/02eU;->A0G on 386513438).
-            assertTrue("$name: the live branch answers yes", (branch + 1 until sites.afterLive).any { at ->
-                feedStock[at].opcode == Opcode.RETURN || targetOf(feedStock, at)?.let { feedStock[it].opcode == Opcode.RETURN } == true })
+            assertTrue("$name: the live branch answers yes in place",
+                (branch + 1 until sites.afterLive).any { at -> feedStock[at].opcode == Opcode.RETURN })
             val stockOnto = feedStock.indices.filter { targetOf(feedStock, it) == sites.afterLive }
             assertTrue("$name: Instagram's own jumps reach the site", stockOnto.isNotEmpty())
 

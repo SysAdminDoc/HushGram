@@ -206,8 +206,8 @@ private fun findCommentSurface(classes: Map<String, ClassDef>): CommentSurface {
     }.one("comment's tree-backed model")
 
     val builder = clazz(select.definingClass).methods.filter { COMMENT_ROWS in it.strings() }.one("comment row builder")
-    // 458's builder answers a List: one more step may copy its ArrayList to put a row in
-    // (`CommentListViewModel->A0F` ending in `LX/0nzd;->A03` on 386421780).
+    // Every 460 build's builder answers a List (`CommentListViewModel->A0H`). On 458 one more step
+    // copied its ArrayList to put a row in (`CommentListViewModel->A0F` ending in `LX/0nzd;->A03` on 386421780).
     if (builder.returnType !in setOf("Ljava/util/ArrayList;", LIST) || !select.code().any { it.call()?.matches(builder) == true }) {
         refuse("selection no longer calls the native row builder")
     }
@@ -282,8 +282,8 @@ private fun findCommentSurface(classes: Map<String, ClassDef>): CommentSurface {
             method.code().any { it.call()?.toString() == "$FUNCTION->invoke()$OBJECT" } }
     }.one("stock comment row callback")
     val dismiss = wrapper.methods.filter { it.parameterTypes.isEmpty() && it.returnType == "Z" }.one("stock dismissal decision")
-    // 459's v7a build merges the wrapper with other callbacks (LX/0pxN; on 386513438), so its decision
-    // reads the merged class's tag, and the tag the stock rows are made with must dismiss.
+    // Every 460 build merges the wrapper with other callbacks (LX/0gfX; on 386614099, made with tag 0), so
+    // its decision reads the merged class's tag, and the tag the stock rows are made with must dismiss.
     val tags = listOfNotNull(renderer, rowConverter(renderer, classes)).flatMap { method -> method.code().withIndex()
         .filter { (_, it) -> it.call()?.let { call -> call.definingClass == wrapper.type && call.name == "<init>" } == true }
         .map { (at, it) -> (it as? FiveRegisterInstruction)?.registerE?.let { tag -> method.constantBefore(at, tag) } } }.distinct()
@@ -496,15 +496,12 @@ private fun parserOriginalRead(parser: Method, classes: Map<String, ClassDef>, a
 /**
  * The value a parser keeps for [key]: the one call consuming the input on the path that only the
  * key's proven guard leads to, before that path rejoins the parser's loop. The call is either
- * [valueParser]'s singleton parsing a nested model, or a direct reader answering [returns]. When the
- * parser never loads the key, its read is outlined into a helper ([outlinedKeyedRead]) and the
- * parser's call of that helper is the read.
+ * [valueParser]'s singleton parsing a nested model, or a direct reader answering [returns]. Every 460
+ * build's parser loads the key itself.
  */
 internal fun parserKeyedRead(parser: Method, key: String, classes: Map<String, ClassDef>, api: JsonReads,
-                             valueParser: String? = null, returns: String? = null): Int {
-    if (key !in parser.strings()) return outlinedKeyedRead(parser, key, classes, api, valueParser, returns)
-    return keyedRead(keyGuards(parser, key, classes, api) { _, _ -> true }, key, classes, api, valueParser, returns)
-}
+                             valueParser: String? = null, returns: String? = null): Int =
+    keyedRead(keyGuards(parser, key, classes, api) { _, _ -> true }, key, classes, api, valueParser, returns)
 
 /**
  * The parser's calls of a static helper of its own class that loads [key], each with the helper.
@@ -518,47 +515,6 @@ internal fun keyedHelperCalls(parser: Method, key: String, classes: Map<String, 
         owner.methods.singleOrNull { it.matches(call) && AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }
             ?.takeIf { key in it.strings() }?.let { at to it }
     }
-}
-
-/**
- * [parserKeyedRead] where the parser hands the key's read to a static helper of its class: it passes
- * the value so far, its input and the field name it just read, and keeps the answer in the register
- * the value so far came from. The helper must hold the key's whole proof on its own (the guard on the
- * name it was handed, then the one read of the input), and answer only that read, the value so far or
- * null. Answers the parser's call of the helper, whose result is the key's value.
- */
-private fun outlinedKeyedRead(parser: Method, key: String, classes: Map<String, ClassDef>, api: JsonReads,
-                              valueParser: String?, returns: String?): Int {
-    val (at, helper) = keyedHelperCalls(parser, key, classes).one("parser's $key helper call")
-    val code = parser.code()
-    val inputs = textOrigins(parser, receiver = parser.implementation!!.registerCount - 1)
-    val reads = nameReads(parser, inputs, classes, api, parserInput(parser))
-    val names = textOrigins(parser, definitions = reads.names, forgetAt = reads.mutating)
-    val call = code[at].call()!!
-    val arguments = code[at].arguments()
-    val kept = code.getOrNull(at + 1)
-    if (arguments.size != call.parameters().size || kept?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse("parser's $key helper changed shape")
-    val input = arguments.indices.filter { inputs.before[at]?.get(arguments[it]) == RECEIVER }
-    val name = arguments.indices.filter { names.before[at]?.get(arguments[it]) == FIELD_NAME }
-    val current = arguments.indices.filter { arguments[it] == (kept as OneRegisterInstruction).registerA }
-    if (input.size != 1 || name.size != 1 || current.size != 1 || (input + name).any { it in current } ||
-        call.parameters()[current.single()] != call.returnType) {
-        refuse("parser's $key helper isn't handed the value so far, the input and the field name")
-    }
-    val sizes = helper.parameters().map { if (it == "J" || it == "D") 2 else 1 }
-    fun register(index: Int) = helper.implementation!!.registerCount - sizes.sum() + sizes.take(index).sum()
-    val keyed = keyGuards(helper, key, classes, api, receiver = register(input.single()), named = register(name.single())) { _, _ -> true }
-    val read = keyedRead(keyed, key, classes, api, valueParser, returns)
-    val answers = textOrigins(helper, resultAt = read + 1, receiver = register(current.single()))
-    val body = keyed.code
-    val exits = body.indices.filter { answers.before[it] != null && body[it].opcode in helperReturns }
-    fun answer(exit: Int) = answers.before[exit]!![(body[exit] as OneRegisterInstruction).registerA]
-    if (exits.any { body[it].opcode != Opcode.RETURN_OBJECT } ||
-        exits.any { answer(it) and (ORIGINAL or ABSENT or RECEIVER).inv() != 0 } ||
-        exits.none { answer(it) and ORIGINAL != 0 }) {
-        refuse("parser's $key helper answers something besides its read, the value so far or null")
-    }
-    return at
 }
 
 /** [parserKeyedRead]'s read once [keyed] holds the key's proven guard. */
@@ -636,11 +592,11 @@ private class NameReads(val readers: Map<Int, Int>, val names: Map<Int, Int>, va
  * static string reads of the input, each with what [jsonReader] proved it reads, and the results of
  * the ones reading the current field name. [input] is null in a helper handed the name instead.
  */
-private fun nameReads(method: Method, inputs: TextOrigins, classes: Map<String, ClassDef>, api: JsonReads, input: String?): NameReads {
+private fun nameReads(method: Method, inputs: TextOrigins, classes: Map<String, ClassDef>, api: JsonReads, input: String): NameReads {
     val code = method.code()
     fun inputCall(at: Int) = code[at].arguments().any { inputs.before[at]?.get(it) == RECEIVER }
     val mutating = code.indices.filter { code[it].call() != null && inputCall(it) }.toSet()
-    val readers = if (input == null) emptyMap() else code.indices.filter { at -> code[at].call()?.let { call -> call.returnType == STRING &&
+    val readers = code.indices.filter { at -> code[at].call()?.let { call -> call.returnType == STRING &&
         call.parameters() == listOf(input) && code[at].opcode in staticInvokes &&
         code[at].arguments().singleOrNull()?.let { inputs.before[at]?.get(it) == RECEIVER } == true
     } == true && code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT }
@@ -655,21 +611,19 @@ private fun nameReads(method: Method, inputs: TextOrigins, classes: Map<String, 
 
 /**
  * Each guard in [parser] that falls through only when the current field name equals [key]. The
- * input is in [receiver] at the start; a helper handed the field name has it in [named] instead of
- * reading it.
+ * input is in the parser's last register at the start.
  */
 private fun keyGuards(parser: Method, key: String, classes: Map<String, ClassDef>, api: JsonReads,
-                      receiver: Int = parser.implementation!!.registerCount - 1, named: Int? = null,
                       accept: (Int, Map<Int, Int>) -> Boolean): KeyGuards {
     val code = parser.code()
     val keyAt = code.indices.filter { (code[it].reference() as? StringReference)?.string == key }
         .one("parser's $key key")
-    val inputs = textOrigins(parser, receiver = receiver)
-    val reads = nameReads(parser, inputs, classes, api, if (named == null) parserInput(parser) else null)
+    val inputs = textOrigins(parser, receiver = parser.implementation!!.registerCount - 1)
+    val reads = nameReads(parser, inputs, classes, api, parserInput(parser))
     val readers = reads.readers
     val names = reads.names
     val mutating = reads.mutating
-    val fields = textOrigins(parser, fieldAt = keyAt, definitions = names, forgetAt = mutating, named = named)
+    val fields = textOrigins(parser, fieldAt = keyAt, definitions = names, forgetAt = mutating)
     val guarded = mutableListOf<Int>()
     for (equalAt in code.indices.filter { code[it].call()?.toString() == "$STRING->equals($OBJECT)Z" }) {
         val arguments = code[equalAt].arguments()
@@ -677,7 +631,7 @@ private fun keyGuards(parser: Method, key: String, classes: Map<String, ClassDef
         if (arguments.size != 2 || arguments.map { state[it] }.toSet() != setOf(ORIGINAL, FIELD_NAME) ||
             code.getOrNull(equalAt + 1)?.opcode != Opcode.MOVE_RESULT) continue
         val matches = textOrigins(parser, fieldAt = keyAt, definitions = names + (equalAt + 1 to KEY_MATCH),
-            forgetAt = mutating, named = named)
+            forgetAt = mutating)
         for (guard in code.indices.filter { code[it].opcode == Opcode.IF_EQZ &&
             matches.before[it]?.get((code[it] as OneRegisterInstruction).registerA) == KEY_MATCH }) {
             val read = guard + 1
@@ -690,11 +644,13 @@ private fun keyGuards(parser: Method, key: String, classes: Map<String, ClassDef
     return KeyGuards(code, inputs, guarded)
 }
 
-/** [current] holds every current-token accessor: 459 keeps Jackson's currentToken and getCurrentToken apart. */
+/**
+ * [current] holds every current-token accessor: 460 keeps Jackson's currentToken and getCurrentToken
+ * apart (`LX/048Y;` on 386614099).
+ */
 internal data class JsonReads(val name: MethodReference, val advance: MethodReference,
                               val value: MethodReference, val current: Set<String>)
 private val staticInvokes = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
-private val helperReturns = setOf(Opcode.RETURN_OBJECT, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_VOID)
 
 /** Jackson's retained root-unwrapping errors distinguish a current name from a string value. */
 internal fun jsonReads(input: String, classes: Map<String, ClassDef>): JsonReads {
@@ -775,8 +731,9 @@ internal fun jsonReads(input: String, classes: Map<String, ClassDef>): JsonReads
             body[6].opcode == Opcode.RETURN_OBJECT && body[8].opcode == Opcode.RETURN_OBJECT
         }?.get(4)?.call()?.takeIf { it.definingClass == input && it.parameters().isEmpty() && it.returnType == STRING } }
         .distinctBy { it.toString() }.one("JSON value-string API")
-    // currentToken (and, since 459, getCurrentToken): abstract token accessors other than nextToken.
-    // 459 also made nextValue abstract, so with several the base parser tells which answer the current token.
+    // currentToken and getCurrentToken: abstract token accessors other than nextToken. 460 has nextValue
+    // abstract too (three on LX/048Y; on 386614099), so with several the base parser tells which answer
+    // the current token.
     val accessors = parser.methods.filter { it.publicInstance() && AccessFlags.ABSTRACT.isSet(it.accessFlags) &&
         it.parameters().isEmpty() && it.returnType == token.type && !it.matches(code[advanceAt].call()!!)
     }.toList()
@@ -967,8 +924,8 @@ internal fun Method.allocates(type: String) =
     code().any { it.opcode == Opcode.NEW_INSTANCE && (it.reference() as? TypeReference)?.type == type }
 
 /**
- * [constructorField]'s proof where Redex inlined the model's constructor into [method] (458's
- * media_comment_info parser, `LX/0Edb;` on 386421780): the model is allocated, a superclass's
+ * [constructorField]'s proof where Redex inlined the model's constructor into [method] (the
+ * media_comment_info parser, `LX/0Cou;` on 386614099): the model is allocated, a superclass's
  * constructor runs on it, and the method stores the fields itself before it returns the model.
  * Every store of the field on that model takes the read, and no path returns the model around one.
  */
@@ -1058,13 +1015,10 @@ private val objectMoves = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, O
 private val constants = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
 internal data class TextOrigins(val flow: ControlFlow, val before: Array<IntArray?>)
 
-/**
- * Finite origin sets joined across every branch and pre-write exception edge. [named] is a register
- * holding the current field name at the start, as a helper handed it has.
- */
+/** Finite origin sets joined across every branch and pre-write exception edge. */
 private fun textOrigins(method: Method, resultAt: Int? = null, incoming: Int? = null, receiver: Int? = null,
                         fieldAt: Int? = null, definitions: Map<Int, Int> = emptyMap(), constructedAt: Int? = null,
-                        forgetAt: Set<Int> = emptySet(), named: Int? = null): TextOrigins {
+                        forgetAt: Set<Int> = emptySet()): TextOrigins {
     val flow = try { ControlFlow.of(method) } catch (failure: IllegalArgumentException) {
         refuse("unsupported text control flow: ${failure.message}")
     } catch (failure: ClassCastException) {
@@ -1082,7 +1036,6 @@ private fun textOrigins(method: Method, resultAt: Int? = null, incoming: Int? = 
     val start = IntArray(method.implementation!!.registerCount) { UNKNOWN }
     incoming?.let { start[it] = ORIGINAL }
     receiver?.let { start[it] = RECEIVER }
-    named?.let { start[it] = FIELD_NAME }
     before[0] = start
     val pending = java.util.ArrayDeque<Int>().apply { add(0) }
     fun merge(at: Int, state: IntArray) {

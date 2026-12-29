@@ -20,7 +20,6 @@ import app.morphe.patches.instagram.feed.commenttap.field
 import app.morphe.patches.instagram.feed.commenttap.sameAs
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
-import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesCreating
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.classesReadingType
@@ -49,7 +48,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -71,7 +69,6 @@ internal const val SHOW_TRANSLATION = "SHOW_TRANSLATION"
 private val STATE_NAMES = listOf(SHOW_ORIGINAL, "LOADING", SHOW_TRANSLATION, "RETRY_TRANSLATION")
 
 private const val ENUM = "Ljava/lang/Enum;"
-private const val INTEGER = "Ljava/lang/Integer;"
 private const val STRING = "Ljava/lang/String;"
 private const val OBJECT = "Ljava/lang/Object;"
 
@@ -104,128 +101,18 @@ internal class TranslateRow(
     val translated: FieldReference,
 )
 
-/**
- * The static fields holding the comment translation state's [SHOW_ORIGINAL] and [SHOW_TRANSLATION].
- * [readers] is null where the state is an enum; where it's a number, it's the classes reading a
- * comment's state, the only ones a tap or a row comparing it can be in.
- */
-internal class TranslationStates(val original: FieldReference, val translated: FieldReference, val readers: List<ClassDef>?)
+/** The static fields holding the comment translation state's [SHOW_ORIGINAL] and [SHOW_TRANSLATION]. */
+internal class TranslationStates(val original: FieldReference, val translated: FieldReference)
 
 /**
  * The comment translation state's [SHOW_ORIGINAL] and [SHOW_TRANSLATION]: the constants of the enum
- * whose static initializer names all four states, or on a build without that enum the boxed numbers
- * [numberedStates] finds.
+ * whose static initializer names all four states (`LX/0CF3` on 386614099).
  */
 internal fun translationStates(patch: String): TranslationStates {
     val found = enumConstants(SHOW_TRANSLATION, STATE_NAMES, listOf(SHOW_ORIGINAL, SHOW_TRANSLATION))
-    if (found.size > 1) throw PatchException("$patch: expected one enum naming the four comment translation states, found ${found.size}")
-    found.singleOrNull()?.let { (original, translated) -> return TranslationStates(original, translated, null) }
-    return numberedStates(patch)
-}
-
-/**
- * 459's Redex keeps the comment translation state as a boxed number, 0 to 3 in [STATE_NAMES]' order,
- * and names it only in a static `(Integer)int` hash the comment's hashCode calls: an if-eq chain
- * loading each name once, the last one where nothing matched (`LX/0OxD;->A00` on 386513489). The
- * comment's state is the Integer field read right before that call (`LX/0Dnr;->A0M`). Every int-enum
- * shares one static pool of boxed numbers, each field the one `Integer.valueOf` of its number the
- * pool's static initializer stores (`LX/0008;->A00` and `->A0C` on 386513489), so the states are the
- * pool fields for [SHOW_ORIGINAL]'s and [SHOW_TRANSLATION]'s numbers that the classes reading the
- * comment's state read. Fails naming [patch] unless one hash and one pool are that shape.
- */
-private fun numberedStates(patch: String): TranslationStates {
-    val namers = classesLoadingString(SHOW_TRANSLATION).flatMap { it.methods }.filter { method ->
-        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "I" &&
-            method.parameterTypes.map(Any::toString) == listOf(INTEGER)
-    }.mapNotNull { method -> stateNumbers(method)?.let { method to it } }
-    val (namer, numbers) = namers.singleOrNull()
-        ?: throw PatchException("$patch: expected one enum or one numbered hash naming the four comment translation states, found ${namers.size}")
-    if (STATE_NAMES.withIndex().any { (number, name) -> numbers[name] != number }) {
-        throw PatchException("$patch: ${namer.definingClass}->${namer.name} numbers the comment translation states $numbers, not in their order")
-    }
-    val states = classesCalling(namer.definingClass, namer.name, listOf(INTEGER), "I").flatMap { it.methods }.flatMap { method ->
-        val code = method.code()
-        code.indices.mapNotNull { at -> stateHashedAt(code, at, namer) }
-    }.distinctBy { it.toString() }
-    if (states.isEmpty()) throw PatchException("$patch: nothing hands a comment's translation state to ${namer.definingClass}->${namer.name}")
-    val readers = states.flatMap { classesAccessing(it.definingClass, it.name, Opcode.IGET_OBJECT) }.distinctBy { it.type }
-    val wanted = listOf(numbers.getValue(SHOW_ORIGINAL), numbers.getValue(SHOW_TRANSLATION))
-    val read = readers.flatMap { it.methods }.flatMap { method ->
-        method.code().filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { it.field()?.takeIf { field -> field.type == INTEGER } }
-    }.distinctBy { it.toString() }
-    val pools = read.groupBy { it.definingClass }.mapNotNull { (owner, fields) ->
-        val boxed = boxedNumbers(owner)
-        wanted.map { number -> fields.singleOrNull { boxed[it.name] == number } ?: return@mapNotNull null }
-    }
-    val (original, translated) = pools.singleOrNull()
-        ?: throw PatchException("$patch: expected one pool boxing the comment translation states $wanted, found ${pools.size}")
-    return TranslationStates(original, translated, readers)
-}
-
-/**
- * The number [method] gives each of [STATE_NAMES] when it's the state's hash: it loads each name
- * once, each if-eq against a constant lands on one name's load, and the name loaded where none
- * matched takes the one number of 0 to 3 left. Null for any other method.
- */
-private fun stateNumbers(method: Method): Map<String, Int>? {
-    val code = method.code()
-    if (code.isEmpty()) return null
-    fun nameAt(at: Int): String? = (at..minOf(at + 1, code.size - 1)).firstNotNullOfOrNull { stringLoadedAt(code, it) }
-    if (STATE_NAMES.any { name -> code.indices.count { stringLoadedAt(code, it) == name } != 1 }) return null
-    val flow = ControlFlow.of(method)
-    val numbers = LinkedHashMap<String, Int>()
-    var last = -1
-    for (at in code.indices) {
-        if (code[at].opcode != Opcode.IF_EQ) continue
-        val branch = code[at] as TwoRegisterInstruction
-        val constant = code.getOrNull(at - 1) as? NarrowLiteralInstruction ?: return null
-        val held = (constant as OneRegisterInstruction).registerA
-        if (held != branch.registerA && held != branch.registerB) return null
-        val target = flow.normal[at].singleOrNull { it != at + 1 } ?: return null
-        val name = nameAt(target)?.takeIf { it in STATE_NAMES } ?: return null
-        if (numbers.put(name, constant.narrowLiteral) != null) return null
-        last = at
-    }
-    if (last < 0) return null
-    val unmatched = nameAt(last + 1)?.takeIf { it in STATE_NAMES && it !in numbers } ?: return null
-    numbers[unmatched] = STATE_NAMES.indices.singleOrNull { it !in numbers.values } ?: return null
-    return numbers.takeIf { it.keys == STATE_NAMES.toSet() && it.values.toSet() == STATE_NAMES.indices.toSet() }
-}
-
-/** The Integer field [code] reads right before handing it to [namer] at [at], or null. */
-private fun stateHashedAt(code: List<Instruction>, at: Int, namer: Method): FieldReference? {
-    val call = code[at].call() ?: return null
-    if (code[at].opcode != Opcode.INVOKE_STATIC || call.definingClass != namer.definingClass || call.name != namer.name ||
-        call.parameterTypes.map(Any::toString) != listOf(INTEGER)) return null
-    val read = code.getOrNull(at - 1)?.takeIf { it.opcode == Opcode.IGET_OBJECT } ?: return null
-    if ((read as TwoRegisterInstruction).registerA != (code[at] as FiveRegisterInstruction).registerC) return null
-    return read.field()?.takeIf { it.type == INTEGER }
-}
-
-/**
- * The number each static Integer field of [owner] boxes: its static initializer's
- * `const n; invoke-static Integer.valueOf(I); move-result-object; sput-object` for the field. A field
- * stored more than once, or some other way, isn't in it.
- */
-private fun boxedNumbers(owner: String): Map<String, Int> {
-    val code = classDefByOrNull(owner)?.methods?.singleOrNull { it.name == "<clinit>" }?.code() ?: return emptyMap()
-    val boxed = HashMap<String, Int>()
-    val stored = HashMap<String, Int>()
-    for (at in code.indices) {
-        val store = code[at]
-        if (store.opcode != Opcode.SPUT_OBJECT) continue
-        val field = store.field()?.takeIf { it.definingClass == owner && it.type == INTEGER } ?: continue
-        stored.merge(field.name, 1, Int::plus)
-        val result = code.getOrNull(at - 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction ?: continue
-        if (result.registerA != (store as OneRegisterInstruction).registerA) continue
-        val box = code.getOrNull(at - 2)?.takeIf { it.opcode == Opcode.INVOKE_STATIC } ?: continue
-        val valueOf = box.call() ?: continue
-        if (valueOf.definingClass != INTEGER || valueOf.name != "valueOf" || valueOf.parameterTypes.map(Any::toString) != listOf("I")) continue
-        val number = code.getOrNull(at - 3) as? NarrowLiteralInstruction ?: continue
-        if ((number as OneRegisterInstruction).registerA != (box as FiveRegisterInstruction).registerC) continue
-        boxed[field.name] = number.narrowLiteral
-    }
-    return boxed.filterKeys { stored[it] == 1 }
+    val (original, translated) = found.singleOrNull()
+        ?: throw PatchException("$patch: expected one enum naming the four comment translation states, found ${found.size}")
+    return TranslationStates(original, translated)
 }
 
 /**
@@ -253,11 +140,8 @@ private fun enumConstants(anchor: String, names: List<String>, wanted: List<Stri
  * the screen's comment actions: one interface call taking (Activity, the state, String, String) and
  * answering nothing (`LX/0eyo;->I2j` on 386314341), right after the read or through one goto. The
  * IDs, the screen and the actions are read in the few instructions before it, from the comment and
- * the row.
- * Where the state is a number (459) the taps are looked for only in the
- * classes reading a comment's state, since the pool's boxed number is read all over the app; on
- * 386513489 the row is `LX/0EbH`, and the Compose row's own actions holder (`LX/0Dqy`), which
- * keeps the comment as its supertype, is left out here: [findComposeActions] reads it.
+ * the row. The Compose list's own actions holder, which keeps the comment as its supertype, is left
+ * out here: [findComposeActions] reads it.
  *
  * A row counts only when it keeps exactly one comment and one of its own methods reads the
  * comment's translation flag, then its state, the way the row asks whether to show See translation;
@@ -269,7 +153,7 @@ internal fun findTranslateRows(patch: String): List<TranslateRow> {
     val states = translationStates(patch)
     val (original, translated) = states.original to states.translated
     val rows = LinkedHashMap<String, TranslateRow>()
-    for (tapClass in states.readers ?: classesAccessing(translated.definingClass, translated.name, Opcode.SGET_OBJECT)) {
+    for (tapClass in classesAccessing(translated.definingClass, translated.name, Opcode.SGET_OBJECT)) {
         for (tap in tapClass.methods) {
             if (tap.implementation == null) continue
             val code = tap.code()
@@ -343,8 +227,7 @@ private class Render(val method: Method, val flag: FieldReference, val state: Fi
 /**
  * [holder]'s one instance method that asks whether to show See translation: it reads a flag of the
  * comment, and when it's set reads the comment from [comment] and its translation state, and asks
- * the state's ordinal, or its number where the state is a boxed number (`LX/0EbH;->A0o` on
- * 386513489). The same method shows the comment's translated text when the state is [translated],
+ * the state's ordinal. The same method shows the comment's translated text when the state is [translated],
  * and else the text as written, which is [Render.text]. Null when no method, or more than one, is
  * that shape.
  */
@@ -361,7 +244,7 @@ private fun renderOf(holder: ClassDef, comment: FieldReference, translated: Fiel
                 load.opcode == Opcode.IGET_OBJECT && load.field().sameAs(comment) &&
                 state.opcode == Opcode.IGET_OBJECT && state.field()?.let { it.definingClass == comment.type && it.type == translated.type } == true &&
                 (state as TwoRegisterInstruction).registerB == (load as TwoRegisterInstruction).registerA &&
-                code[at + 4].call()?.let { asksState(it, translated.type) } == true
+                code[at + 4].call()?.let { it.definingClass == ENUM && it.name == "ordinal" } == true
         }
         val gate = gates.singleOrNull() ?: return@mapNotNull null
         val state = code[gate + 3].field()!!
@@ -385,11 +268,6 @@ private fun renderOf(holder: ClassDef, comment: FieldReference, translated: Fiel
     return found.singleOrNull()
 }
 
-/** Whether [call] asks a state of [stateType] which one it is: an enum's ordinal, or a boxed number's int. */
-private fun asksState(call: MethodReference, stateType: String): Boolean = when (stateType) {
-    INTEGER -> call.name == "intValue" && call.definingClass in setOf(INTEGER, "Ljava/lang/Number;") && call.returnType == "I"
-    else -> call.definingClass == ENUM && call.name == "ordinal"
-}
 
 /**
  * The header at the top of a post's comments that shows the post's caption with See translation and
@@ -444,15 +322,13 @@ internal const val CAPTION_TAP = "instagram_comment_tap_on_caption_translation_b
  * apart.
  *
  * On 460 the tap hands over the caption itself, and the screen's call reads the state, the strings
- * and the flag off it (`LX/1Kea;->FEP(LX/0Ck5;)` on 386614099, [wholeCaptionCall]). 459 already did
- * (`CommentListViewModel;->F7K(LX/0Dqr;)` on 386513489), with a numbered state.
+ * and the flag off it (`LX/1Kea;->FEP(LX/0Ck5;)` on 386614099, [wholeCaptionCall]).
  */
 internal fun findCaptionRows(patch: String, comments: List<TranslateRow>): List<CaptionRow> {
     val states = translationStates(patch)
     val (original, translated) = states.original to states.translated
     val rows = LinkedHashMap<String, CaptionRow>()
     wholeCaptionCall(translated)?.let { headersHandingTheCaption(it, original, translated) }?.forEach { rows[it.row] = it }
-    if (rows.isEmpty() && states.readers != null) return emptyList()
     for (tapClass in classesAccessing(translated.definingClass, translated.name, Opcode.SGET_OBJECT)) {
         for (tap in tapClass.methods) {
             if (tap.implementation == null) continue
@@ -727,7 +603,7 @@ internal fun findComposeActions(patch: String, rows: List<TranslateRow>, caption
     val states = translationStates(patch)
     val translated = states.translated
     val found = LinkedHashMap<String, ComposeActions>()
-    for (tapClass in states.readers ?: classesAccessing(translated.definingClass, translated.name, Opcode.SGET_OBJECT)) {
+    for (tapClass in classesAccessing(translated.definingClass, translated.name, Opcode.SGET_OBJECT)) {
         for (tap in tapClass.methods) {
             if (tap.implementation == null) continue
             val code = tap.code()
@@ -822,8 +698,7 @@ internal fun noteShownComposeRows(compose: List<ComposeActions>) {
  * the caption's footer ("2 days ago • See translation"). [span] is the link's class, one Instagram
  * makes only where it offers to translate the caption, holding the post ([media]) and the caption's
  * translation state at the time the link was made ([state]). Its [click] is its onClick, which
- * never reads the view it's handed and hands [state] and the post (458) or a model of it (459) to
- * the feed's event bus, which asks for the translation when [state] is [original]. [id] is the
+ * never reads the view it's handed and hands [state] and a model of the post to the feed's event bus, which asks for the translation when [state] is [original]. [id] is the
  * post's id getter, the key the extension notes the caption under. [draw] is the class the span's
  * updateDrawState comes from. [caption] is the post's caption getter and [text] the caption's text
  * as written.
@@ -852,16 +727,14 @@ private const val PANDO_TREE = "Lcom/facebook/pando/TreeJNI;"
 private const val PANDO_STRING = "getStringValueByHashCode"
 
 /**
- * Finds the link that shows See translation under a feed post's caption: `LX/04QS` on 386513489,
- * `LX/07Mt` on 386513438 and `LX/04VV` on 386513440. Its state is the enum naming the four caption
- * translation states (`LX/05vJ` on 386513489), and its class is the one keeping exactly one of them
- * and one post, whose onClick never reads its view and builds one event from the state and the post,
- * each read off the link right there (459 hands a model of the post a static call makes from it,
- * `LX/0Pdb.A00` on 386513489), and hands the event to one of its own fields. 459's event no longer
- * carries the post's ID, so the key is the post's own id getter ([mediaIdGetter]). The caption's text
- * is read the way Instagram's own caption reads do, through the post's getter loading "caption"
- * ([captionText]). Fails naming [patch] before anything changes when no link, or more than one, is
- * that shape.
+ * Finds the link that shows See translation under a feed post's caption: `LX/065y` on 386614099.
+ * Its state is the enum naming the four caption translation states, and its class is the one keeping
+ * exactly one of them and one post, whose onClick never reads its view and builds one event from the
+ * state and a model of the post one static call makes from it, both read off the link right there,
+ * and hands the event to one of its own fields. The key is the post's own id getter
+ * ([mediaIdGetter]). The caption's text is read the way Instagram's own caption reads do, through the
+ * post's caption getter ([captionText]). Fails naming [patch] before anything changes when no link,
+ * or more than one, is that shape.
  */
 internal fun findCaptionFooters(patch: String): List<CaptionFooter> {
     val states = enumConstants(CAPTION_STATE_NAMES.last(), CAPTION_STATE_NAMES, listOf(CAPTION_ORIGINAL))
@@ -889,9 +762,8 @@ private fun footerOf(span: ClassDef, original: FieldReference, caption: MethodRe
     fun writeAt(register: Int, before: Int): Int? = (before - 1 downTo 0).firstOrNull { code[it].writes(register) }
     fun readOff(register: Int, before: Int, from: Int): FieldReference? = writeAt(register, before)?.let { code[it] }
         ?.takeIf { it.opcode == Opcode.IGET_OBJECT && (it as TwoRegisterInstruction).registerB == from }?.field()
-    // The post goes in as it is (458) or as what one static call answers for it alone (459's model of it).
+    // The post goes in as what one static call answers for it alone, a model of it.
     fun handsPost(register: Int, before: Int): Boolean {
-        if (readOff(register, before, self).sameAs(media)) return true
         val made = writeAt(register, before)?.takeIf { it > 0 && code[it].opcode == Opcode.MOVE_RESULT_OBJECT } ?: return false
         val call = code[made - 1].takeIf { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE } ?: return false
         val post = call.registers().singleOrNull() ?: return false
@@ -938,44 +810,20 @@ private fun drawnBy(type: String): String? {
 }
 
 /**
- * The post's caption getter, its one method taking nothing that loads "caption" and answers an
- * interface a Pando tree class it names implements, and that interface's read of the caption's
- * text, the one the tree class answers by reading its "text" string. `Media.A32` and `LX/08PR.DnR`
- * on 386314341.
+ * The post's caption getter and its caption's text read. Media holds its caption: the getter is the
+ * one [heldGetter] writes for it, when the held caption is an interface that the tree class its
+ * refresh case asks for implements, and the read is that interface's read of the text the tree class
+ * answers by reading its "text" string.
  */
 private fun captionText(patch: String): Pair<MethodReference, MethodReference> {
-    val media = classDefByOrNull(MEDIA) ?: throw PatchException("$patch: no $MEDIA")
-    val found = media.methods.filter {
-        it.parameterTypes.isEmpty() && it.implementation != null && !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType.startsWith("L")
-    }.mapNotNull { getter ->
-        val code = getter.code()
-        if (code.indices.none { stringLoadedAt(code, it) == "caption" }) return@mapNotNull null
-        val caption = classDefByOrNull(getter.returnType)?.takeIf { AccessFlags.INTERFACE.isSet(it.accessFlags) } ?: return@mapNotNull null
-        val tree = code.mapNotNull { (it as? ReferenceInstruction)?.reference as? TypeReference }
-            .filter { it.type != caption.type }.mapNotNull { classDefByOrNull(it.type) }
-            .filter { caption.type in it.interfaces }.distinctBy { it.type }.singleOrNull() ?: return@mapNotNull null
-        val read = tree.methods.singleOrNull { it.readsText() } ?: return@mapNotNull null
-        caption.methods.singleOrNull { it.name == read.name && it.parameterTypes.isEmpty() && it.returnType == STRING } ?: return@mapNotNull null
-        ImmutableMethodReference(MEDIA, getter.name, emptyList(), getter.returnType) to
-            ImmutableMethodReference(caption.type, read.name, emptyList(), STRING)
-    }
-    if (found.isEmpty()) heldCaptionText()?.let { return it }
-    return found.singleOrNull() ?: throw PatchException("$patch: expected one caption getter on $MEDIA, found ${found.size}")
-}
-
-/**
- * [captionText] on 458, where Media holds its caption: the getter [heldGetter] writes for it, when the
- * held caption is an interface that the tree class its refresh case asks for implements, and that
- * interface's read of the text the tree class answers by reading its "text" string.
- */
-private fun heldCaptionText(): Pair<MethodReference, MethodReference>? {
-    val held = heldField(MEDIA, "caption") ?: return null
-    val caption = classDefByOrNull(held.value.type)?.takeIf { AccessFlags.INTERFACE.isSet(it.accessFlags) } ?: return null
+    fun refuse(): Nothing = throw PatchException("$patch: no caption getter on $MEDIA this patch can read")
+    val held = heldField(MEDIA, "caption") ?: refuse()
+    val caption = classDefByOrNull(held.value.type)?.takeIf { AccessFlags.INTERFACE.isSet(it.accessFlags) } ?: refuse()
     val tree = held.caseTypes.filter { it != caption.type }.mapNotNull { classDefByOrNull(it) }
-        .filter { caption.type in it.interfaces }.distinctBy { it.type }.singleOrNull() ?: return null
-    val read = tree.methods.singleOrNull { it.readsText() } ?: return null
-    caption.methods.singleOrNull { it.name == read.name && it.parameterTypes.isEmpty() && it.returnType == STRING } ?: return null
-    val getter = heldGetter(MEDIA, "caption") ?: return null
+        .filter { caption.type in it.interfaces }.distinctBy { it.type }.singleOrNull() ?: refuse()
+    val read = tree.methods.singleOrNull { it.readsText() } ?: refuse()
+    caption.methods.singleOrNull { it.name == read.name && it.parameterTypes.isEmpty() && it.returnType == STRING } ?: refuse()
+    val getter = heldGetter(MEDIA, "caption") ?: refuse()
     return ImmutableMethodReference(MEDIA, getter.name, emptyList(), getter.returnType) to
         ImmutableMethodReference(caption.type, read.name, emptyList(), STRING)
 }
