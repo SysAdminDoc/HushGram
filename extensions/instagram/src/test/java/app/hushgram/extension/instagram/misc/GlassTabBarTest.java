@@ -6081,6 +6081,61 @@ public class GlassTabBarTest {
         }
     }
 
+    /**
+     * #1063: a footer laid over a reel that runs behind the bar, such as the comment box under a reel opened
+     * from a Home post, sat on the bar's slot and the pill drew over it. It's raised clear of the slot, and the
+     * caption goes on above it with the gap. A reel kept above the slot leaves the footer where it lies, and
+     * letting go puts it back.
+     */
+    @Test
+    public void aFooterOverAReelBehindTheBarIsRaisedClearOfIt() {
+        int mediaId = 0x7f0b0050, infoId = 0x7f0b0051, footersId = 0x7f0b0052;
+        GlassTabBar.idForTests(GlassTabBar.REEL_MEDIA, mediaId);
+        GlassTabBar.idForTests(GlassTabBar.REEL_INFO, infoId);
+        GlassTabBar.idForTests(GlassTabBar.SCRUBBER, 0);
+        GlassTabBar.idForTests(GlassTabBar.REEL_FOOTERS, footersId);
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup();
+        try {
+            Activity activity = controller.get();
+            int full = ViewGroup.LayoutParams.MATCH_PARENT;
+            FrameLayout viewer = new FrameLayout(activity);
+            LinearLayout column = new LinearLayout(activity);
+            column.setOrientation(LinearLayout.VERTICAL);
+            viewer.addView(column, new FrameLayout.LayoutParams(full, full));
+            FrameLayout reel = new FrameLayout(activity);
+            column.addView(reel, new LinearLayout.LayoutParams(full, 0, 1f));
+            swipeToANewReel(reel, mediaId, infoId);
+            FrameLayout footer = new FrameLayout(activity);
+            footer.setId(footersId);
+            column.addView(footer, new LinearLayout.LayoutParams(full, 158));
+            activity.setContentView(viewer);
+            ShadowLooper.idleMainLooper();
+            View band = (View) ((View) viewer.findViewById(infoId).getParent()).getParent();
+            ReelLift lift = new ReelLift();
+            java.util.List<View> viewers = java.util.Collections.singletonList(viewer);
+
+            lift.raise(activity, viewers, true, true, view -> 200, 20, 0f);
+            assertEquals("laid over the reel", -158, ((ViewGroup.MarginLayoutParams) footer.getLayoutParams()).topMargin);
+            assertEquals("the footer clears the slot", -200f, footer.getTranslationY(), 0f);
+            assertEquals("the caption goes on above it", 158 + 200 + 20, raisedBy(band));
+
+            lift.raise(activity, viewers, true, false, view -> 200, 20, 0f);
+            assertEquals("a reel kept above the slot", 0f, footer.getTranslationY(), 0f);
+            assertEquals(158 + 20, raisedBy(band));
+
+            lift.raise(activity, viewers, true, true, view -> 200, 20, 0f);
+            lift.release();
+            assertEquals("put back", 0f, footer.getTranslationY(), 0f);
+            assertEquals(0, ((ViewGroup.MarginLayoutParams) footer.getLayoutParams()).topMargin);
+        } finally {
+            controller.pause().stop().destroy();
+            GlassTabBar.idForTests(GlassTabBar.REEL_MEDIA, null);
+            GlassTabBar.idForTests(GlassTabBar.REEL_INFO, null);
+            GlassTabBar.idForTests(GlassTabBar.SCRUBBER, null);
+            GlassTabBar.idForTests(GlassTabBar.REEL_FOOTERS, null);
+        }
+    }
+
     private static int bandsRemembered(GlassHost host) {
         Object lift = ReflectionHelpers.getField(host.glass(), "reelLift");
         return ((Map<?, ?>) ReflectionHelpers.getField(lift, "bands")).size();

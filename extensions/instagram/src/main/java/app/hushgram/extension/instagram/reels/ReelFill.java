@@ -50,7 +50,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>The tab bar's room does the same on the Reels tab (#544): a Reels auto-hide gives the Reels tab's
  * viewer the bar's height, and so does running reels behind the floating glass bar, so on a 1080x2316
  * screen a 9:16 reel there is about 13 percent off and came up low with a wide black band above it,
- * the top bar hidden or not. So the Reels tab's own viewer fills while either is on.
+ * the top bar hidden or not. So the Reels tab's own viewer fills while either is on, and so does a reel
+ * opened from a Home post that the floating pill stays on (#1063).
  *
  * <p>On a foldable or a large screen wider than 9:16, such as a 16:10 cover screen, Instagram keeps a
  * reel in a 9:16 column before the crop decision runs, so Fill also answers there ({@link #wide}, #491).
@@ -271,7 +272,8 @@ public final class ReelFill {
      * Asked as Instagram decides whether a reel fills the viewer, with the viewer's ClipsViewerSource
      * and how far the viewer's shape is from the reel's in percent. True when Full screen Reels and
      * Fill the screen are both on, or this reel's comment bar is hidden, or this is the Reels tab's own
-     * viewer and it has the tab bar's room ({@link #tabBarRoom}), and the reel would lose no
+     * viewer or a Home post's reel under the floating pill and it has the tab bar's room ({@link #tabBarRoom}),
+     * and the reel would lose no
      * more than {@link #MOST_CROP}, which crops it to fill the screen. False hands the decision back
      * to Instagram, and so does anything that throws.
      */
@@ -633,7 +635,16 @@ public final class ReelFill {
         boolean reelsTab = source instanceof Enum && ReelsTopBar.REELS_TAB.contains(((Enum<?>) source).name());
         return (commentBarRoom(source) && (reelsTab || !ReelDeclutter.keepsCommentBarSpace(source)))
                 || (Settings.FILL_REEL_SCREEN.get() && Settings.FULL_SCREEN_REELS.get())
-                || (tabBarRoom() && reelsTab);
+                || (tabBarRoom() && (reelsTab || homeReelUnderThePill(source)));
+    }
+
+    /**
+     * Whether [source] is a Home post's reel the floating pill stays on ({@link HomeReelPill}, #1063). It plays
+     * behind the pill down to the window's foot like the Reels tab's own viewer, so it fills the same way, where
+     * it came up with a black band under it.
+     */
+    private static boolean homeReelUnderThePill(Object source) {
+        return source instanceof Enum && HomeReelPill.isHomeSource(((Enum<?>) source).name()) && HomeReelPill.pillFloats();
     }
 
     /**

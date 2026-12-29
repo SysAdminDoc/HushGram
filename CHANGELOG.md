@@ -176,7 +176,7 @@ Every HushGram release, newest first.
 * With `Frosted edges on Home and Search` on, the search box at the top of Messages turns to glass too. Reported in #1158.
 * `Tall` and `Extra tall` take again on the newer tab bar with a floating pill, and keep their height after Reels and other screens. Reported in #1062.
 * The tab bar steps aside over a story again when Instagram leaves an empty view behind it. Reported in #1236.
-* Reels reach the bottom again under the floating glass pill with `Run Reels behind the tab bar` on, with no black band under them. Reported in #1063.
+* Reels reach the bottom again under the floating glass pill with `Run Reels behind the tab bar` on, with no black band under them. A reel opened from a Home post does too, and its Add comment box now sits above the pill instead of under it. Reported in #1063.
 * With `Accent color` on, the profile Follow button keeps your color when pressed or greyed out, and more links on Instagram 460 take it too. Reported in #1238.
 * Chat history tools (Jump, Export chat, Select messages) work again in chats Instagram draws with its newer message list. Reported in #1151.
 * `Glass in chats` and `Blur the chat behind a held message` work in chats Instagram 460 draws with its newer message list. Messages run under the glass top bar again and a held message blurs the rest. Reported in #1210.

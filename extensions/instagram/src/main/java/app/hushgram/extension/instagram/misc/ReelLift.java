@@ -91,7 +91,8 @@ final class ReelLift {
      * Raises the caption, buttons and seek bar of each reel in [viewers] ({@link GlassTabBar#reelBand}) clear of
      * the bar's slot, which [slotUnder] says for a viewer ({@link GlassTabBar#reelsBandLift}, with [gap] over it),
      * and by the height of any footer Instagram shows under that viewer, such as a paused reel's controls (#260).
-     * The footer is laid over the reel's bottom ({@link #overlapFooter}) rather than shrinking it. [kept] says
+     * The footer is laid over the reel's bottom ({@link #overlapFooter}) rather than shrinking it, and raised clear
+     * of the slot with the rest where the reel runs behind the bar (#1063). [kept] says
      * whether the viewers keep the slot, [behind] whether they run on behind the bar, and [away] how far the bar
      * has slid off. A view raised before and no longer met is put back. A band is raised by scrolling its content
      * ({@link #lift}).
@@ -107,10 +108,20 @@ final class ReelLift {
             footerViews.clear();
             reelAnchors(viewer, info, scrubber, footers, anchors, footerViews, 0);
             int footer = 0;
-            for (View view : footerViews) footer += overlapFooter(view);
+            for (int i = 0; i < footerViews.size(); i++) {
+                int height = overlapFooter(footerViews.get(i));
+                footer += height;
+                if (height == 0) footerViews.set(i, null);
+            }
             int nav = kept && !(away > 0f) ? 0 : navUnder(viewer), slot = slotUnder.applyAsInt(viewer);
             int withGap = footer + reelsBandLift(kept, behind, slot, nav, gap, away);
             int noGap = footer + reelsBandLift(kept, behind, slot, nav, 0, away);
+            // A footer laid over a reel that runs behind the bar sits on the bar's slot, so it's raised clear of
+            // it too: the comment box under a reel opened from a Home post was drawn under the pill (#1063).
+            int footerLift = behind ? noGap - footer : 0;
+            for (View view : footerViews) {
+                if (view != null && raisedNow.add(view)) raiseBy(view, -footerLift);
+            }
             for (View anchor : anchors) {
                 WeakReference<View> known = bands.get(anchor);
                 View band = known == null ? null : known.get();

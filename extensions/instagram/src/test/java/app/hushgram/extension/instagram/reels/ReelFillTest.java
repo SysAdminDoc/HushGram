@@ -27,6 +27,8 @@ import org.robolectric.annotation.Config;
 import app.hushgram.extension.instagram.misc.GlassReelsHide;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.settings.BaseSettings;
+import app.hushgram.extension.shared.settings.PauseForTests;
 
 /** When a reel is cropped to fill the screen instead of fitting with bars (#288). */
 @RunWith(RobolectricTestRunner.class)
@@ -252,6 +254,35 @@ public class ReelFillTest {
         Settings.GLASS_TAB_BAR_FLOAT.save(false);
         assertFalse("a bar that doesn't float leaves the viewer above it", fill(TAB_BAR_GONE));
     }
+
+    /**
+     * #1063: a reel opened from a Home post that the floating pill stays on runs behind it to the window's
+     * foot like the Reels tab's viewer, so it fills the same way. Without the floating pill it keeps
+     * Instagram's choice.
+     */
+    @Test
+    public void aHomePostsReelUnderTheFloatingPillFills() {
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        Settings.FULL_SCREEN_REELS.save(false);
+        Settings.FILL_REEL_SCREEN.save(false);
+        Settings.GLASS_TAB_BAR_REELS_BEHIND.save(true);
+        assertFalse("glass bar off", ReelFill.fill(HomeSource.FEED_TIMELINE, TAB_BAR_GONE));
+        Settings.GLASS_TAB_BAR.save(true);
+        Settings.GLASS_TAB_BAR_FLOAT.save(true);
+        assertTrue(ReelFill.fill(HomeSource.FEED_TIMELINE, TAB_BAR_GONE));
+        assertTrue("Home in another order", ReelFill.fill(HomeSource.FEED_TIMELINE_FOLLOWING, TAB_BAR_GONE));
+        assertFalse("a 4:5 reel still fits", ReelFill.fill(HomeSource.FEED_TIMELINE, 43.75f));
+        assertFalse("a reel from a profile keeps Instagram's choice", ReelFill.fill(Source.PROFILE_CLIPS, TAB_BAR_GONE));
+        Settings.GLASS_TAB_BAR_REELS_BEHIND.save(false);
+        assertFalse("the reel stops above the pill", ReelFill.fill(HomeSource.FEED_TIMELINE, TAB_BAR_GONE));
+        Settings.GLASS_TAB_BAR_REELS_BEHIND.save(true);
+        Settings.GLASS_TAB_BAR_FLOAT.save(false);
+        assertFalse("a docked bar", ReelFill.fill(HomeSource.FEED_TIMELINE, TAB_BAR_GONE));
+    }
+
+    /** Home's feed sources, as Instagram's ClipsViewerSource names them. */
+    private enum HomeSource { FEED_TIMELINE, FEED_TIMELINE_FOLLOWING }
 
     /** #436: stories answer on their own switch, whatever the reel switches say. */
     @Test
