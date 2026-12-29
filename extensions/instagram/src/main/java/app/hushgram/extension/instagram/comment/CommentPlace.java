@@ -67,8 +67,8 @@ public final class CommentPlace {
     private static Field arguments;
 
     /**
-     * The sheet following each comments list. Instagram's call comes twice as one sheet opens (seen
-     * on 457) and a list takes one scroll listener, so a second follower of the same post's list
+     * The sheet following each comments list. Instagram's call can come twice as one sheet
+     * opens, and a list takes one scroll listener, so a second follower of the same post's list
      * would take the first one's place and the first would scroll on past the place. A feed post's
      * list comes back when its comments open again, so only a follower of this same sheet counts.
      */

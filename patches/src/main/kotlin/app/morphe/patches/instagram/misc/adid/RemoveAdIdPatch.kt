@@ -15,7 +15,7 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 /**
- * What Instagram 449 asks for to read the phone's advertising ID and to tell Android which ads you
+ * What Instagram asks for to read the phone's advertising ID and to tell Android which ads you
  * saw or tapped: Google Play services' advertising ID, Android's own ad services ID, and Android's
  * attribution reporting.
  */
@@ -47,8 +47,8 @@ internal fun removeAdPermissions(manifest: Document) {
 /**
  * A resource patch, so Manager decodes and rebuilds Instagram's resources to edit the manifest. A raw
  * resource patch would leave them alone, but in raw mode patcher 1.14.1 leaves the manifest as
- * AndroidManifest.xml.bin and doesn't write an edited copy back into the APK (checked on 449 with
- * the desktop CLI, 2026-09-30), and the ARSCLib the CLI ships lacks methods patcher 1.14.1's has.
+ * AndroidManifest.xml.bin and doesn't write an edited copy back into the APK (checked with the
+ * desktop CLI, 2026-09-30), and the ARSCLib the CLI ships lacks methods patcher 1.14.1's has.
  */
 private val removeAdPermissionsPatch = patch {
     execute {
@@ -61,9 +61,9 @@ private val removeAdPermissionsPatch = patch {
  *
  * Google Play services hands an app that targets Android 13 or later a string of zeros in place of
  * the advertising ID unless its manifest asks for AD_ID, and Android's ad services refuse an app
- * without their permissions. Instagram 449 targets Android 16. Its one attribution call (a
- * MeasurementManager source registration) already catches the refusal, and its base code never
- * asks ad services for their ID, so nothing but the manifest changes.
+ * without their permissions. Instagram 460 targets Android 17. On 449, where this was checked, its
+ * one attribution call (a MeasurementManager source registration) already caught the refusal and
+ * its base code never asked ad services for their ID, so nothing but the manifest changes.
  */
 @Suppress("unused")
 val removeAdIdPatch = patch(
