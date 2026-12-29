@@ -304,11 +304,10 @@ internal fun findPlayerHooks(): PlayerHooks {
 }
 
 /**
- * IgVideoPlayerImpl's playInternal, the one method holding [PLAY_INTERNAL]. Up to 458 Redex made it
- * static void (its player, String, boolean, boolean); 459 keeps it an instance method of the player,
- * void (boolean, String, boolean, boolean), the play-after-seek flag first and a flag of its own
- * added last (`LX/05k3;->A0M` on 386513489). Either way p0 is the player and the one String is the
- * start reason ([startReasonIndex]). Its class is the player every feed, reel and story video plays
+ * IgVideoPlayerImpl's playInternal, the one method holding [PLAY_INTERNAL]: an instance method of
+ * the player, void (boolean, String, boolean, boolean), the play-after-seek flag first and a flag of
+ * its own last (`LX/05Wb;->A0M` on 386614099). p0 is the player and the one String is the start
+ * reason ([startReasonIndex]). Its class is the player every feed, reel and story video plays
  * through, so a patch that needs that class asks here and fails under its own name, [patch], when
  * the build differs.
  */
@@ -318,15 +317,10 @@ internal fun findPlayInternal(patch: String = PATCH): Method {
     val playInternal = internals.singleOrNull()
         ?: throw PatchException("$patch: expected one method holding \"$PLAY_INTERNAL\", found ${internals.size}")
     val owner = playInternal.definingClass
-    val parameters = playInternal.parameterTypes.map(Any::toString)
-    val static = AccessFlags.STATIC.isSet(playInternal.accessFlags)
-    val shaped = playInternal.returnType == "V" &&
-        if (static) parameters == listOf(owner, STRING, "Z", "Z") else parameters == listOf("Z", STRING, "Z", "Z")
-    if (!shaped) {
-        throw PatchException(
-            "$patch: $owner->${playInternal.name}, playInternal, isn't static void ($owner, String, boolean, boolean) " +
-                "or an instance void (boolean, String, boolean, boolean)",
-        )
+    if (AccessFlags.STATIC.isSet(playInternal.accessFlags) || playInternal.returnType != "V" ||
+        playInternal.parameterTypes.map(Any::toString) != listOf("Z", STRING, "Z", "Z")
+    ) {
+        throw PatchException("$patch: $owner->${playInternal.name}, playInternal, isn't an instance void (boolean, String, boolean, boolean)")
     }
     return playInternal
 }
@@ -504,7 +498,7 @@ private fun Instruction.argumentRegisters(): List<Int> = when (this) {
 /**
  * The field of its own player that [this], playInternal, reads the IgGrootPlayer of [grootType]
  * from before it calls [play] on it. Every such read must be of the same field, from the player
- * playInternal was handed, since the hook reads it first thing.
+ * itself, since the hook reads it first thing.
  */
 private fun Method.grootField(grootType: String, play: Method): FieldReference {
     val code = code()
@@ -513,7 +507,7 @@ private fun Method.grootField(grootType: String, play: Method): FieldReference {
             it.definingClass == definingClass && it.type == grootType
         } == true
     }
-    // p0, the player playInternal was handed up to 458 and the player itself from 459.
+    // p0, the player itself.
     val player = localRegisterCount()
     val fields = reads.map { it.value.fieldReference()!! }.distinctBy { "${it.definingClass}->${it.name}" }
     val field = fields.singleOrNull()

@@ -145,8 +145,8 @@ class TapToPlayHookTest {
         assertEquals("the check reads the logger it read", (internal[1] as TwoRegisterInstruction).registerA, (internal[2] as TwoRegisterInstruction).registerB)
         val ask = internal[3] as FiveRegisterInstruction
         assertEquals(
-            "the IgGrootPlayer, the reason and the check",
-            listOf((internal[0] as TwoRegisterInstruction).registerA, 3, (internal[2] as TwoRegisterInstruction).registerA),
+            "the IgGrootPlayer, the reason past this and the play-after-seek flag, and the check",
+            listOf((internal[0] as TwoRegisterInstruction).registerA, 4, (internal[2] as TwoRegisterInstruction).registerA),
             listOf(ask.registerC, ask.registerD, ask.registerE),
         )
 
@@ -730,12 +730,11 @@ class TapToPlayHookTest {
         assertGateFirst("$label: playInternal", internal, ALLOW_START, prefix = playInternalPrefix)
         assertEquals("$label: the logger read", hooks.reelsLogger.field.toString(), internal[1].referenceText())
         assertEquals("$label: the logger check", hooks.reelsLogger.type, internal[2].referenceText())
-        // The gate hands over the start reason, playInternal's one String: p1 when it was static (its
-        // player first), p2 on 459's instance method, past `this` and the play-after-seek flag.
+        // The gate hands over the start reason, playInternal's one String: p2, past `this` and the play-after-seek flag.
         val internalTakes = hooks.playInternal.parameterTypes.map(Any::toString)
-        val static = AccessFlags.STATIC.isSet(hooks.playInternal.accessFlags)
-        assertEquals("$label: playInternal's shape", if (static) listOf(hooks.playInternal.definingClass, "Ljava/lang/String;", "Z", "Z") else listOf("Z", "Ljava/lang/String;", "Z", "Z"), internalTakes)
-        val reason = hooks.playInternal.implementation!!.registerCount - internalTakes.size - (if (static) 0 else 1) + (if (static) 1 else 2)
+        assertTrue("$label: playInternal is an instance method", !AccessFlags.STATIC.isSet(hooks.playInternal.accessFlags))
+        assertEquals("$label: playInternal's shape", listOf("Z", "Ljava/lang/String;", "Z", "Z"), internalTakes)
+        val reason = hooks.playInternal.implementation!!.registerCount - internalTakes.size - 1 + 2
         assertEquals("$label: the gate's start reason", reason, (internal[3] as FiveRegisterInstruction).registerD)
         assertGateFirst("$label: play", after(hooks.play), ALLOW_DIRECT_START)
         assertEquals("$label: pause", PAUSED, after(hooks.pause)[0].referenceText())
@@ -912,21 +911,22 @@ class TapToPlayHookTest {
         carousel: Carousel = Carousel(),
         reelsLoggers: Int = 1,
         twoLoggerFields: Boolean = false,
-        playInternalRegisters: Int = 6,
+        playInternalRegisters: Int = 7,
     ): List<ClassDef> {
         val videoPlayer = classDef(
             player,
             listOf(
-                // playInternal: static, (player, reason, playAfterSeek, fromPrepare), two locals.
-                // Past 16 registers its parameters can't be named in a plain invoke, so it only logs.
-                method(player, "A0J", listOf(player, string, "Z", "Z"), "V", playInternalRegisters, static = true, body = if (playInternalRegisters > 16) """
+                // playInternal: an instance (playAfterSeek, reason, fromPrepare, a flag of its own) like 460's
+                // (LX/05Wb;->A0M on 386614099), two locals. Past 16 registers its parameters can't be named in a
+                // plain invoke, so it only logs.
+                method(player, "A0J", listOf("Z", string, "Z", "Z"), "V", playInternalRegisters, static = false, body = if (playInternalRegisters > 16) """
                     const-string v0, "$PLAY_INTERNAL"
                     return-void
                 """ else """
                     const-string v0, "$PLAY_INTERNAL"
                     ${if (grootFromElsewhere) "sget-object v1, $player->shared:$groot" else "iget-object v1, p0, $player->groot:$groot"}
                     if-eqz v1, :end
-                    invoke-virtual { v1, p1, p2 }, $groot->A0X(Ljava/lang/String;Z)V
+                    invoke-virtual { v1, p2, p1 }, $groot->A0X(Ljava/lang/String;Z)V
                     ${if (grootFromElsewhere) "iget-object v1, v0, $player->groot:$groot" else ""}
                     :end
                     return-void

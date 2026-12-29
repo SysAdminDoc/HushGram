@@ -224,13 +224,13 @@ class ReelScreenSleepHookTest {
         assertEquals("$where: the rest is Instagram's", helperBefore.map { it.shape() }, helperAfter.filterIndexed { i, _ -> i != at }.map { it.shape() })
         assertEquals("$where: one hook", 1, helperAfter.count { it.reference() == KEEP_AWAKE })
 
-        // playInternal: one call on the player, p0 (its first parameter while static, up to 458; this from 459).
+        // playInternal: one call on the player, this (LX/05Wb;->A0M on 386614099).
         val playAfter = context.mutable(sites.playInternal).code()
         val started = playAfter.indices.filter { playAfter[it].reference() == SLEEP_STARTED }
         assertEquals("$label: playInternal tells the extension once", 1, started.size)
         val tell = playAfter[started.single()] as RegisterRangeInstruction
-        val ins = sites.playInternal.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 } +
-            (if (AccessFlags.STATIC.isSet(sites.playInternal.accessFlags)) 0 else 1)
+        assertTrue("$label: playInternal is an instance method", !AccessFlags.STATIC.isSet(sites.playInternal.accessFlags))
+        val ins = sites.playInternal.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 } + 1
         val player = sites.playInternal.implementation!!.registerCount - ins
         assertEquals("$label: on the player", listOf(Opcode.INVOKE_STATIC_RANGE, player, 1), listOf(tell.opcode, tell.startRegister, tell.registerCount))
         assertEquals("$label: the rest of playInternal is Instagram's", playBefore.map { it.shape() }, playAfter.filterIndexed { i, _ -> i != started.single() }.map { it.shape() })

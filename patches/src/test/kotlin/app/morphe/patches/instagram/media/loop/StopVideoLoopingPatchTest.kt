@@ -249,7 +249,7 @@ class StopVideoLoopingPatchTest {
             Variant(secondWrapper = true) to "expected one (boolean)void",
             Variant(twoCallsInPlayInternal = true) to "2 times, expected once",
             Variant(flagReadAfter = true) to "reads the loop flag",
-            Variant(playerOverwritten = true) to "writes over parameter 0",
+            Variant(playerOverwritten = true) to "writes over this",
             Variant(hiddenLogger = true) to "not public",
             Variant(rangeCall = true) to "expected a plain invoke",
             Variant(noMediaIdReader = true) to "media ID",
@@ -324,7 +324,7 @@ class StopVideoLoopingPatchTest {
         // playInternal, the setter, and the step 458 added, which takes the engine it is handed and sets the kept flag on it.
         assertEquals("$label: the methods calling setLooping", 3, sites.sites.size)
         assertEquals("$label: once each", listOf(1, 1, 1), sites.sites.map { it.second.size })
-        // Static up to 458, an instance method taking the flag first from 459.
+        // An instance method taking the play-after-seek flag first (LX/05Wb;->A0M on 386614099).
         assertEquals("$label: one is playInternal", 1, sites.sites.count { site ->
             site.first.code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == PLAY_INTERNAL }
         })
@@ -403,14 +403,15 @@ class StopVideoLoopingPatchTest {
 
     private fun classes(v: Variant = Variant()): List<ClassDef> {
         val call = if (v.rangeCall) "invoke-virtual/range { v0 .. v1 }, $setLooping" else "invoke-virtual { v0, v1 }, $setLooping"
-        // playInternal: static (player, reason, playAfterSeek, fromPrepare), two locals, so p0 is v2.
-        val internal = method(player, "A0I", listOf(player, string, "Z", "Z"), "V", 6, static = true, body = """
+        // playInternal: an instance (playAfterSeek, reason, fromPrepare, a flag of its own) like 460's
+        // (LX/05Wb;->A0M on 386614099), two locals, so this is v2.
+        val internal = method(player, "A0I", listOf("Z", string, "Z", "Z"), "V", 7, static = false, body = """
             const-string v0, "$PLAY_INTERNAL"
             iget-object v0, p0, $player->engine:$groot
             if-eqz v0, :end
             iget-boolean v1, p0, $player->looping:Z
             ${if (v.playerOverwritten) "move-object p0, v0" else ""}
-            if-nez p2, :call
+            if-nez p1, :call
             const/4 v1, 0x0
             :call
             $call
@@ -471,7 +472,7 @@ class StopVideoLoopingPatchTest {
         val play = method(player, "A0c", listOf(string, "Z"), "V", 5, static = false, body = """
             const-string v0, "$RESUME"
             const/4 v1, 0x0
-            invoke-static { p0, p1, p2, v1 }, $player->A0I($player${string}ZZ)V
+            invoke-virtual { p0, p2, p1, v1, v1 }, $player->A0I(Z${string}ZZ)V
             return-void
         """)
         // The callback for a video that played to its end, two locals so this is v2, its log line

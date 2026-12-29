@@ -54,7 +54,7 @@ class BackgroundPlayPatchTest {
     private val activity = "Lcom/instagram/base/activity/IgFragmentActivity;"
     private val string = "Ljava/lang/String;"
     private val objectType = "Ljava/lang/Object;"
-    private val playInternal = "$player->A0I($player${string}ZZ)V"
+    private val playInternal = "$player->A0I(Z${string}ZZ)V"
 
     /**
      * The pauses and the stop ask the hold hook first, and the release the releasing hook, with the
@@ -173,7 +173,7 @@ class BackgroundPlayPatchTest {
                 """
                     iget-object v0, p0, $player->A0F:$groot
                     instance-of v0, v0, $groot
-                    invoke-static { p0, p1, v0 }, $ALLOW_START
+                    invoke-static { p0, p2, v0 }, $ALLOW_START
                     move-result v0
                     if-nez v0, :start
                     return-void
@@ -364,8 +364,9 @@ class BackgroundPlayPatchTest {
     )
 
     private fun classes(v: Variant = Variant()): List<ClassDef> {
-        // playInternal: static (player, reason, playAfterSeek, fromPrepare), one local, so p0 is v1.
-        val internal = method("A0I", listOf(player, string, "Z", "Z"), "V", 5, static = true, body = """
+        // playInternal: an instance (playAfterSeek, reason, fromPrepare, a flag of its own) like 460's
+        // (LX/05Wb;->A0M on 386614099), one local, so this is v1.
+        val internal = method("A0I", listOf("Z", string, "Z", "Z"), "V", 6, body = """
             const-string v0, "$PLAY_INTERNAL"
             return-void
         """)
@@ -405,7 +406,7 @@ class BackgroundPlayPatchTest {
         val play = method("A0c", listOf(string, "Z"), "V", 5, body = """
             const-string v0, "$RESUME"
             const/4 v1, 0x0
-            invoke-static { p0, v0, p2, v1 }, $playInternal
+            invoke-virtual { p0, p2, v0, v1, v1 }, $playInternal
             return-void
         """)
         val otherPlay = method("Ga8", listOf(string, "Z"), "V", 3, body = """

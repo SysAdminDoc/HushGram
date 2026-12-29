@@ -325,7 +325,7 @@ class ResumeLongVideosHookTest {
         val videoPlayer = classDef(
             player,
             listOfNotNull(
-                method(player, "A0J", listOf(player, string, "Z", "Z"), "V", 5, static = true, body = """
+                method(player, "A0J", listOf("Z", string, "Z", "Z"), "V", 6, body = """
                     const-string v0, "$PLAY_INTERNAL"
                     return-void
                 """),
