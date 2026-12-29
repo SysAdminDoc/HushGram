@@ -6,7 +6,7 @@
 # The share pass (KeyboardMedia.issueMediaToken's body) has no rule: it's written into the extension's
 # own stub, not into Instagram's code, and a build whose pass issuer (the public static (Intent, Uri)V
 # loading com.instagram.share.ISSUED_MEDIA_TOKEN) has moved keeps the stub's false and gets no hook
-# above, since Instagram's send screen refuses a file of its own provider without that pass.
-# KeyboardMediaPatchTest proves the body hands the intent and the copy's address to the issuer on
+# above, since Instagram's send screen may refuse the keyboard's picture without that pass.
+# KeyboardMediaPatchTest proves the body hands the intent and the picture's address to the issuer on
 # every declared build.
 once-call Lapp/hushgram/extension/instagram/direct/KeyboardMedia;->connection(Ljava/lang/Object;Landroid/view/inputmethod/EditorInfo;Landroid/view/inputmethod/InputConnection;)Landroid/view/inputmethod/InputConnection; in instance (Landroid/view/inputmethod/EditorInfo;)Landroid/view/inputmethod/InputConnection; calling instance Lcom/instagram/ui/widget/textview/IgAutoCompleteTextView;->onCreateInputConnection(Landroid/view/inputmethod/EditorInfo;)Landroid/view/inputmethod/InputConnection; holding Landroid/view/inputmethod/EditorInfo;->imeOptions:I

@@ -21,21 +21,15 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiPredicate;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
-import app.hushgram.extension.instagram.download.TextGrab;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
@@ -55,15 +49,17 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * message box alone ({@link #MESSAGE_BOX}), the info lists GIF, PNG and WebP pictures and the
  * connection comes back wrapped, so a picture the keyboard commits is taken here instead of refused.
  *
- * <p>A picture taken is read through the keyboard's content address, with the read permission the
- * keyboard grants for it (released once read), checked by its first bytes to really be a GIF, PNG
- * or WebP, and copied into Instagram's cache. Then Instagram's own screen for media shared into a
- * chat from another app opens with the copy, offered through Instagram's FileProvider, naming the
+ * <p>A picture taken is checked by its first bytes, read through the keyboard's content address with
+ * the read permission the keyboard grants for it, to really be a GIF, PNG or WebP. Then Instagram's
+ * own screen for media shared into a chat from another app opens with that same address, naming the
  * chat on screen when Lock messages read its id, so that screen only asks whether to send it there.
- * Without the id it lets you pick the chat. That screen turns away a file served by Instagram's own
- * FileProvider (its "unsupported file type" toast) unless the intent carries a share pass Instagram
- * issued for that address in the last ten minutes, as its own QR code share does, so Instagram
- * issues one for the copy first ({@link #issueMediaToken}). Nothing is sent until you tap Send there,
+ * Without the id it lets you pick the chat. That screen copies the picture in through the address, so
+ * the keyboard's permission is held for {@link #HOLD_MS} and released after. It never takes a file
+ * Instagram owns (its copy refuses one, "Attempted to retrieve internal file", and the screen spins
+ * with nothing to send), which is why the picture goes in as the keyboard's own file and not a copy
+ * of ours (#643). It also turns away an address without a share pass Instagram issued for it in the
+ * last ten minutes, unless the address is another app's it may read, so Instagram issues one first
+ * ({@link #issueMediaToken}), as its own QR code share does. Nothing is sent until you tap Send there,
  * through Instagram's own sending, and HushGram makes no request of its own.
  *
  * <p>Everything else stays Instagram's: other text fields, the keyboard's text, and pictures of other
@@ -90,17 +86,13 @@ public final class KeyboardMedia {
     static final String SEND_SCREEN = "com.instagram.direct.share.handler.DirectExternalMediaShareActivity";
     /** The extra Android's sharing shortcuts name a chat with (Intent.EXTRA_SHORTCUT_ID), which that screen reads. */
     static final String CHAT_EXTRA = "android.intent.extra.shortcut.ID";
-    /** The cache-path name Instagram's FileProvider gives its cache folder. */
-    static final String CACHE_ROOT = "cache";
-    /** Where the copies go in Instagram's cache. */
-    static final String FOLDER = "hushgram-keyboard";
-    /** A picture past this is refused rather than copied. */
-    static final long MOST_BYTES = 50L * 1024 * 1024;
-    /** Copies kept, newest first, so one still on the send screen isn't taken away. */
-    static final int KEPT = 6;
+    /**
+     * How long the keyboard's read permission is held once the send screen opens, the life of
+     * Instagram's share pass, so the screen can copy the picture in. Released when it's up.
+     */
+    static final long HOLD_MS = 10L * 60 * 1000;
 
     private static final ResourceIdCache ids = new ResourceIdCache();
-    private static final AtomicInteger copies = new AtomicInteger();
 
     /** Starts [intent] from [context]. Tests stand in to see what went. */
     interface Starter {
@@ -109,25 +101,22 @@ public final class KeyboardMedia {
 
     static volatile Starter starter = Context::startActivity;
 
-    /** The authority of Instagram's FileProvider. Tests stand in, since a test app has none. */
-    static volatile Function<Context, String> authority = TextGrab::fileProvider;
-
     /** The id of the chat on screen, as Lock messages read it, or null. Tests stand in. */
     static volatile Supplier<String> chat = ChatLocks::current;
 
-    /** Has Instagram issue its share pass for a copy on the send screen's intent. Tests stand in. */
+    /** Has Instagram issue its share pass for the picture's address on the send screen's intent. Tests stand in. */
     static volatile BiPredicate<Intent, Uri> pass = KeyboardMedia::issueMediaToken;
 
     private KeyboardMedia() {
     }
 
     /**
-     * Has Instagram issue its share pass for [copy] on [send]: a random token it keeps with the
-     * address and the time, put on the intent as an extra, which its send screen asks of a file
-     * served by Instagram's own FileProvider before taking it. True once issued. The patch writes the
-     * body, a call to Instagram's issuer; false here, unpatched, and on a build the patch couldn't fit.
+     * Has Instagram issue its share pass for [address] on [send]: a random token it keeps with the
+     * address and the time, put on the intent as an extra, which its send screen asks of an address
+     * before taking it. True once issued. The patch writes the body, a call to Instagram's issuer;
+     * false here, unpatched, and on a build the patch couldn't fit.
      */
-    public static boolean issueMediaToken(Intent send, Uri copy) {
+    public static boolean issueMediaToken(Intent send, Uri address) {
         return false;
     }
 
@@ -212,8 +201,9 @@ public final class KeyboardMedia {
     }
 
     /**
-     * Takes the keyboard's picture: copies it into the cache off the main thread, then offers the copy
-     * on Instagram's send screen. False, with a toast, for an address that isn't another app's content.
+     * Takes the keyboard's picture: checks its kind off the main thread, then offers the keyboard's
+     * address on Instagram's send screen, holding the keyboard's permission while the screen copies it
+     * in. False, with a toast, for an address that isn't another app's content.
      */
     static boolean take(Context context, InputContentInfo content, int flags) {
         Uri address = content.getContentUri();
@@ -225,16 +215,19 @@ public final class KeyboardMedia {
         if (granted) content.requestPermission();
         String thread = chat.get();
         boolean queued = Utils.runOnBackgroundThread(() -> {
-            Taken taken = null;
+            String kind = null;
             try {
-                taken = copy(context, address);
+                kind = kindAt(context, address);
             } catch (Throwable failure) {
-                HookStatus.threw(FamilyNames.KEYBOARD_MEDIA, HOOK + " copy", failure);
-            } finally {
-                if (granted) release(content);
+                HookStatus.threw(FamilyNames.KEYBOARD_MEDIA, HOOK + " read", failure);
             }
-            Taken copied = taken;
-            Utils.runOnMainThread(() -> offer(context, copied, thread));
+            String type = kind;
+            Utils.runOnMainThread(() -> {
+                boolean offered = offer(context, address, type, thread);
+                if (!granted) return;
+                if (offered) Utils.runOnMainThreadDelayed(() -> release(content), HOLD_MS);
+                else release(content);
+            });
         });
         if (!queued) {
             if (granted) release(content);
@@ -261,49 +254,13 @@ public final class KeyboardMedia {
         }
     }
 
-    /** A copy in the cache and the kind of picture its bytes say it is. */
-    static final class Taken {
-        final File file;
-        final String type;
-
-        Taken(File file, String type) {
-            this.file = file;
-            this.type = type;
-        }
-    }
-
-    /**
-     * Copies the picture at [address] into {@link #FOLDER} in the cache. Null when it isn't a GIF, PNG
-     * or WebP by its first bytes, is larger than {@link #MOST_BYTES} or can't be opened.
-     */
+    /** The kind of picture the first bytes at [address] say it is, or null when it's none of the three or can't be opened. */
     @Nullable
-    static Taken copy(Context context, Uri address) throws IOException {
-        File folder = new File(context.getCacheDir(), FOLDER);
-        if (!folder.mkdirs() && !folder.isDirectory()) throw new IOException("no folder at " + folder);
-        prune(folder);
-        File part = new File(folder, "taking-" + System.nanoTime() + "-" + copies.incrementAndGet());
+    static String kindAt(Context context, Uri address) throws IOException {
         try (InputStream in = context.getContentResolver().openInputStream(address)) {
             if (in == null) return null;
             byte[] head = new byte[12];
-            int got = readUpTo(in, head);
-            String type = kindOf(head, got);
-            if (type == null) return null;
-            try (OutputStream out = new FileOutputStream(part)) {
-                out.write(head, 0, got);
-                long total = got;
-                byte[] buffer = new byte[64 * 1024];
-                for (int read; (read = in.read(buffer)) != -1; ) {
-                    total += read;
-                    if (total > MOST_BYTES) return null;
-                    out.write(buffer, 0, read);
-                }
-            }
-            File done = new File(folder, "keyboard-" + System.currentTimeMillis() + "-" + copies.incrementAndGet()
-                    + extensionOf(type));
-            if (!part.renameTo(done)) return null;
-            return new Taken(done, type);
-        } finally {
-            if (part.exists() && !part.delete()) Logger.printDebug(() -> "Keyboard media: a part copy stayed behind");
+            return kindOf(head, readUpTo(in, head));
         }
     }
 
@@ -330,68 +287,44 @@ public final class KeyboardMedia {
         return null;
     }
 
-    private static String extensionOf(String type) {
-        switch (type) {
-            case GIF:
-                return ".gif";
-            case PNG:
-                return ".png";
-            default:
-                return ".webp";
-        }
-    }
-
-    /** Keeps the newest {@link #KEPT} copies, less one for the copy about to come, and deletes the rest. */
-    private static void prune(File folder) {
-        File[] files = folder.listFiles();
-        if (files == null || files.length < KEPT) return;
-        Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
-        for (int i = KEPT - 1; i < files.length; i++) {
-            if (!files[i].delete()) Logger.printDebug(() -> "Keyboard media: an old copy stayed behind");
-        }
-    }
-
     /**
-     * Opens Instagram's send screen with [taken], naming [thread] when it's known, from the chat's
-     * activity under [context] (a message box's context is often a theme wrapper around it). A copy
-     * that didn't come, a share pass Instagram didn't issue, or a screen that won't open, is said
-     * with a toast. Never throws.
+     * Opens Instagram's send screen with the keyboard's [address], a picture of [type], naming
+     * [thread] when it's known, from the chat's activity under [context] (a message box's context is
+     * often a theme wrapper around it). A picture that isn't one of the three, a share pass Instagram
+     * didn't issue, or a screen that won't open, is said with a toast. True once the screen is opened.
+     * Never throws.
      */
-    static void offer(Context context, @Nullable Taken taken, @Nullable String thread) {
+    static boolean offer(Context context, Uri address, @Nullable String type, @Nullable String thread) {
         try {
-            if (taken == null) {
+            if (type == null) {
                 refuse(context);
-                return;
+                return false;
             }
             Activity host = ChatReelsExit.activityOf(context);
             if (host != null && (host.isFinishing() || host.isDestroyed())) {
                 Logger.printDebug(() -> "Keyboard media: the chat closed before its picture was ready");
-                return;
+                return false;
             }
-            String provider = authority.apply(context);
-            if (provider == null) {
-                refuse(context);
-                return;
-            }
-            Uri copy = new Uri.Builder().scheme(ContentResolver.SCHEME_CONTENT).authority(provider)
-                    .appendPath(CACHE_ROOT).appendPath(FOLDER).appendPath(taken.file.getName()).build();
             Intent send = new Intent(Intent.ACTION_SEND).setClassName(context.getPackageName(), SEND_SCREEN)
-                    .setType(taken.type).putExtra(Intent.EXTRA_STREAM, copy)
+                    .setType(type).putExtra(Intent.EXTRA_STREAM, address)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            send.setClipData(ClipData.newRawUri("", copy));
+            send.setClipData(ClipData.newRawUri("", address));
             if (thread != null && !thread.isEmpty()) send.putExtra(CHAT_EXTRA, thread);
-            if (!pass.test(send, copy)) {
-                Logger.printDebug(() -> "Keyboard media: Instagram issued no share pass for the copy");
+            if (!pass.test(send, address)) {
+                Logger.printDebug(() -> "Keyboard media: Instagram issued no share pass for the picture");
                 refuse(context);
-                return;
+                return false;
             }
             if (host == null) send.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             starter.start(host != null ? host : context, send);
             HookStatus.counted(FamilyNames.KEYBOARD_MEDIA, COUNT_OPENED);
-            Logger.printDebug(() -> "Keyboard media: offered a " + taken.type + (thread == null ? " with no chat named" : " to the chat on screen"));
+            Logger.printDebug(() -> "Keyboard media: offered a " + type + " from " + address.getAuthority()
+                    + (thread == null ? " with no chat named" : " to the chat on screen"));
+            return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.KEYBOARD_MEDIA, HOOK + " send screen", failure);
             sayFailed(context);
+            return false;
         }
     }
 
@@ -412,7 +345,6 @@ public final class KeyboardMedia {
     static void resetForTests() {
         ids.clear();
         starter = Context::startActivity;
-        authority = TextGrab::fileProvider;
         chat = ChatLocks::current;
         pass = KeyboardMedia::issueMediaToken;
     }

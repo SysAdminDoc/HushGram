@@ -52,7 +52,7 @@ internal const val CHAT_EXTRA = "android.intent.extra.shortcut.ID"
 /** The extension class holding the hook and the share pass stub. */
 internal const val KEYBOARD_MEDIA = "$EXTENSION_PACKAGE/direct/KeyboardMedia;"
 
-/** The extension's stub whose body [handSharePassToKeyboardMedia] writes: (send intent, copy's address), true once issued. */
+/** The extension's stub whose body [handSharePassToKeyboardMedia] writes: (send intent, picture's address), true once issued. */
 internal const val SHARE_PASS_STUB = "issueMediaToken"
 
 /** The extra Instagram's share pass rides in, the one its send screen looks for on a file of Instagram's own. */
@@ -66,8 +66,8 @@ private const val URI = "Landroid/net/Uri;"
  * class, loading [SHARE_PASS_EXTRA] (`LX/0seV;->A00` on 460's 386614099, `LX/0rHu;` on 386614098,
  * `LX/0ns2;` on 386614100). It keeps a random token in its class's map with the address and the
  * time and puts it on the intent as that extra. Its sibling, (Intent, Uri)Z, is the check: the send
- * screen ([SEND_SCREEN], through `LX/0sOf;->A00`) takes a file served by Instagram's own provider
- * only with a token under ten minutes old for the same address, and otherwise shows its
+ * screen ([SEND_SCREEN], through `LX/0sOf;->A00`) takes an address with a token under ten minutes old
+ * for it, or another app's address Instagram has been let read, and otherwise shows its
  * "direct_share_intent_unsupported_file_type" toast and closes. Instagram's QR code and profile
  * shares issue one the same way. Null when there isn't exactly one.
  */
@@ -82,8 +82,8 @@ internal fun sharePassIssuer(): Method? = classesLoadingString(SHARE_PASS_EXTRA)
     .singleOrNull()
 
 /**
- * Writes KeyboardMedia.issueMediaToken(send, copy) as a call to [sharePassIssuer] with both, then
- * true, so the copy the extension offers carries Instagram's own pass. False with a note when the
+ * Writes KeyboardMedia.issueMediaToken(send, address) as a call to [sharePassIssuer] with both, then
+ * true, so the picture the extension offers carries Instagram's own pass. False with a note when the
  * stub or the issuer isn't there; the stub then keeps its false and the patch goes in without its hook.
  */
 internal fun handSharePassToKeyboardMedia(): Boolean {
@@ -181,9 +181,9 @@ internal fun handConnectionToKeyboardMedia(): Int {
  * Lets the keyboard's GIFs and stickers go into a chat (#643). Instagram's message box tells the
  * keyboard it takes no pictures, so keyboards refuse to send one there. While the switch is on, the
  * extension lists GIF, PNG and WebP for a chat's message box and takes a picture the keyboard sends,
- * then opens Instagram's own screen for media shared into a chat with it, where you tap Send. That
- * screen refuses a file of Instagram's own without the share pass Instagram issues for it, so the
- * extension has Instagram issue one first ([handSharePassToKeyboardMedia]). Nothing is sent without
+ * then opens Instagram's own screen for media shared into a chat with the keyboard's own file, where
+ * you tap Send. That screen asks for the share pass Instagram issues for an address, so the extension
+ * has Instagram issue one first ([handSharePassToKeyboardMedia]). Nothing is sent without
  * that tap, and no request of HushGram's own goes out. In the default selection with its switch off.
  * A build the hook or the pass can't go into keeps the switch hidden.
  */
@@ -199,7 +199,7 @@ val keyboardMediaPatch = patch(
 
     execute {
         requireStatusMethod(KEYBOARD_MEDIA_STATUS)
-        // Without the pass Instagram's send screen refuses every copy, so the keyboard isn't offered pictures at all.
+        // Without the pass Instagram's send screen may refuse the picture, so the keyboard isn't offered pictures at all.
         if (handSharePassToKeyboardMedia() && handConnectionToKeyboardMedia() > 0) enableStatus(KEYBOARD_MEDIA_STATUS)
     }
 }

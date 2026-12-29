@@ -4,7 +4,6 @@
  */
 package app.hushgram.extension.instagram.direct;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
@@ -41,7 +40,6 @@ import org.robolectric.shadows.ShadowToast;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -62,7 +60,6 @@ public class KeyboardMediaTest {
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
     private static final String CHAT = "340282366841710300949128137443944319108";
-    private static final String PROVIDER = "com.instagram.fileprovider";
     /** The extra Instagram's issuer puts its share pass in (LX/0seV;->A00 on 460's 386614099). */
     private static final String PASS_EXTRA = "com.instagram.share.ISSUED_MEDIA_TOKEN";
     private static final byte[] GIF_BYTES = {'G', 'I', 'F', '8', '9', 'a', 1, 0, 1, 0, (byte) 0x80, 0, 0, 0, 0, 0, ';'};
@@ -91,7 +88,6 @@ public class KeyboardMediaTest {
             startedFrom.add(context);
             started.add(intent);
         };
-        KeyboardMedia.authority = context -> PROVIDER;
         KeyboardMedia.chat = () -> CHAT;
         KeyboardMedia.pass = (intent, uri) -> {
             passes.add(uri);
@@ -149,13 +145,13 @@ public class KeyboardMediaTest {
     }
 
     /**
-     * A GIF the keyboard commits is copied from its content address into the cache, byte for byte,
-     * and Instagram's send screen opens with the copy through Instagram's FileProvider, naming the
-     * chat on screen. Nothing is sent from here. A file that only claims to be a GIF is refused with
-     * a toast and opens nothing.
+     * A GIF the keyboard commits goes to Instagram's send screen at the keyboard's own address, never as
+     * a copy Instagram owns, which that screen refuses (#643: its preview spins and Share sends nothing),
+     * naming the chat on screen and carrying Instagram's share pass for that address. Nothing is sent
+     * from here. A file that only claims to be a GIF is refused with a toast and opens nothing.
      */
     @Test
-    public void aKeyboardGifIsCopiedIntoTheCacheAndOfferedToTheChatOnScreen() throws Exception {
+    public void aKeyboardGifGoesToTheSendScreenAsTheKeyboardsOwnFile() throws Exception {
         Settings.KEYBOARD_MEDIA.save(true);
         Uri gif = Uri.parse("content://com.example.keyboard.content/gifs/party.gif");
         shadowOf(activity.getContentResolver()).registerInputStream(gif, new ByteArrayInputStream(GIF_BYTES));
@@ -174,13 +170,8 @@ public class KeyboardMediaTest {
         assertEquals(CHAT, send.getStringExtra(KeyboardMedia.CHAT_EXTRA));
         assertTrue((send.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
         Uri offered = send.getParcelableExtra(Intent.EXTRA_STREAM);
-        assertEquals("content", offered.getScheme());
-        assertEquals(PROVIDER, offered.getAuthority());
-        assertEquals(Arrays.asList("cache", KeyboardMedia.FOLDER), offered.getPathSegments().subList(0, 2));
-        File folder = new File(activity.getCacheDir(), KeyboardMedia.FOLDER);
-        File copy = new File(folder, offered.getLastPathSegment());
-        assertTrue(copy.getName(), copy.getName().endsWith(".gif"));
-        assertArrayEquals(GIF_BYTES, Files.readAllBytes(copy.toPath()));
+        assertEquals("the keyboard's own address", gif, offered);
+        assertFalse("no copy of Instagram's own", new File(activity.getCacheDir(), "hushgram-keyboard").exists());
         assertEquals("Instagram issued its share pass for the very address offered", Arrays.asList(offered), passes);
         assertEquals("pass-1", send.getStringExtra(PASS_EXTRA));
         assertEquals(offered, send.getClipData().getItemAt(0).getUri());
@@ -196,7 +187,6 @@ public class KeyboardMediaTest {
         shadowOf(Looper.getMainLooper()).idle();
 
         assertEquals("nothing more opened", 1, started.size());
-        assertEquals("only the real GIF was kept", 1, folder.listFiles().length);
         assertEquals(1, HookStatus.count(FamilyNames.KEYBOARD_MEDIA, KeyboardMedia.COUNT_REFUSED));
         assertEquals("Couldn't add this GIF or sticker", ShadowToast.getTextOfLatestToast());
         assertFalse("a JPEG isn't one of the three", connection.commitContent(
@@ -205,9 +195,9 @@ public class KeyboardMediaTest {
     }
 
     /**
-     * Instagram's send screen turns away a file of Instagram's own FileProvider without its share
-     * pass (#643: its "unsupported file type" toast, and the screen closes), so with no pass issued
-     * nothing opens and the toast says so. A message box whose context wraps the chat's activity in a
+     * With no share pass issued (an unpatched build) nothing opens and the toast says so, since
+     * Instagram's send screen may turn the address away without one (its "unsupported file type"
+     * toast, and the screen closes). A message box whose context wraps the chat's activity in a
      * theme still opens the screen from that activity, in the chat's task.
      */
     @Test
