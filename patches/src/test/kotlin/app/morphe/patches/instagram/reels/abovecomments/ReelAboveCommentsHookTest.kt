@@ -169,20 +169,6 @@ class ReelAboveCommentsHookTest {
         assertEquals(listOf(Opcode.CONST_4), move.filter { it.opcode == Opcode.CONST_4 }.map { it.opcode })
         assertEquals("quiet", 0, (move[1] as NarrowLiteralInstruction).narrowLiteral)
         val moveCall = move.single { it.opcode == Opcode.INVOKE_VIRTUAL }
-        assertEquals("$sheet->move(ZF)V", moveCall.methodRef()?.text())
-        assertEquals("one local, then the sheet and the share: the sheet, false, the share", listOf(1, 0, 2), moveCall.registers())
-    }
-
-    /** 458's height call takes the share first, (FZ)V, and the stub hands it the share and false that way round. */
-    @Test
-    fun aHeightCallTakingTheShareFirstGetsItFirst() {
-        val context = PatchContexts.of(classes(Shape(shareFirst = true)))
-
-        reelAboveComments()
-
-        val move = context.method(REEL_ABOVE_COMMENTS, "moveSheet")
-        assertEquals("quiet", 0, (move[1] as NarrowLiteralInstruction).narrowLiteral)
-        val moveCall = move.single { it.opcode == Opcode.INVOKE_VIRTUAL }
         assertEquals("$sheet->move(FZ)V", moveCall.methodRef()?.text())
         assertEquals("one local, then the sheet and the share: the sheet, the share, false", listOf(1, 2, 0), moveCall.registers())
     }
@@ -267,12 +253,12 @@ class ReelAboveCommentsHookTest {
             Shape(readerLoops = true) to "->sheetAt($sheet)Ljava/lang/Integer; jumps back to its first instruction",
             Shape(sheetInApp = false) to "the bottom sheet $sheet isn't in the app",
             Shape(sheetPublic = false) to "the bottom sheet $sheet isn't public, so the extension can't reach it",
-            Shape(movers = 0) to "to have one instance (ZF)V or (FZ)V method, its height call, found 0",
-            Shape(movers = 2) to "to have one instance (ZF)V or (FZ)V method, its height call, found 2",
-            Shape(moverStartsFromRoom = false) to "->move(ZF)V doesn't start from a static call answering the sheet's room",
+            Shape(movers = 0) to "to have one instance (FZ)V method, its height call, found 0",
+            Shape(movers = 2) to "to have one instance (FZ)V method, its height call, found 2",
+            Shape(moverStartsFromRoom = false) to "->move(FZ)V doesn't start from a static call answering the sheet's room",
             Shape(rooms = 0) to "()I method calling $sheetController->room($sheetController)I, its room, found 0",
             Shape(rooms = 2) to "()I method calling $sheetController->room($sheetController)I, its room, found 2",
-            Shape(moverPublic = false) to "$sheet->move(ZF)V isn't public, so the extension can't call it",
+            Shape(moverPublic = false) to "$sheet->move(FZ)V isn't public, so the extension can't call it",
             Shape(roomPublic = false) to "$sheet->room()I isn't public, so the extension can't call it",
         )
         for ((shape, expected) in cases) {
@@ -422,10 +408,9 @@ class ReelAboveCommentsHookTest {
         assertEquals("$name: the room is the bottom sheet's", "$bottomSheet->${room.name}()I", room.text())
         val moveCall = context.method(REEL_ABOVE_COMMENTS, "moveSheet").single { it.opcode == Opcode.INVOKE_VIRTUAL }
         val move = moveCall.methodRef()!!
-        // 458 takes the share first, (FZ)V; the stub hands each where the call takes it.
-        val shareFirst = move.parameterTypes.first().toString() == "F"
-        assertEquals("$name: the height call is the bottom sheet's", "$bottomSheet->${move.name}(${if (shareFirst) "FZ" else "ZF"})V", move.text())
-        assertEquals("$name: the sheet, then false and the share in the call's order", if (shareFirst) listOf(1, 2, 0) else listOf(1, 0, 2), moveCall.registers())
+        // The height call takes the share first, (FZ)V, and the stub hands it the share and then false.
+        assertEquals("$name: the height call is the bottom sheet's", "$bottomSheet->${move.name}(FZ)V", move.text())
+        assertEquals("$name: the sheet, the share, then false", listOf(1, 2, 0), moveCall.registers())
     }
 
     // ---- stand-ins shaped like Instagram 456's -------------------------------------------------
@@ -470,7 +455,6 @@ class ReelAboveCommentsHookTest {
         val sheetInApp: Boolean = true,
         val sheetPublic: Boolean = true,
         val movers: Int = 1,
-        val shareFirst: Boolean = false,
         val moverStartsFromRoom: Boolean = true,
         val rooms: Int = 1,
         val moverPublic: Boolean = true,
@@ -545,14 +529,14 @@ class ReelAboveCommentsHookTest {
                 return-object v0
             """, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
         }
-        // The bottom sheet: its height call takes whether to tell the listeners and the share of its
-        // room, which it reads first from its controller, as its room getter does.
+        // The bottom sheet: its height call takes the share of its room and whether to tell the
+        // listeners, as 460's does, and reads the room first from its controller, as its room getter does.
         val sheetFlags = { public: Boolean -> (if (public) AccessFlags.PUBLIC.value else AccessFlags.PRIVATE.value) or AccessFlags.FINAL.value }
         val readRoom = "invoke-static { v0 }, $sheetController->room($sheetController)I\nmove-result v0"
         val movers = (0 until shape.movers).map { copy ->
-            method(sheet, if (copy == 0) "move" else "moveToo", if (shape.shareFirst) listOf("F", "Z") else listOf("Z", "F"), "V", 4, """
+            method(sheet, if (copy == 0) "move" else "moveToo", listOf("F", "Z"), "V", 4, """
                 iget-object v0, p0, $sheet->controller:$sheetController
-                ${if (shape.moverStartsFromRoom) readRoom else "invoke-static { ${if (shape.shareFirst) "p1" else "p2"} }, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;"}
+                ${if (shape.moverStartsFromRoom) readRoom else "invoke-static { p1 }, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;"}
                 return-void
             """, sheetFlags(shape.moverPublic))
         }

@@ -107,7 +107,7 @@ class CleanUpReelsHookTest {
         val legacy =context.mutableClassDefBy(owner("ClipsFollowButtonComponentLegacy_render")).methods.single()
         assertEquals("the Legacy Follow button was touched", 3, legacy.instructions().size)
         assertBubblesGuarded("stand-in", context.mutableClassDefBy(BUBBLES).methods.single(), "$NO_BUBBLES->A00:$NO_BUBBLES")
-        assertLineGuarded("stand-in", context.mutableClassDefBy(VIEW_UTIL).methods.single(), 3, 2, 0)
+        assertLineGuarded("stand-in", context.mutableClassDefBy(VIEW_UTIL).methods.single(), 1, 2, 1)
         val bar = context.mutableClassDefBy(BAR)
         assertCommentBarGuarded("stand-in", bar.methods.single { it.name == "A0t" }, bar.methods.single { it.name == "onViewCreated" },
             "$BAR->source:$CLIPS_VIEWER_SOURCE", "$BAR->A0r()V", "$BAR->bar:$VIEW", 0)
@@ -282,24 +282,24 @@ class CleanUpReelsHookTest {
     }
 
     /**
-     * From 457 the check is handed the line and answers whether to leave it out, so its callers skip
-     * the line on yes (#1013): the hook answers 1 there, where 456's check, which made the line and
-     * answered whether to show it, gets 0.
+     * The check is handed the line and answers whether to leave it out, so its callers skip the line
+     * on yes (#1013): the hook answers 1.
      */
     @Test
     fun aCheckHandedTheLineAnswersYesToLeaveItOut() {
-        val context = PatchContexts.of(classes(handsLine = true))
+        val context = PatchContexts.of(classes())
 
         hideReelParts()
 
         assertLineGuarded("handed", context.mutableClassDefBy(VIEW_UTIL).methods.single(), 1, 2, 1)
     }
 
-    /** The hook goes in after the type is read off the line just made, so the read has to come straight after the call. */
+    /** A check that makes the line itself rather than being handed it isn't the one the patch knows. */
     @Test
-    fun aCheckReadingAnotherLineFailsThePatch() {
-        val context = PatchContexts.of(classes(overwritesLine = true))
-        assertThrows(PatchException::class.java) { hideReelParts() }
+    fun aCheckMakingTheLineItselfFailsThePatch() {
+        val context = PatchContexts.of(classes(handsLine = false))
+        val failure = assertThrows(PatchException::class.java) { hideReelParts() }
+        assertTrue(failure.message!!, failure.message!!.contains("expected it to read the type of the line it's handed"))
     }
 
     @Test
@@ -1113,8 +1113,7 @@ class CleanUpReelsHookTest {
         checkReturns: String = "Z",
         noneOfItsOwn: Boolean = true,
         typeNames: List<String> = listOf("FOLLOWED_BY", "LIKED_BY", "FOLLOWER_COUNT"),
-        overwritesLine: Boolean = false,
-        handsLine: Boolean = false,
+        handsLine: Boolean = true,
         saveShape: String = "ok",
         barSource: Boolean = true,
         barStores: Int = 1,
@@ -1136,10 +1135,7 @@ class CleanUpReelsHookTest {
         val checks = REEL_PARTS.filter { it.check && it.marker != leaveOut }.map { check(owner(it.marker), it.marker, checkReturns) }
         val none = if (noneOfItsOwn) "$NO_BUBBLES->A00:$NO_BUBBLES" else "$BUBBLES->none:$NO_BUBBLES"
         val bubbles = unnamedBubbles(bubblesShape, none)
-        // Shaped like 456's, where the check is merged into the method that makes the line and
-        // answers whether to show it.
-        val overwrite = if (overwritesLine) "const/4 v0, 0x0" else ""
-        // Shaped like 457's, handed the line and answering whether to leave it out.
+        // Shaped like 460's (LX/01D3;->A08 on 386614099), handed the line and answering whether to leave it out.
         val handed = method(
             VIEW_UTIL, "A06", listOf(LINE, "Ljava/lang/String;"), "Z", 6,
             """
@@ -1159,6 +1155,7 @@ class CleanUpReelsHookTest {
             """,
             static = false,
         )
+        // Without [handsLine] the check makes the line itself, which no 460 build does.
         val lineCheck = if (handsLine) classOf(VIEW_UTIL, "Ljava/lang/Object;", handed) else classOf(
             VIEW_UTIL, "Ljava/lang/Object;",
             method(
@@ -1167,7 +1164,6 @@ class CleanUpReelsHookTest {
                     const-string v0, "android_purge_26_q3_$SOCIAL_CONTEXT_CHECK"
                     invoke-virtual { p0, p1 }, $VIEW_UTIL->A05(Lfixture/Item;)$LINE
                     move-result-object v1
-                    $overwrite
                     iget-object v2, v1, $LINE->type:$LINE_TYPE
                     sget-object v0, $LINE_TYPE->A00:$LINE_TYPE
                     if-ne v2, v0, :show

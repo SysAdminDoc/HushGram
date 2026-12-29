@@ -32,7 +32,7 @@ private const val PATCH = "Hide reels by caption words"
 
 internal const val CAPTION_WORD_SEARCH = "$EXTENSION_PACKAGE/reels/CaptionWordSearch;"
 internal const val SEARCH_SECTIONS = "$CAPTION_WORD_SEARCH->sections(Ljava/util/List;)V"
-/** The extension's stubs naming the post and user classes its walk looks for, which 458's Redex renamed. */
+/** The extension's stubs naming the post and user classes its walk looks for, which Redex renames. */
 private val SEARCH_MODEL_STUBS = listOf("mediaClass", "userClass")
 
 /** Keys only the search results grid's parser reads together: its sections, and its paging. */
@@ -167,7 +167,8 @@ private fun hasSearchModelStubs(): Boolean = SEARCH_MODEL_STUBS.all { name ->
 
 /**
  * Hands the extension this build's post and user class names, which its walk of a section looks
- * for and stops at: Media and User kept their names up to 457, and 458's Redex renamed both.
+ * for and stops at. Redex renames both: no 460 build has com.instagram.feed.media.Media or
+ * com.instagram.user.model.User.
  */
 internal fun nameSearchModels() {
     val stubs = mutableClassDefBy(CAPTION_WORD_SEARCH).methods

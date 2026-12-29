@@ -149,7 +149,7 @@ class KeepReelsAutoScrollHookTest {
         assertMemoryReadsAnswered("picture in picture", context.method(pip, "onCreate"), memory, reads = 2)
         assertEquals("nothing is added where Instagram resets the memory", 0,
             context.method(lifecycle, "onActivityCreated").code().count { it.referenceText() in hooks })
-        assertEquals("the memory's getter isn't changed", 0, context.method(memoryClass, "instance").code().count { it.referenceText() in hooks })
+        assertEquals("the memory's constructor isn't changed", 0, context.method(memoryClass, "<init>").code().count { it.referenceText() in hooks })
         assertEquals("nothing else calls chosen", 0, context.method(viewer, "onPause").code().count { it.referenceText() == AUTO_SCROLL_CHOSEN })
         assertInstallAnswered("the stand-in", context.method(viewerBuilder, "build"), offered, scroller)
         assertEquals("whether auto scroll is offered stays Instagram's own answer everywhere else", 0,
@@ -307,6 +307,7 @@ class KeepReelsAutoScrollHookTest {
             classes(checkReadsMemory = 0) to "expected $plugin->check($session)Z to read one boolean field, found 0",
             classes(checkReadsMemory = 2) to "expected $plugin->check($session)Z to read one boolean field, found 2",
             classes(memoryClassThere = false) to "$memoryClass, whose boolean $plugin->check($session)Z reads, isn't in the app",
+            classes(memoryMadeFromSession = false) to "$memoryClass, whose boolean $plugin->check($session)Z reads, has no constructor taking the session",
             classes(memoryKeepsCallbacks = false) to "$memoryClass, whose boolean $plugin->check($session)Z reads, keeps no $AUTOSCROLL_MEMORY_CALLBACKS",
             classes(memoryFlags = 2) to "expected $memoryClass to keep one instance boolean, on, found [on, on1]",
             classes(clickKeeps = "none") to "to keep its choice in $memory once, found 0",
@@ -737,6 +738,7 @@ class KeepReelsAutoScrollHookTest {
         jumpAfterSave: Boolean = false,
         checkReadsMemory: Int = 1,
         memoryClassThere: Boolean = true,
+        memoryMadeFromSession: Boolean = true,
         memoryKeepsCallbacks: Boolean = true,
         memoryFlags: Int = 1,
         clickKeeps: String = "choice",
@@ -907,9 +909,8 @@ class KeepReelsAutoScrollHookTest {
             """)), fields = fields)
         }
         val memoryClasses = if (!memoryClassThere) emptyList() else listOf(
-            classDef(memoryClass, listOf(method(memoryClass, "instance", listOf(session), memoryClass, 1, static = true, body = """
-                const/4 v0, 0x0
-                return-object v0
+            classDef(memoryClass, listOf(method(memoryClass, "<init>", if (memoryMadeFromSession) listOf(session) else emptyList(), "V", 2, body = """
+                return-void
             """)), fields = listOf("on" to "Z") + (if (memoryFlags == 2) listOf("on1" to "Z") else emptyList()) +
                 if (memoryKeepsCallbacks) listOf("callbacks" to AUTOSCROLL_MEMORY_CALLBACKS) else emptyList()),
         )

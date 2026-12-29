@@ -199,10 +199,9 @@ internal const val FLOATING_BUBBLES = "FloatingBubblesUseCase_getUiState"
 
 /**
  * Where Instagram decides on a reel's social context line, the faces with Liked by or Followed by
- * beside them: the line under the author and the one at a reel's end are only shown once this
- * answers yes. On 456 the check that used to leave the line out, shouldHideSocialContextForClips,
- * is merged into the method holding this marker, which makes the line, reads its type, an enum
- * naming what it says, and answers whether to show it.
+ * beside them. The method holding this marker is handed the line, reads its type, an enum naming
+ * what it says, and answers whether to leave it out; the line under the author and the one at a
+ * reel's end are skipped when it answers yes.
  */
 internal const val SOCIAL_CONTEXT_CHECK = "MediaSocialContextViewUtil_isCoexistenceWithBubblesEnabled"
 

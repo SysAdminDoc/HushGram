@@ -294,11 +294,11 @@ class ReelAboveSheetsHookTest {
         val handed = newMore[moreOpened].registers()
         assertEquals("$name: with the menu and the context", newMore[moreOpened + 1].registers(), handed.take(2))
         assertEquals("$name: and the helper", listOf(parameterRegister(more.show.method, more.helper)), handed.drop(2))
-        // The tag is the helper's own up to 457, and on 458 a lambda's the helper makes, which calls back into it.
+        // The tag is a lambda's the helper makes, which calls back into it.
         val tagged = classes.flatMap { it.methods }.filter { method -> !method.isStringPool() && method.code().any { it.loadsTheTag() } }
         assertTrue("$name: something loads the long press menu's tag", tagged.isNotEmpty())
-        assertTrue("$name: the helper loads the long press menu's tag, or the method loading it calls the helper", tagged.all { method ->
-            method.definingClass == more.helper || method.code().any { it.methodRef()?.definingClass == more.helper }
+        assertTrue("$name: the method loading the long press menu's tag calls the helper", tagged.all { method ->
+            method.definingClass != more.helper && method.code().any { it.methodRef()?.definingClass == more.helper }
         })
         assertEquals("$name: the helper keeps the viewer's buttons", more.helper, more.helperChrome.definingClass)
         assertEquals(pins.chrome, more.helperChrome.type)

@@ -159,9 +159,9 @@ internal fun findTimerChoices(check: Method, click: Method, prefs: String): Time
 }
 
 /**
- * The constructor parameter holding the preferences when none is typed [prefs]: 451 merges the
- * duration choices into a lambda class that keeps what it captures as Objects (on 385713073 LX/0jlk
- * takes five Objects, a String, an int and a long). It's the one Object parameter the constructor
+ * The constructor parameter holding the preferences when none is typed [prefs]: 460 merges the
+ * duration choices into a lambda class that keeps what it captures as Objects (LX/1Dnl on 386614099
+ * takes five Objects, a String, an int and a long, and so do the other three builds' merges). It's the one Object parameter the constructor
  * stores in the one field of its own the callback reads and casts to [prefs] right away. The checks
  * after this prove each save reads that field and casts it, or the patch fails.
  */
@@ -189,9 +189,9 @@ private fun castCapture(type: ClassDef, constructor: Method, constructorCode: Li
 
 /**
  * The native setter passes its wide parameter through the descriptor and metadata the check reads.
- * 451 calls a static helper that boxes the timestamp and returns it, so that helper is handed back to
- * be proved too. 452 boxes the timestamp in the setter itself and calls the store's interface method,
- * so nothing is left to prove and this returns null.
+ * 460's 386614098 and 386614100 call a static helper that boxes the timestamp and returns it, so that
+ * helper is handed back to be proved too. Its 386614099 and 386614101 box the timestamp in the setter
+ * itself and call the store's interface method, so nothing is left to prove and this returns null.
  */
 private fun proveExpirationSetter(setter: Method, check: Method): MethodReference? {
     val code = setter.timerCode()
@@ -273,8 +273,8 @@ private fun proveBoxedTimestamp(call: MethodReference) {
 /**
  * Whether [register] holds this callback's receiver at [at]: it's the receiver's own register, or the
  * one the callback copies it into first thing when no other write of that register reaches [at].
- * 455 makes that copy (LX/0wls;->invoke on 386113969 starts with move-object/from16 v1, v16), since
- * its seventeen registers put the receiver past v15, out of an iget's reach.
+ * Each 460 build makes that copy (LX/1Dnl;->invoke on 386614099 starts with move-object/from16 v2, v16),
+ * since its seventeen registers put the receiver past v15, out of an iget's reach.
  */
 private fun Method.receiverAt(register: Int, at: Int): Boolean {
     val self = implementation!!.registerCount - 1

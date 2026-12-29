@@ -189,8 +189,8 @@ internal class MemoryRead(val method: MethodSite, val index: Int, val register: 
  *
  * The completed duration callback hands over the actual expiration timestamp after each native
  * save. [findTimerChoices] proves its captured preferences and the wide value through the setter.
- * The memory is the one boolean field the check reads. Its class has a static method answering it
- * (or from 457 a constructor taking the session, `LX/0Fev;` on 386314341), holds an
+ * The memory is the one boolean field the check reads. Its class has a constructor taking the
+ * session (`LX/0GJM;` on 386614099 and 386614101, `LX/01TV;` on 386614098), holds an
  * [AUTOSCROLL_MEMORY_CALLBACKS] and keeps no other instance boolean. The handler writes it once,
  * with the choice it was handed (see [requireKeepsChoice]). Every other read of it anywhere in the
  * app is found here, so none is left reading Instagram's own value.
@@ -259,12 +259,9 @@ internal fun findReelAutoScroll(): ReelAutoScrollSites {
         }
     }
     val memoryClass = memoryClasses.singleOrNull() ?: refuse("${memory.definingClass}, whose boolean ${isActive.text()} reads, isn't in the app")
-    // Through 456 a static answers the session's one; from 457 the session makes it through its constructor.
-    if (memoryClass.methods.none {
-            it.isStatic() && it.returnType == memoryClass.type || it.name == "<init>" && it.parameters() == listOf(USER_SESSION)
-        }
-    ) {
-        refuse("${memoryClass.type}, whose boolean ${isActive.text()} reads, has no static method answering it and no constructor taking the session")
+    // The session makes it through its constructor.
+    if (memoryClass.methods.none { it.name == "<init>" && it.parameters() == listOf(USER_SESSION) }) {
+        refuse("${memoryClass.type}, whose boolean ${isActive.text()} reads, has no constructor taking the session")
     }
     if (memoryClass.fields.none { it.type == AUTOSCROLL_MEMORY_CALLBACKS && !AccessFlags.STATIC.isSet(it.accessFlags) }) {
         refuse("${memoryClass.type}, whose boolean ${isActive.text()} reads, keeps no $AUTOSCROLL_MEMORY_CALLBACKS")

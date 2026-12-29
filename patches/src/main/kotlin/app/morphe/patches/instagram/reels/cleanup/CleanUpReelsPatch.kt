@@ -731,19 +731,16 @@ private fun hideFloatingBubbles(found: Method, none: String) {
 /**
  * Where [method], the one deciding on the social context line, reads the line's type: the hook goes
  * in at instruction [at], right after the read, with the type in v[type] and v[free] a local nothing
- * reads there. [leaveOut] is what the method answers to leave the line out: up to 456 it made the line
- * and answered whether to show it (0 leaves it out); from 457 it's handed the line and answers whether
- * to skip it (1 leaves it out), so its callers skip the render on yes (`LX/0TtZ;->A0p` and
- * `LX/0Iqw;->A07` on 386314341, #1013).
+ * reads there. The method is handed the line and answers whether to skip it, so 1 leaves it out and
+ * its callers skip the render on yes (#1013; `LX/01D3;->A08` on 386614099 reads `LX/01D8;->A01`).
  */
-internal class SocialContextRead(val method: Method, val at: Int, val type: Int, val free: Int, val leaveOut: Int)
+internal class SocialContextRead(val method: Method, val at: Int, val type: Int, val free: Int)
 
 /**
  * Finds where the method deciding on the social context line reads the line's type, before
- * anything changes. The method answers a boolean, whether to show the line. It makes the line with
- * a call (or from 457 is handed it) and reads its type straight off it: a field holding an enum
- * naming [SOCIAL_CONTEXT_TYPES], whose ordinal it asks later. That read has to be there once, and
- * nothing may jump to just past it.
+ * anything changes. The method answers a boolean, whether to leave the line out. It's handed the
+ * line and reads its type straight off it: a field holding an enum naming [SOCIAL_CONTEXT_TYPES],
+ * whose ordinal it asks later. That read has to be there once, and nothing may jump to just past it.
  */
 private fun socialContextRead(method: Method): SocialContextRead {
     val what = "$PATCH: ${method.definingClass}->${method.name}, holding the $SOCIAL_CONTEXT_CHECK marker,"
@@ -755,14 +752,11 @@ private fun socialContextRead(method: Method): SocialContextRead {
         val field = (read as? ReferenceInstruction)?.reference as? FieldReference
         if (read.opcode != Opcode.IGET_OBJECT || field == null) return@filter false
         val registers = read as TwoRegisterInstruction
-        val made = code.getOrNull(at - 1)
-        // From 457 the line comes in as a parameter (LX/0Iqx; to LX/0Iqw;->A06 on 386314341).
-        val madeOrHanded = made?.opcode == Opcode.MOVE_RESULT_OBJECT && (made as OneRegisterInstruction).registerA == registers.registerB ||
-            field.definingClass in parameters
-        madeOrHanded && (at + 1 until code.size).any { code[it].asksOrdinalOf(registers.registerA) } && namesSocialContextTypes(field.type)
+        field.definingClass in parameters && (at + 1 until code.size).any { code[it].asksOrdinalOf(registers.registerA) } &&
+            namesSocialContextTypes(field.type)
     }
     val read = reads.singleOrNull() ?: throw PatchException(
-        "$what: expected it to read the type of the line it makes, an enum naming $SOCIAL_CONTEXT_TYPES, once, found ${reads.size}",
+        "$what: expected it to read the type of the line it's handed, an enum naming $SOCIAL_CONTEXT_TYPES, once, found ${reads.size}",
     )
     val at = read + 1
     if (at >= code.size || at in method.jumpTargets()) {
@@ -770,8 +764,7 @@ private fun socialContextRead(method: Method): SocialContextRead {
     }
     val type = (code[read] as TwoRegisterInstruction).registerA
     val free = method.freeLocalsAt(what, at, 1, except = listOf(type)).single()
-    val handed = ((code[read] as ReferenceInstruction).reference as FieldReference).definingClass in parameters
-    return SocialContextRead(method, at, type, free, if (handed) 1 else 0)
+    return SocialContextRead(method, at, type, free)
 }
 
 private fun Instruction.asksOrdinalOf(register: Int): Boolean {
@@ -788,10 +781,9 @@ private fun namesSocialContextTypes(type: String): Boolean {
 }
 
 /**
- * Has the method deciding on the social context line answer its leave-it-out answer
- * ([SocialContextRead.leaveOut]) for a line about friends' activity, right after it reads the line's
- * type. The type comes off the line the method has just read it from, so the hook adds no failure of
- * its own.
+ * Has the method deciding on the social context line answer yes, leave it out, for a line about
+ * friends' activity, right after it reads the line's type. The type comes off the line the method
+ * has just read it from, so the hook adds no failure of its own.
  */
 private fun hideFriendsSocialContext(line: SocialContextRead) {
     val method = mutable(line.method)
@@ -801,7 +793,7 @@ private fun hideFriendsSocialContext(line: SocialContextRead) {
             invoke-static/range { v${line.type} .. v${line.type} }, $HIDE_SOCIAL_CONTEXT
             move-result v${line.free}
             if-eqz v${line.free}, :check
-            const/4 v${line.free}, ${line.leaveOut}
+            const/4 v${line.free}, 0x1
             return v${line.free}
         """,
         ExternalLabel("check", method.getInstruction(line.at)),

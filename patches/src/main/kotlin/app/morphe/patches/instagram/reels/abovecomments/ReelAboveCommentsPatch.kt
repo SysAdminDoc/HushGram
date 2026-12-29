@@ -106,7 +106,7 @@ private const val LOCATION_IN_WINDOW = "Landroid/view/View;->getLocationInWindow
  * stores its height in first, where the manager keeps the sheet's top. The manager's one static method
  * taking one other type and answering an Integer reads where a bottom sheet sits in the window, and a
  * comments sheet calls it with its bottom sheet: a hook first thing there hands the extension that
- * bottom sheet. Its one instance (ZF)V method sets its height as a share of its room, telling its
+ * bottom sheet. Its one instance (FZ)V method sets its height as a share of its room, telling its
  * listeners only when asked; stubs call it with them left out, and its one ()I method reading that
  * room.
  *
@@ -356,14 +356,14 @@ internal fun findReelAboveComments(): ReelAboveCommentsHooks {
     val bottomSheet = sheetReader.parameterTypes.single().toString()
     val sheetClass = classDefByOrNull(bottomSheet) ?: refuse("the bottom sheet $bottomSheet isn't in the app")
     if (!AccessFlags.PUBLIC.isSet(sheetClass.accessFlags)) refuse("the bottom sheet $bottomSheet isn't public, so the extension can't reach it")
-    // Its height call: its one instance method taking whether to tell its listeners and the share,
-    // which sets the height to the share of its room. (ZF)V up to 457; 458 takes the share first, (FZ)V.
+    // Its height call: its one instance (FZ)V method taking the share and whether to tell its listeners,
+    // which sets the height to the share of its room (A0d on all four 460 builds).
     val movers = sheetClass.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.returnType == "V" &&
-            it.parameterTypes.map(Any::toString).let { taken -> taken == listOf("Z", "F") || taken == listOf("F", "Z") }
+            it.parameterTypes.map(Any::toString) == listOf("F", "Z")
     }
     val mover = movers.singleOrNull()
-        ?: refuse("expected the bottom sheet $bottomSheet to have one instance (ZF)V or (FZ)V method, its height call, found ${movers.size}")
+        ?: refuse("expected the bottom sheet $bottomSheet to have one instance (FZ)V method, its height call, found ${movers.size}")
     val roomCall = mover.code().firstOrNull { it.opcode == Opcode.INVOKE_STATIC }?.methodReference()
         ?.takeIf { it.returnType == "I" && it.parameterTypes.size == 1 }
         ?: refuse("${mover.text()} doesn't start from a static call answering the sheet's room")
@@ -458,15 +458,13 @@ internal class ReelAboveCommentsStubs(
                 return p0
             """,
         )
-        // Its listeners left out: the manager keeps the reel where it laid it out. The share goes
-        // where the height call takes it, second up to 457 and first on 458.
-        val moved = if (found.mover.parameterTypes.first().toString() == "F") "p0, p1, v0" else "p0, v0, p1"
+        // Its listeners left out: the manager keeps the reel where it laid it out. The share goes first.
         rewriteStub(
             extension, moveSheet, 1,
             """
                 check-cast p0, $bottomSheet
                 const/4 v0, 0x0
-                invoke-virtual { $moved }, ${found.mover.text()}
+                invoke-virtual { p0, p1, v0 }, ${found.mover.text()}
                 return-void
             """,
         )
