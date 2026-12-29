@@ -19,7 +19,6 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
-import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -56,10 +55,7 @@ internal const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
  */
 internal const val REELS_PLAYER_PAUSE = "ClipsVideoPlayerController.pauseCurrentPlayer pauseReason="
 
-/** What the Reels tap loads first thing on its pause path. */
-internal const val CLIPS_PAUSE = "clips_pause"
-
-/** The reason the Reels tap pauses with. 460 dropped the tap's own log, [CLIPS_PAUSE] with it, and kept this. */
+/** The reason the Reels tap pauses with, which 460 keeps where it dropped the tap's own log. */
 internal const val SINGLE_TAP_PAUSED = "single_tap_paused"
 
 /** The Reels controller's pause: the one method loading [REELS_PLAYER_PAUSE]. [refuse] stops the patch. */
@@ -70,49 +66,33 @@ internal fun reelsPlayerPause(refuse: (String) -> Nothing): Method {
 }
 
 /**
- * The Reels tap (PauseAndMuteNavigator's togglePause): the one method that loads [CLIPS_PAUSE] and
- * also pauses through the controller's [pause]. Instagram 456 dropped the tap's purge marker, and 460
- * its log: there it is the one instance method answering nothing that loads [SINGLE_TAP_PAUSED] and
- * pauses that way (0Cly.A01 on 386614099, 459's 0BbG.A01; 0Dyt.A01 on 386614098, 0DDM.A01 on
+ * The Reels tap (PauseAndMuteNavigator's togglePause). Instagram 460 keeps neither its purge marker
+ * nor its log: it is the one instance method answering nothing that loads [SINGLE_TAP_PAUSED] and
+ * pauses through the controller's [pause] (0Cly.A01 on 386614099, 0Dyt.A01 on 386614098, 0DDM.A01 on
  * 386614100). The others loading it are the controller's own pause, the players it pauses, and a
  * lambda answering an object.
  */
 internal fun reelsTap(pause: Method, refuse: (String) -> Nothing): Method {
     val pauseParameters = pause.parameterTypes.map(Any::toString)
-    fun loading(value: String) = classesLoadingString(value).sortedBy { it.type }.flatMap { it.methods }.filter { method ->
-        loadsString(method, value) && method.code().any { instruction ->
-            instruction.methodReference()?.let {
-                it.definingClass == pause.definingClass && it.name == pause.name && it.parameterTypes.map(Any::toString) == pauseParameters
-            } == true
-        }
+    val taps = classesLoadingString(SINGLE_TAP_PAUSED).sortedBy { it.type }.flatMap { it.methods }.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && loadsString(method, SINGLE_TAP_PAUSED) &&
+            method.code().any { instruction ->
+                instruction.methodReference()?.let {
+                    it.definingClass == pause.definingClass && it.name == pause.name && it.parameterTypes.map(Any::toString) == pauseParameters
+                } == true
+            }
     }
-    val taps = loading(CLIPS_PAUSE).ifEmpty {
-        loading(SINGLE_TAP_PAUSED).filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" }
-    }
-    return taps.singleOrNull()
-        ?: refuse("expected one method loading \"$CLIPS_PAUSE\" and pausing through ${pause.definingClass}->${pause.name}, found ${taps.size}")
+    return taps.singleOrNull() ?: refuse(
+        "expected one instance method loading \"$SINGLE_TAP_PAUSED\" and pausing through ${pause.definingClass}->${pause.name}, found ${taps.size}",
+    )
 }
 
 /**
- * Where [code] loads [CLIPS_PAUSE], when it loads it once: the first and the last index of the load.
- * A const-string is both. Redex may ask a static string pool for it instead, so the load is the
- * pool's number, the call and its move-result, and a branch to the pause path lands on the number.
- */
-internal fun clipsPauseLoad(code: List<Instruction>): IntRange? {
-    val at = code.indices.filter { stringLoadedAt(code, it) == CLIPS_PAUSE }.singleOrNull() ?: return null
-    if (code[at].opcode == Opcode.CONST_STRING || code[at].opcode == Opcode.CONST_STRING_JUMBO) return at..at
-    if (code.getOrNull(at + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return null
-    return (at - 1)..(at + 1)
-}
-
-/**
- * Where the [tap]'s pause path starts, for a hook to go in right after: its load of [CLIPS_PAUSE]
- * ([clipsPauseLoad]) or, on 460, which logs nothing there, the static it reads first, right after
- * the way to its resume, the one call of its own `(ZJ)V`, has returned.
+ * Where the [tap]'s pause path starts, for a hook to go in right after: the static it reads first,
+ * right after the way to its resume, the one call of its own `(ZJ)V`, has returned.
  */
 internal fun pausePathStart(tap: Method): IntRange? {
     val code = tap.code()
-    clipsPauseLoad(code)?.let { return it }
     val resumed = code.indices.filter { at ->
         code[at].methodReference()?.let {
             it.definingClass == tap.definingClass && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("Z", "J")
@@ -248,7 +228,7 @@ internal fun findReelTap(): ReelTap {
 
     val code = tap.code()
     val pausePath = pausePathStart(tap)?.first
-        ?: refuse("${tap.definingClass}->${tap.name} doesn't load \"$CLIPS_PAUSE\" once")
+        ?: refuse("${tap.definingClass}->${tap.name} doesn't start its pause path with a static read once its resume has returned")
     val branches = code.indices.filter { code[it].opcode == Opcode.IF_EQZ && code.target(it) == pausePath }
     val branch = branches.singleOrNull() ?: refuse("expected one branch to the pause path, found ${branches.size}")
     val decision = (code[branch] as OneRegisterInstruction).registerA

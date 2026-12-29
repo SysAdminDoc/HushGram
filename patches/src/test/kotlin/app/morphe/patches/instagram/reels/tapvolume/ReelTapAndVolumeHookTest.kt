@@ -15,7 +15,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.feed.ViewIdFixture
-import app.morphe.patches.instagram.media.taptoplay.CLIPS_PAUSE
 import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.instagram.media.taptoplay.REELS_PLAYER_PAUSE
 import app.morphe.patches.instagram.media.taptoplay.SINGLE_TAP_PAUSED
@@ -34,7 +33,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -52,9 +50,9 @@ class ReelTapAndVolumeHookTest {
     private val controller = "Lfixture/ClipsVideoPlayerController;"
     private val other = "Lother/ClipsVideoPlayerController;"
     private val function0 = "Lkotlin/jvm/functions/Function0;"
-    private val view = "Landroid/view/View;"
     private val objectType = "Ljava/lang/Object;"
     private val trace = "Lfixture/Trace;->begin(Ljava/lang/String;)V"
+    private val reasons = "Lfixture/PauseReasons;"
 
     /** The instructions the mute half adds: ask, test, read the controller, call its toggle and return. */
     private val muteLength = 10
@@ -92,7 +90,7 @@ class ReelTapAndVolumeHookTest {
 
         val code = context.tap().code()
         val ask = code.indexOfFirst { it.referenceText() == MUTE_INSTEAD_OF_PAUSE }
-        assertEquals("right after the load of \"$CLIPS_PAUSE\"", CLIPS_PAUSE, ((code[ask - 1] as ReferenceInstruction).reference as StringReference).string)
+        assertEquals("right after the pause path's static read", "$reasons->A00:$reasons", code[ask - 1].referenceText())
         assertEquals(listOf(
             Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.INVOKE_INTERFACE,
             Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, Opcode.CONST_4, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID,
@@ -113,7 +111,7 @@ class ReelTapAndVolumeHookTest {
     /** A build the patch can't read fails at patch time, saying what it found, and nothing is changed. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
-        val tapFound = "expected one method loading \"$CLIPS_PAUSE\" and pausing through $controller->pause, found"
+        val tapFound = "expected one instance method loading \"$SINGLE_TAP_PAUSED\" and pausing through $controller->pause, found"
         val cases = listOf(
             classes(taps = 0) to "the Reels tap: $tapFound 0",
             classes(taps = 2) to "the Reels tap: $tapFound 2",
@@ -123,11 +121,11 @@ class ReelTapAndVolumeHookTest {
             classes(toggleStatic = true) to "the audio toggle, isn't a public instance void (int)",
             classes(toggleTakesBoolean = true) to "the audio toggle, isn't a public instance void (int)",
             classes(controllerPublic = false, controllerType = other) to "isn't public, so $navigator->togglePause can't call its audio toggle",
-            classes(pauseLoads = 0) to "the Reels tap: $tapFound 0",
-            classes(pauseLoads = 2) to "$navigator->togglePause doesn't load \"$CLIPS_PAUSE\" once",
+            classes(reason = false) to "the Reels tap: $tapFound 0",
+            classes(staticStart = false) to "$navigator->togglePause doesn't start its pause path with a static read once its resume has returned",
             classes(branches = 0) to "expected one branch to the pause path of $navigator->togglePause, found 0",
             classes(branches = 2) to "expected one branch to the pause path of $navigator->togglePause, found 2",
-            classes(jumpsIntoThePath = true) to "something in $navigator->togglePause jumps to the instruction after its load of \"$CLIPS_PAUSE\"",
+            classes(jumpsIntoThePath = true) to "something in $navigator->togglePause jumps to the instruction after the start of its pause path",
             classes(supplierCastsTo = other) to "expected one field of $navigator->togglePause handing over $controller, found 0",
             classes(thisOverwritten = true) to "writes over this",
         )
@@ -148,8 +146,8 @@ class ReelTapAndVolumeHookTest {
     }
 
     /**
-     * In each of the version's three builds the Reels tap and the controller's audio toggle are found once, the hook
-     * goes in once right after the load of the pause path's string with three borrowed locals, and every other
+     * In each declared build the Reels tap and the controller's audio toggle are found once, the hook goes in once
+     * right after the static read that starts the pause path, with three borrowed locals, and every other
      * instruction keeps its place and its branches. Read as the patcher reads an APK, and copied.
      */
     @Test
@@ -157,7 +155,7 @@ class ReelTapAndVolumeHookTest {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
             Fixtures.otherBuilds()
-        assertEquals("every 452 build", Fixtures.BUILDS, bundles.size)
+        assertEquals("every declared build", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val name = if (bundle.extension == "apk") bundle.parentFile.name else bundle.name
             val holders = (FixtureDex.classesLoading(bundle, SINGLE_TAP_PAUSED) + FixtureDex.classesLoading(bundle, REELS_PLAYER_PAUSE)).map { it.type }.toSet()
@@ -782,12 +780,13 @@ class ReelTapAndVolumeHookTest {
     private fun BytecodePatchContext.tap(): MutableMethod =
         mutableClassDefBy(navigator).methods.single { it.name == "togglePause" }
 
-    // ---- stand-ins shaped like Instagram 450's -------------------------------------------------
+    // ---- stand-ins shaped like Instagram 460's -------------------------------------------------
 
     /**
-     * The navigator, whose tap traces its marker, branches to its pause path on its second parameter, and on that
-     * path loads the pause string, reads the controller through a Function0 field and casts it; and the controller,
-     * whose audio toggle traces its marker. v1 holds the string on the pause path and is read after the hook.
+     * The navigator, whose tap (0Cly.A01 on 386614099) takes two objects and no View and branches to its pause path, after a
+     * resume through a `(ZJ)V` of its own that returns, and on that path reads a static first, reads the controller
+     * through a Function0 field, casts it and pauses it with the single tap's reason; and the controller, whose audio
+     * toggle flips the session's sound. v1 holds the static on the pause path and is read after the hook.
      */
     private fun classes(
         taps: Int = 1,
@@ -797,7 +796,8 @@ class ReelTapAndVolumeHookTest {
         toggleTakesBoolean: Boolean = false,
         controllerPublic: Boolean = true,
         controllerType: String = controller,
-        pauseLoads: Int = 1,
+        reason: Boolean = true,
+        staticStart: Boolean = true,
         branches: Int = 1,
         jumpsIntoThePath: Boolean = false,
         supplierCastsTo: String = controllerType,
@@ -805,22 +805,25 @@ class ReelTapAndVolumeHookTest {
     ): List<ClassDef> {
         val classes = mutableListOf<ClassDef>()
         val tap = { owner: String ->
-            method(owner, "togglePause", listOf(view, objectType, objectType), "V", 6, body = """
+            method(owner, "togglePause", listOf(objectType, objectType), "V", 6, body = """
                 const-string v0, "PauseAndMuteNavigator"
                 invoke-static { v0 }, $trace
                 ${if (thisOverwritten) "const/4 p0, 0x0" else ""}
-                ${(0 until branches).joinToString("\n") { "if-eqz p2, :pause" }}
-                ${if (jumpsIntoThePath) "if-eqz p3, :inpath" else ""}
+                ${(0 until branches).joinToString("\n") { "if-eqz p1, :pause" }}
+                ${if (jumpsIntoThePath) "if-eqz p2, :inpath" else ""}
+                const/4 v0, 0x0
+                const-wide/16 v1, 0x0
+                invoke-virtual { p0, v0, v1, v2 }, $owner->resume(ZJ)V
                 return-void
                 :pause
-                ${if (pauseLoads == 0) "const-string v1, \"something_else\"" else "const-string v1, \"$CLIPS_PAUSE\""}
+                ${if (staticStart) "sget-object v1, $reasons->A00:$reasons" else "const/4 v1, 0x0"}
                 :inpath
-                ${(1 until pauseLoads).joinToString("\n") { "const-string v1, \"$CLIPS_PAUSE\"" }}
                 invoke-static { v1 }, $trace
                 iget-object v2, p0, $owner->supplier:$function0
                 invoke-interface { v2 }, $function0->invoke()$objectType
                 move-result-object v3
                 check-cast v3, $supplierCastsTo
+                const-string v1, "${if (reason) SINGLE_TAP_PAUSED else "something_else"}"
                 invoke-virtual { v3, v1 }, $controllerType->pause(Ljava/lang/String;)I
                 return-void
             """)

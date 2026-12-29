@@ -17,7 +17,6 @@ import app.morphe.patches.instagram.download.reel.rewriteStub
 import app.morphe.patches.instagram.media.PlayerStep
 import app.morphe.patches.instagram.media.valuePath
 import app.morphe.patches.instagram.media.walk
-import app.morphe.patches.instagram.media.taptoplay.CLIPS_PAUSE
 import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.instagram.media.taptoplay.FUNCTION0
 import app.morphe.patches.instagram.media.taptoplay.pausePathStart
@@ -170,8 +169,8 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 /**
  * Lets you choose what a tap on a reel does, and keeps a reel muted on the volume keys.
  *
- * Instagram 450 sends a single tap on a reel to its pause and mute navigator's tap method
- * ([reelsTap]), which resumes a reel you paused and otherwise takes its [CLIPS_PAUSE] path and
+ * Instagram sends a single tap on a reel to its pause and mute navigator's tap method
+ * ([reelsTap]), which resumes a reel you paused and otherwise takes its pause path and
  * pauses the one that is playing. The patch asks the extension at the start of that pause path
  * whether to mute instead. A yes calls the Reels controller's audio toggle ([reelsAudioToggle]), the
  * one the audio button calls, and returns, so the reel keeps playing with its sound turned off or on.
@@ -327,8 +326,8 @@ private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 
 /**
  * The tap is [reelsTap], and the audio toggle [reelsAudioToggle], an instance `(I)V` or `(IZ)V` the
- * tap's code can call. The tap loads [CLIPS_PAUSE] once, as the target of one
- * branch, and the hook goes in the straight line right after that load, where nothing jumps. The tap
+ * tap's code can call. The tap's pause path starts with a static read ([pausePathStart]), the target
+ * of one branch, and the hook goes in the straight line right after that read, where nothing jumps. The tap
  * reaches the controller through one Function0 field of its own, whose answer it casts to the
  * toggle's class, and still holds `this` there.
  */
@@ -350,14 +349,13 @@ internal fun findReelTapSite(): ReelTapSite {
     }
 
     val code = tap.code()
-    // 456.1 asks a string pool for it, so the load runs from the pool's number to the call's move-result.
-    // 460 loads it no more, and its pause path starts by reading a static.
-    val load = pausePathStart(tap) ?: refuse("$where doesn't load \"$CLIPS_PAUSE\" once")
+    // 460's pause path starts by reading a static, once the way to its resume has returned.
+    val load = pausePathStart(tap) ?: refuse("$where doesn't start its pause path with a static read once its resume has returned")
     val branches = code.indices.filter { code[it].opcode == Opcode.IF_EQZ && code.target(it) == load.first }
     if (branches.size != 1) refuse("expected one branch to the pause path of $where, found ${branches.size}")
     val index = load.last + 1
-    if (index !in code.indices) refuse("$where ends on its load of \"$CLIPS_PAUSE\"")
-    if (index in tap.jumpTargets()) refuse("something in $where jumps to the instruction after its load of \"$CLIPS_PAUSE\"")
+    if (index !in code.indices) refuse("$where ends on the start of its pause path")
+    if (index in tap.jumpTargets()) refuse("something in $where jumps to the instruction after the start of its pause path")
 
     val suppliers = code.indices.mapNotNull { at ->
         val field = code[at].fieldReference() ?: return@mapNotNull null

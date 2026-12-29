@@ -13,7 +13,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
-import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -495,13 +494,9 @@ class TapToPlayHookTest {
         decision: Int,
         navigatorRegister: Int,
         what: String = "the Reels tap",
-        context: BytecodePatchContext? = null,
     ) {
-        // A build asking a string pool for "clips_pause" (456.1) branches to the number it hands the pool.
-        // 460's has no such string: its pause path is what comes after its resume, a call of its own, returns.
-        val pausePath = code.indexOfFirst { it.referenceText() == CLIPS_PAUSE }.takeIf { it >= 0 }
-            ?: code.indices.firstOrNull { context != null && PatchContexts.on(context) { stringLoadedAt(code, it) } == CLIPS_PAUSE }?.minus(1)
-            ?: (code.indices.single { it.let(code::get).referenceText()?.endsWith("(ZJ)V") == true && code[it + 1].opcode == Opcode.RETURN_VOID } + 2)
+        // 460's pause path is what comes after its resume, a call of its own, returns.
+        val pausePath = code.indices.single { it.let(code::get).referenceText()?.endsWith("(ZJ)V") == true && code[it + 1].opcode == Opcode.RETURN_VOID } + 2
         val branch = code.indices.single { code[it].opcode == Opcode.IF_EQZ && code.target(it) == pausePath }
         assertEquals("$what: the hook", RESUME_ON_TAP, code[branch - 2].referenceText())
         assertEquals(
@@ -753,7 +748,7 @@ class TapToPlayHookTest {
         // `this` is the first register past the locals: the count less the declared parameters and itself
         // (460's tap takes two; how many a build declares moves with Redex).
         val tapParameters = reelTap.tap.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
-        assertReelTapHooked(after(reelTap.tap), reelTap.decision, reelTap.tap.implementation!!.registerCount - 1 - tapParameters, "$label: the Reels tap", context)
+        assertReelTapHooked(after(reelTap.tap), reelTap.decision, reelTap.tap.implementation!!.registerCount - 1 - tapParameters, "$label: the Reels tap")
         assertEquals("$label: the state stub", reelTap.state.toString(), filled(context, "stateOf").last())
         assertEquals("$label: the controller stub", "$function0->invoke()$objectType", filled(context, "controllerOf").last())
         // `this` is the first register past the locals: the count less the two declared parameters and itself.
@@ -1202,10 +1197,13 @@ class TapToPlayHookTest {
                     :decided
                     ${if (reel.secondPauseBranch) "if-eqz p2, :pause" else ""}
                     if-eqz $d, :pause
-                    const-wide/16 v0, 0x0
+                    const/4 v0, 0x0
+                    const-wide/16 v1, 0x0
+                    invoke-virtual { $self, v0, v1, v2 }, $navigator->A02(ZJ)V
                     return-void
                     :pause
-                    const-string v3, "$CLIPS_PAUSE"
+                    sget-object v3, Lfixture/PauseReasons;->A00:Lfixture/PauseReasons;
+                    const-string v3, "$SINGLE_TAP_PAUSED"
                     iget-object v0, $self, $navigator->A03:$function0
                     invoke-interface { v0 }, $function0->invoke()$objectType
                     move-result-object v2

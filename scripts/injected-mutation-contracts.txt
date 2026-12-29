@@ -2843,13 +2843,10 @@ shared-call Lapp/hushgram/extension/instagram/media/StopLooping;->loop(Ljava/lan
 # return of its callback for a video that played to its end, the callback Resume long videos starts
 # with ResumePlayback.ended(). Left out, no replay button shows.
 once-call Lapp/hushgram/extension/instagram/media/StopLooping;->playedToEnd(Ljava/lang/Object;)V in instance (L*;)V sites returns holding Playback\scompleted\s
-# The Reels tap hands its resume-or-pause decision to resumeOnTap() just before it branches to the
-# "clips_pause" path, so the call isn't first. Two other methods load "clips_pause"; the tap is the
-# one carrying its togglePause marker.
-# 456 drops the marker; the tap is the one loading both events and its paused state (096g.A01 on 386214574).
-# 458's tap takes two of Instagram's objects and no View (0A3b.A01 on 386421780), and asks a pool
-# for clips_unpause. 460's leaves both events to a helper it calls (0Cly.A01 on 386614099, 0Dyt.A01 on
-# 386614098, 0DDM.A01 on 386614100), and its paused state alone picks it.
+# The Reels tap hands its resume-or-pause decision to resumeOnTap() just before it branches to its
+# pause path, so the call isn't first. 460's tap takes two of Instagram's objects and no View, leaves
+# both events to a helper it calls (0Cly.A01 on 386614099, 0Dyt.A01 on 386614098, 0DDM.A01 on
+# 386614100), and its paused state alone picks it.
 once-call Lapp/hushgram/extension/instagram/media/TapToPlay;->resumeOnTap(ILjava/lang/Object;)Z in instance (LX/*;LX/*;)V holding single_tap_paused
 # The story player's resume hands the flag it starts a story on to resumeHeldStory() between reading
 # it and branching on it. The resume holds no string, and every field it touches is its own class's
