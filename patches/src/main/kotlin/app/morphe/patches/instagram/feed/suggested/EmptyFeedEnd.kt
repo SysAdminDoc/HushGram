@@ -45,10 +45,8 @@ internal const val FEED_EMPTY_STUB = "feedEmpty"
 internal const val BUILD_MODELS = "MainfeedAdapter.buildModels"
 internal const val SHIMMER_KEY = "shimmer"
 
-/** The loading row's key is read through a string table on some 452 builds, which leaves this upper case label as its literal. */
-private const val SHIMMER_LABEL = "SHIMMER"
-
-internal fun String.isShimmerKey(): Boolean = this == SHIMMER_KEY || this == SHIMMER_LABEL
+/** Whether this is the loading row's key, which every 460 build loads as a plain string. */
+internal fun String.isShimmerKey(): Boolean = this == SHIMMER_KEY
 
 internal const val MORE_AFTER_FOLLOWING = "$EXTENSION_PACKAGE/feed/FeedSuggestions;->moreAfterFollowing(I)I"
 internal const val END_CARD_RULE = "$EXTENSION_PACKAGE/feed/FeedSuggestions;->endCardRule(I)I"

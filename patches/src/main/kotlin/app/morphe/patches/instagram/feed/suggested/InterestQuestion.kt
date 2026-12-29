@@ -8,7 +8,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -99,7 +98,7 @@ internal fun findInterestQuestion(): InterestQuestion {
     // question's builder is the one that reads a post's question right before the name.
     val candidates = found.filter { (_, code) ->
         code.indices.any { at ->
-            stringLoadedAt(code, at) == HOME_MODULE && checksQuestion(code, at, MEDIA) &&
+            stringLoadedAt(code, at) == HOME_MODULE && checksQuestion(code, at) &&
                 code[at - 2].opcode == Opcode.INVOKE_INTERFACE
         }
     }
@@ -118,7 +117,7 @@ internal fun findInterestQuestion(): InterestQuestion {
     if (nameAt < 5) refuse("$where reads $HOME_MODULE before it could check a post's question")
     // the question's check, ending in if-eqz (no question) -> module.getModuleName() -> move-result -> "feed_timeline"
     val module = (code.getOrNull(nameAt - 2) as? ReferenceInstruction)?.reference as? MethodReference
-    if (!checksQuestion(code, nameAt, MEDIA)) refuse("$where doesn't check a post's question before it reads the feed's module")
+    if (!checksQuestion(code, nameAt)) refuse("$where doesn't check a post's question before it reads the feed's module")
     if (code[nameAt - 2].opcode != Opcode.INVOKE_INTERFACE || module?.returnType != STRING || module.parameterTypes.isNotEmpty() ||
         code[nameAt - 1].opcode != Opcode.MOVE_RESULT_OBJECT
     ) {
@@ -166,31 +165,29 @@ internal fun findInterestQuestion(): InterestQuestion {
 }
 
 /**
- * Whether [call] reads a post's question: a getter on the post answering a Redex class (`Media.A2I()`
- * on 456), or from 457 a read off the post's data by the question's key, answering the same kind of
- * data (`LX/0BX4;->CuW(I)` on 386314341).
+ * Whether [call] reads a post's question: a read off the post's data by the question's key,
+ * answering the same kind of data, as on every 460 build.
  */
-private fun readsQuestion(call: Instruction, media: String): Boolean {
+private fun readsQuestion(call: Instruction): Boolean {
     val asked = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return false
-    val parameters = asked.parameterTypes.map(CharSequence::toString)
-    return call.opcode == Opcode.INVOKE_VIRTUAL && asked.definingClass == media && parameters.isEmpty() && asked.returnType.startsWith("L") ||
-        call.opcode == Opcode.INVOKE_INTERFACE && parameters == listOf("I") && asked.returnType == asked.definingClass
+    return call.opcode == Opcode.INVOKE_INTERFACE && asked.parameterTypes.map(CharSequence::toString) == listOf("I") &&
+        asked.returnType == asked.definingClass
 }
 
 /**
  * Whether the builder leaves when a post has no question, right before the module name loaded at
- * [nameAt]. Up to 457 that's the read, its answer and an if-eqz on the answer. 458 keeps the answer in
- * a wrapper it also stores for next time, and checks the wrapper: the read, an if-eqz on the answer
- * that goes past the wrapper, the wrapper made around the answer, the store, then the if-eqz on the
- * wrapper (`LX/00p9;->buildRowViewTypes` on 386421780, where a question stored earlier goes straight
- * to the module name).
+ * [nameAt]. Every 460 build has the read, its answer and an if-eqz on the answer there. 458 kept the
+ * answer in a wrapper it also stored for next time, and checked the wrapper: the read, an if-eqz on
+ * the answer that goes past the wrapper, the wrapper made around the answer, the store, then the
+ * if-eqz on the wrapper (`LX/00p9;->buildRowViewTypes` on 386421780, where a question stored earlier
+ * goes straight to the module name).
  */
-private fun checksQuestion(code: List<Instruction>, nameAt: Int, media: String): Boolean {
+private fun checksQuestion(code: List<Instruction>, nameAt: Int): Boolean {
     val check = code.getOrNull(nameAt - 3)?.takeIf { it.opcode == Opcode.IF_EQZ } ?: return false
     val question = (check as OneRegisterInstruction).registerA
     fun answerAt(at: Int) = code[at].takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT }?.let { (it as OneRegisterInstruction).registerA }
-    if (nameAt >= 5 && readsQuestion(code[nameAt - 5], media) && answerAt(nameAt - 4) == question) return true
-    if (nameAt < 9 || !readsQuestion(code[nameAt - 9], media)) return false
+    if (nameAt >= 5 && readsQuestion(code[nameAt - 5]) && answerAt(nameAt - 4) == question) return true
+    if (nameAt < 9 || !readsQuestion(code[nameAt - 9])) return false
     val answer = answerAt(nameAt - 8) ?: return false
     val none = code[nameAt - 7]
     val wrapper = code[nameAt - 6]

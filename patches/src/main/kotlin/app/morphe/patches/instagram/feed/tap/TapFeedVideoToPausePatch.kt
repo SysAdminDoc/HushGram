@@ -101,17 +101,15 @@ private val MEDIA: String get() = modelMedia
 private const val VIEW = "Landroid/view/View;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val STRING = "Ljava/lang/String;"
-private const val INTEGER = "Ljava/lang/Integer;"
 private const val BOOLEAN = "Ljava/lang/Boolean;"
 private const val LIST = "Ljava/util/List;"
 private const val ENUM = "Ljava/lang/Enum;"
 
 /**
- * How many parameters the tap handler takes: 450's (View, Media, point, holder, state, y, int,
- * boolean), or 451's, which adds one more object after y (on 385713073 LX/07Vc). The post and the
- * state the hook reads keep their places, the second and the fifth.
+ * How many parameters the tap handler takes on every 460 build: (View, Media, point, holder, state,
+ * y, one more object, int, boolean). The post and the state the hook reads are the second and the fifth.
  */
-private val HANDLER_PARAMETERS = 8..9
+private const val HANDLER_PARAMETERS = 9
 
 /** How far past its read of the playing item the controller's tap asks that item for its post. */
 private const val ITEM_READ_REACH = 8
@@ -192,7 +190,7 @@ val tapFeedVideoToPausePatch = patch(
  *           that item shows, a carousel's page when the post is a carousel
  * @property pageField the post state's page number, and [pager] Instagram's lookup of a post's page
  * @property play the controller's play, called with [FEED_START_REASON], and [pause] its pause,
- *           called with [reasonText] on 451, or on 450 with the name [reasonName] gives [reasonKey]
+ *           called with [reasonText]
  * @property mark the post state's note of whether the video was playing when it was tapped
  * @property adDetails Media's getter for a sponsored post's ad details
  * @property press the handler class's press entry, which a press held past Instagram's hold delay
@@ -233,9 +231,7 @@ internal class FeedTap(
     val pager: MethodReference,
     val play: MethodReference,
     val pause: MethodReference,
-    val reasonText: String?,
-    val reasonKey: FieldReference?,
-    val reasonName: MethodReference?,
+    val reasonText: String,
     val mark: MethodReference,
     val adDetails: MethodReference,
 )
@@ -321,29 +317,27 @@ private fun findVideoCover(controller: ClassDef, item: FieldReference): VideoCov
 
 /**
  * The handler is the one instance method returning void with the parameters (View, Media, x, holder,
- * state, y, int, boolean), 451 adding one more object before the int, that loads
- * [FEED_TAP_HANDLER_STRING] (see [HANDLER_PARAMETERS]). It hands a tap on a video to one
+ * state, y, one more object, int, boolean) that loads [FEED_TAP_HANDLER_STRING] (see
+ * [HANDLER_PARAMETERS]). It hands a tap on a video to one
  * method of the feed video module, taking (Media, holder, state, a, b, int, boolean), which it gets
  * from a lazy field of its own, and that method hands it to one method of the feed video
  * controller, the class loading [FEED_CONTROLLER_STRING], taking (Media, c, holder, state, d, int,
  * boolean) and answering a boolean.
  *
  * The handler's class also holds the press entry and its release, each the one instance void method
- * of its shape there: (View, Media, point, state) and (Media, point, state, boolean), with the point
- * and the state the handler's own third and fifth parameter types.
+ * of its shape there: (View, Media, point, holder, state) and (Media, point, state, boolean), with
+ * the point, the holder and the state the handler's own third, fourth and fifth parameter types.
  *
  * That controller tap holds everything else. It looks up the page of the post that was tapped from
- * the state's page number, and compares it with the post its playing item shows. It plays through
- * the controller's one static (controller, String, boolean, boolean, boolean) method, once, with
- * [FEED_START_REASON], false, true and false, and right after tells the state whether the player was
- * playing, which it asked the player, IgVideoPlayerImpl, just before. It pauses through the
- * controller's one instance (String) method, once, with the name a static method gives an Integer
- * constant. Each of those has to be there once, in that shape, and every class and member the
+ * the state's page number, and compares it with the post its playing item shows. It plays and pauses
+ * through one method of the controller, which it hands its pause reason and whether to play (see
+ * [findPlayOrPause]): that one plays through the controller's one static (controller, String, boolean,
+ * boolean, boolean) method with [FEED_START_REASON] and the tap's flags, false, true and false, and
+ * pauses through the controller's one instance (String) method with the reason. The play's flags and
+ * its reason are read there, the pause's reason from the tap's calls, and right after each call the
+ * tap tells the state whether the player was playing, which it asked the player, IgVideoPlayerImpl,
+ * just before. Each of those has to be there, in that shape, and every class and member the
  * extension's stubs then name has to be public.
- *
- * 458 moved that play and that pause out of the tap, into one method of the controller the tap hands
- * its pause reason and whether to play (see [findPlayOrPause]). The play's flags and its reason are
- * read there, the pause's reason from the tap's calls, and the state is told right after each call.
  *
  * The controller's tap may also hand the playing video over to Reels before it asks the
  * launcher: at most one call, which nothing branches onto, on one of the controller's own fields
@@ -353,7 +347,7 @@ internal fun findFeedTap(): FeedTap {
     val handlers = classesLoadingString(FEED_TAP_HANDLER_STRING).flatMap { it.methods }.filter { method ->
         val p = method.parameterTypes.map(Any::toString)
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.implementation != null &&
-            p.size in HANDLER_PARAMETERS && p[0] == VIEW && p[1] == MEDIA && p.subList(2, p.size - 2).all { it.startsWith("L") } &&
+            p.size == HANDLER_PARAMETERS && p[0] == VIEW && p[1] == MEDIA && p.subList(2, p.size - 2).all { it.startsWith("L") } &&
             p[p.size - 2] == "I" && p[p.size - 1] == "Z" && loadsString(method, FEED_TAP_HANDLER_STRING)
     }
     val handler = handlers.singleOrNull()
@@ -365,17 +359,15 @@ internal fun findFeedTap(): FeedTap {
     val state = handler.parameterTypes[4].toString()
     if (handler.localRegisterCount() < HOOK_LOCALS) refuse("$where has ${handler.localRegisterCount()} local register(s), needs $HOOK_LOCALS")
 
-    // A press held past the hold delay: the class's one (View, Media, point, state) entry and its one
-    // (Media, point, state, boolean) release, 00G1.A06 and 00G1.A09 on 451's 385713073. On 453 the
-    // entry takes the post's holder before the state too, 01Bd.A05 on 385914557; the class's
-    // (View, Media, point, state, int) method there, A07, is the double-tap like, which isn't a press.
+    // A press held past the hold delay: the class's one (View, Media, point, holder, state) entry and its one
+    // (Media, point, state, boolean) release, A06 and A09 beside the handler A07 on 386614099.
     fun instanceVoid(vararg parameters: String) = handlerClass.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.implementation != null &&
             it.parameterTypes.map(Any::toString) == parameters.toList()
     }
-    val presses = instanceVoid(VIEW, MEDIA, point, state) + instanceVoid(VIEW, MEDIA, point, holder, state)
+    val presses = instanceVoid(VIEW, MEDIA, point, holder, state)
     val press = presses.singleOrNull()
-        ?: refuse("expected one press entry ($VIEW, $MEDIA, $point[, $holder], $state) in ${handler.definingClass}, found ${presses.size}")
+        ?: refuse("expected one press entry ($VIEW, $MEDIA, $point, $holder, $state) in ${handler.definingClass}, found ${presses.size}")
     val releases = instanceVoid(MEDIA, point, state, "Z")
     val release = releases.singleOrNull()
         ?: refuse("expected one press release ($MEDIA, $point, $state, boolean) in ${handler.definingClass}, found ${releases.size}")
@@ -459,17 +451,15 @@ internal fun findFeedTap(): FeedTap {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(STRING)
     }
     val pause = pauses.singleOrNull() ?: refuse("expected one pause (String) in $controller, found ${pauses.size}")
-    val playCalls = code.indices.filter { code[it].calls(play) }
-    val pauseCalls = code.indices.filter { code[it].opcode == Opcode.INVOKE_VIRTUAL && code[it].calls(pause) }
 
-    // Up to 457 the tap calls each of the two itself, once. On 458 it calls one method of the controller that
-    // does both, and may call it more than once: the tap that plays a paused video again is new there.
-    val both = if (playCalls.isEmpty() && pauseCalls.isEmpty()) findPlayOrPause(controllerClass, play, pause) else null
-    val bothCalls = both?.let { code.indices.filter { at -> code[at].opcode == Opcode.INVOKE_VIRTUAL && code[at].calls(it.method) } }.orEmpty()
-    if (both != null && bothCalls.isEmpty()) refuse("expected $tapName to play once, found 0")
-    val playIn = both?.method ?: tap
-    val playCode = both?.code ?: code
-    val playAt = both?.playAt ?: playCalls.singleOrNull() ?: refuse("expected $tapName to play once, found ${playCalls.size}")
+    // The tap calls one method of the controller that does both, and may call it more than once: once more
+    // for the tap that plays a paused video again.
+    val both = findPlayOrPause(controllerClass, play, pause)
+    val bothCalls = code.indices.filter { at -> code[at].opcode == Opcode.INVOKE_VIRTUAL && code[at].calls(both.method) }
+    if (bothCalls.isEmpty()) refuse("expected $tapName to play once, found 0")
+    val playIn = both.method
+    val playCode = both.code
+    val playAt = both.playAt
     val playName = "${playIn.definingClass}->${playIn.name}"
     val playArguments = when (val call = playCode[playAt]) {
         is FiveRegisterInstruction -> listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount)
@@ -481,12 +471,11 @@ internal fun findFeedTap(): FeedTap {
     val tapFlags = listOf(setOf(0), setOf(1), setOf(0), setOf(1)).take(flags.size)
     if (flags != tapFlags) refuse("$playName plays with the flags $flags, not $tapFlags")
 
-    // Right after, the state learns whether the player was playing, which the player was just asked. Where the
-    // tap calls the one method for both, the state is told after each call, and one of them tells it what the
-    // player answered: the other plays a video the tap already knows is paused.
+    // Right after each call the state learns whether the player was playing, which the player was just asked:
+    // one of them tells it what the player answered, the other plays a video the tap already knows is paused.
     val player = findPlayInternal(PATCH).definingClass
     val playerClass = classDefBy(player)
-    val markedAt = if (both != null) bothCalls.map { it + 1 } else listOf(playAt + 1)
+    val markedAt = bothCalls.map { it + 1 }
     val marks = markedAt.map { at ->
         val marked = code.getOrNull(at)
         val told = marked?.methodReference()
@@ -512,36 +501,12 @@ internal fun findFeedTap(): FeedTap {
     val playerFields = controllerClass.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == player }
     val playerField = playerFields.singleOrNull() ?: refuse("expected $controller to hold one $player, found ${playerFields.size}")
 
-    // The pause's one reason: on 450 the name of an Integer constant, from 451 a string of its own ("tapped"
-    // on 385713073). The one method for both pauses with the string it's handed, so there the reason is the
-    // string every call of the tap's hands it.
-    var reasonText: String? = null
-    var reasonKey: FieldReference? = null
-    var reasonName: MethodReference? = null
-    if (both != null) {
-        val handed = bothCalls.map { at ->
-            writesReaching(tap, at, (code[at] as FiveRegisterInstruction).registerD).singleOrNull()?.let { stringWrittenAt(code, it) }
-        }.distinct()
-        reasonText = handed.singleOrNull() ?: refuse("$tapName doesn't pause with one string, but with $handed")
-    } else {
-        val pauseAt = pauseCalls.singleOrNull() ?: refuse("expected $tapName to pause once, found ${pauseCalls.size}")
-        val reasonWrite = writesReaching(tap, pauseAt, (code[pauseAt] as FiveRegisterInstruction).registerD).singleOrNull()
-        reasonText = reasonWrite?.let { stringWrittenAt(code, it) }
-        if (reasonText == null) {
-            val named = reasonWrite?.takeIf { it > 0 && code[it].opcode == Opcode.MOVE_RESULT_OBJECT }?.let { it - 1 }
-            reasonName = named?.let { code[it].methodReference() }
-            if (named == null || reasonName == null || code[named].opcode != Opcode.INVOKE_STATIC || reasonName.returnType != STRING ||
-                reasonName.parameterTypes.map(Any::toString) != listOf(INTEGER)
-            ) {
-                refuse("$tapName doesn't pause with one string or the name of one of Instagram's reasons")
-            }
-            val keyed = writesReaching(tap, named, (code[named] as FiveRegisterInstruction).registerC).singleOrNull()
-            reasonKey = keyed?.let { code[it].fieldReference() }
-            if (keyed == null || reasonKey == null || code[keyed].opcode != Opcode.SGET_OBJECT || reasonKey.type != INTEGER) {
-                refuse("$tapName doesn't name its pause reason from one constant")
-            }
-        }
-    }
+    // The pause's one reason: the one method for both pauses with the string it's handed, so the reason is the
+    // string every call of the tap's hands it ("tapped" on 386614099).
+    val handed = bothCalls.map { at ->
+        writesReaching(tap, at, (code[at] as FiveRegisterInstruction).registerD).singleOrNull()?.let { stringWrittenAt(code, it) }
+    }.distinct()
+    val reasonText = handed.singleOrNull() ?: refuse("$tapName doesn't pause with one string, but with $handed")
     if (reasonText == FEED_START_REASON) refuse("$tapName pauses with the reason it plays with, \"$FEED_START_REASON\"")
 
     // The post the playing item shows, and the page of the post that was tapped.
@@ -639,8 +604,6 @@ internal fun findFeedTap(): FeedTap {
     // The stubs run in the extension, so every class they cast to and every member they name must be
     // public, and declared where they name it: one found only on a superclass counts as unreachable.
     val stateClass = classDefByOrNull(state) ?: refuse("this build has no $state")
-    val keyClass = reasonKey?.let { classDefByOrNull(it.definingClass) ?: refuse("this build has no ${it.definingClass}") }
-    val nameClass = reasonName?.let { classDefByOrNull(it.definingClass) ?: refuse("this build has no ${it.definingClass}") }
     val pagerClass = classDefByOrNull(pager.definingClass) ?: refuse("this build has no ${pager.definingClass}")
     val unreachable = listOfNotNull(
         handlerClass.takeUnless { it.isPublic() }?.type,
@@ -650,8 +613,6 @@ internal fun findFeedTap(): FeedTap {
         playerClass.takeUnless { it.isPublic() }?.type,
         itemClass.takeUnless { it.isPublic() }?.type,
         stateClass.takeUnless { it.isPublic() }?.type,
-        keyClass?.takeUnless { it.isPublic() }?.type,
-        nameClass?.takeUnless { it.isPublic() }?.type,
         pagerClass.takeUnless { it.isPublic() }?.type,
         "$moduleSupplier".takeUnless { handlerClass.declares(moduleSupplier) },
         "$supplierValue".takeUnless { supplierIsInterface || supplierClass.declares(supplierValue) },
@@ -668,8 +629,6 @@ internal fun findFeedTap(): FeedTap {
         "$pager".takeUnless { pagerClass.declares(pager, static = true) },
         "$controller->${play.name}".takeUnless { play.isPublicMember() },
         "$controller->${pause.name}".takeUnless { pause.isPublicMember() },
-        reasonKey?.let { key -> "$key".takeUnless { keyClass!!.declares(key, static = true) } },
-        reasonName?.let { name -> "$name".takeUnless { nameClass!!.declares(name, static = true) } },
         "$mark".takeUnless { stateClass.declares(mark) },
     )
     if (unreachable.isNotEmpty()) refuse("the extension can't reach ${unreachable.joinToString()}")
@@ -708,8 +667,6 @@ internal fun findFeedTap(): FeedTap {
         play = play.reference(),
         pause = pause.reference(),
         reasonText = reasonText,
-        reasonKey = reasonKey,
-        reasonName = reasonName,
         mark = mark,
         adDetails = adDetails.reference(),
     )
@@ -914,13 +871,11 @@ internal fun applyFeedTapPause(found: FeedTap) {
             return-object p0
         """,
     )
-    val reason = found.reasonText?.let { "const-string p1, \"$it\"" }
-        ?: "sget-object p1, ${found.reasonKey}\ninvoke-static { p1 }, ${found.reasonName}\nmove-result-object p1"
     stub("pause").addInstructions(
         0,
         """
             check-cast p0, ${found.controller}
-            $reason
+            const-string p1, "${found.reasonText}"
             invoke-virtual { p0, p1 }, ${found.pause}
             return-object p0
         """,
@@ -1145,18 +1100,18 @@ private fun Instruction.calls(method: Method): Boolean = methodReference()?.let 
 private class PlayOrPause(val method: Method, val code: List<Instruction>, val playAt: Int)
 
 /**
- * 458's one call for a tap's play and its pause (05dF.A0K on 386421780): the controller's one instance (String,
- * boolean) method calling [play]. It tests its boolean once, and that is its only branch. On a yes it plays and
- * returns, on a no it hands [pause] its own String, on itself, and returns, and it calls nothing else. Null on a
- * build with no such method; one that differs in any of that stops the patch.
+ * The one call for a tap's play and its pause (A0S on 386614099, as on 458's 05dF.A0K on 386421780): the
+ * controller's one instance (String, boolean) method calling [play]. It tests its boolean once, and that is its
+ * only branch. On a yes it plays and returns, on a no it hands [pause] its own String, on itself, and returns, and
+ * it calls nothing else. A build with none, or one that differs in any of that, stops the patch.
  */
-private fun findPlayOrPause(controller: ClassDef, play: Method, pause: Method): PlayOrPause? {
+private fun findPlayOrPause(controller: ClassDef, play: Method, pause: Method): PlayOrPause {
     val methods = controller.methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
             method.parameterTypes.map(Any::toString) == listOf(STRING, "Z") && method.code().any { it.calls(play) }
     }
-    if (methods.size > 1) refuse("expected one method of ${controller.type} playing or pausing by a flag, found ${methods.size}")
-    val method = methods.singleOrNull() ?: return null
+    val method = methods.singleOrNull()
+        ?: refuse("expected one method of ${controller.type} playing or pausing by a flag, found ${methods.size}")
     val name = "${method.definingClass}->${method.name}"
     val code = method.code()
     val reason = method.parameterRegisterNumber(0)

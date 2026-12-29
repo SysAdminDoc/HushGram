@@ -329,10 +329,9 @@ class InterestQuestionTest {
         const val BUILDER_TYPE = "Lfixture/FeedAdapter;"
         const val OTHER_TYPE = "Lfixture/OtherAdapter;"
         const val GROUP_TYPE = "Lfixture/GroupAdapter;"
-        const val MEDIA_TYPE = "Lcom/instagram/feed/media/Media;"
 
         /**
-         * Shaped like 451's builder: a post's question is looked up and a missing one returns, the
+         * A builder: a post's question is read off its data by the key and a missing one returns, the
          * feed's module name is compared with the Home module and then the Older Posts module, and
          * either one loads the row type and jumps to the add near the top, which takes its ordinal
          * and falls into the return. [variant] breaks one thing at a time.
@@ -343,9 +342,9 @@ class InterestQuestionTest {
             val wrapped = variant.startsWith("wrapped")
             val question = when {
                 variant == "noquestion" -> "const/4 v1, 0x0"
-                variant == "otherclass" -> "invoke-virtual {p2}, Lfixture/NotAPost;->A2J()Lfixture/Question;"
+                variant == "otherclass" -> "invoke-interface {p2, v1}, Lfixture/Tree;->read(I)Lfixture/Question;"
                 wrapped -> wrappedQuestion(variant)
-                else -> "invoke-virtual {p2}, $MEDIA_TYPE->A2J()Lfixture/Question;"
+                else -> "invoke-interface {p2, v1}, Lfixture/Tree;->read(I)Lfixture/Tree;"
             }
             val questionResult = if (variant == "noquestion" || wrapped) "" else "move-result-object v1\n"
             val noQuestion = when {

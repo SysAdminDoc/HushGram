@@ -73,13 +73,11 @@ internal class ProductTagIndicator(
  * Finds where Instagram picks the products indicator for a post. The indicator enum is the one
  * enum naming both [PRODUCTS] and [SHOPPING_ADS], its products constant is the field its static
  * initializer writes right after loading that name, and every method handing that constant back is
- * an instance method answering the enum, which reads it straight after a static check's yes, once.
- * 456 adds a second
- * picker for its newer feed model, taking that model's parts in place of a post (`LX/00gI;->A0A`
- * beside `A09` on 386214574), with the same static check, so both are hooked. 458 keeps only the
- * newer model's picker (`LX/03p7;->A0F` on 386421780), whose Redex moved the answer to the method's
- * end, where the static check's yes and a second check of the post's tagged items both jump to it
- * ([productTagSite]). Anything else is an update this patch hasn't seen, and it stops.
+ * an instance method answering the enum, which reads it once, after a static check's yes. Every 460
+ * build has one, the newer feed model's picker (`LX/06kU;->A0F` on 386614099), whose Redex keeps the
+ * answer at the method's end, where the static check's yes and a second check of the post's tagged
+ * items both jump to it ([productTagSite]). Each one found is hooked. Anything else is an update this
+ * patch hasn't seen, and it stops.
  */
 internal fun findProductTagIndicators(): List<ProductTagIndicator> {
     val enums = classesHolding(PRODUCTS, SHOPPING_ADS).filter { it.superclass == "Ljava/lang/Enum;" }
@@ -110,8 +108,7 @@ internal fun findProductTagIndicators(): List<ProductTagIndicator> {
 
 /**
  * Checks one method answering the products constant at [readAt] and says where its checks' answers
- * go. Every way into the answer is a branch on a check's yes: up to 457 the answer follows the
- * `if-eqz` on a static check, a no jumping on to the next indicator; 458's Redex keeps the answer at
+ * go. Every way into the answer is a branch on a check's yes: every 460 build keeps the answer at
  * the method's end, after a return, and each check's `if-nez` jumps to it, a no going on below the
  * branch. A branch there takes the `move-result` of a boolean call before it (right before it up to
  * 458, a few instructions up on 459), and at least one of them a static check's. Nothing else may
@@ -149,22 +146,9 @@ private fun productTagSite(method: Method, readAt: Int, enumType: String): Produ
         checkAt(branchAt)?.let { (code[it] as ReferenceInstruction).reference as MethodReference }
     fun isStaticCheck(branchAt: Int) = checkAt(branchAt)?.let { code[it].opcode == Opcode.INVOKE_STATIC } == true
 
+    // The answer sits after a return, so nothing runs on into it.
+    if (code.getOrNull(readAt - 1)?.opcode?.canContinue() != false) refuse("$where runs on into its $PRODUCTS answer")
     val branches = mutableListOf<Int>()
-    val before = code.getOrNull(readAt - 1)
-    if (before != null && before.opcode.canContinue()) {
-        // The answer follows the branch: a yes falls through to it.
-        if (before.opcode != Opcode.IF_EQZ || !isStaticCheck(readAt - 1)) {
-            refuse("$where doesn't read $PRODUCTS straight after a static check's yes")
-        }
-        // A no goes on to the next indicator: right after the return on 450, or a block Redex moved
-        // elsewhere on 456 (LX/00gI;->A09 jumps from 173 to 221 on 386214574). It may not land on the
-        // products answer itself.
-        val noTarget = target(readAt - 1)
-        if (noTarget == answerAddress || noTarget == addresses[readAt + 1] || noTarget !in addresses) {
-            refuse("$where doesn't go on to its next indicator after a no")
-        }
-        branches += readAt - 1
-    }
     code.forEachIndexed { at, instruction ->
         if (instruction !is OffsetInstruction || instruction.opcode == Opcode.FILL_ARRAY_DATA) return@forEachIndexed
         if (instruction.opcode == Opcode.PACKED_SWITCH || instruction.opcode == Opcode.SPARSE_SWITCH) {

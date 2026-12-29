@@ -224,7 +224,7 @@ class HomeNextPageTest {
                 }
             }
             // The feed the builder reads its flag from and the adapter's field types, for the public checks.
-            val adapterClass = holders.distinctBy { it.type }.single { classDef -> classDef.methods.any { it.holds(BUILD_MODELS) } && classDef.methods.any { it.holds(SHIMMER_KEY) || it.holds("SHIMMER") } }
+            val adapterClass = holders.distinctBy { it.type }.single { classDef -> classDef.methods.any { it.holds(BUILD_MODELS) } && classDef.methods.any { it.holds(SHIMMER_KEY) } }
             val flagOwners = adapterClass.methods.flatMap { it.implementation?.instructions?.toList().orEmpty() }
                 .filter { it.opcode == Opcode.IGET_BOOLEAN }.map { ((it as ReferenceInstruction).reference as FieldReference).definingClass }
             val reached = (adapterClass.fields.map { it.type }.filter { it.startsWith("L") } + flagOwners).toSet()

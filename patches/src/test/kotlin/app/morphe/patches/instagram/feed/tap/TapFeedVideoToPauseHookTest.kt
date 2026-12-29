@@ -93,7 +93,7 @@ class TapFeedVideoToPauseHookTest {
     @Test
     fun eachDeclaredBuildHoldsItsFeedTap() {
         val bundles = bundles()
-        assertEquals("every 452 build", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 460 build", Fixtures.BUILDS, bundles.size)
         for (apk in bundles) {
             val name = name(apk)
             val media = FixtureDex.models(apk).media
@@ -118,12 +118,10 @@ class TapFeedVideoToPauseHookTest {
                 assertEquals("$what: the release's class", parts.handler, found.release.definingClass)
                 val point = found.handler.parameterTypes[2].toString()
                 val state = found.handler.parameterTypes[4].toString()
-                // 453 hands the press entry the post's holder before the state; its (View, Media, point,
-                // state, int) method is the double-tap like and must not be taken for the press.
+                // The press entry takes the post's holder before the state.
                 val holder = found.handler.parameterTypes[3].toString()
-                assertEquals("$what: the press entry", listOf("Landroid/view/View;", media, point, state),
-                    found.press.parameterTypes.map(Any::toString).filter { it != holder })
-                assertEquals("$what: the press entry ends with the state", state, found.press.parameterTypes.last().toString())
+                assertEquals("$what: the press entry", listOf("Landroid/view/View;", media, point, holder, state),
+                    found.press.parameterTypes.map(Any::toString))
                 assertEquals("$what: the release", listOf(media, point, state, "Z"), found.release.parameterTypes.map(Any::toString))
                 assertEquals("$what: the Reels launcher's class", parts.launcher, found.launcher.definingClass)
                 assertEquals("$what: the launcher takes the post and its state", listOf(media, state),
@@ -151,8 +149,7 @@ class TapFeedVideoToPauseHookTest {
                     handoff!!.call.parameterTypes.map(Any::toString))
                 if (apk.extension == "apks") {
                     // The declared build's own names, 386614099, the launcher's first, in one list so a
-                    // run shows every name that moved. 451 paused with a string of its own, no Integer
-                    // constant named. On 386614099 the controller plays through A0C ("start") and pauses
+                    // run shows every name that moved. On 386614099 the controller plays through A0C ("start") and pauses
                     // through A0Q, both from A0S, which the tap hands "tapped", and tells A0y right after.
                     // Media has no getter for the ad details there, so the one the patch writes answers them.
                     // The controller's tap A0a hands the video over to Reels through 03kV.A01 (#706).
@@ -361,7 +358,7 @@ class TapFeedVideoToPauseHookTest {
     }
 
     /**
-     * A build whose controller's tap hands nothing over to Reels, read here as 386214574 without the class the hand-off
+     * A build whose controller's tap hands nothing over to Reels, read here as a 460 build without the class the hand-off
      * calls into, still gets its other hooks, and its tap keeps every instruction it had.
      */
     @Test
@@ -386,7 +383,7 @@ class TapFeedVideoToPauseHookTest {
     }
 
     /**
-     * 458 plays and pauses a tapped video through one method of the controller, which the patch reads before it trusts
+     * Every 460 build plays and pauses a tapped video through one method of the controller, which the patch reads before it trusts
      * it. Written out again as the declared build has it, the method is found. Playing on a no, pausing with a reason of
      * its own or calling anything else stops the patch, and nothing is written.
      */

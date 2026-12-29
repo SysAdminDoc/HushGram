@@ -65,12 +65,16 @@ class ProductTagIndicatorTest {
         assertEquals("A06", found.name)
         assertEquals(listOf(SESSION, MEDIA_TYPE, MEDIA_TYPE), found.parameters)
         assertEquals(INDICATOR, found.returnType)
-        assertEquals(listOf(3 to 0), found.branches.map { it.at to it.register })
+        assertEquals(listOf(3 to 0, 6 to 2), found.branches.map { it.at to it.register })
     }
 
-    /** The check's answer goes past the extension before the branch, and a no still goes on to the next indicator. */
+    /**
+     * Every 460 build keeps the answer at the method's end, where the static check's yes and a
+     * second check's yes jump to it, each no going on below its branch. Each check's answer goes
+     * past the extension before its branch.
+     */
     @Test
-    fun theAnswerGoesPastTheExtension() {
+    fun theAnswerGoesPastTheExtensionAtEachBranch() {
         val context = PatchContexts.of(classes())
         val found = findProductTagIndicators().single()
 
@@ -79,7 +83,7 @@ class ProductTagIndicatorTest {
         assertHooked("stand-in", context, found)
     }
 
-    /** 456 picks the indicator in a second method for its newer feed model, which takes no post; both get the hook. */
+    /** A second method picking the indicator the same way, for another feed model, gets the hook too. */
     @Test
     fun aSecondPickerIsHookedToo() {
         val context = PatchContexts.of(classes(secondPicker = true))
@@ -103,19 +107,9 @@ class ProductTagIndicatorTest {
     @Test
     fun aStaticDeciderFailsThePatch() = refused("isn't an instance method", classes(deciderFlags = PUBLIC or AccessFlags.STATIC.value))
 
-    /**
-     * 458's Redex keeps the answer at the method's end, where the static check's yes and a second
-     * check's yes jump to it, each no going on below its branch. Both branches get the hook.
-     */
+    /** An answer that the instruction before it runs on into isn't reached only by a check's yes. */
     @Test
-    fun answersJumpedToAtTheEndAreHookedAtEachBranch() {
-        val context = PatchContexts.of(classes(shape = Shape.JUMPED))
-        val found = findProductTagIndicators().single()
-
-        assertEquals(listOf(3 to 0, 6 to 2), found.branches.map { it.at to it.register })
-        found.write()
-        assertHooked("jumped to", context, found)
-    }
+    fun anAnswerRunIntoFailsThePatch() = refused("runs on into its $PRODUCTS answer", classes(shape = Shape.FALLS))
 
     /** 459 reads something else between the static check's answer and its branch; the hook still goes right before the branch. */
     @Test
@@ -143,21 +137,7 @@ class ProductTagIndicatorTest {
     /** Answers jumped to only after checks that aren't static are not the products check. */
     @Test
     fun answersJumpedToWithoutAStaticCheckFailThePatch() =
-        refused("static check", classes(shape = Shape.JUMPED, checkOpcode = Opcode.INVOKE_VIRTUAL))
-
-    @Test
-    fun aCheckThatIsntStaticFailsThePatch() = refused("static check", classes(checkOpcode = Opcode.INVOKE_VIRTUAL))
-
-    /** A no landing on the products answer would still hand it back. */
-    @Test
-    fun aNoThatStillReachesTheProductsFailsThePatch() = refused("next indicator", classes(branchOffset = 2))
-
-    /** A no may go on to an indicator further down, as 456's A09 jumps to a block Redex moved. */
-    @Test
-    fun aNoThatGoesFurtherOnIsFine() {
-        val found = PatchContexts.of(classes(branchOffset = 8)).let { _ -> findProductTagIndicators() }.single()
-        assertEquals(listOf(3), found.branches.map { it.at })
-    }
+        refused("static check", classes(checkOpcode = Opcode.INVOKE_VIRTUAL))
 
     @Test
     fun anAnswerPastV15FailsThePatch() = refused("past v15", classes(answerRegister = 16))
@@ -173,13 +153,13 @@ class ProductTagIndicatorTest {
     @Test
     fun aJumpPastTheBranchIsFine() {
         val found = PatchContexts.of(classes(entry = Entry.ELSEWHERE)).let { _ -> findProductTagIndicators() }.single()
-        assertEquals("the if-eqz, behind the jump that came first", listOf(4), found.branches.map { it.at })
+        assertEquals("the branches, behind the jump that came first", listOf(4, 7), found.branches.map { it.at })
     }
 
     /**
      * In each declared build the methods answering the products indicator do so after a static
-     * check's yes, and after the patch that yes goes past the extension. On 450's 385611438 that's
-     * LX/04pB->A06; on 456's 386214574 it's LX/00gI;->A09 for a post and A0A for the newer feed model.
+     * check's yes, and after the patch that yes goes past the extension. On 386614099 that's
+     * LX/06kU;->A0F.
      */
     @Test
     fun eachDeclaredBuildHooksTheProductsIndicator() {
@@ -312,8 +292,8 @@ class ProductTagIndicatorTest {
         enum class Entry { NONE, IF, SWITCH, ELSEWHERE }
 
         /**
-         * Where the answer is: right after the branch on the check (to 457), or at the end, jumped to
-         * on two checks' yes as 458 has it, by a goto in place of the second branch, or by a branch
+         * Where the answer is: right after the branch on the check, run on into, or at the end, jumped
+         * to on two checks' yes as 460 has it, by a goto in place of the second branch, or by a branch
          * on a register no call answered.
          */
         enum class Shape { FALLS, JUMPED, JUMPED_BY_GOTO, JUMPED_UNCHECKED, JUMPED_SPACED, JUMPED_OVERWRITTEN }
@@ -347,11 +327,9 @@ class ProductTagIndicatorTest {
         )
 
         /**
-         * Shaped like 450's: the indicator enum, and the method picking a post's indicator, which
-         * answers the products constant after a static check's yes and goes on to the people
-         * indicator after a no.
-         *   0 new-instance   2 invoke-static   5 move-result   6 if-eqz +5   8 sget PRODUCTS   10 return
-         *   11 sget PEOPLE   13 return   14 sget NONE   16 return
+         * The indicator enum, and the method picking a post's indicator, which jumps to the products
+         * constant at its end on a static check's yes and on a second check's, and goes on to the
+         * people indicator after both say no.
          */
         fun classes(
             names: List<String> = listOf("NONE", "PEOPLE", PRODUCTS, SHOPPING_ADS),
@@ -361,17 +339,16 @@ class ProductTagIndicatorTest {
             deciderFlags: Int = PUBLIC,
             parameters: List<String> = listOf(SESSION, MEDIA_TYPE, MEDIA_TYPE),
             checkOpcode: Opcode = Opcode.INVOKE_STATIC,
-            branchOffset: Int = 5,
             answerRegister: Int = 0,
             entry: Entry = Entry.NONE,
-            shape: Shape = Shape.FALLS,
+            shape: Shape = Shape.JUMPED,
         ): List<ClassDef> {
             fun read(name: String) = listOf(
                 ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, constant(name)),
                 ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
             )
             val check = ImmutableInstruction35c(checkOpcode, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(CHECKER, "A00", listOf(CHECKED), "Z"))
-            // 458's shape: 0 new-instance   2 invoke   5 move-result   6 if-nez +11   8 invoke-virtual   11 move-result
+            // The jumped shape: 0 new-instance   2 invoke   5 move-result   6 if-nez +11   8 invoke-virtual   11 move-result
             //   12 if-nez +5   14 sget PEOPLE   16 return   17 sget PRODUCTS   19 return
             // 459 puts other work between the static check's answer and its branch (LX/06mS;->A0G on
             // 386513489 reads a lazy value there): "spaced" asks another check into v3 in between,
@@ -390,26 +367,29 @@ class ProductTagIndicatorTest {
             val jumped = listOf<Instruction>(
                 ImmutableInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference(CHECKED)),
                 check,
-                ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                ImmutableInstruction11x(Opcode.MOVE_RESULT, answerRegister),
             ) + between + listOf<Instruction>(
-                ImmutableInstruction21t(Opcode.IF_NEZ, 0, 11),
+                ImmutableInstruction21t(Opcode.IF_NEZ, answerRegister, 11),
                 ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(CHECKED, "A01", emptyList(), "Z")),
                 if (shape == Shape.JUMPED_UNCHECKED) ImmutableInstruction11n(Opcode.CONST_4, 2, 1) else ImmutableInstruction11x(Opcode.MOVE_RESULT, 2),
                 if (shape == Shape.JUMPED_BY_GOTO) ImmutableInstruction20t(Opcode.GOTO_16, 5) else ImmutableInstruction21t(Opcode.IF_NEZ, 2, 5),
             ) + read("PEOPLE") + read(PRODUCTS)
+            // Falls: 0 new-instance   2 invoke-static   5 move-result   6 if-eqz +5   8 sget PRODUCTS   10 return
+            //   11 sget PEOPLE   13 return   14 sget NONE   16 return
             val code = if (shape != Shape.FALLS) jumped else listOf<Instruction>(
                 ImmutableInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference(CHECKED)),
                 check,
                 ImmutableInstruction11x(Opcode.MOVE_RESULT, answerRegister),
-                ImmutableInstruction21t(Opcode.IF_EQZ, answerRegister, branchOffset),
+                ImmutableInstruction21t(Opcode.IF_EQZ, answerRegister, 5),
             ) + read(PRODUCTS) + read("PEOPLE") + read("NONE")
-            // Addresses of the code above: the branch at 6, the people indicator at 11. The jump goes in ahead of it.
+            // Addresses of the jumped code: the first branch at 6, the people indicator at 14, the end at 20.
+            // The jump goes in ahead of it, and a nop keeps the switch's payload on an even address.
             val withEntry: List<Instruction> = when (entry) {
                 Entry.NONE -> code
                 Entry.IF -> listOf<Instruction>(ImmutableInstruction21t(Opcode.IF_EQZ, 1, 2 + 6)) + code
-                Entry.ELSEWHERE -> listOf<Instruction>(ImmutableInstruction21t(Opcode.IF_EQZ, 1, 2 + 11)) + code
-                Entry.SWITCH -> listOf<Instruction>(ImmutableInstruction31t(Opcode.PACKED_SWITCH, 1, 3 + 17)) + code +
-                    ImmutablePackedSwitchPayload(listOf(ImmutableSwitchElement(0, 3 + 6)))
+                Entry.ELSEWHERE -> listOf<Instruction>(ImmutableInstruction21t(Opcode.IF_EQZ, 1, 2 + 14)) + code
+                Entry.SWITCH -> listOf<Instruction>(ImmutableInstruction31t(Opcode.PACKED_SWITCH, 1, 3 + 21)) + code +
+                    ImmutableInstruction10x(Opcode.NOP) + ImmutablePackedSwitchPayload(listOf(ImmutableSwitchElement(0, 3 + 6)))
             }
             val decider = ImmutableClassDef(
                 DECIDER, PUBLIC, "Ljava/lang/Object;", null, null, null, null,

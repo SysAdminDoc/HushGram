@@ -2173,16 +2173,12 @@ once-call Lapp/hushgram/extension/instagram/explore/ExploreShopping;->page(Ljava
 #
 # It also asks ProductTags once in each method picking a corner indicator, between the static check
 # of the products and the branch to the PRODUCTS constant, the only places in the app that answer it.
-# On 456 there are two in one class: the post's, the one instance method taking a session and two
-# posts that holds the itas-android schema name, and the newer feed model's, taking a session and
-# four of the model's parts, which holds it too. 458 leaves one method answering it, taking a session,
-# two posts and two lambdas, in a class holding the schema name, and it reaches PRODUCTS behind two
-# static checks, so it asks twice there (03p7.A0F on 386421780); the newer model's method is gone.
-# 459 adds a boolean after the two lambdas and still asks twice (06mS.A0G on 386513489, A0S on the
-# 32-bit builds).
+# 458 leaves one method answering it, taking a session, two posts and two lambdas, in a class holding
+# the itas-android schema name, and it reaches PRODUCTS behind two static checks, so it asks twice
+# there (03p7.A0F on 386421780). 459 adds a boolean after the two lambdas and still asks twice
+# (06mS.A0G on 386513489, A0S on the 32-bit builds), and so does every 460 build (06kU.A0F on 386614099).
 except 386614099,386614098,386614100,386614101 once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)LX/*; sites 2 class-holding itas-android
 on 386614099,386614098,386614100,386614101 once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Z)LX/*; sites 2 class-holding itas-android
-except 386421780,386614099,386614098,386614100,386614101 once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;LX/*;)LX/*; holding itas-android
 #
 # Hide shopping also hands a post's tags to ProductTags.tags right before they go to the view a tap
 # on the photo shows, through TagsLayout.setTags' overload taking the post's state and page, in the
@@ -2329,10 +2325,9 @@ once-call Lapp/hushgram/extension/instagram/feed/SwipeToCreate;->enabled()I in i
 # 02BK.A01), so the method is named by its class.
 # Its Ask for larger photos switch passes the width Instagram's size picker is asked for through
 # LargerPhotos.wanted() first thing, in the one static picker taking a mode, the sizes and a width
-# (on 455 it hands them on to a picker taking two width functions, 00VP.A02 calling 00VQ.A00 on
-# 386113969), and hands the screen parts of the user agent to LargerPhotos.screen() once, in the
-# method holding the screen's format. Left out, a 1080-wide phone is never sent or shown a larger size.
-# Since 456 that picker returns the ImageUrl interface rather than ExtendedImageUrl (06Vz.A02 on 386214574).
+# (it hands them on to a picker taking two width functions and returns the ImageUrl interface), and
+# hands the screen parts of the user agent to LargerPhotos.screen() once, in the method holding the
+# screen's format. Left out, a 1080-wide phone is never sent or shown a larger size.
 start-call Lapp/hushgram/extension/instagram/feed/LargerPhotos;->wanted(I)I in static (Ljava/lang/Integer;Ljava/util/List;I)Lcom/instagram/common/typedurl/ImageUrl; holding LX/*;->*(Ljava/lang/Integer;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;I)Ljava/lang/Object;
 once-call Lapp/hushgram/extension/instagram/feed/LargerPhotos;->wanted(I)I in static (Ljava/lang/Integer;Ljava/util/List;I)Lcom/instagram/common/typedurl/ImageUrl; holding LX/*;->*(Ljava/lang/Integer;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;I)Ljava/lang/Object;
 once-call Lapp/hushgram/extension/instagram/feed/LargerPhotos;->screen([Ljava/lang/Object;)V in static (Landroid/content/Context;)Ljava/lang/String; holding %sdpi;\s%sx%s
