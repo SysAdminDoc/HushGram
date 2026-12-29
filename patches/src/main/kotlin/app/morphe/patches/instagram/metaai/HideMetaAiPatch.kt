@@ -81,14 +81,11 @@ private const val INFLATE_WITHIN = 4
 private const val VIEW = "Landroid/view/View;"
 
 /**
- * The server flags the search switch answers off on Instagram 450. Three decide whether a search bar
+ * The server flags the search switch answers off on Instagram 460. Three decide whether a search bar
  * offers Meta AI: the Search tab's, which also covers its results and Meta AI's answers there, the
  * messages inbox's "ask Meta AI" bar, and the Meta AI ring at the end of the inbox's bar. The fourth
  * puts a Meta AI chats ("hatch") button in Home's top bar when the server's list has no messages
- * button, and the same item in the bar's settings list. 456 renumbered all four (455 had
- * 0x81062e00111dfb, 0x8103db00061011, 0x8103d9001b1007 and 0x8115fa00017601, 454
- * 0x81063c00111e3b, 0x8103e60006103b, 0x8103e4001b1031 and 0x811616000174d6, 453
- * 0x81066200111e66, 0x81040000061068, 0x8103fe001b105e and 0x81166400017394).
+ * button, and the same item in the bar's settings list.
  */
 // 460 moved them from 459's 0x81061000111d2a, 0x8103cc00060fb0, 0x8103ca001b0fa6 and 0x8115340001781b.
 internal val SEARCH_FLAGS = listOf(0x81060500111cd9L, 0x8103c600060f6cL, 0x8103c4001b0f62L, 0x8114ee00017803L)
@@ -175,7 +172,7 @@ internal fun findSearchFlagReads(): List<FlagRead> = findFlagReads(PATCH, SEARCH
 
 /**
  * Where the switch answers [reads] (#152). [RESULTS_FLAG]'s read sits in a static wrapper that hands
- * the answer straight back, called from 26 places on 450, and the search results page is among them.
+ * the answer straight back, called from many places, and the search results page is among them.
  * The page builds its rows from that answer and opens a tapped reel by its row's place in the list
  * the server sent, so with Meta AI's rows left out, a reel past them opened another one. So the
  * page keeps Instagram's answer, and everything else that reads it, the Search tab's bar and Home's
@@ -187,7 +184,7 @@ internal fun findSearchFlagReads(): List<FlagRead> = findFlagReads(PATCH, SEARCH
  * reads are answered where they are. Fails when either fragment doesn't read the flag, the row
  * builder doesn't, or nothing off the page does.
  *
- * The results' content keeps Instagram's answer too ([resultsContent]), #1068: on 457 the results'
+ * The results' content keeps Instagram's answer too ([resultsContent]), #1068: the results'
  * view model and the settings the results request is built with read the flag as well, and with
  * those answered off while the page kept its answer, the page laid out Meta AI's summary while its
  * sections were built without it, so a topic search showed only the Accounts row and the summary

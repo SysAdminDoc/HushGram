@@ -32,8 +32,7 @@ internal const val ASK_META_AI_BOX = "$EXTENSION_PACKAGE/metaai/MetaAi;->askMeta
 
 /**
  * The server flag Instagram's About this reel summary factory reads to pick how it fetches the
- * summary (`LX/0dnQ;->A02` on 456's 386214574; 455 had 0x81104e00115b00, 454 0x81106500115afc, 453
- * 0x8110a600115abd).
+ * summary.
  */
 // 460 moved it from 459's 0x810fa800115978.
 internal const val SUMMARY_FLAG = 0x810f700011590cL
@@ -48,8 +47,7 @@ private const val ADD_VIEW = "Landroid/view/ViewGroup;->addView(Landroid/view/Vi
 private val MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
 /**
- * The name the Reels viewer's More menu logs itself under, which only its own class loads (`LX/09IW;`
- * on 456's 386214574). 456 dropped the hasAiDiscoveryMenu purge marker the patch knew it by.
+ * The name the Reels viewer's More menu logs itself under, which only its own class loads.
  */
 internal const val REELS_MENU_NAME = "ClipsOrganicMediaItemViewMoreOptionsController"
 

@@ -25,7 +25,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 /**
  * Helper for the "Hide Meta AI" patch.
  *
- * <p>Instagram decides whether its search bars offer Meta AI from server flags. On 449 one flag
+ * <p>Instagram decides whether its search bars offer Meta AI from server flags. One flag
  * covers the Search tab's bar ("Search with Meta AI"), its results and Meta AI's answers there, and
  * two more the bar at the top of your messages: its "Search or ask Meta AI" hint, and the Meta AI
  * ring at its end. The patch passes every read of them through {@link #searchFlag}, which answers no
@@ -78,24 +78,24 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  */
 public final class MetaAi {
     /**
-     * The feed item kinds of Meta AI's units, by the constant names Instagram 449 gives them:
+     * The feed item kinds of Meta AI's units, by their constant names:
      * Vibes (its feed of AI videos), Meta AI chats ("hatch") and Imagine pictures of you ("memu").
      * Hide Reels in the feed takes out the first two as well.
      */
     static final Set<String> FEED_UNITS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "VIBES_IN_FEED_UNIT", "HATCH_IMMERSIVE_IN_FEED_UNIT", "MEMU_IN_FEED_UNIT")));
 
-    /** The names Home's top bar list gives Meta AI's button (449 on) and its Meta AI chats button. */
+    /** The names Home's top bar list gives Meta AI's button and its Meta AI chats button. */
     static final Set<String> HOME_BUTTONS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList("meta_ai", "hatch")));
 
     /** The three Meta AI buttons in Instagram's native message composer button enum. */
     static final Set<String> COMPOSER_BUTTONS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "META_AI_DISCOVERY", "META_AI_INVOCATION", "META_AI_VOICE")));
 
-    /** The kind of story header line Meta AI's tool credit is, by its constant's name on Instagram 457. */
+    /** The kind of story header line Meta AI's tool credit is, by its constant's name. */
     static final String STORY_CREDIT = "META_AI_ATTRIBUTION";
 
-    /** The name a reel's byline hands its Edits credit gate for Meta AI's restyle credit, on Instagram 457. */
+    /** The name a reel's byline hands its Edits credit gate for Meta AI's restyle credit. */
     static final String RESTYLE_GATE = "EDITS_AI_RESTYLE";
 
     /** The diagnostic counter route for the feed units. */
@@ -130,7 +130,7 @@ public final class MetaAi {
 
     /**
      * Injected where the search results page checks the view it looks up a stub of its "Ask a
-     * follow-up…" bar in, with that view: on 450 the bar itself, before its topic pills are looked
+     * follow-up…" bar in, with that view: the bar itself, before its topic pills are looked
      * up in it. Answers null while the search switch is on, which Instagram takes as a view without
      * that stub, and the view otherwise, or when anything goes wrong. Never throws.
      */
@@ -320,7 +320,7 @@ public final class MetaAi {
 
     /**
      * Injected right after the share sheet's target builder checks whether a name is Meta AI's
-     * ("hatch", and on 457 also "meta_ai", the bottom row's own Meta AI button, #899), with the
+     * ("hatch", or "meta_ai", the bottom row's own Meta AI button, #899), with the
      * answer as an int (non-zero is yes). Answers false, which the builder takes
      * as a name it doesn't know and builds no target for, while Hide Meta AI in the share sheet is
      * on, and the answer otherwise, or when anything goes wrong. Never throws.

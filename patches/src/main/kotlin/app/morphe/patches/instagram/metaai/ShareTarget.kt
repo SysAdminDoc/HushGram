@@ -33,10 +33,10 @@ internal const val SHARE_TARGET = "$EXTENSION_PACKAGE/metaai/MetaAi;->shareTarge
 /** The name the share sheet gives Meta AI's target, the one that shows as Muse on some accounts. */
 internal const val HATCH_TARGET = "hatch"
 
-/** The name of the Meta AI button 457 adds to the bottom row beside the hatch one, with its own case (#899). */
+/** The name of the Meta AI button in the bottom row beside the hatch one, with its own case (#899). */
 internal const val META_AI_TARGET = "meta_ai"
 
-/** Meta AI's target name and three more that only the share sheet's target builder compares on 450. */
+/** Meta AI's target name and three more that only the share sheet's target builder compares. */
 internal val SHARE_ROW_NAMES = listOf(HATCH_TARGET, "whatsapp_status", "add_to_audio_note", "screenshot_preview")
 
 private const val EQUALS = "Ljava/lang/String;->equals(Ljava/lang/Object;)Z"
@@ -63,12 +63,11 @@ internal class ShareTargetCase(val moveResult: Int, val register: Int)
  * The share sheet builds the targets in its bottom row from a list of names, one switch case per
  * name it knows. Meta AI's case compares the name with "hatch", and a no there goes on to the next
  * name the way an unknown one does, so the row is built without that target. The builder is the one
- * method loading [SHARE_ROW_NAMES], each itself or from a pool of shared strings: 450's 385611400
- * asks a pool for add_to_audio_note there (#77). Its case loads "hatch" itself on every build.
+ * method loading [SHARE_ROW_NAMES], each itself or from a pool of shared strings
+ * (#77). Its case loads "hatch" itself on every build.
  * Another check in it, which moves an existing hatch target in the row, compares the other way
- * round and isn't the case. 457 builds a second Meta AI button, "meta_ai", in a case of the same
- * shape, and the hatch hook alone left it in the row (#899). It goes through the hook too where a
- * build has it.
+ * round and isn't the case. A second Meta AI button, "meta_ai", has a case of the same shape, and
+ * the hatch hook alone left it in the row (#899). It goes through the hook too where a build has it.
  */
 internal fun findShareTargetCheck(): ShareTargetSite {
     val builders = mutableListOf<Pair<ClassDef, Method>>()

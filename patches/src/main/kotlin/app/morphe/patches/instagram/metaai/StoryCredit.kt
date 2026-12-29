@@ -38,9 +38,9 @@ internal class StoryCreditCheck(val type: String, val name: String, val paramete
 
 /**
  * A story's header cycles through lines of several kinds. Meta AI's tool credit is one of them
- * ("Restyled with Meta AI", a dot and Try it, built by 0B1z on 457 for the META_AI_ATTRIBUTION
- * kind), and every list of those lines (the header's own, 03U5.A00 on 386314341, and the one 0Gbw
- * builds) asks one instance method whether to show a kind's line for the story: 03U8.A0H, taking
+ * ("Restyled with Meta AI", a dot and Try it, built for the META_AI_ATTRIBUTION kind), and every
+ * list of those lines (the header's own and another) asks one instance method whether to show a
+ * kind's line for the story, taking
  * (Context, session, kind, story, two more) and answering a boolean from a switch on the kind's
  * ordinal. It's the one such method that calls ordinal and switches. Fails when there isn't
  * exactly one, since that's an update this patch hasn't seen.

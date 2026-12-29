@@ -28,10 +28,10 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 internal const val RESTYLE_BYLINE = "$EXTENSION_PACKAGE/metaai/MetaAi;->restyleByline(Ljava/lang/Object;)Z"
 internal const val RESTYLE_PILL = "$EXTENSION_PACKAGE/metaai/MetaAi;->restylePill()Z"
 
-/** What every Edits credit's gate name starts with, which the gate tests first. Instagram 457 keeps it. */
+/** What every Edits credit's gate name starts with, which the gate tests first. Instagram keeps it. */
 internal const val EDITS_GATE_PREFIX = "EDITS_"
 
-/** The name the byline hands that gate for Meta AI's restyle credit. Instagram 457 keeps it. */
+/** The name the byline hands that gate for Meta AI's restyle credit. Instagram keeps it. */
 internal const val RESTYLE_GATE = "EDITS_AI_RESTYLE"
 
 /** What the byline's Edits credit gate takes: the session and the credit's name. */
@@ -46,9 +46,8 @@ internal class RestyleCreditCheck(val type: String, val name: String, val parame
 
 /**
  * A reel's byline picks one line from a list of kinds, and before Meta AI's restyle credit (the
- * BSL_RESTYLE_ATTRIBUTION kind, built by 0B0N.A0R on 457's 386314341) it asks one gate whether to
- * leave the credit out, handing it the credit's name, EDITS_AI_RESTYLE: 0JqL.A00, an instance
- * method taking (session, name), which tests the name starts with [EDITS_GATE_PREFIX] and answers
+ * BSL_RESTYLE_ATTRIBUTION kind) it asks one gate whether to leave the credit out, handing it the
+ * credit's name, EDITS_AI_RESTYLE: an instance method taking (session, name), which tests the name starts with [EDITS_GATE_PREFIX] and answers
  * from Instagram's own server flags. A yes skips the credit, and the byline goes on to the kinds
  * after it, as it does when Instagram's flag holds the credit back. The class has a second gate
  * of the same shape (A01, asked by another screen), so the one this patch takes is the gate a
@@ -83,11 +82,10 @@ internal fun Method.isRestyleBylineGate(): Boolean {
 
 /**
  * A reel's pill row picks one pill, and Meta AI's restyle credit pill (the
- * BASEL_CREATIVE_TOOL_ATTRIBUTION kind, built by 0An0.A0R on 457's 386314341) goes in only when one
- * static check answers yes: 01Zx.A0D, taking the reel's media and the session, which looks for
+ * BASEL_CREATIVE_TOOL_ATTRIBUTION kind) goes in only when one static check answers yes, taking the reel's media and the session, which looks for
  * the restyle tool ([RESTYLE_TOOL] of the creation tool enum) among the tools the reel was made
  * with and then asks a server flag. It reads no other constant of that enum, which tells it from
- * the checks for Meta AI's other tools. Three enums load the name on 457 (the creation tools, an
+ * the checks for Meta AI's other tools. More than one enum loads the name (the creation tools, an
  * editor tool list and a table that keeps it as a value), so every enum with a constant built as
  * [RESTYLE_TOOL] is read. 458 hands the check the session first (03At.A0O on 386421780), so the
  * session counts in either place. Fails unless exactly one static method of that shape reads such

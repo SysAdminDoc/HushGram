@@ -22,7 +22,7 @@ internal const val BLEND_BUTTON = "$EXTENSION_PACKAGE/metaai/MetaAi;->blendButto
 
 /**
  * The sharing surface the Blend check asks the reel's share eligibility for, as a narrow constant
- * (`const/16 v0, 0x45` ahead of the eligibility call, on 455 and on every 456 build).
+ * (`const/16 v0, 0x45` ahead of the eligibility call).
  */
 internal const val BLEND_SURFACE = 0x45
 
@@ -35,10 +35,8 @@ internal class BlendVisibilityCheck(val type: String, val name: String, val para
 /**
  * The Blend invite button on a reel is shown or hidden from the answer of one static method: it takes
  * the reel, the session, the owner's id and three flags, and answers a small value of two flags that
- * the Reels viewer's reel binder and the clips viewer both read. 456 dropped the purge marker it
- * logged its name with (android_purge_26_q2_BlendButtonVisibilityUtils_computeBlendInviteButtonVisibility),
- * so it's the one static method of that shape asking the reel's share eligibility for
- * [BLEND_SURFACE] (`LX/0BvH;->A00` on 386214574). An instance method of the same parameters sits
+ * the Reels viewer's reel binder and the clips viewer both read. It's the one static method of that
+ * shape asking the reel's share eligibility for [BLEND_SURFACE]. An instance method of the same parameters sits
  * on every build; it isn't static. Fails when there isn't exactly one, or when its answer's class
  * has no public constructor of two booleans, since that's an update this patch hasn't seen.
  */
