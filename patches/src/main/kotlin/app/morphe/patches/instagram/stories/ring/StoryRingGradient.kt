@@ -82,14 +82,13 @@ internal class RingGradient(val name: String, val parameters: List<String>, val 
 
 /**
  * Finds every place a ring builds its gradient, and checks each before anything changes. The ring
- * is a view that keeps its class name. Its builder is its one method answering a gradient that takes
- * [GRADIENT_PARAMETERS] when static or, as on every 455 build, [SETTER_PARAMETERS] with the ring as
- * `this`. Most of 454's builds and every 455 build also give the view a private
- * setter taking [SETTER_PARAMETERS] that makes the same gradient with its own copy of the builder's
- * code and keeps it (#518). That setter is what the stories row's rings go through, from the ring's
- * measure and from every ring spec it's given, and the builder only serves a couple of other
- * callers. Where the setter calls the builder instead, as on 386014704, only the builder makes
- * a gradient. Both are called when a ring is measured or given its colors, never once a frame. A
+ * is a view that keeps its class name. Its builder is its one instance method answering a gradient
+ * that takes [SETTER_PARAMETERS], the ring being `this` (A00 on 386614099). Every 460 build also
+ * gives the view a setter taking [SETTER_PARAMETERS] that makes the same gradient with its own copy
+ * of the builder's code and keeps it (A05 on 386614099, #518). That setter is what the stories row's
+ * rings go through, from the ring's measure and from every ring spec it's given, and the builder
+ * only serves a couple of other callers. Where the setter calls the builder instead, as on 454's
+ * 386014704, only the builder makes a gradient. Both are called when a ring is measured or given its colors, never once a frame. A
  * seen story's ring is drawn with another paint and doesn't come through here.
  *
  * No other method of the view may make a gradient from colors and stops, since the patch wouldn't
@@ -125,18 +124,17 @@ internal fun findRingGradients(patch: String = PATCH): List<RingGradient> {
 private fun Method.ringGradient(patch: String): RingGradient {
     val where = "$GRADIENT_SPINNER->$name"
     if (0 in jumpTargets()) refuse("something jumps back to the first instruction of $where", patch)
-    // The setter has no ring parameter, so each of its parameters is one place earlier.
-    val shift = if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
-    val colors = parameterRegisterNumber(COLORS_PARAMETER - shift)
-    val stops = parameterRegisterNumber(STOPS_PARAMETER - shift)
+    // The ring is `this`, so each parameter is one place earlier than in [GRADIENT_PARAMETERS].
+    val colors = parameterRegisterNumber(COLORS_PARAMETER - 1)
+    val stops = parameterRegisterNumber(STOPS_PARAMETER - 1)
     if (colors > HIGHEST_LISTED_REGISTER || stops > HIGHEST_LISTED_REGISTER) {
         refuse("$where keeps its colors in v$colors and its stops in v$stops, past the registers a call can list", patch)
     }
     return RingGradient(name, parameterTypes.map(CharSequence::toString), colors, stops)
 }
 
-private fun Method.isRingBuilder() = returnType == LINEAR_GRADIENT && parameterTypes.map(CharSequence::toString) ==
-    if (AccessFlags.STATIC.isSet(accessFlags)) GRADIENT_PARAMETERS else SETTER_PARAMETERS
+private fun Method.isRingBuilder() = !AccessFlags.STATIC.isSet(accessFlags) && returnType == LINEAR_GRADIENT &&
+    parameterTypes.map(CharSequence::toString) == SETTER_PARAMETERS
 
 private fun Method.isRingSetter() = !AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" &&
     parameterTypes.map(CharSequence::toString) == SETTER_PARAMETERS
@@ -146,9 +144,8 @@ private fun Method.makesGradientFromArrays() =
 
 /**
  * The methods that put Instagram's default ring together: each is in a class loading
- * [DEFAULT_RING] and loads every one of [DEFAULT_RING_STOPS]. On 450 there is one in every build.
- * 455's arm64, x86 and x86_64 builds have two, a RingSpec and a ring with its angle, in two
- * lambda classes, both with the same stops.
+ * [DEFAULT_RING] and loads every one of [DEFAULT_RING_STOPS]. Each 460 build has one (08hB.invoke
+ * on 386614099).
  */
 internal fun findDefaultRingStops(): List<String> =
     classesLoadingString(DEFAULT_RING).flatMap { classDef ->

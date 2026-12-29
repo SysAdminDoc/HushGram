@@ -51,8 +51,9 @@ internal object StoryRingFixtures {
     private const val LIST = "Ljava/util/List;"
 
     /**
-     * The ring view with a builder shaped like Instagram's: fifteen registers, the last seven
-     * its parameters, so the stops arrive in v9 and the colors in v12.
+     * The ring view with a builder shaped like Instagram's: an instance method taking
+     * [SETTER_PARAMETERS], fifteen registers, the last seven `this` (v8) and its parameters, so the
+     * stops arrive in v9 and the colors in v12.
      *
      *     a0  move-object/from16 v7, v9      the stops
      *     a2  move-object/from16 v6, v12     the colors
@@ -124,8 +125,8 @@ internal object StoryRingFixtures {
         val builder = code(fromArrays, returnsGradient = true, loop = loops)
         val methods = listOf("build", "buildAgain").take(builders).map { name ->
             ImmutableMethod(
-                GRADIENT_SPINNER, name, GRADIENT_PARAMETERS.map { ImmutableMethodParameter(it, null, null) }, LINEAR_GRADIENT,
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, null, null,
+                GRADIENT_SPINNER, name, SETTER_PARAMETERS.map { ImmutableMethodParameter(it, null, null) }, LINEAR_GRADIENT,
+                AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
                 ImmutableMethodImplementation(registers, builder, null, null),
             )
         } + listOf("keep", "keepAgain").take(setters).map { name ->
