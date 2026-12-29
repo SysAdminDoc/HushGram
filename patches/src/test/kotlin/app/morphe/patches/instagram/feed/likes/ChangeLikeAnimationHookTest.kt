@@ -277,12 +277,18 @@ class ChangeLikeAnimationHookTest {
         // #299: the heart the factory builds, and the class above it, which declares the call that plays it.
         val heart = setUp.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
             .first { it.parameterTypes.map(Any::toString) == listOf(CONTEXT, animation) }.returnType
+        // #1280: the plain heart, which the view's spring listener starts with a context when no animation is picked.
+        val plainHeart = view.methods.single { it.name == "onAnimationStart" && it.parameterTypes.isEmpty() }.implementation!!.instructions
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            .single { it.parameterTypes.map(Any::toString) == listOf(CONTEXT) && it.returnType == "V" }.definingClass
         val kept = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
-            for (classDef in dex.classes) if (classDef.mentions(animation) || classDef.type == heart) kept += ImmutableClassDef.of(classDef)
+            for (classDef in dex.classes) {
+                if (classDef.mentions(animation) || classDef.type == heart || classDef.mentions(plainHeart)) kept += ImmutableClassDef.of(classDef)
+            }
         }
         val drawable = kept.single { it.type == heart }
-        kept += FixtureDex.classes(bundle, setOfNotNull(drawable.superclass)).values
+        kept += FixtureDex.classes(bundle, setOfNotNull(drawable.superclass) + view.interfaces).values
         val context = PatchContexts.of(kept.distinctBy { it.type } + extension() + ExtensionDex.classDef(LIKE_HEART_GROWTH) +
             ExtensionDex.classDef(LIKE_PICTURE))
 
@@ -337,6 +343,30 @@ class ChangeLikeAnimationHookTest {
         val isHeart = context.mutableClassDefBy(LIKE_HEART_GROWTH).methods.single { it.name == IS_HEART_STUB }.implementation!!.instructions.toList()
         assertEquals(label, listOf(Opcode.INSTANCE_OF, Opcode.RETURN), isHeart.take(2).map { it.opcode })
         assertEquals(label, heart, (isHeart[0] as ReferenceInstruction).reference.toString())
+
+        // #1280: the plain heart tells the extension right before each spring listener starts it, and its draw is wrapped.
+        val plain = anchors.plain
+        assertNotNull("$label: the plain heart", plain)
+        assertEquals(label, plainHeart, plain!!.heart)
+        assertTrue("$label: the view's, the feed's and the reels' starts (${plain.starts.size})", plain.starts.size >= 3)
+        assertTrue("$label: the view's among them", plain.starts.any { it.method.definingClass == LIKE_ACTION_VIEW })
+        for (sites in plain.starts.groupBy { it.method.definingClass + it.method.name }.values) {
+            val code = context.mutated(sites.first().method)
+            val told = code.indices.filter { code[it].calls(HEART_PLAIN_PLAYED) }
+            assertEquals("$label ${sites.first().method.definingClass}: one per start", sites.size, told.size)
+            for (at in told) {
+                val start = code[at + 1] as FiveRegisterInstruction
+                assertEquals("$label: right before the start", plainHeart, ((start as ReferenceInstruction).reference as MethodReference).definingClass)
+                assertEquals("$label: with the heart it starts", start.registerC, (code[at] as RegisterRangeInstruction).startRegister)
+            }
+        }
+        val plainDraw = context.mutated(plain.draw)
+        assertTrue("$label: the plain heart's begin first", plainDraw.first().calls(HEART_BEGIN))
+        assertEquals(label, plain.draw.implementation!!.registerCount - 2, (plainDraw.first() as RegisterRangeInstruction).startRegister)
+        val plainReturn = plainDraw.indexOfFirst { it.opcode == Opcode.RETURN_VOID }
+        assertTrue("$label: its end right before its one return", plainDraw[plainReturn - 1].calls(HEART_END))
+        assertEquals(label, 1, plainDraw.count { it.calls(HEART_BEGIN) })
+        assertEquals(label, 1, plainDraw.count { it.calls(HEART_END) })
 
         // #937: every heart the factory returns is marked for the picture, right before each return.
         val made = anchors.made

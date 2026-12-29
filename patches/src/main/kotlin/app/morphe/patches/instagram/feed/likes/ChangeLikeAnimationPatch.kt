@@ -91,6 +91,14 @@ internal const val IS_HEART_STUB = "isHeart"
 private const val CANVAS = "Landroid/graphics/Canvas;"
 
 /**
+ * #1280: with no animation picked Instagram draws its plain heart, a drawable of its own that never goes through the
+ * keyframes call above. Each spring listener tells the extension right before it starts that heart, and the heart's
+ * draw gets the same begin and end.
+ */
+internal const val HEART_PLAIN_PLAYED = "$LIKE_HEART_GROWTH->plainPlayed(Ljava/lang/Object;)V"
+private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
+
+/**
  * #937: a picture of your own in the heart's place. Each heart the factory builds is handed to the extension on its
  * way out, so the picture covers those and no other drawable of the heart's kind, and a stub says the hooks are in.
  */
@@ -149,10 +157,17 @@ internal class LikeAnimationAnchors(
     val play: String? = null,
     val growth: HeartGrowth? = null,
     val made: Method? = null,
+    val plain: PlainHeart? = null,
 )
 
 /** Grow the heart (#461): the [heart] drawable's type, its [draw] method, and the [play] method that starts it. */
 internal class HeartGrowth(val heart: String, val draw: Method, val play: Method)
+
+/**
+ * #1280: the plain [heart] drawable's type, its [draw] method with its one return at [returnAt], and each call in a
+ * spring listener that [starts] it.
+ */
+internal class PlainHeart(val heart: String, val draw: Method, val returnAt: Int, val starts: List<LikeAnimationSite>)
 
 /** One instruction of [method] the patch hooks, at index [at]. */
 internal class LikeAnimationSite(val method: Method, val at: Int)
@@ -260,6 +275,16 @@ internal fun findLikeAnimation(): LikeAnimationAnchors {
         } ?: refuse("the extension has no $HEART_MADE")
         picture.stub(HOOKED_STUB, "Z") ?: refuse("$LIKE_PICTURE has no static boolean $HOOKED_STUB()")
     }
+    val plain = findPlainHeart(view)?.takeIf { it.heart != growth?.heart }
+    if (plain != null) {
+        val grower = classDefByOrNull(LIKE_HEART_GROWTH) ?: refuse("the extension has no $LIKE_HEART_GROWTH")
+        for (hook in listOf(HEART_PLAIN_PLAYED, HEART_BEGIN, HEART_END)) {
+            grower.methods.singleOrNull {
+                "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook &&
+                    AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+            } ?: refuse("the extension has no $hook")
+        }
+    }
     // #937: the picture covers only the hearts the factory builds, so it needs the factory's code: no try
     // block a call before its returns could sit in, and a heart returned somewhere.
     val made = growth?.let {
@@ -268,8 +293,56 @@ internal fun findLikeAnimation(): LikeAnimationAnchors {
         }
     }
     return LikeAnimationAnchors(
-        configure, animation, none, gate, hearts.returned, hearts.kept, hearts.checks, hearts.factory, play, growth, made,
+        configure, animation, none, gate, hearts.returned, hearts.kept, hearts.checks, hearts.factory, play, growth, made, plain,
     )
+}
+
+/**
+ * #1280: the plain heart. The view's spring listener (an interface of the app's declaring a no-argument start) starts
+ * a drawable of the app's with a context when the heart isn't one of the animations, and the feed's and the reels'
+ * heart components implement the same listener and start it the same way. Every such call in a listener's start is a
+ * site, the receiver being the heart. The heart declares one draw taking a canvas with one return. Nothing may branch
+ * to a site, the draw's first instruction or its return, so the hooks run on every path. Null when any of it isn't so,
+ * which leaves the plain heart as it was.
+ */
+private fun findPlainHeart(view: ClassDef): PlainHeart? {
+    val starts = view.interfaces.mapNotNull { classDefByOrNull(it) }.flatMap { listener ->
+        listener.methods.filter { it.parameterTypes.isEmpty() && it.returnType == "V" }.mapNotNull { declared ->
+            val own = view.methods.singleOrNull { it.name == declared.name && it.parameterTypes.isEmpty() && it.returnType == "V" }
+            own?.code()?.mapNotNull { it.plainStart() }?.distinct()?.singleOrNull()?.let { Triple(listener.type, declared.name, it) }
+        }
+    }
+    val (listener, name, start) = starts.distinct().singleOrNull() ?: return null
+    val heart = start.substringBefore("->")
+    val heartClass = classDefByOrNull(heart) ?: return null
+    val draw = heartClass.methods.singleOrNull {
+        it.name == "draw" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(CANVAS) &&
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null
+    } ?: return null
+    val drawCode = draw.code()
+    val returnAt = drawCode.indices.singleOrNull { drawCode[it].opcode == Opcode.RETURN_VOID } ?: return null
+    val drawLandings = draw.landings()
+    if (drawLandings[0] != null || drawLandings[returnAt] != null) return null
+
+    val startName = start.substringAfter("->").substringBefore('(')
+    val owners = classesCalling(heart, startName, listOf(CONTEXT), "V").map { it.type } + LIKE_ACTION_VIEW
+    val sites = owners.distinct().mapNotNull { classDefByOrNull(it) }.filter { listener in it.interfaces }.flatMap { owner ->
+        owner.methods.filter { it.name == name && it.parameterTypes.isEmpty() && it.returnType == "V" }.flatMap { method ->
+            val code = method.code()
+            val landings = method.landings()
+            code.indices.filter { at -> code[at].plainStart() == start && landings[at] == null }.map { LikeAnimationSite(method, it) }
+        }
+    }
+    if (sites.isEmpty()) return null
+    return PlainHeart(heart, draw, returnAt, sites)
+}
+
+/** The call this is when it starts a drawable of the app's with a context, a virtual call answering nothing; else null. */
+private fun Instruction.plainStart(): String? {
+    if (opcode != Opcode.INVOKE_VIRTUAL) return null
+    val called = reference() as? MethodReference ?: return null
+    if (called.returnType != "V" || called.parameterTypes.map(CharSequence::toString) != listOf(CONTEXT)) return null
+    return called.text().takeIf { classDefByOrNull(called.definingClass)?.superclass == DRAWABLE }
 }
 
 /**
@@ -458,6 +531,7 @@ internal fun applyLikeAnimation(anchors: LikeAnimationAnchors) {
 
     applyHearts(anchors)
     anchors.growth?.let { applyGrowth(it) }
+    anchors.plain?.let { applyPlainHeart(it) }
     anchors.made?.let { factory ->
         applyMade(factory)
         mutableClassDefBy(LIKE_PICTURE).methods.single { it.name == HOOKED_STUB && AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -558,6 +632,25 @@ private fun applyGrowth(growth: HeartGrowth) {
     val registers = draw.implementation!!.registerCount
     draw.addInstructions(0, "invoke-static/range { v${registers - 2} .. v${registers - 1} }, $HEART_BEGIN")
     draw.addInstructions(draw.implementation!!.instructions.size - 1, "invoke-static { }, $HEART_END")
+}
+
+/**
+ * #1280: right before each spring listener starts the plain heart, the heart goes to [HEART_PLAIN_PLAYED]; a method's
+ * sites go in from its last up, so each index still points where it did. The heart's draw is wrapped as [applyGrowth]
+ * wraps the keyframes heart's, end going in right before its one return, which needn't be its last instruction.
+ */
+private fun applyPlainHeart(plain: PlainHeart) {
+    for (sites in plain.starts.groupBy { it.method.text() }.values) {
+        val method = mutable(sites.first().method)
+        for (site in sites.sortedByDescending { it.at }) {
+            val heart = (method.getInstruction(site.at) as FiveRegisterInstruction).registerC
+            method.addInstructions(site.at, "invoke-static/range { v$heart .. v$heart }, $HEART_PLAIN_PLAYED")
+        }
+    }
+    val draw = mutable(plain.draw)
+    val registers = draw.implementation!!.registerCount
+    draw.addInstructions(plain.returnAt, "invoke-static { }, $HEART_END")
+    draw.addInstructions(0, "invoke-static/range { v${registers - 2} .. v${registers - 1} }, $HEART_BEGIN")
 }
 
 /**

@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 import app.hushgram.extension.instagram.settings.Settings;
@@ -158,6 +159,49 @@ public class LikeHeartFlightTest {
         assertNull(LikeHeartFlight.flightForTests());
         assertEquals("the rest of its animation stays hidden", Arrays.asList("save", "clip 0 0 0 0", "restore"), drawAfter(16));
         assertEquals("then it's Instagram's again", Collections.emptyList(), drawAfter(LikeHeartFlight.HIDE_MS));
+    }
+
+    /** A view that only scales and fades its heart, as the reels' view does: it counts what asks it to draw again. */
+    private static final class Redrawn extends View {
+        int invalidated;
+
+        Redrawn(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void invalidate() {
+            invalidated++;
+            super.invalidate();
+        }
+    }
+
+    /**
+     * #1280: with no animation picked the heart is Instagram's plain one, which the patch hands to
+     * {@link LikeHeartGrowth#plainPlayed}. It flies too, its view is asked to draw it once it has popped, since a view
+     * that only scales it wouldn't, and again when the flight starts, so the clipped draw takes its place.
+     */
+    @Test
+    public void thePlainHeartFliesAndItsViewIsAskedToDrawIt() {
+        Redrawn shown = new Redrawn(post.getContext());
+        post.addView(shown, 0, new FrameLayout.LayoutParams(200, 200));
+        ShadowLooper.idleMainLooper();
+        heart.setCallback(shown);
+
+        LikeHeartGrowth.plainPlayed(heart);
+        assertEquals("the pop is Instagram's", Collections.emptyList(), drawAfter(100));
+        int beforePop = shown.invalidated;
+        ShadowLooper.idleMainLooper(LikeHeartFlight.POP_MS, TimeUnit.MILLISECONDS);
+        assertTrue("asked to draw once the heart has popped", shown.invalidated > beforePop);
+
+        assertEquals("the frame that sends it off still draws it", Collections.emptyList(), drawAfter(LikeHeartFlight.POP_MS));
+        int beforeFlight = shown.invalidated;
+        ShadowLooper.idleMainLooper();
+        LikeHeartFlight.Flight flight = LikeHeartFlight.flightForTests();
+        assertNotNull("the plain heart is on its way", flight);
+        assertTrue(flight.attachedForTests());
+        assertTrue("asked to draw it clipped away", shown.invalidated > beforeFlight);
+        assertEquals(Arrays.asList("save", "clip 0 0 0 0", "restore"), drawAfter(16));
     }
 
     @Test

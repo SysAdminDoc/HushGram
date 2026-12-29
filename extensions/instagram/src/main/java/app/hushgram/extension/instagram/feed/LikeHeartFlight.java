@@ -31,6 +31,7 @@ import java.util.function.LongSupplier;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.ResourceIdCache;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -89,6 +90,8 @@ public final class LikeHeartFlight {
     static final long FLY_MS = 380L;
     /** How long after it starts playing the heart's own draws stay hidden, past the end of its animation. */
     static final long HIDE_MS = 2_500L;
+    /** How long past the pop the heart's view is asked to draw again, should nothing else draw it. */
+    private static final long NUDGE_MS = 20L;
     /** The share of the flight at whose end the heart has faded into the button. */
     private static final float FADE_FROM = 0.8f;
     /** How much bigger than the heart the picture of it is, for Grow the heart's larger steps. */
@@ -116,6 +119,8 @@ public final class LikeHeartFlight {
     private static int state = IDLE;
     /** True while the heart is drawn into the picture, so that draw is left alone. */
     private static boolean capturing;
+    /** Whether the played heart's view has been asked to draw again after the pop. */
+    private static boolean nudged;
     /** The canvas {@link #begin} clipped and {@link #end} gives back, or null. */
     @Nullable
     private static Canvas hidden;
@@ -145,6 +150,7 @@ public final class LikeHeartFlight {
         heart = new WeakReference<>(drawable);
         playedAt = now;
         state = WAITING;
+        nudged = false;
     }
 
     /**
@@ -160,6 +166,13 @@ public final class LikeHeartFlight {
             if (now - playedAt > HIDE_MS) {
                 state = IDLE;
                 return;
+            }
+            if (state == WAITING && now - playedAt < POP_MS && !nudged) {
+                // A heart whose view only scales and fades, as the reels' view does, isn't drawn again by itself, so
+                // the view is asked for a draw once the heart has popped, and the flight starts in it.
+                nudged = true;
+                View host = hostOf((Drawable) drawable);
+                if (host != null) host.postInvalidateDelayed(POP_MS - (now - playedAt) + NUDGE_MS);
             }
             if (state == WAITING && now - playedAt >= POP_MS) launch((Drawable) drawable, canvas);
             if (state != FLYING) return;
@@ -191,19 +204,40 @@ public final class LikeHeartFlight {
     private static void launch(Drawable drawable, Canvas canvas) {
         state = IDLE;
         View host = hostOf(drawable);
-        if (host == null || !host.isAttachedToWindow() || host.getWidth() <= 0 || host.getHeight() <= 0) return;
+        if (host == null) {
+            stays("the heart isn't in a view");
+            return;
+        }
+        if (!host.isAttachedToWindow() || host.getWidth() <= 0 || host.getHeight() <= 0) {
+            stays("the heart's view isn't showing");
+            return;
+        }
         RectF shown = shownIn(host, drawable, canvas);
-        if (shown == null) return;
+        if (shown == null) {
+            stays("the heart has no size");
+            return;
+        }
         int[] at = new int[2];
         host.getLocationInWindow(at);
         Target target = likeButton(host, at[0] + shown.centerX(), at[1] + shown.centerY());
-        if (target == null) return;
+        if (target == null) {
+            stays("no Like button shows near the heart");
+            return;
+        }
         Bitmap picture = picture(drawable, shown);
-        if (picture == null) return;
+        if (picture == null) {
+            stays("the heart is too big to picture");
+            return;
+        }
         Flight next = new Flight(target.container, host, target.button, target.row, shown, picture);
         flight = next;
         state = LAUNCHING;
         target.container.post(next::attach);
+    }
+
+    /** Logs, with Debug logging on, why the heart [why] plays where it is. */
+    private static void stays(String why) {
+        Logger.printDebug(() -> "Fly the heart: " + why + ", so it plays in place");
     }
 
     /** The view [drawable] draws into, through any drawables wrapping it, or null. */
@@ -436,7 +470,11 @@ public final class LikeHeartFlight {
                 startedAt = clock.getAsLong();
                 state = FLYING;
                 HookStatus.counted(FamilyNames.LIKE_ANIMATION, COUNT_FLOWN);
+                Logger.printDebug(() -> "Fly the heart: flying to the Like button" + (row ? " in the row" : ""));
                 invalidateSelf();
+                // The heart's own view draws it once more, clipped away, so only the flight shows.
+                View from = host.get();
+                if (from != null) from.invalidate();
             } catch (Throwable failure) {
                 state = IDLE;
                 HookStatus.threw(FamilyNames.LIKE_ANIMATION, DRAW, failure);
@@ -566,6 +604,7 @@ public final class LikeHeartFlight {
         playedAt = 0L;
         state = IDLE;
         capturing = false;
+        nudged = false;
         hidden = null;
         flight = null;
         ids.clear();
