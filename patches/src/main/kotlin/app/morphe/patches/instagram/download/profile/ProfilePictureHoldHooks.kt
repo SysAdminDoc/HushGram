@@ -37,7 +37,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 internal const val PICTURE_HOLD = "$EXTENSION_PACKAGE/download/ProfilePictureHold;"
 internal const val HOLD_HOOK = "$PICTURE_HOLD->hold(Landroid/view/View;Landroid/view/View\$OnLongClickListener;)V"
 
-/** What the profile header's bind loads to trace each of its avatar binders, which names it on every 456 build. */
+/** What the profile header's bind loads to trace each of its avatar binders. */
 internal const val LEGACY_AVATAR = "LegacyProfileAvatarViewBinder.bindView"
 internal const val COMPOSE_AVATAR = "ComposeProfileAvatarViewBinder.bindView"
 
@@ -97,7 +97,7 @@ private fun composeBinder(bind: Method): PictureHoldMethod? {
         return null
     }
     val code = bind.implementation?.instructions?.toList() ?: return skip("the header bind has no code")
-    // The trace's begin and the binder's own lookup come between the load and the call (29 instructions on 456).
+    // The trace's begin and the binder's own lookup come between the load and the call.
     val calls = code.indices.filter { stringLoadedAt(code, it) == COMPOSE_AVATAR }.mapNotNull { at ->
         code.subList(at + 1, minOf(code.size, at + 1 + COMPOSE_REACH)).firstNotNullOfOrNull { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf {
@@ -171,7 +171,7 @@ private fun pictureRead(code: List<Instruction>, at: Int, register: Int): Boolea
 /** The extension's answer for the picture that turns between the photo and the avatar (#758): whether the viewer opened. */
 internal const val FLIP_HOOK = "$PICTURE_HOLD->flipped(Landroid/view/View;)Z"
 
-/** That picture, which keeps its name on every 456 build. */
+/** That picture, which keeps its name. */
 internal const val COIN_FLIP_VIEW = "Lcom/instagram/avatars/coinflip/ProfileCoinFlipView;"
 
 /** What the picture's gesture listener calls to open Instagram's card on a long press. */

@@ -60,27 +60,27 @@ internal const val NO_STORY_STATE = "NO_REELS"
 
 private const val ENUM_CLASS = "Ljava/lang/Enum;"
 
-/** The ring tap's parameters on every 456 and 457 build: a context, the picture's bounds, the view, three of Instagram's own and a callback. */
+/** The ring tap's parameters: a context, the picture's bounds, the view, three of Instagram's own and a callback. */
 private val RING_TAP_PARAMETERS = Regex("Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/[^;]+;LX/[^;]+;LX/[^;]+;Lkotlin/jvm/functions/Function0;")
 
 private const val SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val INTEGER = "Ljava/lang/Integer;"
 
-/** How far past the flag's read the tap looks the story up: 457 has the one-time tip's check between. */
+/** How far past the flag's read the tap looks the story up: the one-time tip's check can sit between. */
 private const val STORED_WITHIN = 16
 
-/** How far before the flag's load the tap tests the ring's state: 4 on 457's 386314341. */
+/** How far before the flag's load the tap tests the ring's state. */
 private const val STATE_WITHIN = 12
 
 /**
  * The server flag the profile picture's tap reads before it looks for the account's story in
  * Instagram's own store of stories, when the header's state says to show the picture. Off, a tap
- * on a ringed picture opens the picture until the header has the story. 0x81172b00007a9f on 456.1.
+ * on a ringed picture opens the picture until the header has the story.
  */
 // 460 moved it from 459's 0x81169000007cfb.
 internal const val STORY_FIRST_FLAG = 0x81164a00007cfaL
 
-/** What the tap logs, which names the method on every 456 and 457 build. */
+/** What the tap logs, which names the method. */
 internal const val TAP_PICTURE = "tap_profile_pic"
 internal const val PROFILE_HEADER = "user_profile_header"
 
@@ -247,8 +247,7 @@ internal class LiveFallback(
  * needs (#823): the store comes from a static call taking only the session, the look takes the
  * account's id, and the store's one other method taking only a String and answering the same story
  * type goes through the store's stories for the newest live of that account (it reads Map.values,
- * compares with String.equals and picks by cmp-long). That's 04ok.A07, 04ol.A0S and 04ol.A0R on
- * 457's 386314341, and 04fb.A07, 04fc.A0U and the finder next to it on 458's 386421780. A live is
+ * compares with String.equals and picks by cmp-long). A live is
  * held under its broadcast, not the account, so the look by id misses it. 458 writes the look's
  * answer over the id (`invoke-virtual {v0, v2}`, `move-result-object v2`), so there the id needs a
  * copy from before the look. Null, after the patch log says why.
@@ -400,7 +399,7 @@ internal class CoinSideCheck(
 
 /**
  * Finds the tap on the profile picture that turns between the photo and the account's avatar, or
- * null after the patch log says why. 0CVO.A02 on 457's 386314341 reads the side showing off
+ * null after the patch log says why. It reads the side showing off
  * [COIN_FLIP_VIEW] and compares it with the photo's side. Only on the photo's side does it call the
  * ring's tap (0Ooa.EEj, the method [findRingTap] answers in); on the avatar's side it calls the
  * avatar's tap (0Ooa.EB3), which takes the picture and the header's ring (0CZr) and opens the avatar

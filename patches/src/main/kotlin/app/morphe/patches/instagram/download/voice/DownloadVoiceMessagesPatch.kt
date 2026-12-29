@@ -133,9 +133,8 @@ internal fun findVoiceMessages(): VoiceMessages {
  * The reads off a message the bridges make. Right after [AUDIO_SOURCE], Instagram's own player
  * reads the message's voice media and asks it for a pending clip's path. Without one it reads the
  * voice media's [MEDIA], turns that into its audio in two static steps, and reads the audio's
- * source and the source's address, each off the one before. 454's Redex moved that second path
- * out of the voice media's getter (05B6.A00 on 453's 385914557) into the player
- * (StellaDirectMessagingService's binder GxB on 386014758). 456 inlines the first step: the media
+ * source and the source's address, each off the one before. That second path sits in the player
+ * (StellaDirectMessagingService's binder), not the voice media's getter. 456 inlines the first step: the media
  * reads itself as the audio model (`Media.AUC("itas-android", 0x1ce524e1)` in the binder's HBI on
  * 386214574), so its schema and type id are read off the constants loaded before it. x86_64's
  * 386214575 makes that read in a static helper handed the media and the type id

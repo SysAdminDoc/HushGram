@@ -51,7 +51,7 @@ internal const val REEL_BUTTON_LITHO_ABOVE_MORE =
     "$REEL_BUTTON_TYPE->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object;"
 
 /*
- * Instagram 456 dropped the column's purge markers, so the column is found by what it still loads:
+ * The column is found by what it loads:
  * its render ([UFI_ID]), Save's count's builder ([SAVE_COUNT]) and More's ([MORE_BUTTON]), and the
  * renders of the components Save's builder and Share's answer ([SAVE_BUTTON], [SHARE_BUTTON]).
  * Save goes either over Share or, past the share count, over More, and More pulls itself up into

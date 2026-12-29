@@ -65,8 +65,7 @@ private const val LIST = "Ljava/util/List;"
 private const val POPUP_WINDOW = "Landroid/widget/PopupWindow;"
 
 /**
- * How many arguments the constructor of one of the pop-up list's items takes: 24 on 450 to 453, 26
- * on 454, 27 on 455, and 28 on 456, which adds an object ahead of 455's Boolean (`LX/0fkR;` on 386214574).
+ * How many arguments the constructor of one of the pop-up list's items takes.
  */
 internal const val POPUP_ITEM_ARGUMENTS = 28
 
@@ -489,7 +488,7 @@ private fun findProfilePopup(
         refuse("the newer helper's register is over v15 or reused at the pop-up list")
     }
     // Every path to the hand-over passes the read, and neither register is written after it on
-    // the way. On 456 blocks laid out after the read run before it (they jump back above it), so
+    // the way. Blocks laid out after the read can run before it (they jump back above it), so
     // a check in index order would count their writes.
     requireOrigin(PROFILE_PICTURE_PATCH, method, index, context, read, "the popup's context before the pop-up list gets its items")
     requireOrigin(PROFILE_PICTURE_PATCH, method, index, owner, read, "the newer helper before the pop-up list gets its items")

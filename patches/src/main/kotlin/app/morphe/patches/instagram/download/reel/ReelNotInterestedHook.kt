@@ -43,8 +43,8 @@ internal const val NOT_INTERESTED_LITHO_ABOVE_MORE =
 internal const val NOT_INTERESTED_REMEMBER = "$NOT_INTERESTED_TYPE->remember(Ljava/lang/Object;Ljava/lang/Object;)Z"
 
 /**
- * The option Instagram's own Not interested sends for a reel. Instagram 456 dropped the delegate's
- * purge markers, so Not interested is the one public method of a reel's item and state reading it.
+ * The option Instagram's own Not interested sends for a reel. Not interested is
+ * the one public method of a reel's item and state reading it.
  */
 internal const val SEE_FEWER = "SEE_FEWER"
 

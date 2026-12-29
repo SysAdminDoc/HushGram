@@ -37,8 +37,7 @@ internal const val HOLD_TARGETS = "$EXTENSION_PACKAGE/download/HoldTargets;"
 
 /**
  * A string a reel's gesture detector loads in the method its touch listener hands every touch to, the
- * name it logs a swipe off an ad's end scene by (0DCL.A04 on 456's 386214574). 455 also traced
- * ClipsItemGestureDetector_onTouch there, which 456 dropped. A Litho part and a string pool load it
+ * name it logs a swipe off an ad's end scene by. A Litho part and a string pool load it
  * too, but no other instance (View, MotionEvent) boolean method.
  */
 internal const val REEL_TOUCH_STRING = "end_scene_dismissal"

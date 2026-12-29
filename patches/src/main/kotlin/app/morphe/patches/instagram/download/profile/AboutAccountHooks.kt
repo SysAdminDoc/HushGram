@@ -30,7 +30,7 @@ internal class AboutAccountSite(val owner: String, val name: String, val idGette
  * Finds what the About this account button needs, or null, after the patch log says why, so the
  * rest of Save profile picture goes in without it. The call is the one public static method taking
  * a context, the session and two strings that loads [ABOUT_SCREEN], and the account's id is the
- * one string getter its hashCode() asks, or whose code it runs on a 454 build that inlined it, the
+ * one string getter its hashCode() asks, or whose code it runs where Redex inlined it, the
  * way Show if a profile follows you finds it.
  */
 internal fun findAboutAccount(): AboutAccountSite? {

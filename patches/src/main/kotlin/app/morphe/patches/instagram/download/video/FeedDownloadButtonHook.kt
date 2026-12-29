@@ -54,7 +54,7 @@ private const val PATCH = "Download any video"
 internal const val FEED_BUTTON =
     "$EXTENSION_PACKAGE/download/FeedDownloadButton;->bind(Landroid/view/View;Ljava/lang/Object;Ljava/lang/Object;Landroid/app/Activity;)V"
 
-/** Feed's inflated Save button in Instagram 460, all three builds (`row_feed_button_save`; 0x7f0b3731 in 459, 0x7f0b373e in 458, 0x7f0b3717 in 457, 0x7f0b3732 in 456, 0x7f0b3727 in 455, 0x7f0b36e5 in 454). */
+/** Feed's inflated Save button in Instagram 460, all three builds (`row_feed_button_save`; 0x7f0b3731 in 459, 0x7f0b373e in 458). */
 internal const val SAVE_BUTTON_ID = 0x7f0b373a
 
 private const val BOUNCY = "Lcom/instagram/ui/widget/bouncyufibutton/IgBouncyUfiButtonImageView;"
@@ -181,7 +181,7 @@ internal const val LITHO_BUTTON =
     "$EXTENSION_PACKAGE/download/FeedDownloadButton;->litho(Ljava/util/List;Ljava/lang/Object;Ljava/lang/Object;)V"
 private const val FEED_BUTTON_CLASS = "$EXTENSION_PACKAGE/download/FeedDownloadButton;"
 
-/** The Feed action row's own id (`row_feed_view_group_buttons`, 460, all three builds; 0x7f0b376f in 459, 0x7f0b377c in 458, 0x7f0b3755 in 457, 0x7f0b3770 in 456, 0x7f0b3765 in 455, 0x7f0b3728 in 454), set on the host that holds the buttons. */
+/** The Feed action row's own id (`row_feed_view_group_buttons`, 460, all three builds; 0x7f0b376f in 459, 0x7f0b377c in 458), set on the host that holds the buttons. */
 internal const val ROW_BUTTONS_ID = 0x7f0b3778
 
 private const val OBJECT = "Ljava/lang/Object;"
@@ -1054,7 +1054,7 @@ internal fun findSavedTiles(): TileBind? = try {
 
 /**
  * The classes that can load Save's id in a component row: the ones the literal index finds, and
- * the ones with a method taking the row state. The index misses 452's builder, a private method
+ * the ones with a method taking the row state. The index can miss a builder, a private method
  * of many registers, so the classes are read by their method signatures too.
  */
 private fun saveCandidates(stateType: String): List<ClassDef> {

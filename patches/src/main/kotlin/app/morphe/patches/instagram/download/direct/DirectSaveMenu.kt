@@ -225,8 +225,7 @@ internal fun findSaveFlag(): Pair<String, FieldReference> {
     ) refuse("\"$MESSAGE_MENU\" isn't handed to the call that looks the message up")
 
     // Other menus have a Save action of their own; this menu reads one of them. Its toString may
-    // ask a string pool for the name: 451's 385713073 menu, no longer declared, read the one Save
-    // action that does.
+    // ask a string pool for the name, and the menu reads the one Save action that does.
     val named = classesLoadingString(SAVE_ACTION).filter { action ->
         action.fields.any { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == action.type } &&
             action.methods.any { it.name == "toString" && it.returnType == STRING && loadsString(it, SAVE_ACTION) }

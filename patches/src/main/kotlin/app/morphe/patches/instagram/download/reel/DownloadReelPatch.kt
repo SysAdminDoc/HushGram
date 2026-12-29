@@ -185,7 +185,7 @@ internal fun reducedMenuList(patch: String): Method {
 /**
  * Download in every reel's more menu, saving through HushGram's own pipeline.
  *
- * Instagram 449 already has a Download row in that menu. It shows the row only when the reel's
+ * Instagram already has a Download row in that menu. It shows the row only when the reel's
  * owner lets other people download it, and the redesigned menus also hold it back while a server
  * flag says so. A tap asks Instagram's server, then saves a copy with a watermark. This patch
  * shows the row on every reel and has a tap save the reel from the addresses its Media already
@@ -696,8 +696,8 @@ private fun Instruction.touches(type: String): Boolean = when (val reference = (
 /**
  * Whether [this], a method calling [check], builds a menu of the reel menu's [helper]: it's one of
  * the helper's own, or it reads or calls the helper on a path that runs the check. Redex merges
- * lambdas into one method that switches on which lambda it is, and on 456's x86 build
- * (`LX/0I3W;->invoke` on 386214575) the feed menu's builder shares one with a lambda of the reel
+ * lambdas into one method that switches on which lambda it is, and on some builds
+ * the feed menu's builder shares one with a lambda of the reel
  * menu, which touches the helper only in an arm the check is never on.
  */
 internal fun Method.buildsReelMenu(helper: String, check: Method): Boolean {

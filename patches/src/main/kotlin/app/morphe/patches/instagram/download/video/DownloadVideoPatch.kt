@@ -128,7 +128,7 @@ private const val CAROUSEL_FIELD = "carousel_media"
 /**
  * Download in the menu of anyone's feed post with a video, saving through HushGram's own pipeline.
  *
- * Instagram 449's feed menu builder splits on whose post it is. Your own post goes past the
+ * Instagram's feed menu builder splits on whose post it is. Your own post goes past the
  * download check, and a flag of the menu's state with a server flag, to Instagram's own Download
  * row, and a tap on it saves a copy with a watermark. With both flags on, Instagram offers its
  * download in the share sheet instead. Anyone else's post jumps past that row to rows of its own,
@@ -284,7 +284,7 @@ internal fun findFeedMenu(): FeedMenu {
     val eligible = downloadCheck(PATCH)
     // The builder adds Download with a static method of its state, which the menu keeps a field of.
     // R8 merges the builder into a different method in each build, and whether that method also
-    // touches the menu itself varies (450's 385611395 build never does), so the state is what counts.
+    // touches the menu itself varies, so the state is what counts.
     val states = helper.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.mapTo(HashSet()) { it.type }
     val builders = loaders.filter { it.calls(eligible) && it.addsRowOfAStateIn(states) }
     val builder = builders.singleOrNull() ?: throw PatchException(
@@ -412,7 +412,7 @@ private fun rowShape(others: OthersRow): RowShape {
     val where = "${adder.definingClass}->${adder.name}"
     val body = classDefByOrNull(adder.definingClass)?.methods?.firstOrNull { it.isTargetOf(adder) }?.code()
         ?: throw PatchException("$PATCH: $where, the Download row's adder, isn't in the app")
-    // 455's adder makes other objects too, so the row is the one the add call is handed.
+    // The adder makes other objects too, so the row is the one the add call is handed.
     val add = body.indices.firstOrNull { body[it].opcode in ADD_CALLS && body[it].methodReference()?.name == "add" }
         ?: throw PatchException("$PATCH: $where never adds its row to the list")
     val addReference = body[add].methodReference()!!
@@ -915,7 +915,7 @@ internal fun Method.othersRow(eligible: Method, outlined: (MethodReference) -> M
     val id = code[read].argumentRegisters()[1]
     val label = (read - 1 downTo row).firstOrNull { code[it].writes(id) }?.let { code[it] as? NarrowLiteralInstruction }?.narrowLiteral
         ?: throw PatchException("$PATCH: in $where the Download row's label isn't a resource")
-    // 455's adder also takes an object its logging reads after the row is added (LX/0YL1 on 386113969).
+    // The adder may also take an object its logging reads after the row is added.
     val known = listOf(kind.type, OPTION, stateType, CHAR_SEQUENCE, ARRAY_LIST)
     val others = parameters.filter { it !in known && it != "Z" }
     if (known.any { type -> parameters.count { it == type } != 1 } || others.size > 1 || others.any { it[0] != 'L' && it[0] != '[' } ||

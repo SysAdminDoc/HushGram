@@ -81,7 +81,7 @@ internal fun pandoGetter(patch: String, type: String, field: String, returns: St
  * Media's id getter, or null when there isn't exactly one. Up to 456 it kept the name getId(). 457's
  * Redex renamed it, so there it's the public instance getter taking nothing whose whole body answers
  * the String field Media's constructor fills with the id it hands LiveTreeJNI.create (type name, id,
- * fields), as 457's 386314341 does with A0C (read by CZr). 458 dropped the fields: create takes the
+ * fields). 458 dropped the fields: create takes the
  * type name and the id.
  */
 internal fun mediaIdGetter(): Method? {
@@ -608,8 +608,8 @@ internal const val MUSIC_INFO = "Lcom/instagram/api/schemas/MusicInfo;"
 internal const val PANDO_MUSIC_INFO = "Lcom/instagram/api/schemas/ImmutablePandoMusicInfo;"
 internal const val TRACK_DATA = "Lcom/instagram/api/schemas/TrackData;"
 internal const val PANDO_TRACK_DATA = "Lcom/instagram/api/schemas/ImmutablePandoTrackData;"
-// 455 dropped MusicConsumptionModel: the music's getter for music_consumption_info answers this
-// interface instead (MusicInfoImpl's Cx6 on 386113969), which keeps the start and length getters.
+// The music's getter for music_consumption_info answers this interface, which keeps the start and
+// length getters.
 internal const val MUSIC_CONSUMPTION = "Lcom/instagram/api/schemas/MusicConsumptionInfoDict;"
 internal const val PANDO_MUSIC_CONSUMPTION = "Lcom/instagram/api/schemas/ImmutablePandoMusicConsumptionInfoDict;"
 
