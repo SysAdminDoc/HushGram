@@ -9,6 +9,7 @@ import android.view.View;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
@@ -39,6 +40,10 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
  *       Instagram puts above a reel's author, a live badge or a state-controlled media label, have
  *       components of their own and stay. {@link #hideAttribution} asks with the same switch in the
  *       row of attributions under a reel's caption, for the glasses and Cutouts labels (#1046).
+ *       {@link #leaveOutPromotedAttributions} gets the list of attribution types Instagram lines up
+ *       for a reel, for the glasses label in the line under the author, and
+ *       {@link #showCommentBarCta} what the comment bar's controller worked out for its Try it
+ *       button.
  *   <li>{@link #hideSearchPill}, {@link #hideProductPills} and {@link #hidePollPills} in the renders
  *       of the suggested search terms and the related ads pivot beside them, the product tag, shop
  *       lens and shopping buttons, and the poll prompt. The reel CTA's own product button asks too.
@@ -150,6 +155,7 @@ public final class ReelDeclutter {
     static final String COUNT_COMMENT_BAR_SPACE_KEPT = "hidden comment bars that kept their space";
     static final String COUNT_FRIENDS_LINE_HIDDEN = "reel friends' activity lines hidden";
     static final String COUNT_ATTRIBUTION_HIDDEN = "reel glasses and Cutouts labels hidden";
+    static final String COUNT_COMMENT_BAR_CTA_HIDDEN = "reel comment bar Try it buttons hidden";
 
     /** The line types the debug log has named, each once a run. */
     private static final Set<String> LOGGED = Collections.synchronizedSet(new HashSet<>());
@@ -418,6 +424,54 @@ public final class ReelDeclutter {
 
     static boolean isFriendsActivity(Object type) {
         return type instanceof Enum && FRIENDS_ACTIVITY.contains(((Enum<?>) type).name());
+    }
+
+    /**
+     * Takes the attributions of {@link #PROMOTED_ATTRIBUTIONS} off [types], the list of every
+     * attribution type Instagram lines up before keeping the ones a reel has, when the promotion
+     * pills are hidden. The line under a reel's author then shows the reel's music, or nothing, in
+     * place of the Ray-Ban Meta glasses label, and no label beside the music names the glasses
+     * (#1046). Never throws, and leaves the list as it was on any failure before a removal.
+     */
+    public static void leaveOutPromotedAttributions(Object types) {
+        if (!hide(Settings.HIDE_REEL_CHIPS, "attribution types")) return;
+        try {
+            if (!(types instanceof List)) return;
+            boolean removed = false;
+            for (Iterator<?> each = ((List<?>) types).iterator(); each.hasNext(); ) {
+                Object type = each.next();
+                if (type instanceof Enum && PROMOTED_ATTRIBUTIONS.contains(((Enum<?>) type).name())) {
+                    each.remove();
+                    removed = true;
+                }
+            }
+            if (removed && LOGGED.add("attribution types")) {
+                Logger.printDebug(() -> "Clean up Reels: leaves the Ray-Ban Meta glasses and Cutouts labels out of reels");
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "attribution types", failure);
+        }
+    }
+
+    /**
+     * Whether the controller of the comment bar under a reel opened outside the Reels tab shows its
+     * Try it button: [shown], non-zero when Instagram would show it, comes back false when the
+     * promotion pills are hidden, and Instagram's own code then sets the button gone the way it
+     * does for a reel without one (#1046). Never throws.
+     */
+    public static boolean showCommentBarCta(int shown) {
+        if (shown == 0) return false;
+        if (!hide(Settings.HIDE_REEL_CHIPS, "comment bar Try it button")) return true;
+        try {
+            HookStatus.counted(FamilyNames.REEL_DECLUTTER, COUNT_COMMENT_BAR_CTA_HIDDEN);
+            if (LOGGED.add("comment bar Try it button")) {
+                Logger.printDebug(() -> "Clean up Reels: leaves out the comment bar's Try it button");
+            }
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "comment bar Try it button", failure);
+            return true;
+        }
     }
 
     /**

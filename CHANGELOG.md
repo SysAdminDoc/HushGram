@@ -163,7 +163,7 @@ Every HushGram release, newest first.
 * `Blur the bars around a reel` changes smoothly instead of in jumps. Reported in #1201.
 * `Ambient light` no longer shows green corners on dark reels. Reported in #1148.
 * `Hide reels with few views` lets at most one reel past your numbers when Instagram sends a batch where none pass, instead of the whole batch. Reported in #921.
-* `Hide promotion buttons on reels` also hides the Ray-Ban Meta glasses and Cutouts labels in the line under a reel's caption. Reported in #1046.
+* `Hide promotion buttons on reels` also hides the Ray-Ban Meta glasses label under a reel's author and in its caption, the Cutouts label, and the Try it button in the comment bar. Reported in #1046.
 * `Start reels with sound` works for the reels friends sent you, opened from the shared reels row in Messages. Reported in #986.
 * `Full screen Reels` hides the status bar on a reel opened from Saved or a profile after you've been on the Reels tab. Reported in discussion #1090.
 * `Find the reel you came from` keeps looking on a grid its owner rearranged. Older pinned reels no longer look like that, so it says a reel isn't on the profile once the grid passes its date. Reported in #1130.

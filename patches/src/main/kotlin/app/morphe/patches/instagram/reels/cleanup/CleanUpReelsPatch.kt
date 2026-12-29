@@ -110,8 +110,11 @@ private const val PATCH = "Clean up Reels"
  *
  * The Ray-Ban Meta glasses and Cutouts labels in the row under a reel's caption go with the
  * promotion pills: the row's render hands each attribution's type to the extension and skips the
- * ones it answers yes for (#1046). See ReelAttributions.kt. A build where it doesn't fit gets the
- * patch without it, with a note.
+ * ones it answers yes for (#1046). The glasses label in the line under a reel's author goes too:
+ * the method that lines up every attribution type for a reel hands its list to the extension,
+ * which takes those two off. So does the Try it button in the comment bar of a reel opened outside
+ * the Reels tab, which takes Instagram's own gone when the extension answers no. See
+ * ReelAttributions.kt. A build where one doesn't fit gets the patch without it, with a note.
  *
  * Every part is required: a build where one can't be found once, in the shape its kind has, stops
  * the patch with what's wrong, rather than shipping a switch that quietly does nothing.
@@ -153,8 +156,12 @@ val cleanUpReelsPatch = patch(
         val viewCount = findReelViewCountWhereItFits(parts.ufiParts.getValue(COMMENT_COUNT))
         val followingStart = findFollowingStartWhereItFits()
         val attributions = findAttributionSkipWhereItFits()
+        val attributionTypes = findAttributionTypesWhereItFits()
+        val commentBarCta = findCommentBarCtaWhereItFits(parts.bar.created)
         // Before the parts, so its place in the row's render is the one worked out above.
         attributions?.let { skipPromotedAttributions(it) }
+        attributionTypes?.let { leaveOutPromotedAttributions(it) }
+        commentBarCta?.let { hideCommentBarCta(it) }
         hideReelParts(parts)
         leaveOutAuthorPhoto(authorPhoto)
         hideCameraButton(cameraButton)
