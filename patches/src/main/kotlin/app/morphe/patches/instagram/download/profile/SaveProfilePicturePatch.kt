@@ -69,15 +69,14 @@ private const val POPUP_WINDOW = "Landroid/widget/PopupWindow;"
  */
 internal const val POPUP_ITEM_ARGUMENTS = 28
 
-/** The parameters of the stub [ADD_ROW_STUB], and of the sheet's adder of a plain row after them. */
+/** The parameters of the stub [ADD_ROW_STUB]. */
 internal val ADD_ROW_PARAMETERS = listOf(OBJECT, CONTEXT, CLICK, STRING)
-internal val ROW_ADDER_PARAMETERS = listOf(CONTEXT, CLICK, STRING, "I", "Z")
 
 /**
- * 452 folds the plain row adder into its callers, which call the sheet's general row adder with the
- * defaults the plain one gave it: no second listener, no subtitle, full opacity, no flags but one.
+ * The sheet's general row adder, which the menu calls for each plain row: context, listener, second
+ * listener, label, subtitle, opacity, icon, another int and five flags.
  */
-internal val WIDE_ROW_ADDER_PARAMETERS = listOf(CONTEXT, CLICK, CLICK, STRING, STRING, "F", "I", "I", "Z", "Z", "Z", "Z", "Z")
+internal val ROW_ADDER_PARAMETERS = listOf(CONTEXT, CLICK, CLICK, STRING, STRING, "F", "I", "I", "Z", "Z", "Z", "Z", "Z")
 
 /**
  * The names of the two helpers that build the menu on someone's profile, one a bottom sheet and the
@@ -137,34 +136,20 @@ val saveProfilePicturePatch = patch(
 
 private fun refuse(why: String): Nothing = throw PatchException("$PROFILE_PICTURE_PATCH: $why")
 
-/**
- * One way the menu shows: right before [index], the new instance of the class that shows the
- * built sheet, [sheet] holds the sheet and [owner] the helper, whose fields [user] and [context]
- * hold the profile's account and the context the sheet is shown with. [free] are two locals
- * nothing reads after [index].
- */
-internal class AccountSource(val field: FieldReference?, val getter: MethodReference?, val chain: AccountChain? = null) {
-    fun load(destination: Int, owner: Int): String = if (field != null) {
-        "iget-object v$destination, v$owner, $field"
-    } else {
-        "invoke-static { v$owner }, ${getter ?: chain!!.getter}\n                move-result-object v$destination"
-    }
-}
-
-/** The name of the account getter [applyProfileMenus] writes onto a helper that reads its account inline. */
+/** The name of the account getter [applyProfileMenus] writes onto each helper. */
 internal const val ACCOUNT_GETTER = "${HELD_GETTER_PREFIX}account"
 
 /** How far back from a call the reads feeding it are looked for. 458's are within eight steps. */
 private const val ACCOUNT_WINDOW = 12
 
 /**
- * How a helper that keeps no account reads one, from 458 on. Up to 457 the helper had a static getter
- * that took the tree out of its profile holder and turned it into an account with the session's
- * accounts cache. 458 folded that getter into each of its callers: [holder] is the helper's field with
- * the profile's holder, [tree] the holder's field with the server's tree, [session] the helper's
- * session, [cache] the static call answering the session's accounts cache and [converter] the static
- * call turning the tree, the cache and a flag into [user], the account. The patch writes the getter
- * back, named [ACCOUNT_GETTER], and calls it as it calls 457's.
+ * How a helper reads the profile's account. It keeps none: older builds had a static getter that took
+ * the tree out of its profile holder and turned it into an account with the session's accounts cache,
+ * and that getter is folded into each of its callers now. [holder] is the helper's field with the
+ * profile's holder, [tree] the holder's field with the server's tree, [session] the helper's session,
+ * [cache] the static call answering the session's accounts cache and [converter] the static call
+ * turning the tree, the cache and a flag into [user], the account. The patch writes the getter back,
+ * named [ACCOUNT_GETTER], and calls it.
  */
 internal class AccountChain(
     val helper: String,
@@ -177,14 +162,24 @@ internal class AccountChain(
 ) {
     val getter: String get() = "$helper->$ACCOUNT_GETTER($helper)$user"
     val parts: List<String> get() = listOf(holder, tree, session, cache, converter).map { it.toString() }
+
+    /** Smali putting the account of the helper in [owner] into [destination], through the written getter. */
+    fun load(destination: Int, owner: Int): String =
+        "invoke-static { v$owner }, $getter\n                move-result-object v$destination"
 }
 
+/**
+ * One way the menu shows: right before [index], the new instance of the class that shows the
+ * built sheet, [sheet] holds the sheet and [owner] the helper, whose field [context] holds the
+ * context the sheet is shown with and [user] says how it reads the profile's account. [free] are
+ * two locals nothing reads after [index].
+ */
 internal class ProfileMenuSite(
     val name: String,
     val index: Int,
     val sheet: Int,
     val owner: Int,
-    val user: AccountSource,
+    val user: AccountChain,
     val context: FieldReference,
     val free: List<Int>,
 )
@@ -193,22 +188,22 @@ internal class ProfileMenuSite(
  * The third way the menu shows, the newer pop-up list next to the profile's three dots: right before
  * [index], the call that hands the popup its list of items. [list] and [context] are the registers
  * holding that list and the context the popup is built with, [owner] holds the newer helper the
- * context was read off, whose field [user] holds the account, and [free] is a local nothing reads
- * after [index]. [item] is the list's item class and [fields] the field its constructor stores each
- * argument in, in argument order.
+ * context was read off, [user] says how that helper reads the account, and [free] is a local nothing
+ * reads after [index]. [item] is the list's item class and [fields] the field its constructor stores
+ * each argument in, in argument order.
  */
 internal class ProfilePopupSite(
     val index: Int,
     val list: Int,
     val context: Int,
     val owner: Int,
-    val user: AccountSource,
+    val user: AccountChain,
     val free: Int,
     val item: String,
     val fields: List<String>,
 )
 
-/** The method that shows the menu, its three ways, the sheet's adder of a plain row and the stub that calls it. */
+/** The method that shows the menu, its three ways and the sheet's row adder the stub calls. */
 internal class ProfileMenus(
     val method: MutableMethod,
     val sites: List<ProfileMenuSite>,
@@ -222,8 +217,8 @@ internal class ProfileMenus(
  * before anything changes. For each of [PROFILE_MENUS] the method loads the name and builds a sheet
  * with it, the same sheet class both times. That sheet goes to a new instance of one class that
  * shows it, with a context the method reads right then off the helper whose class keeps the same
- * name. The helper holds the account in its one field of Instagram's account type. The sheet has
- * one adder of a plain row (context, click listener, label, int, boolean), which the method calls.
+ * name. The helper reads the account off the profile's holder one way ([AccountChain]). The sheet
+ * has one general row adder ([ROW_ADDER_PARAMETERS]), which the method calls.
  */
 internal fun findProfileMenus(): ProfileMenus {
     val hosts = classesLoadingString(PROFILE_MENUS[0]).filter { host -> PROFILE_MENUS.all { name -> host in classesLoadingString(name) } }
@@ -289,15 +284,7 @@ internal fun findProfileMenus(): ProfileMenus {
 
         val helper = classDefByOrNull(context.definingClass) ?: refuse("the \"$name\" helper ${context.definingClass} isn't in the app")
         if (helper.originalName() != name) refuse("${helper.type} isn't the helper named \"$name\"")
-        val users = helper.fields.filter { it.type == USER && !AccessFlags.STATIC.isSet(it.accessFlags) }
-        val getters = helper.methods.filter {
-            AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == USER &&
-                it.parameterTypes.map(CharSequence::toString) == listOf(helper.type)
-        }
-        val user = users.singleOrNull()?.let { AccountSource(it, null) }
-            ?: getters.singleOrNull()?.let { AccountSource(null, it) }
-            ?: (if (users.isEmpty() && getters.isEmpty()) inlineAccount(helper, name) else null)?.let { AccountSource(null, null, it) }
-            ?: refuse("expected one account field or static getter on the \"$name\" helper, found ${users.size} fields and ${getters.size} getters")
+        val user = inlineAccount(helper, name) ?: refuse("the \"$name\" helper never reads an account off its profile holder")
         val free = method.freeLocalsAt(PROFILE_PICTURE_PATCH, index, 2)
         ProfileMenuSite(name, index, sheet, owner, user, context, free)
     }
@@ -307,8 +294,8 @@ internal fun findProfileMenus(): ProfileMenus {
         it.parameters() == parameters && it.returnType == "V" && AccessFlags.PUBLIC.isSet(it.accessFlags) &&
             !AccessFlags.STATIC.isSet(it.accessFlags)
     }
-    val adders = adders(ROW_ADDER_PARAMETERS).ifEmpty { adders(WIDE_ROW_ADDER_PARAMETERS) }
-    val adder = adders.singleOrNull() ?: refuse("expected one adder of a plain row on $sheetType, found ${adders.size}")
+    val adders = adders(ROW_ADDER_PARAMETERS)
+    val adder = adders.singleOrNull() ?: refuse("expected one row adder on $sheetType, found ${adders.size}")
     val adderParameters = adder.parameters()
     if (code.none { it.call()?.let { call -> call.definingClass == sheetType && call.name == adder.name && call.parameters() == adderParameters } == true }) {
         refuse("the menu doesn't add its rows with ${adder.name}")
@@ -382,8 +369,8 @@ private fun accountChainAt(helper: String, code: List<Instruction>, targets: Set
 }
 
 /**
- * Writes the getter 457's helper had onto a 458 helper that reads its account inline: the tree out
- * of the profile's holder, the session's accounts cache and false for the flag, as 457's getter
+ * Writes the getter older builds had back onto a helper that reads its account inline: the tree out
+ * of the profile's holder, the session's accounts cache and false for the flag, as that getter
  * passed, handed to Instagram's own call.
  */
 private fun writeAccountGetter(chain: AccountChain) {
@@ -569,13 +556,11 @@ internal fun ProfilePopupSite.layout(): String =
 internal fun applyProfileMenus(menus: ProfileMenus) {
     val parameters = menus.adder.parameterTypes.joinToString("")
     val adder = "${menus.sheetType}->${menus.adder.name}($parameters)V"
-    val wide = menus.adder.parameterTypes.size == WIDE_ROW_ADDER_PARAMETERS.size
-    // Six locals for the adder's arguments in a row, then the stub's four parameters. No icon (-1), and
-    // false for the plain text color: true draws the row in the red Instagram gives Report.
-    // The general adder takes the plain adder's defaults after the label: no second listener or subtitle, full
-    // opacity, the icon -1, and the flags the plain one passed (only the fourth set). p2 and p3 are v16 and v17
-    // there, past a plain move's four bits, and the assembler drops a plain move-object from them without a word.
-    val call = if (wide) """
+    // Fourteen locals for the adder's arguments in a row, then the stub's four parameters. After the
+    // label: no second listener or subtitle, full opacity, no icon (-1), and the flags Instagram's plain
+    // rows pass (only the fourth set). p2 and p3 are v16 and v17, past a plain move's four bits, and the
+    // assembler drops a plain move-object from them without a word.
+    val call = """
         check-cast p0, ${menus.sheetType}
         move-object v0, p0
         move-object v1, p1
@@ -594,25 +579,14 @@ internal fun applyProfileMenus(menus: ProfileMenus) {
         invoke-virtual/range { v0 .. v13 }, $adder
         const/4 v0, 0x1
         return v0
-    """ else """
-        check-cast p0, ${menus.sheetType}
-        move-object v0, p0
-        move-object v1, p1
-        move-object v2, p2
-        move-object v3, p3
-        const/4 v4, -0x1
-        const/4 v5, 0x0
-        invoke-virtual/range { v0 .. v5 }, $adder
-        const/4 v0, 0x1
-        return v0
     """
-    replace(stub(), if (wide) 18 else 10, call)
+    replace(stub(), 18, call)
     // No parameters, so v0 is the stub's own.
     replace(fieldsStub(), 1, """
         const-string v0, "${menus.popup.layout()}"
         return-object v0
     """)
-    menus.sites.mapNotNull { it.user.chain }.forEach { writeAccountGetter(it) }
+    menus.sites.forEach { writeAccountGetter(it.user) }
     // From the end, so an earlier site's index still holds when a later one's code goes in.
     val popup = menus.popup
     val places = menus.sites.map { it.index to it }.plus(popup.index to null).sortedByDescending { it.first }

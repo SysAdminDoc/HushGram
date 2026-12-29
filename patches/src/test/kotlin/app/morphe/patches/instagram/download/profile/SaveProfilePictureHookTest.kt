@@ -73,33 +73,34 @@ class SaveProfilePictureHookTest {
         val offers = code.indices.filter { code[it].referenceText() == OFFER_PICTURE }
         assertEquals("one offer per menu", 2, offers.size)
         for ((at, helper) in offers.zip(listOf(BOTTOM, NEWER))) {
-            val user = code[at - 2] as TwoRegisterInstruction
+            assertEquals("$helper: the account, by the written getter", "$helper->$ACCOUNT_GETTER($helper)$USER", code[at - 3].referenceText())
             val shown = code[at - 1] as TwoRegisterInstruction
-            assertEquals("$helper: the account", "$helper->user:$USER", code[at - 2].referenceText())
             assertEquals("$helper: the context the sheet shows with", "$helper->context:Landroid/content/Context;", code[at - 1].referenceText())
-            assertEquals("$helper: both off the helper", user.registerB, shown.registerB)
+            assertEquals("$helper: both off the helper", shown.registerB, (code[at - 3] as FiveRegisterInstruction).registerC)
             val call = code[at] as FiveRegisterInstruction
-            assertEquals("$helper: the sheet, then what was read", listOf(call.registerC, user.registerA, shown.registerA),
-                listOf(code[at + 2].sheetRegister(), call.registerD, call.registerE))
+            assertEquals("$helper: the sheet, then what the getter answered, then the context",
+                listOf(code[at + 2].sheetRegister(), code[at - 2].register(), shown.registerA),
+                listOf(call.registerC, call.registerD, call.registerE))
             assertEquals("$helper: right before the shower is made", Opcode.NEW_INSTANCE, code[at + 1].opcode)
             assertEquals(SHOWER, (code[at + 1].reference() as TypeReference).type)
         }
 
         val popup = code.indices.single { code[it].referenceText() == OFFER_POPUP }
-        val popupUser = code[popup - 1] as TwoRegisterInstruction
         val offer = code[popup] as FiveRegisterInstruction
-        assertEquals("the account, off the newer helper", "$NEWER->user:$USER", code[popup - 1].referenceText())
-        assertEquals("the list, the account and the context the popup is built with", listOf(6, popupUser.registerA, 8),
+        assertEquals("the pop-up list's account, by the newer helper's getter", "$NEWER->$ACCOUNT_GETTER($NEWER)$USER", code[popup - 2].referenceText())
+        assertEquals("the owner is the newer helper", 0, (code[popup - 2] as FiveRegisterInstruction).registerC)
+        assertEquals("the list, what the getter answered and the context the popup is built with", listOf(6, code[popup - 1].register(), 8),
             listOf(offer.registerC, offer.registerD, offer.registerE))
-        assertEquals("the owner is the newer helper", 0, popupUser.registerB)
         assertEquals("right before the popup takes its list", "$POPUP->take(Ljava/util/List;)V", code[popup + 1].referenceText())
 
         val stub = context.method(PROFILE_PICTURE, ADD_ROW_STUB).instructions()
         val adds = stub.single { it.opcode == Opcode.INVOKE_VIRTUAL_RANGE } as RegisterRangeInstruction
         assertEquals("$SHEET->add(${ROW_ADDER_PARAMETERS.joinToString("")})V", (adds as Instruction).referenceText())
-        assertEquals(6, adds.registerCount)
-        assertEquals("no icon, as the newer menu's own rows", -1, stub.literal(adds.startRegister + 4))
-        assertEquals("the plain text color, not Report's red", 0, stub.literal(adds.startRegister + 5))
+        assertEquals(14, adds.registerCount)
+        assertEquals("no second listener or subtitle", listOf(0, 0), listOf(3, 5).map { stub.literal(adds.startRegister + it) })
+        assertEquals("full opacity", 0x3f800000, stub.literal(adds.startRegister + 6))
+        assertEquals("no icon, as the newer menu's own rows", -1, stub.literal(adds.startRegister + 7))
+        assertEquals("the flags Instagram's plain rows pass", listOf(0, 0, 0, 1, 0), (9..13).map { stub.literal(adds.startRegister + it) })
         assertEquals("every argument is set before the call", emptyList<Int>(), stub.unsetArguments(adds))
         assertEquals("the stub says the row went in", Opcode.RETURN, stub.last().opcode)
 
@@ -125,22 +126,17 @@ class SaveProfilePictureHookTest {
 
     @Test
     fun aHelperNamedOtherwiseFailsThePatch() = refuses("isn't the helper named \"UserOptionsOverflowHelper\"") {
-        context(newer = helper(NEWER, "SomethingElseOverflowHelper")).let { _ -> findProfileMenus() }
-    }
-
-    @Test
-    fun aHelperWithTwoAccountsFailsThePatch() = refuses("expected one account field") {
-        context(newer = helper(NEWER, PROFILE_MENUS[1], users = 2)).let { _ -> findProfileMenus() }
+        context(newer = inlineHelper(NEWER, "SomethingElseOverflowHelper")).let { _ -> findProfileMenus() }
     }
 
     /**
-     * 458's helpers keep no account. Each folds 457's getter into its callers: the tree out of the
-     * profile's holder and the session's accounts cache go to Instagram's own call. The patch writes
-     * that getter back onto each helper, once, and every site calls it.
+     * The helpers keep no account. Each caller reads it inline: the tree out of the profile's holder
+     * and the session's accounts cache go to Instagram's own call. The patch writes a getter doing
+     * that onto each helper, once, and every site calls it.
      */
     @Test
-    fun aHelperThatReadsItsAccountInlineGetsItsGetterBack() {
-        val context = context(bottom = inlineHelper(BOTTOM, PROFILE_MENUS[0]), newer = inlineHelper(NEWER, PROFILE_MENUS[1]))
+    fun eachHelperGetsItsAccountGetterBack() {
+        val context = context()
         val menus = findProfileMenus()
         applyProfileMenus(menus)
 
@@ -172,28 +168,9 @@ class SaveProfilePictureHookTest {
                 listOf(tree.registerA, body[4].register(), body[5].register()),
                 listOf(converts.registerC, converts.registerD, converts.registerE),
             )
-            assertEquals("$helper: false for the flag, as 457's getter passed", 0, (body[5] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals("$helper: false for the flag, as the folded getter passed", 0, (body[5] as NarrowLiteralInstruction).narrowLiteral)
             assertEquals("$helper: what the call answers is answered", body[7].register(), body[8].register())
         }
-
-        val code = context.method(HOST, "open").instructions()
-        val offers = code.indices.filter { code[it].referenceText() == OFFER_PICTURE }
-        assertEquals("one offer per menu", 2, offers.size)
-        for ((at, helper) in offers.zip(listOf(BOTTOM, NEWER))) {
-            assertEquals("$helper: the account, by the written getter", "$helper->$ACCOUNT_GETTER($helper)$USER", code[at - 3].referenceText())
-            val shown = code[at - 1] as TwoRegisterInstruction
-            assertEquals("$helper: the context the sheet shows with", "$helper->context:Landroid/content/Context;", code[at - 1].referenceText())
-            assertEquals("$helper: both off the helper", shown.registerB, (code[at - 3] as FiveRegisterInstruction).registerC)
-            val call = code[at] as FiveRegisterInstruction
-            assertEquals("$helper: what the getter answered, then the context", listOf(code[at - 2].register(), shown.registerA),
-                listOf(call.registerD, call.registerE))
-            assertEquals("$helper: right before the shower is made", Opcode.NEW_INSTANCE, code[at + 1].opcode)
-        }
-        val popup = code.indices.single { code[it].referenceText() == OFFER_POPUP }
-        assertEquals("the pop-up list's account, by the newer helper's getter", "$NEWER->$ACCOUNT_GETTER($NEWER)$USER", code[popup - 2].referenceText())
-        assertEquals("the owner is the newer helper", 0, (code[popup - 2] as FiveRegisterInstruction).registerC)
-        assertEquals("what it answered goes to the offer", code[popup - 1].register(), (code[popup] as FiveRegisterInstruction).registerD)
-        assertEquals("right before the popup takes its list", "$POPUP->take(Ljava/util/List;)V", code[popup + 1].referenceText())
     }
 
     @Test
@@ -202,18 +179,18 @@ class SaveProfilePictureHookTest {
     }
 
     @Test
-    fun aHelperThatKeepsNoAccountAndReadsNoneFailsThePatch() = refuses("found 0 fields and 0 getters") {
+    fun aHelperThatReadsNoAccountFailsThePatch() = refuses("never reads an account off its profile holder") {
         context(newer = inlineHelper(NEWER, PROFILE_MENUS[1], ways = 0)).let { _ -> findProfileMenus() }
     }
 
     /** A jump landing between the reads and the call means the registers may hold something else there. */
     @Test
-    fun anInlineAccountSomethingJumpsIntoIsNotTaken() = refuses("found 0 fields and 0 getters") {
+    fun anInlineAccountSomethingJumpsIntoIsNotTaken() = refuses("never reads an account off its profile holder") {
         context(newer = inlineHelper(NEWER, PROFILE_MENUS[1], jumpsIn = true)).let { _ -> findProfileMenus() }
     }
 
     @Test
-    fun aSheetWithTwoAddersFailsThePatch() = refuses("expected one adder of a plain row") {
+    fun aSheetWithTwoAddersFailsThePatch() = refuses("expected one row adder") {
         context(sheet = sheet(adders = 2)).let { _ -> findProfileMenus() }
     }
 
@@ -269,7 +246,7 @@ class SaveProfilePictureHookTest {
     }
 
     /**
-     * In each of the seven 450 builds: both menus offer the row, the stub reaches the sheet's adder,
+     * In each declared build: both menus offer the row, the stub reaches the sheet's adder,
      * the picture's bridges are written, and the pop-up item's fields are handed over in its
      * constructor's argument order, each of that argument's type.
      */
@@ -317,8 +294,7 @@ class SaveProfilePictureHookTest {
                 val adds = stub.single { it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
                 assertEquals("${bundle.name}: the stub's adder", menus.sheetType,
                     (adds.reference() as com.android.tools.smali.dexlib2.iface.reference.MethodReference).definingClass)
-                assertEquals("${bundle.name}: the plain text color, not Report's red", 0,
-                    stub.literal((adds as RegisterRangeInstruction).startRegister + 5))
+                assertEquals("${bundle.name}: no icon", -1, stub.literal((adds as RegisterRangeInstruction).startRegister + 7))
                 assertEquals("${bundle.name}: every argument is set before the call", emptyList<Int>(), stub.unsetArguments(adds))
                 for (bridge in PICTURE_BRIDGES) {
                     assertEquals("${bundle.name}: $bridge", Opcode.CHECK_CAST, context.method(INSTAGRAM_MEDIA, bridge).instructions().first().opcode)
@@ -464,12 +440,12 @@ class SaveProfilePictureHookTest {
         fun context(
             host: ClassDef = host(),
             sheet: ClassDef = sheet(),
-            newer: ClassDef = helper(NEWER, PROFILE_MENUS[1]),
+            newer: ClassDef = inlineHelper(NEWER, PROFILE_MENUS[1]),
             popupItemArguments: Int = POPUP_ITEM_ARGUMENTS,
             itemStores: (Int) -> Boolean = { true },
             itemFieldType: (Int) -> String? = { null },
             itemBranches: Boolean = false,
-            bottom: ClassDef = helper(BOTTOM, PROFILE_MENUS[0]),
+            bottom: ClassDef = inlineHelper(BOTTOM, PROFILE_MENUS[0]),
         ) = PatchContexts.of(
             listOf(host, sheet, bottom, newer, ExtensionDex.classDef(PROFILE_PICTURE)) +
                 popup(popupItemArguments, itemStores, itemFieldType, itemBranches),
@@ -559,21 +535,11 @@ class SaveProfilePictureHookTest {
             return listOf(item, callback, window)
         }
 
-        /** Shaped like 450's X.0NFq and X.0NFr: the kept name, the account and the context the sheet shows with. */
-        fun helper(type: String, name: String, users: Int = 1): ClassDef = ImmutableClassDef(
-            type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null,
-            listOf(ImmutableField(type, "__redex_internal_original_name", "Ljava/lang/String;",
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, ImmutableStringEncodedValue(name), null, null)) +
-                (1..users).map { ImmutableField(type, if (it == 1) "user" else "user$it", USER, AccessFlags.PUBLIC.value, null, null, null) } +
-                ImmutableField(type, "context", CONTEXT, AccessFlags.PUBLIC.value, null, null, null),
-            null,
-        )
-
-        /** Shaped like 450's X.0G29: built with a session and a name, with one adder of a plain row. */
+        /** The sheet: built with a session and a name, with one general row adder. */
         fun sheet(adders: Int = 1): ClassDef = ImmutableClassDef(
             SHEET, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
             listOf(method(SHEET, "<init>", listOf(SESSION, "Ljava/lang/String;"), 3, "return-void", AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value)) +
-                (1..adders).map { method(SHEET, if (it == 1) "add" else "add$it", ROW_ADDER_PARAMETERS, 6, "return-void", PUBLIC_FINAL) },
+                (1..adders).map { method(SHEET, if (it == 1) "add" else "add$it", ROW_ADDER_PARAMETERS, 15, "return-void", PUBLIC_FINAL) },
         )
 
         /** Shaped like 450's X.09D9.A02: the bottom sheet's menu, or the newer one, each built and shown. */
@@ -596,7 +562,7 @@ class SaveProfilePictureHookTest {
             val handOver = if (popupGap) "move-object v7, v6\n invoke-virtual { v7, v6 }, $POPUP->take(Ljava/util/List;)V"
                 else "invoke-virtual { v2, v6 }, $POPUP->take(Ljava/util/List;)V"
             val second = if (twoPopups) "new-instance v9, $POPUP\n invoke-direct { v9, v8, v5, v1, v3 }, $POPUP-><init>($CONTEXT${SESSION}Ljava/lang/Integer;Z)V" else ""
-            val adds = "invoke-virtual/range { v20 .. v25 }, $SHEET->add(${ROW_ADDER_PARAMETERS.joinToString("")})V"
+            val adds = "invoke-virtual/range { v20 .. v33 }, $SHEET->add(${ROW_ADDER_PARAMETERS.joinToString("")})V"
             val newerContext = if (readsContext) "iget-object v1, v0, $NEWER->context:$CONTEXT" else "const/4 v1, 0x0"
             val body = """
                 const/4 v5, 0x0
@@ -611,12 +577,21 @@ class SaveProfilePictureHookTest {
                 move-object/from16 v21, v2
                 const/4 v3, 0x0
                 move-object/from16 v22, v3
-                const-string v3, "Report"
                 move-object/from16 v23, v3
+                move-object/from16 v25, v3
+                move/from16 v28, v3
+                move/from16 v29, v3
+                move/from16 v30, v3
+                move/from16 v31, v3
+                move/from16 v33, v3
+                const-string v3, "Report"
+                move-object/from16 v24, v3
+                const/high16 v3, 0x3f800000
+                move/from16 v26, v3
                 const/4 v3, -0x1
-                move/from16 v24, v3
+                move/from16 v27, v3
                 const/4 v3, 0x1
-                move/from16 v25, v3
+                move/from16 v32, v3
                 $adds
                 ${if (jumpToShower) "if-eqz v3, :shower" else "nop"}
                 :shower
@@ -656,7 +631,7 @@ class SaveProfilePictureHookTest {
             """
             return ImmutableClassDef(
                 HOST, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
-                listOf(method(HOST, "open", listOf("Landroid/view/View;"), 28, body, PUBLIC_FINAL)),
+                listOf(method(HOST, "open", listOf("Landroid/view/View;"), 36, body, PUBLIC_FINAL)),
             )
         }
 
