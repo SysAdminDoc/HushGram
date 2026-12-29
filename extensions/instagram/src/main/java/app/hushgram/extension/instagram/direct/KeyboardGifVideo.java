@@ -7,6 +7,8 @@ package app.hushgram.extension.instagram.direct;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -25,6 +27,7 @@ import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.provider.MediaStore;
+import android.util.TypedValue;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
@@ -37,6 +40,7 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 
 import app.hushgram.extension.shared.Logger;
+import app.hushgram.extension.shared.Utils;
 
 /**
  * Makes a keyboard's animated GIF into a short MP4 for Keyboard GIFs and stickers in chats (#643).
@@ -53,6 +57,9 @@ import app.hushgram.extension.shared.Logger;
  * media in only from a file another uid owns ("Attempted to retrieve internal file" otherwise), and
  * MediaStore's files belong to the media provider. {@link #forget} deletes it once the send screen has had
  * it, and {@link #sweep} clears any an earlier send left behind before the next one is made.
+ *
+ * <p>A video has no clear pixels, so a sticker's see-through background is filled with the chat's own
+ * background ({@link #fillFor}): a white square around a sticker in a dark chat looked wrong.
  */
 final class KeyboardGifVideo {
     static final String MP4 = "video/mp4";
@@ -76,6 +83,8 @@ final class KeyboardGifVideo {
     private static final int MAX_BYTES = 20 * 1024 * 1024;
     private static final long CODEC_WAIT_US = 10_000;
     private static final long GIVE_UP_MS = 30_000;
+    /** The theme attribute Instagram paints its screens with, a chat's included. */
+    static final String BACKGROUND_ATTRIBUTE = "igds_color_primary_background";
 
     private KeyboardGifVideo() {
     }
@@ -92,7 +101,7 @@ final class KeyboardGifVideo {
     }
 
     /** What a video is drawn from: a GIF's frames, or one picture held for the whole video. */
-    private interface Frames {
+    interface Frames {
         int width();
 
         int height();
@@ -115,7 +124,7 @@ final class KeyboardGifVideo {
             byte[] bytes = bytesAt(context, gif);
             Frames frames = bytes == null ? null : movieOf(bytes);
             if (frames == null) return null;
-            return write(context, frames);
+            return write(context, frames, fillFor(context));
         } catch (Throwable failure) {
             Logger.printDebug(() -> "Keyboard media: the GIF couldn't be made into a video: " + failure);
             return null;
@@ -134,9 +143,9 @@ final class KeyboardGifVideo {
         try {
             byte[] bytes = bytesAt(context, picture);
             if (bytes == null) return null;
-            Frames frames = movieOf(bytes);
-            if (frames == null) frames = stillOf(bytes);
+            Frames frames = framesOf(bytes);
             if (frames == null) return null;
+            int fill = fillFor(context);
             File folder = new File(context.getCacheDir(), FOLDER);
             if (!folder.mkdirs() && !folder.isDirectory()) throw new IOException("no folder for the video");
             sweepFiles(folder, KEEP_MS);
@@ -145,11 +154,12 @@ final class KeyboardGifVideo {
             try (ParcelFileDescriptor out = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_WRITE
                     | ParcelFileDescriptor.MODE_CREATE | ParcelFileDescriptor.MODE_TRUNCATE)) {
                 long start = SystemClock.uptimeMillis();
-                encode(frames, out.getFileDescriptor());
+                encode(frames, out.getFileDescriptor(), fill);
                 int frameMs = frames.durationMs();
                 Logger.printDebug(() -> "Keyboard media: made a " + length + " ms video of a "
                         + (frameMs > 0 ? frameMs + " ms GIF" : "still picture") + " in "
-                        + (SystemClock.uptimeMillis() - start) + " ms");
+                        + (SystemClock.uptimeMillis() - start) + " ms, clear pixels filled with #"
+                        + Integer.toHexString(fill));
             }
             Made made = new Made(file, length);
             file = null;
@@ -182,6 +192,41 @@ final class KeyboardGifVideo {
             if (in == null) return null;
             return readAll(in);
         }
+    }
+
+    /** [bytes] as a GIF's frames, or as one picture held still, or null when Android can't read them. */
+    @Nullable
+    static Frames framesOf(byte[] bytes) {
+        Frames frames = movieOf(bytes);
+        return frames != null ? frames : stillOf(bytes);
+    }
+
+    /**
+     * The color a video of a picture is filled with behind its clear pixels: the background of the chat it
+     * lands in, as [context]'s theme paints it, Instagram's own background color first and then the
+     * window's. Where neither is a solid color, black in Dark mode and white otherwise. Never throws.
+     */
+    static int fillFor(Context context) {
+        try {
+            Resources.Theme theme = context.getTheme();
+            int attr = context.getResources().getIdentifier(BACKGROUND_ATTRIBUTE, "attr", Utils.resourcePackage(context));
+            Integer color = attr == 0 ? null : solid(theme, attr);
+            if (color == null) color = solid(theme, android.R.attr.windowBackground);
+            if (color != null) return color;
+        } catch (RuntimeException failure) {
+            Logger.printDebug(() -> "Keyboard media: the chat's background wasn't read: " + failure);
+        }
+        int night = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return night == Configuration.UI_MODE_NIGHT_YES ? Color.BLACK : Color.WHITE;
+    }
+
+    /** The color [attr] has in [theme] when it's a solid one, or null. */
+    @Nullable
+    private static Integer solid(@Nullable Resources.Theme theme, int attr) {
+        TypedValue value = new TypedValue();
+        if (theme == null || !theme.resolveAttribute(attr, value, true)) return null;
+        if (value.type < TypedValue.TYPE_FIRST_COLOR_INT || value.type > TypedValue.TYPE_LAST_COLOR_INT) return null;
+        return Color.alpha(value.data) == 0xFF ? value.data : null;
     }
 
     /** [bytes] as a GIF's frames when they're a GIF with frames to play, or null for anything else. */
@@ -254,9 +299,12 @@ final class KeyboardGifVideo {
         return all.toByteArray();
     }
 
-    /** Writes [frames] as an MP4 into a new pending MediaStore item. Answers its address; deletes it again on a failure. */
+    /**
+     * Writes [frames] as an MP4 over [fill] into a new pending MediaStore item. Answers its address; deletes it
+     * again on a failure.
+     */
     @RequiresApi(Build.VERSION_CODES.Q)
-    private static Uri write(Context context, Frames frames) throws IOException {
+    private static Uri write(Context context, Frames frames, int fill) throws IOException {
         ContentResolver resolver = context.getContentResolver();
         Uri videos = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
         sweep(resolver, videos, KeyboardMedia.HOLD_MS);
@@ -271,7 +319,7 @@ final class KeyboardGifVideo {
         try (ParcelFileDescriptor out = resolver.openFileDescriptor(item, "rw")) {
             if (out == null) throw new IOException("MediaStore gave no file");
             long start = SystemClock.uptimeMillis();
-            encode(frames, out.getFileDescriptor());
+            encode(frames, out.getFileDescriptor(), fill);
             written = true;
             Logger.printDebug(() -> "Keyboard media: made a " + lengthMs(frames.durationMs()) + " ms video of a "
                     + frames.durationMs() + " ms GIF in " + (SystemClock.uptimeMillis() - start) + " ms");
@@ -338,11 +386,50 @@ final class KeyboardGifVideo {
         return Math.max(16, Math.round(side / 16f) * 16);
     }
 
-    /** Encodes [source] as H.264 at {@link #FPS} into an MP4 at [out], white behind any clear pixels. */
-    private static void encode(Frames source, FileDescriptor out) throws IOException {
-        int[] size = sizeFor(source.width(), source.height());
-        int width = size[0];
-        int height = size[1];
+    /**
+     * Draws a source's frames at the video's size, each over [fill] so a clear pixel takes the chat's
+     * background ({@link #fillFor}) and an opaque one stays as it is.
+     */
+    static final class Painter {
+        private final Frames source;
+        private final int fill;
+        final int width;
+        final int height;
+        private final Bitmap frame;
+        private final Canvas canvas;
+        private final Paint smooth = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final int[] pixels;
+
+        Painter(Frames source, int fill) {
+            this.source = source;
+            this.fill = fill;
+            int[] size = sizeFor(source.width(), source.height());
+            width = size[0];
+            height = size[1];
+            frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            canvas = new Canvas(frame);
+            canvas.scale(width / (float) source.width(), height / (float) source.height());
+            pixels = new int[width * height];
+        }
+
+        /** The frame at [atMs] as ARGB pixels, row by row. The same array each time. */
+        int[] at(int atMs) {
+            canvas.drawColor(fill);
+            source.draw(canvas, atMs, smooth);
+            frame.getPixels(pixels, 0, width, 0, 0, width, height);
+            return pixels;
+        }
+
+        void recycle() {
+            frame.recycle();
+        }
+    }
+
+    /** Encodes [source] as H.264 at {@link #FPS} into an MP4 at [out], [fill] behind any clear pixels. */
+    private static void encode(Frames source, FileDescriptor out, int fill) throws IOException {
+        Painter painter = new Painter(source, fill);
+        int width = painter.width;
+        int height = painter.height;
         int frames = Math.max(1, lengthMs(source.durationMs()) * FPS / 1000);
         MediaFormat format = MediaFormat.createVideoFormat(AVC, width, height);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
@@ -350,11 +437,6 @@ final class KeyboardGifVideo {
         format.setInteger(MediaFormat.KEY_FRAME_RATE, FPS);
         format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
 
-        Bitmap frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(frame);
-        canvas.scale(width / (float) source.width(), height / (float) source.height());
-        Paint smooth = new Paint(Paint.FILTER_BITMAP_FLAG);
-        int[] pixels = new int[width * height];
         MediaCodec codec = MediaCodec.createEncoderByType(AVC);
         MediaMuxer muxer = null;
         try {
@@ -376,9 +458,7 @@ final class KeyboardGifVideo {
                             codec.queueInputBuffer(in, 0, 0, at, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
                             ended = true;
                         } else {
-                            canvas.drawColor(Color.WHITE);
-                            source.draw(canvas, (int) (queued * 1000L / FPS), smooth);
-                            frame.getPixels(pixels, 0, width, 0, 0, width, height);
+                            int[] pixels = painter.at((int) (queued * 1000L / FPS));
                             Image image = codec.getInputImage(in);
                             if (image == null) throw new IOException("the encoder gave no input image");
                             fill(image, pixels, width, height);
@@ -418,7 +498,7 @@ final class KeyboardGifVideo {
                     // A muxer that never started can't stop; the caller deletes what it wrote.
                 }
             }
-            frame.recycle();
+            painter.recycle();
         }
     }
 

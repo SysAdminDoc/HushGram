@@ -19,7 +19,7 @@ Every HushGram release, newest first.
 * `Post priority` is new under Feed. New posts from the accounts on your list move to the top of each page of Home as it arrives, and the rest keeps Instagram's order. Starts off. Asked for in #1279.
 * `Hide badges on tabs` is new under Tab bar. Tick tabs like Home, Reels or Profile and their dot or count stays off. Nothing is picked to start. Restart Instagram to see the change.
 * `Sound button on stories` is new under Stories. A speaker button by Like and Share mutes or unmutes the story playing, and a screen reader says whether the sound is on. Starts off. Asked for in discussion #1278.
-* `Keyboard GIFs and stickers in chats` is new under Messages. A GIF picked in Gboard's GIF search lands in the open chat and plays there. Stickers and Samsung Keyboard GIFs go to the chat as short videos. Starts off. Asked for in #643.
+* `Keyboard GIFs and stickers in chats` is new under Messages. A GIF picked in Gboard's GIF search plays in the open chat. Stickers and Samsung Keyboard GIFs go as short videos on the chat's own background. Starts off. Asked for in #643.
 * `Inset rounded media` is new under `Corner size`. Rounded posts, reels and stories are drawn a little smaller, with an even gap at each side, so the rounded shape sits centered. Starts off. Asked for in #1003.
 * `Lower the button row` is new under `Reel buttons in a row`. It moves the row of buttons down beside the name, as far as the lines under it. Asked for in #1157.
 * `Shadow behind the reel's name` is new. It puts a soft dark shadow around a reel's author name, so white text stays readable on white reels. Starts off. Asked for in #1113.
