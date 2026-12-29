@@ -152,7 +152,7 @@ public final class ProfileSuggestions {
 
     /**
      * The server's names for notification rows that only suggest something to you, read off the
-     * notifications of an account that gets them on Instagram 451 (2026-10-14): "<name>, who you might
+     * notifications of an account that gets them (2026-10-14): "<name>, who you might
      * know, is on Instagram" and "Check out your new follow suggestions" are connect_lowlness, and
      * "<name> posted a thread you might be interested in" is the Threads one. The "Follow suggestions"
      * row over the list (#112, 2026-10-19) is find_friend_activity.
@@ -165,7 +165,7 @@ public final class ProfileSuggestions {
     /**
      * The prefixes of Threads rows, and the words in the names of those from accounts you aren't connected
      * to. Some accounts get "text app" rows and others "text post app" ones: "Suggested thread for you by
-     * <name>" is ig_text_post_app_daily_digest on Instagram 454 (#259, 2026-11-09).
+     * <name>" is ig_text_post_app_daily_digest (#259, 2026-11-09).
      */
     static final List<String> THREADS_PREFIXES = Collections.unmodifiableList(Arrays.asList("ig_text_app_", "ig_text_post_app_"));
     static final List<String> THREADS_SUGGESTION_WORDS = Collections.unmodifiableList(Arrays.asList("unconnected", "suggest", "recommend"));
@@ -190,7 +190,7 @@ public final class ProfileSuggestions {
     /** What's counted when Hide channel invites in notifications takes an invite off. */
     static final String CHANNEL_INVITES = "channel invites in notifications";
 
-    /** The start of the name of "<name> invited you to join their channel" rows on Instagram 454 (#259). */
+    /** The start of the name of "<name> invited you to join their channel" rows (#259). */
     static final String CHANNEL_CREATED = "igd_broadcast_chat_creat";
 
     /** What's counted when Hide notifications by type takes a row off (#756). */
@@ -580,7 +580,7 @@ public final class ProfileSuggestions {
 
     /**
      * Whether a row of this kind invites you to join someone's channel: "<name> invited you to join their
-     * channel" is igd_broadcast_chat_creation on 454, and a name about channel or broadcast invites
+     * channel" is igd_broadcast_chat_creation, and a name about channel or broadcast invites
      * takes the "You have 10+ channel invites from people you follow" roundup too (#259).
      */
     static boolean isChannelInvite(String type) {

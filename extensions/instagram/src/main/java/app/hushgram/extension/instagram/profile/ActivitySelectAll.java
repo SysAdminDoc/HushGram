@@ -49,7 +49,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>Instagram keeps that count as a running number that each tap adds to, read when the tap lands and
  * written a moment later. Taps closer together than that lose their additions, and the count stays wrong
  * for as long as the screen is open, so the button could act on a different set than the ticks show
- * (seen on 457 with three ticks in one go: "Unlike (1)"). So a pass ticks one tile at a time and waits
+ * (three ticks in one go showed "Unlike (1)"). So a pass ticks one tile at a time and waits
  * for the tile to show ticked and the count to go up by exactly one before the next. When that doesn't
  * happen in time, Instagram turned the tick down or didn't count it, and the pass stops. Without a count
  * to check against there's no button.

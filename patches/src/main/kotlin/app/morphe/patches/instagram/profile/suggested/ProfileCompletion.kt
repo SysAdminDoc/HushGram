@@ -27,7 +27,7 @@ internal const val COMPLETION_CARDS = "$PROFILE_SUGGESTIONS->hideCompletionCards
 
 /**
  * The numbers the check behind your own profile's Complete your profile cards loads, which stay the
- * same from one 450 build to the next where Redex renames its class: the id it reads your account's
+ * same from one build to the next where Redex renames its class: the id it reads your account's
  * counts under, the ids of two of those counts, and 3500, the most of the first it shows the cards at.
  */
 internal const val COUNTS_ID = 0x3e940ede

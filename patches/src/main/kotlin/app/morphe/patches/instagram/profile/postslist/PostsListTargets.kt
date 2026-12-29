@@ -21,7 +21,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 internal const val POSTS_LIST = "$EXTENSION_PACKAGE/profile/PostsList;"
 internal const val RESUMED = "$POSTS_LIST->resumed(Ljava/lang/Object;)V"
 
-/** A profile's tab of posts, one for each grid (posts, tagged and the rest), which keeps its name in 450. */
+/** A profile's tab of posts, one for each grid (posts, tagged and the rest), which keeps its name. */
 internal const val PROFILE_MEDIA_TAB = "Lcom/instagram/profile/fragment/ProfileMediaTabFragment;"
 /** The class that sets up a profile's tabs, which keeps its name too and names the posts tab. */
 internal const val PROFILE_TAB_CONTROLLER = "Lcom/instagram/profile/fragment/UserDetailTabController;"

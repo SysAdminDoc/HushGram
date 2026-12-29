@@ -76,7 +76,7 @@ public final class SentRequests {
 
     /**
      * The full account model, the one whose status Instagram keeps up to date and whose picture can be
-     * read, as Redex kept its name up to 457. 458 renamed it; see {@link #userClass()}.
+     * read, by its old kept name: the answer unpatched (see {@link #userClass()}).
      */
     static final String USER_CLASS = "com.instagram.user.model.User";
 

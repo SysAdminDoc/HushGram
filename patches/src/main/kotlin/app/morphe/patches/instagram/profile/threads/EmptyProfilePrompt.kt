@@ -30,7 +30,7 @@ internal const val EMPTY_ROW = "$THREADS_BUTTON->emptyRow(Ljava/lang/Object;)Lja
 
 /**
  * What each of a profile's two grid adapters logs as it fills its grid's empty state, kept in
- * Instagram's builds: the grid of posts (0IQM.A12 on 456) and the media tabs' (0IMn.A12).
+ * Instagram's builds: the grid of posts and the media tabs'.
  */
 internal val EMPTY_STATE_UPDATES = listOf(
     "ProfileGridItemTabAdapter.updateItemsWithEmptyState",

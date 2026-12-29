@@ -16,7 +16,7 @@ internal const val POSTS_LIST_PATCH = "Profile posts as a list"
 
 /**
  * Opens a profile's posts in Instagram's own scrolling list of full posts, the one a tapped grid post
- * opens, with the grid one Back away. 450 has no list layout for the grid itself, so this is the
+ * opens, with the grid one Back away. Instagram has no list layout for the grid itself, so this is the
  * cheaper of the two and the one that gives full posts. In the default selection with its switch off.
  */
 @Suppress("unused")

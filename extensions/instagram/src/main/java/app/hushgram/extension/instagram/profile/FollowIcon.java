@@ -44,7 +44,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * layout listener puts the icon back, or back in its place, whenever it isn't there.
  *
  * <p>The row takes its room from the username beside it. A business profile's bar can hold four
- * buttons before the menu (natgeo's on 456.1), and with the icon at its usual width the username
+ * buttons before the menu (natgeo's does), and with the icon at its usual width the username
  * there was left 4 pixels wide, and still about 60 with the icon at its narrowest. So when a layout
  * leaves the username narrower than its text, or than {@link #TITLE_ROOM_DP} for a long one, the
  * icon leaves that bar and its mark goes on HushGram's own profile actions button instead, a small

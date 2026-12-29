@@ -39,7 +39,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * Center the name on profiles (#140): the username at the top of a profile, yours or someone else's,
  * sits in the middle of the bar.
  *
- * <p>Instagram 450's profile bar ({@link #BAR_ID}) is a row of three: the buttons on the left, the
+ * <p>Instagram's profile bar ({@link #BAR_ID}) is a row of three: the buttons on the left, the
  * username's container ({@link #CONTAINER_ID}) and the buttons on the right. The name and its arrow
  * sit inside the container wherever its row puts them, so with more buttons on one side than the
  * other they end up off the middle. After each layout the container's shown children are moved
@@ -73,11 +73,11 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * Anything thrown leaves the bar as it is.
  */
 public final class ProfileTitle {
-    /** The profile's top bar, the same on all seven 450 builds. */
+    /** The profile's top bar. */
     static final String BAR_ID = "profile_action_bar";
     /** The username's container inside it. */
     static final String CONTAINER_ID = "action_bar_username_container";
-    /** The top bar other screens share, the same on all seven 450 builds. */
+    /** The top bar other screens share. */
     static final String SHARED_BAR_ID = "action_bar";
     /** Its title area: the back button, the title's group and anything else before the bar's buttons. */
     static final String TITLE_AREA_ID = "action_bar_new_title_container";
@@ -85,11 +85,11 @@ public final class ProfileTitle {
     static final String TITLE_ID = "action_bar_title";
     /** Home's header, which has Center the logo on Home's header. */
     static final String HOME_BAR_ID = "main_feed_action_bar";
-    /** The Messages inbox's top bar on 453: the title's slot, then the new message button. */
+    /** The Messages inbox's top bar: the title's slot, then the new message button. */
     static final String INBOX_BAR_ID = "direct_inbox_action_bar";
     /** Your username in it, inside the slot that centers it. */
     static final String INBOX_TITLE_ID = "igds_action_bar_title";
-    /** The Reels tab's top bar on 453: Create, the tabs' slot, then Tune. */
+    /** The Reels tab's top bar: Create, the tabs' slot, then Tune. */
     static final String REELS_BAR_ID = "clips_viewer_action_bar";
     /** The slot holding the Reels and Friends tabs. */
     static final String REELS_TITLE_ID = "clips_viewer_action_bar_title_container";

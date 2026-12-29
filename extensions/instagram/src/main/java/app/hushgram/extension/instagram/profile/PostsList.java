@@ -29,7 +29,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 /**
  * Helper for the "Profile posts as a list" patch.
  *
- * <p>Instagram 450 has no list layout for a profile's posts: the posts tab is always a grid, and
+ * <p>Instagram has no list layout for a profile's posts: the posts tab is always a grid, and
  * tapping a post opens Instagram's own scrolling list of that profile's full posts, starting at the
  * one tapped, with Back going to the grid. So this taps the first post for you. The patch calls
  * {@link #resumed} first in the posts tab's onResume. When the tab is the posts grid of someone
@@ -56,7 +56,7 @@ public final class PostsList {
     static final String SELF_KEY = "ProfileMediaTabFragment.is_self_profile";
     /** What the main posts tab is called, as against tagged, reels and the rest. */
     static final String POSTS_TAB = "profile_media_grid";
-    /** The tab's grid, a field that keeps its name in every 450 build. */
+    /** The tab's grid, a field that keeps its name. */
     static final String GRID_FIELD = "recyclerView";
     /** The view each post of the grid is drawn in. */
     static final String CELL = "com.instagram.igds.components.imagebutton.IgMultiImageButton";
@@ -222,7 +222,7 @@ public final class PostsList {
     }
 
     /**
-     * The arguments of the profile page the tab sits in (450's UserDetailFragment, one for each
+     * The arguments of the profile page the tab sits in (UserDetailFragment, one for each
      * profile opened), or null. Looked up without reporting anything missing: without the page, the
      * tab's own mark still keeps Back and recreation from opening the list again.
      */

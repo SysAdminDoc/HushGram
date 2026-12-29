@@ -95,7 +95,7 @@ internal fun findScreenAnswer(): ScreenAnswer {
         val reachable = classDefByOrNull(type) ?: refuse("$type isn't in this build")
         if (!AccessFlags.PUBLIC.isSet(reachable.accessFlags)) refuse("$type isn't public, so the extension can't reach it")
     }
-    // The stub asks for the value through the answer's own type, which every 450 build declares as an interface.
+    // The stub asks for the value through the answer's own type, which every build declares as an interface.
     if (!AccessFlags.INTERFACE.isSet(classDefByOrNull(site.answer.type)!!.accessFlags)) {
         refuse("${site.answer.type} isn't an interface, so the stub can't ask it for its value")
     }
@@ -199,7 +199,7 @@ private fun MethodReference.isTreeCall(tree: String, vararg parameters: String) 
 /**
  * The client string the sheet hands the typing call in [register]: what the last instruction ahead
  * of the getter's call that writes that register loads, a const-string or a static string pool's
- * answer, as 450's Redex has it on some builds. Null for anything else.
+ * answer, as Redex has it on some builds. Null for anything else.
  */
 private fun clientIn(code: List<Instruction>, before: Int, register: Int): String? {
     val writer = (before - 1 downTo 0).firstOrNull { at ->

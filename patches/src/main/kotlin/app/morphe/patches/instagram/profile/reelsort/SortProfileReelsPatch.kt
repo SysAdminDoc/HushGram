@@ -37,8 +37,7 @@ internal const val SORTABLE_HOOK = "$REEL_SORT->sortable(I)Z"
 
 /**
  * What the profile Reels tab's provider logs as the tab comes up and on a tap on its title, the sort
- * menu's impression and tap (GdC and Gd0 of 0HlZ on 456's 386214574). 455 also traced
- * ClipsProfileTabProvider_onTabSelected and ClipsProfileTabProvider_onTabClicked there, which 456 dropped.
+ * menu's impression and tap.
  */
 internal const val TAB_SELECTED = "impression_reels_sort_dropdown"
 internal const val TAB_CLICKED = "tap_reels_sort_dropdown"

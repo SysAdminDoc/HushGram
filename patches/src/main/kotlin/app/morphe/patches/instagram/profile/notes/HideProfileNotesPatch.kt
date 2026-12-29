@@ -35,12 +35,11 @@ internal const val PROMPT_OFF = "$PROFILE_NOTES->creationDisabled(I)Z"
 
 /**
  * The `is_consumption_disabled` parameter of Instagram's `ig4a_profile_unship_direct_notes` config,
- * its own switch for taking Notes off profiles. On 450 it's read twice: by the profile screen,
+ * its own switch for taking Notes off profiles. It's read twice: by the profile screen,
  * which skips fetching the profile's Note when it's set, and by the builder of the profile header,
  * which drops the Note it was about to draw. Both answer a yes the same way, so a yes from the
  * extension leaves Instagram doing what it does for an account the server turned Notes off for.
- * Updates renumber the config, so this was 0x8115b700017011 on 451, 0x8115a300016fe2 on 452,
- * 0x811581000170d9 on 453, 0x811534000171f9 on 454 and 0x811519000172f6 on 455.
+ * Updates renumber the config.
  */
 // 460 moved it from 459's 0x81145300017472.
 internal const val CONSUMPTION_DISABLED_FLAG = 0x81141000017436L
@@ -50,8 +49,7 @@ internal const val CONSUMPTION_DISABLED_FLAG = 0x81141000017436L
  * own profile only, to decide whether the bubble on your picture offers a new Note ("Start your
  * first note...") when there's no Note to draw. Nothing else holds that prompt back: a yes on
  * [CONSUMPTION_DISABLED_FLAG] drops a Note of your own and leaves the prompt in its place. With
- * both a yes, the builder has nothing for the bubble and leaves it out. 0x8115b700007010 on 451,
- * 0x8115a300006fe1 on 452, 0x811581000070d8 on 453, 0x811534000071f8 on 454, 0x811519000072f5 on 455.
+ * both a yes, the builder has nothing for the bubble and leaves it out.
  */
 // 460 moved it from 459's 0x81145300007471.
 internal const val CREATION_DISABLED_FLAG = 0x81141000007435L
@@ -110,9 +108,9 @@ internal fun hideProfileNotes() {
  * builder. Fails before anything changes when any of it isn't so, since that's an update this patch
  * hasn't seen.
  *
- * 454 reads the flag a third time, in a lambda of the header's controller that answers whether the
- * picture's Note bubble shows: on 386014758, LX/0250;->invoke casts its receiver to LX/0GZP, which
- * keeps the header builder LX/0GbX in a field, and answers the flag's no. That read, at most one, is
+ * A build can read the flag a third time, in a lambda of the header's controller that answers
+ * whether the picture's Note bubble shows: it casts its receiver to the controller, which keeps the
+ * header builder in a field, and answers the flag's no. That read, at most one, is
  * answered the same way and comes last in the list.
  */
 internal fun findProfileNotes(): List<FlagLoad> {
