@@ -65,7 +65,7 @@ internal val RENDER_LITERALS = mapOf(
     "ClipsFollowButtonComponent_render" to 0x8111c200006663L,
     // 460's drawable/background_clips_viewer_pill and plurals/voters_count (aapt2; 0x7f0802ae and
     // 0x7f110338 on 459, the pill the same
-    // on 458, the count 0x7f11031a there; 0x7f0801de and 0x7f1102f5 on 457).
+    // on 458, the count 0x7f11031a there).
     "ClipsMetaAiPillComponent_render" to 0x7f0802f9L,
     "PollCTAComponent_render" to 0x7f11034cL,
 )

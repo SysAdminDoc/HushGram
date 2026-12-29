@@ -52,15 +52,15 @@ internal const val AUTO_SCROLL_CHOSEN = "$REEL_AUTO_SCROLL->chosen(I)V"
 internal const val AUTO_SCROLL_STORED = "$REEL_AUTO_SCROLL->stored(I)V"
 
 /**
- * The MobileConfig flag the Reels auto scroll plugin's check of whether auto scroll is on reads
- * (0D6m.A01 on 456's 386214574), loaded as a wide constant. The plugin's handler for its switches,
+ * The MobileConfig flag the Reels auto scroll plugin's check of whether auto scroll is on reads,
+ * loaded as a wide constant. The plugin's handler for its switches,
  * a static copy of the check and the Reels viewer's item builder load it too, and none of them is
  * an instance method taking the session and answering a boolean.
  */
 // 460 moved it from 459's 0x8108c0000a320f.
 internal const val AUTOSCROLL_ACTIVE_FLAG = 0x8108a3000a31a9L
 
-/** What the plugin's handler for the switches that turn auto scroll on or off logs (0D6m.A00 on 456's 386214574). */
+/** What the plugin's handler for the switches that turn auto scroll on or off logs. */
 internal const val AUTOSCROLL_TAP = "instagram_clips_viewer_autoplay_tap"
 
 /** The kept name of the lifecycle listener the class keeping auto scroll in memory holds in a field of its own. */
@@ -140,7 +140,7 @@ internal class MethodSite(val definingClass: String, val name: String, val param
 internal class ReelAutoScrollSites(
     /** The plugin's check of whether auto scroll is on: every return is answered. */
     val isActive: MethodSite,
-    /** Static copies of the check Redex put beside it (09FH.A02 on 454's 386014758): every return is answered too. */
+    /** Static copies of the check Redex put beside it: every return is answered too. */
     val checkCopies: List<MethodSite>,
     /** The saved preference's getter: every return goes through [AUTO_SCROLL_SAVED]. */
     val getter: MethodSite,

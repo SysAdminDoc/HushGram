@@ -35,24 +35,24 @@ internal const val AUTO_SCROLL_LEAD_TIME = "$REEL_AUTO_SCROLL->leadTime(I)I"
 
 /**
  * The MobileConfig flag deciding whether this account is offered auto scroll in Reels at all, read
- * as a wide constant by the one check of it (076m.A09 on 456's 386214574). No other method loads it.
+ * as a wide constant by the one check of it. No other method loads it.
  */
 // 460 moved it from 459's 0x8108c00000320c.
 internal const val OPT_IN_AUTOSCROLL_FLAG = 0x8108a3000031a6L
 
 /**
- * The MobileConfig flag the scroller's check of whether to move on reads as it decides (0AMZ.A07 on
- * 456's 386214574), loaded as a wide constant. No other method in the app loads it.
+ * The MobileConfig flag the scroller's check of whether to move on reads as it decides, loaded
+ * as a wide constant. No other method in the app loads it.
  */
 // 460 moved it from 459's 0x810d2400a24af0.
 internal const val SCROLLER_SHOULD_SCROLL_FLAG = 0x810cf900a24a8aL
 
-/** What the scroller's move to the next reel logs (0AMZ.A04 on 456's 386214574). No other method loads it. */
+/** What the scroller's move to the next reel logs. No other method loads it. */
 internal const val SCROLLER_SCROLL_EVENT = "instagram_clips_viewer_autoplay_scroll"
 
 /**
  * The MobileConfig flag for how long before a reel's end the scroller may move on, read as a wide
- * constant by the scroller's constructor alone (0AMZ.<init> on 456's 386214574).
+ * constant by the scroller's constructor alone.
  */
 // 460 moved it from 459's 0x8208c0000c1310.
 internal const val SCROLLER_LEAD_FLAG = 0x8208a3000c12c3L
@@ -109,8 +109,8 @@ private fun refuseInstall(detail: String): Nothing = throw PatchException("Keep 
  * which reel may be moved on from, and the move, stay Instagram's. When it moves on is found too,
  * see [findScrollerLead].
  *
- * The builder is the one method anywhere that makes a new scroller: the Reels viewer's on 456's
- * 386214574, a factory in the scroller's own class on the armeabi-v7a 386214562. It's static, loads
+ * The builder is the one method anywhere that makes a new scroller: the Reels viewer's, or
+ * a factory in the scroller's own class. It's static, loads
  * [SCROLLER_TRACE], makes the scroller once and reads the check once. The read's result goes
  * straight into an if-eqz that skips past the place the scroller is made, and nothing jumps to the
  * result or to the branch, so code put between them always runs between them. No exception handler

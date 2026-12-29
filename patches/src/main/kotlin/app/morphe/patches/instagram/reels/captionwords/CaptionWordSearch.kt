@@ -99,7 +99,7 @@ internal fun findSearchSectionPages(): List<SectionPage> {
 
 /**
  * The search results grid's parser: the one unsafeParseFromJson loading [RESULT_SECTIONS],
- * [RESULT_MORE_REELS] and [RESULT_RANK_TOKEN] (0P4J on 456's 386214574), the list field it reads
+ * [RESULT_MORE_REELS] and [RESULT_RANK_TOKEN], the list field it reads
  * the sections into, and the one return handing back the page that field is on. Refuses when there
  * isn't exactly one, or it reads them some other way.
  */
@@ -182,7 +182,7 @@ internal class KeywordResults(val type: String, val name: String)
  * A keyword search's For you grid comes over GraphQL and never reaches the search results parser.
  * Its row builder makes one block of the grid at a time, and the first page, the next ones and the
  * cached one each hand their whole list of blocks to one static (List)V that numbers the grid's
- * end-of-results rows (0D16.A01 on 456's 386214574): the one static method loading [SERP_END] that
+ * end-of-results rows: the one static method loading [SERP_END] that
  * takes a list and nothing else. Without the hook in the extension, with no such method or more than
  * one, or when something jumps to its start, it's left out with a note, and the For you grid keeps
  * every block.

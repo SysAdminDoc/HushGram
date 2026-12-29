@@ -21,7 +21,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 /** The extension's hook the reel's touch hands each event to first (#744). */
 internal const val PINCH_CLEAR_MODE_TOUCH = "$REEL_PINCH_CLEAR_MODE->touch(Landroid/view/View;Landroid/view/MotionEvent;)V"
 
-/** What the pinch listener's scale end loads to log a pinch, on every 456 build. */
+/** What the pinch listener's scale end loads to log a pinch. */
 internal const val PINCH_TO_ZOOM = "pinch_to_zoom"
 
 internal const val SIMPLE_GESTURE_LISTENER = "Landroid/view/GestureDetector\$SimpleOnGestureListener;"

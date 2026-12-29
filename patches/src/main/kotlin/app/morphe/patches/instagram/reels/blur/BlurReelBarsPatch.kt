@@ -65,7 +65,7 @@ val blurReelBarsPatch = patch(
 }
 
 /**
- * The method that stores the pager (a static of the Reels viewer on 456), the index of
+ * The method that stores the pager (a static of the Reels viewer), the index of
  * its one store of the pager, the register that holds it, and the pager field it stores.
  */
 internal class ReelPagerStore(val viewer: String, val name: String, val parameters: List<String>, val store: Int, val pager: Int, val field: String)
