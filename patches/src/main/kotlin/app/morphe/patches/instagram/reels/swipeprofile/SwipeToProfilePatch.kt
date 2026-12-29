@@ -205,16 +205,14 @@ internal fun hookSwipeGate(gate: SwipeGate) {
 }
 
 /**
- * The Reels tab's profile panel and what reaches it. On 452: the container's onInterceptTouchEvent
- * hands the panel switch (A05(ZF)V) the answer of a panel gate (07xk.A08), which turns the left
- * panel, the camera, on or off. The profile loads into the right panel, which sits in the
- * container's [panel] field (A0E, a 00VQ) that [setter] (A02) fills from its fifth parameter, and
- * which keeps its on flag and its position. The tab host's tab-change method (00M2.A0O) is the
- * gate's one other caller; the host answers its tab with [currentTab] (A09), compares it with
- * [reelsTab] (08kM.A08), and reaches the container through its [controller] field (A03, a 004N) and
- * that one's [container] field (A0E). From 455 the tab change (04sL.A0S on 386113969) leaves the
- * gate to the controller's panel update (04sV.A0I), which asks and fetches the container instead.
- * On 460 the panel update sits in the tab change again (00UG.A0c on 386614099).
+ * The Reels tab's profile panel and what reaches it. On 386614099: the container's
+ * onInterceptTouchEvent hands the panel switch (A05(FZ)V) the answer of a static panel gate
+ * (02zc.A03), which turns the left panel, the camera, on or off. The profile loads into the right
+ * panel, which sits in the container's [panel] field that [setter] fills from its fifth parameter,
+ * and which keeps its on flag and its position. The tab host's tab-change method (00UG.A0c) is the
+ * one other caller of the gate working the switch; the host asks whether its tab is [reelsTab]
+ * (A0l), answers its tab with [currentTab], and reaches the container through its [controller]
+ * field and that one's [container] field.
  */
 internal class ProfilePanel(
     val touch: Method,
@@ -235,43 +233,36 @@ internal class ProfilePanel(
  * without the new tab bar, and only when its server says so. Everything here is checked against
  * something else that reads it, and has to be public, since the extension's stubs read it.
  *
- * - The panel switch is the container's one method taking a boolean and a float and saying
- *   [CENTER_PANEL]. The boolean comes first up to 457 and second from 458 (A04(FZ)V on 386421780).
- * - The gate is the one call in the container's onInterceptTouchEvent taking only the session and
- *   answering a boolean whose move-result the panel switch takes, straight after, as its boolean.
- *   460 dropped the gate's own flag, so what's left is the static the gate used to ask first
- *   (02zc.A03 on 386614099, which 459's 08zo.A07 called as 02yv.A03), shared by hundreds of methods.
+ * - The panel switch is the container's one method taking a float and then a boolean and saying
+ *   [CENTER_PANEL] (A05(FZ)V on 386614099).
+ * - The gate is the one static call in the container's onInterceptTouchEvent taking only the session
+ *   and answering a boolean whose move-result the panel switch takes, straight after, as its
+ *   boolean (02zc.A03 on 386614099). Hundreds of methods share it.
  * - A panel's on flag is the boolean field the touch check reads last before the gate.
  * - The panel setter is the container's one static method taking its holder, the container, three
  *   panels (left, middle, right) and two doubles. The panel is the container field it fills from the
  *   right one; the switch reads the same field. The panel keeps its position in its one float
  *   field, which the switch reads too.
- * - The tab-change method is the one other method calling the gate, or where the gate is that shared
- *   static, the one other method calling both it and the panel switch. It is an instance method
- *   answering nothing whose first two parameters are a tab. From 455 the gate's other caller is
- *   the controller's panel update, taking and answering nothing, and the tab change is the one
- *   method of that shape calling it; the rest is read in the panel update.
- *   Before the gate it asks the host's tab
- *   (a call of the host taking nothing and answering a tab, or from 454 a call of the host asking
- *   whether its tab is the one handed, beside which sits the getter) and loads the tab it's compared with,
- *   which the touch check loads as well. The question's tab is the one its register was filled with:
- *   460 fills it at the tab change's start and loads eight other tabs in between. After the gate it fetches the container with a static call
- *   taking the controller, which the host keeps in one field and which keeps the container in one.
- *   The controller is the panel setter's first parameter.
+ * - The tab-change method is the one other method calling both the gate and the panel switch. It is
+ *   an instance method answering nothing whose first two parameters are a tab. Before the gate it
+ *   asks the host whether its tab is the one handed (A0l on 386614099), beside which sits the tab
+ *   getter, and the tab it asks about is one the touch check loads as well. The question's tab is
+ *   the one its register was filled with: the tab change fills it at its start and loads eight
+ *   other tabs in between. After the gate it fetches the container with a static call taking the
+ *   controller, which the host keeps in one field and which keeps the container in one. The
+ *   controller is the panel setter's first parameter.
  */
 internal fun findProfilePanel(): ProfilePanel {
     val container = classDefByOrNull(SWIPE_CONTAINER) ?: refuse("this Instagram build has no $SWIPE_CONTAINER")
     requirePublic(container)
 
     val toggles = container.methods.filter {
-        it.returnType == "V" && it.parameterTypes.map(CharSequence::toString).sorted() == listOf("F", "Z") && it.loads(CENTER_PANEL)
+        it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("F", "Z") && it.loads(CENTER_PANEL)
     }
     val toggleMethod = toggles.singleOrNull()
-        ?: refuse("expected one method of $SWIPE_CONTAINER taking a boolean and a float and saying \"$CENTER_PANEL\", found ${toggles.size}")
+        ?: refuse("expected one method of $SWIPE_CONTAINER taking a float and a boolean and saying \"$CENTER_PANEL\", found ${toggles.size}")
     requirePublicInstance(toggleMethod)
     val toggle = ImmutableMethodReference(toggleMethod.definingClass, toggleMethod.name, toggleMethod.parameterTypes, "V")
-    // The switch's boolean comes first up to 457 and second from 458, so its register in a call is read from the order.
-    val booleanFirst = toggle.booleanFirst()
 
     val touch = container.methods.singleOrNull {
         it.name == "onInterceptTouchEvent" && it.returnType == "Z" &&
@@ -283,13 +274,13 @@ internal fun findProfilePanel(): ProfilePanel {
         val handed = code.getOrNull(at + 2)
         code[at].isPanelGate() && result?.opcode == Opcode.MOVE_RESULT && handed?.opcode == Opcode.INVOKE_VIRTUAL &&
             handed.called()?.matches(toggle) == true &&
-            (handed as FiveRegisterInstruction).let { if (booleanFirst) it.registerD else it.registerE } == result.registerA
+            (handed as FiveRegisterInstruction).registerE == result.registerA
     }
     val gate = gates.singleOrNull()
-        ?: refuse("expected $SWIPE_CONTAINER's onInterceptTouchEvent to hand the panel switch one session gate's answer, found ${gates.size}")
+        ?: refuse("expected $SWIPE_CONTAINER's onInterceptTouchEvent to hand the panel switch one static session gate's answer, found ${gates.size}")
     val gateCall = code[gate].called()!!
 
-    val panelOn = panelFlag(container, code, gate)
+    val panelOn = panelFlag(code, gate)
         ?: refuse("$SWIPE_CONTAINER's onInterceptTouchEvent reads no panel's on flag before its gate")
     val panelType = panelOn.definingClass
     val setters = container.methods.filter { method ->
@@ -324,17 +315,12 @@ internal fun findProfilePanel(): ProfilePanel {
     requirePublic(panelOn)
     requirePublic(position)
 
-    // A static gate is the one hundreds of methods share, so only those working the panel switch count.
-    val shared = code[gate].opcode == Opcode.INVOKE_STATIC
+    // The gate is a static hundreds of methods share, so only those working the panel switch count.
     val callers = classesCalling(gateCall.definingClass, gateCall.name).flatMap { holder ->
-        holder.methods.filter { method ->
-            method.calls(gateCall) && (!shared || method.calls(toggle))
-        }
+        holder.methods.filter { method -> method.calls(gateCall) && method.calls(toggle) }
     }.filterNot { it.definingClass == SWIPE_CONTAINER && it.name == touch.name }
-    val asker = callers.singleOrNull() ?: refuse(
-        "expected the panel gate $gateCall to have one caller ${if (shared) "working the panel switch " else ""}besides the touch check, found ${callers.size}",
-    )
-    val tabChange = if (asker.isTabChange() || !asker.isPanelUpdate()) asker else tabChangeCalling(asker)
+    val tabChange = callers.singleOrNull()
+        ?: refuse("expected the panel gate $gateCall to have one caller working the panel switch besides the touch check, found ${callers.size}")
     val host = "${tabChange.definingClass}->${tabChange.name}"
     val parameters = tabChange.parameterTypes.map(CharSequence::toString)
     if (!tabChange.isTabChange()) {
@@ -342,23 +328,19 @@ internal fun findProfilePanel(): ProfilePanel {
     }
     requirePublicInstance(tabChange)
     val tab = parameters[0]
-    val body = asker.implementation!!.instructions.toList()
+    val body = tabChange.implementation!!.instructions.toList()
     val asks = body.indices.filter { body[it].called()?.matches(gateCall) == true }
     val ask = asks.singleOrNull() ?: refuse("expected $host to ask the panel gate once, found ${asks.size}")
-    fun hostCall(at: Int) = body[at].takeIf { it.opcode == Opcode.INVOKE_VIRTUAL }?.called()?.takeIf { it.definingClass == tabChange.definingClass }
-    fun MethodReference.asksWhetherTab() = parameterTypes.map(CharSequence::toString) == listOf(tab) && returnType == "Z"
     val tabAsked = (0 until ask).reversed().firstOrNull { at ->
-        hostCall(at)?.let { it.asksWhetherTab() || it.parameterTypes.isEmpty() && it.returnType == tab } == true
-    } ?: refuse("$host doesn't ask the host's tab before the gate")
-    val tabCall = hostCall(tabAsked)!!
-    val currentTab = if (tabCall.asksWhetherTab()) tabGetterBeside(classDefBy(tabChange.definingClass), tabCall, tab) else tabCall
-    fun tabAt(at: Int) = body[at].takeIf { it.opcode == Opcode.SGET_OBJECT }?.field()?.takeIf { it.definingClass == tab && it.type == tab }
-    val reelsTab = if (tabCall.asksWhetherTab()) {
-        reachingWrites(asker, body, (body[tabAsked] as FiveRegisterInstruction).registerD, tabAsked).singleOrNull()?.let(::tabAt)
-            ?: refuse("$host doesn't ask about one tab it loads before the gate")
-    } else {
-        (0 until ask).reversed().firstNotNullOfOrNull(::tabAt) ?: refuse("$host loads no tab to compare with before the gate")
-    }
+        body[at].takeIf { it.opcode == Opcode.INVOKE_VIRTUAL }?.called()?.let {
+            it.definingClass == tabChange.definingClass && it.parameterTypes.map(CharSequence::toString) == listOf(tab) && it.returnType == "Z"
+        } == true
+    } ?: refuse("$host doesn't ask the host whether its tab is one before the gate")
+    val tabCall = body[tabAsked].called()!!
+    val currentTab = tabGetterBeside(classDefBy(tabChange.definingClass), tabCall, tab)
+    val reelsTab = reachingWrites(tabChange, body, (body[tabAsked] as FiveRegisterInstruction).registerD, tabAsked).singleOrNull()?.let { at ->
+        body[at].takeIf { it.opcode == Opcode.SGET_OBJECT }?.field()?.takeIf { it.definingClass == tab && it.type == tab }
+    } ?: refuse("$host doesn't ask about one tab it loads before the gate")
     if (code.none { it.opcode == Opcode.SGET_OBJECT && it.field()?.matches(reelsTab) == true }) {
         refuse("$SWIPE_CONTAINER's touch check doesn't compare with the tab $reelsTab that $host does")
     }
@@ -369,9 +351,6 @@ internal fun findProfilePanel(): ProfilePanel {
     val controllerType = fetch.parameterTypes.single().toString()
     if (setter.parameterTypes.first().toString() != controllerType) {
         refuse("the panel setter ${setter.name} takes a ${setter.parameterTypes.first()}, not the container's holder $controllerType")
-    }
-    if (asker != tabChange && asker.definingClass != controllerType) {
-        refuse("${asker.definingClass}->${asker.name}, the gate's other caller, isn't the container's holder $controllerType")
     }
     val controllers = instanceFields(classDefBy(tabChange.definingClass)).filter { it.type == controllerType }
     val controller = controllers.singleOrNull()
@@ -397,11 +376,8 @@ internal fun findProfilePanel(): ProfilePanel {
     )
 }
 
-/**
- * Whether this asks something taking only the user session and answering a boolean: a method of the
- * gate's own class up to 459 (07xk.A08 on 452), a shared static from 460 (02zc.A03 on 386614099).
- */
-private fun Instruction.isPanelGate(): Boolean = isSessionGate() ||
+/** Whether this is a static call taking only the user session and answering a boolean (02zc.A03 on 386614099). */
+private fun Instruction.isPanelGate(): Boolean =
     opcode == Opcode.INVOKE_STATIC && called()?.let { it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf(SESSION) } == true
 
 private fun Method.calls(called: MethodReference): Boolean = implementation?.instructions?.any { it.called()?.matches(called) == true } == true
@@ -412,29 +388,10 @@ private fun Method.isTabChange(): Boolean {
     return returnType == "V" && parameters.size >= 2 && parameters[0] == parameters[1] && parameters[0].startsWith("L")
 }
 
-/** Whether this is an instance method taking and answering nothing, as 455's panel update (04sV.A0I) is. */
-private fun Method.isPanelUpdate(): Boolean =
-    !AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" && parameterTypes.isEmpty() && implementation != null
-
 /**
- * The one tab-change method calling [update], the controller's panel update that asks the gate from
- * 455 (04sL.A0S calling 04sV.A0I on 386113969).
- */
-private fun tabChangeCalling(update: Method): Method {
-    val where = "${update.definingClass}->${update.name}"
-    val changes = classesCalling(update.definingClass, update.name).flatMap { holder ->
-        holder.methods.filter { method ->
-            method.isTabChange() && method.implementation?.instructions?.any { it.called()?.matches(update) == true } == true
-        }
-    }
-    return changes.singleOrNull()
-        ?: refuse("expected $where, the gate's other caller, to be called by one method taking two tabs first and answering nothing, found ${changes.size}")
-}
-
-/**
- * The host's tab getter, for a build whose tab-change method asks "is the tab this one?" (454's
- * 01zc.A0U) instead of the tab itself: the host's one instance method taking nothing and answering a
- * tab that reads the same tab stack field first as that question does (01zc.A08).
+ * The host's tab getter, since the tab-change method asks "is the tab this one?" (A0l on 386614099)
+ * instead of the tab itself: the host's one instance method taking nothing and answering a tab that
+ * reads the same tab stack field first as that question does.
  */
 private fun tabGetterBeside(host: ClassDef, isTab: MethodReference, tab: String): MethodReference {
     val where = "${host.type}->${isTab.name}"
@@ -450,26 +407,9 @@ private fun tabGetterBeside(host: ClassDef, isTab: MethodReference, tab: String)
     return ImmutableMethodReference(getter.definingClass, getter.name, getter.parameterTypes, getter.returnType)
 }
 
-/**
- * The panel's on flag: the boolean field the touch check reads last before its gate at [gate]. Where
- * Redex moved that read into a static of the container answering a boolean or an int, called before
- * the gate with nothing read after it (459's armeabi-v7a and x86, `A02(LX/00tJ;)I` on 386513438), it's
- * the one boolean field that static reads.
- */
-private fun panelFlag(container: ClassDef, code: List<Instruction>, gate: Int): FieldReference? {
-    for (at in gate - 1 downTo 0) {
-        val instruction = code[at]
-        if (instruction.opcode == Opcode.IGET_BOOLEAN) return instruction.field()
-        if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) continue
-        val called = instruction.called()?.takeIf { it.definingClass == SWIPE_CONTAINER && it.returnType in setOf("Z", "I") } ?: continue
-        val helper = container.methods.singleOrNull { it.matches(called) } ?: continue
-        val reads = helper.implementation?.instructions?.filter { it.opcode == Opcode.IGET_BOOLEAN }?.mapNotNull { it.field() }.orEmpty()
-            .distinctBy { it.toString() }
-        return reads.singleOrNull()
-            ?: refuse("$SWIPE_CONTAINER's onInterceptTouchEvent asks ${called.name} for a panel's on flag before its gate, which reads ${reads.size} boolean fields, expected one")
-    }
-    return null
-}
+/** The panel's on flag: the boolean field the touch check reads last before its gate at [gate]. */
+private fun panelFlag(code: List<Instruction>, gate: Int): FieldReference? =
+    (gate - 1 downTo 0).firstNotNullOfOrNull { at -> code[at].takeIf { it.opcode == Opcode.IGET_BOOLEAN }?.field() }
 
 /**
  * Calls [TAB_CHANGING_HOOK] first thing in the tab-change method, to turn off what HushGram turned
@@ -500,14 +440,11 @@ internal fun hookProfilePanel(found: ProfilePanel) {
             check-cast p0, $SWIPE_CONTAINER
             check-cast p1, ${found.position.definingClass}
             iget p1, p1, ${found.position}
-            invoke-virtual { p0, ${if (found.toggle.booleanFirst()) "p2, p1" else "p1, p2"} }, ${found.toggle}
+            invoke-virtual { p0, p1, p2 }, ${found.toggle}
             return-void
         """,
     )
 }
-
-/** Whether the panel switch takes its boolean ahead of its float (457's A05(ZF)V) or after it (458's A04(FZ)V). */
-internal fun MethodReference.booleanFirst(): Boolean = parameterTypes.first().toString() == "Z"
 
 /**
  * Where the tab host builds the container's panels. On 452: the host's setUpSwipeNavigationController
