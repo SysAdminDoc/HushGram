@@ -177,7 +177,11 @@ public class SettingsVisualCaptureTest {
         assertTrue("no copy of chips that aren't there", pinned == null || pinned.getVisibility() != View.VISIBLE);
         list.setSelectionFromTop(0, 0);
         settle();
+        // Since the 2026-12-28 redesign the field waits folded behind the bar's search button.
+        page.openSearch();
+        settle();
         EditText input = page.getView().findViewWithTag("hushgram-settings-search");
+        assertTrue("the bar's search button shows the field", input.isShown());
         input.setText("Hide ads");
         settle();
         Preference ads = page.findPreference(Settings.HIDE_ADS.key);
