@@ -190,7 +190,6 @@ internal fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $de
 /** Where [VIEW_MODEL] keeps the profile's user, found from its own setter. */
 internal fun findProfileUser(refuse: (String) -> Nothing): ProfileUser {
     val viewModelClass = classDefByOrNull(VIEW_MODEL) ?: refuse("$VIEW_MODEL isn't in this build")
-    viewModelClass.instanceFields(USER).singleOrNull()?.let { return ProfileUser(it, null, null, null, null, USER) }
     // The setter takes the wrapped user first and the view model second
     // (UserDetailViewModel.A02(0AW8, UserDetailViewModel) on 386614099).
     val setters = viewModelClass.methods.filter {
@@ -239,7 +238,7 @@ internal fun findProfileUser(refuse: (String) -> Nothing): ProfileUser {
         getters.flatMap { getter -> holderReads(getter.implementation!!.instructions.toList(), getter.localRegisterCount()) }
     }.singleOrNull() ?: refuse("$VIEW_MODEL's user setter doesn't read the user's holder")
     val getValue = findLiveValue(live.type) ?: refuse("${live.type} has no getValue()Object")
-    return ProfileUser(null, live, getValue, holderField.definingClass, holderField, USER)
+    return ProfileUser(live, getValue, holderField.definingClass, holderField, USER)
 }
 
 /**
@@ -282,20 +281,17 @@ internal class ProfileName(
 )
 
 /**
- * Where the view model keeps the profile's user: its own field, as the tests' small stand-ins keep it,
- * or on 460 the live data field (A0c on 386614099), whose value wraps the user in a holder that keeps
- * it as a user model.
+ * Where the view model keeps the profile's user: on every 460 build its live data field (A0P on all
+ * four), whose value wraps the user in a holder that keeps it as a user model.
  */
 internal class ProfileUser(
-    val field: FieldReference?,
-    val live: FieldReference?,
-    val getValue: MethodReference?,
-    val holder: String?,
-    val holderField: FieldReference?,
+    val live: FieldReference,
+    val getValue: MethodReference,
+    val holder: String,
+    val holderField: FieldReference,
     private val userType: String,
 ) {
     fun load(destination: String): String {
-        if (field != null) return "iget-object $destination, $destination, $field"
         return """
             iget-object $destination, $destination, $live
             if-eqz $destination, :none
@@ -314,19 +310,19 @@ internal class ProfileUser(
  * Finds the one method outside the extension that loads [BIND_FULL_NAME], and in the trace section
  * that string names, the pronouns slot: a field read into a register that's asked for its view,
  * which is cast to a TextView, given its text and shown, and read once more into a register that's
- * hidden straight away. Where the slot is read before the check that there are pronouns (every 460
- * build), that check's branch lands on the hide for a profile with a name, or on up to two moves of
- * the visibility into place right before it (all four on 460), which must be there too (#727). The
- * binder's one parameter whose class has a [VIEW_MODEL] field is the
- * header and the view model's one [USER] field the profile's user. Whether the account follows you
- * comes from the user model's one getter answering a [RELATIONSHIP] and loading
- * [FRIENDSHIP_STATUS_KEY], and that status's getter the status's dump asks right after loading
- * [FOLLOWED_BY], with the user model's one getter answering a Boolean and loading [FOLLOWED_BY] to
- * fall back on. The getter the dump asks right after loading [FOLLOWING] is whether you follow the
- * account; a build where that isn't one getter goes in with a note, and its chip never says
- * Following each other. Your own profile is told apart by the user's ID, from the one getter its
- * hashCode() asks, against the header's [USER_SESSION]. Fails when any of them isn't there, or
- * there's more than one, since that's an update this patch hasn't seen.
+ * hidden straight away. The slot is read before the check that there are pronouns, and that check's
+ * branch lands on the hide for a profile with a name, or on up to two moves of the visibility into
+ * place right before it (all four 460 builds), which must be there too (#727). The binder's one
+ * parameter whose class has a [VIEW_MODEL] field is the header, and [findProfileUser] finds where
+ * the view model keeps the profile's user. Whether the account follows you comes from the friendship
+ * status the user model holds under [FRIENDSHIP_STATUS_KEY], and that status's getter the status's
+ * dump asks right after loading [FOLLOWED_BY], with the [FOLLOWED_BY] the user model holds to fall
+ * back on (each read through a getter [heldGetter] writes). The getter the dump asks right after
+ * loading [FOLLOWING] is whether you follow the account; a build where that isn't one getter goes in
+ * with a note, and its chip never says Following each other. Your own profile is told apart by the
+ * user's ID, from the one getter whose code its hashCode() runs, against the header's
+ * [USER_SESSION]. Fails when any of them isn't there, or there's more than one, since that's an
+ * update this patch hasn't seen.
  */
 internal fun findProfileName(): ProfileName {
     val binders = mutableListOf<Pair<String, Method>>()
@@ -380,24 +376,22 @@ internal fun findProfileName(): ProfileName {
     }
     val hidden = hiddenSites.singleOrNull()
         ?: refuse("expected one place in $where's $BIND_FULL_NAME section hiding the slot, found ${hiddenSites.size}")
-    val hides = mutableListOf(hidden to code[hidden].namedRegisters().first())
     // A profile with a name and no pronouns takes the check's branch, and only that hide runs for it (#727).
     // Every 460 build lands on a move of the visibility into place, right before the hide.
-    shownSite.guard?.let { guard ->
-        val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
-        val target = addresses.indexOf(addresses[guard] + (code[guard] as OffsetInstruction).codeOffset)
-        val hide = if (target in code.indices) {
-            (target until minOf(target + 3, code.size)).firstOrNull { at ->
-                code[at].opcode !in moves || (code[at] as OneRegisterInstruction).registerA == shownSite.slot
-            }
-        } else {
-            null
+    val guard = shownSite.guard
+    val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+    val target = addresses.indexOf(addresses[guard] + (code[guard] as OffsetInstruction).codeOffset)
+    val namedHide = if (target in code.indices) {
+        (target until minOf(target + 3, code.size)).firstOrNull { at ->
+            code[at].opcode !in moves || (code[at] as OneRegisterInstruction).registerA == shownSite.slot
         }
-        if (hide == null || !code[hide].isSetVisibility(slot, shownSite.slot)) {
-            refuse("expected the pronouns check in $where's $BIND_FULL_NAME section to branch to the slot being hidden")
-        }
-        hides += hide to shownSite.slot
+    } else {
+        null
     }
+    if (namedHide == null || !code[namedHide].isSetVisibility(slot, shownSite.slot)) {
+        refuse("expected the pronouns check in $where's $BIND_FULL_NAME section to branch to the slot being hidden")
+    }
+    val hides = listOf(hidden to code[hidden].namedRegisters().first(), namedHide to shownSite.slot)
 
     val headers = binder.parameterTypes.withIndex().mapNotNull { (index, parameter) ->
         val held = classDefByOrNull(parameter.toString())?.instanceFields(VIEW_MODEL).orEmpty()
@@ -407,19 +401,11 @@ internal fun findProfileName(): ProfileName {
         ?: refuse("expected one parameter of $where holding a $VIEW_MODEL, found ${headers.size}")
     val user = findProfileUser(::refuse)
     val userClass = classDefByOrNull(USER) ?: refuse("$USER isn't in this build")
-    val getters = userClass.methods.filter {
-        !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == BOOLEAN &&
-            it.holdsString(FOLLOWED_BY)
-    }
-    // 458 keeps both in the user's holder object (heldGetter writes the getters there).
-    val followedBy = getters.singleOrNull() ?: heldGetter(USER, FOLLOWED_BY, BOOLEAN).takeIf { getters.isEmpty() }
-        ?: refuse("expected one getter in $USER answering a Boolean and loading $FOLLOWED_BY, found ${getters.size}")
-    val friendships = userClass.methods.filter {
-        !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == RELATIONSHIP &&
-            it.holdsString(FRIENDSHIP_STATUS_KEY)
-    }
-    val friendship = friendships.singleOrNull() ?: heldGetter(USER, FRIENDSHIP_STATUS_KEY, RELATIONSHIP).takeIf { friendships.isEmpty() }
-        ?: refuse("expected one getter in $USER answering a $RELATIONSHIP and loading $FRIENDSHIP_STATUS_KEY, found ${friendships.size}")
+    // Every 460 build keeps both in the user's holder object, with no getter of its own (heldGetter writes them).
+    val followedBy = heldGetter(USER, FOLLOWED_BY, BOOLEAN)
+        ?: refuse("expected $USER to hold one Boolean $FOLLOWED_BY its refresh fills from its tree")
+    val friendship = heldGetter(USER, FRIENDSHIP_STATUS_KEY, RELATIONSHIP)
+        ?: refuse("expected $USER to hold one $RELATIONSHIP $FRIENDSHIP_STATUS_KEY its refresh fills from its tree")
     val relationshipFollowedBy = relationshipGetters.singleOrNull()
         ?: refuse("expected one $RELATIONSHIP getter asked right after $FOLLOWED_BY is loaded, found $relationshipGetters")
     val relationshipFollowing = followingGetters.singleOrNull()
@@ -430,7 +416,8 @@ internal fun findProfileName(): ProfileName {
         )
     }
 
-    // The user model hashes its ID, so hashCode() asks its one getter of it (or runs its code, on 454).
+    // The user model hashes its ID: every 460 build's hashCode() runs its one getter's code inline (A0D's on
+    // all four), which hashedIdGetters reads as that getter.
     val hashCode = userClass.methods.singleOrNull {
         it.name == "hashCode" && it.parameterTypes.isEmpty() && it.returnType == "I" && !AccessFlags.STATIC.isSet(it.accessFlags)
     } ?: refuse("$USER has no hashCode()")
@@ -483,22 +470,23 @@ private fun Method.relationshipGetters(): List<Pair<String, String>> {
     }
 }
 
-/** The call showing the pronouns slot, the slot's field and register, and the check before it, if any. */
-private class ShownSlot(val call: Int, val field: FieldReference, val slot: Int, val guard: Int?)
+/** The call showing the pronouns slot, the slot's field and register, and the check for pronouns before it. */
+private class ShownSlot(val call: Int, val field: FieldReference, val slot: Int, val guard: Int)
 
 /**
- * When [at] reads a field into a register and the next instructions ask that register for its view,
- * cast it to a TextView, give it its text and show the slot, that last call and what it was reached by.
+ * When [at] reads a field into a register, the next instruction checks another register for pronouns,
+ * and the ones after it ask the first register for its view, cast it to a TextView, give it its text
+ * and show the slot, that last call and the check.
  */
 private fun shownSlotAt(code: List<Instruction>, at: Int): ShownSlot? {
     val read = code[at]
     if (read.opcode != Opcode.IGET_OBJECT) return null
     val field = read.fieldReference() ?: return null
     val slot = (read as OneRegisterInstruction).registerA
-    // 460 reads the slot before it checks there's a text to give it, so one branch on another register can come between.
+    // Every 460 build reads the slot before it checks there's a text to give it.
     val check = code.getOrNull(at + 1)
-    val guarded = check != null && check.opcode in setOf(Opcode.IF_EQZ, Opcode.IF_NEZ) && (check as OneRegisterInstruction).registerA != slot
-    val ask = if (guarded) at + 2 else at + 1
+    if (check == null || check.opcode !in setOf(Opcode.IF_EQZ, Opcode.IF_NEZ) || (check as OneRegisterInstruction).registerA == slot) return null
+    val ask = at + 2
     val asked = code.getOrNull(ask)?.methodReference() ?: return null
     if (code[ask].opcode != Opcode.INVOKE_INTERFACE || asked.definingClass != field.type || asked.name != "getView" ||
         asked.parameterTypes.isNotEmpty() || asked.returnType != VIEW || code[ask].namedRegisters() != listOf(slot)
@@ -520,7 +508,7 @@ private fun shownSlotAt(code: List<Instruction>, at: Int): ShownSlot? {
         return null
     }
     if (code.getOrNull(ask + 4)?.isSetVisibility(field.type, slot) != true) return null
-    return ShownSlot(ask + 4, field, slot, if (guarded) at + 1 else null)
+    return ShownSlot(ask + 4, field, slot, at + 1)
 }
 
 private fun Instruction.isSetVisibility(slot: String, register: Int): Boolean {

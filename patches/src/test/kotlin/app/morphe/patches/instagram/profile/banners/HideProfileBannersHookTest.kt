@@ -17,6 +17,7 @@ import app.morphe.patches.instagram.metaai.findMuseBannerBuilder
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
+import app.morphe.patches.instagram.profile.friendship.FriendshipStatusHookTest
 import app.morphe.patches.instagram.profile.friendship.VIEW_MODEL
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -370,10 +371,10 @@ class HideProfileBannersHookTest {
             val wanted = found.values.flatMap { classDef ->
                 val above = listOfNotNull(classDef.superclass) + classDef.interfaces.map(CharSequence::toString)
                 if (classDef.type != VIEW_MODEL) return@flatMap above
-                // 457's setter takes the user's holder first and the view model second.
+                // Every 460 build's setter takes the user's holder first and the view model second.
                 val setter = classDef.methods.filter { method ->
                     val takes = method.parameterTypes.map(CharSequence::toString)
-                    takes == listOf(VIEW_MODEL, USER) || takes.size == 2 && takes[1] == VIEW_MODEL && takes[0].startsWith("L") && takes[0] != VIEW_MODEL
+                    takes.size == 2 && takes[1] == VIEW_MODEL && takes[0].startsWith("L") && takes[0] != VIEW_MODEL
                 }
                     .flatMap { it.code() }
                     .flatMap { instruction ->
@@ -683,10 +684,7 @@ class HideProfileBannersHookTest {
             headerData, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, OBJECT_TYPE, null, null, null,
             listOf(ImmutableField(headerData, "links", linksState, instance, null, null, null)), emptyList(),
         )
-        val viewModelClass = ImmutableClassDef(
-            VIEW_MODEL, AccessFlags.PUBLIC.value, OBJECT_TYPE, null, null, null,
-            listOf(ImmutableField(VIEW_MODEL, "user", USER, instance, null, null, null)), emptyList(),
-        )
+        val viewModelClasses = FriendshipStatusHookTest.viewModelClasses(emptyList())
         val hashCode = if (hashed) {
             """
                 invoke-virtual { p0 }, $USER->getId()$string
@@ -714,8 +712,8 @@ class HideProfileBannersHookTest {
         ))
         return listOf(
             binderClass, rowClass, headerClass, dataClass, classDef(linksState, OBJECT_TYPE, emptyList()),
-            classDef(linksModel, linksState, emptyList()), viewModelClass, userClass, sessionClass, ExtensionDex.classDef(PROFILE_BANNERS),
-        )
+            classDef(linksModel, linksState, emptyList()), userClass, sessionClass, ExtensionDex.classDef(PROFILE_BANNERS),
+        ) + viewModelClasses
     }
 
     private fun method(

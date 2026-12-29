@@ -188,11 +188,11 @@ class ProfileExtrasHookTest {
             tiesBefore.getValue(tie).assertPreserved(where, method, setOf(tie.call + 1))
         }
 
-        // #234: on a build keeping the account in live data, the read goes through that live data and
+        // #234: every 460 build keeps the account in live data, so the read goes through that live data and
         // its holder to the user. The field walk it replaced stopped a level short and found nothing.
         val read = context.method(PROFILE_EXTRAS, EXTRAS_MODEL_USER, listOf("Ljava/lang/Object;")).code().mapNotNull { it.referenceText() }
         assertEquals("$label: the account read starts at the view model", USER_DETAIL_MODEL, read.first())
-        val steps = listOfNotNull(site.user.field, site.user.live, site.user.getValue, site.user.holderField).map { it.toString() }
+        val steps = listOf(site.user.live, site.user.getValue, site.user.holderField).map { it.toString() }
         assertTrue("$label: the account read's steps: $read", read.containsAll(steps))
         assertEquals("$label: ends at the account", USER, read.last())
 

@@ -637,17 +637,13 @@ class FollowingListHookTest {
 
         val fetch = code(found.fetch)
         val known = fetch.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == KNOWN }
-        if (fetch[known - 1].opcode == Opcode.IGET_OBJECT) {
-            // 458 reads the one the account holds straight (LX/0kah;->invoke on 386421780): its holder, then the field.
-            val value = (fetch[known - 1] as ReferenceInstruction).reference as FieldReference
-            assertEquals("$what: right after reading the account's friendship", RELATIONSHIP, value.type)
-            assertEquals("$what: off the account's holder", Opcode.IGET_OBJECT, fetch[known - 2].opcode)
-            assertEquals("$what: the holder read right before", (fetch[known - 2] as TwoRegisterInstruction).registerA,
-                (fetch[known - 1] as TwoRegisterInstruction).registerB)
-        } else {
-            assertEquals("$what: right after the getter's answer", Opcode.MOVE_RESULT_OBJECT, fetch[known - 1].opcode)
-            assertEquals("$what: asked of the getter", RELATIONSHIP, (fetch[known - 2] as ReferenceInstruction).reference.let { (it as MethodReference).returnType })
-        }
+        // Every 460 build reads the one the account holds straight (LX/0kmX;->invoke on 386614099): its holder, then the field.
+        assertEquals("$what: right after reading the account's friendship", Opcode.IGET_OBJECT, fetch[known - 1].opcode)
+        val value = (fetch[known - 1] as ReferenceInstruction).reference as FieldReference
+        assertEquals("$what: right after reading the account's friendship", RELATIONSHIP, value.type)
+        assertEquals("$what: off the account's holder", Opcode.IGET_OBJECT, fetch[known - 2].opcode)
+        assertEquals("$what: the holder read right before", (fetch[known - 2] as TwoRegisterInstruction).registerA,
+            (fetch[known - 1] as TwoRegisterInstruction).registerB)
         assertEquals("$what: kept", Opcode.MOVE_RESULT_OBJECT, fetch[known + 1].opcode)
         assertEquals("$what: cast back", Opcode.CHECK_CAST, fetch[known + 2].opcode)
         assertEquals("$what: and branched on", Opcode.IF_EQZ, fetch[known + 3].opcode)
@@ -908,8 +904,8 @@ class FollowingListHookTest {
                 """,
                 static = false,
             )
-            // A page fetch asking about the rows with no friendship through the account's own getter (460 reads the
-            // one the account holds instead, which only the fixtures cover), and the answer's parser.
+            // A page fetch asking about the rows with no friendship, read off the holder the account keeps it in as
+            // every 460 build does (LX/0kmX;->invoke on 386614099), and the answer's parser.
             val fetch = method(
                 FETCH, "invoke", emptyList(), OBJECT, 7,
                 """
@@ -921,8 +917,8 @@ class FollowingListHookTest {
                     invoke-static { v5 }, $ROWS->next($OBJECT)$USER
                     move-result-object v1
                     if-eqz v1, :done
-                    invoke-virtual { v1 }, $USER->friendship()$RELATIONSHIP
-                    move-result-object v0
+                    iget-object v0, v1, $USER->values:${FriendshipStatusHookTest.USER_VALUES}
+                    iget-object v0, v0, ${FriendshipStatusHookTest.USER_VALUES}->friendship:$RELATIONSHIP
                     if-eqz v0, :ask
                     $listAgain
                     goto :next
@@ -1079,12 +1075,14 @@ class FollowingListHookTest {
                 classOf(IDS, emptyList(), listOf(isSelf)),
                 classOf(CHECKS, emptyList(), listOf(notNull)),
                 classOf(
-                    USER, emptyList(),
+                    USER, FriendshipStatusHookTest.heldUserFields(),
                     listOf(
                         handle, fullName, keyed("count", FOLLOWER_COUNT, "Ljava/lang/Integer;"), keyed("login", USERNAME, STRING),
                         keyed("following", FOLLOWING_COUNT, "Ljava/lang/Integer;"), keyed("locked", IS_PRIVATE, "Ljava/lang/Boolean;"),
+                        FriendshipStatusHookTest.heldUserRefresh(),
                     ),
                 ),
+                FriendshipStatusHookTest.userValuesClass(),
                 classOf(USER_SESSION, listOf(field(USER_SESSION, "userId", STRING)), listOf(getUserId)),
                 ExtensionDex.classDef(FOLLOWING_LIST),
                 ExtensionDex.classDef(UNFOLLOWERS),

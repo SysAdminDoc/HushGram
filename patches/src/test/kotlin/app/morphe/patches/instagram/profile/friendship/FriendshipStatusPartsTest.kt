@@ -32,7 +32,7 @@ class FriendshipStatusPartsTest {
         val warnings = PatchLogCapture.notes { friendshipStatusPatch.execute(context) }
 
         assertEquals(emptyList<String>(), warnings)
-        assertEquals("the profile label's hooks", 2, calls(context, BESIDE_PRONOUNS) + calls(context, IN_PLACE_OF_PRONOUNS))
+        assertEquals("the profile label's hooks", LABEL_HOOKS, calls(context, BESIDE_PRONOUNS) + calls(context, IN_PLACE_OF_PRONOUNS))
         assertEquals("the list's hook", 1, calls(context, FOLLOWING_ROW))
         assertEquals(1, answer(context, "friendshipStatus"))
         assertEquals(1, answer(context, FOLLOWING_LIST_STATUS))
@@ -47,7 +47,7 @@ class FriendshipStatusPartsTest {
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings.single(), warnings.single().startsWith("Show if a profile follows you: expected one method loading"))
         assertTrue(warnings.single(), warnings.single().endsWith("The profile label goes in without Mark who doesn't follow you back."))
-        assertEquals("the profile label's hooks", 2, calls(context, BESIDE_PRONOUNS) + calls(context, IN_PLACE_OF_PRONOUNS))
+        assertEquals("the profile label's hooks", LABEL_HOOKS, calls(context, BESIDE_PRONOUNS) + calls(context, IN_PLACE_OF_PRONOUNS))
         assertEquals("the list's hook", 0, calls(context, FOLLOWING_ROW))
         assertFollowingListStubsStock(context)
         assertEquals(1, answer(context, "friendshipStatus"))
@@ -84,7 +84,7 @@ class FriendshipStatusPartsTest {
         assertEquals(warnings.toString(), 1, warnings.size)
         assertTrue(warnings.single(), warnings.single().startsWith("Show if a profile follows you: expected one place reading"))
         assertTrue(warnings.single(), warnings.single().endsWith("The label goes by the follow status Instagram keeps on the account."))
-        assertEquals("the profile label's hooks", 2, calls(context, BESIDE_PRONOUNS) + calls(context, IN_PLACE_OF_PRONOUNS))
+        assertEquals("the profile label's hooks", LABEL_HOOKS, calls(context, BESIDE_PRONOUNS) + calls(context, IN_PLACE_OF_PRONOUNS))
         val stock = ExtensionDex.classDef(FRIENDSHIP_STATUS).methods.associate { it.key() to it.implementation?.instructions?.count() }
         for (stub in listOf("screenFriendship", "statusFlag")) {
             val method = context.classDefByOrNull(FRIENDSHIP_STATUS)!!.methods.single { it.name == stub }
@@ -141,4 +141,9 @@ class FriendshipStatusPartsTest {
     }
 
     private fun Method.key() = "$name(${parameterTypes.joinToString("")})$returnType"
+
+    private companion object {
+        /** The label's hooks in the name's binder: beside the pronouns once, in place of them at both hides. */
+        const val LABEL_HOOKS = 3
+    }
 }

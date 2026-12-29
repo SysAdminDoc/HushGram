@@ -11,6 +11,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
+import app.morphe.patches.instagram.misc.extension.LIVE_TREE
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -49,8 +51,13 @@ class FriendshipStatusHookTest {
         }
     }
 
+    /**
+     * 460 reads the slot and then checks for pronouns, so a profile with a name and no pronouns hides
+     * the slot where that check lands, away from the read the nameless path hides it after. Only the
+     * nameless place had the label, which took it off every named profile without pronouns (#727).
+     */
     @Test
-    fun bothPlacesTheSlotSettlesGetTheLabel() {
+    fun eachPlaceTheSlotSettlesGetsTheLabel() {
         val context = PatchContexts.of(standIns())
 
         val found = findProfileName()
@@ -59,28 +66,13 @@ class FriendshipStatusHookTest {
         assertEquals(HEADER, found.headerType)
         labelProfileName(found)
 
-        assertLabelled("stand-in", context.mutableClassDefBy(BINDER).methods.single { it.name == "bind" }, found.header)
-    }
-
-    /**
-     * 460 reads the slot and then checks for pronouns, so a profile with a name and no pronouns hides
-     * the slot where that check lands, away from the read the nameless path hides it after. Only the
-     * nameless place had the label, which took it off every named profile without pronouns (#727).
-     */
-    @Test
-    fun aNamedProfileWithoutPronounsGetsTheLabelToo() {
-        val context = PatchContexts.of(standIns(named = true))
-
-        val found = findProfileName()
-        labelProfileName(found)
-
-        assertLabelled("named stand-in", context.mutableClassDefBy(BINDER).methods.single { it.name == "bind" }, found.header, hides = 2)
+        assertLabelled("stand-in", context.mutableClassDefBy(BINDER).methods.single { it.name == "bind" }, found.header, hides = 2)
     }
 
     /** A check for pronouns landing anywhere but on the hide leaves those profiles unlabelled, so it's refused. */
     @Test
     fun aPronounsCheckThatDoesNotHideTheSlotFailsThePatch() {
-        val context = PatchContexts.of(standIns(named = true, checkHides = false))
+        val context = PatchContexts.of(standIns(checkHides = false))
         assertThrows(PatchException::class.java) { findProfileName() }
     }
 
@@ -91,15 +83,20 @@ class FriendshipStatusHookTest {
      */
     @Test
     fun aPronounsCheckLandingOnAMoveBeforeTheHideGetsTheLabelToo() {
-        val context = PatchContexts.of(standIns(named = true, landingMove = 3))
+        val context = PatchContexts.of(standIns(landingMove = 3))
 
         val found = findProfileName()
         labelProfileName(found)
 
-        assertLabelled("named stand-in moving first", context.mutableClassDefBy(BINDER).methods.single { it.name == "bind" }, found.header, hides = 2)
-        assertThrows(PatchException::class.java) { PatchContexts.of(standIns(named = true, landingMove = 1)).let { _ -> findProfileName() } }
+        assertLabelled("stand-in moving first", context.mutableClassDefBy(BINDER).methods.single { it.name == "bind" }, found.header, hides = 2)
+        assertThrows(PatchException::class.java) { PatchContexts.of(standIns(landingMove = 1)).let { _ -> findProfileName() } }
     }
 
+    /**
+     * The stubs reach the user through the view model's live data and the holder its value is, as on
+     * every 460 build, and read the friendship status and followed_by the user holds through the
+     * getters the patch writes for them.
+     */
     @Test
     fun theStubsReachTheUserAndTheSlot() {
         val context = PatchContexts.of(standIns())
@@ -109,14 +106,12 @@ class FriendshipStatusHookTest {
         val extension = context.mutableClassDefBy(FRIENDSHIP_STATUS).methods
         fun calls(stub: String) = extension.single { it.name == stub }.implementation!!.instructions
             .mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
-        assertTrue(calls("profileUser").containsAll(listOf("$HEADER->model:$VIEW_MODEL", "$VIEW_MODEL->user:$USER")))
-        assertTrue(calls("friendshipFollowedBy").containsAll(
-            listOf("$USER->friendship()$RELATIONSHIP", "$RELATIONSHIP->followedBy()Ljava/lang/Boolean;"),
-        ))
-        assertTrue(calls("friendshipFollowing").containsAll(
-            listOf("$USER->friendship()$RELATIONSHIP", "$RELATIONSHIP->following()Ljava/lang/Boolean;"),
-        ))
-        assertTrue("$USER->follows()Ljava/lang/Boolean;" in calls("followedBy"))
+        assertTrue(calls("profileUser").containsAll(listOf(
+            "$HEADER->model:$VIEW_MODEL", "$VIEW_MODEL->live:$LIVE", "$LIVE->getValue()Ljava/lang/Object;", "$USER_HOLDER->user:$USER",
+        )))
+        assertTrue(calls("friendshipFollowedBy").containsAll(listOf(HELD_FRIENDSHIP, "$RELATIONSHIP->followedBy()Ljava/lang/Boolean;")))
+        assertTrue(calls("friendshipFollowing").containsAll(listOf(HELD_FRIENDSHIP, "$RELATIONSHIP->following()Ljava/lang/Boolean;")))
+        assertTrue("$USER->$HELD_GETTER_PREFIX$FOLLOWED_BY()Ljava/lang/Boolean;" in calls("followedBy"))
         assertTrue("$USER->id()Ljava/lang/String;" in calls("userId"))
         assertTrue(calls("viewerId").containsAll(
             listOf("$HEADER->session:$USER_SESSION", "$USER_SESSION->getUserId()Ljava/lang/String;"),
@@ -143,7 +138,7 @@ class FriendshipStatusHookTest {
         val code = stub.implementation!!.instructions.toList()
         assertEquals(
             listOf(
-                USER, "$USER->friendship()$RELATIONSHIP", "$RELATIONSHIP->followedBy()Ljava/lang/Boolean;",
+                USER, HELD_FRIENDSHIP, "$RELATIONSHIP->followedBy()Ljava/lang/Boolean;",
                 "$RELATIONSHIP->following()Ljava/lang/Boolean;", "$RELATIONSHIP->muting()Ljava/lang/Boolean;",
             ),
             code.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() },
@@ -273,8 +268,9 @@ class FriendshipStatusHookTest {
         assertThrows(PatchException::class.java) { findProfileName() }
     }
 
+    /** A user model whose refresh fills no followed_by leaves nothing to fall back on. */
     @Test
-    fun aUserGetterNotLoadingTheKeyFailsThePatch() {
+    fun aUserHoldingNoFollowedByFailsThePatch() {
         val context = PatchContexts.of(standIns(key = "following"))
         assertThrows(PatchException::class.java) { findProfileName() }
     }
@@ -383,7 +379,7 @@ class FriendshipStatusHookTest {
                     .implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
                 val walk = listOf(
                     found.viewModel.toString(), screen.answer.toString(), screen.value, screen.tree.toString(), screen.reinterpret,
-                    FIXTURE_CLIENT, screen.retype, screen.subtree,
+                    CLIENT, screen.retype, screen.subtree,
                 )
                 assertEquals("${bundle.name}: $references", walk, references.filter { it in walk })
                 checked++
@@ -404,7 +400,7 @@ class FriendshipStatusHookTest {
     private fun assertScreenAnswer(what: String, screen: ScreenAnswer) {
         assertEquals("$what: the screen's answer is the view model's", VIEW_MODEL, screen.answer.definingClass)
         assertTrue("$what: ${screen.value}", screen.value.startsWith("${screen.answer.type}->getValue()"))
-        assertEquals("$what: the sheet's client", FIXTURE_CLIENT, screen.client)
+        assertEquals("$what: the sheet's client", CLIENT, screen.client)
         assertEquals("$what: the sheet's fragment type", SHEET_TYPE, screen.type)
         assertEquals("$what: the answer keeps its tree", screen.holder, screen.tree.definingClass)
         for (call in listOf(screen.reinterpret, screen.retype, screen.subtree, screen.flag)) {
@@ -566,24 +562,36 @@ class FriendshipStatusHookTest {
         const val ANSWER = "Lfixture/ScreenAnswer;"
         const val TREE_HOLDER = "Lfixture/TreeHolder;"
         const val TREE = "Lfixture/Tree;"
-        const val CLIENT = "itas-android"
 
-        /** The client string the 452 builds hand the sheet; 451 had "itas-android". The patch copies whichever it reads. */
-        const val FIXTURE_CLIENT = "ig4a-instagram-schema"
+        /** The live data the view model keeps the profile's user in (UserDetailViewModel's A0P on every 460 build). */
+        const val LIVE = "Lfixture/UserLive;"
 
-        /** The options sheet's fragment type on 450, 0xcd0b11e1. */
+        /** The live data's value, the holder the profile's user sits in. */
+        const val USER_HOLDER = "Lfixture/UserHolder;"
+
+        /** The object the user model keeps the values its refresh copies out of its tree in. */
+        const val USER_VALUES = "Lfixture/UserValues;"
+
+        /** The getter the patch writes for the friendship status the user holds. */
+        val HELD_FRIENDSHIP = "$USER->$HELD_GETTER_PREFIX$FRIENDSHIP_STATUS_KEY()$RELATIONSHIP"
+
+        /** The client string every 460 build's options sheet hands the sheet. The patch copies whichever it reads. */
+        const val CLIENT = "ig4a-instagram-schema"
+
+        /** The options sheet's fragment type on every 460 build, 0xcd0b11e1. */
         const val SHEET_TYPE = -854912543
 
         /**
-         * The classes the patch reads, shaped as on 449: a static binder that begins a trace section
-         * named [traceName], shows the pronouns slot when there are pronouns and hides it otherwise, and
-         * takes the header, whose view model keeps the user, whose getter loads [key]. As on 450, the
-         * view model also keeps the screen's answer, which the profile fragment's getter answers and
-         * [sheets] options sheets read as Instagram's does, with a client it loads as a string or,
-         * without [clientKnown], gets from a call the patch can't read. With [named] the binder is
-         * shaped as on 460: a profile with a name reads the slot before checking for pronouns, and
-         * that check lands on the slot being hidden (or, without [checkHides], on nothing of the kind),
-         * while a profile with no name reads the slot again and hides it.
+         * The classes the patch reads, shaped as on 460: a static binder that begins a trace section
+         * named [traceName] and takes the header. A profile with a name reads the pronouns slot before
+         * checking for pronouns, shows it when there are some, and otherwise lands on the slot being
+         * hidden (or, without [checkHides], on nothing of the kind), while a profile with no name reads
+         * the slot again and hides it (unless not [hides]). The header's view model keeps the user in
+         * its live data ([viewModelClasses]), and the user holds followed_by (or [key] in its place)
+         * and its friendship status ([heldUserRefresh]) and hashes its ID inline. The view model also
+         * keeps the screen's answer, which the profile fragment's getter answers and [sheets] options
+         * sheets read as Instagram's does, with a client it loads as a string or, without
+         * [clientKnown], gets from a call the patch can't read.
          */
         fun standIns(
             traceName: String = BIND_FULL_NAME,
@@ -594,15 +602,13 @@ class FriendshipStatusHookTest {
             dumpsFollowing: Boolean = true,
             sheets: Int = 1,
             clientKnown: Boolean = true,
-            named: Boolean = false,
             checkHides: Boolean = true,
             landingMove: Int? = null,
         ): List<ClassDef> {
             val hide = if (hides) {
                 """
-                    const/16 v3, 0x8
                     iget-object v1, p1, $HOLDER->pronouns:$SLOT
-                    invoke-interface { v1, v3 }, $SLOT->setVisibility(I)V
+                    invoke-interface { v1, v4 }, $SLOT->setVisibility(I)V
                 """
             } else {
                 ""
@@ -616,83 +622,43 @@ class FriendshipStatusHookTest {
                 """
                 else -> "invoke-interface { v1, v4 }, $SLOT->setVisibility(I)V"
             }
-            val bindBody = if (named) {
-                """
-                    const-string v0, "$traceName"
-                    invoke-static { v0 }, $TRACE->begin(Ljava/lang/String;)V
-                    const/16 v4, 0x8
-                    if-eqz p0, :nameless
-                    const/4 v3, 0x0
-                    iget-object v1, p1, $HOLDER->pronouns:$SLOT
-                    if-eqz p2, :no_pronouns
-                    invoke-interface { v1 }, $SLOT->getView()Landroid/view/View;
-                    move-result-object v2
-                    check-cast v2, Landroid/widget/TextView;
-                    invoke-virtual { v2, p2 }, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
-                    invoke-interface { v1, v3 }, $SLOT->setVisibility(I)V
-                    goto :done
-                    :no_pronouns
-                    $namedHide
-                    goto :done
-                    :nameless
-                    iget-object v1, p1, $HOLDER->pronouns:$SLOT
-                    invoke-interface { v1, v4 }, $SLOT->setVisibility(I)V
-                    :done
-                    invoke-static { v0 }, $TRACE->begin(Ljava/lang/String;)V
-                    return-void
-                """
-            } else {
-                """
-                    const-string v0, "$traceName"
-                    invoke-static { v0 }, $TRACE->begin(Ljava/lang/String;)V
-                    if-eqz p2, :hide
-                    const/4 v3, 0x0
-                    iget-object v1, p1, $HOLDER->pronouns:$SLOT
-                    invoke-interface { v1 }, $SLOT->getView()Landroid/view/View;
-                    move-result-object v2
-                    check-cast v2, Landroid/widget/TextView;
-                    invoke-virtual { v2, p2 }, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
-                    invoke-interface { v1, v3 }, $SLOT->setVisibility(I)V
-                    goto :done
-                    :hide
-                    $hide
-                    :done
-                    invoke-static { v0 }, $TRACE->begin(Ljava/lang/String;)V
-                    return-void
-                """
-            }
+            val bindBody = """
+                const-string v0, "$traceName"
+                invoke-static { v0 }, $TRACE->begin(Ljava/lang/String;)V
+                const/16 v4, 0x8
+                if-eqz p0, :nameless
+                const/4 v3, 0x0
+                iget-object v1, p1, $HOLDER->pronouns:$SLOT
+                if-eqz p2, :no_pronouns
+                invoke-interface { v1 }, $SLOT->getView()Landroid/view/View;
+                move-result-object v2
+                check-cast v2, Landroid/widget/TextView;
+                invoke-virtual { v2, p2 }, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+                invoke-interface { v1, v3 }, $SLOT->setVisibility(I)V
+                goto :done
+                :no_pronouns
+                $namedHide
+                goto :done
+                :nameless
+                $hide
+                :done
+                invoke-static { v0 }, $TRACE->begin(Ljava/lang/String;)V
+                return-void
+            """
             val bind = method(BINDER, "bind", listOf(HEADER, HOLDER, "Ljava/lang/String;"), "V", 8, bindBody)
-            val getter = method(
-                USER, "follows", emptyList(), "Ljava/lang/Boolean;", 2,
-                """
-                    const-string v0, "$key"
-                    const/4 v0, 0x0
-                    return-object v0
-                """,
-                static = false,
-            )
-            val friendship = method(
-                USER, "friendship", emptyList(), RELATIONSHIP, 2,
-                """
-                    const-string v0, "$FRIENDSHIP_STATUS_KEY"
-                    const/4 v0, 0x0
-                    return-object v0
-                """,
-                static = false,
-            )
             val id = method(
                 USER, "id", emptyList(), "Ljava/lang/String;", 2,
                 """
-                    const/4 v0, 0x0
+                    iget-object v0, p0, $USER->id:Ljava/lang/String;
                     return-object v0
                 """,
                 static = false,
             )
+            // Every 460 build's hashCode() runs the ID getter's code itself (A0D's on all four).
             val hash = method(
                 USER, "hashCode", emptyList(), "I", 2,
                 """
-                    invoke-virtual { p0 }, $USER->id()Ljava/lang/String;
-                    move-result-object v0
+                    iget-object v0, p0, $USER->id:Ljava/lang/String;
                     invoke-virtual { v0 }, Ljava/lang/String;->hashCode()I
                     move-result v0
                     return v0
@@ -729,7 +695,7 @@ class FriendshipStatusHookTest {
                     return-void
                 """,
             )
-            // The profile fragment's getter of the screen's answer, as 450's UserDetailFragment.A0q().
+            // The profile fragment's getter of the screen's answer, as UserDetailFragment.A11() on every 460 build.
             val answer = method(
                 PROFILE_FRAGMENT, "answer", emptyList(), ANSWER, 2,
                 """
@@ -746,7 +712,7 @@ class FriendshipStatusHookTest {
                 """,
                 static = false,
             )
-            // The options sheet's builder, as 450's 09D9.A02: Remove follower goes by what this reads.
+            // The options sheet's builder, as 0Anj.A01 on 386614099: Remove follower goes by what this reads.
             val client = if (clientKnown) {
                 "const-string v3, \"$CLIENT\""
             } else {
@@ -782,14 +748,12 @@ class FriendshipStatusHookTest {
                 val type = "Lfixture/OptionsSheet$index;"
                 classOf(type, emptyList(), listOf(sheet(type)))
             }
-            val viewModelFields = (if (keepsUser) listOf(field(VIEW_MODEL, "user", USER)) else emptyList()) +
-                field(VIEW_MODEL, "screen", FLOW)
             return listOf(
                 classOf(BINDER, emptyList(), listOf(bind)),
                 classOf(HOLDER, listOf(field(HOLDER, "pronouns", SLOT)), emptyList()),
                 classOf(HEADER, listOf(field(HEADER, "model", VIEW_MODEL), field(HEADER, "session", USER_SESSION)), emptyList()),
-                classOf(VIEW_MODEL, viewModelFields, emptyList()),
-                classOf(USER, emptyList(), listOf(getter, friendship, id, hash)),
+                classOf(USER, heldUserFields() + field(USER, "id", "Ljava/lang/String;"), listOf(heldUserRefresh(key), id, hash)),
+                userValuesClass(),
                 classOf(USER_SESSION, emptyList(), listOf(viewer)),
                 classOf(DUMP, emptyList(), if (dumped) listOf(dump) else emptyList()),
                 interfaceOf(SLOT, abstract(SLOT, "getView", emptyList(), "Landroid/view/View;"), abstract(SLOT, "setVisibility", listOf("I"), "V")),
@@ -812,8 +776,72 @@ class FriendshipStatusHookTest {
                     abstract(TREE, "flag", listOf("I"), "Ljava/lang/Boolean;"),
                 ),
                 ExtensionDex.classDef(FRIENDSHIP_STATUS),
-            ) + sheetClasses
+            ) + viewModelClasses(listOf(field(VIEW_MODEL, "screen", FLOW)), keepsUser) + sheetClasses
         }
+
+        /**
+         * The view model keeping [fields] and, with [keepsUser], the profile's user as every 460 build
+         * does: its static setter takes the user's holder and the view model, reads the user off the
+         * holder and hands the holder to the live data the view model keeps (UserDetailViewModel.A02
+         * reading 07h8.A01 on 386614099). Without [keepsUser] it has neither the setter nor the live data.
+         */
+        fun viewModelClasses(fields: List<ImmutableField>, keepsUser: Boolean = true): List<ClassDef> {
+            if (!keepsUser) return listOf(classOf(VIEW_MODEL, fields, emptyList()))
+            val setter = method(
+                VIEW_MODEL, "setUser", listOf(USER_HOLDER, VIEW_MODEL), "V", 4,
+                """
+                    iget-object v0, p0, $USER_HOLDER->user:$USER
+                    iget-object v1, p1, $VIEW_MODEL->live:$LIVE
+                    invoke-interface { v1, p0 }, $LIVE->setValue(Ljava/lang/Object;)Z
+                    return-void
+                """,
+            )
+            return listOf(
+                classOf(VIEW_MODEL, listOf(field(VIEW_MODEL, "live", LIVE)) + fields, listOf(setter)),
+                interfaceOf(
+                    LIVE,
+                    abstract(LIVE, "getValue", emptyList(), "Ljava/lang/Object;"),
+                    abstract(LIVE, "setValue", listOf("Ljava/lang/Object;"), "Z"),
+                ),
+                classOf(USER_HOLDER, listOf(field(USER_HOLDER, "user", USER)), emptyList()),
+            )
+        }
+
+        /** The user model's holder of its values and its tree, as on every 460 build. */
+        fun heldUserFields(): List<ImmutableField> = listOf(field(USER, "values", USER_VALUES), field(USER, "tree", LIVE_TREE))
+
+        /** The holder of the user model's values: followed_by and the friendship status. */
+        fun userValuesClass(): ClassDef = classOf(
+            USER_VALUES,
+            listOf(field(USER_VALUES, "followedBy", "Ljava/lang/Boolean;"), field(USER_VALUES, "friendship", RELATIONSHIP)),
+            emptyList(),
+        )
+
+        /**
+         * The user model's static refresh as on every 460 build: one case per field, each reading the
+         * holder and the tree, asking the tree for the field's hash and writing the answer into the
+         * holder. Here followed_by (or [key] in its place) and the friendship status.
+         */
+        fun heldUserRefresh(key: String = FOLLOWED_BY): Method = method(
+            USER, "refresh", listOf(USER, "[I"), "V", 6,
+            """
+                iget-object v2, p0, $USER->values:$USER_VALUES
+                iget-object v1, p0, $USER->tree:$LIVE_TREE
+                const v0, ${key.hashCode()}
+                invoke-virtual { v1, v0 }, $LIVE_TREE->getOptionalBooleanValueByHashCode(I)Ljava/lang/Boolean;
+                move-result-object v0
+                iput-object v0, v2, $USER_VALUES->followedBy:Ljava/lang/Boolean;
+                iget-object v2, p0, $USER->values:$USER_VALUES
+                iget-object v1, p0, $USER->tree:$LIVE_TREE
+                const-class v3, $RELATIONSHIP
+                const v0, ${FRIENDSHIP_STATUS_KEY.hashCode()}
+                invoke-virtual { v1, v0, v3 }, $LIVE_TREE->getOptionalTreeValueByHashCode(ILjava/lang/Class;)Ljava/lang/Object;
+                move-result-object v0
+                check-cast v0, $RELATIONSHIP
+                iput-object v0, v2, $USER_VALUES->friendship:$RELATIONSHIP
+                return-void
+            """,
+        )
 
         private fun interfaceOf(type: String, vararg methods: Method): ClassDef = ImmutableClassDef(
             type, AccessFlags.PUBLIC.value or AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value,

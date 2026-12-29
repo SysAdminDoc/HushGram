@@ -80,8 +80,8 @@ private fun Site(classDef: ClassDef, method: Method) =
 
 /**
  * Finds the two places, before anything changes:
- * - the one method loading [NON_RECIP_FOLLOWERS] that asks a [USER] for its [RELATIONSHIP] (from 458
- *   it reads the one the account holds straight, `LX/0kah;->invoke` on 386421780) and, when
+ * - the one method loading [NON_RECIP_FOLLOWERS] that reads the [RELATIONSHIP] a [USER] holds
+ *   straight off its holder (`LX/0kmX;->invoke` on 386614099, the same on every 460 build) and, when
  *   there's none, goes straight to adding the row to a collection: the rows to ask about. The
  *   list is the one register there written once, before everything else, from a field whose class
  *   keeps one [FOLLOW_LIST_DATA] and one [USER_SESSION];
@@ -109,6 +109,7 @@ internal fun findFollowAnswers(): FollowAnswers {
     }
 
     val held = heldField(USER, FRIENDSHIP_STATUS_KEY)?.takeIf { it.value.type == RELATIONSHIP }
+        ?: refuse("expected $USER to hold one $RELATIONSHIP $FRIENDSHIP_STATUS_KEY its refresh fills from its tree")
     val pages = fetches.mapNotNull { (classDef, method) -> unknownRow(method, held)?.let { Triple(classDef, method, it) } }
     val (fetchClass, fetch, known) = pages.singleOrNull()
         ?: refuse("expected one method loading $NON_RECIP_FOLLOWERS to ask about rows with no $RELATIONSHIP, found ${pages.size}")
@@ -139,23 +140,13 @@ internal fun findFollowAnswers(): FollowAnswers {
 }
 
 /**
- * Where [method] branches straight to adding a row to a collection when a [USER] it asked has no
- * [RELATIONSHIP]: the `if-eqz` right after the getter's move-result, or null. From 458 the account
- * keeps it in the [held] field, which the fetch reads off the account's holder straight, and the
- * `if-eqz` comes right after that read.
+ * Where [method] branches straight to adding a row to a collection when a [USER] has no
+ * [RELATIONSHIP]: the account keeps it in the [held] field, which the fetch reads off the account's
+ * holder straight, and the `if-eqz` comes right after that read. Null when there isn't one such place.
  */
-private fun unknownRow(method: Method, held: HeldField?): Int? {
+private fun unknownRow(method: Method, held: HeldField): Int? {
     val code = method.implementation?.instructions?.toList() ?: return null
-    val asked = code.indices.filter { at ->
-        val asked = code[at].methodReference()
-        val kept = code.getOrNull(at + 1) as? OneRegisterInstruction
-        val branch = code.getOrNull(at + 2)
-        asked != null && asked.definingClass == USER && asked.parameterTypes.isEmpty() && asked.returnType == RELATIONSHIP &&
-            kept != null && code[at + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
-            branch?.opcode == Opcode.IF_EQZ && (branch as OneRegisterInstruction).registerA == kept.registerA &&
-            addsAt(method, code, at + 2)
-    }.map { it + 2 }
-    val read = if (held == null) emptyList() else code.indices.filter { at ->
+    val read = code.indices.filter { at ->
         val holder = code.getOrNull(at - 1)
         val branch = code.getOrNull(at + 1)
         code[at].opcode == Opcode.IGET_OBJECT && code[at].fieldReference() == held.value &&
@@ -165,7 +156,7 @@ private fun unknownRow(method: Method, held: HeldField?): Int? {
             (branch as OneRegisterInstruction).registerA == (code[at] as TwoRegisterInstruction).registerA &&
             addsAt(method, code, at + 1)
     }.map { it + 1 }
-    return (asked + read).singleOrNull()
+    return read.singleOrNull()
 }
 
 /** Whether the branch at [at] goes to a collection's `add(Object)`. */
