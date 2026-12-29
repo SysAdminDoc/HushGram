@@ -92,7 +92,7 @@ val storyRingSizePatch = patch(
         colorRingGradients(gradients)
         colorComposeRing(composeRing, RING_DEFAULT_COLORS)
         brush?.let { colorComposeRingBrush(it, RING_BRUSH_COLORS) }
-        group?.let { colorGroupRing(it, RING_GROUP_COLORS, RING_GROUP_BOXED_COLORS) }
+        group?.let { colorGroupRing(it, RING_GROUP_COLORS) }
         hideRingsOutsideTheRow(draw)
         enableStatus("storyRingSize")
     }

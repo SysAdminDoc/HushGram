@@ -260,14 +260,6 @@ public final class StoryRing {
         }
     }
 
-    /**
-     * {@link #composeStop(float, long)} for a build whose group ring boxes each stop as a Float before
-     * pairing it. Anything but a Float keeps [color]. Never throws.
-     */
-    public static long composeBoxedStop(Object stop, long color) {
-        return stop instanceof Float ? composeStop((Float) stop, color) : color;
-    }
-
     /** Which of the default ring's four stops [stop] is, first to last, or -1 for none of them. */
     public static int stopAt(float stop) {
         for (int at = 0; at < INSTAGRAM_STOPS.length; at++) {

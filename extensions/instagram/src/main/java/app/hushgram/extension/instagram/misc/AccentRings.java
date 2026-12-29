@@ -241,14 +241,6 @@ public final class AccentRings {
         }
     }
 
-    /**
-     * {@link #composeStop(float, long)} for a build whose group ring boxes each stop as a Float before
-     * pairing it (457's 386314341). Anything but a Float keeps [color]. Never throws.
-     */
-    public static long composeBoxedStop(Object stop, long color) {
-        return stop instanceof Float ? composeStop((Float) stop, color) : color;
-    }
-
     /** The shade a seen ring's [color] takes: the picked fill at {@link #SEEN_ALPHA} for a seen gray, [color] otherwise. */
     private static int seenShade(int color) {
         if (!seenGray(color)) return color;

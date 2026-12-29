@@ -50,7 +50,7 @@ class StoryRingComposeHookTest {
         val declared = ExtensionDex.classDef(RING_BRUSH_COLORS.substringBefore("->")).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(RING_BRUSH_COLORS, RING_GROUP_COLORS, RING_GROUP_BOXED_COLORS)) {
+        for (hook in listOf(RING_BRUSH_COLORS, RING_GROUP_COLORS)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         }
     }
@@ -62,13 +62,8 @@ class StoryRingComposeHookTest {
      */
     @Test
     fun theGroupRingIsFoundOrLeftOut() {
-        for (boxed in listOf(false, true)) {
-            val ring = PatchContexts.of(listOf(StoryRingFixtures.groupRing(boxed = boxed))).let { _ -> findRingGroup() }
-            assertEquals("boxed $boxed", listOf(StoryRingFixtures.GROUP_RING, "A01", listOf("Lfixture/Group;")),
-                listOf(ring?.type, ring?.name, ring?.parameters))
-            assertEquals("boxed $boxed, a jump onto a pairing", null,
-                PatchContexts.of(listOf(StoryRingFixtures.groupRing(jumps = true, boxed = boxed))).let { _ -> findRingGroup() })
-        }
+        val ring = PatchContexts.of(listOf(StoryRingFixtures.groupRing())).let { _ -> findRingGroup() }
+        assertEquals(listOf(StoryRingFixtures.GROUP_RING, "A01", listOf("Lfixture/Group;")), listOf(ring?.type, ring?.name, ring?.parameters))
         assertEquals("no ring", null, PatchContexts.of(listOf(composeRing())).let { _ -> findRingGroup() })
         assertEquals("two rings", null, PatchContexts.of(listOf(StoryRingFixtures.groupRing(rings = 2))).let { _ -> findRingGroup() })
         assertEquals("three stops", null,
@@ -84,45 +79,36 @@ class StoryRingComposeHookTest {
 
     /**
      * Each color the group ring pairs with a stop goes through the hook with that stop right before the
-     * pairing, answering into the color's registers, with the ring's own code around it as it was. A
-     * ring boxing its stops as Floats, as 457's 386314341 does, gets the boxed stop's hook.
+     * pairing, answering into the color's registers, with the ring's own code around it as it was.
      */
     @Test
     fun eachOfTheGroupRingsColorsGoesThroughTheHook() {
-        for (boxed in listOf(false, true)) {
-            val what = if (boxed) "boxed" else "float"
-            val hook = if (boxed) RING_GROUP_BOXED_COLORS else RING_GROUP_COLORS
-            val context = PatchContexts.of(listOf(StoryRingFixtures.groupRing(boxed = boxed)))
-            val ring = findGroupRing()
-            fun method() = context.mutableClassDefBy(ring.type).methods.single { it.name == ring.name }
-            val original = NeutralNativePath(method())
-            PatchContexts.on(context) { colorGroupRing(ring, RING_GROUP_COLORS, RING_GROUP_BOXED_COLORS) }
+        val context = PatchContexts.of(listOf(StoryRingFixtures.groupRing()))
+        val ring = findGroupRing()
+        fun method() = context.mutableClassDefBy(ring.type).methods.single { it.name == ring.name }
+        val original = NeutralNativePath(method())
+        PatchContexts.on(context) { colorGroupRing(ring, RING_GROUP_COLORS) }
 
-            val code = method().implementation!!.instructions.toList()
-            val pairings = method().stopPairings()!!
-            assertEquals(what, listOf(1 to 2, 0 to 2, 0 to 2, 0 to 2), pairings.map { it.stop to it.color })
-            assertEquals(what, List(4) { boxed }, pairings.map { it.boxed })
-            val called = code.indices.filter {
-                (code[it] as? ReferenceInstruction)?.reference?.toString() in setOf(RING_GROUP_COLORS, RING_GROUP_BOXED_COLORS)
+        val code = method().implementation!!.instructions.toList()
+        val pairings = method().stopPairings()!!
+        assertEquals(listOf(1 to 2, 0 to 2, 0 to 2, 0 to 2), pairings.map { it.stop to it.color })
+        val called = code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == RING_GROUP_COLORS }
+        assertEquals(pairings.map { it.at - 2 }, called)
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, code[called[0]].opcode)
+        for (pairing in pairings) {
+            val call = code[pairing.at - 2]
+            val registers = when (call) {
+                is RegisterRangeInstruction -> (call.startRegister until call.startRegister + call.registerCount).toList()
+                is FiveRegisterInstruction -> listOf(call.registerC, call.registerD, call.registerE).take(call.registerCount)
+                else -> emptyList()
             }
-            assertEquals(what, pairings.map { it.at - 2 }, called)
-            assertEquals(what, Opcode.INVOKE_STATIC_RANGE, code[called[0]].opcode)
-            for (pairing in pairings) {
-                val call = code[pairing.at - 2]
-                assertEquals("$what: the hook", hook, (call as ReferenceInstruction).reference.toString())
-                val registers = when (call) {
-                    is RegisterRangeInstruction -> (call.startRegister until call.startRegister + call.registerCount).toList()
-                    is FiveRegisterInstruction -> listOf(call.registerC, call.registerD, call.registerE).take(call.registerCount)
-                    else -> emptyList()
-                }
-                assertEquals("$what: the stop and the color", listOf(pairing.stop, pairing.color, pairing.color + 1), registers)
-                assertEquals(what, Opcode.MOVE_RESULT_WIDE, code[pairing.at - 1].opcode)
-                assertEquals("$what: into the color", pairing.color, (code[pairing.at - 1] as OneRegisterInstruction).registerA)
-            }
-            val added = pairings.flatMap { listOf(it.at - 2, it.at - 1) }.toSet()
-            assertTrue("$what: something jumps onto a hook", method().jumpTargets().none { it in added })
-            original.assertPreserved("$what group ring", method(), added)
+            assertEquals("the stop and the color", listOf(pairing.stop, pairing.color, pairing.color + 1), registers)
+            assertEquals(Opcode.MOVE_RESULT_WIDE, code[pairing.at - 1].opcode)
+            assertEquals("into the color", pairing.color, (code[pairing.at - 1] as OneRegisterInstruction).registerA)
         }
+        val added = pairings.flatMap { listOf(it.at - 2, it.at - 1) }.toSet()
+        assertTrue("something jumps onto a hook", method().jumpTargets().none { it in added })
+        original.assertPreserved("group ring", method(), added)
     }
 
     /**

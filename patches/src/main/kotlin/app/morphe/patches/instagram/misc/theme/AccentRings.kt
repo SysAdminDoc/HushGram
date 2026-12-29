@@ -48,7 +48,6 @@ internal const val ACCENT_SEEN_RING = "$ACCENT_RINGS->seen(I)I"
 internal const val ACCENT_RING_BRUSH = "$ACCENT_RINGS->composeBrush(Ljava/util/List;)Ljava/util/List;"
 internal const val ACCENT_COMPOSE_SEEN = "$ACCENT_RINGS->composeSeen(J)J"
 internal const val ACCENT_GROUP_RING = "$ACCENT_RINGS->composeStop(FJ)J"
-internal const val ACCENT_GROUP_BOXED_RING = "$ACCENT_RINGS->composeBoxedStop(Ljava/lang/Object;J)J"
 
 /** What the chat list's ring brush takes, a list of Compose colors. */
 private const val BRUSH_TAKES = "Ljava/util/List;"
@@ -92,7 +91,6 @@ internal fun findAccentRings(): AccentRingHooks {
         .map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
     val hooks = listOf(
         ACCENT_RING_COLORS, ACCENT_DEFAULT_RING, ACCENT_SEEN_RING, ACCENT_RING_BRUSH, ACCENT_COMPOSE_SEEN, ACCENT_GROUP_RING,
-        ACCENT_GROUP_BOXED_RING,
     )
     for (hook in hooks) {
         if (hook !in declared) throw PatchException("Accent color: the extension has no public static $hook")
@@ -276,5 +274,5 @@ internal fun colorAccentRings(hooks: AccentRingHooks) {
         """,
     )
     hooks.composeSeen.forEach { colorComposeSeenRing(it) }
-    hooks.group?.let { colorGroupRing(it, ACCENT_GROUP_RING, ACCENT_GROUP_BOXED_RING, "Accent color") }
+    hooks.group?.let { colorGroupRing(it, ACCENT_GROUP_RING, "Accent color") }
 }
