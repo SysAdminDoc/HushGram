@@ -49,14 +49,46 @@ internal const val CHAT_SETUP_STRING = "DirectThreadToggleController.create"
 internal const val PICKER_SOURCE = "expression_tray"
 internal const val PICKER_ENTRY = "composer_sticker"
 
+/** The extension's stub having Instagram describe a video file, as its gallery does, for a sender's chat. */
+internal const val CLIP_OF_STUB = "clipOf"
+
+/** The extension's stub sending a described video through a sender. */
+internal const val SEND_VIDEO_STUB = "sendVideo"
+
+/** Loaded by Instagram's video send for a chat, the one its gallery calls, on the GIF sender's class. */
+internal const val VIDEO_SEND_STRING = "DirectThreadFragment.sendVideoMessage"
+
+/** Logged by the class whose static describes a video file as a ClipInfo. */
+internal const val CLIP_UTIL_STRING = "ClipInfoUtil"
+
 internal const val GIF_URL = "Lcom/instagram/model/mediasize/GifUrlImpl;"
 internal const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
+internal const val CLIP_INFO = "Lcom/instagram/pendingmedia/model/ClipInfo;"
+internal const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 
 private const val SENDER_PATCH = "Keyboard GIFs and stickers in chats"
 private const val OBJECT_TYPE = "Ljava/lang/Object;"
 private const val STRING_TYPE = "Ljava/lang/String;"
 private const val VIEW_TYPE = "Landroid/view/View;"
+private const val FILE_TYPE = "Ljava/io/File;"
 private const val MESSAGE_ID_TYPE = "Lcom/instagram/model/direct/messageid/MessageIdentifier;"
+
+/**
+ * What a keyboard GIF or sticker needs to go into the chat as a video, on one build.
+ *
+ * [send] is the sender's video send, the one Instagram's gallery calls (`LX/02Vp;->GiW` on 460's
+ * 386614099, `LX/03EE;->GrE` on 386614098, `LX/02WF;->GjJ` on 386614100, `LX/02Vq;->GiW` on 386614101):
+ * (reply, caption, ClipInfo, upload, source, String, client context, String, thread, Z, Z). A null
+ * reply, caption and upload are what Instagram's own gallery path hands it for a plain video, and the
+ * send makes the upload from the clip. The source must not be null. [clip] is Instagram's own public
+ * static (UserSession, File, J) builder of a ClipInfo, which reads the file's size, turn and colors
+ * (`LX/0EVD;->A01` on 386614099). [session] is the sender's account, the UserSession it holds.
+ */
+internal data class VideoSend(
+    val send: Method,
+    val clip: Method,
+    val session: Field,
+)
 
 /**
  * What a keyboard GIF needs to go out as Instagram's own GIF message, on one build.
@@ -66,7 +98,8 @@ private const val MESSAGE_ID_TYPE = "Lcom/instagram/model/direct/messageid/Messa
  * source, entry point, String), declared by [face], the one interface the sender's class implements
  * with it. [pickFactory] is the pick's own static (GifUrlImpl, id, user name) builder, which wraps the
  * GIF in the animated media Instagram's send reads. [screen] is the sender's field holding its chat
- * screen, a Fragment. [setup] makes the sender, a new instance at [made] in its code.
+ * screen, a Fragment. [setup] makes the sender, a new instance at [made] in its code. [video] is its
+ * video send, or null on a build where it can't be fitted.
  */
 internal data class GifSender(
     val send: MethodReference,
@@ -75,6 +108,7 @@ internal data class GifSender(
     val screen: Field,
     val setup: Method,
     val made: Int,
+    val video: VideoSend?,
 )
 
 /**
@@ -117,7 +151,39 @@ internal fun gifSender(): GifSender {
         AccessFlags.STATIC.isSet(it.accessFlags) && loadsString(it, CHAT_SETUP_STRING)
     }.mapNotNull { method -> madeAt(method, sender.type)?.let { method to it } }
     val (setup, made) = setups.singleOrNull() ?: refuseGif("no one method loading \"$CHAT_SETUP_STRING\" makes ${sender.type} once")
-    return GifSender(send, face, pickFactory, screen, setup, made)
+    val video = try {
+        videoSend(sender)
+    } catch (refusal: PatchException) {
+        patchLog.info("${refusal.message}. Keyboard GIFs with no GIF id and stickers open the send screen.")
+        null
+    }
+    return GifSender(send, face, pickFactory, screen, setup, made, video)
+}
+
+/**
+ * Finds [VideoSend] on [sender]'s class, or refuses with what's missing: the one public instance
+ * method loading [VIDEO_SEND_STRING] taking a ClipInfo third, five Strings and two booleans, the one
+ * public UserSession field, and the one public static (UserSession, File, J) ClipInfo builder in the
+ * public classes loading [CLIP_UTIL_STRING].
+ */
+internal fun videoSend(sender: ClassDef): VideoSend {
+    val send = sender.methods.filter { method ->
+        val parameters = method.parameterTypes.map(Any::toString)
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && parameters.size == 11 &&
+            parameters[2] == CLIP_INFO && parameters.subList(4, 9).all { it == STRING_TYPE } &&
+            parameters[9] == "Z" && parameters[10] == "Z" && loadsString(method, VIDEO_SEND_STRING)
+    }.singleOrNull() ?: refuseGif("${sender.type} has no one video send loading \"$VIDEO_SEND_STRING\"")
+    if (!AccessFlags.PUBLIC.isSet(send.accessFlags)) refuseGif("${sender.type}->${send.name} isn't public")
+    val session = sender.fields.singleOrNull { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == USER_SESSION }
+        ?: refuseGif("${sender.type} holds no one UserSession")
+    if (!AccessFlags.PUBLIC.isSet(session.accessFlags)) refuseGif("${sender.type}->${session.name} isn't public")
+    publicClass(CLIP_INFO)
+    val clip = classesLoadingString(CLIP_UTIL_STRING).filter { AccessFlags.PUBLIC.isSet(it.accessFlags) }.flatMap { it.methods }
+        .singleOrNull {
+            AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == CLIP_INFO &&
+                it.parameterTypes.map(Any::toString) == listOf(USER_SESSION, FILE_TYPE, "J")
+        } ?: refuseGif("no one public static ($USER_SESSION${FILE_TYPE}J)$CLIP_INFO in a class logging \"$CLIP_UTIL_STRING\"")
+    return VideoSend(send, clip, session)
 }
 
 /**
@@ -166,20 +232,22 @@ private fun refuseGif(why: String): Nothing = throw PatchException("$SENDER_PATC
  * resumed, null otherwise. KeyboardGifMessage.sendAnimated(sender, id, url, width, height, client
  * context) builds the pick with Instagram's own builder from a GifUrlImpl of the GIF's address and size
  * and the provider id, and hands it to the sender's send as the composer's GIF picker does: no view,
- * no reply, no message id, the client context, [PICKER_SOURCE] and [PICKER_ENTRY]. True when it went
- * in; false, with a note, when this build has no such sender or the extension no stubs, and the
- * keyboard's GIFs keep going as short videos.
+ * no reply, no message id, the client context, [PICKER_SOURCE] and [PICKER_ENTRY]. Where the sender's
+ * video send fits ([videoSend]) it writes the two video stubs too ([fillVideoStubs]), so a GIF with no
+ * GIF id or a sticker goes into the chat as a short video. True when the sender went in; false, with a
+ * note, when this build has no such sender or the extension no stubs, and the keyboard's pictures keep
+ * opening the send screen.
  */
 internal fun handGifSenderToKeyboardMedia(): Boolean {
     val owner = mutableClassDefByOrNull(KEYBOARD_GIF_MESSAGE)
     if (owner == null) {
-        patchLog.info("$SENDER_PATCH: the extension has no $KEYBOARD_GIF_MESSAGE. Keyboard GIFs go as videos.")
+        patchLog.info("$SENDER_PATCH: the extension has no $KEYBOARD_GIF_MESSAGE. Keyboard GIFs open the send screen.")
         return false
     }
     val found = try {
         gifSender()
     } catch (refusal: PatchException) {
-        patchLog.info("${refusal.message}. Keyboard GIFs go as videos.")
+        patchLog.info("${refusal.message}. Keyboard GIFs open the send screen.")
         return false
     }
     val screen = found.screen
@@ -230,6 +298,7 @@ internal fun handGifSenderToKeyboardMedia(): Boolean {
         """,
         parameters = listOf(OBJECT_TYPE, STRING_TYPE, STRING_TYPE, "I", "I", STRING_TYPE),
     )
+    found.video?.let { fillVideoStubs(it) }
     val setup = mutableClassDefBy(found.setup.definingClass).methods.first {
         it.name == found.setup.name && it.parameterTypes.map(Any::toString) == found.setup.parameterTypes.map(Any::toString) &&
             it.returnType == found.setup.returnType
@@ -237,4 +306,59 @@ internal fun handGifSenderToKeyboardMedia(): Boolean {
     val register = (setup.implementation!!.instructions.elementAt(found.made) as OneRegisterInstruction).registerA
     setup.addInstructions(found.made + 2, "invoke-static/range { v$register .. v$register }, $SENDER_HOOK")
     return true
+}
+
+/**
+ * Writes the extension's two video stubs for [video]. KeyboardGifMessage.clipOf(sender, path, length)
+ * reads the sender's UserSession and answers Instagram's own ClipInfo of the file at the path, made by
+ * its builder with the length as a long. KeyboardGifMessage.sendVideo(sender, clip, path, client context)
+ * hands the clip to the sender's video send as Instagram's gallery path does for a plain video: no
+ * reply, no caption, no upload (the send makes it from the clip), the path as the source, which must
+ * not be null, the client context, no thread id for its logging, and both flags off. True once handed over.
+ */
+private fun fillVideoStubs(video: VideoSend) {
+    val session = video.session
+    val clip = video.clip
+    // Locals v0 to v3 (the account, the file, the length as a long), then the sender, the path and the length.
+    fillStub(
+        KEYBOARD_GIF_MESSAGE, CLIP_OF_STUB, OBJECT_TYPE, 7,
+        """
+            check-cast p0, ${session.definingClass}
+            iget-object v0, p0, ${session.definingClass}->${session.name}:$USER_SESSION
+            new-instance v1, $FILE_TYPE
+            invoke-direct { v1, p1 }, $FILE_TYPE-><init>($STRING_TYPE)V
+            int-to-long v2, p2
+            invoke-static { v0, v1, v2, v3 }, ${clip.definingClass}->${clip.name}($USER_SESSION${FILE_TYPE}J)$CLIP_INFO
+            move-result-object v0
+            return-object v0
+        """,
+        parameters = listOf(OBJECT_TYPE, STRING_TYPE, "I"),
+    )
+    val send = video.send
+    val sendCall = "${send.definingClass}->${send.name}(${send.parameterTypes.joinToString("")})V"
+    // Locals v0 to v11, then the sender, the clip, the path and the client context in v12 to v15. The
+    // send's twelve registers go as one range, v0 to v11.
+    fillStub(
+        KEYBOARD_GIF_MESSAGE, SEND_VIDEO_STUB, "Z", 16,
+        """
+            check-cast p0, ${send.definingClass}
+            check-cast p1, $CLIP_INFO
+            move-object v0, p0
+            const/4 v1, 0x0
+            const/4 v2, 0x0
+            move-object v3, p1
+            const/4 v4, 0x0
+            move-object v5, p2
+            const/4 v6, 0x0
+            move-object v7, p3
+            const/4 v8, 0x0
+            const/4 v9, 0x0
+            const/4 v10, 0x0
+            const/4 v11, 0x0
+            invoke-virtual/range { v0 .. v11 }, $sendCall
+            const/4 v0, 0x1
+            return v0
+        """,
+        parameters = listOf(OBJECT_TYPE, OBJECT_TYPE, STRING_TYPE, STRING_TYPE),
+    )
 }

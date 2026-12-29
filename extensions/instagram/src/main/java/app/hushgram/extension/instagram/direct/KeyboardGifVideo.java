@@ -8,6 +8,7 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Movie;
@@ -29,6 +30,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.FileDescriptor;
 import java.io.IOException;
 import java.io.InputStream;
@@ -41,18 +43,26 @@ import app.hushgram.extension.shared.Logger;
  * Instagram sends a GIF shared into a chat as a still photo and plays only video in a chat, so a GIF
  * with more than one frame goes in as a video of it, looped to at least {@link #MIN_MS}.
  *
- * <p>The video is written into a pending MediaStore item under Movies, which only Instagram can see
- * (no gallery shows a pending item, and Android deletes one left behind after a week), and offered
- * by its address. It can't be a file of Instagram's own: its send screen copies shared media in only
- * from a file another uid owns ("Attempted to retrieve internal file" otherwise), and MediaStore's
- * files belong to the media provider. {@link #forget} deletes it once the send screen has had it, and
- * {@link #sweep} clears any an earlier send left behind before the next one is made.
+ * <p>A video sent straight into the open chat ({@link #makeFile}) is a file in Instagram's own cache,
+ * which its video send reads by path while it uploads; a still sticker or GIF goes the same way as a
+ * video of its one picture. {@link #sweepFiles} deletes those a day after they were made.
+ *
+ * <p>A video for the send screen ({@link #make}) is written into a pending MediaStore item under Movies,
+ * which only Instagram can see (no gallery shows a pending item, and Android deletes one left behind after
+ * a week), and offered by its address. It can't be a file of Instagram's own: its send screen copies shared
+ * media in only from a file another uid owns ("Attempted to retrieve internal file" otherwise), and
+ * MediaStore's files belong to the media provider. {@link #forget} deletes it once the send screen has had
+ * it, and {@link #sweep} clears any an earlier send left behind before the next one is made.
  */
 final class KeyboardGifVideo {
     static final String MP4 = "video/mp4";
     private static final String AVC = "video/avc";
     /** The name each video starts with, so one left behind is easy to tell. */
     static final String NAME = "hushgram-gif-";
+    /** The folder in Instagram's cache the videos sent straight into a chat are made in. */
+    static final String FOLDER = "hushgram-keyboard-videos";
+    /** How long a video sent straight into a chat is kept for Instagram's upload, retries included. */
+    static final long KEEP_MS = 24L * 60 * 60 * 1000;
     static final int FPS = 25;
     /** A GIF shorter than this loops until the video is at least this long. */
     static final int MIN_MS = 3000;
@@ -70,6 +80,29 @@ final class KeyboardGifVideo {
     private KeyboardGifVideo() {
     }
 
+    /** A video made in Instagram's cache: its file and how long it runs. */
+    static final class Made {
+        final File file;
+        final int lengthMs;
+
+        Made(File file, int lengthMs) {
+            this.file = file;
+            this.lengthMs = lengthMs;
+        }
+    }
+
+    /** What a video is drawn from: a GIF's frames, or one picture held for the whole video. */
+    private interface Frames {
+        int width();
+
+        int height();
+
+        /** How long the frames play once, 0 for one picture. */
+        int durationMs();
+
+        void draw(Canvas canvas, int atMs, Paint paint);
+    }
+
     /**
      * The address of a pending MediaStore MP4 made from the GIF at [gif], or null when it's a still
      * GIF, too big, or this phone can't make the video (before Android 10, or an encoder that refuses).
@@ -79,28 +112,134 @@ final class KeyboardGifVideo {
     static Uri make(Context context, Uri gif) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null;
         try {
-            Movie movie = movieAt(context, gif);
-            if (movie == null) return null;
-            return write(context, movie);
+            byte[] bytes = bytesAt(context, gif);
+            Frames frames = bytes == null ? null : movieOf(bytes);
+            if (frames == null) return null;
+            return write(context, frames);
         } catch (Throwable failure) {
             Logger.printDebug(() -> "Keyboard media: the GIF couldn't be made into a video: " + failure);
             return null;
         }
     }
 
-    /** The GIF at [gif] as a Movie when it has frames to play, or null for a still or one too big. */
+    /**
+     * An MP4 made in Instagram's cache from the picture at [picture]: an animated GIF's frames, or a
+     * still GIF, PNG or WebP held for {@link #MIN_MS}. Null when it can't be read, is too big, or this
+     * phone can't make the video. Never throws. Runs off the main thread.
+     */
+    @Nullable
+    static Made makeFile(Context context, Uri picture) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null;
+        File file = null;
+        try {
+            byte[] bytes = bytesAt(context, picture);
+            if (bytes == null) return null;
+            Frames frames = movieOf(bytes);
+            if (frames == null) frames = stillOf(bytes);
+            if (frames == null) return null;
+            File folder = new File(context.getCacheDir(), FOLDER);
+            if (!folder.mkdirs() && !folder.isDirectory()) throw new IOException("no folder for the video");
+            sweepFiles(folder, KEEP_MS);
+            file = new File(folder, NAME + System.currentTimeMillis() + ".mp4");
+            int length = lengthMs(frames.durationMs());
+            try (ParcelFileDescriptor out = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_WRITE
+                    | ParcelFileDescriptor.MODE_CREATE | ParcelFileDescriptor.MODE_TRUNCATE)) {
+                long start = SystemClock.uptimeMillis();
+                encode(frames, out.getFileDescriptor());
+                int frameMs = frames.durationMs();
+                Logger.printDebug(() -> "Keyboard media: made a " + length + " ms video of a "
+                        + (frameMs > 0 ? frameMs + " ms GIF" : "still picture") + " in "
+                        + (SystemClock.uptimeMillis() - start) + " ms");
+            }
+            Made made = new Made(file, length);
+            file = null;
+            return made;
+        } catch (Throwable failure) {
+            Logger.printDebug(() -> "Keyboard media: the picture couldn't be made into a video: " + failure);
+            return null;
+        } finally {
+            if (file != null && !file.delete() && file.exists()) Logger.printDebug(() -> "Keyboard media: a half made video stayed");
+        }
+    }
+
+    /** Deletes the videos in [folder] made more than [olderThanMs] ago. Never throws. */
+    static void sweepFiles(File folder, long olderThanMs) {
+        File[] files = folder.listFiles();
+        if (files == null) return;
+        long before = System.currentTimeMillis() - olderThanMs;
+        int gone = 0;
+        for (File file : files) {
+            if (file.getName().startsWith(NAME) && file.lastModified() < before && file.delete()) gone++;
+        }
+        int cleared = gone;
+        if (cleared > 0) Logger.printDebug(() -> "Keyboard media: cleared " + cleared + " sent video(s) over a day old");
+    }
+
+    /** The bytes at [picture], or null when it can't be opened or is over {@link #MAX_BYTES}. */
+    @Nullable
+    private static byte[] bytesAt(Context context, Uri picture) throws IOException {
+        try (InputStream in = context.getContentResolver().openInputStream(picture)) {
+            if (in == null) return null;
+            return readAll(in);
+        }
+    }
+
+    /** [bytes] as a GIF's frames when they're a GIF with frames to play, or null for anything else. */
     @SuppressWarnings("deprecation")
     @Nullable
-    private static Movie movieAt(Context context, Uri gif) throws IOException {
-        byte[] bytes;
-        try (InputStream in = context.getContentResolver().openInputStream(gif)) {
-            if (in == null) return null;
-            bytes = readAll(in);
-        }
-        if (bytes == null) return null;
+    private static Frames movieOf(byte[] bytes) {
         Movie movie = Movie.decodeByteArray(bytes, 0, bytes.length);
         if (movie == null || movie.duration() <= 0 || movie.width() <= 0 || movie.height() <= 0) return null;
-        return movie;
+        return new Frames() {
+            @Override
+            public int width() {
+                return movie.width();
+            }
+
+            @Override
+            public int height() {
+                return movie.height();
+            }
+
+            @Override
+            public int durationMs() {
+                return movie.duration();
+            }
+
+            @Override
+            public void draw(Canvas canvas, int atMs, Paint paint) {
+                movie.setTime(atMs % movie.duration());
+                movie.draw(canvas, 0f, 0f, paint);
+            }
+        };
+    }
+
+    /** [bytes] as one picture held still, or null when Android can't read them as one. */
+    @Nullable
+    private static Frames stillOf(byte[] bytes) {
+        Bitmap picture = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+        if (picture == null || picture.getWidth() <= 0 || picture.getHeight() <= 0) return null;
+        return new Frames() {
+            @Override
+            public int width() {
+                return picture.getWidth();
+            }
+
+            @Override
+            public int height() {
+                return picture.getHeight();
+            }
+
+            @Override
+            public int durationMs() {
+                return 0;
+            }
+
+            @Override
+            public void draw(Canvas canvas, int atMs, Paint paint) {
+                canvas.drawBitmap(picture, 0f, 0f, paint);
+            }
+        };
     }
 
     @Nullable
@@ -115,9 +254,9 @@ final class KeyboardGifVideo {
         return all.toByteArray();
     }
 
-    /** Writes [movie] as an MP4 into a new pending MediaStore item. Answers its address; deletes it again on a failure. */
+    /** Writes [frames] as an MP4 into a new pending MediaStore item. Answers its address; deletes it again on a failure. */
     @RequiresApi(Build.VERSION_CODES.Q)
-    private static Uri write(Context context, Movie movie) throws IOException {
+    private static Uri write(Context context, Frames frames) throws IOException {
         ContentResolver resolver = context.getContentResolver();
         Uri videos = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
         sweep(resolver, videos, KeyboardMedia.HOLD_MS);
@@ -132,10 +271,10 @@ final class KeyboardGifVideo {
         try (ParcelFileDescriptor out = resolver.openFileDescriptor(item, "rw")) {
             if (out == null) throw new IOException("MediaStore gave no file");
             long start = SystemClock.uptimeMillis();
-            encode(movie, out.getFileDescriptor());
+            encode(frames, out.getFileDescriptor());
             written = true;
-            Logger.printDebug(() -> "Keyboard media: made a " + lengthMs(movie.duration()) + " ms video of a "
-                    + movie.duration() + " ms GIF in " + (SystemClock.uptimeMillis() - start) + " ms");
+            Logger.printDebug(() -> "Keyboard media: made a " + lengthMs(frames.durationMs()) + " ms video of a "
+                    + frames.durationMs() + " ms GIF in " + (SystemClock.uptimeMillis() - start) + " ms");
             return item;
         } finally {
             if (!written) forget(context, item);
@@ -178,8 +317,12 @@ final class KeyboardGifVideo {
         }
     }
 
-    /** How long the video of a GIF that plays for [durationMs] runs: whole loops up to {@link #MIN_MS}, never past {@link #MAX_MS}. */
+    /**
+     * How long the video of a GIF that plays for [durationMs] runs: whole loops up to {@link #MIN_MS},
+     * never past {@link #MAX_MS}. A still picture, 0, is held for {@link #MIN_MS}.
+     */
     static int lengthMs(int durationMs) {
+        if (durationMs <= 0) return MIN_MS;
         int loops = Math.max(1, (MIN_MS + durationMs - 1) / durationMs);
         return (int) Math.min(MAX_MS, (long) loops * durationMs);
     }
@@ -195,14 +338,12 @@ final class KeyboardGifVideo {
         return Math.max(16, Math.round(side / 16f) * 16);
     }
 
-    /** Encodes [movie] as H.264 at {@link #FPS} into an MP4 at [out], white behind any clear pixels. */
-    @SuppressWarnings("deprecation")
-    private static void encode(Movie movie, FileDescriptor out) throws IOException {
-        int[] size = sizeFor(movie.width(), movie.height());
+    /** Encodes [source] as H.264 at {@link #FPS} into an MP4 at [out], white behind any clear pixels. */
+    private static void encode(Frames source, FileDescriptor out) throws IOException {
+        int[] size = sizeFor(source.width(), source.height());
         int width = size[0];
         int height = size[1];
-        int duration = movie.duration();
-        int frames = Math.max(1, lengthMs(duration) * FPS / 1000);
+        int frames = Math.max(1, lengthMs(source.durationMs()) * FPS / 1000);
         MediaFormat format = MediaFormat.createVideoFormat(AVC, width, height);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
         format.setInteger(MediaFormat.KEY_BIT_RATE, Math.max(1_000_000, width * height * 8));
@@ -211,7 +352,7 @@ final class KeyboardGifVideo {
 
         Bitmap frame = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(frame);
-        canvas.scale(width / (float) movie.width(), height / (float) movie.height());
+        canvas.scale(width / (float) source.width(), height / (float) source.height());
         Paint smooth = new Paint(Paint.FILTER_BITMAP_FLAG);
         int[] pixels = new int[width * height];
         MediaCodec codec = MediaCodec.createEncoderByType(AVC);
@@ -236,8 +377,7 @@ final class KeyboardGifVideo {
                             ended = true;
                         } else {
                             canvas.drawColor(Color.WHITE);
-                            movie.setTime((int) ((queued * 1000L / FPS) % duration));
-                            movie.draw(canvas, 0f, 0f, smooth);
+                            source.draw(canvas, (int) (queued * 1000L / FPS), smooth);
                             frame.getPixels(pixels, 0, width, 0, 0, width, height);
                             Image image = codec.getInputImage(in);
                             if (image == null) throw new IOException("the encoder gave no input image");

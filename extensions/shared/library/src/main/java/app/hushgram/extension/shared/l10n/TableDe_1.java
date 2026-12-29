@@ -3299,8 +3299,8 @@ public final class TableDe_1 {
                 "Lass die Benachrichtigungen eines Chats als Bubble \u00fcber anderen Apps aufgehen.");
         table.put("Let the screen sleep when a reel stops",
                 "Bildschirm ausgehen lassen, wenn ein Reel stoppt");
-        table.put("Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send.",
-                "Damit kannst du beim Schreiben in einem Chat ein GIF oder einen Sticker in deiner Tastatur ausw\u00e4hlen. Ein GIF aus der GIF-Suche deiner Tastatur geht direkt in den Chat und wird dort abgespielt. Alles andere \u00f6ffnet den Senden-Bildschirm von Instagram und geht raus, wenn du auf Senden tippst.");
+        table.put("Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else goes to the chat as a short video.",
+                "Damit kannst du beim Schreiben in einem Chat ein GIF oder einen Sticker in deiner Tastatur ausw\u00e4hlen. Ein GIF aus der GIF-Suche deiner Tastatur geht direkt in den Chat und wird dort abgespielt. Alles andere geht als kurzes Video in den Chat.");
         table.put("Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.",
                 "Damit wischst du am unteren Rand der Stories einer Person entlang, um zwischen ihnen zu wechseln, so wie es bei Highlights schon geht. Es erscheint ab der n\u00e4chsten Story, die du \u00f6ffnest.");
         table.put("Licenses",

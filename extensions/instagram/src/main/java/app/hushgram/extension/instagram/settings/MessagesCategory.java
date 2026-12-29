@@ -292,7 +292,7 @@ final class MessagesCategory {
                 messages.addPreference(toggle(context, Settings.KEYBOARD_MEDIA, L10n.t("Keyboard GIFs and stickers in chats"),
                         L10n.t("Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from "
                                 + "your keyboard's GIF search goes straight to the chat and plays there. Anything else "
-                                + "opens Instagram's send screen and goes when you tap Send.")));
+                                + "goes to the chat as a short video.")));
             }
             if (build.contains(PatchFamily.PLUS_MENU)) {
                 messages.addPreference(toggle(context, Settings.HIDE_PLUS_SAVED, L10n.t("Hide Saved in the plus menu"),

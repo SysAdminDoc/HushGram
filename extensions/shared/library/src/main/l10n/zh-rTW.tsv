@@ -4516,8 +4516,8 @@ Inset rounded media	圓角媒體內縮
 Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	將每則圓角貼文、Reels 和限時動態縮小一點，左右各留出與圓角同寬的間距，讓圓角形狀置中。點按和滑動仍會落在你看到的位置。
 # context: Messages settings, after Message box buttons; a switch that lets the keyboard's GIF and sticker panels (Gboard, SwiftKey) send into an Instagram chat
 Keyboard GIFs and stickers in chats	在聊天中使用鍵盤 GIF 和貼圖
-# context: Messages settings > summary of Keyboard GIFs and stickers in chats; a GIF from the keyboard's GIF search goes into the chat as Instagram's own GIF message, which plays in the chat; the send screen is the one Instagram opens when a picture is shared into a chat from another app; Send is Instagram's button
-Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send.	在聊天中輸入時，可以從鍵盤選擇 GIF 或貼圖。從鍵盤 GIF 搜尋選的 GIF 會直接傳到聊天中並在那裡播放。其他內容會開啟 Instagram 的傳送畫面，在你點按「傳送」後傳出。
+# context: Messages settings > summary of Keyboard GIFs and stickers in chats; a GIF from the keyboard's GIF search goes into the chat as Instagram's own GIF message, which plays in the chat; anything else (a sticker, a GIF from a keyboard with no GIF search link) goes into the chat as a short video message
+Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else goes to the chat as a short video.	在聊天中輸入時，可以從鍵盤選擇 GIF 或貼圖。從鍵盤 GIF 搜尋選的 GIF 會直接傳到聊天中並在那裡播放。其他內容會以短影片傳到聊天中。
 # context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
 Couldn't add this GIF or sticker	無法加入這個 GIF 或貼圖
 # context: the short red line under a settings switch Meta can see, after a red ! mark

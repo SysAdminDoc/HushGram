@@ -40,11 +40,17 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * through it, with the same source names the picker gives. That sends to the chat on screen by
  * Instagram's own sending, and HushGram makes no request of its own.
  *
- * <p>Without an id, without exactly one sender whose chat is on screen holding the box, or on a build
- * the patch couldn't fit, the GIF goes on as a short video, as before ({@link KeyboardMedia}).
+ * <p>Without an id, or for a sticker, the picture goes into the same chat as a short video through
+ * that sender's video send, the one Instagram's gallery uses ({@link #video}): the patch writes
+ * {@link #clipOf}, which has Instagram describe the video file the way its gallery does, and
+ * {@link #sendVideo}, which hands that to the send with a fresh client context.
+ *
+ * <p>Without exactly one sender whose chat is on screen holding the box, or on a build the patch
+ * couldn't fit, the picture goes on to Instagram's send screen, as before ({@link KeyboardMedia}).
  */
 public final class KeyboardGifMessage {
     static final String COUNT_SENT = "keyboard GIFs sent as GIF messages";
+    static final String COUNT_VIDEOS_SENT = "keyboard GIFs and stickers sent as videos";
     static final String COUNT_SENDERS = "chat GIF senders seen";
 
     /** The most senders kept; each chat screen makes one, and only the open chat's is ever used. */
@@ -71,6 +77,21 @@ public final class KeyboardGifMessage {
     }
 
     static volatile Sends sends = KeyboardGifMessage::sendAnimated;
+
+    /** Has Instagram describe a video file for a sender's chat. Tests stand in. */
+    interface Clips {
+        @Nullable
+        Object of(Object sender, String path, int lengthMs);
+    }
+
+    static volatile Clips clips = KeyboardGifMessage::clipOf;
+
+    /** Sends a described video through a sender. Tests stand in. */
+    interface Videos {
+        boolean send(Object sender, Object clip, String path, String clientContext);
+    }
+
+    static volatile Videos videos = KeyboardGifMessage::sendVideo;
 
     private KeyboardGifMessage() {
     }
@@ -106,6 +127,63 @@ public final class KeyboardGifMessage {
      */
     public static boolean sendAnimated(Object sender, String id, String url, int width, int height, String clientContext) {
         return false;
+    }
+
+    /**
+     * Instagram's description of the video file at [path], [lengthMs] long, the clip its gallery hands
+     * its video send, read with [sender]'s account (it reads the file's size, turn and colors). Off the
+     * main thread. The patch writes the body; null here, unpatched, and on a build it couldn't fit.
+     */
+    @Nullable
+    public static Object clipOf(Object sender, String path, int lengthMs) {
+        return null;
+    }
+
+    /**
+     * Sends [clip], made by {@link #clipOf} of the file at [path], through [sender]'s video send for its
+     * chat, as the gallery does: no reply, no caption, no upload made yet, and a fresh [clientContext].
+     * The patch writes the body; false here, unpatched, and on a build it couldn't fit. True once handed over.
+     */
+    public static boolean sendVideo(Object sender, Object clip, String path, String clientContext) {
+        return false;
+    }
+
+    /**
+     * The one sender whose showing chat holds [box], to send a video through later, or null. On the
+     * main thread. Never throws.
+     */
+    @Nullable
+    static Object videoSenderFor(View box) {
+        try {
+            return senderFor(box);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.KEYBOARD_MEDIA, KeyboardMedia.HOOK + " video sender", failure);
+            return null;
+        }
+    }
+
+    /**
+     * Sends the video [clip] of the file at [path] through [sender] while its chat is still the one on
+     * screen holding [box]. On the main thread. False, so the picture goes to the send screen, when that
+     * chat closed, the patch couldn't fit, or the send throws. Never throws.
+     */
+    static boolean video(View box, Object sender, Object clip, String path) {
+        try {
+            if (senderFor(box) != sender) {
+                Logger.printDebug(() -> "Keyboard media: the chat closed before its video was ready");
+                return false;
+            }
+            if (!videos.send(sender, clip, path, clientContext())) {
+                Logger.printDebug(() -> "Keyboard media: the video message couldn't be handed over");
+                return false;
+            }
+            HookStatus.counted(FamilyNames.KEYBOARD_MEDIA, COUNT_VIDEOS_SENT);
+            Logger.printDebug(() -> "Keyboard media: sent a video message to the chat on screen");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.KEYBOARD_MEDIA, KeyboardMedia.HOOK + " video message", failure);
+            return false;
+        }
     }
 
     /**
@@ -227,5 +305,7 @@ public final class KeyboardGifMessage {
         }
         views = KeyboardGifMessage::chatView;
         sends = KeyboardGifMessage::sendAnimated;
+        clips = KeyboardGifMessage::clipOf;
+        videos = KeyboardGifMessage::sendVideo;
     }
 }

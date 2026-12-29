@@ -4512,8 +4512,8 @@ Inset rounded media	둥근 미디어 여백 두기
 Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	둥근 게시물, 릴스, 스토리를 조금 작게 그려 왼쪽과 오른쪽에 모서리 너비만큼 여백을 두므로 둥근 모양이 가운데에 놓입니다. 탭과 스와이프는 보이는 곳에 그대로 닿습니다.
 # context: Messages settings, after Message box buttons; a switch that lets the keyboard's GIF and sticker panels (Gboard, SwiftKey) send into an Instagram chat
 Keyboard GIFs and stickers in chats	채팅에서 키보드 GIF와 스티커
-# context: Messages settings > summary of Keyboard GIFs and stickers in chats; a GIF from the keyboard's GIF search goes into the chat as Instagram's own GIF message, which plays in the chat; the send screen is the one Instagram opens when a picture is shared into a chat from another app; Send is Instagram's button
-Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send.	채팅에서 입력하는 중에 키보드에서 GIF나 스티커를 고를 수 있습니다. 키보드의 GIF 검색에서 고른 GIF는 바로 채팅으로 보내져 그 자리에서 재생됩니다. 그 밖의 항목은 Instagram의 보내기 화면이 열리고, 보내기를 누르면 보내집니다.
+# context: Messages settings > summary of Keyboard GIFs and stickers in chats; a GIF from the keyboard's GIF search goes into the chat as Instagram's own GIF message, which plays in the chat; anything else (a sticker, a GIF from a keyboard with no GIF search link) goes into the chat as a short video message
+Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else goes to the chat as a short video.	채팅에서 입력하는 중에 키보드에서 GIF나 스티커를 고를 수 있습니다. 키보드의 GIF 검색에서 고른 GIF는 바로 채팅으로 보내져 그 자리에서 재생됩니다. 그 밖의 항목은 짧은 동영상으로 채팅에 보내집니다.
 # context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
 Couldn't add this GIF or sticker	이 GIF 또는 스티커를 추가할 수 없습니다
 # context: the short red line under a settings switch Meta can see, after a red ! mark

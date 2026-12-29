@@ -64,11 +64,17 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>A GIF the keyboard gives a Tenor or Giphy web address for goes straight into the chat holding the
  * box as Instagram's own GIF message, the kind its GIF picker sends, which plays in the chat
- * ({@link KeyboardGifMessage}); no send screen opens. Otherwise, since Instagram sends a shared GIF as
- * a still photo and plays only video in a chat, a GIF with more than one frame is made into a short
- * MP4 first ({@link KeyboardGifVideo}) and that is offered as a video in its place. The video sits in a pending MediaStore item no gallery shows, deleted once the
- * send screen has had {@link #HOLD_MS} with it. That screen's sheet for a named chat takes no video,
- * so the video opens its chat picker. A still GIF, a PNG or a WebP goes as it is.
+ * ({@link KeyboardGifMessage}); no send screen opens. Anything else (Samsung Keyboard hands its GIFs
+ * and stickers over with no address at all, #643) goes straight into that chat as a short video:
+ * Instagram sends a shared GIF as a still photo and plays only video in a chat, so the picture is made
+ * into an MP4 in Instagram's cache ({@link KeyboardGifVideo#makeFile}), a GIF's frames or a still
+ * picture held for three seconds, and handed to the chat's own video send, the one its gallery uses.
+ *
+ * <p>Only when that can't happen (no chat on screen holding the box, no video made, a build the patch
+ * couldn't fit, or a send that doesn't go, each logged) does the picture go to the send screen as
+ * before: an animated GIF as an MP4 in a pending MediaStore item no gallery shows, deleted once the
+ * screen has had {@link #HOLD_MS} with it, which opens the screen's chat picker since its sheet for a
+ * named chat takes no video; a still GIF, a PNG or a WebP as it is, to the chat on screen.
  *
  * <p>Everything else stays Instagram's: other text fields, the keyboard's text, and pictures of other
  * kinds, which go on to Instagram's own connection. Anything thrown leaves the box as Instagram made
@@ -124,6 +130,15 @@ public final class KeyboardMedia {
     }
 
     static volatile VideoMaker video = KeyboardGifVideo::make;
+
+    /** Makes a picture into a video file in Instagram's cache for the chat's video send. Tests stand in. */
+    interface VideoFileMaker {
+        /** The video made, or null when none could be. Off the main thread. */
+        @Nullable
+        KeyboardGifVideo.Made make(Context context, Uri picture);
+    }
+
+    static volatile VideoFileMaker videoFile = KeyboardGifVideo::makeFile;
 
     private KeyboardMedia() {
     }
@@ -222,7 +237,7 @@ public final class KeyboardMedia {
      * Takes the keyboard's picture from [box]: checks its kind off the main thread, then sends a GIF
      * with a Tenor or Giphy address as Instagram's own GIF message to the chat holding the box
      * ({@link KeyboardGifMessage}). Anything else, or a GIF that can't go that way, goes on to
-     * {@link #offerFrom}. False, with a toast, for an address that isn't another app's content.
+     * {@link #sendOrOffer}. False, with a toast, for an address that isn't another app's content.
      */
     static boolean take(TextView box, InputContentInfo content, int flags) {
         Context context = box.getContext();
@@ -236,6 +251,8 @@ public final class KeyboardMedia {
         String thread = chat.get();
         Uri link = content.getLinkUri();
         String id = KeyboardGifMessage.idOf(link);
+        // The chat on screen now, while the keyboard hands the picture over, is the one it goes to.
+        Object sender = KeyboardGifMessage.videoSenderFor(box);
         WeakReference<TextView> field = new WeakReference<>(box);
         boolean queued = Utils.runOnBackgroundThread(() -> {
             byte[] head = null;
@@ -253,7 +270,7 @@ public final class KeyboardMedia {
             }
             int[] size = GIF.equals(kind) && id != null ? gifSize(head) : null;
             if (size == null) {
-                offerFrom(context, content, address, granted, thread, kind);
+                sendOrOffer(context, content, address, granted, thread, kind, field, sender);
                 return;
             }
             Utils.runOnMainThread(() -> {
@@ -262,7 +279,7 @@ public final class KeyboardMedia {
                     if (granted) release(content);
                     return;
                 }
-                if (!Utils.runOnBackgroundThread(() -> offerFrom(context, content, address, granted, thread, kind))) {
+                if (!Utils.runOnBackgroundThread(() -> sendOrOffer(context, content, address, granted, thread, kind, field, sender))) {
                     if (granted) release(content);
                     refuse(context);
                 }
@@ -275,6 +292,74 @@ public final class KeyboardMedia {
         }
         HookStatus.counted(FamilyNames.KEYBOARD_MEDIA, COUNT_TAKEN);
         return true;
+    }
+
+    /**
+     * Off the main thread: makes the picture of [kind] into a video in Instagram's cache and sends it
+     * into the chat of [sender], the one on screen when the keyboard handed it over, through that chat's
+     * own video send ({@link KeyboardGifMessage#video}). When no chat was on screen, no video could be
+     * made, Instagram gave no clip of it, or the send doesn't go, the log says which and the picture goes
+     * to {@link #offerFrom} instead, so a pick is never lost.
+     */
+    private static void sendOrOffer(Context context, InputContentInfo content, Uri address, boolean granted,
+                                    @Nullable String thread, @Nullable String kind, WeakReference<TextView> field,
+                                    @Nullable Object sender) {
+        if (kind == null) {
+            offerFrom(context, content, address, granted, thread, null);
+            return;
+        }
+        if (sender == null) {
+            Logger.printDebug(() -> "Keyboard media: no chat on screen to send the video through, so the send screen opens");
+            offerFrom(context, content, address, granted, thread, kind);
+            return;
+        }
+        KeyboardGifVideo.Made made = null;
+        try {
+            made = videoFile.make(context, address);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.KEYBOARD_MEDIA, HOOK + " read", failure);
+        }
+        if (made == null) {
+            Logger.printDebug(() -> "Keyboard media: no video could be made of the " + kind + ", so the send screen opens");
+            offerFrom(context, content, address, granted, thread, kind);
+            return;
+        }
+        Object clip = null;
+        try {
+            clip = KeyboardGifMessage.clips.of(sender, made.file.getPath(), made.lengthMs);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.KEYBOARD_MEDIA, HOOK + " video clip", failure);
+        }
+        KeyboardGifVideo.Made video = made;
+        if (clip == null) {
+            Logger.printDebug(() -> "Keyboard media: Instagram gave no clip of the video, so the send screen opens");
+            dropFile(video);
+            offerFrom(context, content, address, granted, thread, kind);
+            return;
+        }
+        Object described = clip;
+        Utils.runOnMainThread(() -> {
+            TextView now = field.get();
+            if (now != null && KeyboardGifMessage.video(now, sender, described, video.file.getPath())) {
+                if (granted) release(content);
+                return;
+            }
+            Logger.printDebug(() -> "Keyboard media: the video didn't go to the chat, so the send screen opens");
+            if (!Utils.runOnBackgroundThread(() -> {
+                dropFile(video);
+                offerFrom(context, content, address, granted, thread, kind);
+            })) {
+                if (granted) release(content);
+                refuse(context);
+            }
+        });
+    }
+
+    /** Deletes a video made for the chat's send that went another way. */
+    private static void dropFile(KeyboardGifVideo.Made video) {
+        if (!video.file.delete() && video.file.exists()) {
+            Logger.printDebug(() -> "Keyboard media: a video that wasn't sent stayed until the day's sweep");
+        }
     }
 
     /**
@@ -431,6 +516,7 @@ public final class KeyboardMedia {
         chat = ChatLocks::current;
         pass = KeyboardMedia::issueMediaToken;
         video = KeyboardGifVideo::make;
+        videoFile = KeyboardGifVideo::makeFile;
         KeyboardGifMessage.resetForTests();
     }
 }

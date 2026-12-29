@@ -68,8 +68,9 @@ public class KeyboardMediaSettingsTest {
         SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.KEYBOARD_MEDIA.key);
         assertNotNull(row);
         assertEquals("Keyboard GIFs and stickers in chats", row.getTitle().toString());
-        assertEquals("Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen "
-                + "opens with it, and it goes to the chat when you tap Send.", row.getSummary().toString());
+        assertEquals("Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your "
+                + "keyboard's GIF search goes straight to the chat and plays there. Anything else goes to the chat "
+                + "as a short video.", row.getSummary().toString());
         PreferenceGroup messages = row.getParent();
         assertEquals("Messages", messages.getTitle().toString());
         assertEquals("right after Message box buttons", Settings.HIDDEN_MESSAGE_BOX_BUTTONS.key,

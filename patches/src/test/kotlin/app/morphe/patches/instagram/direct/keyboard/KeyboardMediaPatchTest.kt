@@ -26,6 +26,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -182,6 +184,30 @@ class KeyboardMediaPatchTest {
             assertEquals("$name: the pick from Instagram's builder", listOf(GIF_URL, "Ljava/lang/String;", "Ljava/lang/String;"), built.parameterTypes.map(Any::toString))
             assertEquals("$name: the picker's names", listOf(PICKER_SOURCE, PICKER_ENTRY),
                 send.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string })
+
+            // A GIF with no GIF id or a sticker: Instagram's own ClipInfo of the file, read with the
+            // sender's account, handed to the sender's video send the way its gallery does.
+            val clipOf = context.method(KEYBOARD_GIF_MESSAGE, CLIP_OF_STUB).code().mapNotNull { (it as? ReferenceInstruction)?.reference }
+            val account = clipOf.filterIsInstance<FieldReference>().single()
+            assertEquals("$name: the sender's account", "$sender $USER_SESSION", "${account.definingClass} ${account.type}")
+            assertTrue("$name: a field of the sender's", senderClass.fields.any { it.name == account.name && it.type == USER_SESSION })
+            val builder = clipOf.filterIsInstance<MethodReference>().single { it.returnType == CLIP_INFO }
+            assertEquals("$name: Instagram's builder of a clip from a file", listOf(USER_SESSION, "Ljava/io/File;", "J"),
+                builder.parameterTypes.map(Any::toString))
+            assertTrue("$name: in the class logging $CLIP_UTIL_STRING", PatchContexts.on(context) {
+                context.classDefBy(builder.definingClass).methods.any { loadsString(it, CLIP_UTIL_STRING) }
+            })
+            val video = context.method(KEYBOARD_GIF_MESSAGE, SEND_VIDEO_STUB).code()
+            val videoCall = video.single { it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
+            val videoSent = (videoCall as ReferenceInstruction).reference as MethodReference
+            assertEquals("$name: the sender's own send, the clip third", "$sender $CLIP_INFO",
+                "${videoSent.definingClass} ${videoSent.parameterTypes[2]}")
+            val gallery = senderClass.methods.single { it.name == videoSent.name && it.parameterTypes.size == 11 }
+            assertTrue("$name: the send loading the gallery's name", PatchContexts.on(context) { loadsString(gallery, VIDEO_SEND_STRING) })
+            assertEquals("$name: twelve registers from v0", listOf(12, 0), (videoCall as RegisterRangeInstruction).let { listOf(it.registerCount, it.startRegister) })
+            assertEquals("$name: the sender, the clip, the path as the source and the client context, the rest null or off",
+                listOf(0 to 12, 3 to 13, 5 to 14, 7 to 15),
+                video.filter { it.opcode == Opcode.MOVE_OBJECT }.map { (it as TwoRegisterInstruction).let { move -> move.registerA to move.registerB } })
         }
         assertEquals("every build is read", Fixtures.BUILDS, bundles.size)
     }
@@ -203,17 +229,19 @@ class KeyboardMediaPatchTest {
     }
 
     /**
-     * The classes the GIF send is found in: those loading its two strings, then the sender's
-     * interfaces, its pick, GifUrlImpl, Fragment and its fields' classes with their superclasses.
+     * The classes the GIF and video sends are found in: those loading their strings and the clip
+     * builder's, then the sender's interfaces, its pick, GifUrlImpl, ClipInfo, Fragment and its
+     * fields' classes with their superclasses.
      */
     private fun gifSlice(bundle: File): List<ClassDef> {
         val loaded = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, GIF_SEND_STRING) +
-            FixtureDex.classesLoading(bundle, CHAT_SETUP_STRING)).associateByTo(LinkedHashMap()) { it.type }
+            FixtureDex.classesLoading(bundle, CHAT_SETUP_STRING) + FixtureDex.classesLoading(bundle, CLIP_UTIL_STRING))
+            .associateByTo(LinkedHashMap()) { it.type }
         val sender = loaded.values.single { classDef ->
             classDef.methods.any { it.parameterTypes.size == 8 && FixtureDex.loads(it, GIF_SEND_STRING, loaded) }
         }
         val send = sender.methods.single { it.parameterTypes.size == 8 && FixtureDex.loads(it, GIF_SEND_STRING, loaded) }
-        var wanted = sender.interfaces.toSet() + send.parameterTypes[2].toString() + GIF_URL + FRAGMENT +
+        var wanted = sender.interfaces.toSet() + send.parameterTypes[2].toString() + GIF_URL + CLIP_INFO + FRAGMENT +
             sender.fields.map { it.type }.filter { it.startsWith("LX/") }
         while (wanted.isNotEmpty()) {
             val more = FixtureDex.classes(bundle, wanted - loaded.keys)
