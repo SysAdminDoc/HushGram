@@ -245,6 +245,12 @@ public final class KeyboardMedia {
                 HookStatus.threw(FamilyNames.KEYBOARD_MEDIA, HOOK + " read", failure);
             }
             String kind = head == null ? null : kindOf(head, head.length);
+            if (GIF.equals(kind) && id == null) {
+                // Samsung Keyboard commits its Giphy GIFs with no link (#643), so they take the video route.
+                Logger.printDebug(() -> "Keyboard media: a GIF came with "
+                        + (link == null ? "no link" : "a link from " + link.getHost())
+                        + ", from " + address.getAuthority() + " named " + address.getLastPathSegment());
+            }
             int[] size = GIF.equals(kind) && id != null ? gifSize(head) : null;
             if (size == null) {
                 offerFrom(context, content, address, granted, thread, kind);
