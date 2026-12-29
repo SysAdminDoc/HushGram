@@ -959,6 +959,8 @@
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/FavoritesOnReelsTabTest.java",
         "patches/src/main/kotlin/app/morphe/patches/instagram/reels/tab/LoneTabBarTargets.kt",
         "patches/src/test/kotlin/app/morphe/patches/instagram/reels/tab/LoneTabBarHookTest.kt",
+        "patches/src/main/kotlin/app/morphe/patches/instagram/reels/tab/TabTapTargets.kt",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/reels/tab/TabTapHookTest.kt",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/comment/SavedComments.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/comment/SavedCommentNative.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/SavedCommentsPage.java",

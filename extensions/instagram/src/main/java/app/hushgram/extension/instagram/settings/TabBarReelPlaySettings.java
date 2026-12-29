@@ -47,7 +47,7 @@ public class TabBarReelPlaySettings extends CommentsReelsSettings {
     /**
      * A tap on the Reels tab opens Favorites on Home in place of Reels (#643), through Home's own feed
      * switch ({@link app.hushgram.extension.instagram.feed.FavoritesFeed}). The tab keeps Reels' icon,
-     * and {@link #HIDE_REELS_TAB} takes the tab away. Read at each switch. Off to start.
+     * and {@link #HIDE_REELS_TAB} takes the tab away. Read at each tap, so no restart. Off to start.
      */
     public static final BooleanSetting FAVORITES_ON_REELS_TAB =
             new BooleanSetting("hushgram_favorites_on_reels_tab", FALSE);

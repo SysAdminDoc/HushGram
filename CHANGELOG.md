@@ -97,7 +97,7 @@ Every HushGram release, newest first.
 * `Send a comment in a chat` is new under Comments. It adds Send in a chat to a comment's menu, which opens the share sheet with the comment's text filled in. Nothing sends until you tap Send. Starts off. Asked for in #1244.
 * `Sort comments by likes` is new under Comments. The comments already loaded go in order of their likes, pinned ones first, and replies stay under their comment. Nothing more is loaded. Starts off. Asked for in #994.
 * `Mute reaction notifications` is new under Notifications. No push when someone reacts to or likes your message in a chat. The reaction still shows in the chat, and other message notifications stay. Starts off. Asked for in #1248.
-* `Favorites on the Reels tab` is new under Tab bar. A tap on the Reels tab opens your Favorites feed on Home in place of Reels. The tab keeps its Reels icon. Starts off. Asked for in #643.
+* `Favorites on the Reels tab` is new under Tab bar. A tap on the Reels tab opens your Favorites feed on Home in place of Reels, and the tab keeps its Reels icon. No restart needed. Starts off. Asked for in #643.
 * `Save comments` is new under Comments. It adds Save comment to a comment's menu, which keeps its text, author, post link and time on your phone. `Your saved comments` lists them to open, copy or remove. Starts off. Asked for in #1243.
 * `Open captions on the post` is new under Feed. Tapping "more" or a caption in your feed shows the whole caption right on the post, instead of opening the comments. Starts off. Asked for in discussion #1168.
 * `Zoom view once photos` is new under Messages. Pinch to zoom into a view once or replayable photo you received, and drag to look around. A tap lets it go back. Nothing is saved. Starts off. Asked for in #1132.

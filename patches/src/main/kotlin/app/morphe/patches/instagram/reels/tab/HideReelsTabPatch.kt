@@ -82,6 +82,10 @@ internal const val SESSION = "Lcom/instagram/common/session/UserSession;"
  * take the visibility its tab bar is to have hand it to the extension first, which answers GONE while
  * the switches leave one tab on the bar, so Instagram hides the bar and lays its screens out without it.
  *
+ * Favorites on the Reels tab adds two in the tab button's click handler, see TabTapTargets: a tap runs
+ * its own switch and never the tab host's, so the handler hands its tab to the extension as it reads
+ * it, and stops once that tab shows already when the extension says so.
+ *
  * In the default selection with its switch off, so the tab bar stays as it was until the reader turns it
  * on.
  */
@@ -109,6 +113,7 @@ val hideReelsTabPatch = patch(
         val header = findHomeHeader()
         val chevron = findChevronRoom()
         val tabs = findReelsTab()
+        val tap = findTabTap(tabs.tabType)
         val search = findSearchButton(tabs)
         val home = findHomeTab(tabs)
         val badge = findMessagesBadge()
@@ -117,6 +122,7 @@ val hideReelsTabPatch = patch(
         // Log out in Home's menu is left out alone when a build moved Instagram's own Log out.
         val logout = findHomeLogout()
         hideReelsTab(tabs)
+        hookTabTap(tap, tabs.tabType)
         hideHomeHeaderButtons(header)
         keepChevronRoom(chevron)
         addSearchButton(search)

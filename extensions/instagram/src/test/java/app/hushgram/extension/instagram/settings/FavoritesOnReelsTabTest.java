@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.settings;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -34,9 +35,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.PauseForTests;
 
 /**
- * Favorites on the Reels tab (#643): a switch to the Reels tab lands on Home and Favorites opens
- * there once the switch is done, through Home's feed switch, also when Home builds that switch only
- * then. Off, with Reels hidden, or in a build without Home's feed switch, the tab opens as before.
+ * Favorites on the Reels tab (#643): a tap on the Reels tab lands on Home and Favorites opens there
+ * once the tap's switch is done, through Home's feed switch, also when Home builds that switch only
+ * then. Instagram's own switches to the Reels tab (a start, a restore, a link) land on Home and open
+ * nothing. A tap that finds Home showing stops in the button's handler, so Home isn't reloaded. Off,
+ * with Reels hidden, or in a build without Home's feed switch, the tab opens as before.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -74,9 +77,9 @@ public class FavoritesOnReelsTabTest {
         shadowOf(Looper.getMainLooper()).idle();
     }
 
-    @Test public void theReelsTabLandsOnHomeAndOpensFavoritesThere() {
+    @Test public void aTapOnTheReelsTabLandsOnHomeAndOpensFavoritesThere() {
         FavoritesFeedForTests.switchBuiltFor(activity);
-        assertSame(Tab.FEED, ReelsTab.tab(Tab.CLIPS));
+        assertSame(Tab.FEED, ReelsTab.tapped(Tab.CLIPS));
         assertEquals("Favorites waits for the switch to Home", 0, shown.size());
         idle();
         assertEquals(1, shown.size());
@@ -85,8 +88,27 @@ public class FavoritesOnReelsTabTest {
         assertTrue(report, report.contains("Favorites opened in place of Reels") && report.contains("Favorites opened from the Reels tab"));
     }
 
-    @Test public void aHomeBuiltOnlyNowOpensFavoritesAsItsSwitchIsBuilt() {
+    /** Instagram runs the tab host's switch as it starts and restores its tabs, so Favorites opened by itself there. */
+    @Test public void instagramsOwnSwitchToTheReelsTabLandsOnHomeAndOpensNothing() {
+        FavoritesFeedForTests.switchBuiltFor(activity);
         assertSame(Tab.FEED, ReelsTab.tab(Tab.CLIPS));
+        idle();
+        FavoritesFeedForTests.switchBuiltFor(activity);
+        idle();
+        assertEquals("only a tap opens Favorites", 0, shown.size());
+        assertFalse(String.join("\n", HookStatus.report()).contains("Favorites opened in place of Reels"));
+    }
+
+    @Test public void aTapThatFindsHomeShowingStopsInTheButtonsHandler() {
+        assertEquals(1, ReelsTab.tapStops(Tab.CLIPS, 1));
+        assertEquals("Home wasn't showing: the switch to it goes on", 0, ReelsTab.tapStops(Tab.CLIPS, 0));
+        assertEquals("a tap on Home itself goes on as before", 0, ReelsTab.tapStops(Tab.FEED, 1));
+        Settings.FAVORITES_ON_REELS_TAB.save(false);
+        assertEquals("off, a tap on Reels showing goes on as before", 0, ReelsTab.tapStops(Tab.CLIPS, 1));
+    }
+
+    @Test public void aHomeBuiltOnlyNowOpensFavoritesAsItsSwitchIsBuilt() {
+        assertSame(Tab.FEED, ReelsTab.tapped(Tab.CLIPS));
         idle();
         assertEquals(0, shown.size());
         FavoritesFeedForTests.switchBuiltFor(activity);
@@ -98,17 +120,18 @@ public class FavoritesOnReelsTabTest {
     }
 
     @Test public void aHomeBuiltLongAfterTheTapOpensNothing() {
-        assertSame(Tab.FEED, ReelsTab.tab(Tab.CLIPS));
+        assertSame(Tab.FEED, ReelsTab.tapped(Tab.CLIPS));
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(6));
         FavoritesFeedForTests.switchBuiltFor(activity);
         idle();
         assertEquals(0, shown.size());
     }
 
-    @Test public void otherTabsOpenAsAsked() {
+    @Test public void tapsOnOtherTabsOpenAsAsked() {
         FavoritesFeedForTests.switchBuiltFor(activity);
+        assertSame(Tab.SEARCH, ReelsTab.tapped(Tab.SEARCH));
+        assertSame(Tab.FEED, ReelsTab.tapped(Tab.FEED));
         assertSame(Tab.SEARCH, ReelsTab.tab(Tab.SEARCH));
-        assertSame(Tab.FEED, ReelsTab.tab(Tab.FEED));
         idle();
         assertEquals(0, shown.size());
     }
@@ -116,12 +139,16 @@ public class FavoritesOnReelsTabTest {
     @Test public void offHiddenOrWithoutHomesFeedSwitchTheReelsTabOpensAsBefore() {
         FavoritesFeedForTests.switchBuiltFor(activity);
         Settings.FAVORITES_ON_REELS_TAB.save(false);
+        assertSame(Tab.CLIPS, ReelsTab.tapped(Tab.CLIPS));
         assertSame(Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
         Settings.FAVORITES_ON_REELS_TAB.save(true);
         PatchFamily.favoritesFeedForTests = false;
+        assertSame(Tab.CLIPS, ReelsTab.tapped(Tab.CLIPS));
         assertSame(Tab.CLIPS, ReelsTab.tab(Tab.CLIPS));
         PatchFamily.favoritesFeedForTests = null;
         Settings.HIDE_REELS_TAB.save(true);
+        assertSame("hidden, Reels has no button, and a tap goes through as it came", Tab.CLIPS, ReelsTab.tapped(Tab.CLIPS));
+        assertEquals(0, ReelsTab.tapStops(Tab.CLIPS, 1));
         assertSame("hidden, a switch meant for Reels lands on Home as before", Tab.FEED, ReelsTab.tab(Tab.CLIPS));
         idle();
         assertEquals(0, shown.size());

@@ -3333,6 +3333,14 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->tabs(Ljava/util/Lis
 # HideReelsTabHookTest checks on the declared fixture that each of the three lands once, where it
 # should. 460's session check is a static (02zc.A03, called by 00UH.A00 on 386614099).
 shared-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->tab(Ljava/lang/Object;)Ljava/lang/Object; in (Lcom/instagram/common/session/UserSession;)LX/*; calling static LX/*;->*(Lcom/instagram/common/session/UserSession;)Z holding LX/*;->A0D:LX/*; LX/*;->A08:LX/*;
+# Favorites on the Reels tab (#643) works in the tab bar button's click handler, the one method
+# holding mainActivityTabClick (01dC.onClick on 386614101), since a tap switches tabs there and never
+# runs the tab host's switch above. It hands the button's tab to ReelsTab.tapped right after reading
+# it, once, and asks ReelsTab.tapStops once after its check whether that tab shows, returning there on
+# yes. Left out, a tap on the Reels tab opens Reels; twice or elsewhere, it isn't the ask the patch
+# wrote. TabTapHookTest checks both land where they should on each declared build.
+once-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->tapped(Ljava/lang/Object;)Ljava/lang/Object; in instance (Landroid/view/View;)V holding mainActivityTabClick
+once-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->tapStops(Ljava/lang/Object;I)I in instance (Landroid/view/View;)V holding mainActivityTabClick
 # Hide the Home tab (#90) hands ReelsTab.root every tab Instagram's back stack can take Home from.
 # The root is in the list builder's class, which holds "default" as the tabs() rule says, and reads
 # Home there: the enum's A0C, its constants being named in alphabetical order. Held to the method,

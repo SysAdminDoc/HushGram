@@ -54,9 +54,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * back stack land on it rather than on a Home the bar doesn't have. With the Start tab on Home, or
  * on a tab that isn't on the bar, Home stays and the reason is counted.
  *
- * <p>Favorites on the Reels tab (#643) sends a switch to the Reels tab, while it's on the bar, to
- * Home or the tab standing in for it, and has {@link FavoritesFeed#openFromReelsTab} open Favorites
- * there once the switch is done. The tab keeps Reels' icon. Reels doesn't load for it.
+ * <p>Favorites on the Reels tab (#643) works on the person's own tap. Instagram's tab button reads its
+ * tab first thing in its click handler and hands it to {@link #tapped}, which answers Reels, while
+ * it's on the bar, with Home or the tab standing in for it and has
+ * {@link FavoritesFeed#openFromReelsTab} open Favorites there once the tap's switch is done. When
+ * that tab shows already, {@link #tapStops} ends the handler there, so Home isn't scrolled back and
+ * reloaded behind Favorites. The tab keeps Reels' icon. A tap never reaches the tab host's switch,
+ * which Instagram also runs as it starts, restores its tabs and follows links, so that switch only
+ * sends Reels to Home with the switch on and opens nothing.
  *
  * <p>Hide the tab bar with one tab left takes the whole bar away once the list leaves one button on it,
  * Messages left out while its button folds ({@link MessagesTab}). The main activity hands the visibility
@@ -96,8 +101,11 @@ public final class ReelsTab {
     /** What a list given the Activity tab is counted under. */
     static final String ACTIVITY_ADDED = "Activity tab added";
 
-    /** What a switch to the Reels tab that opened Favorites on Home is counted under (#643). */
+    /** What a tap on the Reels tab that opened Favorites on Home is counted under (#643). */
     static final String FAVORITES_IN_PLACE = "Favorites opened in place of Reels";
+
+    /** What a failure in either tab tap hook is reported under. */
+    private static final String TAP = "tab tap";
 
     /** What a reel link that opened its reel over Home, the Reels tab being away, is counted under. */
     static final String LINK_OVER_HOME = "reel links opened over Home";
@@ -382,10 +390,10 @@ public final class ReelsTab {
                 return standIn;
             }
             if (REELS.equals(name) && !hiddenByName(REELS) && favoritesInPlace()) {
+                // Only a tap opens Favorites (tapped): Instagram switches here as it starts and
+                // restores its tabs too, and Favorites opened over Home by itself (#643).
                 Object home = standIn != null ? standIn : home((Enum<?>) tab);
-                FavoritesFeed.openFromReelsTab();
-                HookStatus.counted(FamilyNames.REELS_TAB, FAVORITES_IN_PLACE);
-                Logger.printDebug(() -> "Reels tab: sent Home with Favorites in place of Reels");
+                Logger.printDebug(() -> "Reels tab: sent Home in place of Reels, Favorites waits for a tap");
                 return home;
             }
             if (!REELS.equals(name) && !SEARCH.equals(name) && !PROFILE.equals(name)) return tab;
@@ -397,6 +405,50 @@ public final class ReelsTab {
             HookStatus.threw(FamilyNames.REELS_TAB, "tab switch", failure);
             return tab;
         }
+    }
+
+    /**
+     * Handed the tab a tab bar button is for, as the button's click handler reads it first thing on a
+     * tap. Home, or the tab standing in for it, in place of Reels while Favorites on the Reels tab is
+     * on and Reels is on the bar (#643), and Favorites opens there once the tap's switch is done.
+     * Otherwise the tab as it came. Only the person's own tap comes here. Never throws.
+     */
+    @Nullable
+    public static Object tapped(@Nullable Object tab) {
+        try {
+            HookStatus.invoked(FamilyNames.REELS_TAB);
+            if (!favoritesFor(tab)) return tab;
+            Enum<?> standIn = standInFor((Enum<?>) tab);
+            Object home = standIn != null ? standIn : home((Enum<?>) tab);
+            FavoritesFeed.openFromReelsTab();
+            HookStatus.counted(FamilyNames.REELS_TAB, FAVORITES_IN_PLACE);
+            Logger.printDebug(() -> "Reels tab: a tap on Reels opens Favorites on Home");
+            return home;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REELS_TAB, TAP, failure);
+            return tab;
+        }
+    }
+
+    /**
+     * Asked by the same click handler once it knows whether the tab {@link #tapped} answered shows
+     * already, [showing] non-zero for yes, with the button's own [tab] again. 1 when a tap on Reels
+     * that opens Favorites finds Home, or its stand-in, showing: the handler stops there, so what it
+     * does for a tap on the tab showing (scroll Home back to the top and reload it) never runs, and
+     * Favorites opens over Home as it was. 0 otherwise. Never throws.
+     */
+    public static int tapStops(@Nullable Object tab, int showing) {
+        try {
+            return showing != 0 && favoritesFor(tab) ? 1 : 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REELS_TAB, TAP, failure);
+            return 0;
+        }
+    }
+
+    /** Whether [tab] is Reels, on the bar, with Favorites on the Reels tab on. */
+    private static boolean favoritesFor(@Nullable Object tab) {
+        return isReels(tab) && !hiddenByName(REELS) && favoritesInPlace();
     }
 
     /**
@@ -548,7 +600,7 @@ public final class ReelsTab {
         return true;
     }
 
-    /** Whether a switch to the Reels tab opens Favorites on Home: the switch on, in a build that hooked Home's feed switch. */
+    /** Whether a tap on the Reels tab opens Favorites on Home: the switch on, in a build that hooked Home's feed switch. */
     static boolean favoritesInPlace() {
         return Utils.settingsReady() && Settings.FAVORITES_ON_REELS_TAB.get() && PatchFamily.favoritesFeedInBuild();
     }
