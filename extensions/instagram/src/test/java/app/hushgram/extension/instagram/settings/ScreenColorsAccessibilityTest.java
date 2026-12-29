@@ -245,17 +245,23 @@ public class ScreenColorsAccessibilityTest {
                 action.setText(primary ? "Save" : "Cancel");
                 ScreenColors.styleAction(action, primary);
                 assertTrue(action.isEnabled());
-                int fill = primary ? colors.accent : colors.card;
-                int edge = primary ? colors.accent : colors.outline;
+                if (!primary) {
+                    // Any action but the main one is plain text: no fill and no box until it's focused.
+                    assertEquals("A secondary action has no fill", Color.TRANSPARENT, nativePixel(action, 6));
+                    assertEquals("A secondary action has no outline at rest", Color.TRANSPARENT, nativePixel(action, 1));
+                    assertEquals(colors.heading, action.getCurrentTextColor());
+                    continue;
+                }
+                int fill = colors.accent;
                 assertEquals("A fresh enabled action must start opaque", fill, nativePixel(action, 6));
-                assertEquals("Its default outline must start opaque", edge, nativePixel(action, 1));
+                assertEquals("Its default outline must start opaque", fill, nativePixel(action, 1));
                 ScreenColors.styleAction(action, primary);
                 assertEquals("Restyling an enabled action preserves the current fill", fill, nativePixel(action, 6));
                 action.setEnabled(false);
                 assertEquals("Only a disabled action uses the dimmed fill", 0x61, Color.alpha(nativePixel(action, 6)));
                 action.setEnabled(true);
                 assertEquals("Re-enabling restores the opaque fill", fill, nativePixel(action, 6));
-                assertEquals(edge, nativePixel(action, 1));
+                assertEquals(fill, nativePixel(action, 1));
             }
         }
     }
@@ -414,6 +420,25 @@ public class ScreenColorsAccessibilityTest {
         return Color.rgb(Math.round(Color.red(foreground) * a + Color.red(background) * (1 - a)),
                 Math.round(Color.green(foreground) * a + Color.green(background) * (1 - a)),
                 Math.round(Color.blue(foreground) * a + Color.blue(background) * (1 - a)));
+    }
+
+    /** A dialog's panel has no outline: its edge is the panel's own colour, like Hushfeed's and HushPine's. */
+    @Test public void aDialogsPanelHasNoOutline() {
+        AlertDialog alert = new AlertDialog.Builder(controller.get())
+                .setTitle("Clear history")
+                .setMessage("This can't be undone.")
+                .setPositiveButton("Clear", null).setNegativeButton("Cancel", null).show();
+        opened.add(alert);
+        ScreenColors.dialog(alert);
+        Drawable panel = alert.getWindow().getDecorView().getBackground();
+        assertNotNull(panel);
+        Bitmap bitmap = Bitmap.createBitmap(dp(200), dp(100), Bitmap.Config.ARGB_8888);
+        try {
+            panel.setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
+            panel.draw(new Canvas(bitmap));
+            assertEquals("the panel's left edge", ScreenColors.current().dialog, bitmap.getPixel(0, bitmap.getHeight() / 2));
+            assertEquals("the panel's top edge", ScreenColors.current().dialog, bitmap.getPixel(bitmap.getWidth() / 2, 0));
+        } finally { bitmap.recycle(); }
     }
 
     @Test public void stylingPreservesEachCheckedAndUncheckedItemAndItsNativeCallback() {

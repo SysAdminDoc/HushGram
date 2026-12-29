@@ -6,7 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
-* Settings got a calmer, denser look. Each page's name and a search button sit in the top bar, categories are plain tabs, and rows sit in borderless groups with larger text, so more fits on a screen.
+* Settings got a calmer, denser look. Each page's name and a search button sit in the top bar, categories are plain tabs, and rows sit in borderless groups with larger text, so more fits on a screen. HushGram's pop-ups lost their outlines too, and a button that isn't the main one is plain text now.
 * A greyed-out switch says which switch to turn on first, and its own explanation moves behind its `?`. When several rest for the same reason, only the first says so, and the sliders and choices under it keep their value.
 * One Back ends a settings search and folds its box away, so the next Back leaves the page.
 * Report a problem, Export, Import and `Settings Meta can see` at the bottom of the settings show just their names now. What each one does is behind its `?`.

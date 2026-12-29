@@ -109,7 +109,7 @@ final class HelpSheet {
         gotIt.setPaddingRelative(dp(themed, 16), dp(themed, 12), dp(themed, 16), dp(themed, 12));
         GradientDrawable pill = new GradientDrawable();
         pill.setColor(colors.accent);
-        pill.setCornerRadius(dp(themed, 24));
+        pill.setCornerRadius(dp(themed, 12));
         pill.setStroke(dp(themed, 2), colors.interactionOutline(colors.accent));
         gotIt.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.onAccent), pill, null).mutate());
         gotIt.setFocusable(true);

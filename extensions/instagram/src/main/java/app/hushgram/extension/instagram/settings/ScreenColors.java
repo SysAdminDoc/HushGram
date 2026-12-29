@@ -1259,10 +1259,10 @@ public final class ScreenColors {
                 // Glass dialogs (D#1075): the menus' glass, over this look's own dialog surface.
                 GlassMenu.dialogPane(window, this.dialog);
             } else {
+                // No outline: the dialog's own surface and the scrim behind it already set it apart.
                 GradientDrawable panel = new GradientDrawable();
                 panel.setColor(this.dialog);
                 panel.setCornerRadius(dp(window.getDecorView(), 12));
-                panel.setStroke(dp(window.getDecorView(), 1), outline);
                 window.setBackgroundDrawable(panel);
             }
             int width = Math.min(dialog.getContext().getResources().getDisplayMetrics().widthPixels
@@ -1497,11 +1497,12 @@ public final class ScreenColors {
     }
 
     private void paintAction(TextView action, boolean primary) {
+        // The main action is filled; any other is plain text with no box, outlined only while focused.
         GradientDrawable surface = new GradientDrawable();
-        surface.setColor(dimmedWhenDisabled(primary ? accent : card));
+        surface.setColor(primary ? dimmedWhenDisabled(accent) : ColorStateList.valueOf(Color.TRANSPARENT));
         surface.setCornerRadius(dp(action, 12));
-        surface.setStroke(dp(action, 2), interactionOutline(primary ? accent : outline,
-                primary ? onAccent : heading));
+        surface.setStroke(dp(action, 2), primary ? interactionOutline(accent, onAccent)
+                : interactionOutline(Color.TRANSPARENT, heading, Color.TRANSPARENT));
         action.setBackgroundTintList(null);
         // View's tint pass mutates the background after setting its state. Mutate first so
         // that pass cannot replace enabled children with fresh, empty-state copies.
