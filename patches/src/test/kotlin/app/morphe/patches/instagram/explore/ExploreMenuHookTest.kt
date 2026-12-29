@@ -53,7 +53,7 @@ class ExploreMenuHookTest {
 
     /**
      * In each declared build the timer, onResume's shape and both menu buttons are found, and after
-     * the patch each place goes past the extension. On 453.0.0.57.79's 385914557 a branch lands on
+     * the patch each place goes past the extension. On 386614099 a branch lands on
      * the personalized flag read, so the hook has to take that branch's label.
      */
     @Test
@@ -116,8 +116,9 @@ class ExploreMenuHookTest {
     }
 
     /**
-     * 454's 386014704 asks the timer in the controller's LX/0D2f;->A05, which onResume calls with the
-     * controller as `this`, and ends two instructions past the flag write. The hook goes there.
+     * 386614098, 386614099 and 386614101 ask the timer in the controller's A05 (LX/0SI4;->A05 on
+     * 386614099), which onResume calls with the controller as `this`; 386614100 asks it in onResume
+     * itself. The hook goes where the timer is asked.
      */
     @Test
     fun aControllerAskingTheTimerTakesTheHook() {
@@ -156,7 +157,7 @@ class ExploreMenuHookTest {
         assertTrue(failure.message!!, failure.message!!.contains("$CONTROLLER->resume doesn't write the personalized flag after the timer"))
     }
 
-    /** Only a virtual call is followed, the way 454 makes it; a static one leaves onResume asking nothing. */
+    /** Only a virtual call is followed, the way 386614099 makes it; a static one leaves onResume asking nothing. */
     @Test
     fun aStaticMethodAskingTheTimerIsNotFollowed() {
         val call = "invoke-static { v0 }, $CONTROLLER->resume($CONTROLLER)V"
@@ -287,7 +288,7 @@ class ExploreMenuHookTest {
 
     /**
      * The timer, the fragment and the older bar, and the classes the fragment's onResume calls into
-     * (454's 386014704 asks the timer in LX/0D2f;->A05), with the string pools they ask.
+     * (386614099 asks the timer in LX/0SI4;->A05), with the string pools they ask.
      */
     private fun slice(bundle: File): List<ClassDef> {
         val found = (

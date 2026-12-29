@@ -262,7 +262,7 @@ class RecentStoriesRowHookTest {
     }
 
     /**
-     * A builder shaped like 457's: the object holding the group's flags read, the recent list's
+     * A builder shaped like the empty screen's (0T8j.A00 on 386614099): the object holding the group's flags read, the recent list's
      * isEmpty test skipping the group, the header, then the flag choosing the row of circles, which
      * names the group, or the list.
      */

@@ -181,7 +181,7 @@ class HideExploreGridHookTest {
 
     /**
      * In each declared build there's one topical Explore parser, its page fields are found, and after
-     * the patch its return goes past the extension. On 451's 385713073 that's LX/0BZm.
+     * the patch its return goes past the extension. On 386614099 that's LX/0KmO.
      */
     @Test
     fun eachDeclaredBuildEmptiesTheExplorePage() {
@@ -642,8 +642,9 @@ class HideExploreGridHookTest {
             )
 
         /**
-         * Shaped like 449's: a new page, a branch to the return as the parser's loop has, then each
-         * key followed by the write of its value into the page. [pooledAutoLoad] and [pooledSections]
+         * A new page, a branch to the return as the parser's loop has, then each key followed by the
+         * write of its value into the page, before any other field write, as on every 460 build (whose
+         * sections list is parsed in between, LX/0KmO on 386614099). [pooledAutoLoad] and [pooledSections]
          * ask [pool] for that key by number instead, three instructions and four more code units each
          * where the branch skips.
          */

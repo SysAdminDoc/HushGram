@@ -31,7 +31,6 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -165,38 +164,9 @@ internal fun findExploreParser(): ExploreParser {
         return field to (write as TwoRegisterInstruction).registerB
     }
 
-    // The parsed list may go to the page at the label its loop branches to, after the other keys'
-    // cases, so the first field write after the key is the next case's. Find the list write through
-    // the loop's own exit branch instead, or straight after the key. The list may come from a static
-    // helper with no arguments rather than new-instance.
-    fun sectionsField(): Pair<FieldReference, Int> {
-        val at = code.indices.firstOrNull { stringLoadedAt(code, it) == SECTIONS } ?: refuse("$where doesn't read $SECTIONS")
-        val next = code.indices.firstOrNull { it > at && stringLoadedAt(code, it) != null } ?: code.size
-        val listAt = (at until next).firstOrNull {
-            val made = code[it].opcode == Opcode.NEW_INSTANCE &&
-                ((code[it] as ReferenceInstruction).reference as TypeReference).type == "Ljava/util/ArrayList;"
-            val helper = (code.getOrNull(it - 1)?.takeIf { call -> call.opcode == Opcode.INVOKE_STATIC } as? ReferenceInstruction)
-                ?.reference as? MethodReference
-            made || code[it].opcode == Opcode.MOVE_RESULT_OBJECT && helper != null &&
-                helper.parameterTypes.isEmpty() && helper.returnType == "Ljava/util/ArrayList;"
-        }
-        if (listAt != null) {
-            val listRegister = (code[listAt] as OneRegisterInstruction).registerA
-            val writes = (at until next).mapNotNull { branch ->
-                if (code[branch] !is OffsetInstruction) return@mapNotNull null
-                val target = code.target(branch)
-                val write = code.getOrNull(target) ?: return@mapNotNull null
-                val field = (write as? ReferenceInstruction)?.reference as? FieldReference ?: return@mapNotNull null
-                if (write.opcode == Opcode.IPUT_OBJECT && field.type == "Ljava/util/List;" &&
-                    (write as TwoRegisterInstruction).registerA == listRegister
-                ) field to write.registerB else null
-            }.distinctBy { it.first.toString() }
-            writes.singleOrNull()?.let { return it }
-        }
-        return fieldAfter(SECTIONS, Opcode.IPUT_OBJECT, "Ljava/util/List;")
-    }
-
-    val (sections, pageOn) = sectionsField()
+    // Every 460 build parses the list in a loop after the key and writes it into the page before any
+    // other field (0KmO's write of 0A6e.A06 on 386614099), so the first write after the key is the list's.
+    val (sections, pageOn) = fieldAfter(SECTIONS, Opcode.IPUT_OBJECT, "Ljava/util/List;")
     val page = sections.definingClass
     val (moreAvailable, moreOn) = fieldAfter(MORE_AVAILABLE, Opcode.IPUT_BOOLEAN, "Z")
     val (autoLoadMore, autoOn) = fieldAfter(AUTO_LOAD_MORE, Opcode.IPUT_BOOLEAN, "Z")
@@ -383,11 +353,5 @@ private fun Instruction.calls(method: MethodReference) =
 private fun Method.strings(): Set<String> = readOnly().implementation?.instructions
     ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
     ?.toSet() ?: emptySet()
-
-private fun List<Instruction>.target(index: Int): Int {
-    val address = IntArray(size + 1)
-    forEachIndexed { i, instruction -> address[i + 1] = address[i] + instruction.codeUnits }
-    return address.indexOf(address[index] + (this[index] as OffsetInstruction).codeOffset)
-}
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")

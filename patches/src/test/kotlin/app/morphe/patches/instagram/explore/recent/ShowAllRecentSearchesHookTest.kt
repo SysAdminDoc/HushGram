@@ -43,9 +43,9 @@ class ShowAllRecentSearchesHookTest {
     /** The hook goes right after the last count before the group is named, and nothing else moves. */
     @Test
     fun theCountGoesThroughTheHookRightAfterItIsWorkedOut() {
-        val context = PatchContexts.of(listOf(builder("Lfixture/Newer;"), builder("Lfixture/Older;")))
+        val context = PatchContexts.of(listOf(builder("Lfixture/Newer;")))
         val sites = findRecentLimits()
-        assertEquals(2, sites.size)
+        assertEquals(1, sites.size)
         val before = context.mutableClassDefBy("Lfixture/Newer;").methods.single { it.name == "build" }.code().map { it.shape() }
 
         showAllRecents(sites)
@@ -60,24 +60,16 @@ class ShowAllRecentSearchesHookTest {
         assertEquals(1, after.count { it.reference() == hook })
     }
 
-    /**
-     * #375: a builder that makes the Show more row without naming its string is found too, and a
-     * method naming the Recent group with neither, like the group's own factory, is left alone.
-     */
+    /** A method naming the Recent group without the Show more row, like the group's own factory, is left alone. */
     @Test
-    fun aBuilderThatOnlyMakesTheShowMoreRowIsFoundToo() {
-        val context = PatchContexts.of(
-            listOf(builder("Lfixture/Older;"), builder("Lfixture/Newer;", showMore = ShowMore.MADE), builder("Lfixture/Group;", showMore = ShowMore.NONE), showMoreRow()),
-        )
+    fun aMethodNamingOnlyTheGroupIsLeftAlone() {
+        val context = PatchContexts.of(listOf(builder("Lfixture/Screen;"), builder("Lfixture/Group;", namesShowMore = false)))
         val sites = findRecentLimits()
-        assertEquals(listOf("Lfixture/Older;", "Lfixture/Newer;"), sites.map { it.type }.sortedDescending())
+        assertEquals(listOf("Lfixture/Screen;"), sites.map { it.type })
 
         showAllRecents(sites)
 
-        for (type in listOf("Lfixture/Older;", "Lfixture/Newer;")) {
-            val after = context.mutableClassDefBy(type).methods.single { it.name == "build" }.code()
-            assertEquals(type, 1, after.count { it.reference() == hook })
-        }
+        assertEquals(1, context.mutableClassDefBy("Lfixture/Screen;").methods.single().code().count { it.reference() == hook })
         assertEquals(0, context.mutableClassDefBy("Lfixture/Group;").methods.single().code().count { it.reference() == hook })
     }
 
@@ -85,7 +77,7 @@ class ShowAllRecentSearchesHookTest {
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
         val cases = listOf(
             emptyList<ClassDef>() to "found 0",
-            listOf(builder("Lfixture/A;"), builder("Lfixture/B;"), builder("Lfixture/C;")) to "found 3",
+            listOf(builder("Lfixture/A;"), builder("Lfixture/B;")) to "found 2",
             listOf(builder("Lfixture/A;", withMin = false)) to "has no $min",
             listOf(builder("Lfixture/A;", jumpAfterMin = true)) to "has a jump to just after",
         )
@@ -114,8 +106,7 @@ class ShowAllRecentSearchesHookTest {
         val holders = (FixtureDex.classesLoading(bundle, SHOW_MORE) + FixtureDex.classesLoading(bundle, NULL_STATE_RECENT)).distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders) + ExtensionDex.classDef(RECENT_SEARCHES))
         val sites = findRecentLimits()
-        // 455 trims the recents in one place, the screen's builder naming the Show more row itself
-        // (0TNm.A00 on 386113969). 453's second builder, which only made the row (#375), no longer counts them.
+        // Every 460 build trims the recents in one place, the screen's builder naming the Show more row itself.
         assertEquals("$label: sites", 1, sites.size)
         assertTrue(
             "$label: the builder names the Show more row",
@@ -138,21 +129,7 @@ class ShowAllRecentSearchesHookTest {
     private fun MutableMethod.matches(site: RecentLimitSite) =
         name == site.name && parameterTypes.map(Any::toString) == site.parameters
 
-    /** How a builder reaches the Show more row: names its string, makes the row, or neither. */
-    private enum class ShowMore { NAMED, MADE, NONE }
-
-    private val row = "Lfixture/ShowMoreRow;"
-
-    /** The Show more row, whose constructor names [SHOW_MORE]. */
-    private fun showMoreRow(): ClassDef {
-        val init = MutableMethod(
-            ImmutableMethod(row, "<init>", emptyList(), "V", AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value, null, null, ImmutableMethodImplementation(2, emptyList(), null, null)),
-        )
-        init.addInstructions(0, "const-string v0, \"$SHOW_MORE\"\nreturn-void")
-        return ImmutableClassDef(row, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(ImmutableMethod.of(init)))
-    }
-
-    private fun builder(type: String, withMin: Boolean = true, jumpAfterMin: Boolean = false, showMore: ShowMore = ShowMore.NAMED): ClassDef {
+    private fun builder(type: String, withMin: Boolean = true, jumpAfterMin: Boolean = false, namesShowMore: Boolean = true): ClassDef {
         val body = buildString {
             appendLine("const/4 v0, 0x3")
             appendLine("const/4 v1, 0x5")
@@ -162,11 +139,7 @@ class ShowAllRecentSearchesHookTest {
                 appendLine("move-result v2")
             }
             if (jumpAfterMin) appendLine(":after")
-            when (showMore) {
-                ShowMore.NAMED -> appendLine("const-string v3, \"$SHOW_MORE\"")
-                ShowMore.MADE -> appendLine("new-instance v3, $row")
-                ShowMore.NONE -> Unit
-            }
+            if (namesShowMore) appendLine("const-string v3, \"$SHOW_MORE\"")
             appendLine("const-string v3, \"$NULL_STATE_RECENT\"")
             appendLine("return-void")
         }

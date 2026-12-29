@@ -69,7 +69,7 @@ private fun Instruction.methodCalled() = ((this as? ReferenceInstruction)?.refer
 
 /**
  * Each builder of Search's empty screen naming [NULL_STATE_RECENT] whose Recent group has one of the
- * two shapes 457 and 460 build (#1014). Both start with the recent list's isEmpty test and a branch
+ * two shapes every 460 build has (#1014; 0T8j.A00 and 0SYC.Gqu on 386614099). Both start with the recent list's isEmpty test and a branch
  * past the whole group when it is, and end in a flag whose branch keeps the code naming
  * [NULL_STATE_RECENT], where the row of circles is made, on the not-zero side.
  *
