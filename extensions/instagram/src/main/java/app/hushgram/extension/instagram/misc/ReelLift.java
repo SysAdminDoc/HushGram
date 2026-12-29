@@ -6,8 +6,10 @@ package app.hushgram.extension.instagram.misc;
 
 import static app.hushgram.extension.instagram.misc.GlassTabBar.COUNT_FOOTER_OVERLAID;
 import static app.hushgram.extension.instagram.misc.GlassTabBar.COUNT_LITHO_PUT_BACK;
+import static app.hushgram.extension.instagram.misc.GlassTabBar.COUNT_REELS_CARD_RAISED;
 import static app.hushgram.extension.instagram.misc.GlassTabBar.COUNT_REEL_RAISED;
 import static app.hushgram.extension.instagram.misc.GlassTabBar.PUT_BACK_DEPTH;
+import static app.hushgram.extension.instagram.misc.GlassTabBar.REELS_PAGER;
 import static app.hushgram.extension.instagram.misc.GlassTabBar.REEL_FOOTERS;
 import static app.hushgram.extension.instagram.misc.GlassTabBar.REEL_INFO;
 import static app.hushgram.extension.instagram.misc.GlassTabBar.REEL_MEDIA;
@@ -95,12 +97,14 @@ final class ReelLift {
      * of the slot with the rest where the reel runs behind the bar (#1063). [kept] says
      * whether the viewers keep the slot, [behind] whether they run on behind the bar, and [away] how far the bar
      * has slid off. A view raised before and no longer met is put back. A band is raised by scrolling its content
-     * ({@link #lift}).
+     * ({@link #lift}). A page of the pager that isn't a reel has its content raised the same way where the reel
+     * runs behind the bar ({@link #raiseCards}).
      */
     void raise(Context context, Collection<View> viewers, boolean kept, boolean behind, ToIntFunction<View> slotUnder,
                int gap, float away) {
         int info = id(context, REEL_INFO), scrubber = id(context, SCRUBBER);
         int footers = id(context, REEL_FOOTERS), media = id(context, REEL_MEDIA);
+        int pager = id(context, REELS_PAGER);
         raisedNow.clear();
         for (View viewer : viewers) {
             if (viewer == null || !viewer.isAttachedToWindow()) continue;
@@ -141,6 +145,7 @@ final class ReelLift {
                     HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_LITHO_PUT_BACK);
                 }
             }
+            if (behind) raiseCards(viewer, pager, info, scrubber, footers, media, withGap);
         }
         anchors.clear();
         footerViews.clear();
@@ -152,6 +157,45 @@ final class ReelLift {
             }
         }
         raisedNow.clear();
+    }
+
+    /**
+     * Raises by [by] the content of each page of [viewer]'s Reels pager ([pager]) that isn't a reel: a page on
+     * screen holding no caption, seek bar, footer or video ([info], [scrubber], [footers], [media]). Suggested for
+     * you's accounts card is one: it lays its title and buttons on the page's foot, which ran under the pill with
+     * the reel behind the bar (#1063). Each shown ViewGroup on such a page is raised as a band is ({@link #lift}),
+     * its content scrolled where there's room, so a background it paints stays put.
+     */
+    private void raiseCards(View viewer, int pager, int info, int scrubber, int footers, int media, int by) {
+        if (pager == 0 || by <= 0) return;
+        View found = viewer.findViewById(pager);
+        if (!(found instanceof ViewGroup)) return;
+        ViewGroup pages = (ViewGroup) found;
+        // ViewPager2 lays its pages out in the one list it holds.
+        if (pages.getChildCount() == 1 && pages.getChildAt(0) instanceof ViewGroup) pages = (ViewGroup) pages.getChildAt(0);
+        for (int i = 0; i < pages.getChildCount(); i++) {
+            View page = pages.getChildAt(i);
+            if (!(page instanceof ViewGroup) || page.getVisibility() != View.VISIBLE
+                    || page.getBottom() <= 0 || page.getTop() >= pages.getHeight()
+                    || hasId(page, info) || hasId(page, scrubber) || hasId(page, footers) || hasId(page, media)) {
+                continue;
+            }
+            ViewGroup card = (ViewGroup) page;
+            for (int j = 0; j < card.getChildCount(); j++) {
+                View content = card.getChildAt(j);
+                // An empty one is a reel's page Instagram hasn't filled yet; raising it would jolt the reel as it fills.
+                if (!(content instanceof ViewGroup) || content.getVisibility() != View.VISIBLE
+                        || ((ViewGroup) content).getChildCount() == 0 || !raisedNow.add(content)) {
+                    continue;
+                }
+                if (lift(content, -by)) HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_REELS_CARD_RAISED);
+            }
+        }
+    }
+
+    /** Whether a view with the id [id] is in [page]. */
+    private static boolean hasId(View page, int id) {
+        return id != 0 && page.findViewById(id) != null;
     }
 
     /**

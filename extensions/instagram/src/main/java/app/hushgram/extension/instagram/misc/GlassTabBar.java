@@ -141,6 +141,11 @@ public final class GlassTabBar {
     static final String REEL_MEDIA = "clips_media_component";
     /** Where Instagram puts what shows under a reel: a paused reel's controls, a comment field and the like (#260). */
     static final String REEL_FOOTERS = "clips_footer_mask_container";
+    /**
+     * The Reels viewer's up-and-down pager. Its pages are reels, and now and then a page that isn't one, such as
+     * Suggested for you's accounts to follow, whose title and buttons sit on the page's foot (#1063).
+     */
+    static final String REELS_PAGER = "clips_viewer_view_pager";
     /** The Search tab, a child of the bar, which the liquid look puts in a circle of its own (#65). */
     static final String SEARCH_TAB = "search_tab";
     /** A tab's icon, which a tint that leaves the glass the other shade from the bar recolors (#875). */
@@ -1380,6 +1385,8 @@ public final class GlassTabBar {
     static final String COUNT_PLAIN_FLOATS = "Instagram's floating bar kept on Reels";
     /** Counted each time a reel's caption, buttons or seek bar is raised clear of a footer laid over the reel (#260). */
     static final String COUNT_REEL_RAISED = "Reel's caption or seek bar raised over its footer";
+    /** Counted each time the content of a Reels page that isn't a reel, such as Suggested for you, is raised clear of the pill (#1063). */
+    static final String COUNT_REELS_CARD_RAISED = "Reels page that isn't a reel raised over the pill";
     /** What a reel's video or cover moved up to where the slot would put it, with the reel behind the pill, is counted under (#450). */
     static final String COUNT_REEL_MEDIA_PLACED = "Reel behind the pill placed as over the slot";
     /** Counted each time a view Litho put back down under a raised reel band is lifted with the band again (#450). */

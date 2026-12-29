@@ -6136,6 +6136,79 @@ public class GlassTabBarTest {
         }
     }
 
+    /**
+     * #1063: a page of the Reels pager that isn't a reel, such as Suggested for you's accounts card, has no caption
+     * band, so with the reel run behind the bar its title and buttons sat on the page's foot under the pill. Its
+     * content is raised clear of the slot with the gap, as a reel's caption is, while the reel's own page and a
+     * background the card paints stay. A reel kept above the slot leaves the card as it lies, and letting go puts
+     * it back.
+     */
+    @Test
+    public void aReelsPageThatIsNotAReelIsRaisedClearOfThePill() {
+        int mediaId = 0x7f0b0050, infoId = 0x7f0b0051, pagerId = 0x7f0b0053;
+        GlassTabBar.idForTests(GlassTabBar.REEL_MEDIA, mediaId);
+        GlassTabBar.idForTests(GlassTabBar.REEL_INFO, infoId);
+        GlassTabBar.idForTests(GlassTabBar.SCRUBBER, 0);
+        GlassTabBar.idForTests(GlassTabBar.REEL_FOOTERS, 0);
+        GlassTabBar.idForTests(GlassTabBar.REELS_PAGER, pagerId);
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup();
+        try {
+            Activity activity = controller.get();
+            int full = ViewGroup.LayoutParams.MATCH_PARENT;
+            FrameLayout viewer = new FrameLayout(activity);
+            FrameLayout pager = new FrameLayout(activity);
+            pager.setId(pagerId);
+            viewer.addView(pager, new FrameLayout.LayoutParams(full, full));
+            // The pager's list, mid-swipe: a reel above, the card coming up under it.
+            LinearLayout pages = new LinearLayout(activity);
+            pages.setOrientation(LinearLayout.VERTICAL);
+            pager.addView(pages, new FrameLayout.LayoutParams(full, full));
+            FrameLayout reel = new FrameLayout(activity);
+            pages.addView(reel, new LinearLayout.LayoutParams(full, 0, 1f));
+            swipeToANewReel(reel, mediaId, infoId);
+            FrameLayout card = new FrameLayout(activity);
+            pages.addView(card, new LinearLayout.LayoutParams(full, 0, 1f));
+            View background = new View(activity);
+            card.addView(background, new FrameLayout.LayoutParams(full, full));
+            FrameLayout content = new FrameLayout(activity);
+            card.addView(content, new FrameLayout.LayoutParams(full, full));
+            View title = new View(activity);
+            content.addView(title, new FrameLayout.LayoutParams(full, 100, Gravity.BOTTOM));
+            // A reel's page Instagram hasn't filled yet holds nothing to tell it from a card.
+            FrameLayout unfilledPage = new FrameLayout(activity);
+            pages.addView(unfilledPage, new LinearLayout.LayoutParams(full, 0, 1f));
+            FrameLayout unfilled = new FrameLayout(activity);
+            unfilledPage.addView(unfilled, new FrameLayout.LayoutParams(full, full));
+            activity.setContentView(viewer);
+            ShadowLooper.idleMainLooper();
+            View band = (View) ((View) viewer.findViewById(infoId).getParent()).getParent();
+            View reelPage = reel.getChildAt(0);
+            ReelLift lift = new ReelLift();
+            java.util.List<View> viewers = java.util.Collections.singletonList(viewer);
+
+            lift.raise(activity, viewers, true, true, view -> 200, 20, 0f);
+            assertEquals("the card clears the slot with the gap", 200 + 20, raisedBy(content));
+            assertEquals("the reel's caption as before", 200 + 20, raisedBy(band));
+            assertEquals("the reel's page stays", 0, raisedBy(reelPage));
+            assertEquals("the card's background stays", 0, raisedBy(background));
+            assertEquals("an unfilled page stays", 0, raisedBy(unfilled));
+
+            lift.raise(activity, viewers, true, false, view -> 200, 20, 0f);
+            assertEquals("a reel kept above the slot", 0, raisedBy(content));
+
+            lift.raise(activity, viewers, true, true, view -> 200, 20, 0f);
+            lift.release();
+            assertEquals("put back", 0, raisedBy(content));
+        } finally {
+            controller.pause().stop().destroy();
+            GlassTabBar.idForTests(GlassTabBar.REEL_MEDIA, null);
+            GlassTabBar.idForTests(GlassTabBar.REEL_INFO, null);
+            GlassTabBar.idForTests(GlassTabBar.SCRUBBER, null);
+            GlassTabBar.idForTests(GlassTabBar.REEL_FOOTERS, null);
+            GlassTabBar.idForTests(GlassTabBar.REELS_PAGER, null);
+        }
+    }
+
     private static int bandsRemembered(GlassHost host) {
         Object lift = ReflectionHelpers.getField(host.glass(), "reelLift");
         return ((Map<?, ?>) ReflectionHelpers.getField(lift, "bands")).size();
