@@ -167,8 +167,8 @@ class FollowingListHookTest {
     }
 
     /**
-     * 457's fetch is a merged lambda keeping the list as an Object and casting it right after the read,
-     * as LX/0ijX;->invoke does on 386314341. The cast's register is the list handed on.
+     * The fetch is a merged lambda keeping the list as an Object and casting it right after the read,
+     * as LX/0kmX;->invoke does on 386614099. The cast's register is the list handed on.
      */
     @Test
     fun theAnswerHookTakesAListCastFromAnObject() {
@@ -182,41 +182,14 @@ class FollowingListHookTest {
     }
 
     /**
-     * 454 inlines the lookup past the parse, as LX/0P0J;->A00 does on 386014758: the session's
-     * UserCache is asked for the account's entry, the entry is checked, and the account is made from it.
-     */
-    @Test
-    fun theAnswerHookFollowsAnInlinedLookup() {
-        val context = PatchContexts.of(standIns(inlinedLookup = true))
-        val found = findFollowAnswers()
-        assertEquals("$PARSER->parse", found.parser.toString())
-        assertEquals("$STATUS->followedBy:Ljava/lang/Boolean;", found.followedBy.toString())
-        askFollowAnswers(found)
-
-        assertAsked("inlined stand-in", context, found)
-    }
-
-    @Test
-    fun anInlinedLookupNotCheckingTheEntryFailsTheAnswers() =
-        assertAnswersRefused(standIns(inlinedLookup = true, checksAccount = false), "doesn't check the account is cached")
-
-    @Test
-    fun aBranchLandingAfterAnInlinedLookupFailsTheAnswers() =
-        assertAnswersRefused(standIns(inlinedLookup = true, jumpsPastCheck = true), "only the check leads to")
-
-    @Test
-    fun aStatusWrittenOverBeforeAnInlinedLookupFailsTheAnswers() =
-        assertAnswersRefused(standIns(inlinedLookup = true, statusAgain = "const/4 v1, 0x0"), "may not hold the status")
-
-    /**
-     * 455 hands the parsed status to the parser's own lookup past the parse, as LX/0MNv;->A00 does on
-     * 386113969 with LX/0MNv;->A01: the session's cache is asked for the account's entry there, and
+     * The parser hands the parsed status to its own lookup past the parse, as LX/0djQ;->A00 does on
+     * 386614099 with LX/0djQ;->A01: the session's cache is asked for the account's entry there, and
      * the account it answers is checked. The hook goes right after that check, with the session from
      * the call's second register, not its receiver.
      */
     @Test
     fun theAnswerHookFollowsALookupTakingTheStatus() {
-        val context = PatchContexts.of(standIns(statusLookup = true))
+        val context = PatchContexts.of(standIns())
         val found = findFollowAnswers()
         assertEquals("$PARSER->parse", found.parser.toString())
         assertEquals("$STATUS->followedBy:Ljava/lang/Boolean;", found.followedBy.toString())
@@ -232,20 +205,8 @@ class FollowingListHookTest {
     }
 
     @Test
-    fun aLookupTakingTheStatusNotCheckingTheAccountFailsTheAnswers() =
-        assertAnswersRefused(standIns(statusLookup = true, checksAccount = false), "doesn't check the account is cached")
-
-    @Test
-    fun aBranchLandingAfterALookupTakingTheStatusFailsTheAnswers() =
-        assertAnswersRefused(standIns(statusLookup = true, jumpsPastCheck = true), "only the check leads to")
-
-    @Test
-    fun aStatusWrittenOverBeforeALookupTakingItFailsTheAnswers() =
-        assertAnswersRefused(standIns(statusLookup = true, statusAgain = "const/4 v1, 0x0"), "may not hold the status")
-
-    @Test
     fun aLookupTakingTheStatusThatNeverAsksTheCacheFailsTheAnswers() =
-        assertAnswersRefused(standIns(statusLookup = true, lookupAsksCache = false), "doesn't ask the session's cache")
+        assertAnswersRefused(standIns(lookupAsksCache = false), "doesn't ask the session's cache")
 
     /** #40: the rows are built from the loaded accounts, and the hook puts them in order right before the loop walks them. */
     @Test
@@ -694,17 +655,8 @@ class FollowingListHookTest {
 
         val parser = code(found.parser)
         val answered = parser.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == ANSWERED }
-        if (parser[answered - 1].opcode == Opcode.MOVE_RESULT_OBJECT) {
-            // 454 inlines the lookup: LX/0P0J;->A00 on 386014758 checks the UserCache entry, then makes the account from it.
-            assertEquals("$what: right after the account is made", found.user, (parser[answered - 1] as OneRegisterInstruction).registerA)
-            assertEquals("$what: made as an account", USER, ((parser[answered - 2] as ReferenceInstruction).reference as MethodReference).returnType)
-            val asked = parser.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.returnType == CACHE }
-            assertTrue("$what: from the session's cache", asked in 0 until answered - 2)
-            assertTrue("$what: once its entry is checked", (asked + 1 until answered - 2).any { parser[it].opcode == Opcode.IF_EQZ })
-        } else {
-            assertEquals("$what: right after the check of the account", Opcode.IF_EQZ, parser[answered - 1].opcode)
-            assertEquals("$what: of the account", found.user, (parser[answered - 1] as OneRegisterInstruction).registerA)
-        }
+        assertEquals("$what: right after the check of the account", Opcode.IF_EQZ, parser[answered - 1].opcode)
+        assertEquals("$what: of the account", found.user, (parser[answered - 1] as OneRegisterInstruction).registerA)
         assertNoBranchLands(what, parser, answered)
     }
 
@@ -793,8 +745,8 @@ class FollowingListHookTest {
         const val CHECKBOX_ELSEWHERE = "elsewhere"
 
         /**
-         * The classes the patch reads, shaped as on 449: an instance `bindView(int, View, Object,
-         * Object)` that loads [rowState], casts the item to a user and the row's tag to the holder,
+         * The classes the patch reads, as the row binder keeps them (an instance `bindView(int, View, Object,
+         * Object)`, as on 460) that loads [rowState], casts the item to a user and the row's tag to the holder,
          * and hands both to a static call that gives the holder's name line the user's name.
          */
         fun standIns(
@@ -814,8 +766,6 @@ class FollowingListHookTest {
             checksAccount: Boolean = true,
             jumpsPastCheck: Boolean = false,
             statusAgain: String = "",
-            inlinedLookup: Boolean = false,
-            statusLookup: Boolean = false,
             lookupAsksCache: Boolean = true,
             orderTrace: String = FOLLOW_LIST_ADDED,
             orderJump: Boolean = false,
@@ -958,8 +908,8 @@ class FollowingListHookTest {
                 """,
                 static = false,
             )
-            // Shaped as on 450: a page fetch asking about the rows with no cached friendship, and the
-            // parser of the answer handing each status to a field parser.
+            // A page fetch asking about the rows with no friendship through the account's own getter (460 reads the
+            // one the account holds instead, which only the fixtures cover), and the answer's parser.
             val fetch = method(
                 FETCH, "invoke", emptyList(), OBJECT, 7,
                 """
@@ -984,9 +934,9 @@ class FollowingListHookTest {
                 """,
                 static = false,
             )
-            // Shaped as on 455 (LX/0MNv;->A00 on 386113969): the status parsed first, then handed
+            // Shaped as on 460 (LX/0djQ;->A00 on 386614099): the status parsed first, then handed
             // with the session and the ID to the parser's own lookup, and the account it answers checked.
-            val parse = if (statusLookup) method(
+            val parse = method(
                 PARSER, "parse", listOf(JSON, USER_SESSION, "Z"), OBJECT, 9,
                 """
                     const-string v0, "$FRIENDSHIP_STATUSES"
@@ -1003,60 +953,6 @@ class FollowingListHookTest {
                     sget-object v4, $PARSER->instance:$PARSER
                     invoke-virtual { v4, v5, v1, v0 }, $PARSER->lookup($USER_SESSION$STATUS$STRING)$USER
                     move-result-object v2
-                    ${if (checksAccount) "if-eqz v2, :next" else ""}
-                    :answered
-                    invoke-static { v2, v5 }, $USERS->keep($USER$USER_SESSION)V
-                    goto :next
-                    :done
-                    const/4 v0, 0x0
-                    return-object v0
-                """,
-            ) else if (inlinedLookup) method(
-                // Shaped as on 454: the status parsed first, then the session's cache asked for the
-                // account's entry, the entry checked, and the account made from it.
-                PARSER, "parse", listOf(JSON, USER_SESSION, "Z"), OBJECT, 9,
-                """
-                    const-string v0, "$FRIENDSHIP_STATUSES"
-                    move-object v5, p1
-                    :next
-                    invoke-static { p0 }, $JSON->key($JSON)$STRING
-                    move-result-object v0
-                    if-eqz v0, :done
-                    iget-object v1, p0, $JSON->status:$OBJECT
-                    check-cast v1, $STATUS
-                    invoke-static { p0, v1, v0 }, $STATUS_FIELDS->parse($JSON$STATUS$STRING)V
-                    $statusAgain
-                    invoke-static { v5 }, $CACHE->of($USER_SESSION)$CACHE
-                    move-result-object v3
-                    invoke-virtual { v3, v0 }, $CACHE->entry($STRING)$OBJECT
-                    move-result-object v3
-                    ${if (jumpsPastCheck) "if-nez v0, :answered" else ""}
-                    ${if (checksAccount) "if-eqz v3, :next" else ""}
-                    invoke-static { v3 }, $CACHE_ENTRY->user($OBJECT)$USER
-                    move-result-object v2
-                    :answered
-                    invoke-static { v2, v5 }, $USERS->keep($USER$USER_SESSION)V
-                    goto :next
-                    :done
-                    const/4 v0, 0x0
-                    return-object v0
-                """,
-            ) else method(
-                PARSER, "parse", listOf(JSON, USER_SESSION, "Z"), OBJECT, 9,
-                """
-                    const-string v0, "$FRIENDSHIP_STATUSES"
-                    move-object v5, p1
-                    :next
-                    invoke-static { p0 }, $JSON->key($JSON)$STRING
-                    move-result-object v0
-                    if-eqz v0, :done
-                    invoke-static { v5, v0 }, $USERS->lookup($USER_SESSION$STRING)$USER
-                    move-result-object v2
-                    ${if (jumpsPastCheck) "if-nez v0, :answered" else ""}
-                    iget-object v1, p0, $JSON->status:$OBJECT
-                    check-cast v1, $STATUS
-                    invoke-static { p0, v1, v0 }, $STATUS_FIELDS->parse($JSON$STATUS$STRING)V
-                    $statusAgain
                     ${if (checksAccount) "if-eqz v2, :next" else ""}
                     :answered
                     invoke-static { v2, v5 }, $USERS->keep($USER$USER_SESSION)V
@@ -1101,7 +997,7 @@ class FollowingListHookTest {
                 """,
                 static = false,
             )
-            // Shaped as on 450: the state holder's row builder walks the accounts it has loaded, adding a row
+            // The state holder's row builder walks the accounts it has loaded, adding a row
             // for each, and names its trace once they are on screen.
             val build = method(
                 ORDER_STATE, "build", listOf("Z", "Z"), "V", orderLocals + 3,

@@ -191,15 +191,15 @@ internal fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $de
 internal fun findProfileUser(refuse: (String) -> Nothing): ProfileUser {
     val viewModelClass = classDefByOrNull(VIEW_MODEL) ?: refuse("$VIEW_MODEL isn't in this build")
     viewModelClass.instanceFields(USER).singleOrNull()?.let { return ProfileUser(it, null, null, null, null, USER) }
-    // Up to 456 the setter takes the view model and the user and wraps the user itself; 457's takes the
-    // wrapped user first and the view model second (UserDetailViewModel.A02(0Bca, UserDetailViewModel)).
+    // The setter takes the wrapped user first and the view model second
+    // (UserDetailViewModel.A02(0AW8, UserDetailViewModel) on 386614099).
     val setters = viewModelClass.methods.filter {
         val takes = it.parameterTypes.map(CharSequence::toString)
         AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.implementation != null &&
-            (takes == listOf(VIEW_MODEL, USER) || takes.size == 2 && takes[1] == VIEW_MODEL && takes[0].startsWith("L") && takes[0] != VIEW_MODEL)
+            takes.size == 2 && takes[1] == VIEW_MODEL && takes[0].startsWith("L") && takes[0] != VIEW_MODEL
     }
     val setter = setters.singleOrNull()
-        ?: refuse("expected one static ($VIEW_MODEL, $USER) or (user holder, $VIEW_MODEL) setter, found ${setters.size}")
+        ?: refuse("expected one static (user holder, $VIEW_MODEL) setter, found ${setters.size}")
     val setterCode = setter.implementation!!.instructions.toList()
     val live = setterCode.indices.mapNotNull { at ->
         val read = setterCode[at]
@@ -222,15 +222,13 @@ internal fun findProfileUser(refuse: (String) -> Nothing): ProfileUser {
                 } == true
         }
     }
-    // 456's armv7 build (386214562) reads the holder's field in a getter the setter calls on the holder
-    // it just made (047L.A0B()String, reading 07Nl.A01) instead of in the setter itself.
-    val made = setterCode.filter { it.opcode == Opcode.NEW_INSTANCE }.map { (it as ReferenceInstruction).reference.toString() }.toSet()
-    // 458 reads it in a text getter of the holder the setter is handed (0Be3.A0I()String, reading 07v9.A01).
-    val handed = setter.parameterTypes.first().toString().takeIf { it != VIEW_MODEL }
+    // 386614098 and 386614099 read the holder's field in the setter itself (07h8.A01 on 386614099);
+    // 386614100 and 386614101 read it in a text getter of the holder the setter is handed (0Ahe.A0C()String on 386614100).
+    val handed = setter.parameterTypes.first().toString()
     val getters = setterCode.mapNotNull { instruction ->
         instruction.methodReference()?.takeIf {
             instruction.opcode == Opcode.INVOKE_VIRTUAL && it.parameterTypes.isEmpty() &&
-                (it.definingClass in made || (it.definingClass == handed && it.returnType == "Ljava/lang/String;"))
+                it.definingClass == handed && it.returnType == "Ljava/lang/String;"
         }
     }.mapNotNull { called ->
         classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
@@ -260,7 +258,7 @@ internal class ProfileName(
     val shownSlot: Int,
     /**
      * Each call that hides the slot for an account with no pronouns, with the slot's register there:
-     * the one for a profile with no name, and on 456 the one for a profile with a name (#727).
+     * the one for a profile with no name, and on 460 the one for a profile with a name (#727).
      */
     val hides: List<Pair<Int, Int>>,
     /** The binder's parameter holding the header, its type and the header's field of the view model. */
@@ -284,8 +282,9 @@ internal class ProfileName(
 )
 
 /**
- * Where the view model keeps the profile's user: its own field on older builds, or on 453 the live
- * data field, whose value wraps the user in a holder that keeps it as a user model.
+ * Where the view model keeps the profile's user: its own field, as the tests' small stand-ins keep it,
+ * or on 460 the live data field (A0c on 386614099), whose value wraps the user in a holder that keeps
+ * it as a user model.
  */
 internal class ProfileUser(
     val field: FieldReference?,
@@ -315,9 +314,9 @@ internal class ProfileUser(
  * Finds the one method outside the extension that loads [BIND_FULL_NAME], and in the trace section
  * that string names, the pronouns slot: a field read into a register that's asked for its view,
  * which is cast to a TextView, given its text and shown, and read once more into a register that's
- * hidden straight away. Where the slot is read before the check that there are pronouns (456), that
- * check's branch lands on the hide for a profile with a name, or on up to two moves of the
- * visibility into place right before it (456.1's 32-bit builds), which must be there too (#727). The
+ * hidden straight away. Where the slot is read before the check that there are pronouns (every 460
+ * build), that check's branch lands on the hide for a profile with a name, or on up to two moves of
+ * the visibility into place right before it (all four on 460), which must be there too (#727). The
  * binder's one parameter whose class has a [VIEW_MODEL] field is the
  * header and the view model's one [USER] field the profile's user. Whether the account follows you
  * comes from the user model's one getter answering a [RELATIONSHIP] and loading
@@ -370,7 +369,7 @@ internal fun findProfileName(): ProfileName {
     val shown = shownSite.call
     val field = shownSite.field
     val slot = field.type
-    // 450 moves the visibility into place between the read and the call.
+    // The visibility can be moved into place between the read and the call (0BCC.A0D's hide on 386614099).
     val moves = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
     val hiddenSites = section.mapNotNull { at ->
         if (code[at].opcode != Opcode.IGET_OBJECT || code[at].fieldReference()?.toString() != field.toString()) return@mapNotNull null
@@ -383,7 +382,7 @@ internal fun findProfileName(): ProfileName {
         ?: refuse("expected one place in $where's $BIND_FULL_NAME section hiding the slot, found ${hiddenSites.size}")
     val hides = mutableListOf(hidden to code[hidden].namedRegisters().first())
     // A profile with a name and no pronouns takes the check's branch, and only that hide runs for it (#727).
-    // 456.1's armeabi-v7a and x86 builds land on a move of the visibility into place, right before the hide.
+    // Every 460 build lands on a move of the visibility into place, right before the hide.
     shownSite.guard?.let { guard ->
         val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
         val target = addresses.indexOf(addresses[guard] + (code[guard] as OffsetInstruction).codeOffset)
@@ -496,7 +495,7 @@ private fun shownSlotAt(code: List<Instruction>, at: Int): ShownSlot? {
     if (read.opcode != Opcode.IGET_OBJECT) return null
     val field = read.fieldReference() ?: return null
     val slot = (read as OneRegisterInstruction).registerA
-    // 456 reads the slot before it checks there's a text to give it, so one branch on another register can come between.
+    // 460 reads the slot before it checks there's a text to give it, so one branch on another register can come between.
     val check = code.getOrNull(at + 1)
     val guarded = check != null && check.opcode in setOf(Opcode.IF_EQZ, Opcode.IF_NEZ) && (check as OneRegisterInstruction).registerA != slot
     val ask = if (guarded) at + 2 else at + 1

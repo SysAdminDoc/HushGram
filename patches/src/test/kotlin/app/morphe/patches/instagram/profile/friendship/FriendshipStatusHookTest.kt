@@ -63,7 +63,7 @@ class FriendshipStatusHookTest {
     }
 
     /**
-     * 456 reads the slot and then checks for pronouns, so a profile with a name and no pronouns hides
+     * 460 reads the slot and then checks for pronouns, so a profile with a name and no pronouns hides
      * the slot where that check lands, away from the read the nameless path hides it after. Only the
      * nameless place had the label, which took it off every named profile without pronouns (#727).
      */
@@ -85,7 +85,7 @@ class FriendshipStatusHookTest {
     }
 
     /**
-     * 456.1's armeabi-v7a and x86 builds land the pronouns check on a move of the visibility into a
+     * Every 460 build lands the pronouns check on a move of the visibility into a
      * register, right before the hide, so the label goes after that hide. A move onto the slot's own
      * register leaves no slot to hide, so that's refused.
      */
@@ -316,7 +316,7 @@ class FriendshipStatusHookTest {
         var checked = 0
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
-                // 453 keeps the user in a holder behind a live data interface, which the screen slice loads.
+                // 460 keeps the user in a holder behind a live data interface, which the screen slice loads.
                 val context = PatchContexts.of((profileClasses(bundle) + screenClasses(bundle)).distinctBy { it.type })
 
                 val found = findProfileName()
@@ -392,7 +392,7 @@ class FriendshipStatusHookTest {
         assertTrue("no fixture of a declared build", checked > 0)
     }
 
-    /** Instagram ships 450 as several builds compiled on their own; each one's sheet reads the answer alike (#77). */
+    /** Instagram ships 460 as several builds compiled on their own; each one's sheet reads the answer alike (#77). */
     @Test
     fun everyOtherBuildReadsTheScreensAnswer() {
         for (apk in Fixtures.otherBuilds()) {
@@ -518,8 +518,8 @@ class FriendshipStatusHookTest {
                     assertEquals("$what: the pronouns set before it's shown", "setText",
                         ((before as ReferenceInstruction).reference as MethodReference).name)
                 } else {
-                    // 450 copies the slot through up to two plain moves between its read and the hide, and
-                    // 456.1's 32-bit builds land the pronouns check on a move of the visibility right before it.
+                    // 460 copies the visibility through a plain move between its read and the hide, and
+                    // every 460 build lands the pronouns check on a move of the visibility right before it.
                     val read = (at - 4 downTo maxOf(0, at - 6)).first { code[it].opcode !in PLAIN_MOVES }
                     assertTrue(
                         "$what: the hide at ${at - 3} neither follows a read of the slot nor is where a branch lands",
@@ -581,7 +581,7 @@ class FriendshipStatusHookTest {
          * view model also keeps the screen's answer, which the profile fragment's getter answers and
          * [sheets] options sheets read as Instagram's does, with a client it loads as a string or,
          * without [clientKnown], gets from a call the patch can't read. With [named] the binder is
-         * shaped as on 456: a profile with a name reads the slot before checking for pronouns, and
+         * shaped as on 460: a profile with a name reads the slot before checking for pronouns, and
          * that check lands on the slot being hidden (or, without [checkHides], on nothing of the kind),
          * while a profile with no name reads the slot again and hides it.
          */
@@ -607,7 +607,7 @@ class FriendshipStatusHookTest {
             } else {
                 ""
             }
-            // Where the pronouns check lands: the hide, or a move of the visibility into a register first (456.1's 32-bit builds).
+            // Where the pronouns check lands: the hide, or a move of the visibility into a register first (every 460 build).
             val namedHide = when {
                 !checkHides -> "nop"
                 landingMove != null -> """

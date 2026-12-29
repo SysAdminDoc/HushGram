@@ -87,8 +87,8 @@ private fun Site(classDef: ClassDef, method: Method) =
  *   keeps one [FOLLOW_LIST_DATA] and one [USER_SESSION];
  * - the one method loading [FRIENDSHIP_STATUSES] that hands each status to a static field parser
  *   loading [FOLLOWED_BY] and writing it to a Boolean field of the status. The hook goes right after
- *   it checks that the account the status is about, from a `(UserSession, String)` lookup, is cached
- *   (454 inlines the lookup, so there it's right after the account is made from the cache's entry).
+ *   it checks that the account the status is about, from the lookup the status is handed to past
+ *   the parse, is cached.
  *
  * Fails when any of them isn't there, or there's more than one, since that's an update this patch
  * hasn't seen, and when a register the hook reads might hold something else where it goes.
@@ -96,7 +96,7 @@ private fun Site(classDef: ClassDef, method: Method) =
 internal fun findFollowAnswers(): FollowAnswers {
     val fetches = mutableListOf<Pair<ClassDef, Method>>()
     val parsers = mutableListOf<Pair<ClassDef, Method>>()
-    // Either key may be held or asked of a string pool by number: 451's 385713073 pools friendship_statuses.
+    // Either key may be held or asked of a string pool by number: 460 pools friendship_statuses (386614099).
     val holders = (classesLoadingString(NON_RECIP_FOLLOWERS) + classesLoadingString(FRIENDSHIP_STATUSES)).mapTo(HashSet()) { it.type }
     classDefForEach { classDef ->
         if (classDef.type !in holders || classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -180,8 +180,8 @@ private class ListHolder(val register: Int, val type: String, val data: FieldRef
 
 /**
  * The register holding the list's state at [at]: one written by reading a field whose class keeps
- * one [FOLLOW_LIST_DATA] and one [USER_SESSION] (or from 457 an Object field cast to that class right
- * after, `LX/0ijX;->invoke` on 386314341), and holding that value on every way to [at].
+ * one [FOLLOW_LIST_DATA] and one [USER_SESSION] (or an Object field cast to that class right after,
+ * `LX/0kmX;->invoke` on 386614099), and holding that value on every way to [at].
  * Instagram's fetch reads other objects of that shape too (the row binder, say), into registers it
  * has reused by the time it asks about a row.
  */
@@ -192,7 +192,7 @@ private fun listHolder(classDef: ClassDef, method: Method, at: Int): ListHolder 
         val read = code[index].fieldReference() ?: return@mapNotNull null
         if (code[index].opcode != Opcode.IGET_OBJECT) return@mapNotNull null
         val register = (code[index] as OneRegisterInstruction).registerA
-        // From 457 a merged lambda keeps the list as an Object and casts it right after the read.
+        // A merged lambda keeps the list as an Object and casts it right after the read (every 460 build).
         val cast = code.getOrNull(index + 1)?.takeIf {
             read.type == OBJECT && it.opcode == Opcode.CHECK_CAST && (it as OneRegisterInstruction).registerA == register
         }
@@ -247,60 +247,26 @@ private class AnswerSite(val at: Int, val user: Int, val session: Int)
 
 /**
  * Right after [method] checks, past [parse], that the account a status is about is cached: the
- * `if-eqz` on the result of its one `(UserSession, String)` lookup of a [USER], or of the lookup
- * past the parse that takes the status between the two (455). The account, the
- * status and the session the lookup was handed must each hold the same value there.
+ * `if-eqz` on the result of the lookup past the parse that takes the status between the session and
+ * the account's ID. The account, the status and the session the lookup was handed must each hold
+ * the same value there.
  */
 private fun answerSite(classDef: ClassDef, method: Method, parse: StatusParse): AnswerSite {
     val where = "${classDef.type}->${method.name}"
     val code = method.implementation!!.instructions.toList()
-    val lookups = code.indices.filter { at ->
-        val called = code[at].methodReference()
-        code[at].opcode == Opcode.INVOKE_STATIC && called != null && called.returnType == USER &&
-            called.parameterTypes.map(CharSequence::toString) == listOf(USER_SESSION, STRING) &&
-            code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
-    }
-    if (lookups.isEmpty()) cacheAsk(code, parse)?.let { (asked, made) ->
-        // 454 inlines the lookup past the parse: the session's cache is asked for the account's
-        // entry, the entry is checked, and the account is made from it. The hook goes right after.
-        if ((asked + 1 until made).none { code[it].opcode == Opcode.IF_EQZ }) refuse("$where doesn't check the account is cached")
-        return answerAt(where, method, code, parse, made + 1, made + 2, asked)
-    }
-    if (lookups.isEmpty()) statusLookup(code, parse)?.let { asked ->
-        // 455 hands the parsed status to a lookup past the parse, as LX/0MNv;->A01 does on
-        // 386113969: it asks the session's cache for the account's entry, answers null when there's
-        // none, and otherwise applies the status and answers the account. The hook goes after the check.
-        val called = code[asked].methodReference()!!
-        val lookup = classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
-            it.name == called.name && it.parameterTypes.map(CharSequence::toString) == called.parameterTypes.map(CharSequence::toString)
-        } ?: refuse("$where looks the account up with ${called.definingClass}->${called.name}, which isn't in this build")
-        if (lookup.implementation?.instructions?.none { asksCache(it) } != false) refuse("${called.definingClass}->${called.name} doesn't ask the session's cache")
-        val user = (code[asked + 1] as OneRegisterInstruction).registerA
-        val check = (asked + 2).takeIf { code.getOrNull(it)?.opcode == Opcode.IF_EQZ && (code[it] as OneRegisterInstruction).registerA == user }
-            ?: refuse("$where doesn't check the account is cached")
-        return answerAt(where, method, code, parse, asked + 1, check + 1, asked)
-    }
-    val lookup = lookups.singleOrNull() ?: refuse("expected $where to look one cached $USER up by its ID, found ${lookups.size}")
-    if (lookup > parse.at) refuse("$where looks the account up after parsing its status")
-    val user = (code[lookup + 1] as OneRegisterInstruction).registerA
-
-    val check = (parse.at + 1 until code.size).firstOrNull {
-        code[it].opcode == Opcode.IF_EQZ && (code[it] as OneRegisterInstruction).registerA == user
-    } ?: refuse("$where doesn't check the account is cached after parsing its status")
-    return answerAt(where, method, code, parse, lookup + 1, check + 1, lookup)
-}
-
-/**
- * Where 454's parser asks [USER_CACHE] of a session once past [parse], and then the first call
- * answering a [USER] whose result it keeps, or null when it doesn't.
- */
-private fun cacheAsk(code: List<Instruction>, parse: StatusParse): Pair<Int, Int>? {
-    val asks = (parse.at + 1 until code.size).filter { asksCache(code[it]) }
-    val asked = asks.singleOrNull() ?: return null
-    val made = (asked + 1 until code.size).firstOrNull { at ->
-        code[at].methodReference()?.returnType == USER && code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
-    } ?: return null
-    return asked to made
+    // The parsed status goes to a lookup past the parse, as LX/0djQ;->A01 does on 386614099: it asks
+    // the session's cache for the account's entry, answers null when there's none, and otherwise
+    // applies the status and answers the account. The hook goes after the check.
+    val asked = statusLookup(code, parse) ?: refuse("expected $where to hand each parsed status to one lookup of its $USER")
+    val called = code[asked].methodReference()!!
+    val lookup = classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
+        it.name == called.name && it.parameterTypes.map(CharSequence::toString) == called.parameterTypes.map(CharSequence::toString)
+    } ?: refuse("$where looks the account up with ${called.definingClass}->${called.name}, which isn't in this build")
+    if (lookup.implementation?.instructions?.none { asksCache(it) } != false) refuse("${called.definingClass}->${called.name} doesn't ask the session's cache")
+    val user = (code[asked + 1] as OneRegisterInstruction).registerA
+    val check = (asked + 2).takeIf { code.getOrNull(it)?.opcode == Opcode.IF_EQZ && (code[it] as OneRegisterInstruction).registerA == user }
+        ?: refuse("$where doesn't check the account is cached")
+    return answerAt(where, method, code, parse, asked + 1, check + 1, asked)
 }
 
 /** Whether [instruction] asks [USER_CACHE] of a session. */
@@ -311,7 +277,7 @@ private fun asksCache(instruction: Instruction): Boolean {
 }
 
 /**
- * Where 455's parser hands the status at [parse] once past it, with the session and the account's
+ * Where the parser hands the status at [parse] once past it, with the session and the account's
  * ID, to an instance lookup answering a [USER] it keeps, or null when it doesn't.
  */
 private fun statusLookup(code: List<Instruction>, parse: StatusParse): Int? = (parse.at + 1 until code.size).filter { at ->
