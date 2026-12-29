@@ -115,8 +115,8 @@ internal fun findHighlightsRow(): HighlightsRowSite {
     val setup = uniqueMethod(PATCH, "row type setup naming $REEL_TRAY", HighlightsRowTypesFingerprint)
     val field = trayField(setup)
 
-    // 451 built the rows in buildRowViewTypes itself. 452 leaves that a bridge and builds them in a method it names A04,
-    // so any method of the binder reading the type does, and only one may.
+    // Whichever method of the binder reads the type builds the rows, and only one may: buildRowViewTypes itself
+    // on 460 (0Ag4 on 386614099), where some older builds left it a bridge to another.
     val readers = header.methods.flatMap { method ->
         method.instructions().indices.filter { method.instructions()[it].readsStatic(field) }.map { method to it }
     }

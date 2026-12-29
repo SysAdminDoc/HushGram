@@ -152,10 +152,10 @@ class ProfileGridJumpHookTest {
             listOf("Lcom/instagram/common/session/UserSession;", "Ljava/lang/String;", "Ljava/lang/String;"),
             rest.request.parameterTypes.map { it.toString() },
         )
-        // Pull and first page up to 457, and a third flag after them from 458. The screen's call passes as many.
+        // Pull, first page and a third flag after them. The screen's call passes as many.
         val flags = rest.entry.parameterTypes.drop(3).map { it.toString() }
         assertEquals("$label: the load takes a count", "I", rest.entry.parameterTypes[2].toString())
-        assertTrue("$label: then two or three flags, not $flags", flags.size in 2..3 && flags.all { it == "Z" })
+        assertEquals("$label: then three flags", listOf("Z", "Z", "Z"), flags)
         assertEquals("$label: the screen's call takes the feed and as many flags", flags, site.load.parameterTypes.drop(1).map { it.toString() })
         assertEquals("$label: the fetch takes the first two", listOf("Z", "Z"), rest.fetch.parameterTypes.drop(2).map { it.toString() })
         assertEquals("$label: the fetch is the load's own", rest.entry.definingClass, rest.fetch.definingClass)
@@ -252,7 +252,7 @@ class ProfileGridJumpHookTest {
         val constants = stub.code().filter { it.opcode == Opcode.CONST_4 }
             .associate { (it as OneRegisterInstruction).registerA to (it as NarrowLiteralInstruction).narrowLiteral }
         assertEquals("$label: the reload hands the screen its feed and a value for each flag", 2 + flags.size, handed.size)
-        assertEquals("$label: pull and first page on, any flag after them off", listOf(1, 1, 0).take(flags.size), handed.drop(2).map { constants[it] })
+        assertEquals("$label: pull and first page on, the third off", listOf(1, 1, 0), handed.drop(2).map { constants[it] })
         assertEquals("$label: the reload's on the profile screen", USER_DETAIL, site.load.definingClass)
         assertEquals("$label: the stub still ends in its own return", Opcode.RETURN_VOID, stub.code().last().opcode)
         assertTrue("$label: the stub's registers fit four bits", (stub.implementation?.registerCount ?: 99) <= 16)

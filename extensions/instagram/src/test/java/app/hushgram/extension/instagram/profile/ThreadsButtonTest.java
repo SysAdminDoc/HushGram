@@ -240,7 +240,7 @@ public class ThreadsButtonTest {
         SettingsContextRule.withoutContext(() -> assertSame(buttons, ThreadsButton.buttons(buttons)));
     }
 
-    /** 451's Threads chip stays until the switch goes on, then each one asked about is left out and counted. */
+    /** The Threads chip stays until the switch goes on, then each one asked about is left out and counted. */
     @Test
     public void theThreadsChipIsLeftOutWithTheSwitchOn() {
         assertFalse(ThreadsButton.hideBanner());
@@ -263,7 +263,7 @@ public class ThreadsButtonTest {
         SettingsContextRule.withoutContext(() -> assertFalse(ThreadsButton.hideBanner()));
     }
 
-    /** 451's own-profile plus, built in the action bar, stays until its own switch goes on, then is left out and counted. */
+    /** The own-profile plus, built in the action bar, stays until its own switch goes on, then is left out and counted. */
     @Test
     public void theActionBarPlusIsLeftOutWithTheCreateSwitchOn() {
         assertFalse(ThreadsButton.hideCreateInBar());

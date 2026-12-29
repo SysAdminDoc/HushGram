@@ -30,14 +30,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * icons, told by the icon's resource name, which Instagram's build keeps. The bar then never adds
  * the button, so no gap is left where it was.
  *
- * <p>Instagram 451 shows Threads as a chip under the bio on most profiles instead. The method adding
+ * <p>Instagram shows Threads as a chip under the bio on most profiles instead. The method adding
  * that chip asks {@link #hideBanner} first and skips the chip when it says so.
  *
  * <p>The same list holds the Create button, the plus at the top of your own profile (#254). With
  * Hide the Create button on, the answer leaves out the item with Instagram's add icon too, and the
  * other buttons close up the same way.
  *
- * <p>Instagram 451 builds the plus on your own profile in the profile screen's action bar instead,
+ * <p>Instagram builds the plus on your own profile in the profile screen's action bar instead,
  * not from that list. The action bar asks {@link #hideCreateInBar} before it adds the button and
  * skips it when it says so.
  *
@@ -100,7 +100,7 @@ public final class ThreadsButton {
 
     /**
      * Injected first thing in the method that adds the Threads chip to the row of chips under a
-     * profile's bio, where Instagram 451 shows the Threads link. Answers true to leave the chip out,
+     * profile's bio, where Instagram shows the Threads link. Answers true to leave the chip out,
      * so the other chips close up. Never throws, and answers false whenever it can't tell.
      */
     public static boolean hideBanner() {
@@ -116,7 +116,7 @@ public final class ThreadsButton {
     }
 
     /**
-     * Injected where Instagram 451's profile action bar decides to add the Create button, the plus
+     * Injected where Instagram's profile action bar decides to add the Create button, the plus
      * on your own profile. Answers true to leave it out. Never throws, and answers false whenever it
      * can't tell.
      */

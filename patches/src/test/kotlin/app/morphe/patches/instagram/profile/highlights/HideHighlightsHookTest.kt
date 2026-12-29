@@ -250,7 +250,7 @@ class HideHighlightsHookTest {
 
     private fun hide() = hideHighlights(findHighlightsRow())
 
-    // ---- stand-ins shaped like Instagram 449's -------------------------------------------------
+    // ---- stand-ins, the rows built in buildRowViewTypes itself as on 460 ------------------------
 
     private val rowInit = "$row-><init>(Ljava/lang/String;I)V"
 
@@ -353,8 +353,8 @@ class HideHighlightsHookTest {
             val type = if (copy == 0) row else "Lfixture/OtherRow;"
             val names = (0 until trayNames).joinToString("\n") { "const-string v0, \"$REEL_TRAY\"" }
             val store = if (trayStored) "sput-object v3, $type->tray:$type" else "sput-object v3, $type->name:Ljava/lang/Object;"
-            // Shaped like Instagram 449's: each name goes to a constructor run on a copy of a new
-            // object, and the object itself is stored.
+            // Each name goes to a constructor run on a copy of a new object, and the object itself
+            // is stored.
             val body = setup.takeIf { copy == 0 } ?: """
                 const-string v0, "ITEM_TYPE_BIO"
                 const/4 v1, 0x0

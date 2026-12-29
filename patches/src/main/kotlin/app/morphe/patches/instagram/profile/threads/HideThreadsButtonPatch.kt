@@ -87,9 +87,8 @@ internal const val SUBSCRIBE_TAP = "subscribe_tap"
 internal const val OVERFLOW_TAP = "tap_dropdown_menu"
 internal const val PROFILE_HEADER = "user_profile_header"
 
-/** The pool tags of the action row's text buttons and of Share profile as an icon, loaded by their builders. */
+/** The pool tag of the action row's text buttons, loaded by their builder. */
 internal const val TEXT_TAG = "generic"
-internal const val SHARE_ICON_TAG = "share_profile_icon"
 private const val VIEW = "Landroid/view/View;"
 
 private const val LIST = "Ljava/util/List;"
@@ -102,15 +101,15 @@ private const val ITERATOR = "Ljava/util/List;->iterator()Ljava/util/Iterator;"
  * switch initially off, so leaving the button out remains the user's pick.
  *
  * Only the list the bar builds its buttons from changes. The menu, the bell and the other buttons
- * are built as before, and the Threads profile is still a tap away in the menu. Instagram 451 shows
+ * are built as before, and the Threads profile is still a tap away in the menu. Instagram shows
  * Threads as a chip under the bio instead on most profiles, so the method adding that chip asks the
  * extension first too, and the other chips stay.
  *
  * Two more switches ride along, each off to start. The same list holds the Create button on your
- * own profile, which the extension leaves out by its icon (#254). Instagram 451 builds that plus in
+ * own profile, which the extension leaves out by its icon (#254). Instagram builds that plus in
  * the profile screen's action bar instead, so the action bar asks the extension before adding it.
- * And the methods building the row of action buttons under the bio, as text, as icons and as the
- * arrow at its end, hand each button and its model to the extension, which hides Share profile's
+ * And the methods building the row of action buttons under the bio, as text and as the arrow at
+ * its end, hand each button and its model to the extension, which hides Share profile's
  * (#253), Subscribe's and the arrow's (#248), and lets the others take their space. The grid's
  * empty-state controller's answer to whether it shows "Create your first post" goes through the
  * extension too, which says no on your own profile (#762).
@@ -209,7 +208,7 @@ internal fun findThreadsButton(): ThreadsButtonSite {
     val build = built.methods.singleOrNull { it.name == builder.name && it.parameters() == takes && it.returnType == builder.returnType }
         ?: refuse("${builder.definingClass} has no ${builder.name}")
     val steps = build.code()
-    // Only the walk of the list it was handed: 450's builder also walks a list of Booleans later on.
+    // Only the walk of the list it was handed: the builder walks a second list later on (0Avz.A03 on 386614099).
     val width = { type: String -> if (type == "J" || type == "D") 2 else 1 }
     val registers = build.implementation?.registerCount ?: refuse("${builder.definingClass}->${builder.name} has no code")
     val handed = registers - takes.sumOf(width) + takes.take(takes.indexOf(LIST)).sumOf(width)
@@ -266,13 +265,12 @@ internal class ThreadsBannerSite(val type: String, val name: String, val paramet
 
 /**
  * Finds the one place a profile's header adds its Threads chip, failing before anything changes
- * when any of it isn't there exactly once. Instagram 451 moved the Threads link from the top bar to
- * a chip in the header's row of banners, under the bio. The chip is the class whose constructor
- * loads both [BANNER_TAP] and [BANNER_IMPRESSION], and it's added to the row's list by one method
- * taking the session first and the list last, which creates the chip and adds it. Up to 457 that
- * method was static with the row's builder as one of its four parameters; 458 made it a private
- * method of the builder taking the other three (`0CjA.A0C(UserSession, 0Cjb, List)` on 386421780).
- * Both the View and the Compose headers build from that list.
+ * when any of it isn't there exactly once. Instagram shows the Threads link as a chip in the
+ * header's row of banners, under the bio. The chip is the class whose constructor loads both
+ * [BANNER_TAP] and [BANNER_IMPRESSION], and it's added to the row's list by one static method taking
+ * the session first, the row's builder among its four parameters and the list last, which creates
+ * the chip and adds it (`0BOL.A0D(UserSession, 0BOL, 0BOz, List)` on 386614099). Both the View and
+ * the Compose headers build from that list.
  */
 internal fun findThreadsBanner(): ThreadsBannerSite {
     val banners = classesLoadingString(BANNER_TAP).filter { candidate ->
@@ -284,7 +282,7 @@ internal fun findThreadsBanner(): ThreadsBannerSite {
         val takes = method.parameters()
         val code = method.code()
         val created = code.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE && (it.reference() as? TypeReference)?.type == banner }
-        method.returnType == "V" && takes.size == (if (AccessFlags.STATIC.isSet(method.accessFlags)) 4 else 3) &&
+        method.returnType == "V" && AccessFlags.STATIC.isSet(method.accessFlags) && takes.size == 4 &&
             takes.first() == USER_SESSION && takes.last() == LIST &&
             created >= 0 && code.drop(created).any { it.call()?.toString() == ADD }
     }
@@ -317,7 +315,7 @@ internal fun hideThreadsBanner(site: ThreadsBannerSite) {
 }
 
 /**
- * Where 451's own profile adds its Create button: in [type]'s [name], the stretch right after the
+ * Where your own profile adds its Create button: in [type]'s [name], the stretch right after the
  * guard at [guard] up to [skip], where the guard jumps when the profile isn't yours. [register]
  * holds the guard's flag.
  */
@@ -332,7 +330,7 @@ internal class CreateInBarSite(
 )
 
 /**
- * Finds where Instagram 451's profile screen adds the Create button to its action bar, failing
+ * Finds where Instagram's profile screen adds the Create button to its action bar, failing
  * before anything changes when any of it isn't there exactly once. The button's builder gets the
  * view id [CREATE_BUTTON_ID] loaded and stored straight into one of its int fields. The nearest
  * branch before that is the guard: an if-eqz on a flag just read off [USER_DETAIL], true on your
@@ -414,10 +412,9 @@ internal class ShareBuilder(val type: String, val name: String, val parameters: 
  * Finds Share profile's buttons, failing before anything changes when any of it isn't there exactly
  * once. Its model is the class whose onClick loads both [SHARE_URL] and [SHARE_TRAY], and it's one
  * kind of action button, the one interface it has. Each button of the row under the bio is built by
- * a static method taking a model of that kind first and handing back a View. The class building
- * Share profile as an icon, the one method loading [SHARE_ICON_TAG], builds the text buttons too, in
- * the one loading [TEXT_TAG]. 454 dropped the icon, and there the one class with a builder loading
- * [TEXT_TAG] is the row's, with no icon builder to hook. Subscribe's and the arrow's models are the
+ * a static method taking a model of that kind first and handing back a View. There's no Share
+ * profile icon, so the one class with a builder loading [TEXT_TAG] is the row's, and that builder
+ * builds the text buttons (0Bhe.A00 on 386614099). Subscribe's and the arrow's models are the
  * one public class of that kind each whose onClick loads [SUBSCRIBE_TAP] or [OVERFLOW_TAP] with
  * [PROFILE_HEADER]. The text
  * builder builds Subscribe, and the arrow has a builder of its own in the same class, the one taking
@@ -440,13 +437,7 @@ internal fun findShareButton(): ShareButtonSite {
     val builds = { method: Method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == VIEW && method.parameters().firstOrNull() == kind
     }
-    val icons = classesLoadingString(SHARE_ICON_TAG).flatMap { owner ->
-        owner.methods.filter { builds(it) && loadsString(it, SHARE_ICON_TAG) }.map { owner to it }
-    }
-    if (icons.size > 1) refuse("expected one method building Share profile as an icon from a $kind, found ${icons.size}")
-    val icon = icons.singleOrNull()
-    // 454 has no Share profile icon, so there the class building the text buttons is the row's.
-    val owners = icon?.let { listOf(it.first) } ?: classesLoadingString(TEXT_TAG).filter { candidate ->
+    val owners = classesLoadingString(TEXT_TAG).filter { candidate ->
         candidate.methods.any { builds(it) && loadsString(it, TEXT_TAG) }
     }
     val owner = owners.singleOrNull()
@@ -467,7 +458,7 @@ internal fun findShareButton(): ShareButtonSite {
     for (stub in listOf(SHARE_STUB, SUBSCRIBE_STUB, OVERFLOW_STUB)) {
         if (extension.methods.none { it.isRowStub(stub) }) refuse("$SHARE_BUTTON has no public static Z $stub($OBJECT)")
     }
-    return ShareButtonSite(model.type, subscribe, overflow, listOfNotNull(text, icon?.second, menu).map { shareBuilder(owner.type, it) })
+    return ShareButtonSite(model.type, subscribe, overflow, listOf(text, menu).map { shareBuilder(owner.type, it) })
 }
 
 /** The one public action button of [kind] whose onClick loads [tap] and [PROFILE_HEADER]: the model of [what]'s button. */
@@ -502,8 +493,8 @@ private fun shareBuilder(owner: String, builder: Method): ShareBuilder {
 /**
  * Where [builder] keeps its model once it reuses the model's [parameter] register: the one register
  * it copies the model into on the way to every return, before anything writes [parameter], and never
- * writes again (453's 385914503 arrow builder moves it out at its start and builds the button in its
- * place).
+ * writes again (both of 0Bhe's builders after the text one write over their model's parameter on
+ * 386614099).
  */
 private fun modelCopy(where: String, builder: Method, code: List<Instruction>, parameter: Int, returns: List<Int>): Int {
     val copies = code.indices.filter {

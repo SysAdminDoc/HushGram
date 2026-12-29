@@ -71,12 +71,14 @@ class HideThreadsButtonHookTest {
     /**
      * #253, #248: the stubs tell the models apart, and each builder hands its button and model over
      * right before each return, with the branches that went to a return going through its hook. The
-     * arrow's builder returns in two places, as 453's does.
+     * arrow's builder returns in two places. There's no Share profile icon, so the text buttons' class
+     * is the row's and its two builders get the hook.
      */
     @Test
     fun eachRowButtonGoesToTheExtensionBeforeItsReturned() {
         val context = PatchContexts.of(shareClasses())
         val site = findShareButton()
+        assertEquals("the text and arrow builders", listOf("A01", "C00"), site.builders.map { it.name })
         val before = site.builders.map { context.shareMethod(it).code().map { i -> i.describe() } }
 
         hideShareButton(site)
@@ -92,7 +94,7 @@ class HideThreadsButtonHookTest {
 
     /**
      * An arrow builder that copies its model out first and builds the button in the parameter's
-     * register, as 453's 385914503 does, hands the copy over.
+     * register hands the copy over.
      */
     @Test
     fun anArrowBuilderThatMovesItsModelHandsTheCopy() {
@@ -108,28 +110,13 @@ class HideThreadsButtonHookTest {
         assertShareHooked("the moved model", context, site, before)
     }
 
-    /** 454 builds no Share profile icon, so the text buttons' class is the row's and its two builders get the hook. */
-    @Test
-    fun aRowWithoutTheIconHooksTheTextAndArrowBuilders() {
-        val context = PatchContexts.of(shareClasses(icons = 0))
-        val site = findShareButton()
-        assertEquals("no icon", listOf("A01", "C00"), site.builders.map { it.name })
-        val before = site.builders.map { context.shareMethod(it).code().map { i -> i.describe() } }
-
-        hideShareButton(site)
-
-        assertShareHooked("no icon", context, site, before)
-    }
-
     /** A Share profile button the patch can't place fails at patch time, saying what it found. */
     @Test
     fun aShareButtonThePatchCantPlaceFails() {
         val cases = listOf(
             shareClasses(models = 0) to "expected one Share profile button loading \"$SHARE_URL\" and \"$SHARE_TRAY\" when tapped, found 0",
             shareClasses(kinds = 2) to "expected Share profile's $shareModel to be one kind of action button, found 2 interfaces",
-            shareClasses(icons = 2) to "expected one method building Share profile as an icon from a $kind, found 2",
-            shareClasses(icons = 0, texts = 0) to "expected one class building the action row's text buttons from a $kind, found 0",
-            shareClasses(texts = 0) to "expected one method in $rowButtons building the action row's text buttons from a $kind, found 0",
+            shareClasses(texts = 0) to "expected one class building the action row's text buttons from a $kind, found 0",
             shareClasses(texts = 2) to "expected one method in $rowButtons building the action row's text buttons from a $kind, found 2",
             shareClasses(writesModel = true) to "$rowButtons->A01 writes over its model in v2",
             shareClasses(extension = null) to "the extension has no $SHARE_BUTTON",
@@ -163,7 +150,7 @@ class HideThreadsButtonHookTest {
     }
 
     private fun share(bundle: File, label: String) {
-        val loading = listOf(SHARE_URL, SHARE_ICON_TAG, TEXT_TAG, SUBSCRIBE_TAP, OVERFLOW_TAP)
+        val loading = listOf(SHARE_URL, TEXT_TAG, SUBSCRIBE_TAP, OVERFLOW_TAP)
             .flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, loading) + ExtensionDex.classDef(SHARE_BUTTON))
         val site = findShareButton()
@@ -183,7 +170,7 @@ class HideThreadsButtonHookTest {
             assertEquals("$what: $stub", listOf(Opcode.INSTANCE_OF, Opcode.RETURN), code.map { it.opcode })
             assertEquals("$what: $stub's type", model, (code[0].reference() as TypeReference).type)
         }
-        assertTrue("$what: the builders, ${site.builders.size}", site.builders.size in 2..3)
+        assertEquals("$what: the text and arrow builders", 2, site.builders.size)
         assertEquals("$what: the arrow's builder takes its model", site.overflow, site.builders.last().parameters.first())
         for ((index, builder) in site.builders.withIndex()) {
             val method = context.shareMethod(builder)
@@ -234,15 +221,13 @@ class HideThreadsButtonHookTest {
      * Share profile's model, an action button whose onClick loads the share link and the tray it
      * opens; [subscribes] Subscribe and [arrows] arrow models of the same kind logging their taps on
      * the profile header, beside a Subscribe of another kind that must not count; the class building
-     * the row's buttons, the text ones (with a branch to the return, as 451's has), Share profile as
-     * an icon and [menus] arrows from the first arrow's model (two returns, one of them branched
-     * onto, as 453's has, or the model copied out of its parameter as [menuCopy] says); and the
-     * extension.
+     * the row's buttons, the text ones (with a branch to the return) and [menus] arrows from the first
+     * arrow's model (two returns, one of them branched onto, or the model copied out of its parameter
+     * as [menuCopy] says); and the extension.
      */
     private fun shareClasses(
         models: Int = 1,
         kinds: Int = 1,
-        icons: Int = 1,
         texts: Int = 1,
         subscribes: Int = 1,
         arrows: Int = 1,
@@ -269,13 +254,6 @@ class HideThreadsButtonHookTest {
                 invoke-static {}, Lfixture/Views;->make()$view
                 move-result-object v0
                 :done
-                return-object v0
-            """)
-        }
-        builders += (0 until icons).map {
-            method(rowButtons, "B0$it", listOf(kind), view, 2, static = true, body = """
-                const-string v1, "$SHARE_ICON_TAG"
-                const/4 v0, 0x0
                 return-object v0
             """)
         }
@@ -347,19 +325,6 @@ class HideThreadsButtonHookTest {
         assertBannerHooked("the stand-in", context, site, before)
     }
 
-    /** 458 adds the chip in a private method of the row's builder, taking the session, the row's data and the list. */
-    @Test
-    fun aThreadsChipAddedByTheBuildersOwnMethodIsSkippedToo() {
-        val context = PatchContexts.of(bannerClasses(ownMethod = true) + ExtensionDex.classDef(THREADS_BUTTON))
-        val site = findThreadsBanner()
-        assertEquals("the session, the row's data and the list", listOf(USER_SESSION, "Ljava/lang/Object;", "Ljava/util/List;"), site.parameters)
-        val before = context.adder(site).code().map { it.describe() }
-
-        hideThreadsBanner(site)
-
-        assertBannerHooked("the builder's own method", context, site, before)
-    }
-
     /** A chip or an adder the patch can't place fails at patch time, saying what it found. */
     @Test
     fun aThreadsChipThePatchCantPlaceFails() {
@@ -368,6 +333,7 @@ class HideThreadsButtonHookTest {
             bannerClasses(adders = 0) to "expected one method adding the Threads chip $chip to a profile's banners, found 0",
             bannerClasses(adders = 2) to "expected one method adding the Threads chip $chip to a profile's banners, found 2",
             bannerClasses(session = "Ljava/lang/Object;") to "expected one method adding the Threads chip $chip to a profile's banners, found 0",
+            bannerClasses(static = false) to "expected one method adding the Threads chip $chip to a profile's banners, found 0",
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes + ExtensionDex.classDef(THREADS_BUTTON))
@@ -424,12 +390,12 @@ class HideThreadsButtonHookTest {
     private val banners = "Lfixture/Banners;"
 
     /** A chip whose constructor loads its two events, and the static method that makes one and adds it to the list. */
-    private fun bannerClasses(adders: Int = 1, impression: Boolean = true, session: String = USER_SESSION, ownMethod: Boolean = false): List<ClassDef> {
+    private fun bannerClasses(adders: Int = 1, impression: Boolean = true, session: String = USER_SESSION, static: Boolean = true): List<ClassDef> {
         val events = "const-string v0, \"$BANNER_TAP\"" + if (impression) "\nconst-string v0, \"$BANNER_IMPRESSION\"" else ""
         val init = method(chip, "<init>", emptyList(), "V", 1, body = "$events\ninvoke-direct { p0 }, Ljava/lang/Object;-><init>()V\nreturn-void")
-        val takes = listOfNotNull(session, "Ljava/lang/Object;".takeIf { !ownMethod }, "Ljava/lang/Object;", "Ljava/util/List;")
+        val takes = listOf(session, "Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/util/List;")
         val adds = (0 until adders).map { index ->
-            method(banners, "A0$index", takes, "V", 1, static = !ownMethod, body = """
+            method(banners, "A0$index", takes, "V", 1, static = static, body = """
                 new-instance v0, $chip
                 invoke-direct { v0 }, $chip-><init>()V
                 invoke-interface { p3, v0 }, Ljava/util/List;->add(Ljava/lang/Object;)Z
@@ -536,7 +502,7 @@ class HideThreadsButtonHookTest {
     private val barButton = "Lfixture/BarButton;"
 
     /**
-     * The profile screen's action bar, shaped like 451's: a flag of the profile screen, true on your
+     * The profile screen's action bar: a flag of the profile screen, true on your
      * own profile, guards the build of the plus, whose builder gets the button's view id first.
      * [stores] is how many methods store the id; 0 leaves one that only loads it.
      */
@@ -581,7 +547,7 @@ class HideThreadsButtonHookTest {
         assertStub("the stand-in", context, button, "$button->icon:I")
     }
 
-    /** Another list the builder walks, like 450's list of Booleans, isn't taken for the buttons. */
+    /** Another list the builder walks (it walks a second one, 0Avz.A03 on 386614099) isn't taken for the buttons. */
     @Test
     fun anotherListTheBuilderWalksIsLeftOut() {
         val context = PatchContexts.of(classes(otherWalk = true))
@@ -592,7 +558,7 @@ class HideThreadsButtonHookTest {
         assertStub("the stand-in with a second walk", context, button, "$button->icon:I")
     }
 
-    /** A branch inside the stretch from the read to the build, like 450's, is fine: every way in still passes the hook. */
+    /** A branch inside the stretch from the read to the build is fine: every way in still passes the hook. */
     @Test
     fun aBranchInsideTheStretchIsFine() {
         val context = PatchContexts.of(classes(between = "if-nez v1, :skip\nconst/4 v4, 0x1\n:skip"))
@@ -721,7 +687,7 @@ class HideThreadsButtonHookTest {
             if (site == null) it.name == "A00" else it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
         }
 
-    // ---- stand-ins shaped like Instagram 450's -------------------------------------------------
+    // ---- stand-ins -------------------------------------------------------------------------------
 
     /**
      * The bar, whose binder reads the list of buttons, skips the build on null and hands it to the
@@ -779,7 +745,7 @@ class HideThreadsButtonHookTest {
         }
         if (builder) {
             val step = "invoke-interface { v0 }, Ljava/util/Iterator;->next()Ljava/lang/Object;\nmove-result-object v1\ncheck-cast v1, ${this.button}"
-            // 450's builder also walks a list of Booleans, through an iterator of its own.
+            // The builder walks a second list too, through an iterator of its own, as on 386614099.
             val other = """
                 invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;
                 move-result-object v1

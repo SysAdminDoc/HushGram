@@ -23,7 +23,6 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -312,8 +311,8 @@ private fun MutableMethod.checksNow(rowParser: String, expected: Int): List<Pair
 internal class FeaturedSite(val rowsAt: Int, val rows: Int, val headerAt: Int, val header: Int, val headerType: String)
 
 /**
- * Finds where the notifications' reply keeps its Featured section (#259), on 452's 385810270 the
- * stores into `LX/01Z1.A0V` and `A0G`. Once it has read every key, the reply names each list of rows
+ * Finds where the notifications' reply keeps its Featured section (#259), on 386614099 the
+ * stores into `LX/0AYf.A0V` and `A0G`. Once it has read every key, the reply names each list of rows
  * it kept, reading the list's field right before loading its key, so the field read before
  * [FEATURED_ROWS_KEY] is the Featured rows', and the one store into that field is where the list is
  * kept, at the end of its loop. The header is the reply's first object store after it compares the
@@ -494,13 +493,12 @@ private const val COUNTS_MAP = "Ljava/util/LinkedHashMap;"
 internal class BadgeSite(val type: String, val method: Method, val at: Int, val counts: Int)
 
 /**
- * Finds the method every route to the heart's badge reads its counts through: LX/07AF.A01 on 454, which
+ * Finds the method every route to the heart's badge reads its counts through: LX/00W2.A01 on 386614099, which
  * turns a reply's list of names and numbers into a map of name to count. The push (BadgeSubscriptionRepository),
  * the inbox's own reply (LX/0D7K) and the REST refresh (InMemoryBadgingRepository) all go through it
  * before they set the badges. It holds no string of its own, so it's found as the one
  * static call taking one object and returning a LinkedHashMap in the repository, which keeps its name.
- * The method's first act makes the map (from 457 after a null check of the reply, `LX/02Xm;->A01` on
- * 386314341), and its one return hands it back.
+ * The method's first act makes the map, and its one return hands it back.
  */
 internal fun findBadgeCounts(): BadgeSite {
     val repository = classDefByOrNull(BADGE_REPOSITORY) ?: refuse("can't find $BADGE_REPOSITORY")
@@ -519,15 +517,13 @@ internal fun findBadgeCounts(): BadgeSite {
     val at = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }.singleOrNull()
         ?: refuse("$call doesn't have one return")
     val counts = (code[at] as OneRegisterInstruction).registerA
-    // From 457 a null check of the reply comes first: a const and a static call, no branch and no new object.
-    val makes = code.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE }
-    val made = code.getOrNull(makes)
-    if (made == null || (made.reference() as TypeReference).type != COUNTS_MAP || (made as OneRegisterInstruction).registerA != counts ||
-        (0 until makes).any { code[it] is OffsetInstruction || code[it].writes(counts) }
+    val made = code.firstOrNull()
+    if (made?.opcode != Opcode.NEW_INSTANCE || (made.reference() as TypeReference).type != COUNTS_MAP ||
+        (made as OneRegisterInstruction).registerA != counts
     ) {
         refuse("$call doesn't make the map it hands back first")
     }
-    if ((makes + 1 until at).any { code[it].writes(counts) }) refuse("$call writes v$counts again before handing the map back")
+    if ((1 until at).any { code[it].writes(counts) }) refuse("$call writes v$counts again before handing the map back")
     if (counts > 15) refuse("$call keeps its map past v15")
     return BadgeSite(method.definingClass, method, at, counts)
 }
