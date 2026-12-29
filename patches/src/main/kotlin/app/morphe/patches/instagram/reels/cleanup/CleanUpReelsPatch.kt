@@ -215,9 +215,12 @@ internal fun findReelParts(): ReelPartSites {
     val socialContext = holding(SOCIAL_CONTEXT_CHECK)
     methods.forEach { (part, method) -> requireShape(part, method) }
     saves.forEach { (part, method) -> requireSaveShape(part, method) }
-    // A builder of its own is asked first thing, and a render that builds the button itself where it does.
-    val productCtaAt = inlinedProductCta(productCta) ?: 0.also { requireProductCtaShape(productCta) }
-    val productCtaFree = if (productCtaAt == 0) 0 else productCta.freeLocalsAt(PATCH, productCtaAt, 1).single()
+    // The CTA's render builds the product button itself, and is asked right where it starts building it.
+    val productCtaAt = inlinedProductCta(productCta) ?: throw PatchException(
+        "$PATCH: ${productCta.definingClass}->${productCta.name}, holding the ${PRODUCT_CTA.marker} marker, " +
+            "doesn't build the product button after finding a product and a label",
+    )
+    val productCtaFree = productCta.freeLocalsAt(PATCH, productCtaAt, 1).single()
     // The Like and Comment buttons and their counts, built in the clips UFI that holds the Like builders (#668).
     val likes = LIKE_PARTS.associateWith { holding(it.marker) }
     val ufi = likes.getValue(LIKE_PARTS[0]).definingClass
@@ -936,7 +939,7 @@ internal class ShareCountAdd(val render: Method, val at: Int, val count: Int, va
 
 /**
  * Finds the share count's add in the clips UFI's render [render] before anything changes. After the
- * [SHARE_COUNT_MARKER] marker comes the first call of one of the UFI [ufi]'s own builders answering
+ * render loads the UFI's own id comes the first call of one of the UFI [ufi]'s own builders answering
  * its [text], that answer moved into a register, and right after it that register handed to a
  * one-argument add answering nothing. Every way to the add meets there, a count or none, so the hook
  * goes in at its label, and nothing may read the register after the add, its own handlers included.
@@ -947,18 +950,13 @@ private fun shareCountAdd(render: Method, ufi: String, text: String): ShareCount
         throw PatchException("$what is not built in an instance method of the clips UFI $ufi")
     }
     val code = render.implementation?.instructions?.toList().orEmpty()
-    val marker = code.indexOfFirst { instruction ->
-        (instruction.opcode == Opcode.CONST_STRING || instruction.opcode == Opcode.CONST_STRING_JUMBO) &&
-            PURGE_MARKER.find(((instruction as ReferenceInstruction).reference as StringReference).string)?.groupValues?.get(1) == SHARE_COUNT_MARKER
-    }
-    // On 456 the marker is gone, and the render loads the UFI's own id right before the share count.
-    val start = if (marker >= 0) marker else code.indexOfFirst { it.loadsLiteral(UFI_ID) }
-    if (start < 0) throw PatchException("$what: it loads neither the $SHARE_COUNT_MARKER marker nor the UFI's id")
+    val start = code.indexOfFirst { it.loadsLiteral(UFI_ID) }
+    if (start < 0) throw PatchException("$what: it doesn't load the UFI's id")
     val build = (start + 1 until code.size).firstOrNull { index ->
         val call = code[index]
         (call.opcode == Opcode.INVOKE_DIRECT || call.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
             ((call as ReferenceInstruction).reference as MethodReference).let { it.definingClass == ufi && it.returnType == text }
-    } ?: throw PatchException("$what: no call of the UFI's own $text builder follows the $SHARE_COUNT_MARKER marker")
+    } ?: throw PatchException("$what: no call of the UFI's own $text builder follows the UFI's id")
     val moved = code.getOrNull(build + 1)
     if (moved?.opcode != Opcode.MOVE_RESULT_OBJECT) throw PatchException("$what: the text builder's answer isn't kept in a register")
     val count = (moved as OneRegisterInstruction).registerA
@@ -997,18 +995,6 @@ private fun hideShareCount(add: ShareCountAdd) {
 
 private fun Instruction.loadsUfiCount() =(opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) &&
     ((this as ReferenceInstruction).reference as StringReference).string == UFI_COUNT
-
-/** The reel CTA's product button is built from the component scope and its label, and answers the component. */
-private fun requireProductCtaShape(method: Method) {
-    val types = method.parameterTypes.map { it.toString() }
-    val problem = when {
-        method.implementation == null -> "has no body"
-        AccessFlags.STATIC.isSet(method.accessFlags) || types.size != 2 || types[1] != "Ljava/lang/String;" ||
-            !method.returnType.startsWith("L") -> "is not a builder taking a scope and a label and answering a component"
-        else -> null
-    } ?: return
-    throw PatchException("$PATCH: ${method.definingClass}->${method.name}, holding the ${PRODUCT_CTA.marker} marker, $problem")
-}
 
 /** A render takes one component scope and answers an object; the check is static and answers a boolean. */
 private fun requireShape(part: ReelPart, method: Method) {

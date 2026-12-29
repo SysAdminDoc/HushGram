@@ -105,11 +105,8 @@ internal const val SAVE_COUNT = "save_count"
 internal const val PAUSE_ICON = "clips_pause_state_paused_icon_component"
 internal const val PAUSE_SOUND = "clips_pause_state_audio_control_button_component"
 
-/** The reel CTA component names its views with this; its product button's builder is in the same class. */
+/** The reel CTA component names its views with this; its render builds the product button. */
 internal const val PAUSE_CTA = "ads_on_pause_cta_"
-
-/** The floating bubbles use case's toString, up to 458; 459's Redex dropped the toString. */
-internal const val BUBBLES_NAME = "FloatingBubblesUseCase(userSession="
 
 /** What the floating bubbles use case keeps, the session alone, and what its state is worked out from, an enum beside them. */
 internal const val BUBBLES_SESSION = "Lcom/instagram/common/session/UserSession;"
@@ -131,7 +128,7 @@ internal const val SPOTLIGHT_REPLY_BAR_HIDE = "ClipsViewerSpotlightReplyBarContr
 /** Every string and literal an anchor looks for, so a test can slice a build by them. */
 internal val ANCHOR_STRINGS = RENDER_STRINGS.values.toSet() + setOf(
     AUTHOR_INFO, DWELL_CTA, INFO_OVERLAY, LIKE_BUTTON, COMMENT_BUTTON_NAME, SAVE_BUTTON, SAVE_COUNT, PAUSE_ICON, PAUSE_SOUND,
-    PAUSE_CTA, BUBBLES_NAME, COMMENT_BAR_LAYOUT, DIRECT_REPLY_BAR_NAME,
+    PAUSE_CTA, COMMENT_BAR_LAYOUT, DIRECT_REPLY_BAR_NAME,
 )
 internal val ANCHOR_LITERALS = RENDER_LITERALS.values.toSet() + setOf(AFFILIATE_ICON, UFI_ID)
 
@@ -255,16 +252,10 @@ internal class ReelPartFinder {
             SHARE_COUNT_MARKER -> listOf(ufiRender)
             PAUSE_PARTS[0].marker -> methodsLoading(PAUSE_ICON)
             PAUSE_PARTS[1].marker -> methodsLoading(PAUSE_SOUND)
-            PRODUCT_CTA.marker -> classesLoadingString(PAUSE_CTA).filter { classDef -> classDef.methods.any { it.isRender() } }
-                .flatMap { classDef ->
-                    classDef.methods.filter {
-                        !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.parameterTypes.size == 2 &&
-                            it.parameterTypes[1].toString() == "Ljava/lang/String;" && it.returnType.startsWith("L")
-                    }.ifEmpty { classDef.methods.filter { it.isRender() && inlinedProductCta(it) != null } }
-                }
-            FLOATING_BUBBLES -> classesLoadingString(BUBBLES_NAME).ifEmpty { return unnamedBubbles() }.flatMap { classDef ->
-                classDef.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && noBubbleStates(it).size == 1 }
+            PRODUCT_CTA.marker -> classesLoadingString(PAUSE_CTA).flatMap { classDef ->
+                classDef.methods.filter { it.isRender() && inlinedProductCta(it) != null }
             }
+            FLOATING_BUBBLES -> unnamedBubbles()
             COMMENT_BAR_CREATED -> methodsLoading(COMMENT_BAR_LAYOUT).filter { it.name == "onViewCreated" }
             COMMENT_BAR_SHOW -> commentBarShow()
             COMMENT_BAR_HIDE -> commentBarHide()
@@ -276,8 +267,8 @@ internal class ReelPartFinder {
     }
 
     /**
-     * The floating bubbles use case's state, once no class names the use case (459 dropped its
-     * toString): a final class keeping the session alone, whose instance method takes the viewer's
+     * The floating bubbles use case's state. No class names the use case (459 dropped its toString
+     * and 460 holds no marker for it): a final class keeping the session alone, whose instance method takes the viewer's
      * config and a Function0 with an enum right before it among its parameters, answers an object, reads
      * the config's source, and answers its no-bubbles state first (0BWN.A00 on 386614099, 0COP.A00 on
      * 386614098 and 0Bfu.A00 on 386614100; 459 kept the enum as an Integer, 0AQz.A00 on 386513489). The

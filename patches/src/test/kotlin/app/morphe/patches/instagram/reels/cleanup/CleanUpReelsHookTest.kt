@@ -55,6 +55,7 @@ import org.junit.Test
 class CleanUpReelsHookTest {
     private val scope = "Lfixture/ComponentScope;"
     private val component = "Lfixture/Component;"
+    private val productDetails = "Lcom/instagram/user/model/ProductDetailsProductItemDictIntf;"
 
     /** The hooks the patch writes are in the ReelDeclutter the bundle ships, public and static. */
     @Test
@@ -97,7 +98,8 @@ class CleanUpReelsHookTest {
         assertShareCountHooked("stand-in", ufi.single { it.name == "A0q" }, 1, component, reached = true)
         assertEquals("the Comment button's render was touched", 3,
             context.mutableClassDefBy(owner(COMMENT_BUTTON_RENDER)).methods.single().instructions().size)
-        assertGuardFirst(PRODUCT_CTA.marker, PRODUCT_CTA, context.mutableClassDefBy(owner(PRODUCT_CTA.marker)).methods.single())
+        // The reel CTA's render is asked right where it starts building the product button, after its three checks.
+        assertGuardFirst(PRODUCT_CTA.marker, PRODUCT_CTA, context.mutableClassDefBy(owner(PRODUCT_CTA.marker)).methods.single(), at = 10)
         // A paused reel's big pause icon and sound button (#686); the component's render stays as it was.
         val pause = context.mutableClassDefBy(PAUSE).methods
         PAUSE_PARTS.zip(listOf("A01", "A0B")).forEach { (part, name) -> assertGuardFirst(part.marker, part, pause.single { it.name == name }) }
@@ -428,10 +430,12 @@ class CleanUpReelsHookTest {
         assertEquals(HIDE_PRODUCT_PILLS, REEL_PARTS.single { it.marker == "ShopLensCtaComponent_render" }.hook)
     }
 
+    /** A CTA render that doesn't check its label before building the product button isn't the one the patch knows. */
     @Test
     fun aProductButtonOfAnotherShapeFailsThePatch() {
-        val context = PatchContexts.of(classes(productCtaLabel = "I"))
-        assertThrows(PatchException::class.java) { hideReelParts() }
+        val context = PatchContexts.of(classes(productCtaShape = "no label check"))
+        val failure = assertThrows(PatchException::class.java) { hideReelParts() }
+        assertTrue(failure.message!!, failure.message!!.contains("${PRODUCT_CTA.marker} marker, found none, and its anchor names none"))
     }
 
     @Test
@@ -643,7 +647,7 @@ class CleanUpReelsHookTest {
         // The share count (#719): the UFI's render builds it with the UFI's text builder and hands it to
         // the hook right before the add, where the branches that went to the add now land.
         val shareBefore = sites.shareCount.render
-        assertHolder(SHARE_COUNT_MARKER, shareBefore)
+        assertTrue("$label: the share count's render loads the UFI's id", shareBefore.instructions().any { it.loadsLiteral(UFI_ID) })
         assertEquals("$label: the share count's render", ufiType, shareBefore.definingClass)
         val shareAfter = after(shareBefore)
         val hook = shareAfter.instructions().indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == SHARE_COUNT }
@@ -656,19 +660,19 @@ class CleanUpReelsHookTest {
         assertShareCountHooked(label, shareAfter, count, type, reached = hook in shareBefore.jumpTargets())
         assertEquals("$label: the render grows by the hook", stock.count { it.opcode != Opcode.NOP } + 3,
             shareAfter.instructions().count { it.opcode != Opcode.NOP })
-        // The reel CTA's product button: the one builder, guarded first and growing by the guard alone.
+        // The reel CTA's product button: the CTA's render builds it itself, and the guard goes in right
+        // where the render found a product and a label, growing it by the guard alone.
         val productBefore = sites.productCta
-        assertHolder(PRODUCT_CTA.marker, productBefore)
+        assertTrue("$label: the CTA's render loads $PAUSE_CTA", FixtureDex.loads(productBefore, PAUSE_CTA, byType) ||
+            classes.single { it.type == productBefore.definingClass }.methods.any { FixtureDex.loads(it, PAUSE_CTA, byType) })
         val productAfter = after(productBefore)
         assertEquals("$label: ${PRODUCT_CTA.marker} size", productBefore.instructions().size + 5, productAfter.instructions().size)
         assertGuardFirst("$label: ${PRODUCT_CTA.marker}", PRODUCT_CTA, productAfter, sites.productCtaAt)
-        // On 460 the CTA's render builds the button itself: the guard goes in right where it found a product and a label.
-        if (sites.productCtaAt > 0) {
-            val asked = productBefore.instructions().subList(sites.productCtaAt - 7, sites.productCtaAt)
-            assertEquals("$label: the product the render asks for", "Lcom/instagram/user/model/ProductDetailsProductItemDictIntf;",
-                ((asked.first() as ReferenceInstruction).reference as MethodReference).returnType)
-            assertEquals("$label: the label's check", Opcode.IF_LEZ, asked.last().opcode)
-        }
+        assertTrue("$label: the guard comes after the render's checks", sites.productCtaAt >= 7)
+        val asked = productBefore.instructions().subList(sites.productCtaAt - 7, sites.productCtaAt)
+        assertEquals("$label: the product the render asks for", productDetails,
+            ((asked.first() as ReferenceInstruction).reference as MethodReference).returnType)
+        assertEquals("$label: the label's check", Opcode.IF_LEZ, asked.last().opcode)
         // A paused reel's big pause icon and sound button (#686): one instance builder each in one
         // component, guarded first, growing by the guard alone, and asked by nothing else.
         val pauseBuilders = PAUSE_PARTS.map { part -> sites.pauses.getValue(part).also { assertHolder(part.marker, it) } }
@@ -690,17 +694,11 @@ class CleanUpReelsHookTest {
             (it as? ReferenceInstruction)?.reference?.toString()?.startsWith(HIDE_EVERY_COMMENT_BAR.substringBefore("->")) == true
         })
         val bubbles = sites.bubbles
-        assertHolder(FLOATING_BUBBLES, bubbles)
-        // Up to 458 the use case names itself in its toString; 459 dropped the toString, and the use
-        // case keeps the session alone.
+        // The use case names itself nowhere and keeps the session alone.
         val useCase = classes.single { it.type == bubbles.definingClass }
-        val useCaseName = useCase.methods.singleOrNull { it.name == "toString" }
-        if (useCaseName != null) {
-            assertTrue("$label: the bubbles use case names itself", FixtureDex.loads(useCaseName, BUBBLES_NAME, byType))
-        } else {
-            assertEquals("$label: what the bubbles use case keeps", listOf(BUBBLES_SESSION),
-                useCase.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.type })
-        }
+        assertEquals("$label: the bubbles use case's toString", null, useCase.methods.singleOrNull { it.name == "toString" })
+        assertEquals("$label: what the bubbles use case keeps", listOf(BUBBLES_SESSION),
+            useCase.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.type })
         val none = bubbles.instructions().zipWithNext().first { (read, answer) ->
             read.opcode == Opcode.SGET_OBJECT && answer.opcode == Opcode.RETURN_OBJECT
         }.first
@@ -1124,10 +1122,10 @@ class CleanUpReelsHookTest {
         barHide: String = "ok",
         unVanish: String = "ok",
         replyBar: String = "ok",
-        productCtaLabel: String = "Ljava/lang/String;",
+        productCtaShape: String = "ok",
         ufiShape: String = "ok",
         pauseShape: String = "ok",
-        bubblesShape: String = "marked",
+        bubblesShape: String = "unnamed",
     ): List<ClassDef> {
         val renders = (REEL_PARTS.filter { !it.check }.map { it.marker } + "ClipsFollowButtonComponentLegacy_render" + COMMENT_BUTTON_RENDER)
             .filter { it != leaveOut }
@@ -1137,22 +1135,7 @@ class CleanUpReelsHookTest {
         val saves = listOf(classOf(UFI, "Lfixture/KComponent;", *builders.toTypedArray()))
         val checks = REEL_PARTS.filter { it.check && it.marker != leaveOut }.map { check(owner(it.marker), it.marker, checkReturns) }
         val none = if (noneOfItsOwn) "$NO_BUBBLES->A00:$NO_BUBBLES" else "$BUBBLES->none:$NO_BUBBLES"
-        val bubbles = if (bubblesShape != "marked") unnamedBubbles(bubblesShape) else listOf(classOf(
-            BUBBLES, "Ljava/lang/Object;",
-            method(
-                BUBBLES, "A00", listOf("Lfixture/Item;"), BUBBLES_STATE, 3,
-                """
-                    const-string v0, "android_purge_26_q3_$FLOATING_BUBBLES"
-                    if-eqz p1, :none
-                    const/4 v0, 0x0
-                    return-object v0
-                    :none
-                    sget-object v0, $none
-                    return-object v0
-                """,
-                static = false,
-            ),
-        ))
+        val bubbles = unnamedBubbles(bubblesShape, none)
         // Shaped like 456's, where the check is merged into the method that makes the line and
         // answers whether to show it.
         val overwrite = if (overwritesLine) "const/4 v0, 0x0" else ""
@@ -1211,14 +1194,33 @@ class CleanUpReelsHookTest {
             listOf(ImmutableField(LINE, "type", LINE_TYPE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null)),
             null,
         )
+        // The reel CTA shaped like 460's (0R45.A0p on 386614099): its render names its views with the
+        // pause CTA's prefix, asks the reel for its product and label, and builds the product button
+        // itself once neither is missing. [productCtaShape] breaks the label's check.
+        val labelCheck = if (productCtaShape == "no label check") "if-eqz v1, :none" else "if-lez v1, :none"
         val productCta = classOf(
             owner(PRODUCT_CTA.marker), "Lfixture/KComponent;",
             method(
-                owner(PRODUCT_CTA.marker), "A01", listOf(scope, productCtaLabel), component, 4,
+                owner(PRODUCT_CTA.marker), "A0p", listOf(scope), component, 6,
                 """
-                    const-string v0, "android_purge_26_q3_${PRODUCT_CTA.marker}"
-                    const/4 v0, 0x0
-                    return-object v0
+                    const-string v3, "$PAUSE_CTA"
+                    invoke-virtual { p1 }, $scope->label()Ljava/lang/String;
+                    move-result-object v2
+                    invoke-virtual { p1 }, $scope->product()$productDetails
+                    move-result-object v0
+                    if-eqz v0, :none
+                    if-eqz v2, :none
+                    invoke-virtual { v2 }, Ljava/lang/String;->length()I
+                    move-result v1
+                    $labelCheck
+                    new-instance v1, Lfixture/ProductClick;
+                    invoke-direct { v1, v2 }, Lfixture/ProductClick;-><init>(Ljava/lang/String;)V
+                    invoke-static { v1 }, Lfixture/ProductButton;->A00(Ljava/lang/Object;)$component
+                    move-result-object v1
+                    return-object v1
+                    :none
+                    const/4 v1, 0x0
+                    return-object v1
                 """,
                 static = false,
             ),
@@ -1231,10 +1233,10 @@ class CleanUpReelsHookTest {
     /**
      * The floating bubbles use case shaped like 460's (0BWN on 386614099), with no toString and no
      * marker: a final class keeping the session alone, whose method takes the viewer's config, an
-     * enum and a Function0, answers its no-bubbles state when the reel isn't shown, and reads the
-     * config's source after. [shape] breaks it or makes two.
+     * enum and a Function0, answers its no-bubbles state [none] when the reel isn't shown, and reads
+     * the config's source after. [shape] breaks it or makes two.
      */
-    private fun unnamedBubbles(shape: String): List<ClassDef> {
+    private fun unnamedBubbles(shape: String, none: String): List<ClassDef> {
         val enum = if (shape == "unnamed without its enum") "Ljava/lang/Integer;" else LINE_TYPE
         val read = if (shape == "unnamed without the source") "" else "iget-object v0, p2, $VIEWER_CONFIG->source:$CLIPS_VIEWER_SOURCE"
         fun useCase(type: String): ClassDef {
@@ -1248,7 +1250,7 @@ class CleanUpReelsHookTest {
                         BUBBLES_STATE, 8,
                         """
                             if-nez p6, :shown
-                            sget-object v0, $NO_BUBBLES->A00:$NO_BUBBLES
+                            sget-object v0, $none
                             return-object v0
                             :shown
                             $read
@@ -1550,8 +1552,8 @@ class CleanUpReelsHookTest {
      * count's, holding their markers; the Comment button's, answering its component, and the comment
      * count's, taking the same parameters and loading ufi_count; the repost count's, loading ufi_count
      * with the Save builders' parameters and no marker (#719); and the render building the share
-     * count inline after its marker and adding it to the column, where the branch with no count joins
-     * it. [shape] breaks one of them.
+     * count inline after loading the UFI's id, as 460's does, and adding it to the column, where the
+     * branch with no count joins it. [shape] breaks one of them.
      */
     private fun ufiBuilders(shape: String, leaveOut: String?): List<Method> {
         val nothing = "const/4 v0, 0x0\nreturn-object v0"
@@ -1576,7 +1578,7 @@ class CleanUpReelsHookTest {
             method(
                 UFI, "A0q", listOf(scope), component, 6,
                 """
-                    const-string v0, "android_purge_26_q2_$SHARE_COUNT_MARKER"
+                    const v0, 0x${UFI_ID.toString(16)}
                     const/4 v2, 0x0
                     if-eqz v0, :none
                     invoke-direct/range { p0 .. p1 }, $UFI->A0B($scope)$component

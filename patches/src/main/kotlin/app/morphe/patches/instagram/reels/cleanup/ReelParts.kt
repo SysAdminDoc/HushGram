@@ -152,10 +152,11 @@ internal const val PAGED_MORE = "clips_paged_card_ufi_more_button_component"
 internal val MORE_PARTS = listOf(ReelPart(MORE_BUTTON_NAME, HIDE_MORE_BUTTON), ReelPart(PAGED_MORE, HIDE_MORE_BUTTON))
 
 /**
- * The share count under the Share button (#719) has no builder of its own on 454: the clips UFI's
- * render builds it inline after this marker, through the UFI's text builder, and adds what that
+ * The share count under the Share button (#719) has no builder of its own: the clips UFI's render
+ * builds it inline after loading the UFI's id, through the UFI's text builder, and adds what that
  * answers to the column. Every way through it, a share count or none, meets at that add, where
- * [SHARE_COUNT] is handed the count and can answer nothing in its place.
+ * [SHARE_COUNT] is handed the count and can answer nothing in its place. 460 holds no such marker;
+ * the name only keys the part.
  */
 internal const val SHARE_COUNT_MARKER = "ClipsUfiComponent_createShareCountComponent"
 
@@ -178,9 +179,10 @@ internal val SHOP_PARTS = listOf(
 internal val POLL_PARTS = listOf(ReelPart("PollCTAComponent_render", HIDE_POLL_PILLS))
 
 /**
- * The reel CTA's own product button. The CTA's render hands a tagged product to this builder and
- * returns what it answers, so it's a builder of a scope and the label rather than a render. The
- * render answers nothing itself when it has nothing to draw, so an empty answer is one it expects.
+ * The reel CTA's own product button. The CTA's render builds it itself once it has found a tagged
+ * product and a label, and the guard goes in right there. The render answers nothing itself when it
+ * has nothing to draw, so an empty answer is one its callers expect. 460 holds no such marker; the
+ * name only keys the part.
  */
 internal val PRODUCT_CTA = ReelPart("ClipsCTAComponent_renderNonSponsoredProductCta", HIDE_PRODUCT_PILLS)
 
@@ -191,7 +193,7 @@ internal const val HIDE_SOCIAL_CONTEXT = "$DECLUTTER->hideSocialContext(Ljava/la
 /**
  * The use case that works out a reel's floating bubbles (friends' likes, comments and notes). When
  * there are none to show it answers a state of its own, and the reel then builds no bubbles at all,
- * wherever they'd have gone.
+ * wherever they'd have gone. 460 holds no such marker; the use case is found by its shape.
  */
 internal const val FLOATING_BUBBLES = "FloatingBubblesUseCase_getUiState"
 
