@@ -90,7 +90,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  */
 public final class StoriesTray {
     /**
-     * The reel types of suggested tray items, by the constant names Instagram 449 gives them: an
+     * The reel types of suggested tray items, by their constant names: an
      * account to follow, its story, and a creator's story.
      */
     static final Set<String> SUGGESTED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -100,7 +100,7 @@ public final class StoriesTray {
     static final Set<String> REWINDS = Collections.singleton("HIGHLIGHT_REWIND_REEL");
 
     /**
-     * Cards Instagram makes from what's been posted before, by Instagram 450's names: memories, your
+     * Cards Instagram makes from what's been posted before, by their names: memories, your
      * week, the year in review, follow anniversaries and birthdays.
      */
     static final Set<String> RECAPS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -110,8 +110,8 @@ public final class StoriesTray {
     static final Set<String> SUGGESTION_CARDS = Collections.singleton("EMPTY_STORY_STATE_REEL");
 
     /**
-     * The netego types of a Suggested for you card between stories, by the names Instagram 450
-     * gives them: accounts, businesses and creators to follow.
+     * The netego types of a Suggested for you card between stories, by their
+     * names: accounts, businesses and creators to follow.
      */
     static final Set<String> SUGGESTED_NETEGOS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "suggested_users_in_story", "suggested_businesses_in_story", "cymf_in_stories")));
@@ -162,18 +162,18 @@ public final class StoriesTray {
      */
     static final String MIDCARD_ROUTE = "Stories viewer midcards";
 
-    /** The midcard of the full-screen Suggested for you page between stories, by Instagram 451's name. */
+    /** The midcard of the full-screen Suggested for you page between stories, by its name. */
     static final Set<String> SUGGESTED_MIDCARDS = Collections.singleton("story_interstitial_suggested_users_midcard");
 
     /**
-     * The Add Yours midcards between stories, by Instagram 451's names: prompts to add yours to,
+     * The Add Yours midcards between stories, by their names: prompts to add yours to,
      * Add Yours templates, and the trending Add Yours prompts (#111).
      */
     static final Set<String> ADD_YOURS_MIDCARDS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "story_interstitial_add_yours_midcard", "story_interstitial_ayu_midcard",
             "story_interstitial_trending_midcard")));
 
-    /** The netego type of the trending Add Yours prompts between stories, by Instagram 451's name. */
+    /** The netego type of the trending Add Yours prompts between stories, by its name. */
     static final Set<String> ADD_YOURS_NETEGOS = Collections.singleton("trending_prompts_in_story");
 
     /** The diagnostic counter route for Add Yours cards between stories, midcards and netegos alike. */

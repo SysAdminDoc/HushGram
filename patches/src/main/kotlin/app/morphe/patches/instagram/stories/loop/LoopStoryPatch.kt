@@ -35,16 +35,11 @@ internal const val ASKING = "$STORY_LOOP->asking(Ljava/lang/Object;)V"
 private const val STORY_ITEM = "Lcom/instagram/model/reels/ReelItem;"
 
 /**
- * The server flag behind Instagram's own story loop test. On 450 it's read once, in the story
- * viewer's private check of whether a story item plays again, after the check has already said no
- * for an ad and for a few special kinds of story. 452 renumbered it from 451's 0x81100c000156bd, 453 from 452's 0x810ff8000155de,
- * 454 from 453's 0x810fdd000155ff (A1S there, A1U on 454), 455 from 454's 0x810f9f00015620 (A1X on 455), and
- * 456 from 455's 0x810f890001561a (A1X again); the one read there is still the viewer's private check of one
- * story item.
+ * The server flag behind Instagram's own story loop test. The story viewer reads it in its private
+ * check of whether a story item plays again, after the check has already said no for an ad and for
+ * a few special kinds of story. Its story video bookmarks may read it too, logging "loop" as a
+ * reason when the test is on; that read is left to Instagram.
  */
-// 457 moved it from 456's 0x810f6b00015603, and reads it a second time outside the viewer: its story
-// video bookmarks (06M0, through 0NOA.A00) log "loop" as a reason when the test is on. That read is
-// left to Instagram.
 // 460 moved it from 459's 0x810eed00015494.
 internal const val STORY_LOOP_FLAG = 0x810eb50001542cL
 
@@ -92,7 +87,7 @@ internal fun loopStories() {
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /**
- * Finds the story viewer's one read of [STORY_LOOP_FLAG] (457 reads it elsewhere too, see there). It
+ * Finds the story viewer's one read of [STORY_LOOP_FLAG] (a build may read it elsewhere too, see there). It
  * has to be the flag's own read, in a method of the
  * story viewer taking one story item and answering a boolean, and the viewer's handler for a
  * finished story item (the one Stop Story auto-advance guards) has to ask that method exactly once,

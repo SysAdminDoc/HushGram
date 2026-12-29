@@ -257,8 +257,7 @@ internal fun findStorySeen(): StorySeenTargets {
 
 /**
  * The one method loading every one of [strings], each either held or asked from a static pool of
- * shared strings, which Redex picks differently per build (451's 385713073 asks a pool for
- * [FORCE_SEEN_KEY]). The pools themselves aren't taken, though they hold the strings.
+ * shared strings, which Redex picks differently per build. The pools themselves aren't taken, though they hold the strings.
  */
 internal fun methodLoading(what: String, vararg strings: String): MutableMethod {
     val found = classesLoadingString(strings.first()).flatMap { owner ->
@@ -580,9 +579,9 @@ private fun freshValue(code: List<Instruction>, at: Int, register: Int, jumps: S
  * Refuses unless what the seen request sends is made of its batch's fields and constants. The
  * request starts its builder with one call, the one whose result the stories are added to. A static
  * field it reads goes only into that call, or into a setting of the builder taking a number or a
- * flag; a parameter of the request (the account, on Instagram 449) goes only into that call. The
+ * flag; a parameter of the request (the account) goes only into that call. The
  * static methods it calls are the batch's own `(Map)String` serializers, String.valueOf and string
- * pools asked for a constant (451's 385713073 asks two for key names), and any other call is that
+ * pools asked for a constant, and any other call is that
  * start, a call on the builder, or isEmpty() or size() of a collection.
  */
 private fun requireRequestSendsOnlyItsBatch(request: Method, batch: String, add: Int) {

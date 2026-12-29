@@ -18,7 +18,7 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
  *
  * <p>That row cycles through lines of several kinds, and every list of them asks one check whether
  * to show a kind's line for the story. The patch puts {@link #hide} ahead of that check, handed the
- * kind. Three kinds answer to switches here, by their constant names on Instagram 457: the camera
+ * kind. Three kinds answer to switches here, by their constant names: the camera
  * tool credit ({@code EFFECT_ATTRIBUTION}, the Layout, Boomerang or Superzoom line, and an effect's
  * name), the app credit ({@code APP_ATTRIBUTION}, Made with Edits and the like, #570), and See
  * translation ({@code TRANSLATION_ATTRIBUTION}).

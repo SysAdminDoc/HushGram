@@ -42,7 +42,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>Every story on screen goes through Instagram's story item binder, and the patch calls
  * {@link #bind} first thing in its toolbar bind with the account signed in, the story and its view
- * holder (451 has no header binder; its media bind and item bind call the toolbar bind instead).
+ * holder (there's no header binder; its media bind and item bind call the toolbar bind instead).
  * The button goes in the row of buttons at the top end of the header, before the three-dot menu, or
  * at the bottom right by Like and Share with Story buttons at the bottom on ({@link StoryButtonRows}),
  * and shows where the story stands ({@link StoryMarks}): an eye crossed out while it's held back, a

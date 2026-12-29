@@ -262,7 +262,7 @@ public final class StoryRing {
 
     /**
      * {@link #composeStop(float, long)} for a build whose group ring boxes each stop as a Float before
-     * pairing it (457's 386314341). Anything but a Float keeps [color]. Never throws.
+     * pairing it. Anything but a Float keeps [color]. Never throws.
      */
     public static long composeBoxedStop(Object stop, long color) {
         return stop instanceof Float ? composeStop((Float) stop, color) : color;

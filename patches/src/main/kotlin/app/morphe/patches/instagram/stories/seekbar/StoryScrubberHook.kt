@@ -54,9 +54,8 @@ internal class StoryScrubberSite(val field: String, val constructors: List<List<
  * Instagram's story viewer has a scrubber along the bottom of a story, the row highlights get for moving
  * between their items, and offers it when one boolean of its options, ReelViewerConfig, is set. The
  * highlight screens build their options with it set and the stories row without. The options' reader,
- * the one static (Bundle, ReelViewerConfig) method loading [VIEWER_SOURCE_MODULE] (07WP.A00 on 457's
- * 386314341), hands the flag to the viewer's state first of the booleans its one constructor call
- * takes, and the legacy binder (025p.A00) reads the same field before it binds the scrubber. That is
+ * the one static (Bundle, ReelViewerConfig) method loading [VIEWER_SOURCE_MODULE], hands the flag to the viewer's state first of the booleans its one constructor call
+ * takes, and the legacy binder reads the same field before it binds the scrubber. That is
  * the field found here: the iget-boolean of a ReelViewerConfig field that last writes the register the
  * state's first boolean is passed in (A06 on 386314341).
  *

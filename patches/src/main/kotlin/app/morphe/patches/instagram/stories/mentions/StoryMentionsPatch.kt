@@ -69,7 +69,7 @@ internal const val PILL_TOUCH = "$STORY_MENTIONS->touch(Landroid/app/Activity;La
 
 /**
  * The trace name of the step where the story viewer's item binder gives one of its pages the story
- * it shows. Both of 450's story viewers load it, the main one and the catch-up one.
+ * it shows. Both story viewers load it, the main one and the catch-up one.
  */
 internal const val BIND_MEDIA = "ReelViewerItemBinder.bindMedia"
 
@@ -188,7 +188,7 @@ internal class StoryPages(
  */
 internal fun findStoryPages(patch: String = PATCH): StoryPages {
     fun stop(detail: String): Nothing = throw PatchException("$patch: $detail")
-    // 452's 385810270 catch-up binder asks Redex's string pool for the name, and the pool holds it.
+    // A binder may ask Redex's string pool for the name, and the pool holds it.
     val binders = classesLoadingString(BIND_MEDIA).flatMap { classDef ->
         classDef.methods.filter { method -> !method.isStringPool() && bindMediaAt(method) >= 0 }.map { classDef.type to it }
     }

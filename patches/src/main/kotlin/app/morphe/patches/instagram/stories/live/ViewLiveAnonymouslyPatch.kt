@@ -48,8 +48,7 @@ internal const val BIND_LIVE_SEEN_BUTTON = "$LIVE_SEEN_BUTTON->bind(Landroid/vie
 /**
  * The live header's three-dot menu and close button (`id/iglive_header_options` and
  * `id/iglive_header_close`) on 460, the same in all three of its builds (aapt2; 459 had 0x7f0b1f83 and 0x7f0b1f7a,
- * 458 0x7f0b1f7f and 0x7f0b1f77,
- * every 456 and 457 build 0x7f0b1f6c and 0x7f0b1f64, 455 0x7f0b1f77 and 0x7f0b1f6f, 454 0x7f0b1f45 and 0x7f0b1f3d).
+ * 458 0x7f0b1f7f and 0x7f0b1f77).
  * The live viewer's header holds both; the host's own header has only the close button.
  */
 internal const val LIVE_HEADER_OPTIONS = 0x7f0b1f8c
@@ -72,8 +71,8 @@ internal const val OBJECT = "Ljava/lang/Object;"
 
 /**
  * The heartbeat a viewer or guest sends: the one instance (tick, role, broadcast id, continuation)
- * method answering an Object and loading [LIVE_WITH_ELIGIBILITY], held or from 457 asked of a Redex
- * string pool (`LX/0Ahq;->A00` on 386314341). The role was an Integer up to 459; 460 keeps its enum of
+ * method answering an Object and loading [LIVE_WITH_ELIGIBILITY], held or asked of a Redex
+ * string pool. The role was an Integer up to 459; 460 keeps its enum of
  * viewer and guest (`0MG8` on 386614099) and the class's name, `IgLiveHeartbeatApi`. Fails when there
  * isn't exactly one.
  */

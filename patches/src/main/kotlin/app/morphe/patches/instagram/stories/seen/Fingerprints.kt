@@ -10,7 +10,7 @@ import app.morphe.patcher.string
 /**
  * The strings of the method that builds Instagram's request telling it which stories you've seen, a
  * method of the batch it sends: the media/seen/ path and the name it sends the ids of stories it
- * counts as seen under. 451's 385713073 asks a string pool for the name, 450 held it, so
+ * counts as seen under. A build may hold the name or ask a string pool for it, so
  * [findStorySeen] takes either.
  */
 internal const val SEEN_PATH = "media/seen/?reel=%s&live_vod=0"
@@ -24,10 +24,9 @@ internal const val PENDING_PREFIX = "pending_reel_seen_states_"
 internal const val PENDING_READ = "PendingReelSeenStateStore.deserializeFromDisk"
 
 /**
- * The trace section of the story item binder's method the Mark as seen button binds from. 450 named
- * it bindHeaderViews. 451 has no header binder: the item binder's media bind and item bind (the two
- * callers 450's header binder had) now call only its toolbar binder, which takes the same account,
- * story and view holder on every bind, so the button binds from there. It still goes in the
+ * The trace section of the story item binder's method the Mark as seen button binds from. There's
+ * no header binder: the item binder's media bind and item bind call only its toolbar binder, which
+ * takes the same account, story and view holder on every bind, so the button binds from there. It still goes in the
  * header's row of buttons, found by name under the holder's item view.
  */
 internal const val STORY_BINDER_TRACE = "ReelViewerItemBinder.bindToolbarViews"

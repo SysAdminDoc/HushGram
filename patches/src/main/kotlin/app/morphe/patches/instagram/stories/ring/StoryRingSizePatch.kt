@@ -113,9 +113,9 @@ internal class RingSizing(
 )
 
 /**
- * Every method holding the three literals [SMALLEST_ITEM], [LARGEST_ITEM] and [ITEMS_A_SCREEN]. On
- * 449 there are three: the row's dimensions, which derive the ring, the picture and the spacing
- * from the size, and two static helpers other parts of the row ask for it. After the largest
+ * Every method holding the three literals [SMALLEST_ITEM], [LARGEST_ITEM] and [ITEMS_A_SCREEN]: the
+ * row's dimensions, which derive the ring, the picture and the spacing from the size, and the static
+ * helpers other parts of the row ask for it. After the largest
  * size's literal, each turns the clamped double into a float in exactly [SETTLED_PER_METHOD]
  * places, all into one register, and that float is the size. A method settling it any other way
  * is an update this patch hasn't seen, so it fails rather than scale half the row.

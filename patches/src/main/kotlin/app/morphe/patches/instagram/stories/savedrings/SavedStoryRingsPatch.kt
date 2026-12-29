@@ -49,7 +49,7 @@ internal val SAVED_SURFACES = listOf("SAVE_FEED", "SAVE_HOME")
 /** Names only the post surface enum holds together: Home, Explore, the saved feed and the Reels viewer. */
 internal val POST_SURFACE_NAMES = listOf("MAIN_FEED", "EXPLORE_FEED", "SAVE_FEED", "SAVE_HOME", "CLIPS_VIEWER")
 
-/** Fewest surfaces the ring lookup checks by name before it reads the author's story (Home, Explore and three more on 456.1). */
+/** Fewest surfaces the ring lookup checks by name before it reads the author's story (Home, Explore and more). */
 private const val FEWEST_ALLOWED = 3
 
 /**
