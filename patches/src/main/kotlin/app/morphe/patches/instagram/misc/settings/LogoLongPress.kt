@@ -7,6 +7,8 @@ package app.morphe.patches.instagram.misc.settings
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -125,6 +127,78 @@ internal fun hookLogoLongPress(): Boolean {
         return false
     }
     // The stand-in takes the call's place, so a branch landing on the call lands on it.
+    method.sendToStandIn(index, LOGO_LONG_PRESS_STAND_IN)
+    return true
+}
+
+/**
+ * The trace name Instagram gives the method that puts Home's header in the bar the screen keeps at
+ * the top, on accounts whose Home has no [LOGO_BAR] in its feed. There the middle of the bar holds
+ * the logo, or the feed's name with the picker's arrow ("Home", "Following"). Trace names survive
+ * the obfuscator, held or pooled, while the class and method names differ in each build.
+ */
+internal const val DELEGATE_TRACE = "MainFeedActionBarDelegate:configureActionBar"
+
+/** Whether this is a call on [bar], the screen's top bar, answering a view: the bar making its title view from a layout. */
+private fun Instruction.madeBy(bar: String): Boolean {
+    if (opcode != Opcode.INVOKE_VIRTUAL && opcode != Opcode.INVOKE_VIRTUAL_RANGE) return false
+    val call = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return call.definingClass == bar && call.returnType == "Landroid/view/View;"
+}
+
+/**
+ * Every place [method] gives the title view it had the screen's top bar make a long press: a
+ * setOnLongClickListener call on a register whose last write before it, in the method's order,
+ * took what a call on the bar answered. The bar is the method's first parameter. In 460 the method
+ * gives no other view a long press, and the title view is the one with the logo or the feed's name.
+ */
+internal fun delegateLongPressSitesIn(method: Method): List<LogoSite> {
+    val bar = method.parameterTypes.firstOrNull()?.toString() ?: return emptyList()
+    val code = method.implementation?.instructions?.toList() ?: return emptyList()
+    return code.indices.filter { at ->
+        val call = code[at]
+        if (!call.setsLongPress()) return@filter false
+        val receiver = call.receiver()
+        val write = code.subList(0, at).indexOfLast { it.writes(receiver) }
+        write > 0 && code[write].opcode == Opcode.MOVE_RESULT_OBJECT && code[write - 1].madeBy(bar)
+    }.map { LogoSite(method, it) }
+}
+
+/**
+ * Every place the method loading [DELEGATE_TRACE] gives its title view a long press. In 460 that's
+ * one call, in each of the three builds (LX/0A5p.A00 in 386614099), on the view the bar answered for
+ * its title.
+ */
+internal fun delegateLongPressSites(): List<LogoSite> =
+    classesLoadingString(DELEGATE_TRACE).flatMap { classDef ->
+        classDef.methods.filter { loadsString(it, DELEGATE_TRACE) }.flatMap(::delegateLongPressSitesIn)
+    }
+
+/**
+ * Sends the call that gives the title in Home's top bar its long press to
+ * [LOGO_LONG_PRESS_STAND_IN], as [hookLogoLongPress] does for [LOGO_BAR]'s, so a long press on the
+ * logo or the feed's name there opens the HushGram screen, and Instagram's listener (an empty menu
+ * on the accounts seen) runs only when the screen can't open. Answers false and changes nothing when
+ * this build doesn't give that title a long press in exactly one place.
+ */
+internal fun hookDelegateLogoLongPress(): Boolean {
+    val sites = delegateLongPressSites()
+    val site = sites.singleOrNull() ?: run {
+        patchLog.info(
+            "HushGram settings: ${sites.size} places give the title in Home's top bar its long press, " +
+                "not one, so the feed's name there doesn't open the settings",
+        )
+        return false
+    }
+    val method = mutableClassDefBy(site.method.definingClass).methods.single { it.sameShapeAs(site.method) }
+    // Looked for again in the method as it stands now, since another patch may have written into it.
+    val index = delegateLongPressSitesIn(method).singleOrNull()?.index ?: run {
+        patchLog.info(
+            "HushGram settings: ${site.method.definingClass}->${site.method.name} changed before the long press on " +
+                "Home's top bar could be found again, so the feed's name there doesn't open the settings",
+        )
+        return false
+    }
     method.sendToStandIn(index, LOGO_LONG_PRESS_STAND_IN)
     return true
 }

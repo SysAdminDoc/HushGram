@@ -27,6 +27,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -205,6 +206,33 @@ class LogoLongPressTest {
     }
 
     /**
+     * Where Home's header is the screen's top bar, the title view the bar made (the logo, or the
+     * feed's name) has its long press sent to the same stand-in in the call's place. The long press
+     * the method gives a view the bar didn't make stays Instagram's, and a method giving the title
+     * none leaves everything as it was, with a note.
+     */
+    @Test
+    fun theTopBarsTitleLongPressGoesToTheStandIn() {
+        val context = PatchContexts.of(listOf(delegate(configure())))
+
+        assertTrue(hookDelegateLogoLongPress())
+
+        val code = context.mutableClassDefBy(DELEGATE).methods.single { it.name == "configure" }.code()
+        assertEquals("one stand-in", listOf(8), code.indices.filter { code[it].referenceText() == LOGO_LONG_PRESS_STAND_IN })
+        assertEquals(Opcode.INVOKE_STATIC, code[8].opcode)
+        assertEquals("the bar's title, then Instagram's listener", listOf(1, 0), code[8].arguments())
+        assertEquals("the other view's long press stays", setLongPress, code[7].referenceText())
+        assertEquals("nothing added", 10, code.size)
+
+        val noTitle = configure(stockConfigure.lines().filterNot { "{ v1, v0 }" in it }.joinToString("\n"))
+        PatchContexts.of(listOf(delegate(noTitle)))
+        var hooked = true
+        val warnings = PatchLogCapture.notes { hooked = hookDelegateLogoLongPress() }
+        assertFalse("no title long press: hooked anyway", hooked)
+        assertTrue(warnings.toString(), warnings.single().contains("0 places give the title in Home's top bar its long press"))
+    }
+
+    /**
      * In each declared build, Home's header gives its title view a long press in one place, the
      * method drawing the header from a state, on the title view read from its field. The patch sends
      * that call to the stand-in on the same registers and leaves the rest of Instagram's method as
@@ -218,6 +246,7 @@ class LogoLongPressTest {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 hooks(bundle, bundle.name)
                 hooksMerged(bundle, bundle.name)
+                hooksDelegate(bundle, bundle.name)
                 checked += version
             }
         }
@@ -230,7 +259,50 @@ class LogoLongPressTest {
         for (base in Fixtures.otherBuilds()) {
             hooks(base, base.parentFile.name)
             hooksMerged(base, base.parentFile.name)
+            hooksDelegate(base, base.parentFile.name)
         }
+    }
+
+    /**
+     * The method that puts Home's header in the screen's top bar gives one long press, to the view
+     * the bar answered for its title, the view it casts to the title switcher where the feed's name
+     * shows. The stand-in takes that call's place on the same registers, and the rest of the method
+     * stays as it was (its class and name differ between builds).
+     */
+    private fun hooksDelegate(bundle: File, label: String) {
+        val classes = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, DELEGATE_TRACE))
+        val context = PatchContexts.of(classes)
+        val site = delegateLongPressSites().singleOrNull()
+            ?: throw AssertionError("$label: expected one long press on the top bar's title, found ${delegateLongPressSites().size}")
+        val owner = classes.single { it.type == site.method.definingClass }
+        val stock = owner.methods.single { it.key() == site.method.key() }
+        val stockCode = stock.code()
+        val call = stockCode[site.index]
+        assertEquals("$label: Instagram's call", setLongPress, call.referenceText())
+        val receiver = call.arguments().first()
+        val write = stockCode.subList(0, site.index).indexOfLast { (it as? OneRegisterInstruction)?.registerA == receiver && it.opcode.setsRegister() }
+        assertEquals("$label: the bar's answer", Opcode.MOVE_RESULT_OBJECT, stockCode[write].opcode)
+        val made = (stockCode[write - 1] as ReferenceInstruction).reference as MethodReference
+        assertEquals("$label: a view the bar made", stock.parameterTypes.first().toString() to "Landroid/view/View;", made.definingClass to made.returnType)
+        val castToTitle = stockCode.indices.any { at ->
+            val move = stockCode[at]
+            move.opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) &&
+                (move as TwoRegisterInstruction).registerB == receiver && stockCode.getOrNull(at + 1)?.let {
+                    it.opcode == Opcode.CHECK_CAST && it.referenceText() == LOGO_TITLE
+                } == true
+        }
+        assertTrue("$label: the same view is the title switcher where the feed's name shows", castToTitle)
+        val original = NeutralNativePath(stock)
+
+        assertTrue("$label: not hooked", hookDelegateLogoLongPress())
+
+        val after = context.mutableClassDefBy(owner.type).methods.single { it.key() == stock.key() }
+        val code = after.code()
+        assertEquals("$label: the stand-in in the call's place", LOGO_LONG_PRESS_STAND_IN, code[site.index].referenceText())
+        assertEquals("$label: invoke-static", Opcode.INVOKE_STATIC, code[site.index].opcode)
+        assertEquals("$label: the same registers", call.arguments(), code[site.index].arguments())
+        assertEquals("$label: one stand-in", 1, code.count { it.referenceText() == LOGO_LONG_PRESS_STAND_IN })
+        original.assertPreserved(label, after, added = emptySet(), substituted = setOf(site.index))
     }
 
     /**
@@ -335,6 +407,31 @@ class LogoLongPressTest {
     private fun mergedBar(vararg methods: Method): ClassDef = classDef(MERGED_LOGO_BAR, methods.toList(), "Landroid/widget/LinearLayout;")
 
     private fun BytecodePatchContext.mergedInitMethod(): MutableMethod = mutableClassDefBy(MERGED_LOGO_BAR).methods.single { it.name == "<init>" }
+
+    private val topBar = "Lfixture/TopBar;"
+    private val DELEGATE = "Lfixture/HeaderDelegate;"
+
+    /**
+     * The method putting Home's header in the top bar ([topBar], its parameter): has the bar make
+     * the title view, gives a view of its own a long press, then the title view its long press.
+     */
+    private fun configure(body: String = stockConfigure): Method =
+        method(DELEGATE, "configure", listOf(topBar), "V", 3, body = body)
+
+    private val stockConfigure get() = """
+        const-string v0, "$DELEGATE_TRACE"
+        const/4 v0, 0x0
+        invoke-virtual { p1, v0, v0, v0 }, $topBar->makeTitle(III)Landroid/view/View;
+        move-result-object v1
+        invoke-virtual { p0 }, $DELEGATE->badge()Landroid/view/View;
+        move-result-object v2
+        invoke-virtual { v1 }, Landroid/view/View;->getLayoutParams()Landroid/view/ViewGroup${'$'}LayoutParams;
+        invoke-virtual { v2, v0 }, $setLongPress
+        invoke-virtual { v1, v0 }, $setLongPress
+        return-void
+    """
+
+    private fun delegate(vararg methods: Method): ClassDef = classDef(DELEGATE, methods.toList())
 
     private fun method(
         owner: String,
