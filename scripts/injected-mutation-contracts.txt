@@ -2871,13 +2871,11 @@ once-call Lapp/hushgram/extension/instagram/media/TapToPlay;->resumeOnTap(ILjava
 # to play held; twice or elsewhere, it isn't the hook the patch wrote. TapToPlayHookTest checks it on
 # each declared build too.
 once-call Lapp/hushgram/extension/instagram/media/TapToPlay;->resumeHeldStory(ILjava/lang/Object;)Z in instance (Ljava/lang/String;Z)V holding LX/*;->*:Lcom/instagram/model/reels/ReelItem; LX/*;->*:Ljava/lang/Runnable;
-# The feed's Litho play button tells playButtonTapped() right after its click hands the video to
-# Instagram, or from 459, where the click runs the start itself, right before that run. The click is
-# one arm of a merged lambda switch (a static A00 on 450, an invoke on 449 and on 459's arm64 and
-# armeabi-v7a builds, a static void A0J taking the event first on 459's x86 build, and on 460's
-# armeabi-v7a a static handed no event, which the patch copies into one taking it),
+# The feed's Litho play button tells playButtonTapped() right before its click runs the start it
+# read. The click is one arm of a merged lambda switch (an invoke on 460's arm64, x86 and x86_64
+# builds, and on its armeabi-v7a a static handed no event, which the patch copies into one taking it),
 # whose arm holds no string of its own, so the rule holds the call to one site in the whole APK, there.
-single-call Lapp/hushgram/extension/instagram/media/TapToPlay;->playButtonTapped(Ljava/lang/Object;)V in A00|A0J|invoke|hushgramPlayButtonClick
+single-call Lapp/hushgram/extension/instagram/media/TapToPlay;->playButtonTapped(Ljava/lang/Object;)V in invoke|hushgramPlayButtonClick
 # The Reels auto scroller's move to the next reel tells autoScrolled() right in front of its call
 # that moves the pager on, after its null check of the pager, so the call isn't first and follows no
 # call. The move is the one static method taking the scroller and a flag that carries its

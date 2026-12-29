@@ -71,7 +71,6 @@ class TapToPlayHookTest {
     private val scrollerBase = "Lfixture/ScrollerBase;"
     private val pager = "Lfixture/ClipsViewPager;"
     private val upNext = "Lfixture/UpNextNavigator;"
-    private val dataSaver = "Lfixture/DataSaverDialog;->A00(Landroid/content/Context;Lfixture/Module;$session$function0)V"
 
     /** The feed carousel's page listener, what it holds and asks, and the feed's video controller it stops. */
     private val carouselListener = "Lfixture/CarouselPageListener;"
@@ -186,7 +185,7 @@ class TapToPlayHookTest {
         assertEquals(listOf(controller, "$controller->A0f()$holder"), filled(context, "holderOf"))
         assertEquals(listOf(controller, "$controller->A0R:$lookup"), filled(context, "playersOf"))
         assertEquals(listOf(lookup, holder, "$lookup->A01($holder)$reelPlayer"), filled(context, "playerFor"))
-        assertEquals(listOf(reelPlayer, "$reelPlayer->Cyy()$state"), filled(context, "stateOf"))
+        assertEquals(listOf(reelPlayerImpl, "$reelPlayerImpl->A0B:$reelEngine", "$reelEngine->A0Q()$state"), filled(context, "stateOf"))
         assertStoryReleaseHooked(context.method(storyPlayer, "Gk2").code(), "$storyPlayer->A0W:Z", flag = 0, playerRegister = 7)
         assertEquals(listOf(storyPlayer, "$storyPlayer->A0E:$groot"), filled(context, GROOT_OF, STORY_PLAYER_READER))
         assertTrue("the player over IgVideoPlayerImpl", context.method(storyPlayerOther, "Gk2").code().none { it.referenceText() == RESUME_HELD_STORY })
@@ -280,7 +279,7 @@ class TapToPlayHookTest {
         assertEquals("$what: the hook names no register", 0, (code[hook] as FiveRegisterInstruction).registerCount)
         val move = code[hook + 1]
         val moved = move.referenceText()!!
-        assertTrue("$what: right in front of a virtual call", move.opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_INTERFACE))
+        assertEquals("$what: right in front of an interface call", Opcode.INVOKE_INTERFACE, move.opcode)
         assertTrue("$what: $moved takes nothing and returns nothing", moved.endsWith("()V"))
         val pagerRegister = (move as FiveRegisterInstruction).registerC
         assertEquals(
@@ -394,77 +393,40 @@ class TapToPlayHookTest {
     }
 
     /**
-     * The Litho play button's click tells the extension right after it hands its start to
-     * Instagram, with the click event, and a branch from the click's other cases to the instruction
-     * after that call still skips the hook. The start's call is the click's one static (Context, *,
-     * UserSession, Function0) call, the shape the patch takes it by, handed a Function0 the click
-     * read from a field. A merged click's other cases make static calls of their own that take a
-     * Context first (385611400 and 385611440 each have one well before the start's), so the first
-     * such call isn't the start's. 459's click runs the start itself, and another case jumps onto
-     * that run, so there the hook goes right in front of the run and the jump still lands on the run.
-     * Answers the call's index in the stock click.
+     * The Litho play button's click tells the extension right in front of its run of the start it
+     * read from a field, with the click event, and no branch lands on the hook. Answers the run's
+     * index in the stock click, the hook's in the patched one.
      */
     private fun assertPlayButtonHooked(code: List<Instruction>, eventRegister: Int, what: String = "the play button's click"): Int {
-        val calls = code.indices.filter { code[it].handsOverTheStart() }
         val hooks = code.indices.filter { code[it].referenceText() == PLAY_BUTTON_TAPPED }
         assertEquals("$what: one hook", 1, hooks.size)
         val at = hooks.single()
-        val runs = calls.isEmpty()
-        val call = if (runs) at + 1 else calls.single()
-        if (runs) {
-            assertEquals("$what: the start's own run right after the hook", "$function0->invoke()$objectType", code[call].referenceText())
-            assertEquals("$what: as an interface call", Opcode.INVOKE_INTERFACE, code[call].opcode)
-        } else {
-            assertEquals("$what: one call handing over the start", 1, calls.size)
-            assertEquals("$what: the hook right after the call", call + 1, at)
-        }
+        val call = at + 1
+        assertEquals("$what: the start's own run right after the hook", "$function0->invoke()$objectType", code[call].referenceText())
+        assertEquals("$what: as an interface call", Opcode.INVOKE_INTERFACE, code[call].opcode)
         val start = code[call].namedRegisters().last()
         val read = (call - 1 downTo 0).first { code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == start }
-        assertEquals("$what: the start handed over is read from a field", Opcode.IGET_OBJECT, code[read].opcode)
+        assertEquals("$what: the start run is read from a field", Opcode.IGET_OBJECT, code[read].opcode)
         assertEquals("$what: the start is a Function0", function0, ((code[read] as ReferenceInstruction).reference as FieldReference).type)
         assertEquals("$what: the click event", listOf(eventRegister, 1), (code[at] as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
         code.indices.filter { code[it] is OffsetInstruction && code[it].opcode != Opcode.PACKED_SWITCH && code[it].opcode != Opcode.SPARSE_SWITCH }
             .forEach { assertTrue("$what: the branch at $it lands on the hook", code.target(it) != at) }
-        return if (runs) at else call
-    }
-
-    /** A static (Context, *, UserSession, Function0) call answering nothing, the data saver check handed the start. */
-    private fun Instruction.handsOverTheStart(): Boolean {
-        val called = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
-        val parameters = called.parameterTypes.map(Any::toString)
-        return opcode == Opcode.INVOKE_STATIC && called.returnType == "V" && parameters.size == 4 &&
-            parameters[0] == "Landroid/content/Context;" && parameters[2] == session && parameters[3] == function0
+        return at
     }
 
     /**
-     * 459's click runs the start it read itself, and another case of the merged lambda jumps onto
+     * The click runs the start it read itself, and another case of the merged lambda jumps onto
      * that run with a Function0 of its own. The hook goes right in front of the run, and that jump
      * still lands on the run, so only the play button's click tells the extension.
      */
     @Test
     fun aClickRunningItsStartItselfIsHookedRightBeforeTheRun() {
-        val context = PatchContexts.of(classes(start = Start.RUN))
+        val context = PatchContexts.of(classes())
         holdStartsWithoutATap()
         val code = context.method(lambdas, "invoke").code()
         val hook = assertPlayButtonHooked(code, eventRegister = 6)
         val jump = code.indices.last { code[it].opcode == Opcode.GOTO }
         assertEquals("the other case's jump lands on the run, past the hook", hook + 1, code.target(jump))
-    }
-
-    /**
-     * 459's x86 build merges the click into a static void (Object event, lambda, int case) the
-     * lambda's invoke(Object) calls, so there the hook hands over the first parameter, and the
-     * lambda's invoke stays as it was.
-     */
-    @Test
-    fun aMergedVoidClickHandsOverItsFirstParameter() {
-        val context = PatchContexts.of(classes(start = Start.RUN, mergedVoidClick = true))
-        holdStartsWithoutATap()
-        val code = context.method(lambdas, "A0J").code()
-        val hook = assertPlayButtonHooked(code, eventRegister = 5)
-        val jump = code.indices.last { code[it].opcode == Opcode.GOTO }
-        assertEquals("the other case's jump lands on the run, past the hook", hook + 1, code.target(jump))
-        assertTrue("the lambda's invoke only calls the click", context.method(lambdas, "invoke").code().none { it.referenceText() == PLAY_BUTTON_TAPPED })
     }
 
     /**
@@ -507,12 +469,9 @@ class TapToPlayHookTest {
             "two buttons" to classes(buttons = 2),
             "two starts" to classes(twoStarts = true),
             "event written over" to classes(clobberedEvent = true),
-            "a merged void click's event written over" to classes(clobberedEvent = true, start = Start.RUN, mergedVoidClick = true),
             "start read twice" to classes(start = Start.READ_TWICE),
-            "start written over before the call" to classes(start = Start.WRITTEN_OVER),
-            "another Function0 handed over" to classes(start = Start.OTHER),
+            "start written over before the run" to classes(start = Start.WRITTEN_OVER),
             "another Function0 run" to classes(start = Start.RUN_OTHER),
-            "two calls" to classes(start = Start.TWO_CALLS),
             "an outlined click called twice" to classes(outlinedClick = OutlinedCall.TWICE),
             "an outlined click called after the event is written over" to classes(outlinedClick = OutlinedCall.EVENT_CLOBBERED),
             "an outlined click handed something else" to classes(outlinedClick = OutlinedCall.ANOTHER_OBJECT),
@@ -569,9 +528,8 @@ class TapToPlayHookTest {
             Reel(privateHolder = true) to "can't reach $holder",
             Reel(secondHolderAccessor = true) to "one holder accessor on $controller",
             Reel(playerIsInterface = false) to "$reelPlayer isn't an interface",
-            Reel(stateNames = listOf("IDLE", "PLAYING")) to "one state accessor on $reelPlayer",
-            Reel(heldState = true, stateNames = listOf("IDLE", "PLAYING")) to "one state accessor on $reelPlayer, found 0",
-            Reel(heldState = true, privateEngine = true) to "can't reach $reelEngine->A0Q",
+            Reel(stateNames = listOf("IDLE", "PLAYING")) to "one state accessor on $reelPlayer, found 0",
+            Reel(privateEngine = true) to "can't reach $reelEngine->A0Q",
         )
         for ((reel, expected) in cases) {
             val context = PatchContexts.of(classes(reel = reel))
@@ -582,13 +540,14 @@ class TapToPlayHookTest {
     }
 
     /**
-     * Instagram 457's player interface has no state accessor: its controller casts the player to its
-     * one implementation and asks the engine that holds. The state stub walks the same way, and a
-     * player without an engine answers no state.
+     * Instagram 460's player interface has no state accessor: its controller casts the player to its
+     * one implementation and asks the IgVideoPlayerImpl that holds (0AWt casts 0FbS to 0R16 and
+     * calls 0R16.A0C's A0R on 386614099). The state stub walks the same way, and a player without
+     * one answers no state.
      */
     @Test
     fun aStateHeldByThePlayerIsAskedTheControllersWay() {
-        val context = PatchContexts.of(classes(reel = Reel(heldState = true)))
+        val context = PatchContexts.of(classes())
 
         holdStartsWithoutATap()
 
@@ -669,7 +628,7 @@ class TapToPlayHookTest {
         val pauses = reel.flatMap { it.methods }.filter { pauseCurrentPlayerLog in it.strings() }
         val near = FixtureDex.classes(bundle, pauses.flatMap { it.namedTypes() }.toSet()).values.toList()
         val returned = FixtureDex.classes(bundle, near.flatMap { it.methods }.map { it.returnType }.toSet()).values.toList()
-        // 457's controller asks the player's state of what the player's implementation holds: the
+        // The controller asks the player's state of what the player's implementation holds: the
         // classes it casts to, the fields it reads and what its no-argument calls answer.
         val held = FixtureDex.classes(bundle, reel.filter { classDef -> classDef.methods.any { it in pauses } }.flatMap { it.methods }.flatMap { it.heldTypes() }.toSet())
             .values.toList()
@@ -711,18 +670,17 @@ class TapToPlayHookTest {
         // The call the patch found by its shape is the Reels pager's smooth scroll to the next item.
         val moveCall = (autoScroll.move.code()[autoScroll.call] as ReferenceInstruction).reference as MethodReference
         val declared = FixtureDex.classes(bundle, setOf(moveCall.definingClass)).values.single()
-        // 451 called the pager class itself. 452 calls its interface, so the class holding the ViewPager2 is
-        // the one implementing that interface and the method.
-        val pagerClass = if (AccessFlags.INTERFACE.isSet(declared.accessFlags)) {
-            val implementers = mutableListOf<ClassDef>()
-            FixtureDex.forEach(bundle) { dex ->
-                dex.classes.filterTo(implementers) { classDef ->
-                    declared.type in classDef.interfaces.map(CharSequence::toString) &&
-                        classDef.methods.any { it.name == moveCall.name && it.parameterTypes.isEmpty() && it.returnType == "V" }
-                }
+        // The move calls the pager's interface, so the class holding the ViewPager2 is the one implementing
+        // that interface and the method.
+        assertTrue("$label: ${declared.type} is an interface", AccessFlags.INTERFACE.isSet(declared.accessFlags))
+        val implementers = mutableListOf<ClassDef>()
+        FixtureDex.forEach(bundle) { dex ->
+            dex.classes.filterTo(implementers) { classDef ->
+                declared.type in classDef.interfaces.map(CharSequence::toString) &&
+                    classDef.methods.any { it.name == moveCall.name && it.parameterTypes.isEmpty() && it.returnType == "V" }
             }
-            implementers.single()
-        } else declared
+        }
+        val pagerClass = implementers.single()
         val target = pagerClass.methods.single { it.name == moveCall.name && it.parameterTypes.isEmpty() && it.returnType == "V" }
         assertTrue("$label: ${pagerClass.type} holds a ViewPager2", pagerClass.fields.any { it.type == viewPager2 })
         // Its smooth scroll to the next item: it reads its ViewPager2, adds one to the item it shows and scrolls a list to that.
@@ -793,7 +751,7 @@ class TapToPlayHookTest {
         returns.forEach { assertEquals("$label: the check's return at $it", AUTOPLAY_ALLOWED, check[it - 2].referenceText()) }
         assertEquals("$label: touch", TOUCH, after(hooks.touch)[0].referenceText())
         // `this` is the first register past the locals: the count less the declared parameters and itself
-        // (457's tap took three; how many a build declares moves with Redex).
+        // (460's tap takes two; how many a build declares moves with Redex).
         val tapParameters = reelTap.tap.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
         assertReelTapHooked(after(reelTap.tap), reelTap.decision, reelTap.tap.implementation!!.registerCount - 1 - tapParameters, "$label: the Reels tap", context)
         assertEquals("$label: the state stub", reelTap.state.toString(), filled(context, "stateOf").last())
@@ -808,15 +766,14 @@ class TapToPlayHookTest {
             filled(context, GROOT_OF, STORY_PLAYER_READER),
         )
         val click = hooks.playButton.method
-        // The event is the click's last parameter, except in x86's merged static void (Object event, lambda, int case).
-        // An outlined click's is the register past its own, in the copy the lambda's invoke calls (460's armeabi-v7a).
+        // The event is the click's last parameter. An outlined click's is the register past its own, in the copy
+        // the lambda's invoke calls (460's armeabi-v7a).
         val outlined = hooks.playButton.outlined
-        val eventRegister = if (outlined != null) click.implementation!!.registerCount
-        else click.implementation!!.registerCount - if (click.returnType == "V") click.parameterTypes.size else 1
+        val eventRegister = click.implementation!!.registerCount - if (outlined != null) 0 else 1
         val hooked = if (outlined == null) after(click) else context.method(click.definingClass, PLAY_BUTTON_CLICK, listOf(objectType, objectType)).code()
         outlined?.let { assertOutlinedClickReplaced(context, it.caller, click.name, "$label: ${it.caller.definingClass}->${it.caller.name}") }
         val call = assertPlayButtonHooked(hooked, eventRegister, "$label: the play button's click")
-        assertEquals("$label: the start's call is the one the patch found", hooks.playButton.call, call)
+        assertEquals("$label: the start's run is the one the patch found", hooks.playButton.call, call)
         val scroll = after(autoScroll.move)
         assertAutoScrollHooked(scroll, "$label: the auto scroll")
         assertEquals("$label: the hook is in front of the call found", moveCall.toString(), scroll[scroll.indexOfFirst { it.referenceText() == AUTO_SCROLLED } + 1].referenceText())
@@ -913,7 +870,7 @@ class TapToPlayHookTest {
     /** Every class in [bundle] loading the auto scroller's event, itself or through a pool, with the pools it asks. */
     private fun scrollToNextReelClasses(bundle: File): List<ClassDef> = FixtureDex.classesLoading(bundle, AUTOPLAY_SCROLL_EVENT)
 
-    // ---- stand-ins shaped like Instagram 449's -------------------------------------------------
+    // ---- stand-ins ------------------------------------------------------------------------------
 
     /**
      * The play button's binders, its state, the Litho button and its click in [bundle]: the classes
@@ -953,8 +910,7 @@ class TapToPlayHookTest {
         clobberedEvent: Boolean = false,
         binder: Boolean = true,
         enumState: Boolean = true,
-        start: Start = Start.HANDED_OVER,
-        mergedVoidClick: Boolean = false,
+        start: Start = Start.RUN,
         outlinedClick: OutlinedCall? = null,
         story: Story = Story(),
         scroller: Scroller = Scroller(),
@@ -1081,7 +1037,7 @@ class TapToPlayHookTest {
             ),
         )
         return listOfNotNull(videoPlayer, grootPlayer, autoplayChecker, if (activity) fragmentActivity else null) + loggers +
-            reelClasses(reel) + playButtonClasses(buttons, twoStarts, clobberedEvent, binder, enumState, start, mergedVoidClick, outlinedClick) + storyClasses(story) +
+            reelClasses(reel) + playButtonClasses(buttons, twoStarts, clobberedEvent, binder, enumState, start, outlinedClick) + storyClasses(story) +
             scrollerClasses(scroller) + carouselClasses(carousel) +
             ExtensionDex.classDef(TAP_TO_PLAY) + ExtensionDex.classDef(REEL_STATE_READER) + ExtensionDex.classDef(STORY_PLAYER_READER) +
             ExtensionDex.classDef(CAROUSEL_PAGE_READER)
@@ -1090,8 +1046,8 @@ class TapToPlayHookTest {
     /**
      * The view-based button's two binders, holding its string and both taking the button state, an
      * enum; the Litho button, holding that state and its start; and a lambda class whose invoke is the
-     * button's click on one arm, handing the start to the data saver check, and another click on
-     * the other, which branches to the instruction after that call. The event is p1, v6.
+     * button's click on one arm, running the start it read as 460's does, and another click on the
+     * other, which jumps onto that run with a Function0 of its own. The event is p1, v6.
      */
     private fun playButtonClasses(
         buttons: Int,
@@ -1100,7 +1056,6 @@ class TapToPlayHookTest {
         binder: Boolean,
         enumState: Boolean,
         start: Start,
-        mergedVoid: Boolean,
         outlined: OutlinedCall?,
     ): List<ClassDef> {
         val binderClass = classDef(
@@ -1133,33 +1088,25 @@ class TapToPlayHookTest {
                 ),
             )
         }
-        // 459's x86 build merges the click into a static void (Object event, lambda, int case): the
-        // event in p0, the lambda in p1 and the case in p2, past the same five locals.
-        val self = if (mergedVoid) "p1" else "p0"
-        val event = if (mergedVoid) "p0" else "p1"
         val clickBody = """
-            ${if (mergedVoid) "move v0, p2" else "iget v0, p0, $lambdas->kind:I"}
+            iget v0, p0, $lambdas->kind:I
             if-eqz v0, :other
-            ${if (clobberedEvent) "const/4 $event, 0x0" else ""}
-            iget-object v0, $self, $lambdas->A01:$objectType
+            ${if (clobberedEvent) "const/4 p1, 0x0" else ""}
+            iget-object v0, p0, $lambdas->A01:$objectType
             check-cast v0, $button
-            iget-object v1, v0, $button->A01:$session
-            iget-object v2, v0, $button->A00:Lfixture/Module;
             iget-object v3, v0, $button->A02:$function0
             ${if (start == Start.WRITTEN_OVER) "const/4 v3, 0x0" else ""}
             const/4 v0, 0x0
-            ${when (start) {
-                Start.RUN -> ":run\ninvoke-interface { v3 }, $function0->invoke()$objectType"
-                Start.RUN_OTHER -> ":run\ninvoke-interface { v4 }, $function0->invoke()$objectType"
-                else -> "invoke-static { v0, v2, v1, ${if (start == Start.OTHER) "v4" else "v3"} }, $dataSaver"
-            }}
-            ${if (start == Start.TWO_CALLS) "invoke-static { v0, v2, v1, v3 }, $dataSaver" else ""}
-            :done
-            ${if (mergedVoid) "return-void" else "const/4 v0, 0x0\nreturn-object v0"}
+            :run
+            invoke-interface { ${if (start == Start.RUN_OTHER) "v4" else "v3"} }, $function0->invoke()$objectType
+            const/4 v0, 0x0
+            return-object v0
             :other
-            move-object $self, $event
+            move-object p0, p1
             ${if (start == Start.READ_TWICE) "iget-object v4, v0, $button->A02:$function0" else ""}
-            ${if (start == Start.RUN || start == Start.RUN_OTHER) "const/4 v3, 0x0\nconst/4 v4, 0x0\ngoto :run" else "goto :done"}
+            const/4 v3, 0x0
+            const/4 v4, 0x0
+            goto :run
         """
         val clickMethods = if (outlined != null) {
             val click = "$lambdas->A01($objectType)$objectType"
@@ -1186,16 +1133,6 @@ class TapToPlayHookTest {
                     return-object v0
                 """),
             )
-        } else if (mergedVoid) {
-            listOf(
-                method(lambdas, "invoke", listOf(objectType), objectType, 3, static = false, body = """
-                    iget v0, p0, $lambdas->kind:I
-                    invoke-static { p1, p0, v0 }, $lambdas->A0J($objectType${lambdas}I)V
-                    const/4 v0, 0x0
-                    return-object v0
-                """),
-                method(lambdas, "A0J", listOf(objectType, lambdas, "I"), "V", 8, static = true, body = clickBody),
-            )
         } else {
             listOf(method(lambdas, "invoke", listOf(objectType), objectType, 7, static = false, body = clickBody))
         }
@@ -1206,43 +1143,40 @@ class TapToPlayHookTest {
     /** How the lambda's invoke calls a click outlined into a static handed the lambda alone. */
     private enum class OutlinedCall { ONCE, TWICE, EVENT_CLOBBERED, ANOTHER_OBJECT }
 
-    /** How the play button's click hands its start to the data saver check. */
+    /** How the play button's click reads and runs its start. */
     private enum class Start {
-        /** As 449 does: read once, straight into the call's last argument. */
-        HANDED_OVER,
+        /** As 460 does: read once and run by the click itself, with another case jumping onto that run. */
+        RUN,
         READ_TWICE,
         WRITTEN_OVER,
-        OTHER,
-        TWO_CALLS,
-        /** As 459 does: read once and run by the click itself, with another case jumping onto that run. */
-        RUN,
         RUN_OTHER,
     }
 
-    /** How a test's Reels tap stand-ins differ from 449's. */
+    /** How a test's Reels tap stand-ins differ from the usual ones. */
     private data class Reel(
         val secondPauseBranch: Boolean = false,
-        /** The register the tap decides in, v1 in 449. */
+        /** The register the tap decides in, usually v1. */
         val decision: String = "v1",
         /** The decision's register holds an object before the branch. */
         val objectDecision: Boolean = false,
-        /** The controller method the pause path calls, A0c in 449. */
+        /** The controller method the pause path calls, usually A0c. */
         val pauseCall: String = "A0c",
         val privateSupplier: Boolean = false,
         val privateHolder: Boolean = false,
         val secondHolderAccessor: Boolean = false,
         val playerIsInterface: Boolean = true,
         val stateNames: List<String> = PLAYER_STATES,
-        /** The player interface has no state accessor, and the controller asks its implementation's engine (457). */
-        val heldState: Boolean = false,
+        /** The IgVideoPlayerImpl the controller asks the state of isn't public. */
         val privateEngine: Boolean = false,
     )
 
     /**
-     * PauseAndMuteNavigator's tap, shaped like 449's: nine registers, the decision in v1, `this` in
-     * v5, the resume path first and the pause path after the branch. Then the
-     * ClipsVideoPlayerController it reaches through a Function0 field, whose pause looks up the
-     * player for the holder on screen, the holder, the player interface, and its state enum.
+     * PauseAndMuteNavigator's tap: nine registers, the decision in v1, `this` in v5, the resume path
+     * first and the pause path after the branch. Then the ClipsVideoPlayerController it reaches
+     * through a Function0 field, whose pause looks up the player for the holder on screen, the
+     * holder, the player interface with no state accessor of its own, its one implementation, the
+     * IgVideoPlayerImpl that holds, which the controller asks for the state as 460's does, and the
+     * state enum.
      */
     private fun reelClasses(reel: Reel): List<ClassDef> {
         val d = reel.decision
@@ -1309,7 +1243,7 @@ class TapToPlayHookTest {
             ) + (if (reel.secondHolderAccessor) listOf(method(controller, "A0g", emptyList(), holder, 2, static = false, body = """
                     const/4 v0, 0x0
                     return-object v0
-                """)) else emptyList()) + (if (reel.heldState) listOf(method(controller, "A1t", listOf("I"), "Z", 4, static = false, body = """
+                """)) else emptyList()) + listOf(method(controller, "A1t", listOf("I"), "Z", 4, static = false, body = """
                     invoke-virtual { p0 }, $controller->A0f()$holder
                     move-result-object v0
                     iget-object v1, p0, $controller->A0R:$lookup
@@ -1324,7 +1258,7 @@ class TapToPlayHookTest {
                     :none
                     const/4 v0, 0x0
                     return v0
-                """)) else emptyList()),
+                """)),
             listOf(ImmutableField(controller, "A0R", lookup, AccessFlags.PUBLIC.value, null, null, null)),
         )
         val players = classDef(
@@ -1343,7 +1277,7 @@ class TapToPlayHookTest {
             reelPlayer, AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value or (if (reel.playerIsInterface) AccessFlags.INTERFACE.value else 0),
             objectType, null, null, null,
             emptyList(),
-            listOfNotNull(abstractMethod(reelPlayer, "GS8", listOf(string), "I"), if (reel.heldState) null else abstractMethod(reelPlayer, "Cyy", emptyList(), state)),
+            listOf(abstractMethod(reelPlayer, "GS8", listOf(string), "I")),
         )
         val implClass = ImmutableClassDef(
             reelPlayerImpl, AccessFlags.PUBLIC.value, objectType, listOf(reelPlayer), null, null,
@@ -1363,8 +1297,7 @@ class TapToPlayHookTest {
                 method(state, "<clinit>", emptyList(), "V", 1, static = true, body = reel.stateNames.joinToString("\n") { "const-string v0, \"$it\"" } + "\nreturn-void"),
             ),
         )
-        return listOf(tap, clipsController, players, holderClass, playerInterface, stateEnum) +
-            if (reel.heldState) listOf(implClass, engineClass) else emptyList()
+        return listOf(tap, clipsController, players, holderClass, playerInterface, stateEnum, implClass, engineClass)
     }
 
     /** How a test's story player stand-ins differ from 449's. */
@@ -1450,7 +1383,7 @@ class TapToPlayHookTest {
         )
     }
 
-    /** How a test's auto scroller stand-ins differ from 449's. */
+    /** How a test's auto scroller stand-ins differ from the usual ones. */
     private data class Scroller(
         /** The event the move logs, null for none at all. */
         val event: String? = AUTOPLAY_SCROLL_EVENT,
@@ -1477,8 +1410,9 @@ class TapToPlayHookTest {
     )
 
     /**
-     * The auto scroller's move, shaped like 449's 07SD.A03: static, (scroller, flag), ten registers,
-     * the scroller in v8. It reads the pager from the field its superclass keeps first thing, and when
+     * The auto scroller's move: static, (scroller, flag), ten registers, the scroller in v8. It reads
+     * the pager, an interface as on 460 (0R36.A03 calls 0UQv.Hsv on 386614099), from the field its
+     * superclass keeps first thing, and when
      * there's none it goes back with no item; then it reads the pager again, checks it, moves it on,
      * writes over the scroller once it's done with it, and logs its event. Beside it, Up next's own
      * move, which moves the same pager and logs an event of its own.
@@ -1490,7 +1424,7 @@ class TapToPlayHookTest {
             const-string v0, "ClipsAutoScroller"
             $pagerRead
             if-eqz v0, :none
-            invoke-virtual { v0 }, $pager->A0N()$item
+            invoke-interface { v0 }, $pager->A0N()$item
             move-result-object v2
             :got
             ${if (s.secondPagerField) "iget-object v5, p0, $scrollerBase->A01:$pager" else ""}
@@ -1503,8 +1437,8 @@ class TapToPlayHookTest {
             :check
             if-eqz v0, :moved
             :move
-            ${if (s.moveTakesAnInt) "invoke-virtual { v0, v3 }, $pager->A0X(I)V" else "invoke-virtual { v0 }, $pager->A0X()V"}
-            ${if (s.secondMoveCall) "invoke-virtual { v0 }, $pager->A0Y()V" else ""}
+            ${if (s.moveTakesAnInt) "invoke-interface { v0, v3 }, $pager->A0X(I)V" else "invoke-interface { v0 }, $pager->A0X()V"}
+            ${if (s.secondMoveCall) "invoke-interface { v0 }, $pager->A0Y()V" else ""}
             :moved
             iget-object p0, p0, $scrollerType->A0E:$session
             const-string v0, "${s.event ?: "from_timer"}"
@@ -1525,7 +1459,7 @@ class TapToPlayHookTest {
         )
         val upNextClass = classDef(upNext, listOf(method(upNext, "A00", listOf(upNext, "Z"), "V", 3, static = true, body = """
             iget-object v0, p0, $scrollerBase->A02:$pager
-            invoke-virtual { v0 }, $pager->A0X()V
+            invoke-interface { v0 }, $pager->A0X()V
             const-string v0, "instagram_clips_viewer_up_next_scroll"
             return-void
         """)))

@@ -84,8 +84,6 @@ private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 private const val STRING = "Ljava/lang/String;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val ENUM = "Ljava/lang/Enum;"
-private const val CONTEXT = "Landroid/content/Context;"
-private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val FUNCTION0_RUN = "$FUNCTION0->invoke()$OBJECT"
 
 /**
@@ -152,21 +150,16 @@ internal class PlayerHooks(
 )
 
 /**
- * The feed's Litho play button's click, the index of its call that hands the video to Instagram,
- * and which of its parameters is the click event. [runs] when the click runs its start itself (459
- * on), where the hook goes in front of that run, not after it. [outlined] when the click is a static
- * that never gets the event, which then goes to a copy taking it last.
+ * The feed's Litho play button's click, the index of its run of the start it read, where the hook
+ * goes in front, and which of its parameters is the click event. [outlined] when the click is a
+ * static that never gets the event, which then goes to a copy taking it last.
  */
 internal class PlayButtonClick(
     val method: Method,
     val call: Int,
     val event: Int,
-    val runs: Boolean = false,
     val outlined: OutlinedClick? = null,
-) {
-    /** Where the hook goes: right after the call handing the start over, or right before the start's own run. */
-    val hookAt: Int get() = if (runs) call else call + 1
-}
+)
 
 /** The lambda's invoke(Object), which gets the click event, and where it calls the click outlined from it. */
 internal class OutlinedClick(val caller: Method, val at: Int)
@@ -230,12 +223,11 @@ internal fun holdStartsWithoutATap() {
             }
     }
     mutable(hooks.touch).addInstructions(0, "invoke-static/range { p0 .. p1 }, $TOUCH")
-    // After the call, so a branch to the instruction after it, from the click's other cases, skips
-    // the hook. Where the click runs its start itself, in front of that run instead: 459 jumps onto
-    // the run from another case's lambda, and the jump keeps its label on the run, past the hook.
+    // In front of the start's run: a jump onto the run from another case of a merged lambda keeps
+    // its label on the run, past the hook.
     val click = hooks.playButton.outlined?.let { takingTheEvent(hooks.playButton.method, it) } ?: mutable(hooks.playButton.method)
     click.addInstructions(
-        hooks.playButton.hookAt,
+        hooks.playButton.call,
         click.parameterRegister(hooks.playButton.event).let { "invoke-static/range { $it .. $it }, $PLAY_BUTTON_TAPPED" },
     )
     hookReelTap(reelTap)
@@ -419,14 +411,12 @@ private fun outlinedFrom(click: Method): OutlinedClick {
  * The feed's Litho play button's click. The view-based button's binders hold [PLAY_BUTTON_BINDER],
  * and the one enum every binder takes is the button's state. The Litho button is the one class
  * holding that state and a Function0, the video's start, and its click is the one method reading that
- * Function0, an invoke(Object) taking the click event, which hands it to a static (Context, *,
- * UserSession, Function0) that asks about mobile data before it starts the video. 459 dropped that
- * ask, and the click runs the start it read itself (0P23.invoke on 386513489, the merged static void
- * 0D79.A0J, which takes the event first, on 386513440). 460's armeabi-v7a build outlines the click
- * into a static (Object lambda) that its invoke calls once and hands no event (0B4G.A01 from
- * 0B4G.invoke on 386614098), so the hook goes into a copy taking the event too. The click must read
- * the start once and make that one call, or that run, with the start it read, so the hook is sure
- * to go with the button's own start. The event must still be in its own register at that call,
+ * Function0, an invoke(Object) taking the click event that runs the start it read itself (one case
+ * of a merged lambda's invoke: 0480.invoke on 386614099, 0BwC.invoke on 386614100, 0588.invoke on
+ * 386614101). 460's armeabi-v7a build outlines the click into a static (Object lambda) that its
+ * invoke calls once and hands no event (0B4G.A01 from 0B4G.invoke on 386614098), so the hook goes
+ * into a copy taking the event too. The click must read the start once and run it, so the hook is
+ * sure to go with the button's own start. The event must still be in its own register at that run,
  * where the hook reads it.
  */
 internal fun findPlayButtonClick(): PlayButtonClick {
@@ -467,20 +457,16 @@ internal fun findPlayButtonClick(): PlayButtonClick {
     }
     val click = clicks.singleOrNull()
         ?: throw PatchException("$PATCH: expected one method reading ${button.type}->${start.name}, the play button's start, found ${clicks.size}")
-    // 449 keeps the click in its own lambda's invoke(Object). 450's Redex merges lambdas into one
-    // static (int case, Object lambda, Object event) method switching on the case. 459's x86 build
-    // merges them into a static void (Object event, lambda, int case) the lambda's invoke calls. An
-    // outlined one, handed the lambda alone, gets the event as its second parameter in the copy.
+    // The click is an instance invoke(Object) handed the event, or, outlined, a static handed the
+    // lambda alone, which gets the event as its second parameter in the copy.
     val static = AccessFlags.STATIC.isSet(click.accessFlags)
     val parameters = click.parameterTypes.map(Any::toString)
     val event = when {
         !static && click.returnType == OBJECT && parameters == listOf(OBJECT) -> 0
-        static && click.returnType == OBJECT && parameters == listOf("I", OBJECT, OBJECT) -> 2
-        static && click.returnType == "V" && parameters == listOf(OBJECT, click.definingClass, "I") -> 0
         static && click.returnType == OBJECT && parameters == listOf(OBJECT) -> 1
         else -> throw PatchException(
-            "$PATCH: ${click.definingClass}->${click.name}, the play button's click, isn't an instance Object invoke(Object), " +
-                "a merged static Object (int, Object, Object), a merged static void (Object, ${click.definingClass}, int) or an outlined static Object (Object)",
+            "$PATCH: ${click.definingClass}->${click.name}, the play button's click, isn't an instance Object invoke(Object) " +
+                "or an outlined static Object (Object)",
         )
     }
     val code = click.code()
@@ -489,37 +475,24 @@ internal fun findPlayButtonClick(): PlayButtonClick {
         code[index].opcode == Opcode.IGET_OBJECT && code[index].fieldReference()?.let { it.definingClass == button.type && it.name == start.name } == true
     }
     val read = reads.singleOrNull() ?: throw PatchException("$PATCH: $where reads its start ${reads.size} times, expected once")
-    fun handsOver(index: Int): Boolean {
-        val reference = code[index].methodReference()
-        return code[index].opcode == Opcode.INVOKE_STATIC && reference != null && reference.returnType == "V" &&
-            reference.parameterTypes.map(Any::toString).let { it.size == 4 && it[0] == CONTEXT && it[2] == USER_SESSION && it[3] == FUNCTION0 }
-    }
     val loaded = (code[read] as TwoRegisterInstruction).registerA
-    // 459's click runs the start itself, with no data saver check in between.
     fun runs(index: Int): Boolean =
         (code[index].opcode == Opcode.INVOKE_INTERFACE || code[index].opcode == Opcode.INVOKE_INTERFACE_RANGE) &&
             code[index].methodReference()?.toString() == FUNCTION0_RUN && code[index].argumentRegisters() == listOf(loaded)
-    // A merged method's other cases make calls of their own, so the call is the first one after the read.
-    val call = (read + 1 until code.size).firstOrNull { handsOver(it) || runs(it) }
-        ?: throw PatchException("$PATCH: $where makes no static (Context, *, UserSession, Function0) call after reading its start, nor runs it")
-    val run = runs(call)
-    if (!static && !run && code.indices.count { handsOver(it) } != 1) {
-        throw PatchException("$PATCH: $where makes more than one static (Context, *, UserSession, Function0) call")
-    }
+    // A merged method's other cases make calls of their own, so the run is the first one after the read.
+    val call = (read + 1 until code.size).firstOrNull { runs(it) }
+        ?: throw PatchException("$PATCH: $where never runs the start it read")
     (read + 1 until call).firstOrNull { code[it] is OffsetInstruction || !code[it].opcode.canContinue() }?.let {
-        throw PatchException("$PATCH: $where can leave the way from its start to the call at instruction $it")
-    }
-    if (code[call].argumentRegisters().lastOrNull() != loaded) {
-        throw PatchException("$PATCH: $where doesn't hand the start it read, v$loaded, to ${code[call].methodReference()}")
+        throw PatchException("$PATCH: $where can leave the way from its start to the run at instruction $it")
     }
     (read + 1 until call).firstOrNull { index ->
         val set = code[index] as? OneRegisterInstruction
         set != null && code[index].opcode.setsRegister() &&
             (set.registerA == loaded || code[index].opcode.setsWideRegister() && set.registerA + 1 == loaded)
-    }?.let { throw PatchException("$PATCH: $where writes over its start, v$loaded, at instruction $it, before it hands it over") }
+    }?.let { throw PatchException("$PATCH: $where writes over its start, v$loaded, at instruction $it, before it runs it") }
     val outlined = if (event < parameters.size) null else outlinedFrom(click)
     if (outlined == null) click.requireParameterIntact(PATCH, event, listOf(call))
-    return PlayButtonClick(click, call, event, run, outlined)
+    return PlayButtonClick(click, call, event, outlined)
 }
 
 private fun Instruction.argumentRegisters(): List<Int> = when (this) {

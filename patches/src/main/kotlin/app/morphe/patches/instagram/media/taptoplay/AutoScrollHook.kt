@@ -39,16 +39,14 @@ internal const val AUTOPLAY_SCROLL_EVENT = "instagram_clips_viewer_autoplay_scro
 
 private const val OBJECT = "Ljava/lang/Object;"
 
-/** The pager's move: a call on the pager's class, or an interface call where the pager is an interface. */
-private val PAGER_CALLS = setOf(
-    Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE,
-)
+/** The pager's move: an interface call, the pager being an interface (0R36.A03 calls 0UQv.Hsv on 386614099). */
+private val PAGER_CALLS = setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE)
 
 /**
  * The auto scroller's move to the next reel, and the index of its call that moves the Reels pager on.
  *
  * @property move the static (scroller, boolean) method loading [AUTOPLAY_SCROLL_EVENT]
- * @property call the index of its one call on the pager that takes nothing and returns nothing
+ * @property call the index of its one interface call on the pager that takes nothing and returns nothing
  */
 internal class AutoScroll(val move: Method, val call: Int)
 
@@ -78,8 +76,8 @@ internal fun hookAutoScroll(found: AutoScroll) {
  *
  * The move must be the one method loading the event, a static (scroller, boolean) that returns
  * nothing. Its pager is the one object field the scroller inherits from its superclass that the
- * move reads off the scroller, and the move is the one call taking nothing and returning nothing on
- * that field's type. That call's receiver must come straight from a read of that field off the
+ * move reads off the scroller, and the move is the one interface call taking nothing and returning
+ * nothing on that field's type. That call's receiver must come straight from a read of that field off the
  * scroller, with nothing jumping in between or to the call itself, since the hook goes in front of
  * the call and a jump there would skip it.
  *
@@ -135,7 +133,7 @@ internal fun findAutoScroll(): AutoScroll? {
             call.definingClass == pager.type && call.parameterTypes.isEmpty() && call.returnType == "V"
     }
     val call = calls.singleOrNull()
-        ?: refuse("expected one call on its pager ${pager.type} taking nothing and returning nothing in $where, the move, found ${calls.size}")
+        ?: refuse("expected one interface call on its pager ${pager.type} taking nothing and returning nothing in $where, the move, found ${calls.size}")
     val receiver = code[call].argumentRegisters().single()
     val loaded = (call - 1 downTo 0).firstOrNull { code[it].writes(receiver) }
     if (loaded == null || loaded !in reads || code[loaded].fieldReference().toString() != pager.toString()) {

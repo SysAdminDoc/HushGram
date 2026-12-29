@@ -135,8 +135,8 @@ internal val PLAYER_STATES = listOf("IDLE", "PREPARING", "PREPARED", "PLAYING", 
  * @property currentHolder the controller's view holder of the reel on screen
  * @property players the controller's field holding its players, and [playerFor] the player it has
  *           for a holder
- * @property state the player's state, asked of the [player] itself or, from 457, of what the
- *           player holds: [statePath] is the casts and fields from the player to what's asked
+ * @property state the player's state, asked of what the [player] holds: [statePath] is the casts
+ *           and fields from the player to what's asked
  */
 internal class ReelTap(
     val tap: Method,
@@ -233,8 +233,8 @@ internal fun hookReelTap(found: ReelTap) {
  * register that holds only a boolean before it, since the extension reads that register as the
  * tap's yes or no, and reach the controller through one Function0 field of its own; the
  * controller's pause must get its player from one field, for the holder its no-argument accessor
- * also returns; and that player must be an interface with one method returning the state enum,
- * or, from 457, the controller must ask that state of what the player holds one way.
+ * also returns; and that player must be an interface whose state the controller asks of what the
+ * player holds, one way.
  */
 internal fun findReelTap(): ReelTap {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: the Reels tap: $detail")
@@ -306,11 +306,8 @@ internal fun findReelTap(): ReelTap {
 
     val playerClass = classDefByOrNull(player) ?: refuse("this build has no $player")
     if (!AccessFlags.INTERFACE.isSet(playerClass.accessFlags)) refuse("$player isn't an interface")
-    val ownStates = playerClass.methods.filter { method ->
-        method.parameterTypes.isEmpty() && classDefByOrNull(method.returnType)?.namesConstants(PLAYER_STATES) == true
-    }.map { it.reference() to emptyList<PlayerStep>() }
-    // 457 slimmed the player interface: the state is asked of what its one implementation holds.
-    val states = ownStates.ifEmpty { heldStates(controllerClass, player) }
+    // The player interface has no state accessor of its own: the state is asked of what its one implementation holds.
+    val states = heldStates(controllerClass, player)
     val (state, statePath) = states.singleOrNull() ?: refuse("expected one state accessor on $player, found ${states.size}")
     val stateClass = classDefByOrNull(state.definingClass) ?: refuse("this build has no ${state.definingClass}")
     val lookupClass = classDefByOrNull(players.type) ?: refuse("this build has no ${players.type}")
@@ -362,8 +359,9 @@ internal fun findReelTap(): ReelTap {
 /**
  * The [controller]'s reads of a [player]'s state through what the player holds: each no-argument
  * call answering the state enum whose receiver the controller reaches from the player through casts
- * and fields, once for each call and path. 457's controller casts the player to its one
- * implementation and asks the implementation's engine (0ASt.A1t).
+ * and fields, once for each call and path. 460's controller casts the player to its one
+ * implementation and asks the IgVideoPlayerImpl that holds (0AWt casts 0FbS to 0R16 and calls
+ * 0R16.A0C's A0R on 386614099).
  */
 private fun heldStates(controller: ClassDef, player: String): List<Pair<MethodReference, List<PlayerStep>>> =
     controller.methods.flatMap { method ->
