@@ -389,9 +389,12 @@ class StartFeedVideosWithSoundHookTest {
             iget-object v1, p0, $reels->session:$userSession
             invoke-static { v1 }, $audioState->of($userSession)$audioState
             move-result-object v2
+            const/4 v4, 0x0
             invoke-virtual { v2 }, $audioState->isOn()Z
             move-result v3
-            xor-int/lit8 v4, v3, 0x1
+            if-nez v3, :set
+            const/4 v4, 0x1
+            :set
             invoke-virtual { v2, v4 }, $audioState->set(Z)V
             return-void
         """)

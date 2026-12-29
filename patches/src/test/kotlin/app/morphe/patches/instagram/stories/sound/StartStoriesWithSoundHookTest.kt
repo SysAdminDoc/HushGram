@@ -377,9 +377,12 @@ class StartStoriesWithSoundHookTest {
                 iget-object v1, p0, $reels->session:$userSession
                 invoke-static { v1 }, $state->of($userSession)$state
                 move-result-object v2
+                const/4 v4, 0x0
                 invoke-virtual { v2 }, $state->isOn()Z
                 move-result v3
-                xor-int/lit8 v4, v3, ${if (flip == 1) "0x1" else "0x2"}
+                if-nez v3, :set
+                const/4 v4, ${if (flip == 1) "0x1" else "0x2"}
+                :set
                 invoke-virtual { v2, v4 }, $state->set(Z)V
                 return-void
             """)

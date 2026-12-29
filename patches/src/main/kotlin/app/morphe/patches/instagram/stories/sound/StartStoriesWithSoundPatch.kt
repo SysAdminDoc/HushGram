@@ -215,8 +215,8 @@ private fun findSessionGetter(start: String?): MethodReference {
 
 /**
  * The Reels audio toggle ([reelsAudioToggle]) takes the audio state from the session (a static taking
- * the session), asks it whether sound is on (a no-argument boolean), flips that with an xor and
- * hands the result to a boolean setter on the same object. Found once, or the patch stops.
+ * the session), asks it whether sound is on (a no-argument boolean), flips that with a branch over
+ * a 1 ([soundFlipAt]) and hands the result to a boolean setter on the same object. Found once, or the patch stops.
  * `Start reels with sound` sets the same state.
  */
 internal fun findAudioState(): Triple<MethodReference, MethodReference, MethodReference> {

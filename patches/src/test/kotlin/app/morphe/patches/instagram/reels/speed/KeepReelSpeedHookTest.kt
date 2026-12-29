@@ -91,8 +91,8 @@ class KeepReelSpeedHookTest {
         assertCall("the setter's hook", setter[0], SPEED_SET, listOf(4))
 
         val resume = context.method(controller, "A0E")
-        // Two locals, then this and the reel.
-        assertCall("the reel handed over first thing", resume[0], ITEM, listOf(3))
+        // Two locals, then the reel, the static's first parameter.
+        assertCall("the reel handed over first thing", resume[0], ITEM, listOf(2))
         val playerHook = resume.indexOfFirst { it.referenceText() == RESUMING }
         assertCall("the player handed over", resume[playerHook], RESUMING, listOf(1))
         assertTrue("the play call doesn't follow", resume[playerHook + 1].referenceText()!!.startsWith("$player->play("))
@@ -125,19 +125,20 @@ class KeepReelSpeedHookTest {
     }
 
     /**
-     * Control taps and volume (#608) hands the extension the controller first thing in maybeResumePlayer.
-     * With that hook already in, the reel still goes over first and its player right in front of the play call.
+     * Control taps and volume (#608) hands the extension the controller, maybeResumePlayer's second parameter,
+     * first thing. With that hook already in, the reel still goes over first and its player right in front of the
+     * play call.
      */
     @Test
     fun aHookFirstInMaybeResumePlayerLeavesThePlayCallsHooksInFront() {
         val context = PatchContexts.of(classes())
         context.mutableClassDefBy(controller).methods.single { it.name == "A0E" }
-            .addInstructions(0, "invoke-static/range { p0 .. p0 }, $SPEAKER_RESUMING")
+            .addInstructions(0, "invoke-static/range { p1 .. p1 }, $SPEAKER_RESUMING")
 
         keepReelSpeed()
 
         val resume = context.method(controller, "A0E")
-        assertCall("the reel handed over first thing", resume[0], ITEM, listOf(3))
+        assertCall("the reel handed over first thing", resume[0], ITEM, listOf(2))
         assertEquals("the controller's hook stays", SPEAKER_RESUMING, resume[1].referenceText())
         val playerHook = resume.indexOfFirst { it.referenceText() == RESUMING }
         assertCall("the player handed over", resume[playerHook], RESUMING, listOf(1))
@@ -148,12 +149,12 @@ class KeepReelSpeedHookTest {
 
     /**
      * Instagram 457's setPlaybackSpeed casts the player to its one implementation and sets the speed
-     * on what it reaches through two fields, and its maybeResumePlayer is static, taking the reel
-     * first. The stub walks the same way, letting a null along it go, and the reel still goes over.
+     * on what it reaches through two fields. The stub walks the same way, letting a null along it go,
+     * and the reel still goes over.
      */
     @Test
     fun aSpeedSetThroughThePlayersFieldsIsWalkedTheSameWay() {
-        val context = PatchContexts.of(classes(Shape(viaHolder = true, staticResume = true)))
+        val context = PatchContexts.of(classes(Shape(viaHolder = true)))
 
         keepReelSpeed()
 
@@ -178,8 +179,8 @@ class KeepReelSpeedHookTest {
     }
 
     /**
-     * Instagram 457's maybeResumePlayer reuses the reel's register before its play call. The reel
-     * still goes over, read first thing, where the parameter holds it.
+     * maybeResumePlayer reuses the reel's register before its play call (LX/0AWt;->A0L on 386614099).
+     * The reel still goes over, read first thing, where the parameter holds it.
      */
     @Test
     fun aReelOverwrittenBeforeThePlayIsHandedOverFirstThing() {
@@ -188,7 +189,7 @@ class KeepReelSpeedHookTest {
         keepReelSpeed()
 
         val resume = context.method(controller, "A0E")
-        assertCall("the reel handed over first thing", resume[0], ITEM, listOf(3))
+        assertCall("the reel handed over first thing", resume[0], ITEM, listOf(2))
         val playerHook = resume.indexOfFirst { it.referenceText() == RESUMING }
         assertTrue("the play call doesn't follow", resume[playerHook + 1].referenceText()!!.startsWith("$player->play("))
     }
@@ -541,8 +542,6 @@ class KeepReelSpeedHookTest {
         /** 457's setter: the player cast to its implementation, then two fields down to what takes the speed. */
         val viaHolder: Boolean = false,
         val holderFieldPublic: Boolean = true,
-        /** 457's maybeResumePlayer: static, the reel first and the controller after it. */
-        val staticResume: Boolean = false,
         val resumeElsewhere: Boolean = false,
         val resumes: Int = 1,
         val plays: Int = 1,
@@ -606,11 +605,12 @@ class KeepReelSpeedHookTest {
                 return-void
             """)
         }
-        // The static one takes the controller second, so the string and the flag move up one.
-        val (self, reel, text, flag) = if (shape.staticResume) listOf("p1", "p0", "p2", "p3") else listOf("p0", "p1", "p2", "p3")
+        // maybeResumePlayer is a static taking the reel first and the controller after it, as 460's does
+        // (LX/0AWt;->A0L on 386614099, which takes more in between and after).
+        val (self, reel, text, flag) = listOf("p1", "p0", "p2", "p3")
         val plays = "invoke-interface { v1, $text, $flag }, $player->play(Ljava/lang/String;Z)Z\nmove-result v0\n".repeat(shape.plays)
         val resume = method(if (shape.resumeElsewhere) "Lfixture/Other;" else controller, "A0E",
-            if (shape.staticResume) listOf(item, controller, "Ljava/lang/String;", "Z") else listOf(item, "Ljava/lang/String;", "Z"),
+            listOf(item, controller, "Ljava/lang/String;", "Z"),
             "V", 6, """
                 const-string v0, "${if (shape.resumes > 0) RESUME_PLAYER_TRACE else "maybeResumePlayer"}"
                 iget-object v1, $self, $controller->player:$player
@@ -621,7 +621,7 @@ class KeepReelSpeedHookTest {
                 :play
                 $plays
                 return-void
-            """, if (shape.staticResume) AccessFlags.PUBLIC.value or AccessFlags.STATIC.value else AccessFlags.PRIVATE.value or AccessFlags.FINAL.value)
+            """, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
         val controllerClass = classDef(controller, setters + (if (shape.resumeElsewhere) emptyList() else listOf(resume)),
             fields = listOf(field(controller, "player", player)))
         val implClass = ImmutableClassDef(impl, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", listOf(player),

@@ -414,7 +414,7 @@ internal fun findReelSpeedHooks(): ReelSpeedHooks {
     }
     requireReachable(playerSpeed, speedOnInterface, playerPath)
 
-    // maybeResumePlayer(reel, ...): plays the reel through the player's (String, boolean) call. 457 made it static.
+    // maybeResumePlayer(reel, ...), a static: plays the reel through the player's (String, boolean) call.
     if (resume.parameterTypes.isEmpty()) refuse("${resume.text()} takes no reel")
     val itemType = resume.parameterTypes.first().toString()
     val resumeCode = resume.code()
@@ -532,8 +532,8 @@ internal fun applyReelSpeedHooks(found: ReelSpeedHooks) {
         play,
         "invoke-static/range { v${found.playerRegister} .. v${found.playerRegister} }, $RESUMING",
     )
-    // The reel goes over first thing, while its parameter still holds it: 457's static
-    // maybeResumePlayer moves it to a local and reuses the parameter before the play call.
+    // The reel goes over first thing, while its parameter still holds it: the static maybeResumePlayer
+    // moves it to a local and reuses the parameter before the play call (LX/0AWt;->A0L on 386614099).
     resume.addInstructions(0, "invoke-static/range { $item .. $item }, $ITEM")
 
     val hold = mutable(found.hold)
