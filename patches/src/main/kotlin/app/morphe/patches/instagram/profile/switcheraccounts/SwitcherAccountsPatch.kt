@@ -78,10 +78,10 @@ private const val STRING = "Ljava/lang/String;"
  */
 @Suppress("unused")
 val switcherAccountsPatch = patch(
-    name = PATCH,
+    name = "Hide accounts from the switcher",
     description = "Keeps the accounts on your list out of the account switcher you get by holding the Profile tab or " +
         "tapping your name on your profile. They stay signed in, and Show hidden accounts brings them back for 5 " +
-        "minutes after your PIN or phone lock. Starts off.",
+        "minutes after your PIN or phone lock. Starts off. Turn it on in HushGram settings > Ads and privacy.",
 ) {
     category("Privacy")
     dependsOn(settingsPatch, instagramExtensionPatch)
