@@ -37,7 +37,7 @@ internal const val ASK_META_AI_BOX = "$EXTENSION_PACKAGE/metaai/MetaAi;->askMeta
 // 460 moved it from 459's 0x810fa800115978.
 internal const val SUMMARY_FLAG = 0x810f700011590cL
 
-/** Two strings the summary row's binder holds on 450 and 451, the method that adds its Ask Meta AI box. */
+/** Two strings the summary row's binder holds (LX/0a41;->A04 on 386614099), the method that adds its Ask Meta AI box. */
 internal val SUMMARY_ROW_STRINGS = listOf("overflow_open", "defer_eligibility_enabled")
 
 /** The lambda the binder hands the Ask Meta AI box to, a name Kotlin kept: AiDiscoveryMenuHelper's createComposerView. */
@@ -68,7 +68,7 @@ internal class SummaryCall(
 internal class AboutSummary(val factory: String, val calls: List<SummaryCall>)
 
 /**
- * Instagram 450 and 451 ask one static factory, `(UserSession, String media id, boolean, boolean)` answering
+ * Instagram asks one static factory (`LX/0iJs;->A02` on 386614099), `(UserSession, String media id, boolean, boolean)` answering
  * its own class, for the About this reel summary at the top of a reel's More menu: the summary, its
  * Sources and the Ask Meta AI box. It answers null when Instagram has no summary to show, and every
  * menu that asks then leaves the whole block out.
@@ -142,8 +142,8 @@ internal class AskBoxSite(val type: String, val name: String, val parameters: Li
  * The summary row's binder (the one method holding [SUMMARY_ROW_STRINGS] that creates a
  * [COMPOSER_LAMBDA]) inflates the Ask Meta AI box, hands it to that lambda as its first View, and
  * adds it to the row with a `ViewGroup.addView(View)`, the one of the method's that hands on a
- * register the lambda's copy came from (456 adds two other views that way, `LX/0XXj;->A04` on
- * 386214574). The box the lambda gets and the view that call adds have to be the same register,
+ * register the lambda's copy came from (`LX/0a41;->A04` on 386614099 adds two other views that way,
+ * at 650 and 1067, and the box at 1076). The box the lambda gets and the view that call adds have to be the same register,
  * with nothing written to it between the copy the lambda took and the add, or the patch fails.
  */
 internal fun findAskMetaAiBox(): AskBoxSite {
@@ -185,10 +185,9 @@ internal fun findAskMetaAiBox(): AskBoxSite {
 /**
  * The registers the value [at] reads from [register] was copied through, nearest first, each with
  * the index that read it: [register] itself at [at], then the source of the last move-object into
- * it, followed back. The scan goes by text order, not branches, so a far step can be another path's
- * move (451's 385713073 copies the box from v7 right before the lambda, and an earlier move into v7
- * sits on another branch): the caller takes the nearest copy the add reads and checks the register
- * holds still from that copy to its use.
+ * it, followed back (386614099 copies the box from v6 into v50 at 1024, right before the lambda, and
+ * adds v6). The scan goes by text order, not branches, so the caller takes the nearest copy the add
+ * reads and checks the register holds still from that copy to its use.
  */
 private fun copiesOf(code: List<Instruction>, at: Int, register: Int): List<Pair<Int, Int>> {
     val write = (at - 1 downTo 0).firstOrNull { code[it].writes(register) }

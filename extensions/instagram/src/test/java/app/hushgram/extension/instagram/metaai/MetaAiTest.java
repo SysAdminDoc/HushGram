@@ -303,26 +303,6 @@ public class MetaAiTest {
         }
     }
 
-    /** The search switch also leaves the results page's Ask a follow-up bar out, and only that switch. */
-    @Test
-    public void theFollowUpBarFollowsTheSearchSwitch() {
-        View stub = new View(RuntimeEnvironment.getApplication());
-        assertNull(MetaAi.followUpBar(stub));
-        assertNull(MetaAi.followUpBar(null));
-        Settings.HIDE_META_AI_POSTS.save(false);
-        try {
-            assertNull(MetaAi.followUpBar(stub));
-        } finally {
-            Settings.HIDE_META_AI_POSTS.save(true);
-        }
-        Settings.HIDE_META_AI_SEARCH.save(false);
-        try {
-            assertSame(stub, MetaAi.followUpBar(stub));
-        } finally {
-            Settings.HIDE_META_AI_SEARCH.save(true);
-        }
-    }
-
     /** The bar's own stub is left uninflated with the search switch too, only that switch, and never while paused. */
     @Test
     public void theFollowUpBarsStubFollowsTheSearchSwitch() {
@@ -429,22 +409,6 @@ public class MetaAiTest {
     private static void assertFolded(String when, View row) {
         assertEquals("no height " + when, 0, row.getLayoutParams().height);
         assertEquals("not drawn " + when, View.GONE, row.getVisibility());
-    }
-
-    /** Home's Meta AI and Meta AI chats buttons are left out with the search switch; every other name comes back as it was. */
-    @Test
-    public void onlyHomesMetaAiButtonIsLeftOut() {
-        assertNull(MetaAi.homeButton("meta_ai"));
-        assertNull(MetaAi.homeButton("hatch"));
-        for (String name : new String[] {"direct", "news", "menu", "", null}) {
-            assertSame(name, name, MetaAi.homeButton(name));
-        }
-        Settings.HIDE_META_AI_SEARCH.save(false);
-        try {
-            assertSame("meta_ai", "meta_ai", MetaAi.homeButton("meta_ai"));
-        } finally {
-            Settings.HIDE_META_AI_SEARCH.save(true);
-        }
     }
 
     @Test

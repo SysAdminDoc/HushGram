@@ -124,14 +124,10 @@ private fun isVisibilityDispatcher(owner: ClassDef, method: Method, buttonEnum: 
     val getter = owner.methods.singleOrNull {
         it.name == call.name && it.parameterTypes.map(CharSequence::toString) == callParameters && it.returnType == VIEW
     } ?: return false
-    // 454 made the getter static and passes the controller among the dispatcher's own three, as
-    // LX/05TH;->HsA calls LX/05TH;->A01(LX/05Uv;LX/05Uu;LX/05TH;Z) with this third on 386014758.
-    val asksItsGetter = when (code[0].opcode) {
-        Opcode.INVOKE_DIRECT -> callParameters == parameters && code[0].arguments() == incoming
-        Opcode.INVOKE_STATIC -> AccessFlags.STATIC.isSet(getter.accessFlags) &&
-            takesThisAmong(callParameters, code[0].arguments(), owner.type, parameters, incoming)
-        else -> false
-    }
+    // The getter is static and takes the controller among the dispatcher's own three, as
+    // LX/03Ws;->I80 calls LX/03Ws;->A00(LX/03YZ;LX/03YY;LX/03Ws;Z) with this third on 386614099.
+    val asksItsGetter = code[0].opcode == Opcode.INVOKE_STATIC && AccessFlags.STATIC.isSet(getter.accessFlags) &&
+        takesThisAmong(callParameters, code[0].arguments(), owner.type, parameters, incoming)
     if (!asksItsGetter || call.definingClass != owner.type || call.returnType != VIEW ||
         getter.code().none { it.methodReference()?.let { ref -> ref.name == "getView" && ref.parameterTypes.isEmpty() && ref.returnType == VIEW } == true }) return false
     val result = (code.getOrNull(1) as? OneRegisterInstruction)?.registerA ?: return false
@@ -140,16 +136,11 @@ private fun isVisibilityDispatcher(owner: ClassDef, method: Method, buttonEnum: 
     if (code.getOrNull(1)?.opcode != Opcode.MOVE_RESULT_OBJECT || code.getOrNull(2)?.opcode != Opcode.IF_EQZ ||
         (code[2] as OneRegisterInstruction).registerA != result || code[skip].opcode != Opcode.RETURN_VOID ||
         code.getOrNull(3)?.opcode != Opcode.IF_EQZ || (code[3] as OneRegisterInstruction).registerA != incoming[3]) return false
-    // 454 calls the view's own setVisibility, after logging the call: LX/05TH;->HsA on 386014758
-    // loads 0 or 8, then a trace id and "setVisibility" for LX/0Eml;->A0g, then the setter.
+    // The visibility goes to a static (View, int, int) setter, LX/00gN;->A0V at 37 on 386614099.
     val setters = code.indices.filter { index ->
         val ref = code[index].methodReference()
-        val arguments = code[index].arguments()
-        arguments.firstOrNull() == result && ref?.returnType == "V" && (
-            code[index].opcode == Opcode.INVOKE_STATIC && ref.parameterTypes.map(CharSequence::toString) == listOf(VIEW, "I", "I") ||
-                code[index].opcode == Opcode.INVOKE_VIRTUAL && ref.definingClass == VIEW && ref.name == "setVisibility" &&
-                ref.parameterTypes.map(CharSequence::toString) == listOf("I")
-            )
+        code[index].arguments().firstOrNull() == result && ref?.returnType == "V" &&
+            code[index].opcode == Opcode.INVOKE_STATIC && ref.parameterTypes.map(CharSequence::toString) == listOf(VIEW, "I", "I")
     }
     val setter = setters.singleOrNull() ?: return false
     val visibility = code[setter].arguments()[1]

@@ -37,7 +37,6 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
-import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction12x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
@@ -51,7 +50,6 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReferenc
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableStringEncodedValue
 import java.io.File
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -60,7 +58,7 @@ class HideMetaAiHookTest {
     /** Both hooks the patch writes are in the MetaAi the bundle ships, public and static. */
     @Test
     fun theHooksAreInTheExtension() {
-        for (hook in listOf(SEARCH_FLAG, META_AI_FILTER, FOLLOW_UP_BAR, FOLLOW_UP_STUB, HOME_BUTTON, COMPOSER_BUTTON, INBOX_ROW)) {
+        for (hook in listOf(SEARCH_FLAG, META_AI_FILTER, FOLLOW_UP_STUB, COMPOSER_BUTTON, INBOX_ROW)) {
             val declared = ExtensionDex.classDef(hook.substringBefore("->")).methods
                 .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
                 .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
@@ -176,152 +174,10 @@ class HideMetaAiHookTest {
         assertThrows(PatchException::class.java) { searchFlagSites(findSearchFlagReads()) }
     }
 
-    /** The bar's stub check answers through the extension; the pills' stub inside the bar is left alone. */
-    @Test
-    fun theFollowUpBarsStubCheckAnswersThroughTheExtension() {
-        val context = PatchContexts.of(listOf(barSetup(RESULTS)))
-
-        dropFollowUpBar(findFollowUpBarCheck()!!)
-
-        assertDropped(RESULTS, context.mutableClassDefBy(RESULTS).methods.single { it.name == "A06" })
-    }
-
-    @Test
-    fun twoBarSetupsFailThePatch() {
-        val context = PatchContexts.of(listOf(barSetup(RESULTS), barSetup("Lfixture/OtherResults;")))
-        assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
-    }
-
-    @Test
-    fun aBarSetupWithoutTheCheckFailsThePatch() {
-        val context = PatchContexts.of(listOf(barSetup(RESULTS, checked = 1)))
-        assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
-    }
-
-    /** A check of one view before inflating another is an update the patch hasn't seen. */
-    @Test
-    fun aCheckOfAnotherViewFailsThePatch() {
-        val context = PatchContexts.of(listOf(barSetup(RESULTS, checkedId = 6)))
-        assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
-    }
-
-    /** On 450 the lookup is the findViewById, so the page's view answers through the extension before its null test. */
-    @Test
-    fun aPageViewCheckAnswersThroughTheExtension() {
-        val context = PatchContexts.of(listOf(viewCheckedBarSetup(RESULTS)))
-
-        val check = findFollowUpBarCheck()!!
-        dropFollowUpBar(check)
-
-        assertEquals(2, check.moveResult)
-        assertEquals(8, check.register)
-        assertDropped(RESULTS, context.mutableClassDefBy(RESULTS).methods.single { it.name == "A06" })
-    }
-
     /**
-     * The x86_64 build 385611440 inlines the lookup, a findViewById cast to ViewStub, and the page's
-     * view still answers through the extension before its null test.
+     * The bar's stub, inflated by a static (View, int) helper answering a View (0248.A05 on
+     * 386614098): its findViewById's answer goes through the extension before its null test and the helper.
      */
-    @Test
-    fun anInlinedLookupsPageViewCheckAnswersThroughTheExtension() {
-        val context = PatchContexts.of(listOf(viewCheckedBarSetup(RESULTS, inlined = true)))
-
-        val check = findFollowUpBarCheck()!!
-        dropFollowUpBar(check)
-
-        assertEquals(2, check.moveResult)
-        assertEquals(8, check.register)
-        assertDropped(RESULTS, context.mutableClassDefBy(RESULTS).methods.single { it.name == "A06" })
-    }
-
-    /**
-     * With the bar's lookup inlined too, 449's setup casts two stubs, the bar's and the pills'
-     * inside it. Neither is searched in a view read off a field, the bar's in one the method was
-     * handed and the pills' in the inflated bar, so neither is taken.
-     */
-    @Test
-    fun twoInlinedLookupsFailThePatch() {
-        val context = PatchContexts.of(listOf(barSetup(RESULTS, inlined = true)))
-        assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
-    }
-
-    /**
-     * A method making a static stub lookup isn't one that inlines it, even when that lookup's stub
-     * isn't inflated where the finder looks: the pills' findViewById and cast, searched in the bar
-     * read back off a field, would otherwise be taken for the bar's lookup.
-     */
-    @Test
-    fun aStaticLookupWhoseInflateIsntMatchedFailsThePatch() {
-        val context = PatchContexts.of(listOf(inflatedThroughACopy(RESULTS)))
-        val failure = assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
-        assertTrue("$failure", failure.message!!.contains("looks up a stub to inflate 0 times"))
-    }
-
-    /** 385611440's inlined lookup searches the page's view read off a field; one searching a call's answer isn't taken. */
-    @Test
-    fun anInlinedLookupInAViewNotReadOffAFieldFailsThePatch() {
-        val context = PatchContexts.of(listOf(viewCheckedBarSetup(RESULTS, inlined = true, viewFromCall = true)))
-        val failure = assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
-        assertTrue("$failure", failure.message!!.contains("looks up a stub to inflate 0 times"))
-    }
-
-    @Test
-    fun aLookupWithoutAnyCheckFailsThePatch() {
-        val context = PatchContexts.of(listOf(viewCheckedBarSetup(RESULTS, tested = 2)))
-        assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
-    }
-
-    /** A jump in between the view being set and the lookup would skip the hook on that path. */
-    @Test
-    fun aJumpPastTheViewFailsThePatch() {
-        val context = PatchContexts.of(listOf(viewCheckedBarSetup(RESULTS, jumpIn = true)))
-        assertThrows(PatchException::class.java) { findFollowUpBarCheck()!! }
-    }
-
-    @Test
-    fun theExtensionsOwnBarSetupIsLeftAlone() {
-        val context = PatchContexts.of(listOf(barSetup("Lapp/hushgram/extension/instagram/metaai/Probe;"), barSetup(RESULTS)))
-        assertEquals(RESULTS, findFollowUpBarCheck()!!.type)
-    }
-
-    /**
-     * In each declared build, and in each other build of a declared version, the bar setup is found
-     * and its stub check answers through the extension. 385611440 inlines the lookup (#95).
-     */
-    @Test
-    fun eachDeclaredBuildDropsTheFollowUpBar() {
-        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
-        var checked = 0
-        for (version in versions) {
-            for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
-                dropsTheFollowUpBarIn(bundle, bundle.name)
-                checked++
-            }
-        }
-        assertTrue("no fixture of a declared build", checked > 0)
-        for (base in Fixtures.otherBuilds()) dropsTheFollowUpBarIn(base, base.parentFile.name)
-    }
-
-    private fun dropsTheFollowUpBarIn(bundle: java.io.File, label: String) {
-        val holders = mutableListOf<ClassDef>()
-        FixtureDex.forEach(bundle) { dex ->
-            for (classDef in dex.classes) {
-                if (classDef.methods.any { it.holdsAny(FOLLOW_UP_SETUP) }) holders += ImmutableClassDef.of(classDef)
-            }
-        }
-        val context = PatchContexts.of(holders)
-
-        // 453's 32-bit builds inflate the bar in a static helper, so only its stub is hooked (findFollowUpBarStub).
-        val check = findFollowUpBarCheck() ?: return assertNotNull("$label: the bar's stub", findFollowUpBarStub())
-        dropFollowUpBar(check)
-
-        val method = context.mutableClassDefBy(check.type).methods.single {
-            it.name == check.name && it.parameterTypes.map(CharSequence::toString) == check.parameters
-        }
-        assertDropped("$label ${check.type}->${check.name}", method)
-    }
-
-    /** 450's bar stub: its findViewById's answer goes through the extension before its null test and the helper inflating it. */
     @Test
     fun theFollowUpBarsOwnStubAnswersThroughTheExtension() {
         val context = PatchContexts.of(listOf(inflatedBarSetup(RESULTS)))
@@ -393,8 +249,8 @@ class HideMetaAiHookTest {
 
     /**
      * In each declared build, and in each other build of a declared version, the bar's own stub is
-     * found in the setup that holds the pills' check, before it, and with both hooks in, the
-     * pills' check and the bar's stub each answer through the extension where they should.
+     * found in the setup and answers through the extension: through the helper on 386614098,
+     * 386614100 and 386614101, through the helper's own steps on 386614099.
      */
     @Test
     fun eachDeclaredBuildLeavesTheFollowUpBarItselfOut() {
@@ -414,25 +270,17 @@ class HideMetaAiHookTest {
         val holders = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
-                if (classDef.methods.any { it.holdsAny(FOLLOW_UP_SETUP) }) holders += ImmutableClassDef.of(classDef)
+                if (classDef.methods.any { it.holdsAll(FOLLOW_UP_SETUP) }) holders += ImmutableClassDef.of(classDef)
             }
         }
         val context = PatchContexts.of(holders)
 
-        // 453's 64-bit builds check the bar's own stub, which the patch then hooks once, as the stub.
         val stub = findFollowUpBarStub()
-        val check = findFollowUpBarCheck()?.takeUnless { it.sameSiteAs(stub) }
-        if (check != null) {
-            assertEquals("$label: one setup", "${check.type}->${check.name}", "${stub.type}->${stub.name}")
-            assertTrue("$label: the bar's stub comes before the pills' check", stub.moveResult < check.moveResult)
-            dropFollowUpBar(check)
-        }
         dropFollowUpBarStub(stub)
 
         val method = context.mutableClassDefBy(stub.type).methods.single {
             it.name == stub.name && it.parameterTypes.map(CharSequence::toString) == stub.parameters
         }
-        if (check != null) assertDropped("$label ${check.type}->${check.name} pills", method)
         assertStubDropped("$label ${stub.type}->${stub.name} bar", method)
     }
 
@@ -466,9 +314,9 @@ class HideMetaAiHookTest {
             assertEquals("$what: inflated", "Landroid/view/ViewStub;->inflate()Landroid/view/View;", (code[inflate + 3] as ReferenceInstruction).reference.toString())
             assertEquals("$what: the stub it looked up", listOf(stub), code[inflate + 3].registers())
         }
-        // 450's helper inflates the stub and answers the bar; 453's 64-bit one answers the stub, inflated after it.
+        // The helper inflates the stub and answers the bar.
         val answer = ((code[inflate] as ReferenceInstruction).reference as MethodReference).returnType
-        assertTrue("$what: the helper's answer $answer", answer == "Landroid/view/View;" || answer == "Landroid/view/ViewStub;")
+        assertEquals("$what: the helper's answer", "Landroid/view/View;", answer)
         assertEquals("$what: the helper's view and id", searched, code[inflate].registers())
     }
 
@@ -481,47 +329,13 @@ class HideMetaAiHookTest {
         else -> emptyList()
     }
 
-    /** Each button name the bar takes from the server's list answers through the extension; the later loop is left alone. */
+    /**
+     * Home's top bar setup holds neither the button's name nor its hash on any 460 build (its names
+     * come through an outlined next() in 0A5p.A00 on 386614099) and guards Meta AI's button with the
+     * fourth search flag, which the flag hook already answers.
+     */
     @Test
-    fun homesButtonNamesAnswerThroughTheExtension() {
-        val context = PatchContexts.of(listOf(homeBar(HOME_BAR)))
-
-        dropHomeButton(findHomeButtonNames()!!)
-
-        assertNamesPassedThrough(HOME_BAR, context.mutableClassDefBy(HOME_BAR).methods.single { it.name == "AdW" })
-    }
-
-    /** 459 takes each name from a static (Iterator)String; what it answers goes through the extension. */
-    @Test
-    fun homesButtonNamesReadThroughAnOutlinedNextAnswerThroughTheExtension() {
-        val context = PatchContexts.of(listOf(homeBar(HOME_BAR, outlined = true)))
-
-        dropHomeButton(findHomeButtonNames()!!)
-
-        assertNamesPassedThrough(HOME_BAR, context.mutableClassDefBy(HOME_BAR).methods.single { it.name == "AdW" }, outlined = true)
-    }
-
-    @Test
-    fun twoHomeBarsFailThePatch() {
-        val context = PatchContexts.of(listOf(homeBar(HOME_BAR), homeBar("Lfixture/OtherHomeBar;")))
-        assertThrows(PatchException::class.java) { findHomeButtonNames()!! }
-    }
-
-    /** A "meta_ai" compared with some other register means the loop isn't the one the patch knows. */
-    @Test
-    fun aHomeBarComparingAnotherNameFailsThePatch() {
-        val context = PatchContexts.of(listOf(homeBar(HOME_BAR, compared = 0)))
-        assertThrows(PatchException::class.java) { findHomeButtonNames()!! }
-    }
-
-    @Test
-    fun aHomeBarWithoutTheNullTestFailsThePatch() {
-        val context = PatchContexts.of(listOf(homeBar(HOME_BAR, tested = 0)))
-        assertThrows(PatchException::class.java) { findHomeButtonNames()!! }
-    }
-
-    @Test
-    fun eachDeclaredBuildDropsHomesMetaAiButton() {
+    fun eachDeclaredBuildGuardsHomesMetaAiButtonWithTheFlag() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         var checked = 0
         for (version in versions) {
@@ -532,25 +346,11 @@ class HideMetaAiHookTest {
                         if (classDef.methods.any { it.holdsAll(HOME_BAR_SETUP) }) holders += ImmutableClassDef.of(classDef)
                     }
                 }
-                val context = PatchContexts.of(holders)
-
-                // A setup holding neither name nor its hash guards the button with the fourth search flag.
-                val names = findHomeButtonNames()
-                if (names == null) {
-                    val readsFlag = holders.any { c -> c.methods.any { m ->
-                        m.implementation?.instructions?.any { (it as? WideLiteralInstruction)?.wideLiteral == SEARCH_FLAGS[3] } == true
-                    } }
-                    assertTrue("${bundle.name}: Home's bar reads the Meta AI chats flag", readsFlag)
-                    checked++
-                    continue
-                }
-                dropHomeButton(names)
-
-                val method = context.mutableClassDefBy(names.type).methods.single {
-                    it.name == names.name && it.parameterTypes.map(CharSequence::toString) == names.parameters
-                }
-                val outlined = method.instructions()[names.moveResult].opcode == Opcode.MOVE_RESULT_OBJECT
-                assertNamesPassedThrough("${bundle.name} ${names.type}->${names.name}", method, outlined)
+                assertTrue("${bundle.name}: Home's bar setup", holders.isNotEmpty())
+                val readsFlag = holders.any { c -> c.methods.any { m ->
+                    m.implementation?.instructions?.any { (it as? WideLiteralInstruction)?.wideLiteral == SEARCH_FLAGS[3] } == true
+                } }
+                assertTrue("${bundle.name}: Home's bar reads the Meta AI chats flag", readsFlag)
                 checked++
             }
         }
@@ -726,92 +526,15 @@ class HideMetaAiHookTest {
         }
     }
 
-    /** A string of the setup, 452 keeps the pills one in a getter next to the method that calls it. */
-    private fun Method.holdsAny(strings: List<String>): Boolean {
-        val held = implementation?.instructions
-            ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string } ?: return false
-        return held.any { it in strings }
-    }
-
     private fun Method.holdsAll(strings: List<String>): Boolean {
         val held = implementation?.instructions
             ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string } ?: return false
         return held.containsAll(strings)
     }
 
-    /**
-     * The method has exactly one call to the extension, on the register the instruction before it
-     * sets, with the answer back in it. On 449 that's the stub check's move-result, followed by the
-     * null test; on 450 it's the page's view, tested for null and then searched for the stub.
-     */
-    private fun assertDropped(what: String, method: Method) {
-        val code = method.instructions()
-        val hooks = code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == FOLLOW_UP_BAR }
-        assertEquals("$what: hooks", 1, hooks.size)
-        val hook = hooks.single()
-        val find = (code[hook - 2] as? ReferenceInstruction)?.reference?.toString()
-        if (find != "Landroid/view/View;->findViewById(I)Landroid/view/View;") return assertDroppedBeforeTheViewTest(what, code, hook)
-        val register = (code[hook - 1] as OneRegisterInstruction).registerA
-        assertEquals("$what: the check's result", Opcode.MOVE_RESULT_OBJECT, code[hook - 1].opcode)
-        assertEquals("$what: the call", Opcode.INVOKE_STATIC_RANGE, code[hook].opcode)
-        assertEquals("$what: the answer", Opcode.MOVE_RESULT_OBJECT, code[hook + 1].opcode)
-        assertEquals("$what: the register", register, (code[hook + 1] as OneRegisterInstruction).registerA)
-        assertEquals("$what: the test", Opcode.IF_EQZ, code[hook + 2].opcode)
-        assertEquals("$what: the tested register", register, (code[hook + 2] as OneRegisterInstruction).registerA)
-    }
-
-    /**
-     * The view's iget is followed by the extension call on its register and the answer back in it,
-     * then its null test and the lookup searching it: a static call answering a ViewStub, or the
-     * findViewById 385611440 inlines it into, cast to ViewStub.
-     */
-    private fun assertDroppedBeforeTheViewTest(what: String, code: List<Instruction>, hook: Int) {
-        assertEquals("$what: the view", Opcode.IGET_OBJECT, code[hook - 1].opcode)
-        val register = (code[hook - 1] as OneRegisterInstruction).registerA
-        assertEquals("$what: the call", Opcode.INVOKE_STATIC_RANGE, code[hook].opcode)
-        assertEquals("$what: the answer", Opcode.MOVE_RESULT_OBJECT, code[hook + 1].opcode)
-        assertEquals("$what: the register", register, (code[hook + 1] as OneRegisterInstruction).registerA)
-        val test = (hook + 2 until code.size).first {
-            code[it].opcode == Opcode.IF_EQZ && (code[it] as OneRegisterInstruction).registerA == register
-        }
-        val lookup = (test + 1 until code.size).first { code[it].opcode == Opcode.INVOKE_STATIC || code[it].opcode == Opcode.INVOKE_VIRTUAL }
-        val call = (code[lookup] as ReferenceInstruction).reference as MethodReference
-        if (code[lookup].opcode == Opcode.INVOKE_VIRTUAL) {
-            assertEquals("$what: the inlined lookup", "Landroid/view/View;->findViewById(I)Landroid/view/View;", call.toString())
-            assertEquals("$what: the stub's cast", "Landroid/view/ViewStub;", (code[lookup + 2] as ReferenceInstruction).reference.toString())
-        } else {
-            assertEquals("$what: the lookup's return", "Landroid/view/ViewStub;", call.returnType)
-        }
-        assertEquals("$what: the searched view", register, (code[lookup] as FiveRegisterInstruction).registerC)
-    }
-
-    /**
-     * The name's cast (or 459's outlined read's result) is followed by the extension call on its
-     * register, the answer back in it, and the null test; one call in all.
-     */
-    private fun assertNamesPassedThrough(what: String, method: Method, outlined: Boolean = false) {
-        val code = method.instructions()
-        val hooks = code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == HOME_BUTTON }
-        assertEquals("$what: hooks", 1, hooks.size)
-        val hook = hooks.single()
-        if (outlined) {
-            assertEquals("$what: the outlined read's result", Opcode.MOVE_RESULT_OBJECT, code[hook - 1].opcode)
-            val read = (code[hook - 2] as ReferenceInstruction).reference as MethodReference
-            assertEquals("$what: the outlined read", listOf("Ljava/util/Iterator;") to "Ljava/lang/String;",
-                read.parameterTypes.map(CharSequence::toString) to read.returnType)
-        } else {
-            assertEquals("$what: the cast", Opcode.CHECK_CAST, code[hook - 1].opcode)
-        }
-        val register = (code[hook - 1] as OneRegisterInstruction).registerA
-        assertEquals("$what: the call", Opcode.INVOKE_STATIC_RANGE, code[hook].opcode)
-        assertEquals("$what: the answer", Opcode.MOVE_RESULT_OBJECT, code[hook + 1].opcode)
-        assertEquals("$what: the register", register, (code[hook + 1] as OneRegisterInstruction).registerA)
-        assertEquals("$what: the test", Opcode.IF_EQZ, code[hook + 2].opcode)
-        assertEquals("$what: the tested register", register, (code[hook + 2] as OneRegisterInstruction).registerA)
-    }
-
     private companion object {
-        const val HOME_BAR = "Lfixture/MainFeedActionBar;"
+        /** Home's top bar setup holds the trace (0A5p.A00 on 386614099). */
+        val HOME_BAR_SETUP = listOf("MainFeedActionBarDelegate:configureActionBar")
         const val RESULTS = "Lfixture/SearchResultsBar;"
         const val SEARCH = "Lfixture/SearchGate;"
         const val INBOX = "Lfixture/InboxScreen;"
@@ -924,135 +647,8 @@ class HideMetaAiHookTest {
         )
 
         /**
-         * Shaped like 449's search results bottom bar setup: its two strings, a findViewById of the
-         * bar's stub whose answer is tested for null, a static lookup of the same id handing the stub
-         * to inflate(), and then the pills' stub, found inside the bar and cast, inflated too.
-         * [checked] is the register the null test reads and [checkedId] the id register the check
-         * passes; the lookup always passes v7. [inlined] makes the bar's lookup a findViewById and
-         * cast, the way the pills' is.
-         */
-        fun barSetup(type: String, checked: Int = 0, checkedId: Int = 7, inlined: Boolean = false): ClassDef {
-            val view = "Landroid/view/View;"
-            val stub = "Landroid/view/ViewStub;"
-            val findView = ImmutableMethodReference(view, "findViewById", listOf("I"), view)
-            val inflate = ImmutableMethodReference(stub, "inflate", emptyList(), view)
-            val lookup = if (inlined) {
-                listOf(
-                    ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 3, 7, 0, 0, 0, findView),
-                    ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
-                    ImmutableInstruction21c(Opcode.CHECK_CAST, 0, ImmutableTypeReference(stub)),
-                )
-            } else {
-                listOf(
-                    ImmutableInstruction35c(
-                        Opcode.INVOKE_STATIC, 2, 3, 7, 0, 0, 0,
-                        ImmutableMethodReference("Lfixture/Views;", "A0C", listOf(view, "I"), stub),
-                    ),
-                    ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
-                )
-            }
-            val code = listOf(
-                ImmutableInstruction21c(Opcode.CONST_STRING, 2, ImmutableStringReference("keyboardHeightChangeDetector")),
-                ImmutableInstruction21c(Opcode.CONST_STRING, 2, ImmutableStringReference("bottomSearchSuggestionPillsHelper")),
-                ImmutableInstruction31i(Opcode.CONST, 7, 0x7f0b22bd),
-                ImmutableInstruction31i(Opcode.CONST, 6, 0x7f0b22be),
-                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 3, checkedId, 0, 0, 0, findView),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
-                ImmutableInstruction21t(Opcode.IF_EQZ, checked, if (inlined) 25 else 23),
-            ) + lookup + listOf(
-                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 0, 0, 0, 0, 0, inflate),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
-                ImmutableInstruction31i(Opcode.CONST, 5, 0x7f0b06a7),
-                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 0, 5, 0, 0, 0, findView),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
-                ImmutableInstruction21c(Opcode.CHECK_CAST, 1, ImmutableTypeReference(stub)),
-                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 1, 0, 0, 0, 0, inflate),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
-                ImmutableInstruction10x(Opcode.RETURN_VOID),
-            )
-            return ImmutableClassDef(
-                type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
-                listOf(
-                    ImmutableMethod(
-                        type, "A06", listOf(ImmutableMethodParameter("Lkotlin/jvm/functions/Function1;", null, null)), "V",
-                        AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
-                        ImmutableMethodImplementation(10, code, null, null),
-                    ),
-                ),
-            )
-        }
-
-        /**
-         * Shaped like 450's search results bottom bar setup: its two strings, the page's view read
-         * into v8 and tested for null, then a static lookup (450's findViewById and cast) of the
-         * bar's stub in it, tested for null and for a parent before inflate(). [tested] is the
-         * register the first null test reads; [jumpIn] adds a jump to the lookup's id after the end.
-         * [inlined] makes the lookup 385611440's, the findViewById and the cast themselves.
-         * [viewFromCall] has the page's view answered by a call instead of read off a field.
-         */
-        fun viewCheckedBarSetup(
-            type: String,
-            tested: Int = 8,
-            jumpIn: Boolean = false,
-            inlined: Boolean = false,
-            viewFromCall: Boolean = false,
-        ): ClassDef {
-            val view = "Landroid/view/View;"
-            val stub = "Landroid/view/ViewStub;"
-            // The cast takes two code units more, between the first test and where it goes.
-            val longer = if (inlined) 2 else 0
-            // Both ways of setting the view come before every branch and its target, so no offset changes.
-            val setView = if (viewFromCall) {
-                listOf(
-                    ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 10, 0, 0, 0, 0, ImmutableMethodReference(type, "A04", emptyList(), view)),
-                    ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 8),
-                )
-            } else {
-                listOf(ImmutableInstruction22c(Opcode.IGET_OBJECT, 8, 10, ImmutableFieldReference(type, "A04", view)), ImmutableInstruction10x(Opcode.NOP))
-            }
-            val code = listOfNotNull(
-                ImmutableInstruction21c(Opcode.CONST_STRING, 2, ImmutableStringReference("keyboardHeightChangeDetector")),
-                ImmutableInstruction21c(Opcode.CONST_STRING, 2, ImmutableStringReference("bottomSearchSuggestionPillsHelper")),
-                setView[0],
-                setView[1],
-                ImmutableInstruction21t(Opcode.IF_EQZ, tested, 21 + longer),
-                ImmutableInstruction31i(Opcode.CONST, 0, 0x7f0b3fc8),
-                if (inlined) {
-                    ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 8, 0, 0, 0, 0, ImmutableMethodReference(view, "findViewById", listOf("I"), view))
-                } else {
-                    ImmutableInstruction35c(
-                        Opcode.INVOKE_STATIC, 2, 8, 0, 0, 0, 0,
-                        ImmutableMethodReference("Lfixture/Views;", "A06", listOf(view, "I"), stub),
-                    )
-                },
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
-                if (inlined) ImmutableInstruction21c(Opcode.CHECK_CAST, 1, ImmutableTypeReference(stub)) else null,
-                ImmutableInstruction21t(Opcode.IF_EQZ, 1, 12),
-                ImmutableInstruction35c(
-                    Opcode.INVOKE_VIRTUAL, 1, 1, 0, 0, 0, 0,
-                    ImmutableMethodReference(view, "getParent", emptyList(), "Landroid/view/ViewParent;"),
-                ),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
-                ImmutableInstruction21t(Opcode.IF_EQZ, 0, 6),
-                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(stub, "inflate", emptyList(), view)),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
-                ImmutableInstruction10x(Opcode.RETURN_VOID),
-                if (jumpIn) ImmutableInstruction10t(Opcode.GOTO, -20 - longer) else null,
-            )
-            return ImmutableClassDef(
-                type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
-                listOf(
-                    ImmutableMethod(
-                        type, "A06", listOf(ImmutableMethodParameter("Lkotlin/jvm/functions/Function1;", null, null)), "V",
-                        AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
-                        ImmutableMethodImplementation(12, code, null, null),
-                    ),
-                ),
-            )
-        }
-
-        /**
-         * Shaped like 450's search results bottom bar setup around the bar's own stub: its two
+         * Shaped like the search results bottom bar setup around the bar's own stub (its helper is
+         * 0248.A05 on 386614098, and [inPlace] gives the helper's own steps as 386614099 does): its two
          * strings, the page's view read into v3 and the bar's id into v7, then a findViewById of
          * v7 in v3 whose answer is tested for null, the page's state holder asked for, and a
          * static (View, int) helper answering a View, handed v3 and v7, which inflates the stub:
@@ -1126,119 +722,6 @@ class HideMetaAiHookTest {
                 listOf(
                     ImmutableMethod(
                         type, "A06", listOf(ImmutableMethodParameter("Lkotlin/jvm/functions/Function1;", null, null)), "V",
-                        AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
-                        ImmutableMethodImplementation(12, code, null, null),
-                    ),
-                ),
-            )
-        }
-
-        /**
-         * A bar setup making a static stub lookup and inflating its stub through a copy, then
-         * finding the pills' stub in the inflated bar, kept in a field and read back, and inflating
-         * that:
-         *
-         *     2 iget-object v8, A04 | 3 if-eqz v8 -> 19 | 4 const v0, id | 5 invoke-static {v8, v0}, A06
-         *     6 move-result-object v1 | 7 move-object v3, v1 | 8 inflate {v3} | 9 move-result-object v4
-         *     10 iput-object v4, A05 | 11 iget-object v5, A05 | 12 if-eqz v5 -> 19 | 13 const v6, id
-         *     14 findViewById {v5, v6} | 15 move-result-object v7 | 16 check-cast v7, ViewStub
-         *     17 inflate {v7} | 18 move-result-object v7 | 19 return-void
-         */
-        fun inflatedThroughACopy(type: String): ClassDef {
-            val view = "Landroid/view/View;"
-            val stub = "Landroid/view/ViewStub;"
-            val inflate = ImmutableMethodReference(stub, "inflate", emptyList(), view)
-            val bar = ImmutableFieldReference(type, "A05", view)
-            val code = listOf(
-                ImmutableInstruction21c(Opcode.CONST_STRING, 2, ImmutableStringReference("keyboardHeightChangeDetector")),
-                ImmutableInstruction21c(Opcode.CONST_STRING, 2, ImmutableStringReference("bottomSearchSuggestionPillsHelper")),
-                ImmutableInstruction22c(Opcode.IGET_OBJECT, 8, 10, ImmutableFieldReference(type, "A04", view)),
-                ImmutableInstruction21t(Opcode.IF_EQZ, 8, 33),
-                ImmutableInstruction31i(Opcode.CONST, 0, 0x7f0b3fc8),
-                ImmutableInstruction35c(
-                    Opcode.INVOKE_STATIC, 2, 8, 0, 0, 0, 0,
-                    ImmutableMethodReference("Lfixture/Views;", "A06", listOf(view, "I"), stub),
-                ),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
-                ImmutableInstruction12x(Opcode.MOVE_OBJECT, 3, 1),
-                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 3, 0, 0, 0, 0, inflate),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 4),
-                ImmutableInstruction22c(Opcode.IPUT_OBJECT, 4, 10, bar),
-                ImmutableInstruction22c(Opcode.IGET_OBJECT, 5, 10, bar),
-                ImmutableInstruction21t(Opcode.IF_EQZ, 5, 15),
-                ImmutableInstruction31i(Opcode.CONST, 6, 0x7f0b06a7),
-                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 5, 6, 0, 0, 0, ImmutableMethodReference(view, "findViewById", listOf("I"), view)),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 7),
-                ImmutableInstruction21c(Opcode.CHECK_CAST, 7, ImmutableTypeReference(stub)),
-                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 7, 0, 0, 0, 0, inflate),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 7),
-                ImmutableInstruction10x(Opcode.RETURN_VOID),
-            )
-            return ImmutableClassDef(
-                type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
-                listOf(
-                    ImmutableMethod(
-                        type, "A06", listOf(ImmutableMethodParameter("Lkotlin/jvm/functions/Function1;", null, null)), "V",
-                        AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
-                        ImmutableMethodImplementation(12, code, null, null),
-                    ),
-                ),
-            )
-        }
-
-        /**
-         * Shaped like 449's Home top bar setup: its strings, a name taken from the server's list
-         * (next(), cast, a null test, then length()), the "meta_ai" case comparing that name, and a
-         * later loop over names cast without a null test. [tested] is the register the null test
-         * reads and [compared] the one compared with "meta_ai"; the name is in v9. [outlined] takes the
-         * name the way 459 does, from a static (Iterator)String holding the next() and the cast.
-         */
-        fun homeBar(type: String, tested: Int = 9, compared: Int = 9, outlined: Boolean = false): ClassDef {
-            val next = ImmutableMethodReference("Ljava/util/Iterator;", "next", emptyList(), "Ljava/lang/Object;")
-            val string = ImmutableTypeReference("Ljava/lang/String;")
-            val name: List<Instruction> = if (outlined) {
-                listOf(
-                    ImmutableInstruction35c(
-                        Opcode.INVOKE_STATIC, 1, 1, 0, 0, 0, 0,
-                        ImmutableMethodReference("Lfixture/Iterators;", "A0g", listOf("Ljava/util/Iterator;"), "Ljava/lang/String;"),
-                    ),
-                    ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 9),
-                )
-            } else {
-                listOf(
-                    ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 1, 1, 0, 0, 0, 0, next),
-                    ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 9),
-                    ImmutableInstruction21c(Opcode.CHECK_CAST, 9, string),
-                )
-            }
-            val code = listOf<Instruction>(
-                ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference("MainFeedActionBarDelegate:configureActionBar")),
-            ) + name + listOf<Instruction>(
-                ImmutableInstruction21t(Opcode.IF_EQZ, tested, 22),
-                ImmutableInstruction35c(
-                    Opcode.INVOKE_VIRTUAL, 1, 9, 0, 0, 0, 0, ImmutableMethodReference("Ljava/lang/String;", "length", emptyList(), "I"),
-                ),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
-                ImmutableInstruction21c(Opcode.CONST_STRING, 8, ImmutableStringReference("meta_ai")),
-                ImmutableInstruction35c(
-                    Opcode.INVOKE_VIRTUAL, 2, compared, 8, 0, 0, 0,
-                    ImmutableMethodReference("Ljava/lang/String;", "equals", listOf("Ljava/lang/Object;"), "Z"),
-                ),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
-                ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 1, 1, 0, 0, 0, 0, next),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
-                ImmutableInstruction21c(Opcode.CHECK_CAST, 0, string),
-                ImmutableInstruction35c(
-                    Opcode.INVOKE_STATIC, 1, 0, 0, 0, 0, 0, ImmutableMethodReference("Lfixture/Bar;", "A00", listOf("Ljava/lang/String;"), "Z"),
-                ),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
-                ImmutableInstruction10x(Opcode.RETURN_VOID),
-            )
-            return ImmutableClassDef(
-                type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
-                listOf(
-                    ImmutableMethod(
-                        type, "AdW", listOf(ImmutableMethodParameter("Lfixture/ActionBar;", null, null)), "V",
                         AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
                         ImmutableMethodImplementation(12, code, null, null),
                     ),

@@ -1895,19 +1895,14 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedSuggestions;->caughtUpTitle
 shared-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->searchFlag(I)Z in instance ()L*; holding direct_inbox hatch_channel_enabled
 shared-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->searchFlag(I)Z in instance (L*;L*;)V pooled holding MainFeedActionBarDelegate:configureActionBar hatch
 shared-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->searchFlag(I)Z in instance (Landroid/content/Context;L*;L*;)V holding homecoming_opt_out_replace homecoming_opt_in
-# Through 455 the setup also built a "hatch" (452: "meta_ai") button from a name in the server's
-# list, and the patch passed each name through homeButton(). 456's loop over the names has no case
-# for either, and the setup builds the chats button only after the loop, behind the flag the rule
-# above holds, so the patch leaves homeButton() out there and no rule picks it.
-# It also passes the search results page's check for its "Ask a follow-up…" bar's stub through
-# followUpBar(), once, in the bar setup taking a boolean and a Function1 (0FVB.A06 on 452), the
-# one method of that shape holding "keyboardHeightChangeDetector". 452 moved the read of
-# "bottomSearchSuggestionPillsHelper" into a getter the setup calls. The check is of the bar itself,
-# before its topic pills' stub is looked up in it, so the same setup also passes the bar's stub,
-# found in the page before a static helper inflates it, through followUpStub(), once. Left out, the
-# bar with its + button stays under search results with the search switch on. 453's 64-bit builds
-# check the bar's own stub, so the patch hooks that once, through followUpStub(), and followUpBar()
-# has no call on the arm64 build these contracts are checked against.
+# On every 460 build the setup's loop over the server's names has no Meta AI case, and it builds the
+# chats button only after the loop, behind the flag the rule above holds (0A5p.A00 on 386614099).
+# It also passes the search results page's "Ask a follow-up…" bar's stub through
+# followUpStub(), once, in the bar setup taking a boolean and a Function1 (0U7F.A07 on 386614099),
+# the one method holding "keyboardHeightChangeDetector" and "bottomSearchSuggestionPillsHelper". The
+# stub is found in the page and tested for null before a static helper inflates it, or, on
+# 386614099, before the helper's own steps. Left out, the bar with its + button stays under search
+# results with the search switch on.
 once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->followUpStub(Landroid/view/View;)Landroid/view/View; in instance (ZLkotlin/jvm/functions/Function1;)V holding keyboardHeightChangeDetector
 # The results page keeps Instagram's answer for the Search tab's flag (#152), so its two row makers
 # for Meta AI's summary card, each taking (LayoutInflater, ViewGroup) and loading its own layout

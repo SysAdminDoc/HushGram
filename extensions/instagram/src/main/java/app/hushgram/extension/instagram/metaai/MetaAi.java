@@ -33,17 +33,17 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>A keyword search's results end in an "Ask a follow-up…" bar with topic pills above it. Its flag
  * also gives the results page its header (Back and the query), so it stays on. Instead, the bar's
- * stub goes through {@link #followUpStub} as the page finds it, before inflating it, and the view
- * the page then looks the pills up in goes through {@link #followUpBar}.
+ * stub goes through {@link #followUpStub} as the page finds it, before inflating it, which leaves
+ * the pills out too, since the page looks them up inside the bar.
  *
  * <p>The results page keeps Instagram's answer for that flag, since it opens a tapped reel by its
  * place in the server's list and leaving Meta AI's rows out shifted every reel after them (#152).
  * The rows Meta AI's summary card sits in go through {@link #summaryCard} as they're made instead,
  * which folds them away without taking them out of the list.
  *
- * <p>Home's top bar is built from a list of button names the server sends. Meta AI's ("meta_ai")
- * goes through {@link #homeButton}, and a fourth flag, which adds a Meta AI chats button when the
- * list has no messages button, goes through {@link #searchFlag} with the others.
+ * <p>Home's top bar is built from a list of button names the server sends, with no Meta AI case. A
+ * fourth flag, which adds a Meta AI chats button when the list has no messages button, goes through
+ * {@link #searchFlag} with the others.
  *
  * <p>The home feed's Meta AI units go through {@link #filter} at the feed's parse helper, the way
  * Hide suggested posts' do.
@@ -85,9 +85,6 @@ public final class MetaAi {
     static final Set<String> FEED_UNITS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "VIBES_IN_FEED_UNIT", "HATCH_IMMERSIVE_IN_FEED_UNIT", "MEMU_IN_FEED_UNIT")));
 
-    /** The names Home's top bar list gives Meta AI's button and its Meta AI chats button. */
-    static final Set<String> HOME_BUTTONS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList("meta_ai", "hatch")));
-
     /** The three Meta AI buttons in Instagram's native message composer button enum. */
     static final Set<String> COMPOSER_BUTTONS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "META_AI_DISCOVERY", "META_AI_INVOCATION", "META_AI_VOICE")));
@@ -125,25 +122,6 @@ public final class MetaAi {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.META_AI, "search flag", failure);
             return true;
-        }
-    }
-
-    /**
-     * Injected where the search results page checks the view it looks up a stub of its "Ask a
-     * follow-up…" bar in, with that view: the bar itself, before its topic pills are looked
-     * up in it. Answers null while the search switch is on, which Instagram takes as a view without
-     * that stub, and the view otherwise, or when anything goes wrong. Never throws.
-     */
-    public static View followUpBar(View view) {
-        if (view == null) return null;
-        try {
-            HookStatus.invoked(FamilyNames.META_AI);
-            if (!Utils.settingsReady() || !Settings.HIDE_META_AI_SEARCH.get()) return view;
-            Logger.printDebug(() -> "Meta AI: left out the Ask a follow-up bar");
-            return null;
-        } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.META_AI, "follow-up bar", failure);
-            return view;
         }
     }
 
@@ -227,24 +205,6 @@ public final class MetaAi {
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.META_AI, "summary card", failure);
             }
-        }
-    }
-
-    /**
-     * Injected where Home's top bar takes each button name from the server's list. Answers null for
-     * Meta AI's button ("meta_ai"), which the bar skips like an empty name, while the search switch
-     * is on, and the name otherwise, or when anything goes wrong. Never throws.
-     */
-    public static String homeButton(String name) {
-        if (!HOME_BUTTONS.contains(name)) return name;
-        try {
-            HookStatus.invoked(FamilyNames.META_AI);
-            if (!Utils.settingsReady() || !Settings.HIDE_META_AI_SEARCH.get()) return name;
-            Logger.printDebug(() -> "Meta AI: left Home's Meta AI button out");
-            return null;
-        } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.META_AI, "home button", failure);
-            return name;
         }
     }
 
