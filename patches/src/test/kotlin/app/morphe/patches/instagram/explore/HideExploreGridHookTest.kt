@@ -157,7 +157,7 @@ class HideExploreGridHookTest {
     }
 
     /**
-     * 451's 385713109 and 385713111 ask a string pool for sectional_items, so the parser holds only
+     * 460's 386614098 and 386614100 ask a string pool for sectional_items, so the parser holds only
      * its paging token. It's still the one parser, read through the pool, and its page is emptied.
      */
     @Test
@@ -198,7 +198,7 @@ class HideExploreGridHookTest {
 
     /**
      * #985: in each declared build, Explore's layout enum (the one enum whose names include the
-     * server's "one_by_two_left"; 457's LX/066K) still names the three wide layouts Hide wide videos
+     * server's "one_by_two_left"; 460's LX/0A7A on 386614099) still names the three wide layouts Hide wide videos
      * in Explore takes out, and the extension asks for exactly those names.
      */
     @Test
@@ -397,7 +397,7 @@ class HideExploreGridHookTest {
         else -> null
     }
 
-    /** The same in the other builds of each declared version; 451's 385713109 and 385713111 pool the sections key (#77). */
+    /** The same in the other builds of each declared version; 460's 386614098 and 386614100 pool the sections key (#77). */
     @Test
     fun eachOtherBuildEmptiesTheExplorePage() {
         for (apk in Fixtures.otherBuilds()) emptiesTheExplorePage(apk, apk.parentFile.name)

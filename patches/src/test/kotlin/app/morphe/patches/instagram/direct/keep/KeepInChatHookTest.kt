@@ -204,7 +204,7 @@ class KeepInChatHookTest {
         var checked = 0
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
-                // 458 pools expiring_media_action_summary, so the pools the parser asks come too.
+                // 460's parser asks a pool for seen_user_ids, so the pools the parser asks come too.
                 val context = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classesHolding(bundle, "url_expire_at_secs")))
                 val (parse, store) = findViewModeStore()
                 val (writer, read) = findViewModeWrite(parse, store)
@@ -232,7 +232,7 @@ class KeepInChatHookTest {
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
         run {
             for (bundle in bundles) {
-                // 458 pools one of the media parser's keys, so the pools the kept classes ask come too.
+                // 460 pools one of the media parser's keys, so the pools the kept classes ask come too.
                 // #871: the maker of a photo or video media from the older raven_media format comes too.
                 val kept = FixtureDex.withStringPools(bundle, (FixtureDex.classesHolding(bundle, "url_expire_at_secs") +
                     FixtureDex.classesLoading(bundle, "seen_user_ids") + FixtureDex.classesLoading(bundle, "is_sent_by_viewer") +

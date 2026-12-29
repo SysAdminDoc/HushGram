@@ -608,9 +608,10 @@ internal val gmsCoreManifestPatch = patch {
  *
  * Port of HushPinterest's patch, which forked Morphe's. Its Google sign-in half is left out: it
  * hooks androidx Credential Manager's provider choice, a static method taking its own class and the
- * request, and the sign-in failure listener, a static method of HiddenActivity. Instagram 457's
- * Redex has the choice as an instance method beside a static one taking only its class, and the
- * failure listener as an instance method of a plain class, so neither shape is there to hook.
+ * request, and the sign-in failure listener, a static method of HiddenActivity. Instagram 460's
+ * Redex has the choice as an instance method beside a static one taking only its class (`LX/0MD2;`'s
+ * A01 and A00 on 386614099), and its HiddenActivity, under androidx's identityauth controllers, keeps
+ * no static method, so neither shape is there to hook.
  * Without them Instagram's Google sign-in keeps its own route, and the texts it names still go to
  * microG-RE with the rest.
  */

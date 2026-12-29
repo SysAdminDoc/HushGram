@@ -404,8 +404,8 @@ class OpenLinksExternallyTest {
     }
 
     /**
-     * 454 makes the copies first and branches after them, with a loop back on the way
-     * (`BrowserLiteInMainProcessIGActivity;->onCreate` on 386014757). Every path still reaches the
+     * 460 makes the copies on every path first and branches after them, with a loop back on the way
+     * (`BrowserLiteInMainProcessIGActivity;->onCreate` on 386614099). Every path still reaches the
      * super call with the copies, so the redirect reads the activity from the copy.
      */
     @Test

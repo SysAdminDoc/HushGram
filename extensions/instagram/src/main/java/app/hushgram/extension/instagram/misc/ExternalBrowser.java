@@ -33,8 +33,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * The page goes out, and the tracker doesn't, so the browser makes one request and not two.
  *
  * <p>An {@code ACTION_VIEW} on an ordinary URL can't come back into Instagram and make a loop.
- * Each {@code http} and {@code https} intent filter of Instagram 449 is limited to an Instagram or
- * Facebook host, and those stay here.
+ * Each {@code http} and {@code https} intent filter of Instagram 460 is limited to an Instagram,
+ * Facebook or Meta host (ig.me and familycenter.meta.com among them), and those stay here.
  *
  * <p>{@link #redirect} returns {@code false} when the link must stay in the in-app browser. The
  * patch then continues into Instagram's original code. That covers Meta's own sites, ads, the
@@ -51,8 +51,8 @@ public final class ExternalBrowser {
     /**
      * The hosts that stay in the in-app browser, each with its subdomains. Login, account linking,
      * checkout and Meta's own pages need the in-app browser's JavaScript bridges, which no other
-     * browser has. Instagram 449's own lists of its family's sites name instagram.com, facebook.com
-     * and both Threads domains.
+     * browser has. Instagram 460's own lists of its family's sites name instagram.com, facebook.com
+     * and both Threads domains (LX/0mEm on 386614099).
      */
     private static final String[] INTERNAL_HOSTS = {
         "instagram.com",

@@ -198,13 +198,16 @@ class GmsCoreSupportTest {
     private fun Document.all(tag: String): List<Element> =
         getElementsByTagName(tag).let { nodes -> (0 until nodes.length).map { nodes.item(it) as Element } }
 
-    /** The parts of 457's manifest the reroute reads, as aapt2 dumps them from 386314341. */
+    /**
+     * The parts of 460's manifest the reroute reads, as aapt2 dumps them from each of its four builds, the Play
+     * services version a reference to the app's own integer.
+     */
     private fun instagramManifest(queries: Boolean = true) = parse(
         """<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.instagram.android">
             <uses-permission android:name="android.permission.INTERNET"/>
             <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE"/>
             <application android:name="com.instagram.app.InstagramAppShell">
-                <meta-data android:name="com.google.android.gms.version" android:value="12451000"/>
+                <meta-data android:name="com.google.android.gms.version" android:value="@integer/google_play_services_version"/>
                 <receiver android:name="com.google.firebase.iid.FirebaseInstanceIdReceiver"
                     android:permission="com.google.android.c2dm.permission.SEND" android:enabled="false" android:exported="true">
                     <intent-filter><action android:name="com.google.android.c2dm.intent.RECEIVE"/></intent-filter>
@@ -229,7 +232,7 @@ class GmsCoreSupportTest {
             assertEquals(listOf("$vendor.android.gms"), manifest.all("package").map { it.getAttribute("android:name") })
             assertTrue("microG-RE joins Instagram's own query block", manifest.all("package").single().parentNode === queries)
             val metadata = manifest.all("meta-data").associate { it.getAttribute("android:name") to it.getAttribute("android:value") }
-            assertEquals("12451000", metadata["com.google.android.gms.version"])
+            assertEquals("@integer/google_play_services_version", metadata["com.google.android.gms.version"])
             assertEquals("com.instagram.android", metadata["$vendor.android.gms.SPOOFED_PACKAGE_NAME"])
             assertEquals(INSTAGRAM_CERTIFICATE_SHA1, metadata["$vendor.android.gms.SPOOFED_PACKAGE_SIGNATURE"])
             assertEquals("nothing of the other microG-RE", 3, metadata.size)

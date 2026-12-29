@@ -72,7 +72,8 @@ internal val VISUAL_MEDIA_KEYS = listOf(VIEW_MODE, "seen_count", "url_expire_at_
 
 /**
  * The parser of a photo or video message's media: the one (reader) parse returning an object and
- * loading its keys, held or asked of a string pool (458 pools expiring_media_action_summary there).
+ * loading its keys, held or asked of a string pool (460's doesn't hold seen_user_ids and asks a pool for
+ * it, `LX/0000;` from `LX/03o0;` on 386614099).
  */
 internal fun findVisualMediaParse(): MutableMethod {
     val parses = classesLoadingString(VISUAL_MEDIA_KEYS.last()).flatMap { classDef ->
