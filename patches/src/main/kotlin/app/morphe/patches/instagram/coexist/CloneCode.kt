@@ -483,8 +483,8 @@ internal fun keepLanguagePackReturnInTask() {
             arguments(code[index + 2]).firstOrNull() == result?.registerA
     }
     if (found.isEmpty()) {
-        // 457 launches the return from the activity itself (WaitingForStringsActivity;->A01 on
-        // 386314341), so it stays in the activity's task already and nothing changes.
+        // A build that launches the return from the activity itself keeps it in the activity's
+        // task already, so nothing changes.
         val packageAt = code.indexOfFirst {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { set -> set.definingClass == intent && set.name == "setPackage" } == true
         }

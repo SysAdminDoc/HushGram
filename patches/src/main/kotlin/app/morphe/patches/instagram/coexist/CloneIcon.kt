@@ -104,7 +104,7 @@ internal fun decodeCloneIcons(icons: List<String>) {
  * badge can go on each: an icon with no adaptive version, a foreground or monochrome layer that isn't
  * a reference to one of the app's drawables, or a drawable the badge would add that's already there
  * is a problem, and nothing is changed. Densities' bitmaps are only used by Android 7 and older, which
- * Instagram 450 doesn't run on, so they keep Instagram's art.
+ * Instagram doesn't run on, so they keep Instagram's art.
  */
 internal fun readCloneIcons(res: File, icons: List<String>): CloneIcons {
     fun problem(why: String) = CloneIcons(emptyList(), why)
