@@ -9,7 +9,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureCache
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.feed.likes.ShowHiddenLikeCountsHookTest.Companion.assertBoxedRowHook
 import app.morphe.patches.instagram.feed.likes.ShowHiddenLikeCountsHookTest.Companion.assertCountHook
 import app.morphe.patches.instagram.feed.likes.ShowHiddenLikeCountsHookTest.Companion.assertDecisionHook
 import app.morphe.patches.instagram.feed.likes.ShowHiddenLikeCountsHookTest.Companion.assertRowHook
@@ -71,16 +70,6 @@ class NativeHiddenLikeCountsTest {
                 anchors.countRead.definingClass)
             for (row in anchors.rows) {
                 val rowCode = row.method.code()
-                if (row.box != null) {
-                    // 458's like count model reads through a static helper answering a boolean.
-                    assertEquals("$name: ${row.method} keeps the boolean", Opcode.MOVE_RESULT, rowCode[row.at].opcode)
-                    val helper = rowCode[row.at - 1].methodReference()
-                    assertEquals("$name: ${row.method} asks a static helper", Opcode.INVOKE_STATIC, rowCode[row.at - 1].opcode)
-                    assertTrue("$name: $helper takes the tree, then the key and a boolean",
-                        helper.parameterTypes.drop(1).map(Any::toString) in OUTLINED_TAILS)
-                    assertTrue("$name: ${row.method}'s box is a local", row.box!! < row.method.implementation!!.registerCount - row.method.parameterTypes.size)
-                    continue
-                }
                 assertEquals("$name: ${row.method} keeps the flag", Opcode.MOVE_RESULT_OBJECT, rowCode[row.at].opcode)
                 assertEquals("$name: ${row.method} reads the flag the way the reader does", anchors.treeFlagRead.toString(),
                     rowCode[row.at - 1].methodReference().toString())
@@ -124,12 +113,7 @@ class NativeHiddenLikeCountsTest {
                     val hookCode = method.code()
                     assertEquals("$name: $method hooked once per read", here.size, hookCode.count { it.reference() == ROW_READ })
                     val row = here.singleOrNull() ?: continue
-                    val box = row.box
-                    if (box == null) {
-                        assertRowHook(method, originalRows.getValue(method.toString()), row.at, row.tree, row.flag, row.treeField)
-                    } else {
-                        assertBoxedRowHook(method, originalRows.getValue(method.toString()), row.at, row.tree, row.flag, box)
-                    }
+                    assertRowHook(method, originalRows.getValue(method.toString()), row.at, row.tree, row.flag)
                 }
             }
             // 458 keeps the two fields in a holder object, so the patch adds a getter for each to the post model.
@@ -189,8 +173,6 @@ class NativeHiddenLikeCountsTest {
             "LX/0eO7;->A00(LX/0YOx;LX/0eO7;LX/0qdb;LX/0mAt;LX/0mTp;)LX/0jGy;",
         )
 
-        /** What an outlined flag read takes after the tree: 458's (int, boolean). */
-        val OUTLINED_TAILS = listOf(listOf("I", "Z"))
         const val SESSION = "Lcom/instagram/common/session/UserSession;"
         fun isDecide(types: List<String>) =
             types.size in 3..5 && types.first() == SESSION && (
@@ -223,13 +205,6 @@ class NativeHiddenLikeCountsTest {
                         for (instruction in method.code()) {
                             val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: continue
                             if (called.returnType == "Z" && isDecide(called.parameterTypes.map(Any::toString))) asked += called.definingClass
-                            // 458 reads the like count model's flag through a static (tree, int, boolean)Z
-                            // helper.
-                            if (instruction.opcode == Opcode.INVOKE_STATIC && called.returnType == "Z" &&
-                                called.parameterTypes.size == 3 && called.parameterTypes.drop(1).map(Any::toString) in OUTLINED_TAILS
-                            ) {
-                                asked += called.definingClass
-                            }
                         }
                     }
                 }

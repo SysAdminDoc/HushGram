@@ -114,59 +114,11 @@ class ShowHiddenLikeCountsHookTest {
     }
 
     /**
-     * 458's like count model (0D7V.A01): the read moved into a static (tree, int, boolean) helper
-     * given the key and true (001N.A1Y), the answer a boolean, which the hook boxes for the extension.
+     * Every row on every 460 build keeps the flag apart from its tree. One keeping the flag over the
+     * tree it read it off has no tree left to hand on, so the patch stops.
      */
-    @Test fun aFlagReadOutlinedIntoAKeyFirstHelperIsBoxedForTheExtension() {
-        val input = LikeFixture.classes() + LikeFixture.countModel() + LikeFixture.outlined()
-        val context = PatchContexts.of(input)
-        val anchors = findHiddenLikeCounts()
-        assertEquals(4, anchors.rows.size)
-        val row = anchors.rows.single { it.method.definingClass == LikeFixture.COUNT_MODEL }
-        assertEquals("the kept answer, the tree, the boolean and the free local", listOf(7, 4, 3, 0), listOf(row.at, row.tree, row.flag, row.box))
-        val original = LikeFixture.countModel().methods.single().code()
-        applyHiddenLikeCounts(anchors)
-        assertBoxedRowHook(context.mutableClassDefBy(LikeFixture.COUNT_MODEL).methods.single(), original, row.at, row.tree, row.flag, row.box!!)
-        assertEquals("the helper is Instagram's to keep", snapshot(LikeFixture.outlined().methods),
-            snapshot(context.mutableClassDefBy(LikeFixture.OUTLINED).methods))
-    }
-
-    /**
-     * 459's like count model (LX/0Ao7;->A02 on 386513489): the tree read out of a field into v1, the
-     * flag kept over it in v1, so the hook reads the tree again into a free local for the extension.
-     */
-    @Test fun aRowKeepingTheFlagOverItsTreeReadsTheTreeAgain() {
-        val input = LikeFixture.classes() + LikeFixture.ownTreeModel()
-        val context = PatchContexts.of(input)
-        val anchors = findHiddenLikeCounts()
-        assertEquals(4, anchors.rows.size)
-        val row = anchors.rows.single { it.method.definingClass == LikeFixture.OWN_TREE_MODEL }
-        assertEquals("the kept answer, the free local and the flag", listOf(3, 0, 1), listOf(row.at, row.tree, row.flag))
-        assertEquals("the tree's owner and field", 4 to "${LikeFixture.HOLDER}->A01:${LikeFixture.TREE}",
-            row.treeField?.let { it.owner to it.field.toString() })
-        assertEquals("the other rows keep their tree", listOf(null), anchors.rows.filter { it !== row }.map { it.treeField }.distinct())
-        val original = LikeFixture.ownTreeModel().methods.single().code()
-        applyHiddenLikeCounts(anchors)
-        assertRowHook(context.mutableClassDefBy(LikeFixture.OWN_TREE_MODEL).methods.single(), original, row.at, row.tree, row.flag, row.treeField)
-    }
-
-    /** A row keeping the flag over a tree it didn't just read out of a field has no tree left to hand on. */
-    @Test fun aRowKeepingTheFlagOverATreeItWasHandedIsRefused() = refuses("reads the flag over its own data tree",
-        LikeFixture.classes() + LikeFixture.ownTreeModel(fromField = false))
-
-    /** Nor does one whose field's owner is written again before the flag's read. */
-    @Test fun aRowWritingTheTreesOwnerBeforeTheFlagIsRefused() = refuses("reads the flag over its own data tree",
-        LikeFixture.classes() + LikeFixture.ownTreeModel(ownerSpoiled = true))
-
-    /** The key-first helper given false, or doing more than the read, doesn't answer the flag. */
-    @Test fun aKeyFirstHelperGivenFalseOrDoingMoreIsNoRow() {
-        for (input in listOf(
-            LikeFixture.classes() + LikeFixture.countModel(comparand = 0) + LikeFixture.outlined(),
-            LikeFixture.classes() + LikeFixture.countModel() + LikeFixture.outlined(more = true),
-        )) {
-            assertEquals(3, PatchContexts.of(input).let { _ -> findHiddenLikeCounts() }.rows.size)
-        }
-    }
+    @Test fun aRowKeepingTheFlagOverItsTreeIsRefused() = refuses("reads the flag over its own data tree",
+        LikeFixture.classes() + LikeFixture.ownTreeModel())
 
     /** A key register written twice is no proof of which key the read uses, so the read is not a row. */
     @Test fun aKeyRegisterWrittenAgainIsNotAFlagRead() {
@@ -256,46 +208,20 @@ class ShowHiddenLikeCountsHookTest {
 
         /**
          * The row hands its tree and the flag it just read to the extension right after keeping it,
-         * at [flagAt] + 1, and nothing else changes. With [treeField] it reads the tree out of that
-         * field into [tree] first.
+         * at [flagAt] + 1, and nothing else changes.
          */
-        internal fun assertRowHook(method: Method, original: List<Instruction>, flagAt: Int, tree: Int, flag: Int, treeField: TreeField? = null) {
+        internal fun assertRowHook(method: Method, original: List<Instruction>, flagAt: Int, tree: Int, flag: Int) {
             val code = method.code()
-            val added = if (treeField == null) 1 else 2
+            val added = 1
             assertEquals(1, code.count { it.reference() == ROW_READ })
             assertEquals(Opcode.MOVE_RESULT_OBJECT, code[flagAt].opcode)
             assertEquals(listOf(flag), code[flagAt].namedRegisters())
-            if (treeField != null) {
-                assertEquals(Opcode.IGET_OBJECT, code[flagAt + 1].opcode)
-                assertEquals("the tree read again", listOf(tree, treeField.owner), code[flagAt + 1].namedRegisters())
-                assertEquals(treeField.field.toString(), code[flagAt + 1].reference())
-            }
             assertEquals(Opcode.INVOKE_STATIC, code[flagAt + added].opcode)
             assertEquals(ROW_READ, code[flagAt + added].reference())
             assertEquals("the tree and the flag", listOf(tree, flag), code[flagAt + added].namedRegisters())
             // Dex alignment may add or drop a nop around a switch payload when an odd-sized call goes in.
             assertEquals(original.withoutNops().size + added, code.withoutNops().size)
             assertEquals(original.withoutNops().map { it.shape() }, (code.take(flagAt + 1) + code.drop(flagAt + 1 + added)).withoutNops().map { it.shape() })
-        }
-
-        /**
-         * The outlined row boxes the boolean it kept at [flagAt] into [box], then hands its tree and
-         * that to the extension, and nothing else changes.
-         */
-        internal fun assertBoxedRowHook(method: Method, original: List<Instruction>, flagAt: Int, tree: Int, flag: Int, box: Int) {
-            val code = method.code()
-            assertEquals(1, code.count { it.reference() == ROW_READ })
-            assertEquals(Opcode.MOVE_RESULT, code[flagAt].opcode)
-            assertEquals(listOf(flag), code[flagAt].namedRegisters())
-            assertEquals(listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC),
-                code.subList(flagAt + 1, flagAt + 4).map { it.opcode })
-            assertEquals(BOX_BOOLEAN, code[flagAt + 1].reference())
-            assertEquals("the boolean is boxed", listOf(flag), code[flagAt + 1].namedRegisters())
-            assertEquals("into the free local", listOf(box), code[flagAt + 2].namedRegisters())
-            assertEquals(ROW_READ, code[flagAt + 3].reference())
-            assertEquals("the tree and the boxed flag", listOf(tree, box), code[flagAt + 3].namedRegisters())
-            assertEquals(original.withoutNops().size + 3, code.withoutNops().size)
-            assertEquals(original.withoutNops().map { it.shape() }, (code.take(flagAt + 1) + code.drop(flagAt + 4)).withoutNops().map { it.shape() })
         }
 
         /** The stub reads the flag off the tree it's given, by the key it's given, with [read]. */
@@ -332,8 +258,6 @@ internal object LikeFixture {
     const val POSTERS = "Lfixture/LikePosters;"
     const val FACEPILE = "Lfixture/LikeFacepile;"
     const val BINDER = "Lfixture/LikeBinder;"
-    const val COUNT_MODEL = "Lfixture/LikeCountModel;"
-    const val OUTLINED = "Lfixture/Outlined;"
     const val OWN_TREE_MODEL = "Lfixture/OwnTreeModel;"
     const val HOLDER = "Lfixture/Holder;"
     private const val SELF = "Lfixture/Self;"
@@ -465,35 +389,12 @@ internal object LikeFixture {
     }
 
     /**
-     * 458's like count model (0D7V.A01): [comparand] loaded into v1 once at the top, the key into v0,
-     * the tree (p0, v4) handed to [OUTLINED]'s A1Y with both, its boolean kept in v3 at instruction 7,
-     * then the decider.
+     * A like row that keeps the flag over its tree: the tree moved from p0 (v4) into v1, the flag
+     * read off it and kept in v1 again, unboxed into v3, then the decider.
      */
-    fun countModel(comparand: Int = 1): ClassDef = clazz(COUNT_MODEL, listOf(method(COUNT_MODEL, "model", listOf(TREE, SESSION, STRING), "Z", 7, listOf(
-        ImmutableInstruction11n(Opcode.CONST_4, 1, comparand),
-        ImmutableInstruction11n(Opcode.CONST_4, 2, 0),
-        ImmutableInstruction11n(Opcode.CONST_4, 2, 1),
-        ImmutableInstruction11n(Opcode.CONST_4, 2, 2),
-        ImmutableInstruction11n(Opcode.CONST_4, 2, 3),
-        ImmutableInstruction31i(Opcode.CONST, 0, LIKES_HIDDEN_KEY),
-        ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 4, 0, 1, 0, 0, ImmutableMethodReference(OUTLINED, "A1Y", listOf(TREE, "I", "Z"), "Z")),
-        ImmutableInstruction11x(Opcode.MOVE_RESULT, 3),
-        ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 4, 4, 5, 6, 3, 0, ImmutableMethodReference(DECIDER, "A06", DECIDE, "Z")),
-        ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
-        ImmutableInstruction11x(Opcode.RETURN, 0),
-    ), AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
-
-    /**
-     * 459's like count model (LX/0Ao7;->A02): the holder in p0 (v4), its tree read out of A01 into v1
-     * (or, unless [fromField], moved there from a tree parameter), the flag read off it at instruction
-     * 2 and kept over it in v1 at 3, unboxed into v3, then the decider. [ownerSpoiled] writes the
-     * holder's register between the field read and the flag's.
-     */
-    fun ownTreeModel(fromField: Boolean = true, ownerSpoiled: Boolean = false): ClassDef = clazz(OWN_TREE_MODEL, listOf(method(OWN_TREE_MODEL, "model",
-        listOf(if (fromField) HOLDER else TREE, SESSION, STRING), "Z", 7, listOfNotNull(
-            if (fromField) ImmutableInstruction22c(Opcode.IGET_OBJECT, 1, 4, ImmutableFieldReference(HOLDER, "A01", TREE))
-            else ImmutableInstruction12x(Opcode.MOVE_OBJECT, 1, 4),
-            if (ownerSpoiled) ImmutableInstruction11n(Opcode.CONST_4, 4, 0) else null,
+    fun ownTreeModel(): ClassDef = clazz(OWN_TREE_MODEL, listOf(method(OWN_TREE_MODEL, "model",
+        listOf(TREE, SESSION, STRING), "Z", 7, listOf(
+            ImmutableInstruction12x(Opcode.MOVE_OBJECT, 1, 4),
             ImmutableInstruction31i(Opcode.CONST, 0, LIKES_HIDDEN_KEY),
             ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 2, 1, 0, 0, 0, 0, flagRead),
             ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
@@ -503,24 +404,6 @@ internal object LikeFixture {
             ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
             ImmutableInstruction11x(Opcode.RETURN, 0),
         ), AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
-
-    /**
-     * 458's 001N.A1Y: reads its int's key off the tree, boxes its boolean and answers whether that
-     * equals the read. [more] makes it read the key twice.
-     */
-    fun outlined(more: Boolean = false): ClassDef {
-        val read = listOf(
-            ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 2, 0, 1, 0, 0, 0, flagRead),
-            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
-        )
-        return clazz(OUTLINED, listOf(method(OUTLINED, "A1Y", listOf(TREE, "I", "Z"), "Z", 3, (if (more) read else emptyList()) + read + listOf(
-            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 2, 0, 0, 0, 0, ImmutableMethodReference(BOOLEAN, "valueOf", listOf("Z"), BOOLEAN)),
-            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
-            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 0, 1, 0, 0, 0, ImmutableMethodReference(OBJECT, "equals", listOf(OBJECT), "Z")),
-            ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
-            ImmutableInstruction11x(Opcode.RETURN, 0),
-        ), AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
-    }
 
     /**
      * 450's decider: hidden at once when the flag ([tested]) is set, shown when the post is yours,

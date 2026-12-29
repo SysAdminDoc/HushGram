@@ -111,39 +111,13 @@ class InterestQuestionTest {
         assertHooked("stand-in", context, found)
     }
 
-    /** 458 keeps what it read in a wrapper, stores it and checks the wrapper: the add is found and hooked the same way. */
-    @Test
-    fun aQuestionKeptInAWrapperIsFoundAndHooked() {
-        val context = PatchContexts.of(classes(variant = "wrapped"))
-        val found = findInterestQuestion()
-
-        assertEquals(BUILDER_TYPE, found.type)
-        assertEquals("the sget of the row type", 33, found.rowAt)
-        assertEquals("the register the module check left behind", 1, found.register)
-        assertEquals("the builder's return", 4, found.endAt)
-        found.write()
-        assertHooked("stand-in", context, found)
-    }
-
-    /** 458 has a second adapter comparing the same two modules for another row. It checks no question, so it's passed over. */
+    /** A second adapter comparing the same two modules for another row checks no question, so it's passed over. */
     @Test
     fun aSecondAdapterThatChecksNoQuestionIsPassedOver() {
-        val both = classes(second = true, secondVariant = "noquestion", variant = "wrapped")
+        val both = classes(second = true, secondVariant = "noquestion")
 
         assertEquals(BUILDER_TYPE, PatchContexts.of(both).let { _ -> findInterestQuestion() }.type)
     }
-
-    @Test
-    fun aCheckOfSomethingBesidesTheWrapperFailsThePatch() = refused("doesn't check a post's question", classes(variant = "wrappedother"))
-
-    @Test
-    fun aStoreOfSomethingBesidesTheWrapperFailsThePatch() = refused("doesn't check a post's question", classes(variant = "wrappednostore"))
-
-    @Test
-    fun aWrapperAroundSomethingElseFailsThePatch() = refused("doesn't check a post's question", classes(variant = "wrappedunread"))
-
-    @Test
-    fun aMissingAnswerThatSkipsTheStoreFailsThePatch() = refused("doesn't check a post's question", classes(variant = "wrappedpast"))
 
     @Test
     fun noBuilderFailsThePatch() = refused("found 0", classes(leaveOut = true))
@@ -339,19 +313,13 @@ class InterestQuestionTest {
          *   17 the Older Posts module   21 the row type load   22 goto add
          */
         fun smali(variant: String): String {
-            val wrapped = variant.startsWith("wrapped")
-            val question = when {
-                variant == "noquestion" -> "const/4 v1, 0x0"
-                variant == "otherclass" -> "invoke-interface {p2, v1}, Lfixture/Tree;->read(I)Lfixture/Question;"
-                wrapped -> wrappedQuestion(variant)
+            val question = when (variant) {
+                "noquestion" -> "const/4 v1, 0x0"
+                "otherclass" -> "invoke-interface {p2, v1}, Lfixture/Tree;->read(I)Lfixture/Question;"
                 else -> "invoke-interface {p2, v1}, Lfixture/Tree;->read(I)Lfixture/Tree;"
             }
-            val questionResult = if (variant == "noquestion" || wrapped) "" else "move-result-object v1\n"
-            val noQuestion = when {
-                wrapped -> ""
-                variant == "badend" -> "if-eqz v1, :elsewhere"
-                else -> "if-eqz v1, :end"
-            }
+            val questionResult = if (variant == "noquestion") "" else "move-result-object v1\n"
+            val noQuestion = if (variant == "badend") "if-eqz v1, :elsewhere" else "if-eqz v1, :end"
             val home = if (variant == "homeskips") "if-nez v1, :end" else "if-nez v1, :home"
             val olderName = if (variant == "noolder") "other_module" else "feed_timeline_older"
             val older = """
@@ -393,40 +361,6 @@ class InterestQuestionTest {
                 $load
                 $jump
             """.trimIndent()
-        }
-
-        /**
-         * 458's check (LX/00p9;->buildRowViewTypes on 386421780): a question kept from an earlier look goes
-         * straight to the module and a kept "none" returns. Otherwise the post's data is read, the answer
-         * wrapped, the wrapper stored (null when there was no answer) and the wrapper checked.
-         *   8 the key   9 what's kept   16 the read   19 the wrapper   21 the store   22 the check   25 the Home module
-         *   33 the row type load
-         */
-        fun wrappedQuestion(variant: String): String {
-            val past = if (variant == "wrappedpast") ":end" else ":store"
-            val made = if (variant == "wrappedunread") "p2" else "v1"
-            val stored = if (variant == "wrappednostore") "v1" else "v3"
-            val checked = if (variant == "wrappedother") "v1" else "v3"
-            return """
-                const/4 v0, 0x1
-                invoke-interface {p2, v0}, Lfixture/Tree;->kept(I)Ljava/lang/Object;
-                move-result-object v2
-                const/4 v3, 0x0
-                if-eqz v2, :read
-                sget-object v1, Lfixture/Tree;->NONE:Ljava/lang/Object;
-                if-ne v2, v1, :module
-                return-void
-                :read
-                invoke-interface {p2, v0}, Lfixture/Tree;->read(I)Lfixture/Tree;
-                move-result-object v1
-                if-eqz v1, $past
-                new-instance v3, Lfixture/Question;
-                invoke-direct {v3, p2, $made}, Lfixture/Question;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
-                :store
-                invoke-interface {p2, $stored}, Lfixture/Tree;->store(Ljava/lang/Object;)V
-                if-eqz $checked, :end
-                :module
-            """
         }
 
         fun builder(owner: String, variant: String, static: Boolean, parameters: List<String>): Method {

@@ -119,22 +119,8 @@ class HideFeedFollowPatchTest {
             }
             val before = header.code().filter { it.opcode != Opcode.NOP }
             val field = "${native.eligibility}->A00:Z"
-            // What the header does in the [reach] instructions from [at], and in any static helper of its
-            // own class it calls there: 459's 32-bit builds make Subscribe's label and click in one
-            // (LX/00T6;->A05 on 386513438, LX/07gZ;->A05 on 386513440), called right after the branch.
-            fun madeAfter(at: Int, reach: Int): List<Instruction> {
-                val window = before.drop(at).take(reach)
-                val helpers = window.mapNotNull { step ->
-                    (step.reference() as? MethodReference)?.takeIf {
-                        (step.opcode == Opcode.INVOKE_STATIC || step.opcode == Opcode.INVOKE_STATIC_RANGE) && it.definingClass == native.header
-                    }
-                }
-                return window + helpers.flatMap { call ->
-                    classes.single { it.type == native.header }.methods.filter {
-                        it.name == call.name && it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
-                    }.flatMap { it.code() }
-                }
-            }
+            // What the header does in the [reach] instructions from [at].
+            fun madeAfter(at: Int, reach: Int): List<Instruction> = before.drop(at).take(reach)
             // The header reads the state twice (07OA.A0p on 386614099); Subscribe's read is the one its
             // label follows.
             val read = before.indices.single { at ->
@@ -216,15 +202,16 @@ class HideFeedFollowPatchTest {
     }
 
     /**
-     * 459's 32-bit builds (LX/00T6;->A0o on 386513438): the header makes Subscribe's click and button in a
-     * static helper of its own class, right after a branch on a boolean of a part its state holds. That
-     * boolean is filtered; read off anything but the part, the header is left alone.
+     * Every 460 build's header (07OA.A0p on 386614099): right after a branch on a boolean of the
+     * two-boolean part its state holds, it makes Subscribe's click and then its button, and a no leaves
+     * the button null and jumps to right after the button's constructor. That boolean is filtered; read
+     * off anything but the part, the patch stops and the header is left alone.
      */
     @Test
-    fun aSubscribeMadeInTheHeadersOwnHelperIsFilteredOnItsPartsBoolean() {
+    fun aSubscribeGatedByItsPartsBooleanIsFiltered() {
         for (spoiled in listOf(false, true)) {
-            val context = PatchContexts.of(helperMadeSubscribe(spoiled) + ExtensionDex.classDef(FEED_BUTTON))
-            fun bind() = context.mutableClassDefBy(HELPER_HEADER).methods.single { it.name == "bind" }.code()
+            val context = PatchContexts.of(gatedSubscribe(spoiled) + ExtensionDex.classDef(FEED_BUTTON))
+            fun bind() = context.mutableClassDefBy(HEADER).methods.single { it.name == "bind" }.code()
             val stock = bind()
             val found = runCatching { PatchContexts.on(context) { findFeedSubscribe() } }
             if (spoiled) {
@@ -234,7 +221,7 @@ class HideFeedFollowPatchTest {
                 continue
             }
             val site = found.getOrThrow() ?: error("no site")
-            assertEquals("the part's boolean", "$HELPER_PART->eligible:Z", site.field)
+            assertEquals("the part's boolean", "$PART->eligible:Z", site.field)
             PatchContexts.on(context) { hideFeedSubscribe(site) }
             val code = bind()
             val branch = stock.indexOfFirst { it.opcode == Opcode.IF_EQZ }
@@ -246,9 +233,8 @@ class HideFeedFollowPatchTest {
         }
     }
 
-    private fun helperMadeSubscribe(spoiled: Boolean): List<ClassDef> {
+    private fun gatedSubscribe(spoiled: Boolean): List<ClassDef> {
         val public = AccessFlags.PUBLIC.value
-        val static = public or AccessFlags.STATIC.value
         fun method(owner: String, name: String, parameters: List<String>, result: String, registers: Int, flags: Int, body: String) =
             MutableMethod(ImmutableMethod(owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, result, flags,
                 null, null, ImmutableMethodImplementation(registers, emptyList(), null, null))).apply {
@@ -270,31 +256,30 @@ class HideFeedFollowPatchTest {
             )),
             clazz(click, listOf(method(click, "onClick", listOf("Landroid/view/View;"), "V", 6, public, """
                 iget-object v0, p0, $click->owner:Ljava/lang/Object;
-                check-cast v0, $HELPER_HEADER
+                check-cast v0, $HEADER
                 const/4 v1, 0x0
                 invoke-virtual { v1, v1, v1, v1 }, $tap
                 return-void
             """)), listOf(field(click, "owner", "Ljava/lang/Object;"))),
-            clazz(HELPER_STATE, emptyList(), listOf(field(HELPER_STATE, "subscribe", HELPER_PART))),
-            clazz(HELPER_PART, emptyList(), listOf(field(HELPER_PART, "eligible", "Z"), field(HELPER_PART, "filled", "Z"))),
-            clazz(HELPER_HEADER, listOf(
-                method(HELPER_HEADER, "make", listOf(HELPER_HEADER, HELPER_STATE), button, 4, static, """
-                    new-instance v0, $click
-                    new-instance v1, $button
-                    return-object v1
-                """),
-                method(HELPER_HEADER, "bind", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;", 8, public, """
+            clazz(STATE, emptyList(), listOf(field(STATE, "subscribe", PART))),
+            clazz(PART, emptyList(), listOf(field(PART, "eligible", "Z"), field(PART, "filled", "Z"))),
+            clazz(HEADER, listOf(
+                method(HEADER, "bind", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;", 11, public, """
                     const-string v0, "$MEDIA_HEADER_STATE"
                     move-object v5, p1
-                    check-cast v5, $HELPER_STATE
+                    check-cast v5, $STATE
                     const/4 v3, 0x0
-                    iget-object v4, v5, $HELPER_STATE->subscribe:$HELPER_PART
-                    iget-boolean v0, ${if (spoiled) "v3" else "v4"}, $HELPER_PART->eligible:Z
+                    iget-object v4, v5, $STATE->subscribe:$PART
+                    iget-boolean v0, ${if (spoiled) "v3" else "v4"}, $PART->eligible:Z
                     if-eqz v0, :skip
-                    invoke-static { p0, v5 }, $HELPER_HEADER->make($HELPER_HEADER$HELPER_STATE)$button
-                    move-result-object v3
+                    new-instance v1, $click
+                    new-instance v2, $button
+                    invoke-direct/range { v2 .. v8 }, $button-><init>(Landroid/view/View${'$'}OnClickListener;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;Z)V
+                    :made
+                    return-object v2
                     :skip
-                    return-object v3
+                    const/16 v2, 0x0
+                    goto :made
                 """),
             )),
         )
@@ -312,7 +297,7 @@ class HideFeedFollowPatchTest {
      * click is a merged class whose int picks the button. The header makes it once on arm64,
      * armeabi-v7a and x86_64, whose label is arm64's 0x7f138c78.
      * On x86 it makes LX/0Hcq twice, the first for another button gated by the whole state's A0P, the
-     * second for Subscribe gated by LX/06qQ. No helper makes the button on the 32-bit builds any more.
+     * second for Subscribe gated by LX/06qQ. No build makes the button in a helper.
      */
     private val subscribeBuilds = mapOf(
         "386614099" to NativeSubscribe("LX/07OA;", "A0p", "LX/06pY;", "LX/0N9b;", "LX/0HMk;", 0x7f138c78),
@@ -322,9 +307,9 @@ class HideFeedFollowPatchTest {
     )
 
     private val FEED_BUTTON = "$EXTENSION_PACKAGE/feed/FeedFollowButton;"
-    private val HELPER_HEADER = "Lfixture/MediaHeader;"
-    private val HELPER_STATE = "Lfixture/MediaHeaderState;"
-    private val HELPER_PART = "Lfixture/SubscribeState;"
+    private val HEADER = "Lfixture/MediaHeader;"
+    private val STATE = "Lfixture/MediaHeaderState;"
+    private val PART = "Lfixture/SubscribeState;"
     private val MEDIA_HEADER_STATE = "null cannot be cast to non-null type instagram.features.feed.ui.rows.mediaheader.domain.uicontract.MediaHeaderUiState"
 
     private fun declares(bundle: File, label: String) {

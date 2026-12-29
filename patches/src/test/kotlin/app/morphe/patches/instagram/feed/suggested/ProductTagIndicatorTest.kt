@@ -111,7 +111,7 @@ class ProductTagIndicatorTest {
     @Test
     fun anAnswerRunIntoFailsThePatch() = refused("runs on into its $PRODUCTS answer", classes(shape = Shape.FALLS))
 
-    /** 459 reads something else between the static check's answer and its branch; the hook still goes right before the branch. */
+    /** Every 460 build reads something else between the static check's answer and its branch; the hook still goes right before the branch. */
     @Test
     fun aStaticCheckAnsweredAFewInstructionsUpIsHookedAtItsBranch() {
         val context = PatchContexts.of(classes(shape = Shape.JUMPED_SPACED))
@@ -350,8 +350,8 @@ class ProductTagIndicatorTest {
             val check = ImmutableInstruction35c(checkOpcode, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(CHECKER, "A00", listOf(CHECKED), "Z"))
             // The jumped shape: 0 new-instance   2 invoke   5 move-result   6 if-nez +11   8 invoke-virtual   11 move-result
             //   12 if-nez +5   14 sget PEOPLE   16 return   17 sget PRODUCTS   19 return
-            // 459 puts other work between the static check's answer and its branch (LX/06mS;->A0G on
-            // 386513489 reads a lazy value there): "spaced" asks another check into v3 in between,
+            // Every 460 build puts other work between the static check's answer and its branch (LX/06kU;->A0F
+            // on 386614099 reads a lazy value there): "spaced" asks another check into v3 in between,
             // "overwritten" puts a constant over the answer there.
             val between = when (shape) {
                 Shape.JUMPED_SPACED -> listOf<Instruction>(

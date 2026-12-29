@@ -428,7 +428,7 @@ class TapFeedVideoToPauseHookTest {
     }
 
     /**
-     * 458's method for a tap's play and its pause, 05dF.A0K on 386421780, written out again in [stock]'s place: a no
+     * The method for a tap's play and its pause as every 460 build has it (A0S on 386614099), written out again in [stock]'s place: a no
      * hands the reason to [pause], a yes hands [play] the start reason and the tap's four flags. [shape] names what a
      * case changes.
      */

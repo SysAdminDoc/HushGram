@@ -231,18 +231,18 @@ class HideHeaderLinePatchTest {
             val stock = context.method(site).code()
 
             // The site is Instagram's own count against 2, read from the stock code. Every 460 build
-            // moves the 2 in from another register between the count and the compare, and 458
-            // sets up the state's arguments there (LX/02Sy;->A01 on 386421780), so moves are stepped over.
+            // moves the 2 in from another register between the count and the compare.
             val compared = (stock[site.at] as TwoRegisterInstruction).registerB
-            val moves = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+            val moves = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
             var counted = site.at - 1
             var limit = compared
             while (stock[counted].opcode in moves) {
                 val move = stock[counted] as TwoRegisterInstruction
-                if (move.registerA == limit) limit = move.registerB
-                assertTrue("${bundle.name}: a move keeps the count and the list", move.registerA != site.count && move.registerA != site.list)
+                assertEquals("${bundle.name}: only the 2 is moved in", limit, move.registerA)
+                limit = move.registerB
                 counted--
             }
+            assertTrue("${bundle.name}: the 2 is moved in", limit != compared)
             assertEquals("${bundle.name}: the count's result", Opcode.MOVE_RESULT, stock[counted].opcode)
             val size = stock[counted - 1]
             assertEquals("${bundle.name}: the count", "Ljava/util/List;->size()I", (size.reference() as MethodReference).let { "${it.definingClass}->${it.name}()${it.returnType}" })

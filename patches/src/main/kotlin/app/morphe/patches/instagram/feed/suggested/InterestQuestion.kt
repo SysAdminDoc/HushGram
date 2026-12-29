@@ -176,36 +176,15 @@ private fun readsQuestion(call: Instruction): Boolean {
 
 /**
  * Whether the builder leaves when a post has no question, right before the module name loaded at
- * [nameAt]. Every 460 build has the read, its answer and an if-eqz on the answer there. 458 kept the
- * answer in a wrapper it also stored for next time, and checked the wrapper: the read, an if-eqz on
- * the answer that goes past the wrapper, the wrapper made around the answer, the store, then the
- * if-eqz on the wrapper (`LX/00p9;->buildRowViewTypes` on 386421780, where a question stored earlier
- * goes straight to the module name).
+ * [nameAt]. Every 460 build has the read, its answer and an if-eqz on the answer there.
  */
 private fun checksQuestion(code: List<Instruction>, nameAt: Int): Boolean {
-    val check = code.getOrNull(nameAt - 3)?.takeIf { it.opcode == Opcode.IF_EQZ } ?: return false
+    if (nameAt < 5) return false
+    val check = code[nameAt - 3].takeIf { it.opcode == Opcode.IF_EQZ } ?: return false
     val question = (check as OneRegisterInstruction).registerA
-    fun answerAt(at: Int) = code[at].takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT }?.let { (it as OneRegisterInstruction).registerA }
-    if (nameAt >= 5 && readsQuestion(code[nameAt - 5]) && answerAt(nameAt - 4) == question) return true
-    if (nameAt < 9 || !readsQuestion(code[nameAt - 9])) return false
-    val answer = answerAt(nameAt - 8) ?: return false
-    val none = code[nameAt - 7]
-    val wrapper = code[nameAt - 6]
-    val wraps = code[nameAt - 5]
-    val store = code[nameAt - 4]
-    if (none.opcode != Opcode.IF_EQZ || (none as OneRegisterInstruction).registerA != answer) return false
-    val addresses = code.runningFold(0) { at, instruction -> at + instruction.codeUnits }
-    if (addresses.indexOf(addresses[nameAt - 7] + (none as OffsetInstruction).codeOffset) != nameAt - 4) return false
-    if (wrapper.opcode != Opcode.NEW_INSTANCE || (wrapper as OneRegisterInstruction).registerA != question) return false
-    val wrapped = wraps.questionRegisters()
-    if (wraps.opcode != Opcode.INVOKE_DIRECT || wrapped.firstOrNull() != question || answer !in wrapped.drop(1)) return false
-    val stores = (store as? ReferenceInstruction)?.reference as? MethodReference
-    return store.opcode == Opcode.INVOKE_INTERFACE && stores?.returnType == "V" && question in store.questionRegisters().drop(1)
+    val answer = code[nameAt - 4].takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT }?.let { (it as OneRegisterInstruction).registerA }
+    return readsQuestion(code[nameAt - 5]) && answer == question
 }
-
-/** The registers a call names, in order, or none for a call by range. */
-private fun Instruction.questionRegisters(): List<Int> = (this as? FiveRegisterInstruction)
-    ?.let { listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount) }.orEmpty()
 
 /**
  * Finds the other place the question's row goes in (#131): the feed item binder group, which Home

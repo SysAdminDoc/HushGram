@@ -191,9 +191,9 @@ internal class HomePlaceSite(
  *   the minimum check.
  * - The first `if-ne` after that compares the answer, unchanged since, with a register holding one
  *   `sget-object` of an Integer both there and right after the log: Instagram's "nothing to do"
- *   value. 458 uses that register for other things first (`LX/0074;->A0f` reads a config through
- *   v11 on 386421780), so only the writes that can still be in it count. Every 460 build copies the
- *   value from a high register right before the compare, and the copy is followed back to it.
+ *   value. Only the writes that can still be in it count, so a register used for something else
+ *   first still qualifies. Every 460 build copies the value from a high register right before the
+ *   compare, and the copy is followed back to it.
  * - Nothing jumps to the instruction after the log call. A value past v15 is copied to a local
  *   nothing reads afterwards, so the hook can hand both over without a range call.
  */

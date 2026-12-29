@@ -2173,11 +2173,9 @@ once-call Lapp/hushgram/extension/instagram/explore/ExploreShopping;->page(Ljava
 #
 # It also asks ProductTags once in each method picking a corner indicator, between the static check
 # of the products and the branch to the PRODUCTS constant, the only places in the app that answer it.
-# 458 leaves one method answering it, taking a session, two posts and two lambdas, in a class holding
-# the itas-android schema name, and it reaches PRODUCTS behind two static checks, so it asks twice
-# there (03p7.A0F on 386421780). 459 adds a boolean after the two lambdas and still asks twice
-# (06mS.A0G on 386513489, A0S on the 32-bit builds), and so does every 460 build (06kU.A0F on 386614099).
-except 386614099,386614098,386614100,386614101 once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)LX/*; sites 2 class-holding itas-android
+# Every 460 build leaves one method answering it, taking a session, two objects, two lambdas and a
+# boolean, in a class holding the itas-android schema name, and it reaches PRODUCTS behind two checks,
+# a static one and a virtual one, so it asks twice there (06kU.A0F on 386614099).
 on 386614099,386614098,386614100,386614101 once-call Lapp/hushgram/extension/instagram/feed/ProductTags;->indicator(I)I in instance (Lcom/instagram/common/session/UserSession;LX/*;LX/*;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Z)LX/*; sites 2 class-holding itas-android
 #
 # Hide shopping also hands a post's tags to ProductTags.tags right before they go to the view a tap
@@ -5347,9 +5345,8 @@ once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljav
 # facepile's second reader calling it (06tL.A0A) reads the same post's flag and notes it first.
 except 386614099,386614098,386614100,386614101 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in static (Lcom/instagram/common/session/UserSession;LX/*;)LX/*; holding const:0xb26a368d LIKED_BY\sSocial\sContext\sis\smissing
 # The reply approvals banner's row (0AOa.A02 on 386314341) is the one method loading the flag's key and
-# 0xc103b64e on every 457 build. 457's armeabi-v7a splits it: the strings stay in 0niy.A00, and 0tix.A01 reads the
-# flag through 0124.A0m, a static helper comparing it with Boolean.TRUE, so the patch boxes that boolean
-# for rowRead.
+# 0xc103b64e on every 457 build. Every 460 build reads the flag in the row itself, with no helper
+# answering a boolean in between.
 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V holding const:0xb26a368d const:0xc103b64e
 # 460's use case takes one more object first (0OAP.A00 on 386614099, 0dry.A00 on 386614098, 0NwL.A00 on
 # 386614100) and drops itas-android; the narrow constant beside the flag is its own.

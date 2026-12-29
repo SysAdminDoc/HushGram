@@ -77,29 +77,14 @@ internal class HeaderLineSite(val owner: String, val method: String, val at: Int
  * The feed post header's state builder (the one method taking a Media that loads its invalid state's
  * name) builds the list of label kinds for the line under the author, then asks its size and compares
  * it with 2: two or more build the sliding line, fewer the one that stays put or none. The first such
- * size check, right before the line's state is made from Media and that list, is the site.
- *
- * 458 outlines the invalid state into a method of its own (`LX/02Sy;->A02(Media)` on 386421780), so
- * the method loading the name no longer counts anything. The builder is then the one other method
- * of that class taking a Media and answering the same state that holds such a size check.
+ * size check, right before the line's state is made from Media and that list, is the site. Every
+ * 460 build counts in the method loading the name (06cI.A06 on 386614099).
  */
 internal fun findHeaderLine(): HeaderLineSite {
     val media = MEDIA
-    val (owner, loader) = classesLoadingString(FEED_HEADER_BUILDER).flatMap { owner ->
+    val builder = classesLoadingString(FEED_HEADER_BUILDER).flatMap { owner ->
         owner.methods.filter { loadsString(it, FEED_HEADER_BUILDER) && it.parameterTypes.any { type -> type.toString() == media } }
-            .map { owner to it }
     }.singleOrNull() ?: refuse("expected one feed header builder")
-    fun gated(method: Method) = method.code().let { body -> body.indices.any { twoGateSize(body, it) != null } }
-    val builder = if (gated(loader)) loader else {
-        val beside = owner.methods.filter { method ->
-            method != loader && method.returnType == loader.returnType &&
-                method.parameterTypes.any { type -> type.toString() == media } && gated(method)
-        }
-        beside.singleOrNull() ?: refuse(
-            "no size check against 2 in ${loader.definingClass}->${loader.name}, and ${beside.size} methods beside it " +
-                "taking a post and answering ${loader.returnType} hold one",
-        )
-    }
     val code = builder.code()
     val gates = code.indices.mapNotNull { at -> twoGateSize(code, at)?.let { at to it } }
     val (at, size) = gates.firstOrNull() ?: refuse("no size check against 2 in ${builder.definingClass}->${builder.name}")
@@ -119,24 +104,17 @@ internal fun findHeaderLine(): HeaderLineSite {
 /**
  * At [at]: invoke-interface {vL} List.size(), move-result vS, if-lt vS, vT where vT was last set to 2,
  * and the index of the size call, or null. Every 460 build keeps the 2 in another register and moves
- * it into vT between the move-result and the if-lt. 458 puts moves of other values there
- * (`LX/02Sy;->A01` on 386421780 sets up the state's arguments), which may write neither the count
- * nor the list.
+ * it into vT between the move-result and the if-lt, and moves nothing else there.
  */
 private fun twoGateSize(code: List<Instruction>, at: Int): Int? {
     if (at < 2 || code[at].opcode != Opcode.IF_LT) return null
     val gate = code[at] as TwoRegisterInstruction
     var limit = gate.registerB
     var resultAt = at - 1
-    val moved = mutableListOf<Int>()
-    while (resultAt > 1 && at - resultAt <= GATE_MOVES && code[resultAt].opcode in NUMBER_MOVES + OBJECT_MOVES) {
+    while (resultAt > 1 && at - resultAt <= GATE_MOVES && code[resultAt].opcode in NUMBER_MOVES) {
         val between = code[resultAt] as TwoRegisterInstruction
-        if (between.registerA == limit) {
-            if (between.opcode !in NUMBER_MOVES) return null
-            limit = between.registerB
-        } else {
-            moved += between.registerA
-        }
+        if (between.registerA != limit) return null
+        limit = between.registerB
         resultAt--
     }
     if (resultAt < 1) return null
@@ -147,7 +125,6 @@ private fun twoGateSize(code: List<Instruction>, at: Int): Int? {
     val result = code[resultAt]
     if (result.opcode != Opcode.MOVE_RESULT) return null
     if (gate.registerA != (result as OneRegisterInstruction).registerA || limit == gate.registerA) return null
-    if (gate.registerA in moved || (size as Instruction35c).registerC in moved) return null
     val set = (resultAt - 2 downTo 0).firstOrNull { back -> writes(code[back], limit) } ?: return null
     val two = code[set].opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) && (code[set] as NarrowLiteralInstruction).narrowLiteral == 2
     return if (two) resultAt - 1 else null
@@ -159,7 +136,6 @@ private fun writes(instruction: Instruction, register: Int): Boolean =
 /** How many moves may sit between the count and its compare. */
 private const val GATE_MOVES = 6
 private val NUMBER_MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
-private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
 /** The constructor call at [made] takes [list], directly or through a move-object into its range. */
 private fun hands(code: List<Instruction>, from: Int, made: Int, list: Int): Boolean {

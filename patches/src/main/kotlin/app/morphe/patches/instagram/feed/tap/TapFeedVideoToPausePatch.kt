@@ -440,13 +440,13 @@ internal fun findFeedTap(): FeedTap {
     val tapName = "$controller->${tap.name}"
     val code = tap.code()
 
-    // Play: the controller's one static (controller, String, boolean, boolean, boolean), and pause: its one
-    // instance (String). 458 added a fourth flag to the play, which the tap sets (05dF.A06 on 386421780).
-    val playShapes = listOf(listOf(controller, STRING, "Z", "Z", "Z"), listOf(controller, STRING, "Z", "Z", "Z", "Z"))
+    // Play: the controller's one static (controller, String, four booleans), and pause: its one instance
+    // (String). Every 460 build's tap sets the fourth flag.
+    val playShape = listOf(controller, STRING, "Z", "Z", "Z", "Z")
     val plays = controllerClass.methods.filter {
-        AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) in playShapes
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) == playShape
     }
-    val play = plays.singleOrNull() ?: refuse("expected one static play (String, boolean, boolean, boolean) in $controller, found ${plays.size}")
+    val play = plays.singleOrNull() ?: refuse("expected one static play (String, four booleans) in $controller, found ${plays.size}")
     val pauses = controllerClass.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(STRING)
     }
@@ -531,8 +531,8 @@ internal fun findFeedTap(): FeedTap {
     val pages = code.indices.mapNotNull { at ->
         val field = code[at].fieldReference() ?: return@mapNotNull null
         if (code[at].opcode != Opcode.IGET || field.definingClass != state || field.type != "I") return@mapNotNull null
-        // The lookup comes right after the read, or on 458 after moves that keep the page and line the post up
-        // (05dF.A0Q on 386421780).
+        // The lookup comes right after the read, or after moves that keep the page and line the post up (two
+        // on every 460 build).
         val page = (code[at] as OneRegisterInstruction).registerA
         val lookedAt = (at + 1..minOf(code.lastIndex, at + 1 + MOVES_FOLLOWED)).firstOrNull { k ->
             code[k].opcode !in PLAIN_MOVES || (code[k] as OneRegisterInstruction).registerA == page
@@ -880,36 +880,22 @@ internal fun applyFeedTapPause(found: FeedTap) {
             return-object p0
         """,
     )
-    // The tap's own flags: false, true and false, and from 458 true for the fourth, which needs a range
-    // of six registers the stub's four parameters can't give, so that stub gets locals of its own.
-    if (found.play.parameterTypes.size == 5) {
-        stub("start").addInstructions(
-            0,
-            """
-                check-cast p0, ${found.controller}
-                const-string p1, "$FEED_START_REASON"
-                const/4 p2, 0x0
-                const/4 p3, 0x1
-                invoke-static { p0, p1, p2, p3, p2 }, ${found.play}
-                return-object p0
-            """,
-        )
-    } else {
-        rewriteStub(
-            extension, stub("start"), 6,
-            """
-                check-cast p0, ${found.controller}
-                move-object v0, p0
-                const-string v1, "$FEED_START_REASON"
-                const/4 v2, 0x0
-                const/4 v3, 0x1
-                const/4 v4, 0x0
-                const/4 v5, 0x1
-                invoke-static/range { v0 .. v5 }, ${found.play}
-                return-object p0
-            """,
-        )
-    }
+    // The tap's own flags: false, true, false and true, which need a range of six registers the stub's
+    // four parameters can't give, so that stub gets locals of its own.
+    rewriteStub(
+        extension, stub("start"), 6,
+        """
+            check-cast p0, ${found.controller}
+            move-object v0, p0
+            const-string v1, "$FEED_START_REASON"
+            const/4 v2, 0x0
+            const/4 v3, 0x1
+            const/4 v4, 0x0
+            const/4 v5, 0x1
+            invoke-static/range { v0 .. v5 }, ${found.play}
+            return-object p0
+        """,
+    )
     stub("mark").addInstructions(
         0,
         """
@@ -1078,7 +1064,8 @@ private fun constantsReaching(method: Method, code: List<Instruction>, at: Int, 
 
 /**
  * Whether [register] at [at] holds the object the method was handed in [parameter], moved there and nothing else:
- * one move out of the parameter's register, or a few in a row (458 moves the post twice before it looks its page up).
+ * one move out of the parameter's register, or a few in a row (every 460 build moves the post twice before it looks
+ * its page up).
  */
 private fun movedFromParameter(method: Method, code: List<Instruction>, at: Int, register: Int, parameter: Int): Boolean {
     var from = at
@@ -1100,7 +1087,7 @@ private fun Instruction.calls(method: Method): Boolean = methodReference()?.let 
 private class PlayOrPause(val method: Method, val code: List<Instruction>, val playAt: Int)
 
 /**
- * The one call for a tap's play and its pause (A0S on 386614099, as on 458's 05dF.A0K on 386421780): the
+ * The one call for a tap's play and its pause (A0S on 386614099): the
  * controller's one instance (String, boolean) method calling [play]. It tests its boolean once, and that is its
  * only branch. On a yes it plays and returns, on a no it hands [pause] its own String, on itself, and returns, and
  * it calls nothing else. A build with none, or one that differs in any of that, stops the patch.

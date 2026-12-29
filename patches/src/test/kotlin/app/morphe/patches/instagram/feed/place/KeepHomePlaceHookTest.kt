@@ -309,7 +309,7 @@ class KeepHomePlaceHookTest {
         assertEquals(listOf(7, 6), code[site.settled + 2].arguments())
     }
 
-    /** 458 uses the "nothing to do" register for something else first. Only what's still in it counts. */
+    /** A "nothing to do" register used for something else first still qualifies. Only what's still in it counts. */
     @Test
     fun aRegisterUsedForSomethingElseFirstStillHoldsNothingToDo() {
         val context = PatchContexts.of(classes(decision = "none reused first"))

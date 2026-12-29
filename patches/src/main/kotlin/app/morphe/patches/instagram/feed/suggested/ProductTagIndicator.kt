@@ -110,9 +110,9 @@ internal fun findProductTagIndicators(): List<ProductTagIndicator> {
  * Checks one method answering the products constant at [readAt] and says where its checks' answers
  * go. Every way into the answer is a branch on a check's yes: every 460 build keeps the answer at
  * the method's end, after a return, and each check's `if-nez` jumps to it, a no going on below the
- * branch. A branch there takes the `move-result` of a boolean call before it (right before it up to
- * 458, a few instructions up on 459), and at least one of them a static check's. Nothing else may
- * reach the answer.
+ * branch. A branch there takes the `move-result` of a boolean call before it (right before it for
+ * the virtual check, six instructions up for the static one on every 460 build), and at least one
+ * of them a static check's. Nothing else may reach the answer.
  */
 private fun productTagSite(method: Method, readAt: Int, enumType: String): ProductTagIndicator {
     val where = "${method.definingClass}->${method.name}"
@@ -125,9 +125,9 @@ private fun productTagSite(method: Method, readAt: Int, enumType: String): Produ
     val answerAddress = addresses[readAt]
     fun target(at: Int) = addresses[at] + (code[at] as OffsetInstruction).codeOffset
     val targets = jumpTargets(method, code, addresses)
-    // Where the boolean call is whose answer the branch at [branchAt] tests: right before it up to 458,
-    // or further up with other work between that leaves the answer alone and that nothing jumps into
-    // (459's LX/06mS->A0G reads a lazy value between its static check and the branch on 386513489).
+    // Where the boolean call is whose answer the branch at [branchAt] tests: right before it, or
+    // further up with other work between that leaves the answer alone and that nothing jumps into
+    // (LX/06kU;->A0F reads a lazy value between its static check and the branch on 386614099).
     fun checkAt(branchAt: Int): Int? {
         val register = (code[branchAt] as OneRegisterInstruction).registerA
         val answerAt = (branchAt - 1 downTo 0).firstOrNull { at ->
