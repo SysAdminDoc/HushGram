@@ -3614,12 +3614,12 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryRing;->colors([I[F)[I i
 # fixture.
 start-call Lapp/hushgram/extension/instagram/stories/StoryRing;->hides(Landroid/view/View;)I in instance (Landroid/graphics/Canvas;)V holding Landroid/graphics/Picture;->beginRecording(II)Landroid/graphics/Canvas; Lcom/instagram/ui/widget/gradientspinner/GradientSpinner;->getCurrentPaint()Landroid/graphics/Paint;
 once-call Lapp/hushgram/extension/instagram/stories/StoryRing;->hides(Landroid/view/View;)I in instance (Landroid/graphics/Canvas;)V holding Landroid/graphics/Picture;->beginRecording(II)Landroid/graphics/Canvas; Lcom/instagram/ui/widget/gradientspinner/GradientSpinner;->getCurrentPaint()Landroid/graphics/Paint;
-# Compose screens build the default ring apart from the view (0129.A00 on 386113969, 0IDN.A00 on
-# 454's 386014758): a static taking the default ring's own class, the one the method loading
+# Compose screens build the default ring apart from the view (0153.A00 on 386614099, 05X7.A00 on
+# 386614098): a static taking the default ring's own class, the one the method loading
 # default_brand_update makes from two lists and four doubles, turns its list of colors into an int
-# array, and StoryRing.defaultColors takes that array right after it lands (#528). On 455 that
-# static holds no name string, so the rule picks it by its shape, the list-to-array call, the float
-# packing of the ring's points and the spec it makes; it's the only such static in every 455 build.
+# array, and StoryRing.defaultColors takes that array right after it lands (#528). That static holds
+# no name string, so the rule picks it by its shape: the list-to-array call, the float packing of
+# the ring's points and the spec it makes.
 # Left out, a chosen color leaves Compose screens' rings in Instagram's gradient.
 # StoryRingComposeHookTest checks every build.
 once-call Lapp/hushgram/extension/instagram/stories/StoryRing;->defaultColors([I)[I in static (LX/*;)LX/*; calling static LX/*;->*(Ljava/util/List;)[I holding Ljava/lang/Float;->floatToRawIntBits(F)I LX/*;->*(Ljava/lang/String;LX/*;LX/*;JJ)V

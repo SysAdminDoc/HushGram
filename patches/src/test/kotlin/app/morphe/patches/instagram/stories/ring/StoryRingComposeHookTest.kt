@@ -12,11 +12,9 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.stories.ring.StoryRingFixtures.COMPOSE_RING
-import app.morphe.patches.instagram.stories.ring.StoryRingFixtures.COMPOSE_RING_TAKER
 import app.morphe.patches.instagram.stories.ring.StoryRingFixtures.HIGH_RESULT
 import app.morphe.patches.instagram.stories.ring.StoryRingFixtures.RING_HOLDER
 import app.morphe.patches.instagram.stories.ring.StoryRingFixtures.composeRing
-import app.morphe.patches.instagram.stories.ring.StoryRingFixtures.composeRingTaker
 import app.morphe.patches.instagram.stories.ring.StoryRingFixtures.ringMaker
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -34,8 +32,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Ring color on Compose screens (#528): the default ring's colors, turned into an array where the
- * method loading the ring's name reads them, go through the hook before the screen draws with them.
+ * Ring color on Compose screens (#528): the default ring's colors, turned into an array where a
+ * static taking the default ring reads them, go through the hook before the screen draws with them.
  */
 class StoryRingComposeHookTest {
     @Test
@@ -141,16 +139,20 @@ class StoryRingComposeHookTest {
             PatchContexts.of(listOf(StoryRingFixtures.composeBrush(loops = true))).let { _ -> findRingBrush() })
     }
 
-    /** The hook goes right after the array lands, takes it, and answers into the same register. */
+    /**
+     * The method loading the ring's name makes the ring's own class, and a static taking only that
+     * class turns its colors into an array. The hook goes right after the array lands, takes it, and
+     * answers into the same register.
+     */
     @Test
     fun theDefaultRingsColorsGoThroughTheHook() {
-        val context = PatchContexts.of(listOf(composeRing()))
+        val context = PatchContexts.of(listOf(ringMaker(), composeRing()))
 
         val ring = findComposeRing()
         assertEquals(COMPOSE_RING, ring.type)
         assertEquals("A00", ring.name)
-        assertEquals(emptyList<String>(), ring.parameters)
-        assertEquals(4, ring.at)
+        assertEquals(listOf(RING_HOLDER), ring.parameters)
+        assertEquals(3, ring.at)
         assertEquals(6, ring.register)
         val original = NeutralNativePath(context.method(ring))
         colorComposeRing(ring, RING_DEFAULT_COLORS)
@@ -164,7 +166,7 @@ class StoryRingComposeHookTest {
     /** A call that lists its register as a range, and an array landing past v15, are found and hooked too. */
     @Test
     fun aRangeCallIntoAHighRegisterIsHookedToo() {
-        val context = PatchContexts.of(listOf(composeRing(range = true)))
+        val context = PatchContexts.of(listOf(ringMaker(), composeRing(range = true)))
 
         val ring = findComposeRing()
         assertEquals(HIGH_RESULT, ring.register)
@@ -172,83 +174,71 @@ class StoryRingComposeHookTest {
         assertHooked("range", context.method(ring), RING_DEFAULT_COLORS, ring.at, HIGH_RESULT)
     }
 
-    /**
-     * 455's shape: the method loading the ring's name makes the ring's own class, and a static
-     * taking only that class turns its colors into an array. That static is found and hooked.
-     */
-    @Test
-    fun aStaticTakingTheDefaultRingIsFoundAndHooked() {
-        val context = PatchContexts.of(listOf(ringMaker(), composeRingTaker()))
-
-        val ring = findComposeRing()
-        assertEquals(COMPOSE_RING_TAKER, ring.type)
-        assertEquals("A00", ring.name)
-        assertEquals(listOf(RING_HOLDER), ring.parameters)
-        assertEquals(3, ring.at)
-        assertEquals(6, ring.register)
-        val original = NeutralNativePath(context.method(ring))
-        colorComposeRing(ring, RING_DEFAULT_COLORS)
-
-        val method = context.method(ring)
-        assertHooked("taker", method, RING_DEFAULT_COLORS, ring.at, ring.register)
-        original.assertPreserved("taker", method, setOf(ring.at, ring.at + 1))
-        assertEquals("the screen reads the answer", Opcode.ARRAY_LENGTH, method.implementation!!.instructions.toList()[ring.at + 2].opcode)
-    }
-
     /** A static taking another class, or a class the name's method makes from one list, isn't the ring's. */
     @Test
     fun aStaticTakingAnotherClassIsNotTheRing() {
-        refuses("found 0", listOf(ringMaker(), composeRingTaker(takes = "Lfixture/Other;")))
-        refuses("found 0", listOf(ringMaker(lists = 1), composeRingTaker()))
+        refuses("found 0", listOf(ringMaker(), composeRing(takes = "Lfixture/Other;")))
+        refuses("found 0", listOf(ringMaker(lists = 1), composeRing()))
     }
 
-    /** 454's shape and 455's in one build leave two places, and the patch can't tell which is the ring's. */
+    /**
+     * The method loading the ring's name turning a list of colors into an array itself isn't where
+     * any 460 build puts the ring together: alone it fails the patch, and beside the static taking
+     * the ring it's left alone.
+     */
     @Test
-    fun bothShapesAtOnceFailThePatch() {
-        refuses("found 2", listOf(composeRing(), ringMaker(), composeRingTaker()))
-    }
-
-    /** 454's other method loading the ring's name makes no array from a list, and is left alone. */
-    @Test
-    fun aMethodLoadingTheNameWithoutTheCallIsLeftAlone() {
-        val context = PatchContexts.of(listOf(composeRing(), composeRing(type = "Lfixture/Sibling;", calls = 0)))
+    fun theMethodLoadingTheNameIsNeverTheRing() {
+        refuses("found 0", listOf(ringMaker(makesArray = true)))
+        val context = PatchContexts.of(listOf(ringMaker(makesArray = true), composeRing()))
         assertEquals(COMPOSE_RING, findComposeRing().type)
     }
 
-    /** The same call in a method of the class that doesn't load the ring's name isn't the ring's. */
+    /** Another static taking the ring that makes no array from a list is left alone. */
     @Test
-    fun theCallInAMethodNotLoadingTheNameIsLeftAlone() {
-        val context = PatchContexts.of(listOf(composeRing(unnamedCaller = true)))
+    fun aStaticTakingTheRingWithoutTheCallIsLeftAlone() {
+        val context = PatchContexts.of(listOf(ringMaker(), composeRing(), composeRing(type = "Lfixture/Sibling;", calls = 0)))
+        assertEquals(COMPOSE_RING, findComposeRing().type)
+    }
+
+    /** The same call in a method of the class taking another class isn't the ring's. */
+    @Test
+    fun theCallInAMethodTakingAnotherClassIsLeftAlone() {
+        val context = PatchContexts.of(listOf(ringMaker(), composeRing(otherCaller = true)))
         assertEquals("A00", findComposeRing().name)
     }
 
     @Test
     fun noCallOrMoreThanOneFailsThePatch() {
-        refuses("found 0", listOf(composeRing(calls = 0)))
-        refuses("found 2: $COMPOSE_RING->A00 at 2, $COMPOSE_RING->A00 at 5", listOf(composeRing(calls = 2)))
-        refuses("found 2", listOf(composeRing(), composeRing(type = "Lfixture/Sibling;")))
+        refuses("found 0", listOf(ringMaker(), composeRing(calls = 0)))
+        refuses("found 2: $COMPOSE_RING->A00 at 1, $COMPOSE_RING->A00 at 3", listOf(ringMaker(), composeRing(calls = 2)))
+        refuses("found 2", listOf(ringMaker(), composeRing(), composeRing(type = "Lfixture/Sibling;")))
     }
 
     /** A call answering anything but an int array, or whose answer isn't moved right after, isn't the colors. */
     @Test
     fun aCallAnsweringSomethingElseIsNotTheRing() {
-        refuses("found 0", listOf(composeRing(answers = "[J")))
-        refuses("found 0", listOf(composeRing(moved = false)))
+        refuses("found 0", listOf(ringMaker(), composeRing(answers = "[J")))
+        refuses("found 0", listOf(ringMaker(), composeRing(moved = false)))
     }
 
     /** A jump onto where the hook goes would keep its label there and skip the hook. */
     @Test
     fun aJumpOntoWhereTheHookGoesFailsThePatch() {
-        refuses("jumps onto the instruction after the default ring's colors land in $COMPOSE_RING->A00", listOf(composeRing(jumpsAfter = true)))
+        refuses(
+            "jumps onto the instruction after the default ring's colors land in $COMPOSE_RING->A00",
+            listOf(ringMaker(), composeRing(jumpsAfter = true)),
+        )
     }
 
     @Test
     fun aRefusalNamesThePatchAsking() {
-        val refusal = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(composeRing(calls = 0))).let { _ -> findComposeRing("Accent color") } }
+        val refusal = assertThrows(PatchException::class.java) {
+            PatchContexts.of(listOf(ringMaker(), composeRing(calls = 0))).let { _ -> findComposeRing("Accent color") }
+        }
         assertTrue(refusal.message, refusal.message.orEmpty().startsWith("Accent color: expected one place"))
     }
 
-    /** In each declared build one method loading the ring's name makes its colors an array, and gets the hook. */
+    /** In each declared build one static taking the default ring makes its colors an array, and gets the hook. */
     @Test
     fun eachDeclaredBuildHandsItsDefaultRingToTheHook() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()

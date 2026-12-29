@@ -148,7 +148,9 @@ class AccentRingsHookTest {
 
     @Test
     fun aBuildWithoutTheExtensionsRingsFailsThePatch() {
-        val context = PatchContexts.of(listOf(StoryRingFixtures.spinner(), StoryRingFixtures.defaultRing(), StoryRingFixtures.composeRing()))
+        val context = PatchContexts.of(
+            listOf(StoryRingFixtures.spinner(), StoryRingFixtures.defaultRing(), StoryRingFixtures.ringMaker(), StoryRingFixtures.composeRing()),
+        )
         val refusal = assertThrows(PatchException::class.java) { findAccentRings() }
         assertEquals("Accent color: the extension has no public static $ACCENT_RING_COLORS", refusal.message)
     }
@@ -157,7 +159,7 @@ class AccentRingsHookTest {
     @Test
     fun aRingTheFindersCantReadFailsAccentColor() {
         refuses("Accent color: expected one gradient builder", fixture(spinner = StoryRingFixtures.spinner(builders = 0)))
-        refuses("Accent color: expected one place a method loading", fixture(compose = StoryRingFixtures.composeRing(calls = 0)))
+        refuses("Accent color: expected one place a method taking the default ring", fixture(compose = StoryRingFixtures.composeRing(calls = 0)))
         val context = PatchContexts.of(fixture(compose = StoryRingFixtures.composeRing(calls = 0)))
         assertThrows(PatchException::class.java) { findAccentRings() }
         val builder = context.mutableClassDefBy(GRADIENT_SPINNER).methods.single { it.name == "build" }
@@ -329,7 +331,8 @@ class AccentRingsHookTest {
         compose: ClassDef = StoryRingFixtures.composeRing(),
         brush: ClassDef? = StoryRingFixtures.composeBrush(),
         group: ClassDef? = StoryRingFixtures.groupRing(),
-    ): List<ClassDef> = listOfNotNull(spinner, StoryRingFixtures.defaultRing(), compose, brush, group, ExtensionDex.classDef(ACCENT_RINGS))
+    ): List<ClassDef> =
+        listOfNotNull(spinner, StoryRingFixtures.defaultRing(), StoryRingFixtures.ringMaker(), compose, brush, group, ExtensionDex.classDef(ACCENT_RINGS))
 
     /** Each ring the patches change, as it was before either did, to check what they left. */
     private class Originals(

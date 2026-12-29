@@ -204,30 +204,29 @@ internal class ComposeRing(
 
 /**
  * Finds where Compose screens put Instagram's default ring together (#528). The ring view's builder
- * never sees that ring: Compose reads the ring's colors as a list from the default ring and turns
- * them into an array with a static taking a list and answering an int array, then makes Compose
- * colors from that array. On 454 the method doing that loads [DEFAULT_RING] itself
- * (`LX/0IDN;->A00()`). On every 455 build it reads the name from the default ring's own class
- * instead: a static taking only that class, the one a method loading [DEFAULT_RING] makes from two
- * lists and four doubles (its colors, its stops and its two points). Both kinds are searched, and
- * no other method of either kind turns a list into an array. Exactly one call like it, in exactly
- * one such method, is what the patch can be sure of. The hook goes right after the array lands, so
- * nothing may jump there.
+ * never sees that ring: Compose reads the ring's colors as a list from the default ring's own class
+ * and turns them into an array with a static taking a list and answering an int array, then makes
+ * Compose colors from that array. The method doing that is a static taking only that class, the one
+ * a method loading [DEFAULT_RING] makes from two lists and four doubles (its colors, its stops and
+ * its two points): `LX/0153;->A00(LX/00f9;)` on 386614099, the same shape on each 460 build. The
+ * method loading the name never turns the list into an array itself, and no other method taking
+ * that class does. Exactly one call like it, in exactly one such method, is what the patch can be
+ * sure of. The hook goes right after the array lands, so nothing may jump there.
  */
 internal fun findComposeRing(patch: String = PATCH): ComposeRing {
-    val named = classesLoadingString(DEFAULT_RING).flatMap { classDef ->
-        classDef.methods.filter { loadsString(it, DEFAULT_RING) }.map { classDef.type to it }
+    val rings = classesLoadingString(DEFAULT_RING).flatMapTo(LinkedHashSet()) { classDef ->
+        classDef.methods.filter { loadsString(it, DEFAULT_RING) }.flatMap { it.defaultRingsMade() }
     }
-    val takers = named.flatMapTo(LinkedHashSet()) { (_, method) -> method.defaultRingsMade() }.flatMap { ring ->
+    val takers = rings.flatMap { ring ->
         classesReadingObjects(ring, LIST).flatMap { classDef ->
             classDef.methods.filter { it.parameterTypes.map(CharSequence::toString) == listOf(ring) }.map { classDef.type to it }
         }
     }
-    val found = (named + takers).distinctBy { (type, method) -> "$type->${method.name}(${method.parameterTypes.joinToString("")})" }
+    val found = takers.distinctBy { (type, method) -> "$type->${method.name}(${method.parameterTypes.joinToString("")})" }
         .flatMap { (type, method) -> method.colorArraysFromLists().map { at -> Triple(type, method, at) } }
     val (type, method, call) = found.singleOrNull()
         ?: refuse(
-            "expected one place a method loading \"$DEFAULT_RING\" turns a list of colors into an array, found ${found.size}" +
+            "expected one place a method taking the default ring's own class turns a list of colors into an array, found ${found.size}" +
                 found.joinToString(prefix = if (found.isEmpty()) "" else ": ") { "${it.first}->${it.second.name} at ${it.third}" },
             patch,
         )
