@@ -797,8 +797,8 @@ internal fun downloadRow(stub: Method, menu: FeedMenu, all: Boolean = false): Mu
 /**
  * Where the batch rows go in [this], the feed menu's builder: right after the row list is made and
  * before the split by whose post it is, the first jump to anyone else's rows, so every post gets
- * them. The list is made in place, or by a static method R8 outlined that making into, which
- * [outlined] looks up, and nothing branches between it and the split.
+ * them. The list is made in place, or by a static method R8 outlined that making into (000H.A0s
+ * on 386614101), which [outlined] looks up, and nothing branches between it and the split.
  */
 internal fun Method.batchRow(found: OthersRow, outlined: (MethodReference) -> Method? = { null }): Int {
     val code = code()
@@ -862,8 +862,8 @@ private fun Instruction.readsLabel(outlined: (MethodReference) -> Method?): Bool
  * where the last jump before the download check that goes past the row lands. Every jump there comes before the download check, so only
  * anyone else's posts reach it. The list there is
  * the one the first call after it that takes the state and a list is handed, and it doesn't change
- * on the way. The row's label may be read through a method R8 outlined getString into, which
- * [outlined] looks up.
+ * on the way. The row's label may be read through a method R8 outlined getString into (0123.A0O
+ * on 386614101), which [outlined] looks up.
  */
 internal fun Method.othersRow(eligible: Method, outlined: (MethodReference) -> Method? = { null }): OthersRow {
     val code = code()

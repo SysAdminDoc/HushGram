@@ -849,8 +849,8 @@ class DownloadVideoHookTest {
 
     /**
      * A builder that makes its list and reads Download's label through methods R8 outlined, as
-     * 450's 385611400 build does, gets every row in the same places, and the row bridge reads the
-     * label by the same resource id itself (#77).
+     * 460's x86_64 386614101 does (000H.A0s and 0123.A0O), gets every row in the same places, and
+     * the row bridge reads the label by the same resource id itself (#77).
      */
     @Test
     fun anOutlinedListAndLabelStillGetEveryRow() {
@@ -918,8 +918,8 @@ class DownloadVideoHookTest {
     }
 
     /**
-     * The same holds in the other arm64 builds of each declared version, where R8 merged the
-     * builder elsewhere and outlined its list and label in some (#77).
+     * The same holds in each declared version's other builds. On 386614101 R8 merged the builder
+     * into 0WTX.A00 and outlined its list and label (#77).
      */
     @Test
     fun eachOtherBuildOffersDownloadOnEveryVideo() {
