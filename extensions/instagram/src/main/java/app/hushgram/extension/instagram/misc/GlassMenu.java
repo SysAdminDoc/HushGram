@@ -57,18 +57,25 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *
  * <p>A menu with a submenu, or two lines sharing an id, isn't one this can pass taps on for, and shows as the plain
  * menu, as does any menu while no activity holds what was tapped. Anything thrown shows the plain menu too.
+ *
+ * <p>Glass or plain, a menu opened from just over the tab bar opens over what was tapped where under it would run
+ * onto the bar (#792), such as the Download icon under a carousel post in Home over Instagram's floating pill.
  */
 public final class GlassMenu {
     static final String COUNT_SHOWN = "menus shown as glass";
+    static final String COUNT_RAISED = "plain menus opened over the tab bar";
     static final String WHERE = "glass menu";
+    static final String WHERE_RAISED = "plain menu over the tab bar";
     static final String COUNT_DIALOGS = "dialogs shown as glass";
     static final int CORNER_DP = 18;
     static final int BLUR_DP = 24;
     static final int ROW_DP = 48;
     static final int NARROWEST_DP = 180;
     static final int WIDEST_DP = 288;
-    /** How far the menu keeps from the screen's edges, in dp. */
+    /** How far the menu keeps from the screen's edges and the tab bar, in dp. */
     static final int GAP_DP = 8;
+    /** What Android's plain menu adds to its lines' height, in dp, its list's padding with some to spare. */
+    static final int PLAIN_PAD_DP = 16;
     /** How much of its colour the glass keeps out of 255, over a blur and without one. */
     static final int GLASS_ALPHA = 0xb4;
     static final int CLEAR_ALPHA = 0xf2;
@@ -89,6 +96,8 @@ public final class GlassMenu {
     private static final Map<PopupMenu, Dialog> OPEN = new WeakHashMap<>();
     /** What hears each menu close, given through {@link #onClose}. */
     private static final Map<PopupMenu, PopupMenu.OnDismissListener> CLOSERS = new WeakHashMap<>();
+    /** The plain menu showing in each menu's place over the tab bar (#792). */
+    private static final Map<PopupMenu, PopupMenu> RAISED = new WeakHashMap<>();
 
     private GlassMenu() {
     }
@@ -158,8 +167,137 @@ public final class GlassMenu {
                 HookStatus.threw(family, WHERE, failure);
             }
         }
+        try {
+            if (raise(popup, anchor, family)) {
+                HookStatus.counted(family, COUNT_RAISED);
+                return false;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(family, WHERE_RAISED, failure);
+        }
         popup.show();
         return false;
+    }
+
+    /**
+     * Where a menu opened from [anchor] stops to keep off the tab bar (#792): a gap over the top of the bar
+     * [anchor]'s screen shows under it, Instagram's own (which floats as a pill over Home on its newer look) or the
+     * glass one. -1 with no bar shown, [anchor] in another window or not over the bar.
+     */
+    static int barFloor(View anchor) {
+        Activity activity = TextGrab.ownerOf(anchor, null);
+        Activity front = GlassTabBar.activityInFront();
+        if (activity == null || (front != null && front != activity)) return -1;
+        View bar = BarToast.shownBar(activity);
+        if (bar == null || bar.getRootView() != anchor.getRootView()) return -1;
+        int[] at = new int[2];
+        bar.getLocationOnScreen(at);
+        int barTop = at[1];
+        anchor.getLocationOnScreen(at);
+        if (at[1] + anchor.getHeight() > barTop) return -1;
+        return barTop - dp(anchor.getContext(), GAP_DP);
+    }
+
+    /** About how tall Android's plain menu of [rows] lines is: its lines' preferred height, 48 dp in Material, and its padding. */
+    static int plainTall(Context context, int rows) {
+        TypedValue row = new TypedValue();
+        int each = dp(context, ROW_DP);
+        if (context.getTheme().resolveAttribute(android.R.attr.listPreferredItemHeightSmall, row, true)
+                && row.type == TypedValue.TYPE_DIMENSION) {
+            each = Math.max(each, TypedValue.complexToDimensionPixelSize(row.data, context.getResources().getDisplayMetrics()));
+        }
+        return rows * each + dp(context, PLAIN_PAD_DP);
+    }
+
+    /**
+     * Opens [popup] as the plain menu over [anchor] when under it would run onto the tab bar (#792), the way
+     * Android opens one with no room under what was tapped. A menu's anchor is fixed when it's made, so the same lines
+     * go on a menu of its own held to a stand-in for [anchor] in its window's overlay, reaching the window's bottom so
+     * Android finds no room under it. A tap on a line goes to [popup]'s own, and its close reaches what {@link #onClose}
+     * gave. False, showing nothing, when the menu fits under [anchor] or isn't one it can copy, as {@link #lines} says.
+     */
+    private static boolean raise(final PopupMenu popup, View anchor, final String family) {
+        int floor = barFloor(anchor);
+        List<MenuItem> lines = floor < 0 ? null : lines(popup);
+        if (lines == null) return false;
+        Context context = anchor.getContext();
+        int[] at = new int[2];
+        anchor.getLocationOnScreen(at);
+        if (at[1] + anchor.getHeight() + plainTall(context, lines.size()) <= floor) return false;
+        View root = anchor.getRootView();
+        if (!(root instanceof ViewGroup)) return false;
+        final ViewGroup window = (ViewGroup) root;
+        int[] origin = new int[2];
+        window.getLocationOnScreen(origin);
+        final View stand = new View(context);
+        stand.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        window.getOverlay().add(stand);
+        try {
+            int left = at[0] - origin[0];
+            int top = at[1] - origin[1];
+            stand.layout(left, top, left + anchor.getWidth(), Math.max(top + anchor.getHeight(), window.getHeight()));
+            final PopupMenu raised = copy(popup, context, stand);
+            raised.setOnDismissListener(closed -> {
+                window.getOverlay().remove(stand);
+                if (RAISED.get(popup) == raised) RAISED.remove(popup);
+                PopupMenu.OnDismissListener listener = CLOSERS.get(popup);
+                if (listener == null) return;
+                try {
+                    listener.onDismiss(popup);
+                } catch (Throwable failure) {
+                    HookStatus.threw(family, WHERE_RAISED, failure);
+                }
+            });
+            RAISED.put(popup, raised);
+            raised.show();
+            return true;
+        } catch (RuntimeException failure) {
+            RAISED.remove(popup);
+            window.getOverlay().remove(stand);
+            throw failure;
+        }
+    }
+
+    /**
+     * [popup]'s lines on a new plain menu held to [stand], passing a tap to [popup]'s own line. Icons show when any
+     * line has one, as HushGram's menus with icons ask. A group of two or more lines that tick is one choice of them,
+     * the only kind HushGram makes; a line that ticks alone keeps its tick box.
+     */
+    static PopupMenu copy(final PopupMenu popup, Context context, View stand) {
+        PopupMenu raised = new PopupMenu(context, stand, popup.getGravity());
+        Menu from = popup.getMenu();
+        Menu to = raised.getMenu();
+        Map<Integer, Integer> ticking = new java.util.HashMap<>();
+        MenuItem[] made = new MenuItem[from.size()];
+        boolean icons = false;
+        for (int i = 0; i < from.size(); i++) {
+            MenuItem item = from.getItem(i);
+            MenuItem line = to.add(item.getGroupId(), item.getItemId(), item.getOrder(), item.getTitle());
+            made[i] = line;
+            line.setIcon(item.getIcon());
+            line.setVisible(item.isVisible());
+            line.setEnabled(item.isEnabled());
+            line.setCheckable(item.isCheckable());
+            if (item.isCheckable()) ticking.merge(item.getGroupId(), 1, Integer::sum);
+            icons |= item.isVisible() && item.getIcon() != null;
+        }
+        for (Map.Entry<Integer, Integer> group : ticking.entrySet()) {
+            if (group.getValue() > 1) to.setGroupCheckable(group.getKey(), true, true);
+        }
+        // An exclusive line ticks itself on any setChecked, so only the ticked ones are told.
+        for (int i = 0; i < from.size(); i++) {
+            MenuItem item = from.getItem(i);
+            if (item.isCheckable() && item.isChecked()) made[i].setChecked(true);
+        }
+        if (icons && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) raised.setForceShowIcon(true);
+        raised.setOnMenuItemClickListener(item -> popup.getMenu().performIdentifierAction(item.getItemId(), 0));
+        return raised;
+    }
+
+    /** The plain menu showing in [popup]'s place over the tab bar, or null. For tests. */
+    @Nullable
+    static PopupMenu raisedFor(PopupMenu popup) {
+        return RAISED.get(popup);
     }
 
     /**
@@ -177,6 +315,8 @@ public final class GlassMenu {
         if (popup == null) return;
         Dialog shown = OPEN.remove(popup);
         if (shown != null) shown.dismiss();
+        PopupMenu raised = RAISED.remove(popup);
+        if (raised != null) raised.dismiss();
         popup.dismiss();
     }
 
@@ -250,24 +390,29 @@ public final class GlassMenu {
         return dialog;
     }
 
-    /** Puts [window] under [anchor], its end edge at the anchor's, or over it where there's no room below. */
+    /**
+     * Puts [window] under [anchor], its end edge at the anchor's, or over it where there's no room below: above the
+     * screen's bottom, or the tab bar's top when the anchor is over the bar (#792).
+     */
     private static void place(Window window, View content, View anchor) {
         Context context = anchor.getContext();
         int screenWide = context.getResources().getDisplayMetrics().widthPixels;
         int screenTall = context.getResources().getDisplayMetrics().heightPixels;
         int gap = dp(context, GAP_DP);
+        int floor = barFloor(anchor);
+        int bottom = floor >= 0 ? floor : screenTall - gap;
         int widest = Math.max(1, Math.min(dp(context, WIDEST_DP), screenWide - 2 * gap));
         content.measure(View.MeasureSpec.makeMeasureSpec(widest, View.MeasureSpec.AT_MOST),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         int wide = Math.min(widest, Math.max(dp(context, NARROWEST_DP), content.getMeasuredWidth()));
-        int tall = Math.min(content.getMeasuredHeight(), screenTall - 2 * gap);
+        int tall = Math.max(1, Math.min(content.getMeasuredHeight(), bottom - gap));
         int[] at = new int[2];
         anchor.getLocationOnScreen(at);
         boolean rtl = anchor.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         int x = rtl ? at[0] : at[0] + anchor.getWidth() - wide;
         x = Math.max(gap, Math.min(x, screenWide - wide - gap));
         int y = at[1] + anchor.getHeight();
-        if (y + tall > screenTall - gap) y = Math.max(gap, Math.min(at[1] - tall, screenTall - tall - gap));
+        if (y + tall > bottom) y = Math.max(gap, Math.min(at[1] - tall, bottom - tall));
         WindowManager.LayoutParams where = window.getAttributes();
         where.gravity = Gravity.TOP | Gravity.LEFT;
         where.x = x;
@@ -362,6 +507,7 @@ public final class GlassMenu {
     static void resetForTests() {
         OPEN.clear();
         CLOSERS.clear();
+        RAISED.clear();
         blursForTests = null;
     }
 }

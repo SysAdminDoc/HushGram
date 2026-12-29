@@ -144,6 +144,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* The Download and Save all menu on a Home post opens above the Download icon when there's no room between it and the tab bar, so it no longer covers Instagram's floating tab bar.
 * The glass tab bar's icons stay readable on the Reels tab. Over a bright reel the pill turned light under white icons, so they all but vanished. Now they turn dark, and Profile's `Tab names` label matches the rest.
 * Choose pages reads clearly over Instagram's light screens. Its rows had Instagram's dark text on HushGram's dark list. Reported in #1275.
 * The Download button shows on feed posts again on accounts that get Instagram's newer post layout. Reported in #792.

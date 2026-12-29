@@ -767,6 +767,99 @@ public class GlassTabBarTest {
     }
 
     /**
+     * #792: a menu opened from just over the tab bar, as the Download icon under a carousel post in Home is over
+     * Instagram's own floating pill, opens over what was tapped instead of running down onto the bar. Plain, its lines
+     * go on a menu held to a stand-in that reaches the window's bottom, a tap still reaches the menu's own listener and
+     * its close what waits on it. As glass, the pane ends a gap over the bar. A menu with room under what was tapped
+     * opens there as ever.
+     */
+    @Test
+    @Config(sdk = 33, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void aMenuOpenedJustOverTheTabBarOpensOverWhatWasTapped() {
+        GlassTabBar.resetForTests();
+        try (GlassHost host = new GlassHost(Color.WHITE, true, GlassHeight.STANDARD, false, false)) {
+            // Instagram's own bar: the glass one off, as on the account the menu ran onto the pill.
+            Settings.GLASS_TAB_BAR.save(false);
+            host.tallDp = 600;
+            View low = new View(host.activity);
+            View high = new View(host.activity);
+            host.root.addView(low, new FrameLayout.LayoutParams(host.dp(48), host.dp(48), Gravity.END | Gravity.TOP));
+            host.root.addView(high, new FrameLayout.LayoutParams(host.dp(48), host.dp(48), Gravity.END | Gravity.TOP));
+            host.controller.pause().resume();
+            host.frame();
+            ((FrameLayout.LayoutParams) low.getLayoutParams()).topMargin = host.bar.getTop() - host.dp(52);
+            low.requestLayout();
+            host.frame();
+            assertFalse("Instagram's bar, no glass pill", GlassTabBar.floatingBarInFront());
+            int barTop = screenTop(host.bar);
+            int lowTop = screenTop(low);
+            assertEquals("Download sits 4 dp over the bar", barTop - host.dp(4), lowTop + low.getHeight());
+
+            java.util.List<Integer> picked = new java.util.ArrayList<>();
+            java.util.List<android.widget.PopupMenu> closed = new java.util.ArrayList<>();
+            android.widget.PopupMenu menu = downloadMenu(low, picked);
+            GlassMenu.onClose(menu, closed::add);
+            assertFalse("Glass menus is off", GlassMenu.wanted());
+            GlassMenu.pop(menu, low);
+            android.widget.PopupMenu raised = GlassMenu.raisedFor(menu);
+            assertNotNull("opened in the menu's place", raised);
+            assertSame(raised, org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu());
+            assertEquals("Download", raised.getMenu().getItem(0).getTitle().toString());
+            assertEquals("Save all", raised.getMenu().getItem(1).getTitle().toString());
+            View stand = ReflectionHelpers.getField(raised, "mAnchor");
+            int[] at = new int[2];
+            stand.getLocationOnScreen(at);
+            int[] was = new int[2];
+            low.getLocationOnScreen(was);
+            View window = host.activity.getWindow().getDecorView();
+            assertArrayEquals("the stand-in starts where Download does", was, at);
+            assertEquals(low.getWidth(), stand.getWidth());
+            assertEquals("and reaches the window's bottom, so Android opens the menu over it",
+                    screenTop(window) + window.getHeight(), at[1] + stand.getHeight());
+            assertTrue(raised.getMenu().performIdentifierAction(1, 0));
+            ShadowLooper.idleMainLooper();
+            assertEquals("Save all reached the menu's own listener", java.util.Collections.singletonList(1), picked);
+            assertEquals("what waited on the menu heard it close", java.util.Collections.singletonList(menu), closed);
+            assertNull(GlassMenu.raisedFor(menu));
+            assertFalse("the stand-in went with it", stand.isAttachedToWindow());
+
+            android.widget.PopupMenu roomy = downloadMenu(high, picked);
+            GlassMenu.show(roomy, high, false, FamilyNames.GLASS_TAB_BAR);
+            assertNull("room under it: Android's menu as ever", GlassMenu.raisedFor(roomy));
+            assertSame(roomy, org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu());
+            GlassMenu.dismiss(roomy);
+
+            GlassMenu.blursForTests = false;
+            android.widget.PopupMenu glassy = downloadMenu(low, picked);
+            assertTrue(GlassMenu.show(glassy, low, true, FamilyNames.GLASS_TAB_BAR));
+            android.app.Dialog glass = GlassMenu.shownFor(glassy);
+            assertNotNull(glass);
+            View pane = ((ViewGroup) glass.findViewById(android.R.id.content)).getChildAt(0);
+            int paneBottom = glass.getWindow().getAttributes().y + pane.getMeasuredHeight();
+            assertTrue("the glass ends over Download: " + paneBottom + " > " + lowTop, paneBottom <= lowTop);
+            assertTrue("and a gap over the bar", paneBottom <= barTop - host.dp(GlassMenu.GAP_DP));
+            GlassMenu.dismiss(glassy);
+        } finally {
+            GlassMenu.resetForTests();
+        }
+    }
+
+    private static int screenTop(View view) {
+        int[] at = new int[2];
+        view.getLocationOnScreen(at);
+        return at[1];
+    }
+
+    /** The feed's Download menu, Download and Save all, telling [picked] the line tapped. */
+    private static android.widget.PopupMenu downloadMenu(View anchor, java.util.List<Integer> picked) {
+        android.widget.PopupMenu menu = new android.widget.PopupMenu(anchor.getContext(), anchor);
+        menu.getMenu().add(0, 0, 0, "Download");
+        menu.getMenu().add(0, 1, 1, "Save all");
+        menu.setOnMenuItemClickListener(item -> picked.add(item.getItemId()));
+        return menu;
+    }
+
+    /**
      * #196: a stopped activity's window stays hidden through its resume, and its screens read the
      * navigation bar's height as they resume. A floating pill set to show in it counts already, so
      * Instagram's copy goes back to the pill's 0 ahead of them. A hidden bar or another activity doesn't.
@@ -2860,6 +2953,8 @@ public class GlassTabBarTest {
         final float density;
         final AtomicInteger clicks = new AtomicInteger();
         Runnable barInvalidated;
+        /** How tall the test lays the screen's content out, in dp. */
+        int tallDp = 104;
         private final Integer previousId;
         private final int base;
         private final GlassTabBar.Watcher watcher = new GlassTabBar.Watcher();
@@ -3002,8 +3097,8 @@ public class GlassTabBarTest {
         void layout() {
             ShadowLooper.idleMainLooper();
             root.measure(View.MeasureSpec.makeMeasureSpec(dp(411), View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(dp(104), View.MeasureSpec.EXACTLY));
-            root.layout(0, 0, dp(411), dp(104));
+                    View.MeasureSpec.makeMeasureSpec(dp(tallDp), View.MeasureSpec.EXACTLY));
+            root.layout(0, 0, dp(411), dp(tallDp));
         }
 
         /** Draws the bar's background into a canvas recorded for the GPU, the way the bar draws on a phone. */
