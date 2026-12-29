@@ -165,7 +165,7 @@ class ChatButtonLinksHookTest {
             "${handler.type}->${handler.name}" to classes.single { it.type == handler.type }.methods
                 .single { it.name == handler.name && it.parameters() == handler.parameters && it.returnType == handler.returns }.code()
         }
-        // A list or message past v15 (457) is copied into two free registers in a row and asked with a range.
+        // A list or message past v15 (the list on 460) is copied into two free registers in a row and asked with a range.
         val scratch = site.scratch
         if (scratch != null) {
             assertTrue("$where: copies only what a plain call can't name", site.list > 15 || site.message > 15)

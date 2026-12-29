@@ -64,10 +64,9 @@ internal const val MAP_SHOWN = "$NOTES_ROW->mapShown(I)I"
 
 /**
  * The Compose trace key of the method turning your notes into the row's items, the one place the Map
- * bubble is added (toNotesTrayUiState in NotesTrayComposeItem.kt, `LX/0P93;->A01` on 386214574). 456
- * dropped the trace names this patch knew both methods by; their keys are the ones 455 had. 460 took one
- * of the method's five booleans away, which gave it a new key: `LX/0G5f;->A02` on 386614099 loads it where
- * 459's `LX/0NJ1;->A02` loaded 0xc1b4a3f7, and it's the one place making the bubble's item.
+ * bubble is added (toNotesTrayUiState in NotesTrayComposeItem.kt). 460 took one of the method's five
+ * booleans away, which gave it a new key: `LX/0G5f;->A02` on 386614099 loads it where 459's
+ * `LX/0NJ1;->A02` loaded 0xc1b4a3f7, and it's the one place making the bubble's item.
  */
 internal const val NOTES_TRAY_KEY = 0xd0016879.toInt()
 
@@ -133,9 +132,8 @@ internal class NotesSectionsSite(
 
 /**
  * Finds the one place your messages name their sections, failing before anything changes when an
- * update moved it, since that's a build this patch hasn't seen: in the method holding [INBOX_DIFF]
- * (or, when it builds none, the one static method it calls that does), the one construction of a
- * set from an array of an enum whose setup names [NOTES_SECTION] once.
+ * update moved it, since that's a build this patch hasn't seen: in the method holding [INBOX_DIFF],
+ * the one construction of a set from an array of an enum whose setup names [NOTES_SECTION] once.
  * That enum has to be the one the inbox's section lookup (the method holding
  * [INBOX_SECTION_MARKER]) takes first, and the set has to be the one it checks: the set's class
  * keeps a [BIT_SET] its constructor fills, and the lookup's class reads one to decide each section.
@@ -147,25 +145,8 @@ internal fun findNotesSections(patch: String = PATCH): NotesSectionsSite {
     fun refuse(detail: String): Nothing = throw PatchException("$patch: $detail")
 
     val inboxDiff = uniqueMethod(patch, "inbox generator holding \"$INBOX_DIFF\"", InboxDiffFingerprint)
-    // 451 builds the set in the diff update itself. 452 moved it into a static factory the diff
-    // update calls with the inbox's mode (07SN.A00(05Ok)07SY), whose every mode jumps to the one
-    // construction, so when the diff update builds none the one method it calls that does is used.
-    val diff = inboxDiff.takeIf { setConstructions(it).isNotEmpty() } ?: run {
-        val builders = inboxDiff.instructions().asSequence()
-            .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
-            .mapNotNull { it.methodCalled() }.distinctBy { it.toString() }
-            .mapNotNull { called ->
-                classDefByOrNull(called.definingClass)?.methods?.firstOrNull { method ->
-                    method.name == called.name && method.returnType == called.returnType &&
-                        method.parameterTypes.map(CharSequence::toString) == called.parameterTypes.map(CharSequence::toString)
-                }
-            }
-            .filter { setConstructions(it).isNotEmpty() }.toList()
-        if (builders.size > 1) {
-            refuse("expected ${inboxDiff.definingClass}->${inboxDiff.name} to call one method building the inbox's sections, found ${builders.size}")
-        }
-        builders.singleOrNull() ?: inboxDiff
-    }
+    // 460 builds the set in the diff update itself (07Mt.A02 and its twins on the four builds).
+    val diff = inboxDiff
     val code = diff.instructions()
     val where = "${diff.definingClass}->${diff.name}"
     val constructions = setConstructions(diff)

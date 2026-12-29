@@ -55,7 +55,7 @@ class ChatReelsShutTest {
     private val chains = "Lfixture/Chains;"
     private val chain = "Lfixture/Chain;"
     private val values = "Lfixture/Values;"
-    /** The server's name for a post's product type, which 458's media keeps a field by. */
+    /** The server's name for a post's product type, which the media keeps a field by. */
     private val productField = "product_type"
     private val string = "Ljava/lang/String;"
     private val final = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
@@ -82,7 +82,7 @@ class ChatReelsShutTest {
         val found = findChatReelOpener(findChatReels(), collector())
         assertEquals("$wrapper->message:$message", "${found.message}")
         assertEquals("$message->media:$MEDIA", "${found.media}")
-        assertEquals("$MEDIA->productName()$string", "${found.product}")
+        assertEquals("$MEDIA->$HELD_GETTER_PREFIX$productField()$string", "${found.product}")
         assertEquals("$message->cards()Lcom/google/common/collect/ImmutableList;", "${found.cards}")
         assertEquals("$cards->first(Ljava/util/List;)$card", "${found.firstCard}")
         assertEquals("$card->link:$string", "${found.link}")
@@ -135,7 +135,7 @@ class ChatReelsShutTest {
 
     /**
      * A first card picked through a helper answering Object and cast to the card before its link is
-     * read, as on 456.1's 64-bit builds, is still the reel test, and the link bridge casts it the same way.
+     * read, as on 386614100, is still the reel test, and the link bridge casts it the same way.
      */
     @Test
     fun aFirstCardPickedAsObjectIsCastInTheLinkBridge() {
@@ -154,13 +154,13 @@ class ChatReelsShutTest {
     }
 
     /**
-     * 458's media has no getters: its opener reads the product type name off the object the media
+     * The media has no getter for its product type name: its opener reads it off the object the media
      * holds its values in, so the bridge reads it through a getter written onto the media for the field
      * the media's refresh fills from the server's "product_type".
      */
     @Test
     fun aProductTypeHeldBesideTheMediaIsReadThroughAWrittenGetter() {
-        val context = context(heldProduct = true)
+        val context = context()
         val found = findChatReelOpener(findChatReels(), collector())
         val written = "$HELD_GETTER_PREFIX$productField"
         assertEquals("$message->media:$MEDIA", "${found.media}")
@@ -271,7 +271,7 @@ class ChatReelsShutTest {
             context(publicLink = false) to "$card->link can't be read from the extension",
             context(publicFirst = false) to "$cards->first can't be read from the extension",
             context(objectFirst = true, castFirst = false) to none,
-            context(heldProduct = true, heldElsewhere = true) to
+            context(heldElsewhere = true) to
                 "$opener->open reads a reel's product type from values.product, not where $MEDIA keeps its $productField",
         )
         for ((context, expected) in cases) {
@@ -319,10 +319,9 @@ class ChatReelsShutTest {
         chainSetsOther: Boolean = false,
         chainHoisted: Boolean = false,
         chainBetweenReadsFlag: Boolean = false,
-        heldProduct: Boolean = false,
         heldElsewhere: Boolean = false,
     ) = PatchContexts.of(classes(lookup, product, link, reels, openers, entered, publicLink, publicFirst, objectFirst, castFirst,
-        chainReads, ChainShape(chainJumped, chainSetsOther, chainHoisted, chainBetweenReadsFlag), heldProduct, heldElsewhere) +
+        chainReads, ChainShape(chainJumped, chainSetsOther, chainHoisted, chainBetweenReadsFlag), heldElsewhere) +
         ImmutableClassDef.of(ExtensionDex.classDef(CHAT_REELS)))
 
     /**
@@ -364,13 +363,13 @@ class ChatReelsShutTest {
     }
 
     /**
-     * [objectFirst] makes the first card's pick answer Object, as 456.1's arm64-v8a and x86_64 builds'
-     * shared helper does, and [castFirst] casts its answer to the card before the link is read.
+     * [objectFirst] makes the first card's pick answer Object, as 386614100's shared helper does, and
+     * [castFirst] casts its answer to the card before the link is read.
      * [chainReads] is how many times the opener reads its chain's rebuilt flag ([chainRead]).
-     * [heldProduct] is 458's media, which has no getters: the opener reads the product type name off
-     * the object the media holds its values in (0Jmg.A01 reads 05uN.A09's A7e on 386421780), and the
-     * media's refresh copies it there from the server's tree. [heldElsewhere] has that refresh keep
-     * the name in another field than the one the opener reads.
+     * The media has no getter for its product type name: the opener reads it off the object the
+     * media holds its values in (0Ei1.A01 reads 06xt.A09's A7e on 386614099), and the media's
+     * refresh copies it there from the server's tree. [heldElsewhere] has that refresh keep the name
+     * in another field than the one the opener reads.
      */
     private fun classes(
         lookup: Boolean,
@@ -385,15 +384,10 @@ class ChatReelsShutTest {
         castFirst: Boolean,
         chainReads: Int,
         chainShape: ChainShape,
-        heldProduct: Boolean,
         heldElsewhere: Boolean,
     ): List<ClassDef> {
         val picked = if (objectFirst) "Ljava/lang/Object;" else card
-        val named = if (heldProduct) {
-            "iget-object v2, v2, $MEDIA->values:$values\niget-object v2, v2, $values->product:$string"
-        } else {
-            "invoke-virtual {v2}, $MEDIA->productName()$string\nmove-result-object v2"
-        }
+        val named = "iget-object v2, v2, $MEDIA->values:$values\niget-object v2, v2, $values->product:$string"
         val test = method(
             gates, "chain", listOf(session), "Z", 3, final,
             """
@@ -474,12 +468,8 @@ class ChatReelsShutTest {
                 return-void
             """.trimIndent(),
         )
-        val mediaClass = if (heldProduct) {
-            classDef(MEDIA, listOf(refresh), listOf(ImmutableField(MEDIA, "values", values, final, null, null, null),
-                ImmutableField(MEDIA, "tree", LIVE_TREE, final, null, null, null)))
-        } else {
-            classDef(MEDIA, listOf(method(MEDIA, "productName", emptyList(), string, 1, final, "const/4 v0, 0x0\nreturn-object v0")))
-        }
+        val mediaClass = classDef(MEDIA, listOf(refresh), listOf(ImmutableField(MEDIA, "values", values, final, null, null, null),
+            ImmutableField(MEDIA, "tree", LIVE_TREE, final, null, null, null)))
         val valuesClass = classDef(values, emptyList(), listOf(ImmutableField(values, "product", string, AccessFlags.PUBLIC.value, null, null, null),
             ImmutableField(values, "other", string, AccessFlags.PUBLIC.value, null, null, null)))
         return listOf(

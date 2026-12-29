@@ -130,25 +130,7 @@ class KeepInChatHookTest {
         refusesSent("reads 2 accounts", standIns(messages = listOf(messageParser(sessions = 2))))
         refusesSent("which the reader", standIns(messages = listOf(messageParser(sessionOwner = "Lfixture/Unrelated;"))))
         refusesSent("has no userId", standIns(userId = false))
-        val twoHeld = readerClass(fields = 2)
-        refusesSent("the reader holds 2", standIns(messages = listOf(messageParser(sessions = 0), twoHeld)))
     }
-
-    /** 453's parser never reads the account, so it comes from the one account field its reader holds (#114). */
-    @Test
-    fun anAccountTheParserNeverReadsComesFromTheReader() {
-        val context = PatchContexts.of(standIns(messages = listOf(messageParser(sessions = 0), readerClass())))
-        val (parse, store) = findViewModeStore()
-        val sent = findSentMessage(parse, store)
-        assertEquals("the account field", "$READER->held0:$USER_SESSION", "${sent.session}")
-    }
-
-    /** The reader the stand-in parser casts to, holding [fields] accounts. */
-    private fun readerClass(fields: Int = 1): ClassDef = ImmutableClassDef(
-        READER, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null,
-        (0 until fields).map { ImmutableField(READER, "held$it", USER_SESSION, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null) },
-        emptyList(),
-    )
 
     /**
      * The extension remembers each media it changed by the object itself, in a WeakHashMap, so a
@@ -250,7 +232,6 @@ class KeepInChatHookTest {
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
         run {
             for (bundle in bundles) {
-                // 452 asks a string pool for is_sent_by_viewer, so the pool and the classes asking it come too.
                 // 458 pools one of the media parser's keys, so the pools the kept classes ask come too.
                 // #871: the maker of a photo or video media from the older raven_media format comes too.
                 val kept = FixtureDex.withStringPools(bundle, (FixtureDex.classesHolding(bundle, "url_expire_at_secs") +
@@ -274,18 +255,13 @@ class KeepInChatHookTest {
                     (holds(m, "is_sent_by_viewer") || (holds(m, MEDIA_ITEM_KEY) && holds(m, "raven_media") && handsKeys(m)))
                 // The message class and its superclasses: the sent flag and the sender live in one of them.
                 // And the media class and its superclasses, which must keep Object's equals and hashCode.
-                // On 452 the message is the first parameter of the static call reading each of its keys.
                 val message = builtBy(::isBuilder)
-                    ?: kept.flatMap { it.methods }.firstOrNull { m ->
-                        AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" && m.parameterTypes.size == 3 &&
-                            holds(m, MEDIA_ITEM_KEY) && holds(m, "raven_media")
-                    }?.parameterTypes?.first()?.toString()
                 assertTrue("${bundle.name}: the message class", message != null)
                 val media = builtBy { m ->
                     m.returnType == "Ljava/lang/Object;" && m.parameterTypes.size == 1 && holds(m, "seen_user_ids") && holds(m, "view_mode")
                 }
                 assertTrue("${bundle.name}: the media class", media != null)
-                // 453's parser leaves the account in its reader, so the reader it casts to and its superclasses come too.
+                // The reader the builder casts to and its superclasses, one of which holds the account.
                 val reader = kept.flatMap { it.methods }.firstOrNull(::isBuilder)
                     ?.implementation?.instructions?.firstOrNull { it.opcode == Opcode.CHECK_CAST }
                     ?.let { ((it as ReferenceInstruction).reference as TypeReference).type }
@@ -639,12 +615,8 @@ class KeepInChatHookTest {
             assertEquals("$what: the message register", message, invoke.registerC)
             assertEquals("$what: the reader register", found.reader, invoke.registerD)
         }
-        // The builder's one parameter, or on 452 the key reader's second (after the message).
-        val readerParameter = if (AccessFlags.STATIC.isSet(method.accessFlags)) 1 else 0
-        assertEquals("$what: the reader is the parser's reader parameter", method.parameterRegisterNumber(readerParameter), found.reader)
-        if (AccessFlags.STATIC.isSet(method.accessFlags)) {
-            assertEquals("$what: the message is the key reader's first parameter", method.parameterRegisterNumber(0), found.message)
-        }
+        // The builder's one parameter.
+        assertEquals("$what: the reader is the parser's reader parameter", method.parameterRegisterNumber(0), found.reader)
     }
 
     /** The stubs read and write the fields the patch found. */

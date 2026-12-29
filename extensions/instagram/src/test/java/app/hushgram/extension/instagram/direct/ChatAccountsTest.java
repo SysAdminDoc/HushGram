@@ -175,9 +175,9 @@ public class ChatAccountsTest {
         resume(OTHER);
         assertTrue(HiddenChats.add(GROUP, "Our group"));
         ArrayList<Object> inbox = new ArrayList<>(Arrays.asList(GROUP, ALICE));
-        assertEquals(Collections.singletonList(ALICE), HiddenChats.filter(inbox));
+        assertEquals(Collections.singletonList(ALICE), HiddenChats.badge(inbox));
         resume(ME);
-        assertSame("hidden on the other account only", inbox, HiddenChats.filter(inbox));
+        assertSame("hidden on the other account only", inbox, HiddenChats.badge(inbox));
         assertTrue(HiddenChats.saved().isEmpty());
         assertFalse("taking it off here doesn't touch the other's", HiddenChats.listed(GROUP));
         assertTrue(HiddenChats.remove(GROUP));
@@ -283,7 +283,7 @@ public class ChatAccountsTest {
         assertTrue(ChatLocks.listed(GROUP));
         assertTrue(ChatLocks.listed(ALICE));
         assertEquals("every account's hidden chats stay out", Arrays.asList(ALICE, GROUP),
-                HiddenChats.filter(new ArrayList<>(Arrays.asList(ALICE, BOB, GROUP))));
+                HiddenChats.badge(new ArrayList<>(Arrays.asList(ALICE, BOB, GROUP))));
 
         assertFalse(ChatLocks.add(BOB, "Bob"));
         assertFalse(ChatLocks.remove(ALICE));

@@ -100,15 +100,12 @@ internal const val SENDER_KEY = "user_id"
 internal val MESSAGE_KEYS = listOf(VISUAL_MEDIA_KEY, MEDIA_ITEM_KEY, SENT_BY_VIEWER, "raven_media")
 
 /**
- * The shapes of a direct message's parser. Up to 451 it's the (reader) parse that builds the
- * message and returns it. 452 moved each key's read into a static (message, reader, key name) call
- * the parse calls once per key, 08Ak.A01 on 385810270, and Redex asks a string pool for
- * is_sent_by_viewer there.
+ * The shape of a direct message's parser: the (reader) parse that builds the message and returns it,
+ * unsafeParseFromJson on every 460 build.
  */
-internal fun Method.isMessageParserShape(): Boolean = isMessageBuilder() || isMessageFieldReader()
-
 private fun Method.isMessageBuilder() = returnType == OBJECT && parameterTypes.size == 1
 
+/** A static (reader, message, key name) call, the shape of the [messageKeyReader]. */
 private fun Method.isMessageFieldReader() = AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" &&
     parameterTypes.size == 3 && parameterTypes.all { it.startsWith("L") } && parameterTypes[2].toString() == STRING
 
@@ -145,7 +142,7 @@ internal fun messageKeyReader(builder: Method): Pair<Int, Method>? {
  */
 internal fun findMessageParser(): MutableMethod {
     val parsers = classesLoadingString(MEDIA_ITEM_KEY).flatMap { classDef ->
-        classDef.methods.filter { it.isMessageParserShape() }.filter { method ->
+        classDef.methods.filter { it.isMessageBuilder() }.filter { method ->
             val missing = MESSAGE_KEYS.filterNot { loadsString(method, it) }
             missing.isEmpty() || messageKeyReader(method)?.second?.let { shared -> missing.all { loadsString(shared, it) } } == true
         }
@@ -317,11 +314,6 @@ internal class SentMessage(
  * Instagram tells a message you sent by its user_id matching the signed-in account's userId. The
  * live copy of one you've just sent doesn't say is_sent_by_viewer, so the flag alone isn't enough (#114).
  *
- * On 452 the four stores sit in the static call reading one key into the message (see
- * [isMessageParserShape]): the message is its first parameter and the reader its second, already
- * of the reader class, and neither register is written in it. Each store ends its key's case, so
- * the call after it runs once the key is in, as on 451.
- *
  * From 458 the builder stores visual_media and message_item_dict itself and hands is_sent_by_viewer
  * and user_id to its [messageKeyReader], which stores them into the message it's handed. The call
  * after the builder's call to that reader runs once either key is in.
@@ -330,7 +322,6 @@ internal fun findSentMessage(mediaParse: MutableMethod, viewModeStore: Int): Sen
     val viewMode = (mediaParse.implementation!!.instructions.toList()[viewModeStore] as ReferenceInstruction).reference as FieldReference
     val mediaClass = viewMode.definingClass
     val parse = findMessageParser()
-    val fieldReader = parse.isMessageFieldReader()
     val code = parse.implementation!!.instructions.toList()
     // From 458 the builder hands is_sent_by_viewer and user_id to the shared key reader, which
     // stores them into the message it's handed; the hook then goes after the builder's call to it.
@@ -365,17 +356,9 @@ internal fun findSentMessage(mediaParse: MutableMethod, viewModeStore: Int): Sen
     if (sent.type != "Z") refuse("the message's $SENT_BY_VIEWER isn't a flag")
     if (sender.type != STRING) refuse("the message's $SENDER_KEY isn't text")
 
-    val firstParameter = parse.implementation!!.registerCount - 3
-    val messageClass: String
-    val message: Int
-    if (fieldReader) {
-        messageClass = parse.parameterTypes[0].toString()
-        message = firstParameter
-    } else {
-        val built = code.firstOrNull { it.opcode == Opcode.NEW_INSTANCE } as? ReferenceInstruction
-        messageClass = (built?.reference as? TypeReference)?.type ?: refuse("the message parser builds nothing")
-        message = (built as OneRegisterInstruction).registerA
-    }
+    val built = code.firstOrNull { it.opcode == Opcode.NEW_INSTANCE } as? ReferenceInstruction
+    val messageClass = (built?.reference as? TypeReference)?.type ?: refuse("the message parser builds nothing")
+    val message = (built as OneRegisterInstruction).registerA
     if (message > 15) refuse("the message is past v15")
     val all = listOf(visualStore, itemStore, sentStore, senderStore)
     val stores = all.filterNot { it.second }.map { it.first }
@@ -438,37 +421,25 @@ internal fun findSentMessage(mediaParse: MutableMethod, viewModeStore: Int): Sen
         return false
     }
     val messageWrites = code.indices.count { code[it].writesRegister(message) && reachesUse(it) }
-    if (messageWrites != (if (fieldReader) 0 else 1)) refuse("the message register is written $messageWrites times")
-    if (!fieldReader && !code.any { it.opcode == Opcode.RETURN_OBJECT && (it as OneRegisterInstruction).registerA == message }) {
+    if (messageWrites != 1) refuse("the message register is written $messageWrites times")
+    if (!code.any { it.opcode == Opcode.RETURN_OBJECT && (it as OneRegisterInstruction).registerA == message }) {
         refuse("the message parser doesn't return the message")
     }
 
     // The builder's reader is its one parameter, in the last register, cast in place to the class
-    // holding the account. The key reader's is its second, already of that class.
-    val reader = if (fieldReader) firstParameter + 1 else parse.implementation!!.registerCount - 1
+    // holding the account.
+    val reader = parse.implementation!!.registerCount - 1
     if (reader > 15) refuse("the message parser's reader is past v15")
-    val readerClass = if (fieldReader) {
-        parse.parameterTypes[1].toString()
-    } else {
-        val cast = code.firstOrNull { it.opcode == Opcode.CHECK_CAST && (it as OneRegisterInstruction).registerA == reader }
-            ?: refuse("the message parser never casts its reader")
-        ((cast as ReferenceInstruction).reference as TypeReference).type
-    }
-    val readerWrites = writes(reader, if (fieldReader) null else Opcode.CHECK_CAST)
+    val cast = code.firstOrNull { it.opcode == Opcode.CHECK_CAST && (it as OneRegisterInstruction).registerA == reader }
+        ?: refuse("the message parser never casts its reader")
+    val readerClass = ((cast as ReferenceInstruction).reference as TypeReference).type
+    val readerWrites = writes(reader, Opcode.CHECK_CAST)
     if (readerWrites != 0) refuse("the reader register is written $readerWrites times")
     val sessions = code.filter { instruction ->
         instruction.opcode == Opcode.IGET_OBJECT && (instruction as TwoRegisterInstruction).registerB == reader &&
             ((instruction as ReferenceInstruction).reference as FieldReference).type == USER_SESSION
     }.map { (it as ReferenceInstruction).reference as FieldReference }.distinct()
-    if (sessions.size > 1) refuse("the message parser reads ${sessions.size} accounts from its reader, not one")
-    // 453's parser no longer reads the account, but its reader still holds it in a field of its own.
-    val held = if (sessions.isNotEmpty()) emptyList() else ancestors(readerClass).flatMap { owner ->
-        classDefByOrNull(owner)?.fields?.filter { it.type == USER_SESSION && !AccessFlags.STATIC.isSet(it.accessFlags) }.orEmpty()
-    }.map(ImmutableFieldReference::of)
-    if (sessions.isEmpty() && held.size != 1) {
-        refuse("the message parser reads 0 accounts from its reader, and the reader holds ${held.size}, not one")
-    }
-    val session = sessions.singleOrNull() ?: held.single()
+    val session = sessions.singleOrNull() ?: refuse("the message parser reads ${sessions.size} accounts from its reader, not one")
     if (session.definingClass !in ancestors(readerClass)) {
         refuse("the reader's account is in ${session.definingClass}, which the reader $readerClass isn't")
     }

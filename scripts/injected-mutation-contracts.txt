@@ -1396,19 +1396,9 @@ on 386614098 shared-call Lapp/hushgram/extension/instagram/feed/PostTime;->time(
 # out, the text stays relative; twice or elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/direct/LastActive;->exact(J)Ljava/lang/String; in instance (Landroid/content/res/Resources;Ljava/util/List;)Ljava/lang/String; holding const:0x2760 const:0x1e0
 # Shorter Active now hands ActiveNow.window() the Active now limit, TimeUnit.SECONDS.toMillis(390),
-# right after each of the six checks loads it as 0x5f370, right before its long compare: the presence
-# text method and three more methods of its class, a static text method taking the creator subscriber
-# thread info and an instance ()List, each reading a long off the presence (04Cv.A03, A02, A04, A00,
-# 04CZ.A08 and 05QJ.A0O on 386113969). 386113922 and 386113923
-# still keep it in the presence class's static final long and get the hook in its static initializer
-# instead, which ShorterActiveNowHookTest checks. Left out, Active now lasts Instagram's six and a half
-# minutes; twice or elsewhere, it isn't the hook the patch wrote.
-# On 456 (386214574) the four checks are all in the presence text class (01Jn.A04, A03, A00 and
-# A01): the three rules below and the fourth, a static taking the presence and a long.
-# 459 has a fifth check in the same class: an instance text method taking the resources and a Map
-# (04Cq.A05 on 386513489, 04NE.A05 on 386513438, 04Cr.A05 on 386513440), the one of that shape
-# loading the limit, which also loads the ten minute and hour marks (0x927c0 and 0x36ee80).
-# 460 keeps three of the five in that class (04ON on 386614099, 04YH on 386614098, 04Og on 386614100):
+# right after each check loads it as 0x5f370, right before its long compare. Left out, Active now
+# lasts Instagram's six and a half minutes; twice or elsewhere, it isn't the hook the patch wrote.
+# 460 has three checks, all in the presence text class (04ON on 386614099, 04YH on 386614098, 04Og on 386614100):
 # the text method taking the resources and a List, the static taking the presence and an int, and the
 # (presence, long) check, now an instance method (A0A). Its Map and Collection methods hand their
 # presences to that check, and no other method there loads the limit.

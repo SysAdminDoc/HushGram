@@ -43,11 +43,11 @@ private const val PRODUCT_NAME_FIELD = "product_type"
 
 /**
  * Where Don't open reels from chats (#810) goes in, and how the extension reads what was tapped.
- * [opener] is the opener of media shared in a chat (LX/0aoY;->A01 on 456's 386214574), which looks
+ * [opener] is the opener of media shared in a chat (LX/0Ei1;->A01 on 386614099), which looks
  * the tapped message's wrapper up by its id ([wrapper] holds it from [index]) before it opens
  * anything. Instagram's own test there for a reel reads the message ([message]), its shared media
- * ([media]) and that media's product type name ([product], "clips" for a reel; from 458, where the
- * media has no getters, the one [heldGetter] writes for it), and for a share
+ * ([media]) and that media's product type name ([product], "clips" for a reel; the media has no
+ * getter for it, so it's the one [heldGetter] writes for it), and for a share
  * with no media, the link of its first share card: [cards] lists them, [firstCard] picks the first
  * and [link] is its address. [scratch] is a local free at [index].
  */
@@ -76,8 +76,8 @@ private fun MethodReference.takesOnly(vararg types: String) = parameterTypes.map
  * Finds the chat's opener and Instagram's reel test in it before anything changes. Of the methods
  * that ask the chat reels test [read], it's the one static method handed the chat and the message
  * that looks the message's wrapper, the type [collector] reads ([ReelCollector.message]'s owner), up
- * by a string and then reads a [MEDIA] off the wrapper's message, asks it for a string (from 458 reads
- * the string off the object the media holds its values in, [ProductRead]) and turns that into a
+ * by a string and then reads a [MEDIA] off the wrapper's message, reads a string off the object the
+ * media holds its values in ([ProductRead]) and turns that into a
  * [PRODUCT_TYPE] by a static call; and for no media, asks the message for a list, picks a share card from it
  * and parses that card's string field as a [PARSED_URI], next to the strings "reel" and "reels". Every
  * piece has to be public, since the extension's bridges read them. Fails when any of it isn't so.
@@ -94,13 +94,12 @@ internal fun findChatReelOpener(read: FlagLoad, collector: ReelCollector): ChatR
     val where = "${opener.definingClass}->${opener.name}"
     if (parts.index in opener.jumpTargets()) refuseShut("something in $where jumps to just past its message lookup")
     val scratch = opener.freeLocalsAt(SHUT_PATCH, parts.index, 1, highest = 255).single()
-    val product = parts.product.getter ?: heldProductGetter(parts.product, where)
+    // A getter written for a held field is public as written.
+    val product = heldProductGetter(parts.product, where)
 
     for ((owner, member, public) in listOf(
         Triple(wrapper, "${message.name}", isPublicField(message)),
         Triple(message.type, "${parts.product.media.name}", isPublicField(parts.product.media)),
-        // A getter written for a held field is public as written.
-        Triple(MEDIA, "${product.name}", parts.product.getter == null || isPublicMethod(product)),
         Triple(message.type, "${parts.cards.name}", isPublicMethod(parts.cards)),
         Triple(parts.firstCard.definingClass, "${parts.firstCard.name}", isPublicMethod(parts.firstCard)),
         Triple(parts.link.definingClass, "${parts.link.name}", isPublicField(parts.link)),
@@ -117,20 +116,20 @@ internal fun findChatReelOpener(read: FlagLoad, collector: ReelCollector): ChatR
 }
 
 /**
- * How the opener reads a reel's product type name: the message's [media] field, then a [getter] on the
- * media (to 457), or, from 458, the media's [holder] field and that holder's string [value].
+ * How the opener reads a reel's product type name: the message's [media] field, then the media's
+ * [holder] field and that holder's string [value] (06xt.A09 and 09a3.A7e on 386614099).
  */
-private class ProductRead(val media: FieldReference, val getter: MethodReference?, val holder: FieldReference?, val value: FieldReference?)
+private class ProductRead(val media: FieldReference, val holder: FieldReference, val value: FieldReference)
 
 /**
- * The getter the bridges read a reel's product type name through where the opener reads it off the
- * media's holder ([read], 458): the one [heldGetter] writes for the media's `product_type`, once the
+ * The getter the bridges read a reel's product type name through, since the opener reads it off the
+ * media's holder ([read]): the one [heldGetter] writes for the media's `product_type`, once the
  * opener's two reads are the holder and the value [heldField] finds for that field.
  */
 private fun heldProductGetter(read: ProductRead, where: String): MethodReference {
     val held = heldField(MEDIA, PRODUCT_NAME_FIELD)
     if (held == null || "${held.holder}" != "${read.holder}" || "${held.value}" != "${read.value}") {
-        refuseShut("$where reads a reel's product type from ${read.holder?.name}.${read.value?.name}, not where $MEDIA keeps its $PRODUCT_NAME_FIELD")
+        refuseShut("$where reads a reel's product type from ${read.holder.name}.${read.value.name}, not where $MEDIA keeps its $PRODUCT_NAME_FIELD")
     }
     val getter = heldGetter(MEDIA, PRODUCT_NAME_FIELD, TEXT) ?: refuseShut("$MEDIA's $PRODUCT_NAME_FIELD can't be read as a string")
     return ImmutableMethodReference(getter.definingClass, getter.name, emptyList(), getter.returnType)
@@ -165,12 +164,12 @@ private fun before(from: Int) = (from - 1 downTo maxOf(0, from - 4))
 
 /**
  * When [at] turns a string into a [PRODUCT_TYPE]: the [message]'s [MEDIA] field read just before and
- * how the media answered that string, its string getter up to 457 and, from 458, two reads in a row,
- * the media's holder and the holder's string field. Null for anything else.
+ * how the media answered that string, two reads in a row, the media's holder and the holder's
+ * string field. Null for anything else.
  */
 private fun productRead(code: List<Instruction>, at: Int, message: FieldReference, media: String): ProductRead? {
     val call = code[at].calledMethod() ?: return null
-    // ProductType's own static up to 456, a helper class's on 457 (01Xk).
+    // A helper class's static (06oW.A00 on 386614099).
     if (code[at].opcode != Opcode.INVOKE_STATIC || !call.takesOnly(TEXT) || call.returnType != PRODUCT_TYPE) {
         return null
     }
@@ -179,12 +178,6 @@ private fun productRead(code: List<Instruction>, at: Int, message: FieldReferenc
             code[near].opcode == Opcode.IGET_OBJECT && it.definingClass == message.type && it.type == media
         }
     }
-    val asked = before(at).firstNotNullOfOrNull { near ->
-        code[near].calledMethod()?.takeIf {
-            code[near].opcode == Opcode.INVOKE_VIRTUAL && it.definingClass == media && it.parameterTypes.isEmpty() && it.returnType == TEXT
-        }?.let { near to it }
-    }
-    if (asked != null) return mediaBefore(asked.first)?.let { ProductRead(it, asked.second, null, null) }
     val valueAt = before(at).firstOrNull { near -> code[near].opcode == Opcode.IGET_OBJECT && code[near].readField()?.type == TEXT } ?: return null
     val holderAt = valueAt - 1
     if (holderAt < 0 || code[holderAt].opcode != Opcode.IGET_OBJECT) return null
@@ -195,15 +188,15 @@ private fun productRead(code: List<Instruction>, at: Int, message: FieldReferenc
     ) {
         return null
     }
-    return mediaBefore(holderAt)?.let { ProductRead(it, null, holder, value) }
+    return mediaBefore(holderAt)?.let { ProductRead(it, holder, value) }
 }
 
 /**
  * When [at] parses a string as a [PARSED_URI] with "reel" and "reels" loaded just after: the
  * [message]'s list of share cards, the static pick of the first one and the card's string field the
- * parse was handed, read just before. The pick answers the card, or, on 456.1's arm64-v8a and x86_64
- * builds, a shared (List)Object helper whose answer is cast to the card before the read. Null for
- * anything else.
+ * parse was handed, read just before. The pick answers the card, or is a shared (List)Object helper
+ * whose answer is cast to the card before the read (the only kind of pick 386614100's opener calls).
+ * Null for anything else.
  */
 private fun linkRead(code: List<Instruction>, at: Int, message: FieldReference): Triple<MethodReference, MethodReference, FieldReference>? {
     val call = code[at].calledMethod() ?: return null
@@ -286,7 +279,7 @@ internal fun keepChatReelsShut(found: ChatReelOpener) {
             return-object p0
         """.trimIndent(),
     )
-    // A pick answering Object (456.1's 64-bit builds) hands the card over uncast, so the bridge casts it as Instagram does.
+    // A pick answering Object hands the card over uncast, so the bridge casts it as Instagram does.
     val castCard = if (found.firstCard.returnType == found.link.definingClass) "" else "check-cast p0, ${found.link.definingClass}"
     bridge("sharedProduct").addInstructions(
         0,

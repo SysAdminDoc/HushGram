@@ -288,9 +288,8 @@ class GhostModeEntryHookTest {
         }
 
         /**
-         * The class whose method starts a new message, added to [kept]: the inbox header controller
-         * through 451, and from 452 the inbox class the controller keeps in a field, whose method
-         * calls the New message tap.
+         * The class whose method starts a new message, added to [kept]: the inbox class the inbox
+         * header controller keeps in a field, whose method calls the New message tap.
          */
         fun startOwner(bundle: File, kept: MutableMap<String, ClassDef>): ClassDef {
             val controller = kept.values.single { classDef ->
@@ -302,7 +301,6 @@ class GhostModeEntryHookTest {
             fun ClassDef.callsTap() = methods.any { method ->
                 method.visualCode().any { (it.visualReference() as? MethodReference)?.let { call -> call.definingClass to call.name } == tap }
             }
-            if (controller.callsTap()) return controller
             val held = controller.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.type }.filter { it.startsWith("L") }.toSet()
             val owner = FixtureDex.classes(bundle, held).values.single { it.callsTap() }
             kept[owner.type] = ImmutableClassDef.of(owner)

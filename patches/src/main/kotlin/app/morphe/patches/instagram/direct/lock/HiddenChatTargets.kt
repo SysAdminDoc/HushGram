@@ -7,7 +7,6 @@ package app.morphe.patches.instagram.direct.lock
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -60,10 +59,7 @@ internal const val HIDDEN_REDRAW = "$HIDDEN_CHATS->redraw(Ljava/lang/Object;Ljav
 /** The filter for one folder tab's chats, which Instagram counts the tab's unread chats from. */
 internal const val HIDDEN_FOLDER = "$HIDDEN_CHATS->folder(Ljava/util/List;)Ljava/util/List;"
 
-/** The filter for the chats Instagram's unread badge snapshot reads, before it wraps them (455 and before). */
-internal const val HIDDEN_FILTER = "$HIDDEN_CHATS->filter(Ljava/util/ArrayList;)Ljava/util/ArrayList;"
-
-/** The filter for the chats Instagram's unread badge snapshot reads already wrapped, through the store's helper (456). */
+/** The filter for the chats Instagram's unread badge snapshot reads already wrapped, through the store's helper. */
 internal const val HIDDEN_BADGE = "$HIDDEN_CHATS->badge(Ljava/util/List;)Ljava/util/List;"
 private const val HIDDEN_THREAD_ID = "threadId"
 
@@ -99,46 +95,20 @@ internal object ThreadSummariesFingerprint : Fingerprint(
 )
 
 /**
- * Instagram's unread badge snapshot up to 455 (00b3.A03 on 450): the one instance call that reads the store's
- * sorted summaries (the reader that takes a filter, a sort, a comparator, a list and a flag), wraps
- * them in an unmodifiable list, and goes on to collect the unread chats' keys in a linked set.
- * Nothing else that reads the store does all three. The store is checked against its readers
- * afterwards. Its snapshot feeds the unread badge and, through a method of its own, the unread
- * counts on the inbox's folder tabs. It is not the list the inbox draws its rows from. The wrap is
- * a filter as well, which [badgeReadAt] needs anyway, so the patcher's index picks the classes to
- * read rather than every method being decoded (#173).
- */
-internal object InboxBadgeFingerprint : Fingerprint(
-    returnType = "L",
-    filters = listOf(
-        methodCall(
-            definingClass = "Ljava/util/Collections;",
-            name = "unmodifiableList",
-            parameters = listOf("Ljava/util/List;"),
-            returnType = "Ljava/util/List;",
-        ),
-    ),
-    custom = { method, _ ->
-        !AccessFlags.STATIC.isSet(method.accessFlags) && method.badgeReadAt() != null
-    },
-)
-
-/**
  * The index of the call that hands a method shaped like the unread badge snapshot the store's sorted
- * summaries: the reader's own call when the snapshot wraps the answer itself, or the call of one of
- * [wrappers] (the store's helpers that read and wrap them, see [wrappedSummaryRead]).
+ * summaries through one of [wrappers] (the store's helpers that read and wrap them, see
+ * [wrappedSummaryRead]). The snapshot goes on to collect the unread chats' keys in a linked set,
+ * and feeds the unread badge and, through a method of its own, the unread counts on the inbox's
+ * folder tabs. It is not the list the inbox draws its rows from.
  */
-internal fun Method.badgeReadAt(wrappers: Set<String> = emptySet()): Int? {
+internal fun Method.badgeReadAt(wrappers: Set<String>): Int? {
     val code = readOnly().implementation?.instructions?.toList() ?: return null
     if (code.none { (it.visualReference() as? TypeReference)?.type == LINKED_HASH_SET }) return null
     if (code.none { (it.visualReference() as? MethodReference)?.returnType == THREAD_KEY }) return null
     val at = code.indices.filter { index ->
         val call = code[index].visualReference() as? MethodReference
-        index + 2 < code.size && call != null && code[index + 1].opcode == Opcode.MOVE_RESULT_OBJECT && (
-            code[index].readsSortedSummaries() &&
-                code[index + 2].opcode == Opcode.INVOKE_STATIC && code[index + 2].visualReference().toString() == UNMODIFIABLE_LIST ||
-                (code[index].opcode == Opcode.INVOKE_VIRTUAL || code[index].opcode == Opcode.INVOKE_VIRTUAL_RANGE) && call.signature() in wrappers
-            )
+        index + 2 < code.size && call != null && code[index + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+            (code[index].opcode == Opcode.INVOKE_VIRTUAL || code[index].opcode == Opcode.INVOKE_VIRTUAL_RANGE) && call.signature() in wrappers
     }
     return at.singleOrNull()
 }
@@ -153,9 +123,8 @@ private fun Instruction.readsSortedSummaries(): Boolean {
 
 /**
  * The reader a helper of the store calls when the helper's whole answer is that reader's sorted
- * summaries wrapped in an unmodifiable list, or null for any other method. 456's unread badge
- * snapshot reads them through such a helper (006V.A0I on 386214574) instead of calling the reader
- * and wrapping the answer itself, as 455's did.
+ * summaries wrapped in an unmodifiable list, or null for any other method. The unread badge
+ * snapshot reads them through such a helper (01nX.A06 calls 00JY.A0I on 386614099).
  */
 internal fun Method.wrappedSummaryRead(): MethodReference? {
     if (AccessFlags.STATIC.isSet(accessFlags) || returnType != LIST) return null
@@ -171,18 +140,15 @@ internal fun Method.wrappedSummaryRead(): MethodReference? {
     return code[read].visualReference() as MethodReference
 }
 
-/** The unread badge snapshot, the call that hands it the store's sorted summaries, the store's reader behind that call, and the filter for its answer. */
-private class UnreadBadge(val view: MutableMethod, val read: Int, val storeRead: MethodReference, val filter: String)
+/** The unread badge snapshot, the call that hands it the store's sorted summaries, and the store's reader behind that call. */
+private class UnreadBadge(val view: MutableMethod, val read: Int, val storeRead: MethodReference)
 
 /**
- * The unread badge snapshot: up to 455 the one method [InboxBadgeFingerprint] matches, which calls
- * the store's reader and wraps the answer itself, so the filter goes between the two and is handed
- * the reader's own list. 456 has a helper of the store read and wrap them ([wrappedSummaryRead]), so
- * the snapshot is the one method shaped the same way around that helper's call, and the filter goes
- * right after the call, handed the wrapped list and answering a wrapped one.
+ * The unread badge snapshot: a helper of the store reads and wraps the summaries
+ * ([wrappedSummaryRead]), and the snapshot is the one method shaped like it around that helper's
+ * call. The filter goes right after the call, handed the wrapped list and answering a wrapped one.
  */
 private fun findUnreadBadge(store: String, readers: List<Method>): UnreadBadge {
-    val inline = InboxBadgeFingerprint.matchAllOrNull().orEmpty().map { it.method }
     val wrappers = readers.flatMap { reader ->
         classesCalling(store, reader.name, reader.parameterTypes.map { it.toString() }, reader.returnType)
     }.distinctBy { it.type }.flatMap { it.methods }.filter { method ->
@@ -195,7 +161,7 @@ private fun findUnreadBadge(store: String, readers: List<Method>): UnreadBadge {
     }.distinctBy { it.type }.flatMap { it.methods }.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") && method.badgeReadAt(wrapperSignatures) != null
     }
-    val views = (inline + wrapped).distinctBy { it.signature() }
+    val views = wrapped.distinctBy { it.signature() }
     val found = views.singleOrNull() ?: refuse(
         "expected exactly one inbox unread badge in this Instagram build, found " +
             if (views.isEmpty()) "none" else views.joinToString { "${it.definingClass}->${it.name}" },
@@ -203,9 +169,8 @@ private fun findUnreadBadge(store: String, readers: List<Method>): UnreadBadge {
     val view = mutableClassDefBy(found.definingClass).methods.single { it.signature() == found.signature() }
     val read = view.badgeReadAt(wrapperSignatures) ?: refuse("the inbox unread badge lost its shape")
     val call = view.visualCode()[read].visualReference() as MethodReference
-    val wrapper = wrappers.firstOrNull { it.signature() == call.signature() }
-        ?: return UnreadBadge(view, read, call, HIDDEN_FILTER)
-    return UnreadBadge(view, read, wrapper.wrappedSummaryRead()!!, HIDDEN_BADGE)
+    val wrapper = wrappers.first { it.signature() == call.signature() }
+    return UnreadBadge(view, read, wrapper.wrappedSummaryRead()!!)
 }
 
 /** A static call that lists chats and where it returns: the method, the return, and the register its one return hands back. */
@@ -233,8 +198,6 @@ internal class InboxRows(val writes: List<RowsWrite>, val list: FieldReference, 
 internal class HiddenChatTargets(
     val rows: List<RowsWrite>,
     val badge: ListSite,
-    /** The filter for the badge's list: [HIDDEN_FILTER] for the reader's own list, [HIDDEN_BADGE] for one the store's helper wrapped. */
-    val badgeFilter: String,
     val folders: ListSite,
     val bridge: MutableMethod,
     val bridgeBody: String,
@@ -311,7 +274,7 @@ internal fun findHiddenChatTargets(): HiddenChatTargets {
     }.one("extension's inbox redraw bridge")
     requireFilter()
     return HiddenChatTargets(
-        rows.writes, ListSite(view, after, register), badge.filter, folders, bridge, bridgeBody, redraw, redrawBody(rows),
+        rows.writes, ListSite(view, after, register), folders, bridge, bridgeBody, redraw, redrawBody(rows),
         if (rows.reason == null) 2 else 4, extension,
     )
 }
@@ -654,7 +617,7 @@ internal fun hideChatsFromInbox(targets: HiddenChatTargets) {
             """,
         )
     }
-    for ((site, filter) in listOf(targets.badge to targets.badgeFilter, targets.folders to HIDDEN_FOLDER)) {
+    for ((site, filter) in listOf(targets.badge to HIDDEN_BADGE, targets.folders to HIDDEN_FOLDER)) {
         val register = "v${site.register}"
         site.method.addInstructions(
             site.at,
@@ -669,7 +632,7 @@ internal fun hideChatsFromInbox(targets: HiddenChatTargets) {
 /** Throws unless the extension has the public static filters and the redraw bridge. */
 private fun requireFilter() {
     val extension = classDefByOrNull(HIDDEN_CHATS) ?: refuse("the extension has no $HIDDEN_CHATS")
-    for ((signature, returns) in listOf(HIDDEN_FILTER to ARRAY_LIST, HIDDEN_BADGE to LIST, HIDDEN_INBOX to LIST, HIDDEN_FOLDER to LIST, HIDDEN_REDRAW to "V")) {
+    for ((signature, returns) in listOf(HIDDEN_BADGE to LIST, HIDDEN_INBOX to LIST, HIDDEN_FOLDER to LIST, HIDDEN_REDRAW to "V")) {
         val name = signature.substringAfter("->").substringBefore("(")
         val parameters = signature.substringAfter("(").substringBefore(")")
         if (extension.methods.none {

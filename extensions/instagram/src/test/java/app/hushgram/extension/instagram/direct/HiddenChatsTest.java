@@ -6,7 +6,6 @@ package app.hushgram.extension.instagram.direct;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -82,21 +81,6 @@ public class HiddenChatsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
-    }
-
-    @Test
-    public void aHiddenChatLeavesTheInboxAndTheOthersStay() {
-        HiddenChats.add(ALICE, "Alice");
-        ArrayList<Object> inbox = list(ALICE, BOB, "7");
-
-        ArrayList<Object> shown = HiddenChats.filter(inbox);
-
-        assertEquals(Arrays.asList(BOB, "7"), ids(shown));
-        assertEquals("Instagram's own list is untouched", Arrays.asList(ALICE, BOB, "7"), ids(inbox));
-        assertNotSame(inbox, shown);
-        assertTrue(HookStatus.missing(FamilyNames.MESSAGES_LOCK).toString(), HookStatus.missing(FamilyNames.MESSAGES_LOCK).isEmpty());
-        // filter is the unread badge's read; the inbox's rows have their own count (below).
-        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains("hidden chats left out of the unread badge 1"));
     }
 
     @Test
@@ -200,7 +184,7 @@ public class HiddenChatsTest {
         assertTrue(missing, missing.contains("'folder count filter'"));
     }
 
-    /** 456's badge reads a list the store's helper wrapped: a hidden chat leaves a copy wrapped the same way, counted as the badge's. */
+    /** The badge reads a list the store's helper wrapped: a hidden chat leaves a copy wrapped the same way, counted as the badge's. */
     @Test
     public void aWrappedBadgeListLosesItsHiddenChatAndStaysWrapped() {
         HiddenChats.add(ALICE, "Alice");
@@ -235,29 +219,17 @@ public class HiddenChatsTest {
     }
 
     @Test
-    public void anEmptyListChangesNothing() {
-        ArrayList<Object> inbox = list(ALICE, BOB);
-
-        assertSame(inbox, HiddenChats.filter(inbox));
-        assertNull(HiddenChats.filter(null));
-        ArrayList<Object> empty = new ArrayList<>();
-        HiddenChats.add(ALICE, "Alice");
-        assertSame(empty, HiddenChats.filter(empty));
-        assertEquals("a list with no hidden chat in it", Arrays.asList(BOB, "7"), ids(HiddenChats.filter(list(BOB, "7"))));
-    }
-
-    @Test
     public void showingAChatAgainBringsItBack() {
         HiddenChats.add(ALICE, "Alice");
         HiddenChats.add(BOB, "Bob");
-        assertEquals(Arrays.asList("7"), ids(HiddenChats.filter(list(ALICE, BOB, "7"))));
+        assertEquals(Arrays.asList("7"), ids(HiddenChats.badge(list(ALICE, BOB, "7"))));
 
         HiddenChats.remove(ALICE);
 
-        assertEquals(Arrays.asList(ALICE, "7"), ids(HiddenChats.filter(list(ALICE, BOB, "7"))));
+        assertEquals(Arrays.asList(ALICE, "7"), ids(HiddenChats.badge(list(ALICE, BOB, "7"))));
         HiddenChats.remove(BOB);
         ArrayList<Object> inbox = list(ALICE, BOB);
-        assertSame(inbox, HiddenChats.filter(inbox));
+        assertSame(inbox, HiddenChats.badge(inbox));
     }
 
     @Test
@@ -269,14 +241,14 @@ public class HiddenChatsTest {
             return id.equals("none") ? null : id;
         };
 
-        ArrayList<Object> shown = HiddenChats.filter(list("bad", ALICE, "none", BOB));
+        List<Object> shown = HiddenChats.badge(list("bad", ALICE, "none", BOB));
 
         assertEquals(Arrays.asList("bad", "none", BOB), ids(shown));
         assertTrue(HookStatus.missing(FamilyNames.MESSAGES_LOCK).toString(), HookStatus.missing(FamilyNames.MESSAGES_LOCK).isEmpty());
         // The unpatched bridge answers null for everything, so nothing is hidden.
         HiddenChats.resetForTests();
         ArrayList<Object> inbox = list(ALICE);
-        assertEquals(1, HiddenChats.filter(inbox).size());
+        assertEquals(1, HiddenChats.badge(inbox).size());
     }
 
     @Test
@@ -461,13 +433,13 @@ public class HiddenChatsTest {
         for (HushgramPause.Reason reason : new HushgramPause.Reason[]{HushgramPause.Reason.SWITCH, HushgramPause.Reason.CRASH_LOOP}) {
             PauseForTests.pause(reason);
 
-            assertSame(reason.name(), inbox, HiddenChats.filter(inbox));
+            assertSame(reason.name(), inbox, HiddenChats.badge(inbox));
             assertFalse(reason.name(), ChatLocks.track(null, null, null, null, ALICE, null, MessagesLockTest.ME));
             assertTrue("nothing hidden now", HiddenChats.chats().isEmpty());
             assertEquals("the list still shows the choice", 1, HiddenChats.saved().size());
 
             PauseForTests.resume();
-            assertEquals(reason.name(), Arrays.asList(BOB), ids(HiddenChats.filter(list(ALICE, BOB))));
+            assertEquals(reason.name(), Arrays.asList(BOB), ids(HiddenChats.badge(list(ALICE, BOB))));
         }
     }
 
@@ -476,11 +448,11 @@ public class HiddenChatsTest {
         HiddenChats.add(ALICE, "Alice");
         SettingsContextRule.withoutContext(() -> {
             ArrayList<Object> inbox = list(ALICE);
-            assertSame(inbox, HiddenChats.filter(inbox));
+            assertSame(inbox, HiddenChats.badge(inbox));
             assertFalse(ChatLocks.track(null, null, null, null, ALICE, null, MessagesLockTest.ME));
         });
         Settings.LOCK_MESSAGES.save(false);
-        assertEquals("the list alone is the switch", Arrays.asList(BOB), ids(HiddenChats.filter(list(ALICE, BOB))));
+        assertEquals("the list alone is the switch", Arrays.asList(BOB), ids(HiddenChats.badge(list(ALICE, BOB))));
     }
 
     @Test

@@ -73,7 +73,7 @@ private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
  * whether HushGram is paused. A build whose header it can't read keeps every Ghost mode switch in
  * HushGram's settings and loses only the shortcut, with a note in the patch log.
  *
- * Instagram 450 has two inbox top bars and a server flag picks one per account. The older one is
+ * Instagram 460 has two inbox top bars and a server flag picks one per account. The older one is
  * built from button configurations, and the newer one (IgdsActionBar) from action models that have
  * no long press at all, so each gets its own hook and either can be missing alone.
  */
@@ -208,12 +208,12 @@ private fun Method.holds(string: String) = code().any { (it.reference() as? Stri
 /**
  * Finds the New message button's configuration in the older inbox header without a name that a
  * build renames. The New message tap logs [NEW_MESSAGE_TAPPED] in one method, and the one method of the
- * inbox header's controller (the class holding [INBOX_OPTIONS_TAPPED]), or from 452 of the inbox
- * class it keeps in a field, that calls it starts a new message. The View.OnClickListener classes
- * that call that start (one on 450, two on 451) are
- * switches over their constructor's number, and a case reaching the call starts a message. The
- * header builder is the one place that makes such a listener with such a number in a button's
- * configuration. A different build fails the search with a reason, and nothing is changed.
+ * inbox class the inbox header's controller (the class holding [INBOX_OPTIONS_TAPPED]) keeps in a
+ * field, that calls it starts a new message. The View.OnClickListener class that calls that start
+ * (one on each 460 build) is a switch over its constructor's number, and a case reaching the call
+ * starts a message. The header builder is the one place that makes such a listener with such a
+ * number in a button's configuration. A different build fails the search with a reason, and
+ * nothing is changed.
  */
 internal fun findGhostEntries(): List<GhostEntry> {
     val (controller, start) = findNewMessageStart()
@@ -223,18 +223,14 @@ internal fun findGhostEntries(): List<GhostEntry> {
         CLICK_LISTENER in owner.interfaces && owner.methods.any { it.name == "onClick" && it.callsStart().isNotEmpty() }
     }
     if (listeners.isEmpty()) refuse("no tap listener class starts a new message")
-    if (listeners.size > 2) refuse("expected one or two tap listener classes that start a new message, found ${listeners.size}")
+    if (listeners.size > 1) refuse("expected one tap listener class that starts a new message, found ${listeners.size}")
 
     // Every place that makes one of those listeners in a button configuration. The phone's New
     // message button is one; the same call also starts a message from other buttons, whose
-    // listeners are made elsewhere and are left alone. 451 adds the inbox fragment's own listener,
-    // an if chain over its number rather than a switch, made only by the fragment and never by a
-    // button builder; it has no case to match and is passed over. If the button ever moved to such
-    // a listener, no builder is found and the search refuses.
+    // listeners are made elsewhere and are left alone.
     val makers = listeners.flatMap { listener ->
         val onClick = listener.methods.singleOrNull { it.name == "onClick" && it.parameterTypes.map(CharSequence::toString) == listOf(VIEW) }
             ?: refuse("the tap listener ${listener.type} has no onClick(View)")
-        if (onClick.code().none { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }) return@flatMap emptyList<Pair<Method, Int>>()
         val keys = onClick.callsStart().flatMap { caseReaching(onClick, it) }.distinct()
         if (keys.isEmpty()) refuse("no case of the tap listener ${listener.type} starts a new message")
         classesCreating(listener.type).flatMap { owner ->
@@ -251,10 +247,8 @@ internal fun findGhostEntries(): List<GhostEntry> {
  * Finds the newer top bar's New message button. The bar's binder is the one method of
  * [IGDS_ACTION_BAR] taking an ImageView and an action model and setting the button's tap
  * listener. The model's tap is a Kotlin lambda: a Function0 class whose invoke() starts a new
- * message the way the older bar's listener does, in one case of its switch, or on one side of a
- * test of its number against zero where Redex merged it with a single other lambda, or from 455 in
- * one case of a static method of its class that its invoke hands the number to. The one method
- * that makes such a lambda with such a number and answers a model of the binder's type is the New
+ * message the way the older bar's listener does, in one case of its switch. The one method that
+ * makes such a lambda with such a number and answers a model of the binder's type is the New
  * message model's maker.
  */
 internal fun findGhostAction(): GhostAction {
@@ -273,36 +267,22 @@ internal fun findGhostAction(): GhostAction {
     if (!action.startsWith("L")) refuse("the newer top bar's action model isn't an object")
 
     fun Method.callsStart() = callsOf(start.definingClass, start.name)
-    val candidates = classesCalling(start.definingClass, start.name).filter { FUNCTION0 in it.interfaces }
-    val lambdas = candidates.filter { owner ->
-        owner.methods.any { it.name == "invoke" && it.parameterTypes.isEmpty() && it.callsStart().isNotEmpty() }
+    val lambdas = classesCalling(start.definingClass, start.name).filter { owner ->
+        FUNCTION0 in owner.interfaces && owner.methods.any { it.name == "invoke" && it.parameterTypes.isEmpty() && it.callsStart().isNotEmpty() }
     }
-    // 455's Redex moves a lambda's cases out of its invoke. 386113923's 09j6 hands the numbers its
-    // own switch doesn't take to A0E(LX/010U;I), whose case 28 starts a new message, and the bar's
-    // maker is 05MC.A06. The other builds of 455 still start it from the invoke.
-    val outlined = candidates.filter { it !in lambdas }.mapNotNull { owner -> outlinedStart(owner, start)?.let { owner to it } }
-    if (lambdas.isEmpty() && outlined.isEmpty()) refuse("expected one lambda class that starts a new message, found 0")
-    fun made(lambda: ClassDef, starts: (Int) -> Boolean) = classesCreating(lambda.type).flatMap { owner ->
-        owner.methods.filter { method -> method.returnType == action && listening(method, lambda.type, starts) != null }
-    }
+    if (lambdas.isEmpty()) refuse("expected one lambda class that starts a new message, found 0")
 
-    // 452 has two lambda classes that start a new message (0Au0 and 0675), and only the bar's is
-    // made by a method answering its action model, so the makers are gathered over every lambda
-    // and the one maker decides. Most builds' bar lambda is a switch over its number. 453.0.0.57.79's
-    // 385914510 merged it with one other lambda instead (0A3z: onNewMessageButtonClick at 0,
-    // onTitleBadgeBind otherwise), and its invoke tests the number against zero. A lambda with
-    // neither has no number to match.
+    // Each 460 build has two lambda classes that start a new message, and only the bar's is made by
+    // a method answering its action model, so the makers are gathered over every lambda and the one
+    // maker decides. Each lambda's invoke is a switch over its number.
     val makers = lambdas.flatMap { lambda ->
         val invoke = lambda.methods.single { it.name == "invoke" && it.parameterTypes.isEmpty() && it.callsStart().isNotEmpty() }
-        val starts: (Int) -> Boolean = if (invoke.code().any { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }) {
-            val keys = invoke.callsStart().flatMap { caseReaching(invoke, it) }.distinct()
-            if (keys.isEmpty()) refuse("no case of the lambda ${lambda.type} starts a new message")
-            ({ it in keys })
-        } else {
-            invoke.callsStart().singleOrNull()?.let { zeroTestReaching(invoke, it) } ?: return@flatMap emptyList<Method>()
+        val keys = invoke.callsStart().flatMap { caseReaching(invoke, it) }.distinct()
+        if (keys.isEmpty()) refuse("no case of the lambda ${lambda.type} starts a new message")
+        classesCreating(lambda.type).flatMap { owner ->
+            owner.methods.filter { method -> method.returnType == action && listening(method, lambda.type) { it in keys } != null }
         }
-        made(lambda, starts)
-    } + outlined.flatMap { (lambda, starts) -> made(lambda, starts) }
+    }
     val maker = makers.singleOrNull() ?: refuse("expected one method making the New message action of the newer top bar, found ${makers.size}")
     val returns = maker.code().indices.filter { maker.code()[it].opcode == Opcode.RETURN_OBJECT }
     if (returns.isEmpty()) refuse("the New message action's maker never returns")
@@ -321,10 +301,9 @@ private fun Method.callsOf(owner: String, name: String) = code().indices.filter 
 /**
  * The inbox header's controller and the method that starts a new message. The New message tap
  * logs [NEW_MESSAGE_TAPPED] in one method, and the one no-argument method calling it starts a new
- * message. Through 451 that method is the inbox header controller's own (the class holding
- * [INBOX_OPTIONS_TAPPED]). 452 moved it to the inbox class the controller keeps in a field
- * (07Bp.A03 is 06Sw, whose A0C calls the tap 06Ur.A07), and the listeners reach it through that
- * field, so the controller's fields are searched when the controller has none of its own.
+ * message. That method is the inbox class's, kept in a field of the inbox header controller (the
+ * class holding [INBOX_OPTIONS_TAPPED]), and the listeners reach it through that field, so the
+ * controller's fields are searched.
  */
 private fun findNewMessageStart(): Pair<ClassDef, Method> {
     val taps = classesHolding(NEW_MESSAGE_TAPPED).flatMap { owner -> owner.methods.filter { it.holds(NEW_MESSAGE_TAPPED) }.map { owner to it } }
@@ -339,10 +318,8 @@ private fun findNewMessageStart(): Pair<ClassDef, Method> {
             call != null && call.definingClass == tapOwner.type && call.name == tap.name && call.parameterTypes.isEmpty()
         }
     }
-    val starts = controller.starts().ifEmpty {
-        controller.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type != controller.type }
-            .map { it.type }.distinct().mapNotNull { classDefByOrNull(it) }.flatMap { it.starts() }
-    }
+    val starts = controller.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type != controller.type }
+        .map { it.type }.distinct().mapNotNull { classDefByOrNull(it) }.flatMap { it.starts() }
     val start = starts.singleOrNull() ?: refuse("expected one inbox header method that starts a new message, found ${starts.size}")
     return controller to start
 }
@@ -407,192 +384,6 @@ private fun caseReaching(onClick: Method, call: Int): List<Int> {
         }
         call in seen
     }.map { it.key }
-}
-
-/**
- * Which numbers reach the instruction at [call] in [invoke], a lambda's invoke that reads its own
- * int field and tests it against zero instead of switching on it. Null unless that one test stands
- * between the start of the method and the call, and the call is on one side of it only.
- */
-private fun zeroTestReaching(invoke: Method, call: Int): ((Int) -> Boolean)? {
-    val code = invoke.code()
-    val read = code.indexOfFirst {
-        val field = it.reference() as? FieldReference
-        it.opcode == Opcode.IGET && field != null && field.definingClass == invoke.definingClass && field.type == "I"
-    }
-    if (read < 0) return null
-    val number = (code[read] as TwoRegisterInstruction).registerA
-    val flow = try { ControlFlow.of(invoke) } catch (failure: IllegalArgumentException) { return null }
-    val test = (read + 1..code.lastIndex).firstOrNull { at ->
-        (code[at].opcode == Opcode.IF_EQZ || code[at].opcode == Opcode.IF_NEZ) && (code[at] as OneRegisterInstruction).registerA == number
-    } ?: return null
-    if ((read + 1 until test).any { at -> code[at].opcode.setsRegister() && (code[at] as? OneRegisterInstruction)?.registerA == number }) return null
-    fun reached(from: Int): Set<Int> {
-        val seen = HashSet<Int>()
-        val pending = ArrayDeque<Int>().apply { add(from) }
-        while (pending.isNotEmpty()) {
-            val index = pending.removeFirst()
-            if (index == test || !seen.add(index)) continue
-            pending.addAll(flow.normal[index])
-        }
-        return seen
-    }
-    if (call in reached(0)) return null
-    val jump = flow.normal[test].singleOrNull { it != test + 1 } ?: return null
-    val onJump = call in reached(jump)
-    if (onJump == call in reached(test + 1)) return null
-    val zeroJumps = code[test].opcode == Opcode.IF_EQZ
-    return if (onJump == zeroJumps) ({ made: Int -> made == 0 }) else ({ made: Int -> made != 0 })
-}
-
-/**
- * Which numbers start a new message in [lambda] when its invoke doesn't call [start] itself but
- * hands its number to the one static method of its class taking the lambda and a number that does:
- * the numbers that method's switch (or its chain of tests, see [chainReaching]) takes to the call,
- * among those the invoke hands it. Null when the class has no such method, or its invoke doesn't
- * hand that method the number it switches on.
- */
-private fun outlinedStart(lambda: ClassDef, start: Method): ((Int) -> Boolean)? {
-    val invoke = lambda.methods.singleOrNull { it.name == "invoke" && it.parameterTypes.isEmpty() } ?: return null
-    val helpers = lambda.methods.filter { method ->
-        val types = method.parameterTypes.map(CharSequence::toString)
-        method.isStatic() && types.size == 2 && types[0].startsWith("L") && types[1] == "I" &&
-            method.callsOf(start.definingClass, start.name).isNotEmpty()
-    }
-    val helper = helpers.singleOrNull() ?: return null
-    val handed = handedNumbers(invoke, helper) ?: return null
-    // The helper switches on its number as it came in, or on 459's v7a and x86 builds tells its few
-    // numbers apart with a chain of tests against constants (LX/0JiA;->A00 on 386513438).
-    val code = helper.code()
-    val switchAt = code.indexOfFirst { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }
-    val number = helper.implementation!!.registerCount - 1
-    if (switchAt < 0) {
-        val chained = helper.callsOf(start.definingClass, start.name).map { chainReaching(helper, number, it) ?: return null }
-        if (chained.isEmpty()) return null
-        return { made: Int -> chained.any { it(made) } && handed(made) }
-    }
-    if ((code[switchAt] as OneRegisterInstruction).registerA != number) return null
-    if ((0 until switchAt).any { code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == number }) return null
-    val keys = helper.callsOf(start.definingClass, start.name).flatMap { caseReaching(helper, it) }.toSet()
-    return { made: Int -> made in keys && handed(made) }
-}
-
-/**
- * Which numbers reach the instruction at [call] in [helper], which tells the number in register
- * [number] apart with a chain of if-eq and if-ne tests against constants from its first instruction on,
- * the way a small switch comes out of Redex. Walks the chain once for each number it tests and once
- * for a number it doesn't, and the first instruction off the chain starts that number's case, so a
- * case reaches the call when its code does. Null when the chain writes [number], tests it any other
- * way, or compares it with a register holding no constant.
- */
-private fun chainReaching(helper: Method, number: Int, call: Int): ((Int) -> Boolean)? {
-    val code = helper.code()
-    val address = IntArray(code.size + 1)
-    code.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }
-    fun target(at: Int): Int? = address.indexOf(address[at] + (code[at] as OffsetInstruction).codeOffset).takeIf { it in code.indices }
-    val constants = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
-    val tests = setOf(Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_EQZ, Opcode.IF_NEZ)
-    val otherTests = setOf(
-        Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
-        Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH,
-    )
-    val gotos = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
-    val compared = HashSet<Int>()
-    // The first instruction off the chain for [value], or null when the chain can't be read.
-    fun landing(value: Int): Int? {
-        val known = HashMap<Int, Int>()
-        val seen = HashSet<Int>()
-        var at = 0
-        while (true) {
-            if (at !in code.indices || !seen.add(at)) return null
-            val instruction = code[at]
-            when (instruction.opcode) {
-                in constants -> {
-                    val register = (instruction as OneRegisterInstruction).registerA
-                    if (register == number) return null
-                    known[register] = (instruction as NarrowLiteralInstruction).narrowLiteral
-                    at++
-                }
-                in gotos -> at = target(at) ?: return null
-                in tests -> {
-                    val first = (instruction as OneRegisterInstruction).registerA
-                    val second = (instruction as? TwoRegisterInstruction)?.registerB
-                    val other = when {
-                        second == null -> if (first == number) 0 else null
-                        first == number -> known[second] ?: return null
-                        second == number -> known[first] ?: return null
-                        else -> null
-                    } ?: return at
-                    compared += other
-                    val equal = value == other
-                    val jumps = if (instruction.opcode == Opcode.IF_EQ || instruction.opcode == Opcode.IF_EQZ) equal else !equal
-                    at = if (jumps) target(at) ?: return null else at + 1
-                }
-                in otherTests -> {
-                    val first = (instruction as OneRegisterInstruction).registerA
-                    if (first == number || (instruction as? TwoRegisterInstruction)?.registerB == number) return null
-                    return at
-                }
-                else -> return at
-            }
-        }
-    }
-    val unseen = Int.MIN_VALUE
-    val landings = HashMap<Int, Int>()
-    landings[unseen] = landing(unseen) ?: return null
-    while (true) {
-        val next = compared.firstOrNull { it !in landings } ?: break
-        landings[next] = landing(next) ?: return null
-    }
-    if (unseen in compared || compared.isEmpty()) return null
-    val flow = try { ControlFlow.of(helper) } catch (failure: IllegalArgumentException) { return null }
-    fun reaches(from: Int): Boolean {
-        val seen = HashSet<Int>()
-        val pending = ArrayDeque<Int>().apply { add(from) }
-        while (pending.isNotEmpty()) {
-            val index = pending.removeFirst()
-            if (!seen.add(index)) continue
-            pending.addAll(flow.normal[index])
-        }
-        return call in seen
-    }
-    val keys = compared.filter { reaches(landings.getValue(it)) }.toSet()
-    val others = reaches(landings.getValue(unseen))
-    return { made: Int -> if (made in compared) made in keys else others }
-}
-
-/**
- * Which numbers [invoke], switching on its own int field, hands straight to [helper] with the lambda:
- * those whose arm lands on the one call to it, and those with no arm when the switch falls through
- * onto it. Null unless that call takes the switched number and only the switch leads to it.
- */
-private fun handedNumbers(invoke: Method, helper: Method): ((Int) -> Boolean)? {
-    val code = invoke.code()
-    val helperTypes = helper.parameterTypes.map(CharSequence::toString)
-    val hands = code.indices.filter { at ->
-        val call = code[at].call()
-        code[at].opcode == Opcode.INVOKE_STATIC && call != null && call.definingClass == helper.definingClass &&
-            call.name == helper.name && call.parameterTypes.map(CharSequence::toString) == helperTypes
-    }
-    val hand = hands.singleOrNull() ?: return null
-    val switchAt = code.indices.singleOrNull { code[it].opcode == Opcode.PACKED_SWITCH || code[it].opcode == Opcode.SPARSE_SWITCH } ?: return null
-    val number = (code[switchAt] as OneRegisterInstruction).registerA
-    val read = (switchAt - 1 downTo 0).firstOrNull { at ->
-        code[at].opcode.setsRegister() && (code[at] as? OneRegisterInstruction)?.registerA == number
-    } ?: return null
-    val field = code[read].reference() as? FieldReference
-    if (code[read].opcode != Opcode.IGET || field == null || field.definingClass != invoke.definingClass || field.type != "I") return null
-    val call = code[hand] as FiveRegisterInstruction
-    if (call.registerCount != 2 || call.registerD != number) return null
-    val flow = try { ControlFlow.of(invoke) } catch (failure: IllegalArgumentException) { return null }
-    if (code.indices.any { from -> from != switchAt && hand in flow.normal[from] + flow.exceptional[from] }) return null
-    val address = IntArray(code.size + 1)
-    code.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }
-    val payload = code.getOrNull(address.indexOf(address[switchAt] + (code[switchAt] as OffsetInstruction).codeOffset)) as? SwitchPayload
-        ?: return null
-    val arms = payload.switchElements.associate { arm -> arm.key to (address.indexOf(address[switchAt] + arm.offset) == hand) }
-    val fallsOnto = switchAt + 1 == hand
-    return { made: Int -> arms[made] ?: fallsOnto }
 }
 
 /**

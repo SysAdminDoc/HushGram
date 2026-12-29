@@ -26,7 +26,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * has no long press of its own, so this takes nothing from Instagram, and a tap still starts a new
  * message.
  *
- * <p>Instagram 450 draws that bar two ways, picked by a server flag. The older bar is built from a
+ * <p>Instagram 460 draws that bar two ways, picked by a server flag. The older bar is built from a
  * button configuration, and the patch hands {@link #longPress()}'s answer to its long press field.
  * The newer one (IgdsActionBar) is built from action models with no long press of their own, so the
  * patch marks the New message model as Instagram makes it ({@link #newMessageAction}) and the bar's

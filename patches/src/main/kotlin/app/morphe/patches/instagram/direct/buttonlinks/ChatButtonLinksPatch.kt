@@ -405,7 +405,7 @@ internal fun findChatButtonLinks(): ButtonLinkSite {
     if (list in liveness.liveInto(hookAt + 2) || list in liveness.liveInto(skipTo)) {
         refuse("$where reads its card row list again after copying it")
     }
-    // 457 keeps the list past v15 (v31 on 386314341), where a plain call can't name it, so the ask
+    // 460 keeps the list past v15 (v44 to v47 on the four builds), where a plain call can't name it, so the ask
     // copies the list and the message into two registers in a row that nothing reads from the test on.
     val scratch = if (list <= 15 && message <= 15) null else {
         val live = liveness.liveInto(hookAt) + list + message
@@ -446,8 +446,8 @@ private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANG
 
 /**
  * The register the card row list is kept in: the one the add at [addAt] names, or, when that was set
- * between the row at [rowAt] and the add, the register it was copied from (457 copies v31 into v0
- * for the add on 386314341).
+ * between the row at [rowAt] and the add, the register it was copied from (every 460 build copies
+ * it into v0 for the add).
  */
 private fun listKeptIn(code: List<Instruction>, rowAt: Int, addAt: Int, where: String): Int {
     val added = code[addAt].arguments()[0]

@@ -48,7 +48,6 @@ class HideNotesRowHookTest {
     private val enabled = "Lfixture/Enabled;"
     private val lookups = "Lfixture/Sections;"
     private val inbox = "Lfixture/Inbox;"
-    private val modes = "Lfixture/Modes;"
     private val enabledInit = "$enabled-><init>([$section)V"
 
     /** The hooks both patches write are in the NotesRow and InboxSearchBar the bundle ships, public and static. */
@@ -62,7 +61,7 @@ class HideNotesRowHookTest {
         }
     }
 
-    /** Hide the search bar in Messages asks at the same place, alone, inline and in 452's factory. */
+    /** Hide the search bar in Messages asks at the same place. */
     @Test
     fun theSearchBarPatchAsksAtTheSamePlace() {
         val inline = PatchContexts.of(classes())
@@ -71,15 +70,11 @@ class HideNotesRowHookTest {
         assertSectionsAsked("the stand-in", diff, register = 2, sections = section, hook = KEEP_SEARCH_SECTIONS)
         val keep = diff.code().indexOfFirst { it.referenceText() == KEEP_SEARCH_SECTIONS }
         assertEquals("the jump to the construction lands on the question", keep, diff.targetOf(diff.code().indexOfFirst { it.opcode == Opcode.IF_EQZ }))
-
-        val factory = PatchContexts.of(classes(factories = 1))
-        hideInboxSearch()
-        assertSectionsAsked("the factory", factory.mutableClassDefBy(modes).methods.single(), register = 1, sections = section, hook = KEEP_SEARCH_SECTIONS)
     }
 
     /**
-     * With both patches in, in either order and in either shape, each question is asked once, both
-     * sit right before the construction on the sections' register, and every jump lands on the first.
+     * With both patches in, in either order, each question is asked once, both sit right before the
+     * construction on the sections' register, and every jump lands on the first.
      */
     @Test
     fun bothPatchesTogetherAskBothQuestionsInEitherOrder() {
@@ -93,13 +88,6 @@ class HideNotesRowHookTest {
             val diff = inline.mutableClassDefBy(inbox).methods.single { it.name == "diff" }
             val first = assertBothAsked("order $at, the stand-in", diff, register = 2, sections = section)
             assertEquals("order $at: the jump to the construction lands on the first question", first, diff.targetOf(diff.code().indexOfFirst { it.opcode == Opcode.IF_EQZ }))
-
-            val factory = PatchContexts.of(classes(factories = 1))
-            order(factory)
-            val made = factory.mutableClassDefBy(modes).methods.single()
-            val firstInFactory = assertBothAsked("order $at, the factory", made, register = 1, sections = section)
-            val modeJump = made.targetOf(made.code().indexOfFirst { it.opcode == Opcode.IF_EQZ })
-            assertTrue("order $at: every mode reaches the first question", modeJump <= firstInFactory)
         }
     }
 
@@ -136,22 +124,6 @@ class HideNotesRowHookTest {
         assertEquals("the jump to the construction lands on the question", keep, diff.targetOf(jump))
     }
 
-    /**
-     * When the diff update hands the building to a static factory, as 452 does, the sections are
-     * asked for in the factory, at the construction every mode jumps toward, and the diff update is left alone.
-     */
-    @Test
-    fun aSetBuiltInAFactoryTheDiffUpdateCallsIsAskedForThere() {
-        val context = PatchContexts.of(classes(factories = 1))
-
-        context.hide()
-
-        val factory = context.mutableClassDefBy(modes).methods.single()
-        assertSectionsAsked("the factory", factory, register = 1, sections = section)
-        val diff = context.mutableClassDefBy(inbox).methods.single { it.name == "diff" }
-        assertTrue("the diff update is left alone", diff.code().none { it.referenceText() == KEEP_SECTIONS })
-    }
-
     /** A build the patch can't read fails at patch time, saying what it found, and nothing is changed. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
@@ -170,7 +142,6 @@ class HideNotesRowHookTest {
             classes(fillsBits = false) to "$enabled doesn't fill a Ljava/util/BitSet; from the sections it's given",
             classes(checksBits = false) to "$lookups never checks a section against $enabled",
             classes(readAfter = true) to "reads v2, the sections, after building $enabled",
-            classes(factories = 2) to "to call one method building the inbox's sections, found 2",
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
@@ -198,20 +169,15 @@ class HideNotesRowHookTest {
         for (base in Fixtures.otherBuilds()) builds(base, base.parentFile.name)
     }
 
-    /** The classes of [bundle] the patches read: the holders of their markers, the factory the diff update calls and the set's class. */
+    /** The classes of [bundle] the patches read: the holders of their markers and the set's class. */
     internal fun fixtureClasses(bundle: File): List<ClassDef> {
         val holders = listOf(INBOX_DIFF, INBOX_SECTION_MARKER, NOTES_SECTION)
             .flatMap { FixtureDex.classesHolding(bundle, it) }.distinctBy { it.type }
         val diffs = holders.flatMap { it.methods }.filter { method -> method.code().any { it.referenceText() == INBOX_DIFF } }
-        // 452 builds the set in a static factory the diff update calls, so the classes it calls come along.
-        val called = diffs.flatMap { it.code() }
-            .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
-            .mapNotNull { (it.reference() as? MethodReference)?.definingClass }.toSet()
-        val factories = FixtureDex.classes(bundle, called).values
-        val sets = (diffs + factories.flatMap { it.methods }).flatMap { it.code() }
+        val sets = diffs.flatMap { it.code() }
             .mapNotNull { (it.reference() as? MethodReference)?.takeIf { call -> call.name == "<init>" && call.parameterTypes.size == 1 } }
             .map { it.definingClass }.toSet()
-        return (holders + factories + FixtureDex.classes(bundle, sets).values).distinctBy { it.type }
+        return (holders + FixtureDex.classes(bundle, sets).values).distinctBy { it.type }
     }
 
     /**
@@ -316,7 +282,7 @@ class HideNotesRowHookTest {
 
     private fun BytecodePatchContext.hide() = hideNotesRow(findNotesSections())
 
-    // ---- stand-ins shaped like Instagram 449's -------------------------------------------------
+    // ---- stand-ins shaped like Instagram 460's -------------------------------------------------
 
     /**
      * The section enum, whose setup names the notes row among others; the set of sections the
@@ -335,7 +301,6 @@ class HideNotesRowHookTest {
         fillsBits: Boolean = true,
         checksBits: Boolean = true,
         readAfter: Boolean = false,
-        factories: Int = 0,
     ): List<ClassDef> {
         val names = (0 until notesNames).joinToString("\n") { "const-string v0, \"$NOTES_SECTION\"" }
         val sectionSetup = method(section, "<clinit>", emptyList(), "V", 1, static = true, body = """
@@ -383,48 +348,23 @@ class HideNotesRowHookTest {
                     new-instance v3, $enabled
                     invoke-direct { v3, v2 }, $enabledInit
                 """.trimIndent()
-                methods += if (factories > 0) {
-                    val calls = (0 until factories).joinToString("\n") { "invoke-static { p0 }, $modes->forMode$it(Ljava/lang/Object;)$enabled" }
-                    method(type, "diff", listOf(type), "V", 1, static = true, body = """
-                        const-string v0, "$INBOX_DIFF"
-                        $calls
-                        return-void
-                    """)
-                } else {
-                    method(type, "diff", listOf(type), "V", 4, static = true, body = """
-                        const-string v0, "$INBOX_DIFF"
-                        const/4 v1, 0x1
-                        new-array v2, v1, [$section
-                        new-instance v3, $enabled
-                        if-eqz p0, :make
-                        const/4 v1, 0x2
-                        :make
-                        invoke-direct { v3, v2 }, $enabledInit
-                        $second
-                        ${if (readAfter) "invoke-static { v2 }, $lookups->keep([$section)V" else "const/4 v2, 0x0"}
-                        return-void
-                    """)
-                }
+                methods += method(type, "diff", listOf(type), "V", 4, static = true, body = """
+                    const-string v0, "$INBOX_DIFF"
+                    const/4 v1, 0x1
+                    new-array v2, v1, [$section
+                    new-instance v3, $enabled
+                    if-eqz p0, :make
+                    const/4 v1, 0x2
+                    :make
+                    invoke-direct { v3, v2 }, $enabledInit
+                    $second
+                    ${if (readAfter) "invoke-static { v2 }, $lookups->keep([$section)V" else "const/4 v2, 0x0"}
+                    return-void
+                """)
             }
             classDef(type, methods)
         }
-        // 452's shape: a static factory the diff update calls, every mode jumping to its one construction.
-        val factoryClasses = if (factories == 0) emptyList() else listOf(
-            classDef(modes, (0 until factories).map { copy ->
-                method(modes, "forMode$copy", listOf("Ljava/lang/Object;"), enabled, 3, static = true, body = """
-                    const/4 v0, 0x1
-                    new-array v1, v0, [$section
-                    if-eqz p0, :make
-                    const/4 v0, 0x2
-                    new-array v1, v0, [$section
-                    :make
-                    new-instance v2, $enabled
-                    invoke-direct { v2, v1 }, $enabledInit
-                    return-object v2
-                """)
-            }),
-        )
-        return listOf(sectionClass, enabledClass, lookupClass) + inboxClasses + factoryClasses
+        return listOf(sectionClass, enabledClass, lookupClass) + inboxClasses
     }
 
     private fun method(

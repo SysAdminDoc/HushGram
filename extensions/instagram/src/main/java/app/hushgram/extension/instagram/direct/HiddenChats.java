@@ -355,30 +355,10 @@ public final class HiddenChats {
     }
 
     /**
-     * Asked with the thread summaries Instagram's unread badge snapshot is about to read. A list
-     * with no hidden chat in it comes back as it is. Otherwise a copy without the hidden ones does,
+     * Asked with the thread summaries Instagram's unread badge snapshot has just read through the
+     * thread store's helper that wraps them so nothing can change them. A list with no hidden chat
+     * in it comes back as it is. Otherwise a copy without the hidden ones does, wrapped the same way,
      * and Instagram's own list is left as it was.
-     */
-    public static ArrayList<Object> filter(ArrayList<Object> summaries) {
-        try {
-            HookStatus.invoked(FamilyNames.MESSAGES_LOCK);
-            if (summaries == null || summaries.isEmpty()) return summaries;
-            Set<String> hidden = ids();
-            if (hidden.isEmpty()) return summaries;
-            ArrayList<Object> shown = shown(summaries, hidden);
-            if (shown.size() != summaries.size()) HookStatus.counted(FamilyNames.MESSAGES_LOCK, LEFT_OUT_BADGE);
-            return shown;
-        } catch (Throwable t) {
-            HookStatus.threw(FamilyNames.MESSAGES_LOCK, BADGE_FILTER, t);
-            return summaries;
-        }
-    }
-
-    /**
-     * Asked with the thread summaries Instagram's unread badge snapshot has just read, when it reads
-     * them through the thread store's helper that wraps them so nothing can change them (456). A
-     * list with no hidden chat in it comes back as it is. Otherwise a copy without the hidden ones
-     * does, wrapped the same way.
      */
     public static List<Object> badge(List<Object> summaries) {
         try {

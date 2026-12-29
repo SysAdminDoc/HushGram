@@ -8,11 +8,9 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -26,10 +24,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
-import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
-import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -39,10 +33,9 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Shorter Active now (#683): on every declared build, each place the Active now limit of 390 seconds
- * comes from goes through the extension, and nothing else changes. Two 455 builds (386113922 and
- * 386113923) kept it in the presence formatter's static final long, whose static initializer hands it
- * over right before storing it. The 456 builds load it in each check, which hands its copy over right
- * after loading it. A build the patch can't read fails it before an instruction changes.
+ * comes from goes through the extension, and nothing else changes. Every 460 build loads it in each
+ * check, which hands its copy over right after loading it. A build the patch can't read fails it
+ * before an instruction changes.
  */
 class ShorterActiveNowHookTest {
     @Test
@@ -77,62 +70,6 @@ class ShorterActiveNowHookTest {
     @Test
     fun noPresenceTextMethodFailsThePatch() {
         refuses("found 0") { PatchContexts.of(listOf(ExtensionDex.classDef(ACTIVE_NOW))).let { _ -> findActiveNow() } }
-    }
-
-    /** A limit something besides the initializer could set can't be trusted to be the one Instagram keeps. */
-    @Test
-    fun aLimitThatIsNotFinalFailsThePatch() {
-        val kept = PatchContexts.of(fieldForm(isFinal = true)).let { _ -> findActiveNow() }.stored
-        assertEquals("the field form is read off the stand-in's long", LIMIT_FIELD, kept?.field?.name)
-        refuses("isn't static final") { PatchContexts.of(fieldForm(isFinal = false)).let { _ -> findActiveNow() } }
-    }
-
-    /**
-     * A declared build rewritten into the field form 386113922 and 386113923 had, which no 456 build
-     * has: the presence text method reads the limit off its class's static long right before comparing
-     * it, and the class's static initializer sets that long straight from TimeUnit.SECONDS.toMillis(390).
-     */
-    private fun fieldForm(isFinal: Boolean): List<ClassDef> {
-        val build = Fixtures.oneBuild()
-        val kept = keptFrom(build)
-        val text = kept.flatMap { it.methods }.single { it.isPresenceText() }
-        val owner = kept.single { it.type == text.definingClass }
-        val load = text.limitCompares().firstOrNull() ?: throw AssertionError("${text.key()} loads no limit to rewrite")
-        val pair = (text.code()[load] as OneRegisterInstruction).registerA
-        val field = "${owner.type}->$LIMIT_FIELD:J"
-        val reads = ImmutableMethod.of(text.toMutable().apply { replaceInstruction(load, "sget-wide v$pair, $field") })
-
-        val stock = owner.methods.singleOrNull { it.name == "<clinit>" }
-        val init = ImmutableMethod.of(
-            ImmutableMethod(
-                owner.type, "<clinit>", emptyList(), "V", stock?.accessFlags ?: (AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value),
-                null, null,
-                ImmutableMethodImplementation(
-                    maxOf(stock?.implementation?.registerCount ?: 0, 3),
-                    stock?.implementation?.instructions ?: listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
-                    stock?.implementation?.tryBlocks,
-                    null,
-                ),
-            ).toMutable().apply {
-                addInstructions(
-                    0,
-                    """
-                        sget-object v0, Ljava/util/concurrent/TimeUnit;->SECONDS:Ljava/util/concurrent/TimeUnit;
-                        const-wide/16 v1, 0x186
-                        invoke-virtual {v0, v1, v2}, $TO_MILLIS
-                        move-result-wide v0
-                        sput-wide v0, $field
-                    """,
-                )
-            },
-        )
-        val flags = AccessFlags.PRIVATE.value or AccessFlags.STATIC.value or (if (isFinal) AccessFlags.FINAL.value else 0)
-        val rewritten = ImmutableClassDef(
-            owner.type, owner.accessFlags, owner.superclass, owner.interfaces, owner.sourceFile, owner.annotations,
-            owner.fields.toList() + ImmutableField(owner.type, LIMIT_FIELD, "J", flags, null, null, null),
-            owner.methods.filter { it.name != "<clinit>" }.map { if (it.key() == text.key()) reads else it } + init,
-        )
-        return kept.filter { it.type != owner.type } + rewritten + ExtensionDex.classDef(ACTIVE_NOW)
     }
 
     /** A check that does something else between loading the limit and comparing it isn't the one the hook was written for. */
@@ -171,25 +108,20 @@ class ShorterActiveNowHookTest {
         val context = PatchContexts.of(kept + ExtensionDex.classDef(ACTIVE_NOW))
         val targets = runCatching { findActiveNow() }.getOrElse { throw AssertionError("$label: ${it.message}", it) }
 
-        // Read off the stock code apart from the finder. The presence text method either reads the
-        // limit off a static long, which only the initializer's store sets, or loads it itself. Every
-        // load of the limit as a long that a long compare takes right away, in a method reading a long
-        // off an object, is a check.
+        // Read off the stock code apart from the finder. The presence text method loads the limit
+        // itself. Every load of the limit as a long that a long compare takes right away, in a method
+        // reading a long off an object, is a check.
         val text = kept.flatMap { it.methods }.single { it.isPresenceText() }
-        val readsStatic = text.code().any { it.opcode == Opcode.SGET_WIDE }
-        assertEquals("$label: the initializer's store exactly when the text method reads a static long", readsStatic, targets.stored != null)
+        assertTrue("$label: the text method reads no static long", text.code().none { it.opcode == Opcode.SGET_WIDE })
         val expected = kept.flatMap { it.methods }.flatMap { method -> method.limitCompares().map { method.key() to it } }
         assertEquals("$label: every check", expected.toSet(), targets.checks.map { it.method.key() to it.index }.toSet())
-        if (!readsStatic) assertTrue("$label: the text method is a check", expected.any { it.first == text.key() })
+        assertTrue("$label: the text method is a check", expected.any { it.first == text.key() })
 
         val checked = targets.checks.map { it.method }.distinctBy { it.key() }
         val before = checked.associate { it.key() to context.mutable(it).code() }
-        val clinit = { type: String -> context.mutableClassDefBy(type).methods.single { it.name == "<clinit>" } }
-        val initBefore = targets.stored?.let { clinit(it.type).code() }
 
         shortenActiveNow(targets)
 
-        targets.stored?.let { site -> assertStoreHooked(label, site, initBefore!!, clinit(site.type).code()) }
         for (method in checked) {
             val where = "$label: ${method.key()}"
             val stock = before.getValue(method.key())
@@ -213,31 +145,8 @@ class ShorterActiveNowHookTest {
             assertEquals("$where: the rest is Instagram's", stock.map { it.shape() }, unhooked.map { it.shape() })
         }
         val hooks = kept.flatMap { context.mutableClassDefBy(it.type).methods }.sumOf { method -> method.code().count { it.reference() == ACTIVE_NOW_WINDOW } }
-        assertEquals("$label: a hook for each place the limit comes from", expected.size + (if (readsStatic) 1 else 0), hooks)
+        assertEquals("$label: a hook for each place the limit comes from", expected.size, hooks)
         return label
-    }
-
-    private fun assertStoreHooked(label: String, site: ActiveNowSite, before: List<Instruction>, code: List<Instruction>) {
-        // The one store of the limit, and the 390 seconds it's worked out from.
-        val stores = before.indices.filter { before[it].opcode == Opcode.SPUT_WIDE && before[it].reference() == site.field.toString() }
-        assertEquals("$label: the initializer sets the limit once", listOf(site.index), stores)
-        val register = (before[site.index] as OneRegisterInstruction).registerA
-        val leadIn = before.take(site.index)
-        assertTrue("$label: from seconds", leadIn.any { it.reference() == "Ljava/util/concurrent/TimeUnit;->SECONDS:Ljava/util/concurrent/TimeUnit;" })
-        assertTrue("$label: 390 of them", leadIn.any { (it as? WideLiteralInstruction)?.wideLiteral == 390L })
-
-        assertEquals("$label: two instructions added", before.size + 2, code.size)
-        assertEquals("$label: the initializer up to the store", before.take(site.index).map { it.shape() }, code.take(site.index).map { it.shape() })
-        assertEquals("$label: the store and after", before.drop(site.index).map { it.shape() }, code.drop(site.index + 2).map { it.shape() })
-        val call = code[site.index] as RegisterRangeInstruction
-        assertEquals("$label: the call", Opcode.INVOKE_STATIC_RANGE, call.opcode)
-        assertEquals("$label: the hook", ACTIVE_NOW_WINDOW, call.reference())
-        assertEquals("$label: on the limit's pair", register to 2, call.startRegister to call.registerCount)
-        assertEquals("$label: the answer", Opcode.MOVE_RESULT_WIDE, code[site.index + 1].opcode)
-        assertEquals("$label: into the same pair", register, (code[site.index + 1] as OneRegisterInstruction).registerA)
-        assertEquals("$label: right after Instagram's own", Opcode.MOVE_RESULT_WIDE, code[site.index - 1].opcode)
-        assertEquals("$label: and right before the store", Opcode.SPUT_WIDE, code[site.index + 2].opcode)
-        assertEquals("$label: one hook", 1, code.count { it.reference() == ACTIVE_NOW_WINDOW })
     }
 
     /** The patch refuses, for the reason given. */
@@ -280,10 +189,7 @@ class ShorterActiveNowHookTest {
     } to reference()
 
     private companion object {
-        /** Instagram's Active now limit in milliseconds, as its 454 initializer worked it out. */
+        /** Instagram's Active now limit in milliseconds, TimeUnit.SECONDS.toMillis(390). */
         val LIMIT = TimeUnit.SECONDS.toMillis(390)
-
-        /** The static long the field-form stand-in keeps the limit in. */
-        const val LIMIT_FIELD = "hushLimit"
     }
 }

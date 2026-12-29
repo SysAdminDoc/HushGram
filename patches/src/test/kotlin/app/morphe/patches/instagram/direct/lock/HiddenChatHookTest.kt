@@ -55,7 +55,7 @@ class HiddenChatHookTest {
         val declared = ExtensionDex.classDef(HIDDEN_CHATS).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (filter in listOf(HIDDEN_INBOX, HIDDEN_FOLDER, HIDDEN_FILTER, HIDDEN_BADGE)) {
+        for (filter in listOf(HIDDEN_INBOX, HIDDEN_FOLDER, HIDDEN_BADGE)) {
             assertTrue("$filter is not in the extension: $declared", filter.substringAfter("->") in declared)
         }
         assertTrue("no thread summary bridge: $declared", "threadId(Ljava/lang/Object;)Ljava/lang/String;" in declared)
@@ -573,7 +573,7 @@ class HiddenChatHookTest {
             context.mutableClassDefBy(reader.definingClass).methods.single { it.signature() == reader.signature() }
         }
         assertEquals("$name: the store's readers are untouched", readersBefore, readersAfter.map { it.visualCode().map(::text) })
-        val filters = setOf(HIDDEN_INBOX, HIDDEN_FOLDER, HIDDEN_FILTER, HIDDEN_BADGE)
+        val filters = setOf(HIDDEN_INBOX, HIDDEN_FOLDER, HIDDEN_BADGE)
         assertTrue("$name: no store reader calls a filter", readersAfter.none { reader ->
             reader.visualCode().any { instruction -> instruction.visualReference()?.toString()?.let { it in filters } == true }
         })
@@ -624,20 +624,13 @@ class HiddenChatHookTest {
 
         val code = badge.visualCode()
         val at = found.badge.at
-        checkFiltered(name, "unread badge's summaries", code, badgeBefore, found.badge, found.badgeFilter)
+        checkFiltered(name, "unread badge's summaries", code, badgeBefore, found.badge, HIDDEN_BADGE)
         assertEquals("$name: the read comes right before", Opcode.MOVE_RESULT_OBJECT, code[at - 1].opcode)
         val badgeRead = code[at - 2].visualReference() as MethodReference
-        if (found.badgeFilter == HIDDEN_FILTER) {
-            assertTrue("$name: ${badgeRead.signature()} is a store reader", badgeRead.signature() in readerIds)
-            assertEquals("$name: the list is wrapped next",
-                "Ljava/util/Collections;->unmodifiableList(Ljava/util/List;)Ljava/util/List;", code[at + 2].visualReference().toString())
-        } else {
-            // 456 reads them through a helper of the store that calls the reader and wraps its answer.
-            assertEquals("$name: the wrapped list's filter", HIDDEN_BADGE, found.badgeFilter)
-            val helper = classes.values.flatMap { it.methods }.single { it.signature() == badgeRead.signature() }
-            val wrapped = helper.wrappedSummaryRead()
-            assertTrue("$name: ${badgeRead.signature()} wraps a store reader's answer", wrapped != null && wrapped.signature() in readerIds)
-        }
+        // The snapshot reads them through a helper of the store that calls the reader and wraps its answer.
+        val helper = classes.values.flatMap { it.methods }.single { it.signature() == badgeRead.signature() }
+        val wrapped = helper.wrappedSummaryRead()
+        assertTrue("$name: ${badgeRead.signature()} wraps a store reader's answer", wrapped != null && wrapped.signature() in readerIds)
 
         checkFiltered(name, "folder's chats", counter.visualCode(), counterBefore, found.folders, HIDDEN_FOLDER)
 
@@ -872,7 +865,7 @@ class HiddenChatHookTest {
                     method.visualCode().mapNotNullTo(named) { (it.visualReference() as? FieldReference)?.type }
                 }
             }
-            // 456's snapshot reads the summaries through a helper of the store that wraps them.
+            // The snapshot reads the summaries through a helper of the store that wraps them (00JY.A0I on 386614099).
             val wrappers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == "Ljava/util/Collections;" } }) { it.wrappedSummaryRead() != null }
             val wrapperIds = wrappers.mapTo(HashSet()) { it.signature() }
             val views = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == "Ljava/util/LinkedHashSet;" } }) { it.badgeReadAt(wrapperIds) != null }
