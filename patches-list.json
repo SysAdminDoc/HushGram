@@ -8650,6 +8650,46 @@
       "options": []
     },
     {
+      "name": "Use the system photo picker",
+      "description": "Adds Photo picker to the album menu at the top of the new post gallery. It opens Android's own photo picker, so Instagram gets only the photo or video you choose. Needs Android 13 or newer. Starts off. Turn it on in HushGram settings > Ads and privacy.",
+      "category": "Interface",
+      "use": true,
+      "dependencies": [
+        "HushGram settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.instagram.android": [
+          "460.0.0.45.74"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Instagram",
+          "packageName": "com.instagram.android",
+          "description": null,
+          "appIconColor": 14757996,
+          "signatures": [
+            "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014",
+            "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305"
+          ],
+          "targets": [
+            {
+              "version": "460.0.0.45.74",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 386614099,
+                "ARMEABI_V7A": 386614098,
+                "X86": 386614100,
+                "X86_64": 386614101
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "View DM photos and videos anonymously",
       "description": "Holds back the Opened notice for view once photos and videos in messages, so the sender doesn't see you opened them. Ghost mode turns it on too. Starts off. Turn it on in HushGram settings > Ads and privacy. Meta can see this one.",
       "category": "Ghost mode",

@@ -137,6 +137,17 @@ offers only xHE-AAC, as it did before the pull request.
 https://github.com/SysAdminDoc/HushGram/pull/1058
 https://github.com/Hiiva
 
+System photo picker
+-------------------
+
+Use the system photo picker takes its approach from Dreaming-Codes'
+morphe-patches pull request 6 (GPL-3.0), which pointed Instagram's hidden
+Google Photos entry at Android's photo picker on Instagram 447. HushGram's
+patch was written here for Instagram 460, and no code came from that pull
+request.
+https://github.com/Dreaming-Codes/morphe-patches/pull/6
+https://github.com/Dreaming-Codes/morphe-patches
+
 Carried third-party libraries
 ----------------------------
 

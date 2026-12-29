@@ -1056,6 +1056,21 @@
       ],
       "license": "GPL-3.0-only with the Morphe section 7 notices",
       "changes": "HushPinterest's GmsCore support patch, which it forked from Morphe's at e72fe6e, itself hard forked from ReVanced's at 724e6d6, ported to Instagram. The permission, action and authority lists are HushPinterest's as they were. The const-string rewrite and the manifest reroute keep their rules, found here through the patcher's string index, with every site checked before the first edit. The availability check is found by its strings and its (Context, int) shape. HushPinterest's static String field rewrite was left out, since no Instagram 457 build keeps a field it would change. Its Google sign-in half was left out too, since Instagram 457 has neither the provider choice nor the failure listener in the shape it hooks. The signature meta-data microG-RE reads moved into the manifest edit with Instagram's package and certificate, and the XSpoofSignatures certificate it also wrote was dropped. The file carries a 'Modified for HushGram' line."
+    },
+    {
+      "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/instagram/misc/photopicker/SystemPhotoPickerPatch.kt",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/misc/photopicker/SystemPhotoPickerPatchTest.kt",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/misc/SystemPhotoPicker.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/misc/SystemPhotoPickerTest.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "via": [
+        "https://github.com/Dreaming-Codes/morphe-patches"
+      ],
+      "license": "GPL-3.0-only",
+      "changes": "Written here for Instagram 460. The approach, pointing Instagram's hidden Google Photos entry at Android's photo picker, follows Dreaming-Codes/morphe-patches pull request 6 (GPL-3.0), read from an archived copy after that repository went away. No code was copied from it. The arming of the post gallery's album menu, the launcher hand-off and the MIME type fill are HushGram's."
     }
   ]
 }

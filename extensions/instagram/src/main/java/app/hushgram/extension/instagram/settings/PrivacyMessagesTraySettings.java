@@ -129,6 +129,14 @@ public class PrivacyMessagesTraySettings extends EntryStoryVideoSettings {
             new BooleanSetting("hushgram_keep_photo_locations", FALSE);
 
     /**
+     * Photo picker in the new post gallery's album menu opens Android's photo picker, so Instagram
+     * gets only the item picked ({@link app.hushgram.extension.instagram.misc.SystemPhotoPicker}).
+     * Android 13 and up. Read each time the menu opens. Off to start.
+     */
+    public static final BooleanSetting SYSTEM_PHOTO_PICKER =
+            new BooleanSetting("hushgram_system_photo_picker", FALSE);
+
+    /**
      * A search box above the blocked accounts in Instagram's settings, which finds them by user name
      * or name and loads the rest of the list while there are words in it (#731,
      * {@link app.hushgram.extension.instagram.misc.BlockedSearch}). Read each time. Off to start.

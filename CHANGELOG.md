@@ -144,6 +144,7 @@ Every HushGram release, newest first.
 * `Show progress on the Download icon` is new under Downloads. A green ring fills around a post's, reel's or story's Download icon as its save runs, then goes. Starts off. Asked for in #792.
 * The Download log under Downloads has a Saving now tab, a download queue listing only the saves running or waiting, each named by its account or file. Tap one to cancel it. Asked for in #792.
 * HushGram now patches the x86_64 build of Instagram 460.0.0.45.74 (build 386614101), the one emulators and x86 Chromebooks install. It's on APKMirror beside the other builds.
+* `Use the system photo picker` is new under Ads and privacy. The new post gallery's album menu gets Photo picker, which opens Android's picker so Instagram gets only what you pick. Android 13 and up. Starts off. Idea from Dreaming-Codes.
 
 ### Bug Fixes
 

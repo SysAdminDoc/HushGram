@@ -8097,8 +8097,8 @@
     },
     {
       "repository": "https://github.com/Dreaming-Codes/morphe-patches",
-      "reason": "A GPL-3.0 bundle with one Instagram patch, Use system photo picker, on 447.0.0.55.81. The repository answered 404 on 2026-11-18, and HushGram never took anything from it.",
-      "lastChecked": "2026-12-24"
+      "reason": "A GPL-3.0 bundle with one Instagram patch, Use system photo picker, on 447.0.0.55.81. The repository answered 404 on 2026-11-18 and again on 2026-12-29. HushGram's Use the system photo picker credits the approach of its pull request 6, read from an archived copy, and took no code from it.",
+      "lastChecked": "2026-12-29"
     },
     {
       "repository": "https://github.com/yashsehrawatdelete550-dotg/instagram-custom-branding-patches",

@@ -64,6 +64,7 @@ public final class FamilyNames {
     public static final String PHOTO_LOCATIONS = "Keep photo locations from Instagram";
     public static final String BLOCKED_SEARCH = "Search blocked accounts";
     public static final String SWITCHER_ACCOUNTS = "Hide accounts from the switcher";
+    public static final String SYSTEM_PHOTO_PICKER = "Use the system photo picker";
     public static final String THREAD_SEEN = "Read messages without the seen receipt";
     public static final String TYPING = "Hide that you're typing";
     public static final String ACTIVE_STATUS = "Hide your active status";

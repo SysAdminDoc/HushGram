@@ -121,6 +121,7 @@ public enum PatchFamily {
     PHOTO_LOCATIONS(FamilyNames.PHOTO_LOCATIONS, "photoLocations", null, Settings.KEEP_PHOTO_LOCATIONS),
     BLOCKED_SEARCH(FamilyNames.BLOCKED_SEARCH, "blockedSearch", null, Settings.BLOCKED_SEARCH),
     SWITCHER_ACCOUNTS(FamilyNames.SWITCHER_ACCOUNTS, "switcherAccounts", null, Settings.HIDE_SWITCHER_ACCOUNTS),
+    SYSTEM_PHOTO_PICKER(FamilyNames.SYSTEM_PHOTO_PICKER, "systemPhotoPicker", null, Settings.SYSTEM_PHOTO_PICKER),
     THREAD_SEEN(FamilyNames.THREAD_SEEN, "threadSeen", null, Settings.READ_WITHOUT_SEEN_RECEIPT,
             Settings.KEEP_CHATS_UNREAD, Settings.MARK_SEEN_ON_REPLY, Settings.MARK_SEEN_ON_REACTION, Settings.MARK_READ_IN_CHAT,
             Settings.SEEN_PER_CHAT),

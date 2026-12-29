@@ -1,0 +1,466 @@
+/*
+ * Copyright 2026 HushGram contributors
+ * https://github.com/SysAdminDoc/HushGram
+ *
+ * The approach follows Dreaming-Codes/morphe-patches pull request 6 (GPL-3.0), which pointed
+ * Instagram's hidden Google Photos entry at Android's photo picker on 447. Nothing was copied:
+ * https://github.com/Dreaming-Codes/morphe-patches/pull/6
+ */
+package app.morphe.patches.instagram.misc.photopicker
+
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesCalling
+import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.enableStatus
+import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.jumpTargets
+import app.morphe.patches.instagram.misc.extension.loadsString
+import app.morphe.patches.instagram.misc.extension.localRegisterCount
+import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.shared.compat.AppCompatibilities
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+
+private const val PATCH = "Use the system photo picker"
+
+internal const val SYSTEM_PHOTO_PICKER = "$EXTENSION_PACKAGE/misc/SystemPhotoPicker;"
+internal const val SHOW_ENTRY = "$SYSTEM_PHOTO_PICKER->showEntry(I)Z"
+internal const val POST_MENU = "$SYSTEM_PHOTO_PICKER->postMenu(Ljava/lang/Object;)V"
+internal const val GET_PICKER_INTENT = "$SYSTEM_PHOTO_PICKER->getPickerIntent()Landroid/content/Intent;"
+internal const val PICKER_ICON = "$SYSTEM_PHOTO_PICKER->pickerIcon()Landroid/graphics/drawable/Drawable;"
+internal const val PICKER_LABEL = "$SYSTEM_PHOTO_PICKER->pickerLabel()Ljava/lang/String;"
+internal const val ENTRY_ICON =
+    "$SYSTEM_PHOTO_PICKER->entryIcon(Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;"
+internal const val LAUNCH = "$SYSTEM_PHOTO_PICKER->launch(Landroid/content/Intent;Ljava/lang/Object;I)Z"
+internal const val RESULT_TYPE = "$SYSTEM_PHOTO_PICKER->resultType(Landroid/content/Intent;Ljava/lang/String;)Ljava/lang/String;"
+internal const val SYSTEM_PHOTO_PICKER_STATUS = "systemPhotoPicker"
+
+/** The package Instagram's outside gallery entry looks for, loaded by the factory that builds the entry. */
+internal const val PHOTOS_COMPONENT = "com.google.android.apps.photos"
+
+/** What the new post gallery throws under when its drafts tab is missing, loaded by the method opening its album menu. */
+internal const val DRAFTS_TAB_VIEW = "draftsTabView"
+
+/** What the new post gallery's fragment throws under when its staging proxy is missing, loaded by its result handler. */
+internal const val STAGED_PROXY = "stagedProxy"
+
+internal const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
+internal const val PACKAGE_MANAGER = "Landroid/content/pm/PackageManager;"
+internal const val INTENT = "Landroid/content/Intent;"
+
+private const val VIEW = "Landroid/view/View;"
+private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
+private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
+private const val CONTEXT = "Landroid/content/Context;"
+private const val STRING = "Ljava/lang/String;"
+private const val OBJECT = "Ljava/lang/Object;"
+
+/** How far past the factory call the album menu loads the entry's icon. 5 on 460. */
+private const val ICON_REACH = 12
+
+/** How far a case of the menu action's switch runs before its call to the launcher. 6 on 460. */
+private const val CASE_REACH = 40
+
+/**
+ * Use the system photo picker. Instagram's new post gallery has an album menu (tap the album name at
+ * the top) that can list an outside gallery: a factory builds the entry, a small object holding the
+ * intent it fires, its icon and its label, when Google Photos is on the phone, and the menu lists it
+ * only when the gallery hands it an action, which a server flag decides. Picking the entry runs that
+ * action, which starts the intent through Instagram's checked launcher with request code 0x1339, and
+ * the gallery fragment's result handler imports what comes back as a picked item.
+ *
+ * Six hooks, all found and checked before any is written. The gallery's read of the server flag goes
+ * through the extension, which says yes while the picker is on; right before the menu call the action
+ * is handed over, which arms the factory on this thread; the factory, first thing, builds the entry
+ * from the picker's intent when armed; the menu's own icon for the entry is swapped for the picker's;
+ * the launcher starts the picker's intent (it carries the extension's marker) straight from the
+ * fragment; and the result handler's read of the item's MIME type, which the picker leaves out, is
+ * filled in. Stories, chats and the older album picker keep Google Photos as Instagram has it.
+ */
+@Suppress("unused")
+val systemPhotoPickerPatch = patch(
+    name = "Use the system photo picker",
+    description = "Adds Photo picker to the album menu at the top of the new post gallery. It opens Android's own " +
+        "photo picker, so Instagram gets only the photo or video you choose. Needs Android 13 or newer. Starts off. " +
+        "Turn it on in HushGram settings > Ads and privacy.",
+) {
+    category("Interface")
+    dependsOn(settingsPatch, instagramExtensionPatch)
+    compatibleWith(*AppCompatibilities.instagram())
+
+    execute {
+        requireStatusMethod(SYSTEM_PHOTO_PICKER_STATUS)
+        hookPickerSites(findPickerSites())
+        enableStatus(SYSTEM_PHOTO_PICKER_STATUS)
+    }
+}
+
+/**
+ * Where the hooks go. The [factory] builds a [pojo] with [init] and fills [intentField], [iconField]
+ * and [labelField]. The [menu] loads the entry's icon into [iconRegister], and its hook goes at
+ * [iconAt]. The [opener] reads the server flag into [flagRegister] before [flagAt], and calls the
+ * menu at [menuCallAt] with the action in [actionRegister]. The [launcher] starts the action's
+ * intent. The [result] handler reads the item's type from [intentRegister] into [typeRegister], and
+ * its hook goes at [typeAt].
+ */
+internal class PickerSites(
+    val factory: Method,
+    val pojo: String,
+    val init: MethodReference,
+    val intentField: FieldReference,
+    val iconField: FieldReference,
+    val labelField: FieldReference,
+    val menu: Method,
+    val iconAt: Int,
+    val iconRegister: Int,
+    val opener: Method,
+    val flagAt: Int,
+    val flagRegister: Int,
+    val menuCallAt: Int,
+    val actionRegister: Int,
+    val launcher: Method,
+    val result: Method,
+    val typeAt: Int,
+    val intentRegister: Int,
+    val typeRegister: Int,
+)
+
+private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
+
+internal fun findPickerSites(): PickerSites {
+    // The factory: static, handed a PackageManager, answering the entry, and loading Google Photos'
+    // package. Instagram's inline twin of it is an instance method answering nothing.
+    val factories = classesLoadingString(PHOTOS_COMPONENT).flatMap { it.methods }.filter {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf(PACKAGE_MANAGER) &&
+            it.returnType.startsWith("L") && loadsString(it, PHOTOS_COMPONENT)
+    }
+    val factory = factories.singleOrNull()
+        ?: refuse("expected one outside gallery entry factory loading \"$PHOTOS_COMPONENT\", found ${factories.size}")
+    if (factory.localRegisterCount() < 2) refuse("${factory.text()} has fewer than two locals to build the entry with")
+    val pojo = factory.returnType
+    val made = factory.code()
+    val fields = made.filter { it.opcode == Opcode.IPUT_OBJECT }.mapNotNull { it.fieldRef() }
+        .filter { it.definingClass == pojo }.distinctBy { "${it.name}:${it.type}" }
+    fun field(type: String): FieldReference = fields.filter { it.type == type }.singleOrNull()
+        ?: refuse("expected the factory to fill one $type field of $pojo, found ${fields.count { it.type == type }}")
+    val built = made.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE && it.typeRef() == pojo }
+    if (built < 0) refuse("${factory.text()} never makes a $pojo")
+    val builtRegister = (made[built] as OneRegisterInstruction).registerA
+    val init = made.drop(built + 1).firstNotNullOfOrNull { instruction ->
+        instruction.methodRef()?.takeIf {
+            instruction.opcode == Opcode.INVOKE_DIRECT && it.name == "<init>" && it.parameterTypes.isEmpty() &&
+                instruction.argumentRegisters() == listOf(builtRegister)
+        }
+    } ?: refuse("${factory.text()} never sets up the $pojo it makes")
+
+    // The album menu: handed a View, two more objects, the entry's action and a flag, and calling the
+    // factory once, then loading the entry's icon with Context.getDrawable right after.
+    val menus = classesCalling(factory.definingClass, factory.name, listOf(PACKAGE_MANAGER), pojo)
+        .flatMap { it.methods }.filter { method ->
+            val types = method.parameterTypes.map(Any::toString)
+            method.returnType == "V" && types.size == 5 && types[0] == VIEW && types[3] == FUNCTION1 && types[4] == "Z" &&
+                method.code().any { it.calls(factory) }
+        }
+    val menu = menus.singleOrNull() ?: refuse("expected one album menu calling ${factory.text()}, found ${menus.size}")
+    val menuCode = menu.code()
+    val factoryCalls = menuCode.indices.filter { menuCode[it].calls(factory) }
+    val factoryCall = factoryCalls.singleOrNull()
+        ?: refuse("expected ${menu.text()} to call the factory once, found ${factoryCalls.size}")
+    val icon = (factoryCall + 1 until minOf(menuCode.size - 1, factoryCall + ICON_REACH)).firstOrNull { at ->
+        val loaded = menuCode[at].methodRef()
+        loaded != null && loaded.definingClass == CONTEXT && loaded.name == "getDrawable" &&
+            loaded.parameterTypes.map(Any::toString) == listOf("I") && loaded.returnType == DRAWABLE &&
+            menuCode[at + 1].opcode == Opcode.MOVE_RESULT_OBJECT
+    } ?: refuse("${menu.text()} loads no icon with Context.getDrawable within $ICON_REACH of the factory call")
+    val iconAt = icon + 2
+    if (iconAt in menu.jumpTargets()) refuse("something in ${menu.text()} jumps to where the icon hook goes")
+
+    // The new post gallery's own opener of that menu: static, handed a View and its own class, loading
+    // "draftsTabView" and calling the menu once. The stories gallery opens it from a lambda instead.
+    val openers = classesLoadingString(DRAFTS_TAB_VIEW).flatMap { it.methods }.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+            method.parameterTypes.map(Any::toString) == listOf(VIEW, method.definingClass) &&
+            loadsString(method, DRAFTS_TAB_VIEW) && method.code().any { it.calls(menu) }
+    }
+    val opener = openers.singleOrNull() ?: refuse("expected one new post gallery opening ${menu.text()}, found ${openers.size}")
+    val code = opener.code()
+    val menuCalls = code.indices.filter { code[it].calls(menu) }
+    val menuCallAt = menuCalls.singleOrNull() ?: refuse("expected ${opener.text()} to open the menu once, found ${menuCalls.size}")
+    val self = if (AccessFlags.STATIC.isSet(menu.accessFlags)) 0 else 1
+    val actionRegister = code[menuCallAt].argumentRegisters().getOrNull(self + 3)
+        ?: refuse("${opener.text()} calls the menu with too few registers")
+    if (menuCallAt in opener.jumpTargets()) refuse("something in ${opener.text()} jumps to the menu call")
+
+    // The action is made once, right after the run of constants something branches to when the gallery
+    // hands the menu one. Of those branches, the server flag is the one on a boolean the instruction
+    // before it moved from a call handed a long (a MobileConfig read).
+    val creations = code.indices.filter { code[it].opcode == Opcode.NEW_INSTANCE && (code[it] as OneRegisterInstruction).registerA == actionRegister }
+    val creation = creations.singleOrNull() ?: refuse("expected ${opener.text()} to make the menu's action once, found ${creations.size}")
+    var blockStart = creation
+    while (blockStart > 0 && code[blockStart - 1].opcode in CONSTANTS) blockStart--
+    val gates = branchTargets(code).filter { (branch, target) ->
+        target in blockStart..creation && code[branch].opcode == Opcode.IF_NEZ && branch >= 2 &&
+            code[branch - 1].opcode == Opcode.MOVE_RESULT &&
+            (code[branch - 1] as OneRegisterInstruction).registerA == (code[branch] as OneRegisterInstruction).registerA &&
+            code[branch - 2].methodRef()?.let { it.returnType == "Z" && "J" in it.parameterTypes.map(Any::toString) } == true
+    }.keys
+    val flagAt = gates.singleOrNull() ?: refuse("expected one server flag before the menu's action in ${opener.text()}, found ${gates.size}")
+    if (flagAt in opener.jumpTargets()) refuse("something in ${opener.text()} jumps to the server flag's branch")
+    val flagRegister = (code[flagAt] as OneRegisterInstruction).registerA
+
+    // The launcher the action's case calls: the action's constructor gets its case as an int constant,
+    // and that case of its invoke(Object) switch hands the entry's intent to a static
+    // (Intent, Fragment, int) launcher.
+    val actionType = code[creation].typeRef()!!
+    val actionInit = code.getOrNull(creation + 1)?.takeIf {
+        it.opcode == Opcode.INVOKE_DIRECT && it.methodRef()?.let { called -> called.definingClass == actionType && called.name == "<init>" } == true
+    } ?: refuse("${opener.text()} doesn't set up its menu action right after making it")
+    val initTypes = actionInit.methodRef()!!.parameterTypes.map(Any::toString)
+    if (initTypes.count { it == "I" } != 1 || initTypes.any { it == "J" || it == "D" }) {
+        refuse("the menu action's constructor $actionType$initTypes doesn't take one int case")
+    }
+    val keyRegister = actionInit.argumentRegisters().getOrNull(1 + initTypes.indexOf("I"))
+        ?: refuse("the menu action's constructor is called with too few registers")
+    val key = (creation - 1 downTo blockStart).firstNotNullOfOrNull { at ->
+        val literal = code[at] as? NarrowLiteralInstruction
+        literal?.takeIf { (code[at] as OneRegisterInstruction).registerA == keyRegister }?.narrowLiteral
+    } ?: refuse("${opener.text()} hands its menu action no constant case")
+    val action = classDefByOrNull(actionType) ?: refuse("this build has no $actionType")
+    val invoke = action.methods.singleOrNull {
+        it.name == "invoke" && it.parameterTypes.map(Any::toString) == listOf(OBJECT) && it.returnType == OBJECT
+    } ?: refuse("$actionType has no invoke(Object) of its own")
+    val invokeCode = invoke.code()
+    val case = caseOf(invokeCode, key) ?: refuse("$actionType's switch has no case $key")
+    val launchers = caseRun(invokeCode, case)
+        .mapNotNull { it.methodRef() }.filter { it.isLauncher() }.distinctBy { it.toString() }
+    val launcherCall = launchers.singleOrNull()
+        ?: refuse("expected case $key of $actionType to call one launcher, found ${launchers.size}")
+    val launcher = classDefByOrNull(launcherCall.definingClass)?.methods?.singleOrNull {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.name == launcherCall.name && it.isLauncher()
+    } ?: refuse("this build has no static $launcherCall")
+    if (launcher.localRegisterCount() < 1) refuse("${launcher.text()} has no local to answer with")
+    val fragment = classDefByOrNull(FRAGMENT) ?: refuse("this build has no $FRAGMENT")
+    if (fragment.methods.none {
+            AccessFlags.PUBLIC.isSet(it.accessFlags) && it.name == "startActivityForResult" &&
+                it.parameterTypes.map(Any::toString) == listOf(INTENT, "I") && it.returnType == "V"
+        }
+    ) refuse("$FRAGMENT has no public startActivityForResult(Intent, int) for the extension to call")
+
+    // The gallery fragment's result handler: onActivityResult loading "stagedProxy", naming the
+    // gallery's class, reading the item's address and then, once, its MIME type.
+    val results = classesLoadingString(STAGED_PROXY).flatMap { it.methods }.filter { method ->
+        method.name == "onActivityResult" && method.returnType == "V" &&
+            method.parameterTypes.map(Any::toString) == listOf("I", "I", INTENT) && loadsString(method, STAGED_PROXY) &&
+            method.code().any { it.mentions(opener.definingClass) }
+    }
+    val result = results.singleOrNull() ?: refuse("expected one new post gallery result handler, found ${results.size}")
+    val resultCode = result.code()
+    val typeReads = resultCode.indices.filter { resultCode[it].reads("getType", STRING) }
+    val typeRead = typeReads.singleOrNull() ?: refuse("expected ${result.text()} to read one MIME type, found ${typeReads.size}")
+    if (resultCode.getOrNull(typeRead + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse("${result.text()} drops the MIME type it reads")
+    val intentRegister = resultCode[typeRead].argumentRegisters().single()
+    val typeRegister = (resultCode[typeRead + 1] as OneRegisterInstruction).registerA
+    if ((0 until typeRead).none { resultCode[it].reads("getData", "Landroid/net/Uri;") && resultCode[it].argumentRegisters() == listOf(intentRegister) }) {
+        refuse("${result.text()} doesn't read the item's address before its type")
+    }
+    if (intentRegister > 15 || typeRegister > 15) refuse("${result.text()} keeps the result in registers past v15")
+    val typeAt = typeRead + 2
+    if (typeAt in result.jumpTargets()) refuse("something in ${result.text()} jumps to where the type hook goes")
+
+    return PickerSites(
+        factory, pojo, init, field(INTENT), field(DRAWABLE), field(STRING),
+        menu, iconAt, (menuCode[icon + 1] as OneRegisterInstruction).registerA,
+        opener, flagAt, flagRegister, menuCallAt, actionRegister,
+        launcher, result, typeAt, intentRegister, typeRegister,
+    )
+}
+
+/** Writes the six hooks. The opener's later index goes in first, so the earlier one is still where it was read. */
+internal fun hookPickerSites(sites: PickerSites) {
+    mutable(sites.opener).apply {
+        val action = sites.actionRegister
+        val flag = sites.flagRegister
+        val hooks = listOf(
+            sites.menuCallAt to "invoke-static/range { v$action .. v$action }, $POST_MENU",
+            sites.flagAt to """
+                invoke-static/range { v$flag .. v$flag }, $SHOW_ENTRY
+                move-result v$flag
+            """,
+        )
+        for ((at, smali) in hooks.sortedByDescending { it.first }) addInstructions(at, smali)
+    }
+    val icon = sites.iconRegister
+    mutable(sites.menu).addInstructions(
+        sites.iconAt,
+        """
+            invoke-static/range { v$icon .. v$icon }, $ENTRY_ICON
+            move-result-object v$icon
+        """,
+    )
+    mutable(sites.result).addInstructions(
+        sites.typeAt,
+        """
+            invoke-static { v${sites.intentRegister}, v${sites.typeRegister} }, $RESULT_TYPE
+            move-result-object v${sites.typeRegister}
+        """,
+    )
+    mutable(sites.launcher).apply {
+        addInstructions(
+            0,
+            """
+                invoke-static/range { p0 .. p2 }, $LAUNCH
+                move-result v0
+                if-eqz v0, :original
+                return v0
+            """,
+            ExternalLabel("original", getInstruction(0)),
+        )
+    }
+    mutable(sites.factory).apply {
+        addInstructions(
+            0,
+            """
+                invoke-static { }, $GET_PICKER_INTENT
+                move-result-object v0
+                if-eqz v0, :original
+                new-instance v1, ${sites.pojo}
+                invoke-direct { v1 }, ${sites.init}
+                iput-object v0, v1, ${sites.intentField.text()}
+                invoke-static { }, $PICKER_ICON
+                move-result-object v0
+                iput-object v0, v1, ${sites.iconField.text()}
+                invoke-static { }, $PICKER_LABEL
+                move-result-object v0
+                iput-object v0, v1, ${sites.labelField.text()}
+                return-object v1
+            """,
+            ExternalLabel("original", getInstruction(0)),
+        )
+    }
+}
+
+private val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
+
+private val BRANCHES = setOf(
+    Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE,
+    Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
+)
+
+private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+
+private val CASE_ENDS = setOf(Opcode.RETURN, Opcode.RETURN_OBJECT, Opcode.RETURN_VOID, Opcode.RETURN_WIDE, Opcode.THROW)
+
+/**
+ * The instructions one switch case runs from [start], following its gotos, up to a return or
+ * throw. Redex shares tails between cases, so on the x86 build the post gallery's case sets its
+ * request code and jumps into the launcher call of the case after it.
+ */
+private fun caseRun(code: List<Instruction>, start: Int): List<Instruction> {
+    val address = addresses(code)
+    val run = mutableListOf<Instruction>()
+    val seen = mutableSetOf<Int>()
+    var at = start
+    while (at in code.indices && run.size < CASE_REACH && seen.add(at)) {
+        val instruction = code[at]
+        run += instruction
+        if (instruction.opcode in CASE_ENDS) break
+        at = if (instruction.opcode in GOTOS) {
+            address.indexOf(address[at] + (instruction as OffsetInstruction).codeOffset)
+        } else {
+            at + 1
+        }
+    }
+    return run
+}
+
+/** Each conditional branch in [code] and the index it jumps to. */
+private fun branchTargets(code: List<Instruction>): Map<Int, Int> {
+    val address = addresses(code)
+    return code.indices.filter { code[it].opcode in BRANCHES }.associateWith { at ->
+        address.indexOf(address[at] + (code[at] as OffsetInstruction).codeOffset)
+    }
+}
+
+/** The index the first switch in [code] sends [key] to, or null. */
+private fun caseOf(code: List<Instruction>, key: Int): Int? {
+    val address = addresses(code)
+    val switch = code.indexOfFirst { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }
+    if (switch < 0) return null
+    val payload = code.getOrNull(address.indexOf(address[switch] + (code[switch] as OffsetInstruction).codeOffset)) as? SwitchPayload
+        ?: return null
+    val case = payload.switchElements.firstOrNull { it.key == key } ?: return null
+    return address.indexOf(address[switch] + case.offset).takeIf { it in code.indices }
+}
+
+private fun addresses(code: List<Instruction>): IntArray {
+    val address = IntArray(code.size + 1)
+    code.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }
+    return address
+}
+
+/** A static launcher's shape: an intent, the fragment starting it and a request code, answered with whether it started. */
+private fun MethodReference.isLauncher() = returnType == "Z" && parameterTypes.map(Any::toString) == listOf(INTENT, FRAGMENT, "I")
+
+private fun Instruction.calls(method: Method): Boolean {
+    val called = methodRef() ?: return false
+    return called.definingClass == method.definingClass && called.name == method.name && called.returnType == method.returnType &&
+        called.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)
+}
+
+/** Whether this is a call to Intent's no-argument [name] answering [returnType]. */
+private fun Instruction.reads(name: String, returnType: String): Boolean {
+    val called = methodRef() ?: return false
+    return called.definingClass == INTENT && called.name == name && called.parameterTypes.isEmpty() && called.returnType == returnType
+}
+
+/** Whether this instruction names [type]: a method of it or answering it, a field of it or holding it, or the type itself. */
+private fun Instruction.mentions(type: String): Boolean = when (val reference = (this as? ReferenceInstruction)?.reference) {
+    is MethodReference -> reference.definingClass == type || reference.returnType == type
+    is FieldReference -> reference.definingClass == type || reference.type == type
+    is TypeReference -> reference.type == type
+    else -> false
+}
+
+private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
+
+private fun Instruction.typeRef(): String? = ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
+
+private fun Instruction.argumentRegisters(): List<Int> = when (this) {
+    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+    else -> emptyList()
+}
+
+private fun Method.code(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+
+private fun FieldReference.text(): String = "$definingClass->$name:$type"
+
+private fun Method.text(): String = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
+private fun mutable(method: Method): MutableMethod = mutableClassDefBy(method.definingClass).methods.single {
+    it.name == method.name && it.returnType == method.returnType &&
+        it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)
+}

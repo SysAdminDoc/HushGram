@@ -191,6 +191,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by the Use the system photo picker patch. */
+    public static boolean systemPhotoPicker() {
+        return false;
+    }
+
     public static boolean threadSeen() {
         return false;
     }

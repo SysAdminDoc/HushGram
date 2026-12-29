@@ -114,6 +114,11 @@ final class PrivacyCategory {
             }));
             privacy.add(showHiddenAccountsRow(context, () -> SwitcherAccounts.reveal(page.getActivity())));
         }
+        if (build.contains(PatchFamily.SYSTEM_PHOTO_PICKER)) {
+            privacy.add(toggle(context, Settings.SYSTEM_PHOTO_PICKER, L10n.t("Use the system photo picker"),
+                    L10n.t("Adds Photo picker to the album menu at the top of the new post gallery. It opens Android's "
+                            + "photo picker, so Instagram gets only the photo or video you pick. Needs Android 13 or newer.")));
+        }
         if (!privacy.isEmpty()) {
             PreferenceCategory section = category(screen, L10n.t("Ads and privacy"), SettingsIcons.PRIVACY,
                     L10n.t("Hide ads and share less with Instagram."));

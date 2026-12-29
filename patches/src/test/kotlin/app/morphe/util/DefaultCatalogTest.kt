@@ -194,6 +194,7 @@ import app.morphe.patches.instagram.stories.zoom.keepStoriesPlayingOnZoomPatch
 import app.morphe.patches.instagram.stories.savedrings.savedStoryRingsPatch
 import app.morphe.patches.instagram.stories.priority.storiesPriorityPatch
 import app.morphe.patches.instagram.profile.switcheraccounts.switcherAccountsPatch
+import app.morphe.patches.instagram.misc.photopicker.systemPhotoPickerPatch
 import app.morphe.patches.instagram.stories.mentions.storyMentionsPatch
 import app.morphe.patches.instagram.stories.progressbar.storyProgressBarPatch
 import app.morphe.patches.instagram.stories.ring.storyRingSizePatch
@@ -364,6 +365,7 @@ class DefaultCatalogTest {
         storiesPriorityPatch,
         postPriorityPatch,
         switcherAccountsPatch,
+        systemPhotoPickerPatch,
         spoofLocationPatch,
         appProxyPatch,
         skipSetupPopupsPatch,
@@ -476,7 +478,7 @@ class DefaultCatalogTest {
     }
 
     @Test fun initiallyNeutralControlsAreAvailableInSimpleMode() {
-        assertEquals(198, neutral.size)
+        assertEquals(199, neutral.size)
         neutral.forEach { assertEquals(it.name, true, it.default) }
     }
 
@@ -505,7 +507,7 @@ class DefaultCatalogTest {
     @Test fun generatedCatalogMatchesAllReviewedDeclarations() {
         val all = prior + neutral + optIn
         val declarations = all.associate { it.name!! to it.default }
-        assertEquals("every named patch needs one reviewed decision", 221, all.size)
+        assertEquals("every named patch needs one reviewed decision", 222, all.size)
         assertEquals("the review must not name a patch twice", all.size, declarations.size)
         val features = featurePatches() - declarations.keys
         val file = File("patches-list.json").takeIf(File::isFile) ?: File("../patches-list.json")
