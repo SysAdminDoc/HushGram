@@ -62,6 +62,12 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * ({@link #issueMediaToken}), as its own QR code share does. Nothing is sent until you tap Send there,
  * through Instagram's own sending, and HushGram makes no request of its own.
  *
+ * <p>Instagram sends a shared GIF as a still photo and plays only video in a chat, so a GIF with more
+ * than one frame is made into a short MP4 first ({@link KeyboardGifVideo}) and that is offered as a
+ * video in its place. The video sits in a pending MediaStore item no gallery shows, deleted once the
+ * send screen has had {@link #HOLD_MS} with it. That screen's sheet for a named chat takes no video,
+ * so the video opens its chat picker. A still GIF, a PNG or a WebP goes as it is.
+ *
  * <p>Everything else stays Instagram's: other text fields, the keyboard's text, and pictures of other
  * kinds, which go on to Instagram's own connection. Anything thrown leaves the box as Instagram made
  * it, and a picture that couldn't be read or offered is said with a toast.
@@ -72,6 +78,7 @@ public final class KeyboardMedia {
     static final String COUNT_TAKEN = "keyboard GIFs and stickers taken";
     static final String COUNT_OPENED = "send screens opened";
     static final String COUNT_REFUSED = "keyboard pictures refused";
+    static final String COUNT_VIDEOS = "keyboard GIFs offered as videos";
 
     /** A chat's message box, the field Fit the message box knows too. */
     static final String MESSAGE_BOX = "row_thread_composer_edittext";
@@ -106,6 +113,15 @@ public final class KeyboardMedia {
 
     /** Has Instagram issue its share pass for the picture's address on the send screen's intent. Tests stand in. */
     static volatile BiPredicate<Intent, Uri> pass = KeyboardMedia::issueMediaToken;
+
+    /** Makes an animated GIF into a video Instagram plays in the chat. Tests stand in. */
+    interface VideoMaker {
+        /** The video's address, or null to offer the GIF as it is. Off the main thread. */
+        @Nullable
+        Uri make(Context context, Uri gif);
+    }
+
+    static volatile VideoMaker video = KeyboardGifVideo::make;
 
     private KeyboardMedia() {
     }
@@ -201,9 +217,10 @@ public final class KeyboardMedia {
     }
 
     /**
-     * Takes the keyboard's picture: checks its kind off the main thread, then offers the keyboard's
-     * address on Instagram's send screen, holding the keyboard's permission while the screen copies it
-     * in. False, with a toast, for an address that isn't another app's content.
+     * Takes the keyboard's picture: checks its kind off the main thread, makes an animated GIF into a
+     * video there, then offers the video, or else the keyboard's address, on Instagram's send screen,
+     * holding what it offered while the screen copies it in. False, with a toast, for an address that
+     * isn't another app's content.
      */
     static boolean take(Context context, InputContentInfo content, int flags) {
         Uri address = content.getContentUri();
@@ -216,14 +233,29 @@ public final class KeyboardMedia {
         String thread = chat.get();
         boolean queued = Utils.runOnBackgroundThread(() -> {
             String kind = null;
+            Uri made = null;
             try {
                 kind = kindAt(context, address);
+                if (GIF.equals(kind)) made = video.make(context, address);
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.KEYBOARD_MEDIA, HOOK + " read", failure);
             }
-            String type = kind;
+            Uri clip = made;
+            String type = clip != null ? KeyboardGifVideo.MP4 : kind;
+            // The send screen's sheet for a named chat takes only pictures and text and closes on a
+            // video, so a video goes to its chat picker instead, with the recent chats on top.
+            String to = clip != null ? null : thread;
             Utils.runOnMainThread(() -> {
-                boolean offered = offer(context, address, type, thread);
+                boolean offered = offer(context, clip != null ? clip : address, type, to);
+                if (clip != null) {
+                    // The video is made, so the keyboard's file isn't needed; the video goes once the screen has had it.
+                    if (granted) release(content);
+                    if (offered) HookStatus.counted(FamilyNames.KEYBOARD_MEDIA, COUNT_VIDEOS);
+                    Runnable forget = () -> Utils.runOnBackgroundThread(() -> KeyboardGifVideo.forget(context, clip));
+                    if (offered) Utils.runOnMainThreadDelayed(forget, HOLD_MS);
+                    else forget.run();
+                    return;
+                }
                 if (!granted) return;
                 if (offered) Utils.runOnMainThreadDelayed(() -> release(content), HOLD_MS);
                 else release(content);
@@ -347,5 +379,6 @@ public final class KeyboardMedia {
         starter = Context::startActivity;
         chat = ChatLocks::current;
         pass = KeyboardMedia::issueMediaToken;
+        video = KeyboardGifVideo::make;
     }
 }

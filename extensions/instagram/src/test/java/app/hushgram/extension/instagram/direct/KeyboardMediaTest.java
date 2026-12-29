@@ -4,6 +4,7 @@
  */
 package app.hushgram.extension.instagram.direct;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
@@ -40,6 +41,7 @@ import org.robolectric.shadows.ShadowToast;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -94,6 +96,8 @@ public class KeyboardMediaTest {
             intent.putExtra(PASS_EXTRA, "pass-" + passes.size());
             return true;
         };
+        // A still GIF stays a GIF; the test that makes videos stands in its own maker.
+        KeyboardMedia.video = (context, gif) -> null;
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.KEYBOARD_MEDIA.resetToDefault();
@@ -228,5 +232,55 @@ public class KeyboardMediaTest {
         assertEquals(1, HookStatus.count(FamilyNames.KEYBOARD_MEDIA, KeyboardMedia.COUNT_REFUSED));
         assertEquals("Couldn't add this GIF or sticker", ShadowToast.getTextOfLatestToast());
         assertFalse("unpatched, the stub issues nothing", KeyboardMedia.issueMediaToken(new Intent(), gif));
+    }
+
+    /**
+     * An animated GIF goes to the send screen as the video made of it (#643: a GIF went into the chat
+     * as a still photo, since Instagram plays only video there), with Instagram's share pass for the
+     * video's own address. The video is deleted once the send screen has had it for the hold.
+     */
+    @Test
+    public void anAnimatedGifGoesToTheSendScreenAsItsVideoDeletedAfterTheHold() throws Exception {
+        Settings.KEYBOARD_MEDIA.save(true);
+        Uri gif = Uri.parse("content://com.example.keyboard.content/gifs/dance.gif");
+        Uri made = Uri.parse("content://media/external_primary/video/media/77");
+        List<Uri> asked = new ArrayList<>();
+        KeyboardMedia.video = (context, address) -> {
+            asked.add(address);
+            return made;
+        };
+        shadowOf(activity.getContentResolver()).registerInputStream(gif, new ByteArrayInputStream(GIF_BYTES));
+        InputConnection connection = KeyboardMedia.connection(box, new EditorInfo(), new BaseInputConnection(box, true));
+
+        assertTrue(connection.commitContent(new InputContentInfo(gif, new ClipDescription("dance", new String[]{"image/gif"})), 0, null));
+        Utils.awaitBackgroundTasksForTests();
+        shadowOf(Looper.getMainLooper()).idle();
+
+        assertEquals("made from the keyboard's GIF", Arrays.asList(gif), asked);
+        assertEquals(1, started.size());
+        Intent send = started.get(0);
+        assertEquals("video/mp4", send.getType());
+        assertEquals(made, send.getParcelableExtra(Intent.EXTRA_STREAM));
+        assertEquals(made, send.getClipData().getItemAt(0).getUri());
+        assertEquals("the share pass is for the video", Arrays.asList(made), passes);
+        assertNull("the named-chat sheet takes no video, so the chat picker opens", send.getStringExtra(KeyboardMedia.CHAT_EXTRA));
+        assertEquals(1, HookStatus.count(FamilyNames.KEYBOARD_MEDIA, KeyboardMedia.COUNT_VIDEOS));
+        assertFalse("kept while the send screen copies it", shadowOf(activity.getContentResolver()).getDeletedUris().contains(made));
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(KeyboardMedia.HOLD_MS));
+        Utils.awaitBackgroundTasksForTests();
+        assertTrue("deleted after the hold", shadowOf(activity.getContentResolver()).getDeletedUris().contains(made));
+    }
+
+    /** A short GIF loops in whole turns to three seconds at least and a long one stops at fifteen; the video keeps the GIF's shape in sizes an encoder takes. */
+    @Test
+    public void aGifsVideoLoopsToThreeSecondsAndKeepsItsShape() {
+        assertEquals(3600, KeyboardGifVideo.lengthMs(1200));
+        assertEquals(3000, KeyboardGifVideo.lengthMs(100));
+        assertEquals(4000, KeyboardGifVideo.lengthMs(4000));
+        assertEquals(15000, KeyboardGifVideo.lengthMs(20000));
+        assertArrayEquals("a small GIF grows to 480 across", new int[]{480, 272}, KeyboardGifVideo.sizeFor(220, 124));
+        assertArrayEquals("one in range keeps its size", new int[]{496, 288}, KeyboardGifVideo.sizeFor(498, 280));
+        assertArrayEquals("a big one shrinks to 720", new int[]{720, 368}, KeyboardGifVideo.sizeFor(1000, 500));
     }
 }
