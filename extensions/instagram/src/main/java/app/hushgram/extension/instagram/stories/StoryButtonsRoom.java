@@ -41,7 +41,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * size, the row along the bottom of a story (the Send message box with like and share, or your own
  * story's toolbar) no longer covers the bottom of the story.
  *
- * <p>On a screen taller than 9:16, Instagram 454 shows a story as a card, {@link #MEDIA}, on its
+ * <p>On a screen taller than 9:16, Instagram shows a story as a card, {@link #MEDIA}, on its
  * page, {@link #PAGE}, with room under it for that row, {@link #FOOTER}. At a large font or display
  * size the row grows past that room, so it rides up over the story while part of the room under it
  * stays empty. The patch calls {@link #resumed} right after the story viewer, ReelViewerFragment,
@@ -88,14 +88,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * viewer's next resume lets it go.
  */
 public final class StoryButtonsRoom {
-    /** A story's page in the viewer on 454, the story card on it, its toolbar, and the row along the toolbar's bottom. */
+    /** A story's page in the viewer, the story card on it, its toolbar, and the row along the toolbar's bottom. */
     static final String PAGE = "reel_view_group";
     static final String MEDIA = "reel_viewer_media_layout";
     static final String TOOLBAR = "reel_item_toolbar_container";
     static final String FOOTER = "reel_item_toolbar_footer_container";
 
     /**
-     * The header along the top of a story card on 457 (#902): a vertical LinearLayout holding the
+     * The header along the top of a story card (#902): a vertical LinearLayout holding the
      * progress bar and, under it, the row with the picture, name, time and music.
      */
     static final String HEADER = "reel_viewer_header_container";

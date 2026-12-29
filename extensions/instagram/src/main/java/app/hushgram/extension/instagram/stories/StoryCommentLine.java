@@ -5,7 +5,7 @@
 package app.hushgram.extension.instagram.stories;
 
 /**
- * How high the line a story shows for writing a comment sits (#826). On 457 Instagram puts it a few
+ * How high the line a story shows for writing a comment sits (#826). Instagram puts it a few
  * dp over the bottom of the story's page, {@link #INSTAGRAM}, the default. {@link #HIGHER} and
  * {@link #HIGHEST} lift it by that much ({@link StoryReplyBox}), without moving anything around it.
  */

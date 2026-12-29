@@ -56,7 +56,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  */
 public final class StorySeekBar {
     /**
-     * The row along the bottom of a story on Instagram 453 (#486), which the bar sits above: the Send
+     * The row along the bottom of a story (#486), which the bar sits above: the Send
      * message box with the like and share buttons, or your own story's toolbar. A larger font or
      * display size makes it taller, so the bar follows its top rather than a fixed height.
      */

@@ -19,7 +19,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 /**
  * Helper for the "Start stories with sound" patch.
  *
- * <p>Instagram 450 keeps one audio state for the signed-in account, the one its speaker icon and
+ * <p>Instagram keeps one audio state for the signed-in account, the one its speaker icon and
  * the volume keys flip, and a story reads it as the viewer opens: sound on when the state says so,
  * and with no answer saved, sound on only while the phone's ringer is on and its volume is up. A
  * muted state left behind by a reel or a feed video therefore silences the next story.

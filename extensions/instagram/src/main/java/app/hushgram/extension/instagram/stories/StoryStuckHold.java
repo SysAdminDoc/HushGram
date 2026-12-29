@@ -21,7 +21,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 /**
  * Plays a story on when a pause, a seek or a pinch left it paused with nothing holding it (#1012).
  *
- * <p>On 457 the story viewer pauses through one static method, which hands its reason to the video
+ * <p>The story viewer pauses through one static method, which hands its reason to the video
  * player and the story's timer, and plays on through one resume. Nothing counts the pauses or keeps
  * their reasons: one resume undoes any number of them. That resume asks a row of questions first (is
  * the viewer paging, is the story being dragged down, is the keyboard, a sheet, a dialog or a tooltip

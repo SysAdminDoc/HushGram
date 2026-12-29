@@ -22,14 +22,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * for as long as the finger stays down, instead of pausing it, and letting go puts the speed back.
  *
  * <p>The Speed button on stories patch puts the hooks in the story viewer's hold handler, the one
- * that pauses a story with the reason "long_pressed" and hides its controls. On 457 that pause sits
+ * that pauses a story with the reason "long_pressed" and hides its controls. That pause sits
  * behind a check of the viewer's pager, which answered no on every hold the S22 made, and the finger
  * going down has paused the story already, so the hooks go ahead of that check, not of the pause
  * itself (#967: in front of the pause they were never reached). There the handler hands over the
  * story ({@link #story}) and asks
  * {@link #speeds}: true skips the check and the pause, after the story's player was set to 2x through
  * the same setter the speed button uses and the story was played again through the viewer's own
- * resume. A story is a video when the story's own media type says VIDEO. On 457 a reel shared to a
+ * resume. A story is a video when the story's own media type says VIDEO. A reel shared to a
  * story is a posted story like any other, whose media is a video played by the viewer's video player,
  * so it plays at 2x too and its debug line says video (#967: the kind the handler checks before its
  * scrubber is a live story's, so the old check read every posted video as not a video). The handler
@@ -107,7 +107,7 @@ public final class StoryHoldSpeed {
 
         /**
          * Plays the viewer's story again, through the viewer's own resume, the call lifting a finger
-         * makes: on 457 a finger going down pauses the story before the hold is known. True once asked.
+         * makes: a finger going down pauses the story before the hold is known. True once asked.
          */
         boolean resume(Object viewer);
 
@@ -181,7 +181,7 @@ public final class StoryHoldSpeed {
 
     /**
      * Injected in the hold handler ahead of its pause and of the check in front of it, with the
-     * viewer. On 457 the finger going down already paused the story ("tapped"), and the handler
+     * viewer. The finger going down already paused the story ("tapped"), and the handler
      * skips its own pause on its viewer's pager check, so this goes ahead of that check (#967). True
      * plays the story handed to {@link #story} at 2x, plays it again through the viewer's resume,
      * and skips the handler's pause. False, the story pauses as Instagram has it: the switch off,

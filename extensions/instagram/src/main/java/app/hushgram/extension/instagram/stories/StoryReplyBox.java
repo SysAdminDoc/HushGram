@@ -44,7 +44,7 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
  * and on switches of their own the Like, Comment and Share buttons, off the bottom of other
  * people's stories.
  *
- * <p>On 453 the box is {@link #BOX}, in the story's footer ({@link #FOOTER}) beside the like and
+ * <p>The box is {@link #BOX}, in the story's footer ({@link #FOOTER}) beside the like and
  * share buttons. Older layouts inflate it from a stub as {@link #OLD_BOX}. The patch calls
  * {@link #resumed} right after the story viewer, ReelViewerFragment, hands its onResume on to its
  * superclass. While any of its switches is on, the viewer's window gets a pre-draw listener.
@@ -64,7 +64,7 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
  * into the footer. With a switch off or HushGram paused it puts back what that switch hid, unless
  * Instagram has changed it since, and once none is on the viewer's next resume lets it go.
  *
- * <p>On 454 a story opened from a ring is first drawn as a copy of its first page, added straight
+ * <p>A story opened from a ring is first drawn as a copy of its first page, added straight
  * to the activity's content for a few frames before the viewer exists, footer and all (#618). So
  * while a switch is on each resumed activity also has {@link #OPENINGS} in its frames: after a
  * layout it looks a few levels into each of the content's children for {@link #OPENING}, and gives
@@ -73,7 +73,7 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
  * <p>Slimmer reply bar on stories (#1145) uses the same keeper for the look of a box it leaves shown
  * ({@link StorySlimReply}).
  *
- * <p>Hide comments on stories (#826) uses the same keeper. On 457 a story's page holds the comments
+ * <p>Hide comments on stories (#826) uses the same keeper. A story's page holds the comments
  * that float over it ({@link #COMMENTS}: the bubbles, the faces of who wrote them and the newest
  * one's preview) as views or stubs anywhere under the viewer, not in the footer. Each goes INVISIBLE
  * like the box, so nothing around it moves, and a stub is followed to the view it inflates by its
@@ -92,14 +92,14 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
  * as a color filter while Instagram draws them white with no tint or filter of its own.
  */
 public final class StoryReplyBox {
-    /** The story's footer on 453, and the Send message box in it. */
+    /** The story's footer, and the Send message box in it. */
     static final String FOOTER = "reel_item_toolbar_footer_container";
     static final String BOX = "message_composer_container";
     /** The box as older layouts inflate it, anywhere in the viewer. */
     static final String OLD_BOX = "reel_viewer_message_composer_container";
-    /** The comments floating over a story on 457, the faces beside them and the newest one's preview. */
+    /** The comments floating over a story, the faces beside them and the newest one's preview. */
     static final String[] COMMENTS = {"story_comments_bubbles", "story_comments_face_swarm", "story_comments_preview"};
-    /** The line a story shows on 457 to tap and write a comment. */
+    /** The line a story shows to tap and write a comment. */
     static final String COMMENT_LINE = "story_comments_add_comment_text";
     /** The More actions dots at the top right of a story, in its header (#187). */
     static final String MORE = "mimicry_top_right_hamburger";
@@ -114,7 +114,7 @@ public final class StoryReplyBox {
     static final int OPENING_DEPTH = 3;
     /** The most views looked at under one child, so the app's own big tree costs next to nothing. */
     static final int OPENING_LOOK = 48;
-    /** How far under a footer button its icons may sit: the heart is one level under its container on 457. */
+    /** How far under a footer button its icons may sit: the heart is one level under its container. */
     static final int ICON_DEPTH = 2;
 
     /**
