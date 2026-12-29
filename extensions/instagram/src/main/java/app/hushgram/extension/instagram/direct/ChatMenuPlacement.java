@@ -25,7 +25,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * Where a long press menu opens in your messages (#728). Instagram drops a chat's menu below the
- * view it anchors it to. On 456 that view is the whole Compose list rather than the chat, so the menu
+ * view it anchors it to. That view is the whole Compose list rather than the chat, so the menu
  * never fits below it and Android pushes it down to the bottom of the screen, over Instagram's tab bar
  * and, with a bigger font, off the bottom with its last rows cut. Instagram's call is taken here
  * instead: the menu opens at the pressed chat, below it when it fits above the tab bar, else above it,

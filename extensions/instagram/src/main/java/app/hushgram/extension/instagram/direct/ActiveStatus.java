@@ -16,7 +16,7 @@ import java.util.function.BooleanSupplier;
 /**
  * Helper for the "Hide your active status" patch.
  *
- * <p>Instagram 450 tells its presence service how you are with a write request on the presence
+ * <p>Instagram tells its presence service how you are with a write request on the presence
  * stream: Active while the app is in front, Idle once it goes to the background, Offline or
  * Disabled as the stream closes. The people you chat with see Active now only while the last one
  * said Active. The patch asks {@link #status} first in the write request's constructor with the

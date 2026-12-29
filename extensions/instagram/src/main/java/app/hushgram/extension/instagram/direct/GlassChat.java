@@ -53,7 +53,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>No part of Instagram's code changes. Once an activity is in front, this looks before each frame for
  * the chat's header by the ids Instagram's own header code looks its views up by, found by name so no
  * obfuscated name is written here: the header's back button, the row of buttons on its right and, to
- * be sure it's a chat, the chat's root. The buttons are looked for from that root outward, since 453 puts
+ * be sure it's a chat, the chat's root. The buttons are looked for from that root outward, since Instagram puts
  * the header beside the root and not in it, and the header is the view that holds both. {@link GlassTopBar}
  * gives it the blurred, tinted background, recording the views its parent draws before it. A chat that
  * lists its messages beside the header and not under it has nothing under the header to blur, so the
@@ -112,7 +112,7 @@ public final class GlassChat {
     static final int ROW_DEPTH = 3;
 
     /**
-     * How many parents up from the chat's root the header's buttons are looked for. Instagram 453 puts the
+     * How many parents up from the chat's root the header's buttons are looked for. Instagram puts the
      * header beside the root, three up, under the screen they share.
      */
     static final int REACH = 4;
@@ -396,7 +396,7 @@ public final class GlassChat {
 
     /**
      * The first pill picture in the chat's messages that shows, or else the row after a hidden one that draws the
-     * pill in its place: some of Instagram 456's message bars hide the picture and leave it there (#759).
+     * pill in its place: some of Instagram's message bars hide the picture and leave it there (#759).
      */
     @Nullable
     private static View findMessageBox(Activity activity) {

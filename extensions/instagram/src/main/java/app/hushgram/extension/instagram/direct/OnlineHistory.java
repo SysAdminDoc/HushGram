@@ -192,7 +192,7 @@ public final class OnlineHistory {
 
     /**
      * Instagram's active status for one person came in, for the signed-in [session], straight into
-     * its presence cache. Since Instagram 457 most updates come this way, one person at a time from
+     * its presence cache. Most updates come this way, one person at a time from
      * the live presence stream, and never pass the store's merge {@link #received} hooks, so the
      * list stopped filling (#1105). Noted the same way. Never throws.
      */

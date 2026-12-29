@@ -22,8 +22,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 /**
  * Helper for the "Ask before a call" patch.
  *
- * <p>Instagram 450 starts every call made from a chat through one method of the chat's call
- * starter ({@code X.01YY.A02}): the call buttons at the top of the chat, a call back from a call in
+ * <p>Instagram starts every call made from a chat through one method of the chat's call
+ * starter: the call buttons at the top of the chat, a call back from a call in
  * the chat and the chat's other ways in. The patch hands that method's arguments to {@link #hold}
  * first. With the switch on, the call waits for a question over the chat's own screen, found
  * through {@link #contextOf}: Call starts it through {@link #startCall}, which the patch fills with
@@ -31,7 +31,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>Call's own start comes back through the hook first thing, and goes through. Nothing else
  * does. The starter asks for no permission before a call starts: its own microphone and camera
- * request ({@code X.0lEa.A01}) sits behind a check ({@code X.06c9.A0L}) that 450 always answers
+ * request sits behind a check that Instagram always answers
  * false, and the call screen ({@code RtcCallIntentHandlerActivity}) asks for them once the call is
  * under way. None of the starter's callers is a permission answer, so it never comes back to a
  * call it started, and any other start, a tap on the same button right after hanging up among

@@ -24,7 +24,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * Helper for the call buttons switch of the "Ask before a call" patch (#217): takes the voice and
  * video call buttons off the top of a chat.
  *
- * <p>Instagram 452 draws the buttons at the right of a chat's header from a list of button models,
+ * <p>Instagram draws the buttons at the right of a chat's header from a list of button models,
  * each with a kind (an enum: {@code VIDEO_CALL}, {@code AUDIO_CALL}, the {@code COMBINED_CALL_*}
  * pills, {@code COLLAPSED_CALL} and the two AI call kinds). Two methods of the header's binder fill
  * a view from its model, one for the pill buttons and one for the icon buttons, and the patch hands

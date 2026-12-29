@@ -57,7 +57,7 @@ public final class ChatBubbles {
      * Called by the patch first in the push display, with the push's notifications and the ids it
      * carries, the way {@link ChatLocks#track} is: the push's two notifications, the others it posts
      * with them, the deep link, the thread id, the thread IG id and the account it was sent to. The two
-     * come in the display's field order, which on 457 hands the group summary (or null) first and the
+     * come in the display's field order, which hands the group summary (or null) first and the
      * message second (#1072), so both are offered; a summary or a null never gets a bubble. Changes
      * the notifications in place and never throws.
      */

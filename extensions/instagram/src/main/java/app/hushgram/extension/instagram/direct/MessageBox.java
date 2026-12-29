@@ -25,7 +25,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * Helper for the "Message box buttons" patch (#217): leaves the gallery, sticker and voice message
  * buttons off the message box of a chat, as the user picks.
  *
- * <p>Instagram 452's message box shows or hides each of its buttons through one method of the
+ * <p>Instagram's message box shows or hides each of its buttons through one method of the
  * composer's view holder, which takes the button (an enum: {@code GALLERY}, {@code STICKER},
  * {@code VOICE_MESSAGE} and the rest) and whether to show it. The patch hands that pair to
  * {@link #button} first, and a show for a button the user unticked turns into a hide, so Instagram

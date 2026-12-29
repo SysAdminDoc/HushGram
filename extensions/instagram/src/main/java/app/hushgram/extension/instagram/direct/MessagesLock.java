@@ -119,7 +119,7 @@ public final class MessagesLock {
     static final String SAVED = "saved";
     /**
      * Saved's pages as Instagram names them: its grid of posts and collections, a collection, the
-     * posts of one kind, its search box and results, and the collection tiles 454 opens Saved on
+     * posts of one kind, its search box and results, and the collection tiles Instagram opens Saved on
      * (the profile's bookmark goes straight there). Any of them on screen means Saved is.
      */
     public static final String[] SAVED_PAGES = {
