@@ -714,6 +714,23 @@ public final class FullScreenBars {
         }
     }
 
+    /**
+     * The navigation bar's height at the foot of [activity]'s window, for a sheet's content to end above (#1281),
+     * or 0 where none sits there or the window can't say, as a test window can't unless a test gives it one.
+     */
+    static int navBarUnder(Activity activity) {
+        try {
+            if (testNavBar != WINDOWS_OWN) {
+                Activity only = testNavBarWindow == null ? null : testNavBarWindow.get();
+                return testNavBarWindow == null || activity == only ? Math.max(0, testNavBar) : 0;
+            }
+            return Math.max(0, navBarAt(activity));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FULL_SCREEN_BARS, "navigation bar under a sheet", failure);
+            return 0;
+        }
+    }
+
     /** The navigation bar's height at the foot of [activity]'s window, or -1 while it isn't attached. */
     @SuppressWarnings("deprecation")
     private static int navBarAt(@Nullable Activity activity) {
@@ -1186,7 +1203,10 @@ public final class FullScreenBars {
         private boolean keys;
         /** The reels top bars lowered below the camera cutout while the status bar is hidden (#525). */
         private final ReelsBarCutout cutout = new ReelsBarCutout();
-        /** Sheet content Instagram sized past the window's foot, padded back up while bars are hidden (#626). */
+        /**
+         * Sheet content Instagram sized past what shows, padded back up while bars are hidden (#626) or the status bar
+         * is run behind (#1281).
+         */
         private final SheetsOnScreen sheets = new SheetsOnScreen();
         /** The space the Reels viewers keep above the tab bar, Space above the tab bar (#1092). */
         private final ReelGap gap = new ReelGap();
@@ -1349,7 +1369,10 @@ public final class FullScreenBars {
                 cutout.follow(decor, statusGone || reelBehind,
                         statusGone ? (cutoutTop >= 0 ? cutoutTop : ReelsBarCutout.safeTop(decor)) : status);
                 followShade(decor, reelBehind, status);
-                sheets.follow(decor, hidden, keyboardShows());
+                // Run behind the status bar, Instagram hears 0 for it as for a hidden one, and a sheet's content ran
+                // past what shows the same way, under a navigation bar still at the foot (#1281).
+                sheets.follow(decor, hidden || seeThrough, keyboardShows(),
+                        hidden && bars.navigation() ? 0 : navBarUnder(found));
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.FULL_SCREEN_BARS, "check", failure);
             }
@@ -1423,7 +1446,7 @@ public final class FullScreenBars {
             return cutout.loweredCount();
         }
 
-        /** How many sheet contents are padded up to the window's foot now, for tests. */
+        /** How many sheet contents are padded up to what shows now, for tests. */
         int sheetsLifted() {
             return sheets.liftedCount();
         }

@@ -34,6 +34,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * padding (Instagram didn't keep that one to what shows), and so is one running far past the foot, as a
  * sheet on its way in or out can.
  *
+ * <p>The same goes while See-through status bar runs a screen up behind the status bar, which tells Instagram
+ * the bar has no height while the sheet still stops below it (#1281): Instagram 460 kept the content a status
+ * bar's height past what shows. Where the navigation bar still shows, as then or when Full screen hides only
+ * the status bar, the content ends at the bar's top rather than the window's foot, so the box isn't under it.
+ *
  * <p>While the keyboard shows the padding stays as it is, since Instagram shortens the content for the
  * keys then. Padding Instagram gives the content itself is the content's own from then on. When the bars
  * come back each content gets its own padding back. Anything thrown leaves the sheet as Instagram has it.
@@ -75,13 +80,14 @@ final class SheetsOnScreen implements ViewTreeObserver.OnGlobalLayoutListener {
     }
 
     /**
-     * Each look at [decor]'s screen: with the bars hidden ([barsHidden]), pads the content of a sheet
-     * that runs past the window's foot up to it, unless the keyboard shows ([keyboardShows]); otherwise
-     * gives each content view its own padding back.
+     * Each look at [decor]'s screen: while HushGram changes the bar heights Instagram keeps ([barsChanged]: a bar
+     * hidden, or the status bar run behind), pads the content of a sheet that runs past what shows up to its foot,
+     * unless the keyboard shows ([keyboardShows]); otherwise gives each content view its own padding back. What
+     * shows ends [navigationBar] pixels above the window's foot, the navigation bar that still shows there.
      */
-    void follow(View decor, boolean barsHidden, boolean keyboardShows) {
+    void follow(View decor, boolean barsChanged, boolean keyboardShows, int navigationBar) {
         try {
-            if (!barsHidden) {
+            if (!barsChanged) {
                 putBack();
                 return;
             }
@@ -93,7 +99,8 @@ final class SheetsOnScreen implements ViewTreeObserver.OnGlobalLayoutListener {
             View content = contentId == 0 ? null : found.findViewById(contentId);
             if (!(content instanceof ViewGroup) || !content.isShown()) return;
             ViewGroup group = (ViewGroup) content;
-            for (int i = 0; i < group.getChildCount(); i++) lift(group.getChildAt(i), group.getHeight(), decor);
+            int foot = foot(decor.getHeight(), navigationBar);
+            for (int i = 0; i < group.getChildCount(); i++) lift(group.getChildAt(i), group.getHeight(), decor, foot);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FULL_SCREEN_BARS, "sheet on screen", failure);
         }
@@ -120,11 +127,19 @@ final class SheetsOnScreen implements ViewTreeObserver.OnGlobalLayoutListener {
         return lifted.size();
     }
 
-    /** How far [view] ends past the foot of [decor]'s window, translations included; 0 or less when it fits. */
-    static int overflow(View view, View decor) {
+    /**
+     * Where what shows of a window [window] pixels tall ends, in the window: above the [navigationBar] that still
+     * shows at its foot (#1281), or at the foot itself with none, or one hidden.
+     */
+    static int foot(int window, int navigationBar) {
+        return window - Math.max(0, Math.min(navigationBar, window / MAX_SHARE));
+    }
+
+    /** How far [view] ends past [foot], in its window, translations included; 0 or less when it fits. */
+    static int overflow(View view, int foot) {
         int[] at = new int[2];
         view.getLocationInWindow(at);
-        return at[1] + view.getHeight() - decor.getHeight();
+        return at[1] + view.getHeight() - foot;
     }
 
     @Nullable
@@ -158,11 +173,11 @@ final class SheetsOnScreen implements ViewTreeObserver.OnGlobalLayoutListener {
     }
 
     /**
-     * Pads [view] up to the window's foot when Instagram keeps it to what shows of the [room] it sits in:
-     * sized shorter than the room, or as tall as the room with Instagram's own bottom padding standing in
-     * for the part below the foot.
+     * Pads [view] up to [foot], where what shows ends, when Instagram keeps it to what shows of the [room] it
+     * sits in: sized shorter than the room, or as tall as the room with Instagram's own bottom padding standing
+     * in for the part below the foot.
      */
-    private void lift(View view, int room, View decor) {
+    private void lift(View view, int room, View decor, int foot) {
         Lifted was = lifted.get(view);
         if (was != null && !was.kept(view)) {
             // Instagram padded the content itself since (it does at each frame of a drag): that's the
@@ -173,7 +188,7 @@ final class SheetsOnScreen implements ViewTreeObserver.OnGlobalLayoutListener {
         int padding = was == null ? view.getPaddingBottom() : was.padding;
         boolean sized = view.getHeight() < room;
         // Content as tall as the room ends where its own padding starts.
-        int over = overflow(view, decor) - (sized ? 0 : padding);
+        int over = overflow(view, foot) - (sized ? 0 : padding);
         if (view.getVisibility() != View.VISIBLE || over > decor.getHeight() / MAX_SHARE) return;
         // Content filling the whole room with no padding isn't kept to what shows, and runs past the
         // foot on purpose.
@@ -187,7 +202,9 @@ final class SheetsOnScreen implements ViewTreeObserver.OnGlobalLayoutListener {
         lifted.put(view, new Lifted(padding, by));
         HookStatus.invoked(FamilyNames.FULL_SCREEN_BARS);
         HookStatus.counted(FamilyNames.FULL_SCREEN_BARS, COUNT_LIFTED);
-        Logger.printDebug(() -> "Full screen bars: a sheet's content ran " + by + " px past the window's foot, padded it up");
+        int bar = decor.getHeight() - foot;
+        Logger.printDebug(() -> "Full screen bars: a sheet's content ran " + by + " px past the window's foot"
+                + (bar > 0 ? " less the navigation bar's " + bar + " px" : "") + ", padded it up");
     }
 
     private static void padBottom(View view, int padding) {

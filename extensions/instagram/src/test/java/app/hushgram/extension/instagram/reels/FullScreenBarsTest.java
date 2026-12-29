@@ -1111,6 +1111,72 @@ public class FullScreenBarsTest {
         assertEquals(0, session.sheetsLifted());
     }
 
+    /**
+     * #1281: with the navigation bar still at the window's foot, as when Full screen hides only the status bar or
+     * See-through status bar runs Home up behind the clock, Instagram kept the comments sheet's content a status
+     * bar's height past what shows, and the comment box sat under the navigation bar. The content is padded up to
+     * the bar's top, not the window's foot, and gets its own padding back once neither switch changes the bars.
+     */
+    @Test public void aSheetsContentEndsAboveANavigationBarThatStillShows() {
+        FullScreenBars.idForTests(SheetsOnScreen.HOLDER, SHEET_HOLDER);
+        FullScreenBars.idForTests(SheetsOnScreen.CONTENT, SHEET_CONTENT);
+        int nav = 63;
+        assertEquals("what shows ends above the bar", H - nav, SheetsOnScreen.foot(H, nav));
+        assertEquals("or at the foot with none", H, SheetsOnScreen.foot(H, 0));
+        FullScreenBars.navBarForTests(nav);
+        Settings.FULL_SCREEN_REELS.save(true);
+        Settings.FULL_SCREEN_HIDES.save(HiddenBars.STATUS_BAR);
+        showViewer(W, H);
+        int top = windowTop(root);
+        int shown = H / 2;
+        FrameLayout holder = new FrameLayout(activity);
+        holder.setId(SHEET_HOLDER);
+        root.addView(holder, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout sheet = new FrameLayout(activity);
+        sheet.setTranslationY(H - top - shown);
+        holder.addView(sheet, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout content = new FrameLayout(activity);
+        content.setId(SHEET_CONTENT);
+        sheet.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        LinearLayout comments = new LinearLayout(activity);
+        comments.setOrientation(LinearLayout.VERTICAL);
+        comments.addView(new View(activity), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        View box = new View(activity);
+        comments.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 30));
+        // Sized for no status bar: a status bar's height, 40 pixels, past the navigation bar's top.
+        content.addView(comments, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, shown - nav + 40));
+        relayout();
+        assertEquals("the box starts out under the navigation bar", H - nav + 40, windowTop(box) + box.getHeight());
+
+        FullScreenBars.Session session = watch();
+        assertTrue(session.isHidden());
+        assertEquals(40, comments.getPaddingBottom());
+        relayout();
+        assertEquals("the comment box ends at the navigation bar's top", H - nav, windowTop(box) + box.getHeight());
+
+        Settings.FULL_SCREEN_REELS.save(false);
+        session.evaluate();
+        assertFalse(session.isHidden());
+        assertEquals("nothing changes the bars, so the content has its own padding", 0, comments.getPaddingBottom());
+        assertEquals(0, session.sheetsLifted());
+
+        // See-through status bar hides nothing, but tells Instagram the status bar has no height all the same.
+        root.removeView(viewer);
+        homeTopBar(200);
+        Settings.SEE_THROUGH_STATUS_BAR.save(true);
+        session.evaluate();
+        assertTrue(session.runsBehindNow());
+        assertFalse(session.isHidden());
+        assertEquals(40, comments.getPaddingBottom());
+        assertEquals(1, session.sheetsLifted());
+
+        Settings.SEE_THROUGH_STATUS_BAR.save(false);
+        session.evaluate();
+        assertFalse(session.runsBehindNow());
+        assertEquals(0, comments.getPaddingBottom());
+        assertEquals(0, session.sheetsLifted());
+    }
+
     /** Gives [view] a new height the way Instagram does, asking for a layout. */
     private static void resize(View view, int height) {
         ViewGroup.LayoutParams params = view.getLayoutParams();
