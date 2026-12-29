@@ -62,10 +62,8 @@ import org.junit.Test
 class StoryRetryQueueTest {
     private val fixtures = StorySeenHookTest()
 
-    @Test fun cancellationSkipsClaimAndContinuesTheOwnedSnapshotWithoutChangingEitherMap() = verify(fixtures.standIns())
-
-    @Test fun cancellationInAnOutlinedStepSkipsClaimAndReturnsToTheLoop() {
-        val classes = fixtures.standIns(splitQueue = true)
+    @Test fun cancellationInTheOutlinedStepSkipsClaimAndReturnsToTheLoopWithoutChangingEitherMap() {
+        val classes = fixtures.standIns()
         val queue = PatchContexts.of(classes).let { _ -> findStorySeen() }.queue!!
         assertEquals("A0Q", queue.run)
         assertEquals(listOf("Ljava/lang/String;", "Ljava/lang/Object;"), queue.parameters)
@@ -74,7 +72,7 @@ class StoryRetryQueueTest {
     }
 
     @Test fun anOutlinedStepWithASecondCallerRefusesUntouched() {
-        val classes = fixtures.standIns(splitQueue = true)
+        val classes = fixtures.standIns()
         val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val owner = classes.single { it.type == found.queue!!.owner }
         val loop = owner.sweep(found.queue!!)
@@ -83,10 +81,10 @@ class StoryRetryQueueTest {
     }
 
     @Test fun aSiblingStoreHandingTheStepAnItemWithoutSuperRefusesUntouched() = refused(
-        fixtures.standIns(splitQueue = true, siblingHandBack = "invoke-virtual"), "expected one call of the request step, found 2")
+        fixtures.standIns(siblingHandBack = "invoke-virtual"), "expected one call of the request step, found 2")
 
     @Test fun theStoryStoreHandingTheStepAnItemBySuperRefusesUntouched() {
-        val classes = fixtures.standIns(splitQueue = true)
+        val classes = fixtures.standIns()
         val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val store = classes.single { it.type == found.store }
         val step = owner(classes, found).hooked(found.queue!!)
@@ -98,7 +96,7 @@ class StoryRetryQueueTest {
     }
 
     @Test fun anOutlinedStepTheStoreOverridesRefusesUntouched() {
-        val classes = fixtures.standIns(splitQueue = true)
+        val classes = fixtures.standIns()
         val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val store = classes.single { it.type == found.store }
         val step = owner(classes, found).hooked(found.queue!!)
@@ -107,7 +105,7 @@ class StoryRetryQueueTest {
     }
 
     @Test fun anOutlinedStepOutsideASynchronizedLoopRefusesUntouched() {
-        val classes = fixtures.standIns(splitQueue = true)
+        val classes = fixtures.standIns()
         val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
         val owner = owner(classes, found)
         val loop = owner.sweep(found.queue!!)
@@ -213,8 +211,9 @@ class StoryRetryQueueTest {
     @Test fun liveMapIterationRefusesUntouched() {
         val classes = fixtures.standIns()
         val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
-        val method = classes.single { it.type == found.queue!!.owner }.methods.single { it.name == "A05" }
-        refused(changed(classes, method, 5, "new-instance v0, Ljava/util/HashMap;"), "iteration isn't over an owned key snapshot")
+        val loop = owner(classes, found).sweep(found.queue!!)
+        val copy = loop.code()[7].namedRegisters().single()
+        refused(changed(classes, loop, 7, "new-instance v$copy, Ljava/util/HashMap;"), "iteration isn't over an owned key snapshot")
     }
 
     @Test fun wrongClaimValueRefusesUntouched() {
@@ -381,8 +380,9 @@ class StoryRetryQueueTest {
         assertEquals(listOf(queue.batch), code[at + 4].namedRegisters())
         assertEquals(at + 6, target(code, at + 1))
         assertEquals(at + 6, target(code, at + 4))
-        // Through 455 a held story takes the loop's backedge; in 456's step it returns to the loop.
-        assertEquals(if (queue.loop < at) queue.loop else queue.loop + 6, target(code, at + 5))
+        // A held story returns from the step to the loop.
+        assertEquals(queue.loop + 6, target(code, at + 5))
+        assertEquals(Opcode.RETURN_VOID, code[queue.loop + 6].opcode)
         assertEquals("selection precedes the native claim", original.code()[at].reference(), code[at + 6].reference())
         val build = (at + 1 until original.code().size).first { original.code()[it].opcode == Opcode.INVOKE_VIRTUAL }
         assertEquals("the selected local reaches the native request builder", listOf(original.localRegisterCount(), queue.batch), code[build + 6].namedRegisters())
@@ -390,7 +390,7 @@ class StoryRetryQueueTest {
 
         assertTrue("cancellation allocates no batch, callback, lambda or request", code.subList(at, at + 6)
             .none { it.opcode in setOf(Opcode.NEW_INSTANCE, Opcode.NEW_ARRAY, Opcode.FILLED_NEW_ARRAY, Opcode.FILLED_NEW_ARRAY_RANGE) })
-        assertEquals("after a null selection there is only the native snapshot-loop backedge", listOf(Opcode.GOTO), code.subList(at + 5, at + 6).map { it.opcode })
+        assertEquals("after a null selection there is only the jump to the step's own return", listOf(Opcode.GOTO), code.subList(at + 5, at + 6).map { it.opcode })
         // Mark a story seen when you like or reply (#876) hooks these three; StoryAnswerSeenHookTest checks them.
         val answers = PatchContexts.of(classes).let { PatchContexts.on(it) { findStoryAnswers(findStorySeen()) } }
             .let { setOf(it.like, it.reply, it.viewer) }.map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})" }.toSet()
@@ -483,16 +483,14 @@ class StoryRetryQueueTest {
         val queue = found.queue!!
         val claimKey = owner.hooked(queue).code()[queue.beforeClaim].reference()
         val claim = owner.methods.single { it.toString() == claimKey }
-        val sweep = owner.sweep(queue)
-        // 458's loop looks the key up at 25, past its inline key copy and iterator assertion.
-        val lookupKey = sweep.code()[if (sweep.copiesItsKeys()) 25 else queue.sweepAt(15)].reference()
+        // The loop looks the key up at 25, past its inline key copy and iterator assertion.
+        val lookupKey = owner.sweep(queue).code()[25].reference()
         val lookup = owner.methods.single { it.toString() == lookupKey }
         refused(changed(classes, claim, 7, ImmutableInstruction21t(Opcode.IF_NEZ, claim.parameterRegisterNumber(0),
             (claim.code()[7] as OffsetInstruction).codeOffset)), "ownership registers at 7")
         refused(changed(classes, lookup, 5, ImmutableInstruction21t(Opcode.IF_NEZ, lookup.parameterRegisterNumber(0),
             (lookup.code()[5] as OffsetInstruction).codeOffset)), "ownership registers at 5")
-        val success = claim.claimAt(17)
-        refused(changed(classes, claim, success, "const/4 v${claim.code()[success].namedRegisters().single()}, 0x0"), "native literal at $success")
+        refused(changed(classes, claim, 17, "const/4 v${claim.code()[17].namedRegisters().single()}, 0x0"), "native literal at 17")
         refused(changed(classes, claim, 0, "const/4 v${claim.code()[0].namedRegisters().single()}, 0x1"), "native literal at 0")
     }
 
@@ -519,8 +517,8 @@ class StoryRetryQueueTest {
         val owner = classes.single { it.type == found.queue!!.owner }
         val queue = found.queue!!
         val sweep = owner.sweep(queue)
-        if (sweep.copiesItsKeys()) {
-            // 458 copies the keys under the lock in the loop itself, so the copy goes into the lock's
+        run {
+            // The loop copies the keys under the lock itself, so the copy goes into the lock's
             // register there, and the marker of its inline assertion over the owner the loop holds.
             val code = sweep.code()
             val lock = code[3].namedRegisters().single()
@@ -533,14 +531,6 @@ class StoryRetryQueueTest {
             refused(changedAll(classes, sweep,
                 13 to "const-string p0, \"INVOKE_RETURN\"",
                 14 to "invoke-static { v$iterator, p0 }, ${code[14].reference()}"), "overwrites its monitor")
-        } else {
-            val snapshot = owner.methods.single { it.toString() == sweep.code()[queue.sweepAt(3)].reference() }
-            val lock = snapshot.code()[0].namedRegisters().first()
-            val collection = snapshot.code()[4].namedRegisters().single()
-            refused(changedAll(classes, snapshot,
-                5 to "new-instance v$lock, Ljava/util/ArrayList;",
-                6 to "invoke-direct { v$lock, v$collection }, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V",
-                8 to "return-object v$lock"), "overwrites its monitor")
         }
         val claim = owner.methods.single { it.toString() == owner.hooked(queue).code()[queue.beforeClaim].reference() }
         val pending = claim.code()[4].namedRegisters().first()
@@ -549,7 +539,7 @@ class StoryRetryQueueTest {
         val removed = claim.code()[12].namedRegisters().single()
         refused(changedAll(classes, claim,
             10 to "iget-object v$pending, p0, $flight",
-            claim.claimAt(15) to "invoke-interface { v$pending, v$key, v$removed }, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
+            15 to "invoke-interface { v$pending, v$key, v$removed }, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
             "claim aliases its live ownership registers")
     }
 
@@ -582,8 +572,9 @@ class StoryRetryQueueTest {
         val queue = found.queue!!
         val owner = owner(classes, found)
         val sweep = owner.sweep(queue)
-        // hasNext's result and the iterator: 458's loop has them at 19 and 11, after its inline copy and assertion.
-        val (hasNext, iterator) = if (sweep.copiesItsKeys()) 19 to 11 else queue.sweepAt(9) to queue.sweepAt(6)
+        // hasNext's result and the iterator: the loop has them at 19 and 11, after its inline copy and assertion.
+        val hasNext = 19
+        val iterator = 11
         for ((run, result, register) in listOf(
             Triple(owner.hooked(queue), queue.beforeClaim + 1, queue.batch),
             Triple(sweep, hasNext, sweep.code()[iterator].namedRegisters().single()),
@@ -738,7 +729,7 @@ class StoryRetryQueueTest {
     private fun proofInputs(): List<List<ClassDef>> {
         val declared = Fixtures.files { it.name == "instagram-460.0.0.45.74-386614099.apks" }
         assertTrue("the declared arm64 build (386614099) is required", declared.isNotEmpty())
-        return declared.map { fixtures.keptFixtureClasses(it) } + listOf(fixtures.standIns(), fixtures.standIns(splitQueue = true))
+        return declared.map { fixtures.keptFixtureClasses(it) } + listOf(fixtures.standIns())
     }
 
     /** [classes] written to a dex and read back, the way the patcher gets the app's classes. */
@@ -756,26 +747,14 @@ class StoryRetryQueueTest {
 
     private fun owner(classes: List<ClassDef>, found: StorySeenTargets) = classes.single { it.type == found.queue!!.owner }
 
-    /** The method the hook goes in: the loop through 455, 456's outlined step. */
+    /** The method the hook goes in: the loop's outlined step. */
     private fun ClassDef.hooked(queue: StoryRetryQueue) = methods.single {
         it.name == queue.run && it.parameterTypes.map(Any::toString) == queue.parameters
     }
 
-    /** The synchronized loop the disk reader runs, the hooked method itself through 455. */
+    /** The synchronized loop the disk reader runs, which calls the step. */
     private fun ClassDef.sweep(queue: StoryRetryQueue) = methods.single { it.name == queue.sweep && it.parameterTypes.isEmpty() }
 
-    /** [index] of the whole loop through 455, one earlier in 456's loop, which locks its receiver without a copy. */
-    private fun StoryRetryQueue.sweepAt(index: Int) = if (parameters.isEmpty()) index else index - 1
-
-    /** 458's loop (018M.A0O on 386421780) copies the keys itself, the patch's own test: a field read at 2. */
-    private fun Method.copiesItsKeys() = code().getOrNull(2)?.opcode == Opcode.IGET_OBJECT
-
-    /**
-     * The claim's [index] in 457's layout, in this build's: 458 (018M.A0J on 386421780) asks a string
-     * pool for the store's marker, a number, the call and its result, so past 13 every line moves by two.
-     */
-    private fun Method.claimAt(index: Int) =
-        if (index > 13 && code()[13].opcode !in setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO)) index + 2 else index
     private fun Method.proof() = code().map { listOf(it.opcode, it.reference(), it.namedRegisters(),
         (it as? NarrowLiteralInstruction)?.narrowLiteral, (it as? OffsetInstruction)?.codeOffset) }
     private fun Instruction.reference(): String? = (this as? ReferenceInstruction)?.reference?.toString()

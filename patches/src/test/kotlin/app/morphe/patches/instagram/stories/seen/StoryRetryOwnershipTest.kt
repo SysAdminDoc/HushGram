@@ -11,7 +11,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.MethodHandleType
-import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -87,7 +86,7 @@ class StoryRetryOwnershipTest {
     val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val owner = classes.single { it.type == found.queue!!.owner }
     val queue = found.queue!!
-    val count = owner.sweep(queue).call(queue.sweepAt(2))
+    val count = owner.sweep(queue).call(1)
     val pending = owner.claim(queue).reference(4)
     val changed = storyQueueMethod(owner.type, count.name, emptyList(), "I", 2, """
         iget-object v0, p0, $pending
@@ -118,8 +117,7 @@ class StoryRetryOwnershipTest {
     private fun aCountCannotHideANativeOrAbstractBodyCheck(classes: List<ClassDef>) {
     val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val owner = classes.single { it.type == found.queue!!.owner }
-    val queue = found.queue!!
-    val count = owner.methods.single { it.toString() == owner.sweep(queue).call(queue.sweepAt(2)).toString() }
+    val count = owner.methods.single { it.toString() == owner.sweep(found.queue!!).call(1).toString() }
     for (flag in listOf(AccessFlags.NATIVE, AccessFlags.ABSTRACT)) refused(flags(classes, count, count.accessFlags or flag.value))
     }
 
@@ -191,8 +189,7 @@ class StoryRetryOwnershipTest {
     private fun aCountCannotAliasItsTwoAccumulatedSizesCheck(classes: List<ClassDef>) {
     val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val owner = classes.single { it.type == found.queue!!.owner }
-    val queue = found.queue!!
-    val count = owner.methods.single { it.toString() == owner.sweep(queue).call(queue.sweepAt(2)).toString() }
+    val count = owner.methods.single { it.toString() == owner.sweep(found.queue!!).call(1).toString() }
     val accumulator = count.implementation!!.instructions.toList()[4].namedRegisters().single()
     refused(changed(classes, count, 8, "add-int/2addr v$accumulator, v$accumulator"))
     }
@@ -201,22 +198,17 @@ class StoryRetryOwnershipTest {
     val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val owner = classes.single { it.type == found.queue!!.owner }
     val run = owner.sweep(found.queue!!)
-    if (run.copiesItsKeys()) {
-        // 458 asserts the iterator inline: the assertion's own call, handed the owner with the marker.
-        val marker = run.implementation!!.instructions.toList()[13].namedRegisters().single()
-        refused(changed(classes, run, 14, "invoke-static { p0, v$marker }, ${run.call(14)}"))
-        return
-    }
-    val at = found.queue!!.sweepAt(7)
-    refused(changed(classes, run, at, "invoke-static { p0 }, ${run.call(at)}"))
+    // The loop asserts the iterator inline: the assertion's own call, handed the owner with the marker.
+    val marker = run.implementation!!.instructions.toList()[13].namedRegisters().single()
+    refused(changed(classes, run, 14, "invoke-static { p0, v$marker }, ${run.call(14)}"))
     }
 
     private fun assertionInitializationCannotRunBeforeSelectionCheck(classes: List<ClassDef>) {
     val found = PatchContexts.of(classes).let { _ -> findStorySeen() }
     val owner = classes.single { it.type == found.queue!!.owner }
     val run = owner.sweep(found.queue!!)
-    // The iterator's assertion, or on 458, which inlines it, the key check whose calls it copies.
-    val check = if (run.copiesItsKeys()) run.call(23) else run.call(found.queue!!.sweepAt(7))
+    // The key check, whose calls the loop's inline iterator assertion copies.
+    val check = run.call(23)
     val assertions = classes.single { it.type == check.definingClass }
     val initialize = storyQueueMethod(assertions.type, "<clinit>", emptyList(), "V", 0, """
         invoke-static { }, Lfixture/QueueState;->clearPending()V
@@ -227,7 +219,6 @@ class StoryRetryOwnershipTest {
 
     private fun forInputs(check: (List<ClassDef>) -> Unit) {
         check(StorySeenHookTest().standIns())
-        check(StorySeenHookTest().standIns(splitQueue = true))
         for (bundle in Fixtures.files { it.name == "instagram-460.0.0.45.74-386614099.apks" }) {
             check(StorySeenHookTest().keptFixtureClasses(bundle))
         }
@@ -270,16 +261,10 @@ class StoryRetryOwnershipTest {
     }
     private fun Method.reference(at: Int) = (implementation!!.instructions.toList()[at] as ReferenceInstruction).reference
 
-    /** The synchronized loop the queue runs, the hooked method itself through 455. */
+    /** The synchronized loop the queue runs, which calls the hooked step. */
     private fun ClassDef.sweep(queue: StoryRetryQueue) = methods.single { it.name == queue.sweep && it.parameterTypes.isEmpty() }
 
-    /** [index] of the whole loop through 455, one earlier in 456's loop, which locks its receiver without a copy. */
-    private fun StoryRetryQueue.sweepAt(index: Int) = if (parameters.isEmpty()) index else index - 1
-
-    /** 458's loop (018M.A0O on 386421780) copies the keys itself, the patch's own test: a field read at 2. */
-    private fun Method.copiesItsKeys() = implementation!!.instructions.toList().getOrNull(2)?.opcode == Opcode.IGET_OBJECT
-
-    /** The claim the hook goes before, in the loop or in 456's outlined step. */
+    /** The claim the hook goes before, in the loop's outlined step. */
     private fun ClassDef.claim(queue: StoryRetryQueue): Method {
         val hooked = methods.single { it.name == queue.run && it.parameterTypes.map(Any::toString) == queue.parameters }
         return methods.single { it.toString() == hooked.call(queue.beforeClaim).toString() }

@@ -415,8 +415,7 @@ class StorySeenHookTest {
         }
         found += FixtureDex.classes(bundle, builderCallers.map { it.definingClass }.filter { it !in found }.toSet())
         val reader = found.values.flatMap { it.methods }.single { method -> method.code().any { it.string() == "PendingReelSeenStateStore.deserializeFromDisk" } }
-        // 456's store base has two claims holding the tag (00F8.A0H and A0I on 386214574); the run calls one.
-        // 458 asks a string pool for it (018M.A0I and A0J ask 0005.A00 on 386421780).
+        // 460's store base holds the tag in three claims (01HM.A0J, A0K and A0L on 386614099); the run calls one.
         val pooled = FixtureDex.withStringPools(bundle, found.values).associateBy { it.type }
         val claims = found.values.flatMap { it.methods }.filter { method ->
             FixtureDex.loads(method, "null cannot be cast to non-null type T of com.instagram.store.PendingActionStore", pooled) }
@@ -428,9 +427,9 @@ class StorySeenHookTest {
             } + claims.flatMap { claim -> claim.code().filter { it.opcode == Opcode.INVOKE_STATIC } }
             .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }).map { it.definingClass }.toSet()
         found += FixtureDex.classes(bundle, helpers.filter { it !in found }.toSet())
-        // 456's loop hands each item to a step holding the claim (00F8.A0Q(String, Object)V on 386214574),
-        // which the saved posts store overrides and calls with invoke-super (02qD.A0V). The patch reads
-        // every caller of that step.
+        // The loop hands each item to a step holding the claim (01HM.A0W(String, Object)V on 386614099),
+        // which three sibling stores call with invoke-super (01iU.A0W, 01jW.A0W and 01ih.A0c). The patch
+        // reads every caller of that step.
         val claimKeys = claims.map { it.toString() }.toSet()
         val stepKeys = found.values.flatMap { it.methods }.filter { method ->
             method.parameterTypes.isNotEmpty() && method.returnType == "V" && method.code().any { it.referenceText() in claimKeys }
@@ -570,8 +569,8 @@ class StorySeenHookTest {
 
     /**
      * The batch, its request builder, its constructors and empty check; the store with its disk
-     * reader, getter, send, retry and the methods the patch leaves alone, and the class above it that
-     * answers its account; the account; the Reset NUX route; the story header binder; the view holder
+     * reader, getter, send, retry and the methods the patch leaves alone, the class above it that
+     * answers its account and a sibling store overriding that class's queue step; the account; the Reset NUX route; the story header binder; the view holder
      * base and a holder two classes down; the story class; the extension's two classes; and, unless
      * [answers] is off, what Mark a story seen when you like or reply hooks ([StoryAnswerFixtures]).
      */
@@ -618,7 +617,6 @@ class StorySeenHookTest {
         storyId: Boolean = true,
         reelItemInterface: Boolean = false,
         itemViewPublic: Boolean = true,
-        splitQueue: Boolean = false,
         siblingHandBack: String = "invoke-super",
         answers: Boolean = true,
     ): List<ClassDef> {
@@ -809,7 +807,7 @@ class StorySeenHookTest {
             ) + (0 until sends).map { copy -> method(STORE, if (copy == 0) "A0O" else "A0R", listOf(BATCH), "V", sendRegisters, sendBody, static = false) },
             superclass = STORE_BASE,
         )
-        val storeBase = storyQueueBase(STORE_BASE, REQUEST, storeSession, splitQueue)
+        val storeBase = storyQueueBase(STORE_BASE, REQUEST, storeSession)
         val resetNux = classOf(
             RESET_NUX,
             emptyList(),
@@ -919,7 +917,7 @@ class StorySeenHookTest {
             ),
             ImmutableClassDef.of(ExtensionDex.classDef(STORY_SEEN)),
             ImmutableClassDef.of(ExtensionDex.classDef(STORY_SEEN_BUTTON)),
-            if (splitQueue) storySiblingStore(STORE_BASE, SIBLING_STORE, siblingHandBack) else null,
+            storySiblingStore(STORE_BASE, SIBLING_STORE, siblingHandBack),
         ) + storyQueueDiskHelpers() + if (answers) StoryAnswerFixtures.standIns(STORE, BATCH, "A0O") else emptyList()
     }
 

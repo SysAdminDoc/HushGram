@@ -17,18 +17,19 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.ImmutableTryBlock
 
 /**
- * Owned pending/in-flight maps and a snapshot retry loop shaped like the declared native build. With
- * [split], the loop hands each pending item to an outlined step that claims, builds and sends it, the
- * way 456's 00F8.A0K calls A0Q on 386214574.
+ * Owned pending/in-flight maps and the retry loop shaped like 460's (01HM on 386614099): the loop
+ * copies the pending keys under the owner's lock and hands each item it looks up to an outlined step
+ * that claims, builds and sends it, the way A0U calls A0W.
  */
-internal fun storyQueueBase(owner: String, request: String, session: Boolean = true, split: Boolean = false): ImmutableClassDef {
+internal fun storyQueueBase(owner: String, request: String, session: Boolean = true): ImmutableClassDef {
     val lock = "$owner->lock:Ljava/lang/Object;"
     val pending = "$owner->pending:Ljava/util/LinkedHashMap;"
     val flight = "$owner->flight:Ljava/util/Map;"
     val methods = mutableListOf<Method>()
     fun method(name: String, parameters: List<String>, returns: String, registers: Int, body: String,
-        constructor: Boolean = false, monitor: Boolean = false, protected: Pair<Int, Int>? = null) {
-        methods += storyQueueMethod(owner, name, parameters, returns, registers, body, constructor, monitor, protected)
+        constructor: Boolean = false, monitor: Boolean = false, protected: Pair<Int, Int>? = null,
+        tries: List<Triple<Int, Int, Int>> = emptyList()) {
+        methods += storyQueueMethod(owner, name, parameters, returns, registers, body, constructor, monitor, protected, tries = tries)
     }
     method("<init>", listOf(USER_SESSION), "V", 3, """
         invoke-direct { p0 }, Ljava/lang/Object;-><init>()V
@@ -70,20 +71,6 @@ internal fun storyQueueBase(owner: String, request: String, session: Boolean = t
         monitor-exit v2
         throw v0
     """, protected = 2 to 9)
-    method("A05", emptyList(), "Ljava/util/ArrayList;", 4, """
-        iget-object v2, p0, $lock
-        monitor-enter v2
-        iget-object v0, p0, $pending
-        invoke-virtual { v0 }, Ljava/util/AbstractMap;->keySet()Ljava/util/Set;
-        move-result-object v1
-        new-instance v0, Ljava/util/ArrayList;
-        invoke-direct { v0, v1 }, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
-        monitor-exit v2
-        return-object v0
-        move-exception v0
-        monitor-exit v2
-        throw v0
-    """, protected = 2 to 7)
     method("A04", listOf("Ljava/lang/String;"), "Ljava/lang/Object;", 5, """
         iget-object v2, p0, $lock
         monitor-enter v2
@@ -137,103 +124,74 @@ internal fun storyQueueBase(owner: String, request: String, session: Boolean = t
         monitor-exit v1
         throw v0
     """, protected = 2 to 4)
-    if (split) {
-        method("A0I", emptyList(), "V", 4, """
-            monitor-enter p0
-            invoke-virtual { p0 }, $owner->A03()I
-            invoke-virtual { p0 }, $owner->A05()Ljava/util/ArrayList;
-            move-result-object v0
-            invoke-virtual { v0 }, Ljava/util/AbstractCollection;->iterator()Ljava/util/Iterator;
-            move-result-object v2
-            invoke-static { v2 }, LX/04Zi;->A0C(Ljava/lang/Object;)V
-            :next
-            invoke-interface { v2 }, Ljava/util/Iterator;->hasNext()Z
-            move-result v0
-            if-eqz v0, :done
-            invoke-interface { v2 }, Ljava/util/Iterator;->next()Ljava/lang/Object;
-            move-result-object v1
-            invoke-static { v1 }, LX/04Zi;->A0C(Ljava/lang/Object;)V
-            check-cast v1, Ljava/lang/String;
-            invoke-virtual { p0, v1 }, $owner->A04(Ljava/lang/String;)Ljava/lang/Object;
-            move-result-object v0
-            if-eqz v0, :next
-            invoke-virtual { p0, v1, v0 }, $owner->A0Q(Ljava/lang/String;Ljava/lang/Object;)V
-            goto :next
-            :done
-            monitor-exit p0
-            return-void
-            move-exception v0
-            monitor-exit p0
-            throw v0
-        """, monitor = true, protected = 1 to 19)
-        method("A0Q", listOf("Ljava/lang/String;", "Ljava/lang/Object;"), "V", 11, """
-            move-object v6, p1
-            invoke-static { p1 }, LX/04Zi;->A0R(Ljava/lang/Object;)V
-            move-object v5, p0
-            invoke-virtual { p0, p1 }, $owner->A0G(Ljava/lang/String;)Z
-            move-result v0
-            if-eqz v0, :done
-            move-object v4, p2
-            invoke-virtual { p0, p2 }, $owner->A0J(Ljava/lang/Object;)$request
-            move-result-object v1
-            invoke-virtual { p0 }, $owner->A0K()Ljava/lang/Integer;
-            move-result-object v3
-            const/4 v7, 0x0
-            new-instance v2, Lfixture/RetryCallback;
-            invoke-direct/range { v2 .. v7 }, Lfixture/RetryCallback;-><init>(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;I)V
-            invoke-virtual { v1, v2 }, $request->callback(Lfixture/RetryCallback;)V
-            invoke-virtual { p0 }, $owner->A0H()$USER_SESSION
-            move-result-object v0
-            invoke-static { v0 }, Lfixture/Scheduler;->forAccount($USER_SESSION)Lfixture/Scheduler;
-            move-result-object v0
-            invoke-virtual { v0, v1 }, Lfixture/Scheduler;->send($request)V
-            :done
-            return-void
-        """)
-    } else method("A0I", emptyList(), "V", 10, """
-        move-object v6, p0
-        monitor-enter v6
+    // The copy's catch-all releases the inner lock; the outer one covers the rest of the loop and that release.
+    method("A0I", emptyList(), "V", 4, """
+        monitor-enter p0
         invoke-virtual { p0 }, $owner->A03()I
-        invoke-virtual { p0 }, $owner->A05()Ljava/util/ArrayList;
-        move-result-object v0
+        iget-object v2, p0, $lock
+        monitor-enter v2
+        iget-object v0, p0, $pending
+        invoke-virtual { v0 }, Ljava/util/AbstractMap;->keySet()Ljava/util/Set;
+        move-result-object v1
+        new-instance v0, Ljava/util/ArrayList;
+        invoke-direct { v0, v1 }, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+        monitor-exit v2
         invoke-virtual { v0 }, Ljava/util/AbstractCollection;->iterator()Ljava/util/Iterator;
         move-result-object v2
-        invoke-static { v2 }, LX/04Zi;->A0C(Ljava/lang/Object;)V
+        if-nez v2, :next
+        const-string v0, "INVOKE_RETURN"
+        invoke-static { v2, v0 }, LX/04Zi;->A0X(Ljava/lang/Object;Ljava/lang/String;)V
+        invoke-static { }, LX/0002;->createAndThrow()LX/0002;
+        move-result-object v0
+        goto :throw
         :next
         invoke-interface { v2 }, Ljava/util/Iterator;->hasNext()Z
         move-result v0
         if-eqz v0, :done
         invoke-interface { v2 }, Ljava/util/Iterator;->next()Ljava/lang/Object;
-        move-result-object v7
-        invoke-static { v7 }, LX/04Zi;->A0C(Ljava/lang/Object;)V
-        check-cast v7, Ljava/lang/String;
-        invoke-virtual { p0, v7 }, $owner->A04(Ljava/lang/String;)Ljava/lang/Object;
-        move-result-object v5
-        if-eqz v5, :next
-        invoke-virtual { p0, v7 }, $owner->A0G(Ljava/lang/String;)Z
-        move-result v0
+        move-result-object v1
+        invoke-static { v1 }, LX/04Zi;->A0C(Ljava/lang/Object;)V
+        check-cast v1, Ljava/lang/String;
+        invoke-virtual { p0, v1 }, $owner->A04(Ljava/lang/String;)Ljava/lang/Object;
+        move-result-object v0
         if-eqz v0, :next
-        invoke-virtual { p0, v5 }, $owner->A0J(Ljava/lang/Object;)$request
+        invoke-virtual { p0, v1, v0 }, $owner->A0Q(Ljava/lang/String;Ljava/lang/Object;)V
+        goto :next
+        :done
+        monitor-exit p0
+        return-void
+        move-exception v0
+        monitor-exit v2
+        :throw
+        throw v0
+        move-exception v0
+        monitor-exit p0
+        throw v0
+    """, monitor = true, tries = listOf(Triple(1, 4, 35), Triple(4, 9, 32), Triple(9, 30, 35), Triple(33, 35, 35)))
+    method("A0Q", listOf("Ljava/lang/String;", "Ljava/lang/Object;"), "V", 11, """
+        move-object v6, p1
+        invoke-static { p1 }, LX/04Zi;->A0R(Ljava/lang/Object;)V
+        move-object v5, p0
+        invoke-virtual { p0, p1 }, $owner->A0G(Ljava/lang/String;)Z
+        move-result v0
+        if-eqz v0, :done
+        move-object v4, p2
+        invoke-virtual { p0, p2 }, $owner->A0J(Ljava/lang/Object;)$request
         move-result-object v1
         invoke-virtual { p0 }, $owner->A0K()Ljava/lang/Integer;
-        move-result-object v4
-        const/4 v8, 0x0
-        new-instance v3, Lfixture/RetryCallback;
-        invoke-direct/range { v3 .. v8 }, Lfixture/RetryCallback;-><init>(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;I)V
-        invoke-virtual { v1, v3 }, $request->callback(Lfixture/RetryCallback;)V
+        move-result-object v3
+        const/4 v7, 0x0
+        new-instance v2, Lfixture/RetryCallback;
+        invoke-direct/range { v2 .. v7 }, Lfixture/RetryCallback;-><init>(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;I)V
+        invoke-virtual { v1, v2 }, $request->callback(Lfixture/RetryCallback;)V
         invoke-virtual { p0 }, $owner->A0H()$USER_SESSION
         move-result-object v0
         invoke-static { v0 }, Lfixture/Scheduler;->forAccount($USER_SESSION)Lfixture/Scheduler;
         move-result-object v0
         invoke-virtual { v0, v1 }, Lfixture/Scheduler;->send($request)V
-        goto :next
         :done
-        monitor-exit v6
         return-void
-        move-exception v0
-        monitor-exit v6
-        throw v0
-    """, monitor = true, protected = 2 to 35)
+    """)
     val fields = listOf("lock" to "Ljava/lang/Object;", "pending" to "Ljava/util/LinkedHashMap;",
         "flight" to "Ljava/util/Map;", "account" to USER_SESSION).map { (name, type) ->
         ImmutableField(owner, name, type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null)
@@ -242,7 +200,7 @@ internal fun storyQueueBase(owner: String, request: String, session: Boolean = t
         emptyList(), null, null, fields, methods)
 }
 
-/** 452's disk reader: it keys its read and its cleanup with the store's private key helper ([storyQueueKey]). */
+/** The store's disk reader: it keys its read and its cleanup with the store's private key helper ([storyQueueKey]). */
 internal fun storyQueueReader(store: String, owner: String): Method = storyQueueMethod(store, "A0L", emptyList(), "V", 10, """
     const-string v0, "PendingReelSeenStateStore.deserializeFromDisk"
     iget-object v5, p0, $store->storage:LX/00CN;
@@ -258,7 +216,7 @@ internal fun storyQueueReader(store: String, owner: String): Method = storyQueue
     return-void
 """)
 
-/** 452's private key helper: the pending-story prefix followed by the store's own account's user ID. */
+/** The store's private key helper: the pending-story prefix followed by the store's own account's user ID. */
 internal fun storyQueueKey(store: String, owner: String): Method = storyQueueMethod(store, "A01", emptyList(), "Ljava/lang/String;", 4, """
     invoke-virtual { p0 }, $owner->A0H()$USER_SESSION
     move-result-object v0
@@ -273,9 +231,9 @@ internal fun storyQueueKey(store: String, owner: String): Method = storyQueueMet
 """, private = true)
 
 /**
- * Another store on [owner] overriding the split loop's step, the way 456's saved posts store 02qD
- * does on 386214574: it sends some items itself and hands the rest back to the step with
- * invoke-super, or with [handBack] in their place.
+ * Another store on [owner] overriding the loop's step, the way 460's sibling stores do (01iU.A0W on
+ * 386614099): it sends some items itself and hands the rest back to the step with invoke-super, or
+ * with [handBack] in their place.
  */
 internal fun storySiblingStore(owner: String, sibling: String, handBack: String = "invoke-super"): ImmutableClassDef {
     val step = "A0Q(Ljava/lang/String;Ljava/lang/Object;)V"
@@ -293,9 +251,13 @@ internal fun storySiblingStore(owner: String, sibling: String, handBack: String 
     ))
 }
 
+/**
+ * A method of [owner] from [body]. [protected] wraps one index range in a catch-all three lines from
+ * the end; [tries] gives each catch-all as (first index, end index, handler index) instead.
+ */
 internal fun storyQueueMethod(owner: String, name: String, parameters: List<String>, returns: String, registers: Int, body: String,
     constructor: Boolean = false, monitor: Boolean = false, protected: Pair<Int, Int>? = null, static: Boolean = false,
-    cleanup: Boolean = false, private: Boolean = false): ImmutableMethod {
+    cleanup: Boolean = false, private: Boolean = false, tries: List<Triple<Int, Int, Int>> = emptyList()): ImmutableMethod {
     val flags = (if (private) AccessFlags.PRIVATE.value else AccessFlags.PUBLIC.value) or
         (if (constructor) AccessFlags.CONSTRUCTOR.value else AccessFlags.FINAL.value) or
         (if (monitor) AccessFlags.DECLARED_SYNCHRONIZED.value else 0) or (if (static) AccessFlags.STATIC.value else 0)
@@ -304,7 +266,9 @@ internal fun storyQueueMethod(owner: String, name: String, parameters: List<Stri
     method.addInstructions(0, body.trimIndent())
     val code = method.implementation!!.instructions.toList()
     val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
-    val blocks = protected?.let { (start, end) -> listOf(ImmutableTryBlock(addresses[start], addresses[end] - addresses[start],
+    val blocks = if (tries.isNotEmpty()) tries.map { (start, end, handler) ->
+        ImmutableTryBlock(addresses[start], addresses[end] - addresses[start], listOf(ImmutableExceptionHandler(null, addresses[handler])))
+    } else protected?.let { (start, end) -> listOf(ImmutableTryBlock(addresses[start], addresses[end] - addresses[start],
         listOf(ImmutableExceptionHandler(null, addresses[code.size - 3])))) } ?: if (cleanup) {
         listOf(ImmutableTryBlock(0, addresses[code.lastIndex], listOf(ImmutableExceptionHandler("Ljava/lang/IllegalStateException;", addresses[code.lastIndex]))))
     } else emptyList()
