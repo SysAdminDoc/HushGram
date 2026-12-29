@@ -173,9 +173,9 @@ class AccentRingsHookTest {
     @Test
     fun aSeenRingTheFinderCantReadFailsAccentColor() {
         refuses("Accent color: expected one setInactiveColour(I)V in $GRADIENT_SPINNER, found 0",
-            fixture(spinner = StoryRingFixtures.spinner(setters = 1, inactiveSetter = false)))
+            fixture(spinner = StoryRingFixtures.spinner(inactiveSetter = false)))
         refuses("Accent color: something jumps back to the first instruction of $GRADIENT_SPINNER->setInactiveColour",
-            fixture(spinner = StoryRingFixtures.spinner(setters = 1, inactiveLoops = true)))
+            fixture(spinner = StoryRingFixtures.spinner(inactiveLoops = true)))
     }
 
     /**
@@ -327,7 +327,7 @@ class AccentRingsHookTest {
     }
 
     private fun fixture(
-        spinner: ClassDef = StoryRingFixtures.spinner(setters = 1),
+        spinner: ClassDef = StoryRingFixtures.spinner(),
         compose: ClassDef = StoryRingFixtures.composeRing(),
         brush: ClassDef? = StoryRingFixtures.composeBrush(),
         group: ClassDef? = StoryRingFixtures.groupRing(),

@@ -74,8 +74,8 @@ class StoryRingColorHookTest {
 
         assertEquals(listOf("$RING_SPEC->invoke"), findDefaultRingStops())
         val gradients = findRingGradients()
-        val gradient = gradients.single()
-        assertEquals("build", gradient.name)
+        assertEquals(listOf("build", "keep"), gradients.map { it.name })
+        val gradient = gradients.single { it.name == "build" }
         assertEquals(12, gradient.colors)
         assertEquals(9, gradient.stops)
         val original = NeutralNativePath(context.builder(gradient))
@@ -90,13 +90,14 @@ class StoryRingColorHookTest {
     }
 
     /**
-     * 454's ring view has a private setter with its own copy of the builder's code, and the stories
-     * row's rings go through it (#518). It asks too, with its colors and stops in the same registers
-     * as the builder's, since its `this` sits where the builder takes the ring.
+     * Every 460 build's ring view has a setter with its own copy of the builder's code (A05 on
+     * 386614099), and the stories row's rings go through it (#518). It asks too, with its colors and
+     * stops in the same registers as the builder's, since its `this` sits where the builder takes the
+     * ring.
      */
     @Test
     fun theSetterThatMakesItsOwnGradientAsksToo() {
-        val context = PatchContexts.of(listOf(spinner(setters = 1), defaultRing()))
+        val context = PatchContexts.of(listOf(spinner(), defaultRing()))
 
         val gradients = findRingGradients()
         assertEquals(listOf("build", "keep"), gradients.map { it.name })
@@ -114,16 +115,16 @@ class StoryRingColorHookTest {
         }
     }
 
-    /** A setter that hands its arrays to the builder, as on 386014704, is left alone: the builder asks for it. */
+    /**
+     * A ring view without the setter the stories row's rings go through, or whose setter hands its
+     * arrays to the builder instead of making its own gradient, isn't any 460 build's, and the patch
+     * fails instead of coloring only the builder's few callers.
+     */
     @Test
-    fun aSetterThatCallsTheBuilderIsLeftAlone() {
-        val context = PatchContexts.of(listOf(spinner(setters = 1, setterMakesItsOwn = false), defaultRing()))
-
-        val gradients = findRingGradients()
-        assertEquals(listOf("build"), gradients.map { it.name })
-        colorRingGradients(gradients)
-        val setter = context.mutableClassDefBy(GRADIENT_SPINNER).methods.single { it.name == "keep" }
-        assertTrue(setter.implementation!!.instructions.none { (it as? ReferenceInstruction)?.reference?.toString() == RING_COLORS })
+    fun aRingWithoutASetterMakingItsOwnGradientFailsThePatch() {
+        val missing = "expected one setter in $GRADIENT_SPINNER making its own gradient from stops and colors, found 0"
+        refuses(missing, listOf(spinner(setters = 0), defaultRing()))
+        refuses(missing, listOf(spinner(setterMakesItsOwn = false), defaultRing()))
     }
 
     @Test
@@ -139,7 +140,7 @@ class StoryRingColorHookTest {
 
     @Test
     fun twoSettersMakingTheirOwnGradientFailThePatch() {
-        refuses("at most one setter in $GRADIENT_SPINNER making its own gradient from stops and colors, found 2", listOf(spinner(setters = 2), defaultRing()))
+        refuses("expected one setter in $GRADIENT_SPINNER making its own gradient from stops and colors, found 2", listOf(spinner(setters = 2), defaultRing()))
     }
 
     /** Any other method of the ring making a gradient from arrays would draw colors the patch never sees. */
@@ -150,7 +151,7 @@ class StoryRingColorHookTest {
 
     @Test
     fun aSetterJumpingBackToItsStartFailsThePatch() {
-        refuses("first instruction of $GRADIENT_SPINNER->keep", listOf(spinner(setters = 1, setterLoops = true), defaultRing()))
+        refuses("first instruction of $GRADIENT_SPINNER->keep", listOf(spinner(setterLoops = true), defaultRing()))
     }
 
     /** A builder that makes its gradient some other way wouldn't draw with the colors the hook answers. */
@@ -189,7 +190,7 @@ class StoryRingColorHookTest {
     /** A refusal leaves the builder as it was: everything is checked before the hook goes in. */
     @Test
     fun aRefusalLeavesTheBuilderAlone() {
-        val context = PatchContexts.of(listOf(spinner(setters = 1), defaultRing(stops = emptyList())))
+        val context = PatchContexts.of(listOf(spinner(), defaultRing(stops = emptyList())))
         assertThrows(PatchException::class.java) { findRingGradients() }
         for (name in listOf("build", "keep")) {
             val code = context.mutableClassDefBy(GRADIENT_SPINNER).methods.single { it.name == name }

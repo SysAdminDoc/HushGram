@@ -87,9 +87,9 @@ internal class RingGradient(val name: String, val parameters: List<String>, val 
  * gives the view a setter taking [SETTER_PARAMETERS] that makes the same gradient with its own copy
  * of the builder's code and keeps it (A05 on 386614099, #518). That setter is what the stories row's
  * rings go through, from the ring's measure and from every ring spec it's given, and the builder
- * only serves a couple of other callers. Where the setter calls the builder instead, as on 454's
- * 386014704, only the builder makes a gradient. Both are called when a ring is measured or given its colors, never once a frame. A
- * seen story's ring is drawn with another paint and doesn't come through here.
+ * only serves a couple of other callers, so the patch needs exactly one such setter beside the
+ * builder. Both are called when a ring is measured or given its colors, never once a frame. A seen
+ * story's ring is drawn with another paint and doesn't come through here.
  *
  * No other method of the view may make a gradient from colors and stops, since the patch wouldn't
  * know where its colors are. Each hook goes first, so nothing may jump back to a first
@@ -106,8 +106,8 @@ internal fun findRingGradients(patch: String = PATCH): List<RingGradient> {
         refuse("$GRADIENT_SPINNER->${builder.name} no longer makes its gradient from an array of colors and an array of stops", patch)
     }
     val setters = spinner.methods.filter { it.isRingSetter() && it.makesGradientFromArrays() }
-    if (setters.size > 1) {
-        refuse("expected at most one setter in $GRADIENT_SPINNER making its own gradient from stops and colors, found ${setters.size}", patch)
+    if (setters.size != 1) {
+        refuse("expected one setter in $GRADIENT_SPINNER making its own gradient from stops and colors, found ${setters.size}", patch)
     }
     val unread = spinner.methods.filter { it.makesGradientFromArrays() && !it.isRingBuilder() && !it.isRingSetter() }
     if (unread.isNotEmpty()) {

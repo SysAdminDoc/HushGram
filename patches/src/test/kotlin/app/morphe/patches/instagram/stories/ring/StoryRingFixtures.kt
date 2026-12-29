@@ -67,7 +67,7 @@ internal object StoryRingFixtures {
      *     a16 return-object v1
      *     a17 goto a0                        only with [loops]
      *
-     * With [setters] it also gets that many private setters, `keep` then `keepAgain`, taking
+     * It also gets [setters] private setters, one as on every 460 build, `keep` then `keepAgain`, taking
      * [SETTER_PARAMETERS] with the ring as `this` in v8, so their stops and colors arrive in v9
      * and v12 too. Each has the builder's code with return-void for each return. With
      * [setterMakesItsOwn] false a setter makes its gradient from two ints instead, the way one
@@ -89,7 +89,7 @@ internal object StoryRingFixtures {
         fromArrays: Boolean = true,
         loops: Boolean = false,
         registers: Int = 15,
-        setters: Int = 0,
+        setters: Int = 1,
         setterMakesItsOwn: Boolean = true,
         setterLoops: Boolean = false,
         elsewhere: Boolean = false,
