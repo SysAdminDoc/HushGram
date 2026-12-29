@@ -4528,3 +4528,6 @@ Turn on %s first.	Önce %s ayarını aç.
 # context: Stories > iOS look for shared posts, slider for the username size on the shared post card (#1284)
 Name size	Ad boyutu
 How big the name on a shared post's card is. At the standard setting it's the size the iPhone app draws it. A change shows on the next post you share.	Paylaşılan bir gönderinin kartındaki adın ne kadar büyük olduğu. Standart ayarda iPhone uygulamasının çizdiği boyuttadır. Değişiklik, paylaştığın bir sonraki gönderide görünür.
+# context: Liquid glass screens switch, the Explore and profile top bars turn to frosted glass (#1285)
+Glass top bars on Explore and profiles	Keşfet ve profillerde cam üst çubuklar
+The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	Keşfet ve profillerdeki üst çubuklar, Ana Sayfa'nın saydam üst çubuğu gibi buzlu cama dönüşür ve altlarından kayan içerik bulanık görünür. Bulanıklık için Android 12 veya daha yenisi gerekir.

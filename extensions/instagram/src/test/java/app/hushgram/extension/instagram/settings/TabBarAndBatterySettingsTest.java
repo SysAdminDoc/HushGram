@@ -166,7 +166,8 @@ public class TabBarAndBatterySettingsTest {
                 Settings.GLASS_TAB_BAR_REFRACT, Settings.GLASS_TAB_BAR_REELS_BEHIND, Settings.GLASS_TAB_BAR_TAP_SOUND,
                 Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS,
                 Settings.GLASS_STORY_EDGES, Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS,
-                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM, Settings.GLASS_DIALOGS,
+                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_SCREEN_TOP_BARS, Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM,
+                Settings.GLASS_DIALOGS,
                 Settings.TOASTS_ABOVE_TAB_BAR, Settings.INSTAGRAM_TOASTS_ABOVE_TAB_BAR, Settings.GLASS_KEEP_REEL_HDR,
                 Settings.GLASS_TAB_BAR_DARK_BUBBLE),
                 PatchFamily.GLASS_TAB_BAR.switches);

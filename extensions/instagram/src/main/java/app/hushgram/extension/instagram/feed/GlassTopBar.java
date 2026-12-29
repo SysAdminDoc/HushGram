@@ -324,6 +324,50 @@ public final class GlassTopBar {
         }
     }
 
+    /**
+     * Gives another screen's top bar, [bar], the glass Home's header has while [on] says so (#1285): Search's bar
+     * over Explore, a profile's, the Messages inbox's. Only a bar its screen draws something under first takes it, as
+     * Home's header does, so what scrolls up under the bar shows blurred in it ({@link #drawnUnder}). A bar laid out
+     * above its list has nothing under it, and its glass would only be a plain tint, so it's left as Instagram draws
+     * it. Nothing is moved or padded. Answers whether the bar has the glass. Never throws. Done once per bar.
+     */
+    public static boolean glazeBar(@Nullable View bar, BooleanSupplier on, String family) {
+        try {
+            if (bar == null || !on.getAsBoolean()) return false;
+            if (GLAZED.contains(bar)) return true;
+            if (!drawnUnder(bar)) return false;
+            attach(bar, on, family, null);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(family, HOOK, failure);
+            return false;
+        }
+    }
+
+    /**
+     * Whether something shown is drawn before [bar] and under it: a view before the bar's {@link #host} in the host's
+     * parent that reaches over the bar's top to bottom, the glass's backdrop (#1285).
+     */
+    static boolean drawnUnder(View bar) {
+        View host = host(bar);
+        if (host == null || !(host.getParent() instanceof ViewGroup) || bar.getHeight() <= 0) return false;
+        ViewGroup source = (ViewGroup) host.getParent();
+        int index = source.indexOfChild(host);
+        float top = 0f;
+        for (View at = bar; at != source; at = (View) at.getParent()) {
+            top += at.getY();
+            ViewGroup up = (ViewGroup) at.getParent();
+            if (up != source) top -= up.getScrollY();
+        }
+        float bottom = top + bar.getHeight();
+        for (int i = 0; i < index; i++) {
+            View sibling = source.getChildAt(i);
+            if (sibling.getVisibility() != View.VISIBLE || sibling.getWidth() <= 0 || sibling.getHeight() <= 0) continue;
+            if (sibling.getTop() < bottom && sibling.getBottom() > top) return true;
+        }
+        return false;
+    }
+
     private static void attach(View header, BooleanSupplier on, String family, @Nullable IntegerSetting tintSlider) {
         if (!GLAZED.add(header)) return;
         listen(new Glass(header, on, family, 0, false, tintSlider, false));

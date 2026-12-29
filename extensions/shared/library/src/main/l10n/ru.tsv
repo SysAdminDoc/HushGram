@@ -3675,3 +3675,6 @@ Turn on %s first.	Сначала включи %s.
 # context: Stories > iOS look for shared posts, slider for the username size on the shared post card (#1284)
 Name size	Размер имени
 How big the name on a shared post's card is. At the standard setting it's the size the iPhone app draws it. A change shows on the next post you share.	Насколько крупное имя на карточке репоста публикации. В стандартной настройке оно такого размера, как в приложении для iPhone. Изменение будет видно в следующей публикации, которой вы поделитесь.
+# context: Liquid glass screens switch, the Explore and profile top bars turn to frosted glass (#1285)
+Glass top bars on Explore and profiles	Стеклянные верхние панели в «Интересном» и профилях
+The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	Верхние панели в «Интересном» и профилях становятся матовым стеклом, как полупрозрачная верхняя панель на Главной, а то, что прокручивается под ними, просвечивает размытым. Для размытия нужен Android 12 или новее.

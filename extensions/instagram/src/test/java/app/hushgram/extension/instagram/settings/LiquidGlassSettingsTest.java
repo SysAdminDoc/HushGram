@@ -56,7 +56,7 @@ public class LiquidGlassSettingsTest {
         return Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_DARK_BUBBLE,
                 Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES,
                 Settings.GLASS_REEL_EDGES, Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_SOFT_FADE,
-                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM,
+                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_SCREEN_TOP_BARS, Settings.GLASS_MENUS, Settings.GLASS_MENU_RIM,
                 Settings.GLASS_DIALOGS);
     }
 
@@ -199,11 +199,12 @@ public class LiquidGlassSettingsTest {
         int reels = keys.indexOf(Settings.GLASS_TAB_BAR_REELS_BEHIND.key);
         assertEquals(Arrays.asList(Settings.GLASS_HOME_BUTTONS.key, Settings.GLASS_SCREEN_EDGES.key, Settings.GLASS_REEL_EDGES.key,
                 Settings.GLASS_STORY_EDGES.key, Settings.GLASS_SHEETS.key, Settings.GLASS_ACTIVITY_EDGES.key,
-                Settings.GLASS_MENUS.key), keys.subList(reels + 1, reels + 8));
+                Settings.GLASS_SCREEN_TOP_BARS.key, Settings.GLASS_MENUS.key), keys.subList(reels + 1, reels + 9));
 
         for (BooleanSetting setting : Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_DARK_BUBBLE,
                 Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_REEL_EDGES,
-                Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS)) {
+                Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_SCREEN_TOP_BARS,
+                Settings.GLASS_MENUS)) {
             SwitchPreference toggle = (SwitchPreference) row(setting.key);
             assertNotNull(setting.key, toggle);
             assertFalse(setting.key, toggle.isChecked());

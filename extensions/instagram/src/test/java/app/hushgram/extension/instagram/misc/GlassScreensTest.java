@@ -42,6 +42,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import app.hushgram.extension.instagram.direct.GlassChat;
+import app.hushgram.extension.instagram.feed.GlassTopBar;
 import app.hushgram.extension.instagram.settings.PatchFamily;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -73,7 +74,7 @@ public class GlassScreensTest {
     private static BooleanSetting[] switches() {
         return new BooleanSetting[] {Settings.GLASS_HOME_BUTTONS, Settings.GLASS_STORY_EDGES,
                 Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS,
-                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS};
+                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_SCREEN_TOP_BARS, Settings.GLASS_MENUS};
     }
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
@@ -150,6 +151,7 @@ public class GlassScreensTest {
         assertFalse(GlassScreens.screenEdgesOn());
         assertFalse(GlassScreens.sheetsOn());
         assertFalse(GlassScreens.activityEdgesOn());
+        assertFalse(GlassScreens.screenTopBarsOn());
         assertFalse(GlassMenu.wanted());
     }
 
@@ -474,6 +476,89 @@ public class GlassScreensTest {
         assertSame("no new search, the same band", bands, GlassScreens.bandsForTests());
         assertEquals("the band follows the bar at once", 100, bands.topFrom);
         assertEquals("and keeps its length", length, bands.topTo - bands.topFrom);
+    }
+
+    /**
+     * #1285: with Glass top bars on Explore and profiles on, a profile's bar and Search's bar over Explore, each laid
+     * over its screen, take Home's see-through glass on the next frame, Instagram's fill coming back with the switch
+     * off. Nothing under them moves.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void theProfileAndExploreBarsOverTheirScreensTurnToGlass() {
+        FrameLayout profile = new FrameLayout(activity);
+        View profileContent = new View(activity);
+        profileContent.setBackgroundColor(Color.RED);
+        FrameLayout profileBar = new FrameLayout(activity);
+        profileBar.setId(PROFILE_BAR_ID);
+        profileBar.setBackgroundColor(Color.BLACK);
+        profile.addView(profileContent, new FrameLayout.LayoutParams(MATCH, MATCH));
+        profile.addView(profileBar, new FrameLayout.LayoutParams(MATCH, 160));
+        FrameLayout explore = new FrameLayout(activity);
+        View grid = new View(activity);
+        FrameLayout exploreBar = new FrameLayout(activity);
+        exploreBar.setId(EXPLORE_BAR_ID);
+        exploreBar.setBackgroundColor(Color.WHITE);
+        explore.addView(grid, new FrameLayout.LayoutParams(MATCH, MATCH));
+        explore.addView(exploreBar, new FrameLayout.LayoutParams(MATCH, 150));
+        LinearLayout pages = new LinearLayout(activity);
+        pages.setOrientation(LinearLayout.VERTICAL);
+        pages.addView(profile, new LinearLayout.LayoutParams(MATCH, 1000));
+        pages.addView(explore, new LinearLayout.LayoutParams(MATCH, 1000));
+        root.addView(pages, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+
+        GlassScreens.check(decor());
+        profileBar.getViewTreeObserver().dispatchOnPreDraw();
+        assertFalse("off", GlassTopBar.showing(profileBar));
+        assertFalse("off", GlassTopBar.showing(exploreBar));
+
+        Settings.GLASS_SCREEN_TOP_BARS.save(true);
+        GlassScreens.check(decor());
+        profileBar.getViewTreeObserver().dispatchOnPreDraw();
+        assertTrue(GlassTopBar.showing(profileBar));
+        assertTrue(GlassTopBar.showing(exploreBar));
+        assertEquals("what's under the bar stays where it was", 0, profileContent.getTop());
+        assertEquals(1000, profileContent.getHeight());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains("top bar glazed 2"));
+
+        Settings.GLASS_SCREEN_TOP_BARS.save(false);
+        profileBar.getViewTreeObserver().dispatchOnPreDraw();
+        assertFalse(GlassTopBar.showing(profileBar));
+        assertEquals(Color.BLACK, ((ColorDrawable) profileBar.getBackground()).getColor());
+        assertEquals(Color.WHITE, ((ColorDrawable) exploreBar.getBackground()).getColor());
+    }
+
+    /**
+     * #1285: the Messages inbox's bar on 460 sits above its list, with nothing drawn under it, so the switch leaves it as
+     * Instagram draws it rather than give it a glass with only a plain tint, and says so once.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void aBarWithNothingDrawnUnderItIsLeftAsItWas() {
+        FrameLayout inbox = new FrameLayout(activity);
+        FrameLayout inboxBar = new FrameLayout(activity);
+        inboxBar.setId(INBOX_BAR_ID);
+        inboxBar.setBackgroundColor(Color.BLACK);
+        View list = new View(activity);
+        inbox.addView(inboxBar, new FrameLayout.LayoutParams(MATCH, 160));
+        FrameLayout.LayoutParams below = new FrameLayout.LayoutParams(MATCH, MATCH);
+        below.topMargin = 160;
+        inbox.addView(list, below);
+        root.addView(inbox, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+        Settings.GLASS_SCREEN_TOP_BARS.save(true);
+
+        GlassScreens.check(decor());
+        GlassScreens.check(decor());
+        inboxBar.getViewTreeObserver().dispatchOnPreDraw();
+        assertFalse(GlassTopBar.showing(inboxBar));
+        assertEquals(Color.BLACK, ((ColorDrawable) inboxBar.getBackground()).getColor());
+        assertEquals("the list stays below the bar", 160, list.getTop());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(GlassScreens.COUNT_BAR_LEFT + " 1"));
+        assertFalse(report, report.contains("top bar glazed"));
     }
 
     /**

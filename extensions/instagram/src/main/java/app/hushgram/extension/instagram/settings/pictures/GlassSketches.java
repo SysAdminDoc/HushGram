@@ -253,6 +253,25 @@ final class GlassSketches {
         p.navigationBar(false);
     }
 
+    /**
+     * Explore's grid starting below Search's bar, then scrolled up under the bar, which turns to glass with the tiles
+     * showing through it (#1285). The band behind the clock stays as it was.
+     */
+    static void glassScreenTopBars(Phone p, boolean on) {
+        float bar = STATUS + 11;
+        if (on) {
+            p.grid(STATUS - 14, TABS);
+            p.rect(0, 0, WIDTH, STATUS, 0, p.screen);
+            p.glass(STATUS, bar);
+        } else {
+            p.grid(bar, TABS);
+        }
+        p.statusBar(false);
+        p.searchBox(STATUS + 1);
+        p.tabBar(TABS, false);
+        p.navigationBar(false);
+    }
+
     /** The see-through top bar ending in a short fade and a line, then fading out over a long stretch. */
     static void softFade(Phone p, boolean on) {
         float bar = STATUS + 11;

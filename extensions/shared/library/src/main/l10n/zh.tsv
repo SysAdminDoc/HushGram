@@ -4531,3 +4531,6 @@ Turn on %s first.	请先开启 %s.
 # context: Stories > iOS look for shared posts, slider for the username size on the shared post card (#1284)
 Name size	名字大小
 How big the name on a shared post's card is. At the standard setting it's the size the iPhone app draws it. A change shows on the next post you share.	分享的帖子卡片上名字的大小。标准设置下与 iPhone 版应用绘制的大小相同。更改会在你下次分享帖子时生效.
+# context: Liquid glass screens switch, the Explore and profile top bars turn to frosted glass (#1285)
+Glass top bars on Explore and profiles	探索和个人主页的玻璃顶栏
+The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	探索和个人主页的顶栏会变成毛玻璃，就像首页的透明顶栏，滚动到下方的内容会模糊地透出来。模糊效果需要 Android 12 或更新版本.

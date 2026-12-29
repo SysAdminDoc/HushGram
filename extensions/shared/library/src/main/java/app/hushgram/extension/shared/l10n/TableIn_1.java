@@ -2081,6 +2081,8 @@ public final class TableIn_1 {
                 "Bilah tab kaca");
         table.put("Glass top bar in chats",
                 "Kaca di bilah atas chat");
+        table.put("Glass top bars on Explore and profiles",
+                "Bilah atas kaca di Jelajahi dan profil");
         table.put("Glow speed",
                 "Kecepatan cahaya");
         table.put("Glow spread",
@@ -2165,11 +2167,11 @@ public final class TableIn_1 {
                 "Sembunyikan label AI di komentar");
         table.put("Hide AI labels under names",
                 "Sembunyikan label AI di bawah nama");
-        table.put("Hide AI-labeled posts on Home",
-                "Sembunyikan postingan berlabel AI di Beranda");
     }
 
     private static void fill17(Map<String, String> table) {
+        table.put("Hide AI-labeled posts on Home",
+                "Sembunyikan postingan berlabel AI di Beranda");
         table.put("Hide AI-labeled reels",
                 "Sembunyikan reel berlabel AI");
         table.put("Hide About this reel",
@@ -2288,11 +2290,11 @@ public final class TableIn_1 {
                 "Sembunyikan chat");
         table.put("Hide comment counts on reels",
                 "Sembunyikan jumlah komentar di reel");
-        table.put("Hide comments",
-                "Sembunyikan komentar");
     }
 
     private static void fill18(Map<String, String> table) {
+        table.put("Hide comments",
+                "Sembunyikan komentar");
         table.put("Hide comments from Facebook",
                 "Sembunyikan komentar dari Facebook");
         table.put("Hide comments on stories",
@@ -2411,11 +2413,11 @@ public final class TableIn_1 {
                 "Sembunyikan saran di notifikasi");
         table.put("Hide surveys",
                 "Sembunyikan survei");
-        table.put("Hide tall reels in Explore",
-                "Sembunyikan reel tinggi di Jelajahi");
     }
 
     private static void fill19(Map<String, String> table) {
+        table.put("Hide tall reels in Explore",
+                "Sembunyikan reel tinggi di Jelajahi");
         table.put("Hide that you're typing",
                 "Sembunyikan bahwa Anda sedang mengetik");
         table.put("Hide the (i) button in comments",
@@ -2534,11 +2536,11 @@ public final class TableIn_1 {
                 "Sembunyikan baris di bawah nama");
         table.put("Hide the line under names on reels",
                 "Sembunyikan baris di bawah nama di reel");
-        table.put("Hide the notes row",
-                "Sembunyikan baris catatan");
     }
 
     private static void fill20(Map<String, String> table) {
+        table.put("Hide the notes row",
+                "Sembunyikan baris catatan");
         table.put("Hide the other profile banners",
                 "Sembunyikan banner profil lainnya");
         table.put("Hide the pause icon on reels",
@@ -2657,11 +2659,11 @@ public final class TableIn_1 {
                 "Tahan jari di gelembung pil kaca cair, atau geser di sepanjang tab, dan gelembungnya membesar serta membiaskan apa yang ada di belakangnya lebih kuat, seperti kaca di bawah ujung jari. Gelembung kembali normal saat kamu melepasnya. Mengetuk tab lain juga membuatnya membesar dalam perjalanan ke sana. Pembiasan butuh Blur di belakang bilah tab dan Android 13 atau yang lebih baru. Mulai ulang Instagram setelah mengubahnya.");
         table.put("Hold a follow list's tabs to filter it",
                 "Tahan tab daftar ikuti untuk memfilternya");
-        table.put("Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.",
-                "Tahan sebuah pesan dan bagian chat lainnya menjadi blur di belakang pesan itu dan reaksinya. Butuh Android 12 atau lebih baru.");
     }
 
     private static void fill21(Map<String, String> table) {
+        table.put("Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.",
+                "Tahan sebuah pesan dan bagian chat lainnya menjadi blur di belakang pesan itu dan reaksinya. Butuh Android 12 atau lebih baru.");
         table.put("Hold a message with link buttons, like the ones automated accounts send, and tap Copy link to copy where a button goes without opening it. With several buttons you pick one.",
                 "Tahan pesan yang berisi tombol tautan, seperti yang dikirim akun otomatis, lalu ketuk Salin tautan untuk menyalin tujuan tombol tanpa membukanya. Jika ada beberapa tombol, pilih salah satunya.");
         table.put("Hold a reel to pause it",
@@ -2780,11 +2782,11 @@ public final class TableIn_1 {
                 "Seberapa kuat kaca memburamkan apa yang ada di balik bilah tab.");
         table.put("How much the glass rim bends what passes under its edge.",
                 "Seberapa kuat tepi kaca membelokkan apa yang lewat di bawahnya.");
-        table.put("How quickly the glow follows the colors of a playing video.",
-                "Seberapa cepat cahaya mengikuti warna video yang sedang diputar.");
     }
 
     private static void fill22(Map<String, String> table) {
+        table.put("How quickly the glow follows the colors of a playing video.",
+                "Seberapa cepat cahaya mengikuti warna video yang sedang diputar.");
         table.put("How round the rounded corners are.",
                 "Seberapa bulat sudut membulatnya.");
         table.put("How round the tab bar's corners are.",
@@ -2903,11 +2905,11 @@ public final class TableIn_1 {
                 "Instagram berhenti mendadak atau macet dalam satu menit setelah dibuka, tiga kali berturut-turut, jadi HushGram menjeda dirinya sendiri.");
         table.put("Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.",
                 "Instagram tidak mengizinkan versi aplikasinya yang dimodifikasi seperti ini, dan dapat menangguhkan atau memblokir akun yang menggunakannya, terkadang untuk selamanya. Sakelar bertanda ! merah mengubah apa yang dikirim aplikasi ke Meta, perusahaan di balik Instagram, jadi Meta dapat melihat saat sakelar itu menyala. Biarkan mati jika Anda khawatir. Jika akun Anda sangat penting, coba HushGram di akun cadangan terlebih dahulu.");
-        table.put("Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.",
-                "Instagram tidak tahu saat Anda mengambil tangkapan layar, jadi pengirim foto atau video sementara tidak diberi tahu. Tangkapan layar Anda tersimpan seperti biasa.");
     }
 
     private static void fill23(Map<String, String> table) {
+        table.put("Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.",
+                "Instagram tidak tahu saat Anda mengambil tangkapan layar, jadi pengirim foto atau video sementara tidak diberi tahu. Tangkapan layar Anda tersimpan seperti biasa.");
         table.put("Instagram goes through %1$s.",
                 "Instagram terhubung lewat %1$s.");
         table.put("Instagram gradient on dark",
@@ -3026,11 +3028,11 @@ public final class TableIn_1 {
                 "Tertarik");
         table.put("Interested button on reels",
                 "Tombol Tertarik di reel");
-        table.put("Interested on every post and reel",
-                "Tertarik di setiap postingan dan reel");
     }
 
     private static void fill24(Map<String, String> table) {
+        table.put("Interested on every post and reel",
+                "Tertarik di setiap postingan dan reel");
         table.put("Items in the comment menu",
                 "Item di menu komentar");
         table.put("Items in the three-dot menus",
@@ -3149,11 +3151,11 @@ public final class TableIn_1 {
                 "Tetap menunggu");
         table.put("Keep your place in Home",
                 "Tetap di posisi Anda di Beranda");
-        table.put("Keep your place in comments",
-                "Ingat posisi kamu di komentar");
     }
 
     private static void fill25(Map<String, String> table) {
+        table.put("Keep your place in comments",
+                "Ingat posisi kamu di komentar");
         table.put("Keep your place in feed videos",
                 "Ingat posisi di video feed");
         table.put("Keep your place in reels",
@@ -3272,11 +3274,11 @@ public final class TableIn_1 {
                 "Saat kamu keluar dari Instagram ketika reel sedang diputar, reel mengecil menjadi jendela kecil di atas aplikasi lain. Berfungsi di Reels dan pada reels yang dibuka dari feed, di Android 15 atau yang lebih baru.");
         table.put("Leaving Instagram while a story plays shrinks it into a small window over your other apps, where it keeps going through the stories.",
                 "Saat kamu keluar dari Instagram ketika cerita sedang diputar, cerita mengecil menjadi jendela kecil di atas aplikasi lain dan terus berlanjut ke cerita berikutnya.");
-        table.put("Left",
-                "Kiri");
     }
 
     private static void fill26(Map<String, String> table) {
+        table.put("Left",
+                "Kiri");
         table.put("Left off other profiles: %1$s. The grid of posts stays.",
                 "Disembunyikan dari profil lain: %1$s. Kisi postingan tetap ada.");
         table.put("Left off the comment menu: %1$s.",
@@ -3395,11 +3397,11 @@ public final class TableIn_1 {
                 "Kunci reel di 2x (tahan tepinya, lalu geser ke bawah) dan reels berikutnya juga diputar di 2x. Geser kuncinya untuk melepasnya, atau tahan tepinya lalu lepaskan, untuk kembali ke kecepatan normal.");
         table.put("Lock again",
                 "Kunci lagi");
-        table.put("Lock all of Instagram",
-                "Kunci seluruh Instagram");
     }
 
     private static void fill27(Map<String, String> table) {
+        table.put("Lock all of Instagram",
+                "Kunci seluruh Instagram");
         table.put("Lock collection",
                 "Kunci koleksi");
         table.put("Lock single chats. A locked chat opens only once you unlock it the way Unlock with says, and its notifications say only that a message came.",
@@ -3518,11 +3520,11 @@ public final class TableIn_1 {
                 "Ditandai sudah dilihat dan dikirim");
         table.put("Marked as seen. Tap again to undo.",
                 "Ditandai sudah dilihat. Ketuk lagi untuk membatalkan.");
-        table.put("Match the video's frame rate",
-                "Sesuaikan dengan frame rate video");
     }
 
     private static void fill28(Map<String, String> table) {
+        table.put("Match the video's frame rate",
+                "Sesuaikan dengan frame rate video");
         table.put("Matched as plain words: %1$s",
                 "Dicocokkan sebagai kata biasa: %1$s");
         table.put("Matches: %1$d of %2$d account loaded so far. Loading the rest of your list.",
@@ -3641,11 +3643,11 @@ public final class TableIn_1 {
                 "Naikkan item untuk menaruhnya di awal. Item yang tidak kamu pindahkan menyusul setelahnya sesuai urutan Instagram.");
         table.put("Move comments up to the reel",
                 "Naikkan komentar ke reel");
-        table.put("Move down",
-                "Turunkan");
     }
 
     private static void fill29(Map<String, String> table) {
+        table.put("Move down",
+                "Turunkan");
         table.put("Move on when a reel ends",
                 "Lanjut saat reel selesai");
         table.put("Move story controls off the story",
@@ -3764,11 +3766,11 @@ public final class TableIn_1 {
                 "Tanpa batas harian");
         table.put("No direct link for this one",
                 "Tidak ada tautan langsung untuk yang ini");
-        table.put("No folder",
-                "Tanpa folder");
     }
 
     private static void fill30(Map<String, String> table) {
+        table.put("No folder",
+                "Tanpa folder");
         table.put("No fonts added yet. Add a .ttf or .otf file and it shows up in the story text editor alongside Instagram's fonts.",
                 "Belum ada font yang ditambahkan. Tambahkan file .ttf atau .otf dan font itu muncul di editor teks cerita bersama font Instagram.");
         table.put("No friends to pick yet.",
@@ -3887,11 +3889,11 @@ public final class TableIn_1 {
                 "Belum ada apa-apa. Setelah Simpan riwayat tontonan diaktifkan, yang kamu lihat akan muncul di sini.");
         table.put("Nothing here yet. With Keep online history on, the times people in your messages come online and go offline show up here.",
                 "Belum ada apa pun. Dengan Simpan riwayat online aktif, waktu orang di pesanmu online dan offline muncul di sini.");
-        table.put("Nothing here yet. With Keep profile history on, the old usernames, bios and pictures of profiles you open show up here.",
-                "Belum ada apa pun. Dengan Simpan riwayat profil aktif, nama pengguna, bio, dan foto lama dari profil yang kamu buka muncul di sini.");
     }
 
     private static void fill31(Map<String, String> table) {
+        table.put("Nothing here yet. With Keep profile history on, the old usernames, bios and pictures of profiles you open show up here.",
+                "Belum ada apa pun. Dengan Simpan riwayat profil aktif, nama pengguna, bio, dan foto lama dari profil yang kamu buka muncul di sini.");
         table.put("Nothing here yet. With Keep story viewers on, open who viewed one of your stories in Instagram and the list is kept here.",
                 "Belum ada apa-apa. Dengan Simpan penonton cerita aktif, buka siapa yang melihat salah satu ceritamu di Instagram dan daftarnya disimpan di sini.");
         table.put("Nothing in the row of stories at the top of Home loads, your own story included, and highlights on profiles stay empty too. Saves data. A story ring on a profile or in a chat still opens its stories.",
@@ -4010,11 +4012,11 @@ public final class TableIn_1 {
                 "Hanya orang di daftarmu");
         table.put("Only people on your list ring your phone. Anyone else gets no answer.",
                 "Hanya orang di daftarmu yang membuat ponselmu berdering. Yang lain tidak mendapat jawaban.");
-        table.put("Only received reels",
-                "Hanya reel yang diterima");
     }
 
     private static void fill32(Map<String, String> table) {
+        table.put("Only received reels",
+                "Hanya reel yang diterima");
         table.put("Only suggestions in For you. Home will open on Following.",
                 "Hanya saran di Untuk Anda. Beranda dibuka di Mengikuti.");
         table.put("Only the middle pauses it",
@@ -4133,11 +4135,11 @@ public final class TableIn_1 {
                 "Halaman %1$d, video");
         table.put("Page dots on a pill",
                 "Titik halaman di pil");
-        table.put("Part missing",
-                "Sebagian hilang");
     }
 
     private static void fill33(Map<String, String> table) {
+        table.put("Part missing",
+                "Sebagian hilang");
         table.put("Patch health",
                 "Kondisi tambalan");
         table.put("Pause",
@@ -4256,11 +4258,11 @@ public final class TableIn_1 {
                 "Gambar: %1$s, %2$s, lalu %3$s");
         table.put("Pill look",
                 "Tampilan pil");
-        table.put("Pill position",
-                "Posisi pil");
     }
 
     private static void fill34(Map<String, String> table) {
+        table.put("Pill position",
+                "Posisi pil");
         table.put("Pinch a reel with two fingers to turn clear mode on, and pinch again to leave it. While Pinch to zoom is on, two fingers zoom instead.",
                 "Cubit reel dengan dua jari untuk menyalakan mode bersih, dan cubit lagi untuk keluar. Saat Cubit untuk memperbesar aktif, dua jari memperbesar video.");
         table.put("Pinch for clear mode",
@@ -4379,11 +4381,11 @@ public final class TableIn_1 {
                 "Riwayat profil dihapus.");
         table.put("Profile picture",
                 "Foto profil");
-        table.put("Profiles",
-                "Profil");
     }
 
     private static void fill35(Map<String, String> table) {
+        table.put("Profiles",
+                "Profil");
         table.put("Progress bar above the name",
                 "Bilah progres di atas nama");
         table.put("Proxy server",
@@ -4502,11 +4504,11 @@ public final class TableIn_1 {
                 "Menaruh akun di daftarmu paling depan di baris cerita di bagian atas Beranda selama mereka punya cerita yang belum kamu tonton, sesuai urutan daftar. Setelah kamu menontonnya, penempatan bawaan Instagram berlaku lagi. Ceritamu sendiri tetap di depan.");
         table.put("Puts the answer in a chip under the profile's posts, followers and following counts instead, and says Following each other when you follow them too. Tap the chip to see everything else Instagram has said about you two, like Close Friends, mutes and restrictions.",
                 "Menampilkan jawabannya sebagai chip di bawah jumlah postingan, pengikut, dan diikuti di profil, dan menampilkan Saling mengikuti jika Anda juga mengikutinya. Ketuk chip untuk melihat semua hal lain yang dikatakan Instagram tentang kalian berdua, seperti Teman Dekat, bisukan, dan pembatasan.");
-        table.put("Puts the arrow next to Reels on every profile, so you can sort them by Latest or Most viewed where Instagram took the choice away. Most viewed shows the loaded reels with the most views first. Scroll down to load more.",
-                "Menampilkan panah di samping Reels di setiap profil, jadi kamu bisa mengurutkannya menurut Terbaru atau Paling banyak dilihat di profil yang pilihannya dihapus Instagram. Paling banyak dilihat menampilkan reel yang sudah dimuat dari yang paling banyak ditonton. Gulir ke bawah untuk memuat lebih banyak.");
     }
 
     private static void fill36(Map<String, String> table) {
+        table.put("Puts the arrow next to Reels on every profile, so you can sort them by Latest or Most viewed where Instagram took the choice away. Most viewed shows the loaded reels with the most views first. Scroll down to load more.",
+                "Menampilkan panah di samping Reels di setiap profil, jadi kamu bisa mengurutkannya menurut Terbaru atau Paling banyak dilihat di profil yang pilihannya dihapus Instagram. Paling banyak dilihat menampilkan reel yang sudah dimuat dari yang paling banyak ditonton. Gulir ke bawah untuk memuat lebih banyak.");
         table.put("Puts the name and username at the top of a chat in the middle of the bar. A long name sits as near the middle as the call buttons leave room for.",
                 "Menaruh nama dan nama pengguna di atas chat di tengah bilah. Nama yang panjang ditaruh sedekat mungkin ke tengah, sebatas ruang yang disisakan tombol panggilan.");
         table.put("Puts the seek bar right on the bottom edge of the video, so it's harder to touch by accident while you scroll.",
@@ -4625,11 +4627,11 @@ public final class TableIn_1 {
                 "Reel yang disimpan lebih banyak dari ini disembunyikan. Ketik bilangan bulat, atau 0 untuk tanpa batas atas.");
         table.put("Reels with more shares than this are left out. Type a whole number, or 0 for no maximum.",
                 "Reel yang dibagikan lebih banyak dari ini disembunyikan. Ketik bilangan bulat, atau 0 untuk tanpa batas atas.");
-        table.put("Reels with more views than this are left out. Type a whole number, or 0 for no maximum.",
-                "Reel dengan tayangan lebih banyak dari ini disembunyikan. Ketik bilangan bulat, atau 0 untuk tanpa batas atas.");
     }
 
     private static void fill37(Map<String, String> table) {
+        table.put("Reels with more views than this are left out. Type a whole number, or 0 for no maximum.",
+                "Reel dengan tayangan lebih banyak dari ini disembunyikan. Ketik bilangan bulat, atau 0 untuk tanpa batas atas.");
         table.put("Reels you opened from a chat end after the last one shared in that chat, with no suggested reels after it. Works with Swipe through a chat's reels on.",
                 "Reel yang kamu buka dari chat berakhir setelah reel terakhir yang dibagikan di chat itu, tanpa reel yang disarankan setelahnya. Berfungsi saat Geser melalui reel di chat aktif.");
         table.put("Refraction intensity",
@@ -4748,11 +4750,11 @@ public final class TableIn_1 {
                 "Balas dengan GIF favorit");
         table.put("Report",
                 "Laporkan");
-        table.put("Report a problem",
-                "Laporkan masalah");
     }
 
     private static void fill38(Map<String, String> table) {
+        table.put("Report a problem",
+                "Laporkan masalah");
         table.put("Reposts",
                 "Postingan ulang");
         table.put("Reset",
@@ -4871,11 +4873,11 @@ public final class TableIn_1 {
                 "Simpan laporan lengkap di %1$s.");
         table.put("Save to folder",
                 "Simpan ke folder");
-        table.put("Save videos as MKV",
-                "Simpan video sebagai MKV");
     }
 
     private static void fill39(Map<String, String> table) {
+        table.put("Save videos as MKV",
+                "Simpan video sebagai MKV");
         table.put("Save videos other apps can open",
                 "Simpan video yang bisa dibuka aplikasi lain");
         table.put("Save your HushGram choices to a file, or bring them back.",
@@ -4994,11 +4996,11 @@ public final class TableIn_1 {
                 "Menggulir daftar ke bawah menggeser bilah tab keluar dari jalan. Menggulir ke atas, mencapai bagian atas, atau berpindah tab akan memunculkannya lagi. Bisa dipakai dengan atau tanpa Bilah tab kaca. Mulai ulang Instagram setelah mengubahnya.");
         table.put("Scrub through stories",
                 "Geser untuk menjelajah cerita");
-        table.put("Search",
-                "Cari");
     }
 
     private static void fill40(Map<String, String> table) {
+        table.put("Search",
+                "Cari");
         table.put("Search again to see the change.",
                 "Cari lagi untuk melihat perubahannya.");
         table.put("Search bar in the viewer list",
@@ -5117,11 +5119,11 @@ public final class TableIn_1 {
                 "Berkait");
         table.put("Set a PIN",
                 "Atur PIN");
-        table.put("Set a phone screen lock so HushGram can lock Instagram.",
-                "Pasang kunci layar agar HushGram mengunci Instagram.");
     }
 
     private static void fill41(Map<String, String> table) {
+        table.put("Set a phone screen lock so HushGram can lock Instagram.",
+                "Pasang kunci layar agar HushGram mengunci Instagram.");
         table.put("Set a phone screen lock so HushGram can lock Saved.",
                 "Pasang kunci layar agar HushGram mengunci Tersimpan.");
         table.put("Set a phone screen lock so HushGram can lock messages.",
@@ -5240,11 +5242,11 @@ public final class TableIn_1 {
                 "Tampilkan di daftar ikuti");
         table.put("Show it as a chip",
                 "Tampilkan sebagai chip");
-        table.put("Show it as an icon at the top",
-                "Tampilkan sebagai ikon di atas");
     }
 
     private static void fill42(Map<String, String> table) {
+        table.put("Show it as an icon at the top",
+                "Tampilkan sebagai ikon di atas");
         table.put("Show it on the profile picture",
                 "Tampilkan di foto profil");
         table.put("Show like counts the poster hid",
@@ -5363,11 +5365,11 @@ public final class TableIn_1 {
                 "Lewati perkenalan Peta");
         table.put("Skip the message after you block someone",
                 "Lewati pesan setelah memblokir seseorang");
-        table.put("Skip the upload wake-up",
-                "Lewati alarm bangun untuk unggahan");
     }
 
     private static void fill43(Map<String, String> table) {
+        table.put("Skip the upload wake-up",
+                "Lewati alarm bangun untuk unggahan");
         table.put("Skip what's already saved",
                 "Lewati yang sudah disimpan");
         table.put("Slate",
@@ -5486,11 +5488,11 @@ public final class TableIn_1 {
                 "Masih menyimpan atau ekspor. Mulai ulang nanti.");
         table.put("Still saving. Try the shortcut again in a moment.",
                 "Masih menyimpan. Coba pintasan lagi nanti.");
-        table.put("Still scroll reels from Search and Explore",
-                "Tetap gulir reel dari Cari dan Jelajahi");
     }
 
     private static void fill44(Map<String, String> table) {
+        table.put("Still scroll reels from Search and Explore",
+                "Tetap gulir reel dari Cari dan Jelajahi");
         table.put("Still scroll reels from a profile",
                 "Tetap gulir reel dari profil");
         table.put("Still scroll reels from a song page",
@@ -5609,11 +5611,11 @@ public final class TableIn_1 {
                 "Menu cerita, @1 sebutan");
         table.put("Story ring size",
                 "Ukuran lingkaran cerita");
-        table.put("Story rings are one solid shade of the color you picked instead of running light to dark. Restart Instagram to see the change.",
-                "Lingkaran story memakai satu warna solid dari warna yang kamu pilih, bukan gradasi dari terang ke gelap. Mulai ulang Instagram untuk melihat perubahannya.");
     }
 
     private static void fill45(Map<String, String> table) {
+        table.put("Story rings are one solid shade of the color you picked instead of running light to dark. Restart Instagram to see the change.",
+                "Lingkaran story memakai satu warna solid dari warna yang kamu pilih, bukan gradasi dari terang ke gelap. Mulai ulang Instagram untuk melihat perubahannya.");
         table.put("Story rings in the accent color",
                 "Lingkaran story dengan warna aksen");
         table.put("Story rings on saved posts",
@@ -5732,11 +5734,11 @@ public final class TableIn_1 {
                 "Menghapus Profil dari bilah tab. Profil kamu tetap bisa dibuka dari tempat lain di aplikasi. Mulai ulang Instagram untuk melihat perubahannya.");
         table.put("Takes Reels off the tab bar. Reels in your feed and reels people send you still open. Restart Instagram to see the change.",
                 "Menghapus Reels dari bilah tab. Reels di feed kamu dan reels yang dikirim orang lain tetap bisa dibuka. Mulai ulang Instagram untuk melihat perubahannya.");
-        table.put("Takes Reply off each comment in a post's or reel's comments. View more replies stays, so you can still open them.",
-                "Menghapus Balas dari setiap komentar di postingan atau reel. Lihat balasan lainnya tetap ada, jadi Anda masih bisa membukanya.");
     }
 
     private static void fill46(Map<String, String> table) {
+        table.put("Takes Reply off each comment in a post's or reel's comments. View more replies stays, so you can still open them.",
+                "Menghapus Balas dari setiap komentar di postingan atau reel. Lihat balasan lainnya tetap ada, jadi Anda masih bisa membukanya.");
         table.put("Takes Repost and its count off posts and reels, so nothing gets reposted to your followers by mistake. Share still sends a post or reel to someone.",
                 "Menghapus Posting ulang dan jumlahnya dari postingan dan reel, agar tidak ada yang terposting ulang ke pengikut Anda secara tidak sengaja. Bagikan tetap mengirim postingan atau reel ke seseorang.");
         table.put("Takes Saved off the menu the plus button opens in a chat's message bar.",
@@ -5855,11 +5857,11 @@ public final class TableIn_1 {
                 "Menghapus tombol Tonton reels lainnya dari kartu yang muncul saat reel di feed kamu selesai. Tonton lagi tetap ada.");
         table.put("Takes the Your algorithm button off the top of the Reels tab and closes up the gap. The rest of the bar stays.",
                 "Menghapus tombol Algoritma Anda dari bagian atas tab Reels lalu menutup celahnya. Bagian bilah lainnya tetap ada.");
-        table.put("Takes the accounts Instagram suggests off the bottom of your messages and out of the search there. Your chats and follow requests stay. Restart Instagram to see the change.",
-                "Menghapus akun yang disarankan Instagram dari bagian bawah pesan kamu dan dari pencarian di sana. Chat dan permintaan mengikuti tetap ada. Mulai ulang Instagram untuk melihat perubahannya.");
     }
 
     private static void fill47(Map<String, String> table) {
+        table.put("Takes the accounts Instagram suggests off the bottom of your messages and out of the search there. Your chats and follow requests stay. Restart Instagram to see the change.",
+                "Menghapus akun yang disarankan Instagram dari bagian bawah pesan kamu dan dari pencarian di sana. Chat dan permintaan mengikuti tetap ada. Mulai ulang Instagram untuk melihat perubahannya.");
         table.put("Takes the add Instants card out of your messages while no friend has an Instant for you. The stack comes back when one does. Restart Instagram to see the change.",
                 "Menghapus kartu tambah Instants dari pesan kamu selama tidak ada teman yang punya Instant untukmu. Tumpukannya kembali saat ada satu. Mulai ulang Instagram untuk melihat perubahannya.");
         table.put("Takes the arrow off the end of a profile's row of buttons, along with the menu it opens, and the other buttons stretch to fill the space.",
@@ -5978,11 +5980,11 @@ public final class TableIn_1 {
                 "Ketuk komentar untuk melihatnya di postingannya. Tahan untuk menyalinnya, memindahkannya ke folder lain, atau menghapusnya dari daftar. Tahan folder untuk mengganti nama atau menghapusnya.");
         table.put("Tap a failed save to try it again, or another one to open its post.",
                 "Ketuk simpanan yang gagal untuk mencobanya lagi, atau yang lain untuk membuka postingannya.");
-        table.put("Tap a feed video to pause it",
-                "Ketuk video feed untuk menjedanya");
     }
 
     private static void fill48(Map<String, String> table) {
+        table.put("Tap a feed video to pause it",
+                "Ketuk video feed untuk menjedanya");
         table.put("Tap a save to cancel it.",
                 "Ketuk penyimpanan untuk membatalkannya.");
         table.put("Tap a shared reel to pause",
@@ -6101,11 +6103,11 @@ public final class TableIn_1 {
                 "Bagian bawah cerita jadi buram lembut, dan tombol suka serta bagikan ada di atas cakram kaca. Efek blur butuh Android 12 atau lebih baru.");
         table.put("The bubbles of friends who liked or commented, the Followed by and Liked by lines with their faces, the comment shown under a reel and the row of friends who saw it. Comments are still a tap away.",
                 "Gelembung teman yang menyukai atau berkomentar, baris Diikuti oleh dan Disukai oleh beserta foto mereka, komentar yang tampil di bawah reel, dan deretan teman yang melihatnya. Komentar tetap bisa dibuka dengan sekali ketuk.");
-        table.put("The buttons beside a reel and their counts take the color you picked instead of white. Restart Instagram to see the change.",
-                "Tombol di samping reel dan angkanya memakai warna yang kamu pilih, bukan putih. Mulai ulang Instagram untuk melihat perubahannya.");
     }
 
     private static void fill49(Map<String, String> table) {
+        table.put("The buttons beside a reel and their counts take the color you picked instead of white. Restart Instagram to see the change.",
+                "Tombol di samping reel dan angkanya memakai warna yang kamu pilih, bukan putih. Mulai ulang Instagram untuk melihat perubahannya.");
         table.put("The buttons stay on both sides of the logo, as Instagram has them.",
                 "Tombol tetap di kedua sisi logo, seperti bawaan Instagram.");
         table.put("The camera, as Instagram has it. Pick a tab and the same swipe opens that tab instead.",
@@ -6224,11 +6226,11 @@ public final class TableIn_1 {
                 "Label ada di bawah nama story dan tertulis seperti 1 sebutan. Daftarnya terbuka di atas story.");
         table.put("The pill's rim bends what's behind it like real glass, so what passes under the edge shows upside down. Android 13 and newer. Restart Instagram after changing it.",
                 "Tepi pil membelokkan apa yang ada di belakangnya seperti kaca sungguhan, jadi yang lewat di bawah tepinya tampak terbalik. Android 13 dan yang lebih baru. Mulai ulang Instagram setelah mengubahnya.");
-        table.put("The poll and vote prompts near a reel's author.",
-                "Ajakan polling dan pemungutan suara di dekat pembuat Reels.");
     }
 
     private static void fill50(Map<String, String> table) {
+        table.put("The poll and vote prompts near a reel's author.",
+                "Ajakan polling dan pemungutan suara di dekat pembuat Reels.");
         table.put("The product tag and shopping buttons near a reel's author.",
                 "Tag produk dan tombol belanja di dekat pembuat Reels.");
         table.put("The quality videos, reels and stories start playing at.",
@@ -6275,6 +6277,8 @@ public final class TableIn_1 {
                 "Tab yang kamu tekan lama untuk ini. Ketukan biasa pada tab itu tetap membukanya.");
         table.put("The time on the seek bar counts down what's left of the video, like -0:33 / 0:45. A tap on the time switches back.",
                 "Waktu di bilah geser menghitung mundur sisa video, seperti -0:33 / 0:45. Ketuk waktunya untuk kembali.");
+        table.put("The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
+                "Bilah atas di Jelajahi dan profil berubah menjadi kaca buram seperti bilah atas tembus pandang di Beranda, dan konten yang bergulir di bawahnya terlihat samar. Efek blur butuh Android 12 atau lebih baru.");
         table.put("The top of Home goes back to your header text, or to Instagram's logo.",
                 "Bagian atas Beranda kembali ke teksmu, atau ke logo Instagram.");
         table.put("The top of Home says %1$s.",
@@ -6345,13 +6349,13 @@ public final class TableIn_1 {
                 "Halaman ini sudah memakai bawaannya.");
         table.put("This page is back to its defaults.",
                 "Halaman ini kembali ke bawaannya.");
+    }
+
+    private static void fill51(Map<String, String> table) {
         table.put("This phone has no fingerprint or face unlock to use.",
                 "Ponsel ini tidak punya buka kunci sidik jari atau wajah yang bisa dipakai.");
         table.put("This profile hasn't loaded its own answer yet, so this is only what Instagram keeps on the account.",
                 "Profil ini belum memuat jawabannya sendiri, jadi ini hanya yang disimpan Instagram tentang akun tersebut.");
-    }
-
-    private static void fill51(Map<String, String> table) {
         table.put("This story plays once",
                 "Cerita ini tidak diulang");
         table.put("This video has no file another player can open",
@@ -6468,13 +6472,13 @@ public final class TableIn_1 {
                 "Aktifkan Tengahkan logo di header Beranda untuk menggunakan pilihan ini.");
         table.put("Turn on Change the like animation to use this choice.",
                 "Nyalakan Ubah animasi suka untuk memakai pilihan ini.");
+    }
+
+    private static void fill52(Map<String, String> table) {
         table.put("Turn on Chat background to use this choice.",
                 "Nyalakan Latar chat untuk memakai pilihan ini.");
         table.put("Turn on Default playback quality to use this choice.",
                 "Aktifkan Kualitas pemutaran default untuk menggunakan pilihan ini.");
-    }
-
-    private static void fill52(Map<String, String> table) {
         table.put("Turn on Expand captions on reels to use this choice.",
                 "Aktifkan Bentangkan keterangan di reel untuk menggunakan pilihan ini.");
         table.put("Turn on Expand captions to use this choice.",
@@ -6591,13 +6595,13 @@ public final class TableIn_1 {
                 "Buka kunci koleksi ini");
         table.put("Unlock with",
                 "Buka kunci dengan");
+    }
+
+    private static void fill53(Map<String, String> table) {
         table.put("Unlock your messages",
                 "Buka kunci pesan Anda");
         table.put("Unmute all",
                 "Batal bisukan semua");
-    }
-
-    private static void fill53(Map<String, String> table) {
         table.put("Unsave",
                 "Batal simpan");
         table.put("Unsave button in Saved",
@@ -6714,13 +6718,13 @@ public final class TableIn_1 {
                 "Pesan sekali lihat");
         table.put("View picture",
                 "Lihat foto");
+    }
+
+    private static void fill54(Map<String, String> table) {
         table.put("View profile",
                 "Lihat profil");
         table.put("View profile picture",
                 "Lihat foto profil");
-    }
-
-    private static void fill54(Map<String, String> table) {
         table.put("View stories anonymously",
                 "Lihat cerita secara anonim");
         table.put("View the commenter's profile",
@@ -6837,13 +6841,13 @@ public final class TableIn_1 {
                 "Saat koneksi tidak sanggup mengikuti, video turun ke kualitas satu tingkat di bawahnya agar tidak tersendat. Matikan ini untuk mempertahankan kualitas yang Anda pilih.");
         table.put("When your phone checks its accounts, as it does at startup and when an account changes, Instagram never answers. Android then keeps it running for up to 15 minutes, even after you swipe it away. This answers right away so Instagram can close. Your login is unaffected.",
                 "Saat ponselmu memeriksa akunnya, seperti saat menyala dan saat ada akun yang berubah, Instagram tidak pernah menjawab. Android lalu membiarkannya berjalan hingga 15 menit, bahkan setelah kamu menggesernya keluar. Ini langsung menjawab agar Instagram bisa tertutup. Status login kamu tidak terpengaruh.");
+    }
+
+    private static void fill55(Map<String, String> table) {
         table.put("Where Instagram puts it",
                 "Di tempat Instagram menaruhnya");
         table.put("Where Instagram's emoji come from: your phone, an emoji pack HushGram downloads, or a font file you pick. Restart Instagram to see a change.",
                 "Asal emoji Instagram: ponselmu, paket emoji yang diunduh HushGram, atau file font yang kamu pilih. Mulai ulang Instagram untuk melihat perubahannya.");
-    }
-
-    private static void fill55(Map<String, String> table) {
         table.put("Where a story leaves black space above and below it, the name and progress bar move up into it and the reply box moves down to the bottom.",
                 "Jika cerita menyisakan ruang hitam di atas dan di bawahnya, nama dan bilah progres naik ke ruang itu, dan kotak balasan turun ke paling bawah.");
         table.put("Where favorite GIFs go",
@@ -6960,13 +6964,13 @@ public final class TableIn_1 {
                 "Ya");
         table.put("You",
                 "Kamu");
+    }
+
+    private static void fill56(Map<String, String> table) {
         table.put("You asked to follow them",
                 "Kamu meminta untuk mengikutinya");
         table.put("You blocked them",
                 "Kamu memblokirnya");
-    }
-
-    private static void fill56(Map<String, String> table) {
         table.put("You can cancel from Downloads in HushGram settings.",
                 "Kamu bisa membatalkan dari Unduhan di pengaturan HushGram.");
         table.put("You cleared the remembered playback positions.",

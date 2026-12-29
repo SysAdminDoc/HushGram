@@ -4527,3 +4527,6 @@ Turn on %s first.	먼저 %s을(를) 켜세요.
 # context: Stories > iOS look for shared posts, slider for the username size on the shared post card (#1284)
 Name size	이름 크기
 How big the name on a shared post's card is. At the standard setting it's the size the iPhone app draws it. A change shows on the next post you share.	공유한 게시물 카드에 표시되는 이름의 크기입니다. 기본 설정에서는 iPhone 앱이 그리는 크기와 같습니다. 변경 사항은 다음에 공유하는 게시물부터 적용됩니다.
+# context: Liquid glass screens switch, the Explore and profile top bars turn to frosted glass (#1285)
+Glass top bars on Explore and profiles	탐색과 프로필의 유리 상단 바
+The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	탐색과 프로필의 상단 바가 홈의 투명한 상단 바처럼 반투명 유리로 바뀌고, 아래로 스크롤되는 내용이 흐리게 비쳐 보입니다. 흐림 효과는 Android 12 이상이 필요합니다.

@@ -97,6 +97,7 @@ public final class Sketches {
         toggle("hushgram_glass_story_edges", GlassSketches::frostedStoryEdges);
         toggle("hushgram_glass_activity_edges", GlassSketches::frostedActivityEdges);
         toggle("hushgram_see_through_home_top_bar", GlassSketches::seeThroughTopBar);
+        toggle("hushgram_glass_screen_top_bars", GlassSketches::glassScreenTopBars);
         toggle("hushgram_glass_soft_fade", GlassSketches::softFade);
         toggle("hushgram_glass_chat_box_rim", Sketches::rimAroundMessageBar);
         toggle("hushgram_glass_menus", Sketches::glassMenus);
