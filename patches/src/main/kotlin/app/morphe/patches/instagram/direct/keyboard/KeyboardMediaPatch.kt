@@ -183,15 +183,19 @@ internal fun handConnectionToKeyboardMedia(): Int {
  * extension lists GIF, PNG and WebP for a chat's message box and takes a picture the keyboard sends,
  * then opens Instagram's own screen for media shared into a chat with the keyboard's own file, where
  * you tap Send. That screen asks for the share pass Instagram issues for an address, so the extension
- * has Instagram issue one first ([handSharePassToKeyboardMedia]). Nothing is sent without
- * that tap, and no request of HushGram's own goes out. In the default selection with its switch off.
- * A build the hook or the pass can't go into keeps the switch hidden.
+ * has Instagram issue one first ([handSharePassToKeyboardMedia]). Nothing goes from that screen
+ * without that tap. A GIF the keyboard gives a Tenor or Giphy address for goes straight into the chat
+ * instead, as Instagram's own GIF message through the send its GIF picker uses
+ * ([handGifSenderToKeyboardMedia]); a build without that send sends it as a short video. No request
+ * of HushGram's own goes out. In the default selection with its switch off. A build the hook or the
+ * pass can't go into keeps the switch hidden.
  */
 @Suppress("unused")
 val keyboardMediaPatch = patch(
     name = "Keyboard GIFs and stickers in chats",
-    description = "Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen " +
-        "opens with it, and it goes to the chat when you tap Send. Starts off. Turn it on in HushGram settings > Messages.",
+    description = "Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's " +
+        "GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when " +
+        "you tap Send. Starts off. Turn it on in HushGram settings > Messages.",
 ) {
     category("Messages")
     dependsOn(settingsPatch, instagramExtensionPatch)
@@ -200,6 +204,10 @@ val keyboardMediaPatch = patch(
     execute {
         requireStatusMethod(KEYBOARD_MEDIA_STATUS)
         // Without the pass Instagram's send screen may refuse the picture, so the keyboard isn't offered pictures at all.
-        if (handSharePassToKeyboardMedia() && handConnectionToKeyboardMedia() > 0) enableStatus(KEYBOARD_MEDIA_STATUS)
+        if (handSharePassToKeyboardMedia() && handConnectionToKeyboardMedia() > 0) {
+            enableStatus(KEYBOARD_MEDIA_STATUS)
+            // A build without Instagram's GIF send as the extension needs it sends keyboard GIFs as videos.
+            handGifSenderToKeyboardMedia()
+        }
     }
 }

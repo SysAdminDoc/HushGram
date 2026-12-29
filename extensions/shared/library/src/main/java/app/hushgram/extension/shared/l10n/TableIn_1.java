@@ -3299,8 +3299,8 @@ public final class TableIn_1 {
                 "Biarkan notifikasi chat terbuka sebagai balon di atas aplikasi lain.");
         table.put("Let the screen sleep when a reel stops",
                 "Biarkan layar mati saat reel berhenti");
-        table.put("Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen opens with it, and it goes to the chat when you tap Send.",
-                "Memungkinkan Anda memilih GIF atau stiker di keyboard saat menulis di chat. Layar kirim Instagram terbuka dengannya, dan GIF atau stiker itu masuk ke chat saat Anda mengetuk Kirim.");
+        table.put("Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send.",
+                "Memungkinkan Anda memilih GIF atau stiker di keyboard saat menulis di chat. GIF dari pencarian GIF keyboard langsung masuk ke chat dan diputar di sana. Selain itu, layar kirim Instagram terbuka dan isinya terkirim saat Anda mengetuk Kirim.");
         table.put("Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.",
                 "Memungkinkan menggeser di sepanjang bagian bawah cerita seseorang untuk berpindah di antara cerita, seperti yang sudah ada di sorotan. Muncul mulai dari cerita berikutnya yang dibuka.");
         table.put("Licenses",

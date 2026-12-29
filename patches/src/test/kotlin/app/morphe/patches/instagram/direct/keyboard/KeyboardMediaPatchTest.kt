@@ -13,20 +13,26 @@ import app.morphe.patches.instagram.feed.commentlinebreaks.COMMENT_FIELD
 import app.morphe.patches.instagram.feed.commentlinebreaks.EDITOR_INFO_HOOK
 import app.morphe.patches.instagram.feed.commentlinebreaks.handEditorInfoToLineBreaks
 import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** Keyboard GIFs and stickers in chats (#643): the message box's keyboard hook and the send screen it opens. */
 class KeyboardMediaPatchTest {
@@ -130,14 +136,94 @@ class KeyboardMediaPatchTest {
         assertEquals(0, (status.first() as NarrowLiteralInstruction).narrowLiteral)
     }
 
-    /** The hook the patch writes is in the KeyboardMedia the bundle ships, public and static. */
+    /**
+     * On each build a chat screen's setup hands the GIF sender it makes to the extension right after
+     * its constructor, before anything else touches it, and the extension's stubs are written: one
+     * reads the sender's screen, a Fragment, and answers its view only while it's resumed; the other
+     * builds the pick with Instagram's own builder from a GifUrlImpl and the provider id and hands it
+     * to the sender's GIF send with the composer GIF picker's source names (#643).
+     */
+    @Test
+    fun eachBuildHandsTheChatsGifSenderOnAndWritesItsSend() {
+        val bundles = bundles()
+        for (bundle in bundles) {
+            val name = bundle.parentFile.name + "/" + bundle.name
+            val slice = gifSlice(bundle)
+            val context = PatchContexts.of((slice + ExtensionDex.classDef(KEYBOARD_GIF_MESSAGE)).distinctBy { it.type })
+            assertTrue("$name: the GIF send goes in", PatchContexts.on(context) { handGifSenderToKeyboardMedia() })
+
+            val setup = slice.map { context.classDefBy(it.type) }.flatMap { it.methods }.single { method -> method.code().any { it.isSenderHook() } }
+            val code = setup.code()
+            val hook = code.indexOfFirst { it.isSenderHook() }
+            val made = code[hook - 2]
+            assertEquals("$name: made right before", Opcode.NEW_INSTANCE, made.opcode)
+            val sender = ((made as ReferenceInstruction).reference as TypeReference).type
+            val register = (made as OneRegisterInstruction).registerA
+            assertEquals("$name: then constructed", "Ljava/lang/Object;-><init>()V", (code[hook - 1] as ReferenceInstruction).reference.toString())
+            assertEquals("$name: the hook takes the new sender", listOf(1, register),
+                (code[hook] as RegisterRangeInstruction).let { listOf(it.registerCount, it.startRegister) })
+            assertEquals("$name: then Instagram fills it in", Opcode.IPUT_OBJECT, code[hook + 1].opcode)
+            val senderClass = context.classDefBy(sender)
+
+            val view = context.method(KEYBOARD_GIF_MESSAGE, CHAT_VIEW_STUB).code().mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
+            val screen = view.single { it.startsWith("$sender->") }
+            assertTrue("$name: the screen is a Fragment of the sender's: $screen", senderClass.fields.any { "$sender->${it.name}:${it.type}" == screen })
+            assertTrue("$name: read only while resumed: $view",
+                "$FRAGMENT->isResumed()Z" in view && "$FRAGMENT->mView:Landroid/view/View;" in view)
+
+            val send = context.method(KEYBOARD_GIF_MESSAGE, SEND_ANIMATED_STUB).code()
+            val call = send.single { it.opcode == Opcode.INVOKE_INTERFACE_RANGE }
+            val sent = (call as ReferenceInstruction).reference as MethodReference
+            assertTrue("$name: through an interface the sender implements", sent.definingClass in senderClass.interfaces)
+            val picker = senderClass.methods.single { it.name == sent.name && it.parameterTypes.size == 8 }
+            assertTrue("$name: the send loading the picker's name", PatchContexts.on(context) { loadsString(picker, GIF_SEND_STRING) })
+            assertEquals("$name: nine registers, the sender first", 9, (call as RegisterRangeInstruction).registerCount)
+            val built = send.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.single { it.returnType == sent.parameterTypes[2].toString() }
+            assertEquals("$name: the pick from Instagram's builder", listOf(GIF_URL, "Ljava/lang/String;", "Ljava/lang/String;"), built.parameterTypes.map(Any::toString))
+            assertEquals("$name: the picker's names", listOf(PICKER_SOURCE, PICKER_ENTRY),
+                send.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string })
+        }
+        assertEquals("every build is read", Fixtures.BUILDS, bundles.size)
+    }
+
+    /** The hooks the patch writes are in the extension the bundle ships, public and static. */
     @Test
     fun theHookIsInTheExtension() {
-        val declared = ExtensionDex.classDef(CONNECTION_HOOK.substringBefore("->")).methods
-            .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
-            .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        assertTrue("$CONNECTION_HOOK is not in the extension: $declared", CONNECTION_HOOK.substringAfter("->") in declared)
+        for (hook in listOf(CONNECTION_HOOK, SENDER_HOOK)) {
+            val declared = ExtensionDex.classDef(hook.substringBefore("->")).methods
+                .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
+                .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+            assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
+        }
     }
+
+    private fun bundles(): List<File> {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        return versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
+    }
+
+    /**
+     * The classes the GIF send is found in: those loading its two strings, then the sender's
+     * interfaces, its pick, GifUrlImpl, Fragment and its fields' classes with their superclasses.
+     */
+    private fun gifSlice(bundle: File): List<ClassDef> {
+        val loaded = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, GIF_SEND_STRING) +
+            FixtureDex.classesLoading(bundle, CHAT_SETUP_STRING)).associateByTo(LinkedHashMap()) { it.type }
+        val sender = loaded.values.single { classDef ->
+            classDef.methods.any { it.parameterTypes.size == 8 && FixtureDex.loads(it, GIF_SEND_STRING, loaded) }
+        }
+        val send = sender.methods.single { it.parameterTypes.size == 8 && FixtureDex.loads(it, GIF_SEND_STRING, loaded) }
+        var wanted = sender.interfaces.toSet() + send.parameterTypes[2].toString() + GIF_URL + FRAGMENT +
+            sender.fields.map { it.type }.filter { it.startsWith("LX/") }
+        while (wanted.isNotEmpty()) {
+            val more = FixtureDex.classes(bundle, wanted - loaded.keys)
+            loaded += more
+            wanted = more.values.mapNotNull { it.superclass }.filter { it !in loaded && (it.startsWith("LX/") || it == FRAGMENT) }.toSet()
+        }
+        return loaded.values.toList()
+    }
+
+    private fun Instruction.isSenderHook() = (this as? ReferenceInstruction)?.reference?.toString() == SENDER_HOOK
 
     private fun describe(instruction: Instruction): String = when (instruction.opcode) {
         Opcode.MOVE_RESULT_OBJECT -> "move-result"

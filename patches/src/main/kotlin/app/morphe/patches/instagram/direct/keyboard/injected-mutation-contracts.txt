@@ -10,3 +10,10 @@
 # KeyboardMediaPatchTest proves the body hands the intent and the picture's address to the issuer on
 # every declared build.
 once-call Lapp/hushgram/extension/instagram/direct/KeyboardMedia;->connection(Ljava/lang/Object;Landroid/view/inputmethod/EditorInfo;Landroid/view/inputmethod/InputConnection;)Landroid/view/inputmethod/InputConnection; in instance (Landroid/view/inputmethod/EditorInfo;)Landroid/view/inputmethod/InputConnection; calling instance Lcom/instagram/ui/widget/textview/IgAutoCompleteTextView;->onCreateInputConnection(Landroid/view/inputmethod/EditorInfo;)Landroid/view/inputmethod/InputConnection; holding Landroid/view/inputmethod/EditorInfo;->imeOptions:I
+# The chat screen's setup (the one static method loading DirectThreadToggleController.create, taking
+# the screen's Bundle, the screen, the UserSession and a flag) hands the GIF and sticker sender it makes
+# to KeyboardGifMessage.sender right after its constructor, so a keyboard GIF can go out through that
+# sender as Instagram's own GIF message. Left out, keyboard GIFs still go as short videos; elsewhere,
+# it isn't the hook the patch wrote. KeyboardGifMessage's chatView and sendAnimated bodies are written
+# into the extension's own stubs and have no rule; KeyboardMediaPatchTest proves them on every build.
+once-call Lapp/hushgram/extension/instagram/direct/KeyboardGifMessage;->sender(Ljava/lang/Object;)V in static (Landroid/os/Bundle;L*;Lcom/instagram/common/session/UserSession;Z)L*; pooled holding DirectThreadToggleController.create

@@ -26,6 +26,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputContentInfo;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 
 import org.junit.After;
 import org.junit.Before;
@@ -270,6 +271,77 @@ public class KeyboardMediaTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(KeyboardMedia.HOLD_MS));
         Utils.awaitBackgroundTasksForTests();
         assertTrue("deleted after the hold", shadowOf(activity.getContentResolver()).getDeletedUris().contains(made));
+    }
+
+    /**
+     * A keyboard's Tenor address carries the post id in its media key, which Instagram's GIF message
+     * names tenor: and the id; a Giphy address carries Giphy's id as it is. Anything else has none.
+     */
+    @Test
+    public void aTenorOrGiphyAddressGivesInstagramsGifIdAndNothingElseDoes() {
+        assertEquals("tenor:12409989992265318124", KeyboardGifMessage.idOf(Uri.parse("https://media.tenor.com/rDkkJaMgfuwAAAAC/excited.gif")));
+        assertEquals("tenor:16750982996130936929", KeyboardGifMessage.idOf(Uri.parse("https://media1.tenor.com/m/6HdySNL-OGEAAAAC/wave.gif")));
+        assertEquals("3o7TKSjRrfIPjeiVyM", KeyboardGifMessage.idOf(Uri.parse("https://media.giphy.com/media/3o7TKSjRrfIPjeiVyM/giphy.gif")));
+        assertEquals("3o7TKSjRrfIPjeiVyM", KeyboardGifMessage.idOf(Uri.parse("https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjEx/3o7TKSjRrfIPjeiVyM/giphy.gif")));
+        assertEquals("3o7TKSjRrfIPjeiVyM", KeyboardGifMessage.idOf(Uri.parse("https://i.giphy.com/3o7TKSjRrfIPjeiVyM.gif")));
+        assertNull("an old Tenor address has no key", KeyboardGifMessage.idOf(Uri.parse("https://media.tenor.com/images/0123456789abcdef0123456789abcdef/tenor.gif")));
+        assertNull("another site", KeyboardGifMessage.idOf(Uri.parse("https://example.com/rDkkJaMgfuwAAAAC/excited.gif")));
+        assertNull("not a web address", KeyboardGifMessage.idOf(Uri.parse("content://com.example.keyboard.content/rDkkJaMgfuwAAAAC/excited.gif")));
+        assertNull(KeyboardGifMessage.idOf(null));
+    }
+
+    /**
+     * A GIF with a Tenor address goes straight into the chat holding the message box as Instagram's
+     * GIF message, with the GIF's size from its header, and no send screen opens. With no chat on
+     * screen holding the box, or a send that doesn't go, it takes the video route as before.
+     */
+    @Test
+    public void aTenorGifGoesToTheChatAsAGifMessageElseTheVideoRoute() throws Exception {
+        Settings.KEYBOARD_MEDIA.save(true);
+        FrameLayout chatView = new FrameLayout(activity);
+        chatView.addView(box);
+        Object sender = new Object();
+        Object other = new Object();
+        KeyboardGifMessage.views = held -> held == sender ? chatView : held == other ? new FrameLayout(activity) : null;
+        List<String> sent = new ArrayList<>();
+        boolean[] goes = {true};
+        KeyboardGifMessage.sends = (held, id, url, width, height, context) -> {
+            sent.add((held == sender) + " " + id + " " + url + " " + width + "x" + height + " " + (Long.parseLong(context) > 0));
+            return goes[0];
+        };
+        Uri gif = Uri.parse("content://com.example.keyboard.content/gifs/tenor_gif1.gif");
+        Uri link = Uri.parse("https://media.tenor.com/rDkkJaMgfuwAAAAC/excited.gif");
+        InputConnection connection = KeyboardMedia.connection(box, new EditorInfo(), new BaseInputConnection(box, true));
+
+        shadowOf(activity.getContentResolver()).registerInputStream(gif, new ByteArrayInputStream(GIF_BYTES));
+        assertTrue(connection.commitContent(new InputContentInfo(gif, new ClipDescription("party", new String[]{"image/gif"}), link), 0, null));
+        settle();
+        assertEquals("no chat on screen holds the box yet, so the video route", 1, started.size());
+        assertTrue(sent.isEmpty());
+
+        KeyboardGifMessage.sender(other);
+        KeyboardGifMessage.sender(sender);
+        shadowOf(activity.getContentResolver()).registerInputStream(gif, new ByteArrayInputStream(GIF_BYTES));
+        assertTrue(connection.commitContent(new InputContentInfo(gif, new ClipDescription("party", new String[]{"image/gif"}), link), 0, null));
+        settle();
+        assertEquals(Arrays.asList("true tenor:12409989992265318124 " + link + " 1x1 true"), sent);
+        assertEquals("no send screen", 1, started.size());
+        assertEquals(1, HookStatus.count(FamilyNames.KEYBOARD_MEDIA, KeyboardGifMessage.COUNT_SENT));
+
+        goes[0] = false;
+        shadowOf(activity.getContentResolver()).registerInputStream(gif, new ByteArrayInputStream(GIF_BYTES));
+        assertTrue(connection.commitContent(new InputContentInfo(gif, new ClipDescription("party", new String[]{"image/gif"}), link), 0, null));
+        settle();
+        assertEquals("a send that didn't go takes the video route", 2, started.size());
+        assertEquals(1, HookStatus.count(FamilyNames.KEYBOARD_MEDIA, KeyboardGifMessage.COUNT_SENT));
+    }
+
+    /** Runs the background reads and the main thread hops they post until both are quiet. */
+    private static void settle() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            Utils.awaitBackgroundTasksForTests();
+            shadowOf(Looper.getMainLooper()).idle();
+        }
     }
 
     /** A short GIF loops in whole turns to three seconds at least and a long one stops at fifteen; the video keeps the GIF's shape in sizes an encoder takes. */

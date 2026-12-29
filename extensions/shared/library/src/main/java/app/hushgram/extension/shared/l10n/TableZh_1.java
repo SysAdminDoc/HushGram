@@ -3299,8 +3299,8 @@ public final class TableZh_1 {
                 "\u8ba9\u804a\u5929\u7684\u901a\u77e5\u4ee5\u5bf9\u8bdd\u6ce1\u5f62\u5f0f\u5728\u5176\u4ed6\u5e94\u7528\u4e0a\u65b9\u6253\u5f00\u3002");
         table.put("Let the screen sleep when a reel stops",
                 "Reel \u505c\u6b62\u65f6\u8ba9\u5c4f\u5e55\u4f11\u7720");
-        table.put("Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen opens with it, and it goes to the chat when you tap Send.",
-                "\u5728\u804a\u5929\u4e2d\u8f93\u5165\u65f6\uff0c\u53ef\u4ee5\u4ece\u952e\u76d8\u9009\u62e9 GIF \u6216\u8d34\u7eb8\u3002Instagram \u7684\u53d1\u9001\u754c\u9762\u4f1a\u5e26\u7740\u5b83\u6253\u5f00\uff0c\u5728\u4f60\u70b9\u6309\u201c\u53d1\u9001\u201d\u540e\u5c31\u4f1a\u53d1\u5230\u804a\u5929\u4e2d\u3002");
+        table.put("Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send.",
+                "\u5728\u804a\u5929\u4e2d\u8f93\u5165\u65f6\uff0c\u53ef\u4ee5\u4ece\u952e\u76d8\u9009\u62e9 GIF \u6216\u8d34\u7eb8\u3002\u4ece\u952e\u76d8 GIF \u641c\u7d22\u9009\u7684 GIF \u4f1a\u76f4\u63a5\u53d1\u5230\u804a\u5929\u4e2d\u5e76\u5728\u90a3\u91cc\u64ad\u653e\u3002\u5176\u4ed6\u5185\u5bb9\u4f1a\u6253\u5f00 Instagram \u7684\u53d1\u9001\u754c\u9762\uff0c\u5728\u4f60\u70b9\u6309\u201c\u53d1\u9001\u201d\u540e\u53d1\u51fa\u3002");
         table.put("Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.",
                 "\u6cbf\u7740\u67d0\u4eba\u5feb\u62cd\u7684\u5e95\u90e8\u6ed1\u52a8\u5373\u53ef\u5728\u5feb\u62cd\u4e4b\u95f4\u5207\u6362\uff0c\u5c31\u50cf\u7cbe\u9009\u5feb\u62cd\u90a3\u6837\u3002\u4ece\u4f60\u6253\u5f00\u7684\u4e0b\u4e00\u4e2a\u5feb\u62cd\u5f00\u59cb\u663e\u793a\u3002");
         table.put("Licenses",

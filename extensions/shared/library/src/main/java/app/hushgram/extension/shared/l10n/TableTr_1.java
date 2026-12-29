@@ -3299,8 +3299,8 @@ public final class TableTr_1 {
                 "Bir sohbetin bildirimleri di\u011fer uygulamalar\u0131n \u00fczerinde baloncuk olarak a\u00e7\u0131ls\u0131n.");
         table.put("Let the screen sleep when a reel stops",
                 "Reel durunca ekran\u0131n kapanmas\u0131na izin ver");
-        table.put("Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen opens with it, and it goes to the chat when you tap Send.",
-                "Bir sohbette yazarken klavyende bir GIF veya \u00e7\u0131kartma se\u00e7meni sa\u011flar. Instagram'\u0131n g\u00f6nderme ekran\u0131 onunla a\u00e7\u0131l\u0131r ve G\u00f6nder'e dokununca sohbete gider.");
+        table.put("Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send.",
+                "Bir sohbette yazarken klavyende bir GIF veya \u00e7\u0131kartma se\u00e7meni sa\u011flar. Klavyenin GIF aramas\u0131ndan se\u00e7ilen bir GIF do\u011frudan sohbete gider ve orada oynar. Di\u011fer her \u015fey Instagram'\u0131n g\u00f6nderme ekran\u0131n\u0131 a\u00e7ar ve G\u00f6nder'e dokununca gider.");
         table.put("Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.",
                 "Birinin hikayelerinin alt k\u0131sm\u0131 boyunca kayd\u0131rarak hikayeler aras\u0131nda ge\u00e7meni sa\u011flar, t\u0131pk\u0131 \u00f6ne \u00e7\u0131kanlarda oldu\u011fu gibi. A\u00e7t\u0131\u011f\u0131n bir sonraki hikayeden itibaren g\u00f6r\u00fcn\u00fcr.");
         table.put("Licenses",

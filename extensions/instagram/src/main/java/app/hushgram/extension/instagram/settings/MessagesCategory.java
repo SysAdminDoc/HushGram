@@ -290,8 +290,9 @@ final class MessagesCategory {
             }
             if (build.contains(PatchFamily.KEYBOARD_MEDIA)) {
                 messages.addPreference(toggle(context, Settings.KEYBOARD_MEDIA, L10n.t("Keyboard GIFs and stickers in chats"),
-                        L10n.t("Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's "
-                                + "send screen opens with it, and it goes to the chat when you tap Send.")));
+                        L10n.t("Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from "
+                                + "your keyboard's GIF search goes straight to the chat and plays there. Anything else "
+                                + "opens Instagram's send screen and goes when you tap Send.")));
             }
             if (build.contains(PatchFamily.PLUS_MENU)) {
                 messages.addPreference(toggle(context, Settings.HIDE_PLUS_SAVED, L10n.t("Hide Saved in the plus menu"),

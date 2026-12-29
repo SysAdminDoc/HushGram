@@ -5009,7 +5009,7 @@
     },
     {
       "name": "Keyboard GIFs and stickers in chats",
-      "description": "Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen opens with it, and it goes to the chat when you tap Send. Starts off. Turn it on in HushGram settings > Messages.",
+      "description": "Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send. Starts off. Turn it on in HushGram settings > Messages.",
       "category": "Messages",
       "use": true,
       "dependencies": [

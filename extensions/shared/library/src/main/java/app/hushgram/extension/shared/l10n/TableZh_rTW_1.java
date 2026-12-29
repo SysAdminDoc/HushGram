@@ -3299,8 +3299,8 @@ public final class TableZh_rTW_1 {
                 "\u8b93\u804a\u5929\u7684\u901a\u77e5\u4ee5\u5c0d\u8a71\u6846\u5f62\u5f0f\u958b\u5728\u5176\u4ed6\u61c9\u7528\u7a0b\u5f0f\u4e0a\u65b9\u3002");
         table.put("Let the screen sleep when a reel stops",
                 "Reel \u505c\u6b62\u6642\u8b93\u87a2\u5e55\u4f11\u7720");
-        table.put("Lets you pick a GIF or sticker in your keyboard while you write in a chat. Instagram's send screen opens with it, and it goes to the chat when you tap Send.",
-                "\u5728\u804a\u5929\u4e2d\u8f38\u5165\u6642\uff0c\u53ef\u4ee5\u5f9e\u9375\u76e4\u9078\u64c7 GIF \u6216\u8cbc\u5716\u3002Instagram \u7684\u50b3\u9001\u756b\u9762\u6703\u5e36\u8457\u5b83\u958b\u555f\uff0c\u5728\u4f60\u9ede\u6309\u300c\u50b3\u9001\u300d\u5f8c\u5c31\u6703\u50b3\u5230\u804a\u5929\u4e2d\u3002");
+        table.put("Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send.",
+                "\u5728\u804a\u5929\u4e2d\u8f38\u5165\u6642\uff0c\u53ef\u4ee5\u5f9e\u9375\u76e4\u9078\u64c7 GIF \u6216\u8cbc\u5716\u3002\u5f9e\u9375\u76e4 GIF \u641c\u5c0b\u9078\u7684 GIF \u6703\u76f4\u63a5\u50b3\u5230\u804a\u5929\u4e2d\u4e26\u5728\u90a3\u88e1\u64ad\u653e\u3002\u5176\u4ed6\u5167\u5bb9\u6703\u958b\u555f Instagram \u7684\u50b3\u9001\u756b\u9762\uff0c\u5728\u4f60\u9ede\u6309\u300c\u50b3\u9001\u300d\u5f8c\u50b3\u51fa\u3002");
         table.put("Lets you slide along the bottom of someone's stories to move between them, the way highlights already work. It shows from the next story you open.",
                 "\u6cbf\u8457\u67d0\u4eba\u9650\u6642\u52d5\u614b\u7684\u5e95\u90e8\u6ed1\u52d5\uff0c\u5c31\u80fd\u5728\u9650\u6642\u52d5\u614b\u4e4b\u9593\u5207\u63db\uff0c\u5c31\u50cf\u7cbe\u9078\u52d5\u614b\u90a3\u6a23\u3002\u5f9e\u4f60\u958b\u555f\u7684\u4e0b\u4e00\u5247\u9650\u6642\u52d5\u614b\u958b\u59cb\u986f\u793a\u3002");
         table.put("Licenses",
