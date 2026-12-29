@@ -467,18 +467,12 @@ once-call Lapp/hushgram/extension/instagram/stories/LiveSeenButton;->bind(Landro
 once-call Lapp/hushgram/extension/instagram/direct/KeepInChat;->viewMode(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String; in (L*;)Ljava/lang/Object; pooled holding view_mode seen_count url_expire_at_secs expiring_media_action_summary seen_user_ids
 # It also calls KeepInChat.messageRead() with the message and the reader after each of the four
 # stores that tell it whether to leave a media you sent alone: the message's visual_media, its
-# message_item_dict, its is_sent_by_viewer and its user_id. On 452 that's the static per key reader
-# 08Ak.A01(message, reader, key), which asks a string pool for is_sent_by_viewer; 453 inlines it
-# back into the message parser (01vH.unsafeParseFromJson). The reader holds
+# message_item_dict, its is_sent_by_viewer and its user_id, all four made by the message parser
+# itself on every 460 build (02Hb.unsafeParseFromJson on 386614099). The reader holds
 # the signed-in account, and a user_id matching its userId is how Instagram itself tells a message
 # you sent: the live copy of a view once photo you've just sent doesn't say is_sent_by_viewer (#114).
 # The reply preview's parser holds the media keys but not is_sent_by_viewer. Left out, a view once
-# photo you sent shows as an empty bubble; elsewhere or not four times, it isn't the hook. 458's
-# parser (02iF.unsafeParseFromJson on 386421780) hands is_sent_by_viewer and user_id to its shared
-# key reader 02kp.A00(reader, message, key), so it calls once after that call instead of after those
-# two stores: three times, the rule holding the reader's call in their place. 459's parser
-# (02Pl.unsafeParseFromJson on 386513489) reads is_sent_by_viewer and user_id itself again, so it
-# calls after each of the four stores, as before 458.
+# photo you sent shows as an empty bubble; elsewhere or not four times, it isn't the hook.
 once-call Lapp/hushgram/extension/instagram/direct/KeepInChat;->messageRead(Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;)Ljava/lang/Object; sites 4 pooled holding visual_media message_item_dict is_sent_by_viewer user_id raven_media
 # And it hands the view mode the media writer reads (06Oo.A00 on 450, the static (writer, media)
 # beside the media parser, which IGDAppModelSerialization's cache write reaches through the message
@@ -7002,13 +6996,12 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->started(Ljav
 # the tag, so the manager's is the only one left to hold.
 sole-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->newWakeLock(Landroid/os/PowerManager;ILjava/lang/String;)Landroid/os/PowerManager$WakeLock; replacing Landroid/os/PowerManager;->newWakeLock(ILjava/lang/String;)Landroid/os/PowerManager$WakeLock; in instance (Z)V holding WakeLockManager PowerManager\sis\snull,\stherefore\snot\screating\sthe\sWakeLock.
 #
-# Copy links from chat buttons (#852): the maker of a held message's menu model (09YM.invoke on
-# 386215122, the one method reading card buttons around xma_long_press_action) hands its card row list and the message
+# Copy links from chat buttons (#852): the maker of a held message's menu model (08CY.invoke on
+# 386614099, the one method reading card buttons around xma_long_press_action) hands its card row list and the message
 # to ChatButtonLinks.rows in place of the list's test, right before the model copies the list, and
 # tests the answer instead. Left out, a message with link buttons gets no Copy link row; twice or
-# elsewhere, it isn't the list the patch means. 459's 386513438 and 386513440 move the loop's body,
-# which loads the word, into a static beside the maker (06ZF.A0G, 08QD.A0F), so the maker is named
-# by its class: the one instance ()Object method of a class loading the word on every 459 build.
+# elsewhere, it isn't the list the patch means. The rule names the maker by its class: the one
+# instance ()Object method of a class loading the word.
 once-call Lapp/hushgram/extension/instagram/direct/ChatButtonLinks;->rows(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance ()Ljava/lang/Object; pooled class-holding xma_long_press_action
 # The menu's action dispatcher (0UnR.A08 on 386215122, the void method the chat's handler for that
 # menu hands every action but More on to with the activity, and the one the rows of the list More

@@ -9,7 +9,6 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.direct.keep.findMessageParser
-import app.morphe.patches.instagram.direct.keep.messageKeyReader
 import app.morphe.patches.instagram.direct.seen.NativeVisualSeenTest.Companion.fixtures
 import app.morphe.patches.instagram.direct.seen.NativeVisualSeenTest.Companion.otherBuilds
 import app.morphe.patches.instagram.direct.seen.visualCode
@@ -50,8 +49,7 @@ class NativeChatHistoryTest {
         val sliced = PatchContexts.of(classes.values)
         val parse = findMessageParser()
         val named = mutableSetOf<String>()
-        // From 458 the keys the history reads are stored by the key reader the builder calls.
-        for (instruction in listOfNotNull(parse, messageKeyReader(parse)?.second).flatMap { it.visualCode() }) {
+        for (instruction in parse.visualCode()) {
             val field = instruction.visualReference() as? FieldReference ?: continue
             if (instruction.opcode == Opcode.IPUT_OBJECT || instruction.opcode == Opcode.IPUT_BOOLEAN) {
                 named += field.definingClass

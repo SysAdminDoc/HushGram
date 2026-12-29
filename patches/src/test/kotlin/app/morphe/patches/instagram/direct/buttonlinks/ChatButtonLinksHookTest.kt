@@ -97,18 +97,11 @@ class ChatButtonLinksHookTest {
         assertEquals("$where: the test is the list's", Opcode.IF_EQZ, stock[site.hookAt].opcode)
         assertEquals("$where: right before the copy", listOf(site.list), stock[site.hookAt + 1].arguments())
         val row = site.row
-        val rowFields = site.rowFields
-        if (row != null) {
-            assertEquals("$where: the row model takes (words, icon, text)", rowParameters, row.parameters())
-            assertEquals("$where: the row is the constructor's", site.rowType, row.definingClass)
-        } else {
-            assertTrue("$where: a row made inline names its fields", rowFields != null)
-            assertEquals("$where: an inline row keeps its words, icon and text in its own fields",
-                listOf(site.rowType to STRING, site.rowType to INTEGER, site.rowType to STRING),
-                listOf(rowFields!!.words, rowFields.icon, rowFields.text).map { it.definingClass to it.type })
-        }
-        // 459's 386513438 made the row inline in a static beside the maker; 460's 386614098 makes it with the
-        // row's constructor again, in the menu's merged invoke, from the button's A05, A01 and A03.
+        assertEquals("$where: the row model takes (words, icon, text)", rowParameters, row.parameters())
+        assertEquals("$where: the row is the constructor's", site.rowType, row.definingClass)
+        // Every 460 build makes the row with the row's constructor in the menu's merged invoke, from the
+        // button's A05, A01 and A03.
+        assertEquals("$where: the maker is the menu's merged invoke", listOf("invoke", emptyList<String>()), listOf(site.builderName, site.builderParameters))
         if (label.contains("386614098")) {
             assertEquals("$where: the merged maker's row",
                 listOf("LX/0QF0;", "LX/0b5l;-><init>($STRING$INTEGER$STRING)V", "LX/07bN;->A05:$STRING", "LX/07bN;->A03:$STRING"),
@@ -273,18 +266,7 @@ class ChatButtonLinksHookTest {
         assertTrue("$where: card buttons", stub("cardButtons").any { it.reference().toString() == site.cardButtons.toString() })
         assertTrue("$where: words", stub("buttonTitle").any { it.reference().toString() == site.title.toString() })
         assertTrue("$where: link", stub("buttonUrl").any { it.reference().toString() == site.url.toString() })
-        if (row != null) {
-            assertTrue("$where: row", stub("row").any { it.reference().toString() == row.toString() })
-        } else {
-            val made = stub("row")
-            assertEquals("$where: an inline row is made as Instagram makes it",
-                listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.IPUT_OBJECT, Opcode.IPUT_OBJECT, Opcode.IPUT_OBJECT, Opcode.RETURN_OBJECT),
-                made.map { it.opcode })
-            assertEquals("$where: Object's constructor, then the words, icon and text from the stub's parameters",
-                listOf(site.rowType, "Ljava/lang/Object;-><init>()V", "${rowFields!!.words}", "${rowFields.icon}", "${rowFields.text}"),
-                made.take(5).map { it.reference().toString() })
-            assertEquals("$where: words, icon and text in that order", listOf(1, 2, 3), made.subList(2, 5).map { (it as TwoRegisterInstruction).registerA })
-        }
+        assertTrue("$where: row", stub("row").any { it.reference().toString() == row.toString() })
         assertTrue("$where: the words and the link are two fields", site.title != site.url)
     }
 
@@ -299,17 +281,12 @@ class ChatButtonLinksHookTest {
         val found = FixtureDex.classesLoadingAny(bundle, strings) { classDef ->
             classDef.fields.any { it.type == MESSAGE_ACTIONS } && classDef.fields.any { it.type == "Lcom/instagram/model/direct/DirectThreadKey;" }
         }
-        // Some builds ask a string pool for the word, so every list reader in a method loading it, or
-        // calling one of its own class's that does (459's 386513438 and 386513440 move the loop's body
-        // into a static beside the maker), comes along, the message's class among them, and so does
-        // every class such a method makes an object of, the card row a build makes inline among them.
+        // Some builds ask a string pool for the word, so every list reader in a method loading it comes
+        // along, the message's class among them, and so does every class such a method makes an object
+        // of, the card row among them.
         val byType = found.associateBy { it.type }
         val loaders = found.flatMap { it.methods }.filter { FixtureDex.loads(it, LONG_PRESS_BUTTON, byType) }
-        val loaderKeys = loaders.mapTo(HashSet()) { "${it.definingClass}->${it.name}(${it.parameters().joinToString("")})${it.returnType}" }
-        val callers = found.flatMap { it.methods }.filter { method ->
-            method.code().any { "${it.reference()}" in loaderKeys && (it.reference() as? MethodReference)?.definingClass == method.definingClass }
-        }
-        val messageTypes = (loaders + callers).flatMap { method ->
+        val messageTypes = loaders.flatMap { method ->
             method.code().mapNotNull { it.reference() as? MethodReference }
                 .filter { it.definingClass.startsWith("LX/") && (it.parameterTypes.isEmpty() && it.returnType == "Lcom/google/common/collect/ImmutableList;" ||
                     // 460's arm64 build takes the message's first card and casts it in a static handed the list.

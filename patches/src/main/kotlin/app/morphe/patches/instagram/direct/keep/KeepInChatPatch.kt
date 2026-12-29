@@ -29,7 +29,6 @@ import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -105,47 +104,14 @@ internal val MESSAGE_KEYS = listOf(VISUAL_MEDIA_KEY, MEDIA_ITEM_KEY, SENT_BY_VIE
  */
 private fun Method.isMessageBuilder() = returnType == OBJECT && parameterTypes.size == 1
 
-/** A static (reader, message, key name) call, the shape of the [messageKeyReader]. */
-private fun Method.isMessageFieldReader() = AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" &&
-    parameterTypes.size == 3 && parameterTypes.all { it.startsWith("L") } && parameterTypes[2].toString() == STRING
-
-/**
- * The static call a message builder makes, from 458, for each key it doesn't read itself, and the
- * method it calls: the reader of the keys every direct message shares (02kp.A00 on 386421780), a
- * static (reader, message, key name) call loading is_sent_by_viewer, user_id and the rest into
- * fields of the message's superclass. The call hands it the builder's own reader and the message
- * the builder makes. Null for a builder making no such call, and for any other method.
- */
-internal fun messageKeyReader(builder: Method): Pair<Int, Method>? {
-    if (!builder.isMessageBuilder()) return null
-    val code = builder.implementation?.instructions?.toList() ?: return null
-    val message = (code.firstOrNull { it.opcode == Opcode.NEW_INSTANCE } as? OneRegisterInstruction)?.registerA ?: return null
-    val reader = builder.implementation!!.registerCount - 1
-    val calls = code.indices.filter { at ->
-        val call = code[at] as? FiveRegisterInstruction ?: return@filter false
-        val target = (code[at] as ReferenceInstruction).reference as? MethodReference ?: return@filter false
-        code[at].opcode == Opcode.INVOKE_STATIC && call.registerCount == 3 && call.registerC == reader && call.registerD == message &&
-            target.returnType == "V" && target.parameterTypes.lastOrNull()?.toString() == STRING
-    }
-    val at = calls.singleOrNull() ?: return null
-    val target = (code[at] as ReferenceInstruction).reference as MethodReference
-    val method = classDefByOrNull(target.definingClass)?.methods?.singleOrNull {
-        it.name == target.name && it.returnType == "V" && it.parameterTypes.map(Any::toString) == target.parameterTypes.map(Any::toString)
-    } ?: return null
-    return if (method.isMessageFieldReader()) at to method else null
-}
-
 /**
  * The direct message's parser: the one method of that shape loading all of [MESSAGE_KEYS], held or
- * asked of a pool, among the classes loading message_item_dict. From 458 the builder loads some of
- * them itself and its [messageKeyReader] the rest.
+ * asked of a pool, among the classes loading message_item_dict. Every 460 build's builder loads them
+ * all itself (02Hb.unsafeParseFromJson on 386614099).
  */
 internal fun findMessageParser(): MutableMethod {
     val parsers = classesLoadingString(MEDIA_ITEM_KEY).flatMap { classDef ->
-        classDef.methods.filter { it.isMessageBuilder() }.filter { method ->
-            val missing = MESSAGE_KEYS.filterNot { loadsString(method, it) }
-            missing.isEmpty() || messageKeyReader(method)?.second?.let { shared -> missing.all { loadsString(shared, it) } } == true
-        }
+        classDef.methods.filter { it.isMessageBuilder() }.filter { method -> MESSAGE_KEYS.all { loadsString(method, it) } }
     }
     val native = parsers.singleOrNull() ?: refuse(
         "expected exactly one direct message parser in this Instagram build, found " +
@@ -313,38 +279,24 @@ internal class SentMessage(
  *
  * Instagram tells a message you sent by its user_id matching the signed-in account's userId. The
  * live copy of one you've just sent doesn't say is_sent_by_viewer, so the flag alone isn't enough (#114).
- *
- * From 458 the builder stores visual_media and message_item_dict itself and hands is_sent_by_viewer
- * and user_id to its [messageKeyReader], which stores them into the message it's handed. The call
- * after the builder's call to that reader runs once either key is in.
  */
 internal fun findSentMessage(mediaParse: MutableMethod, viewModeStore: Int): SentMessage {
     val viewMode = (mediaParse.implementation!!.instructions.toList()[viewModeStore] as ReferenceInstruction).reference as FieldReference
     val mediaClass = viewMode.definingClass
     val parse = findMessageParser()
     val code = parse.implementation!!.instructions.toList()
-    // From 458 the builder hands is_sent_by_viewer and user_id to the shared key reader, which
-    // stores them into the message it's handed; the hook then goes after the builder's call to it.
-    val shared = messageKeyReader(parse)
-    val sharedCode = shared?.second?.implementation?.instructions?.toList()
-    fun keysAt(inCode: List<Instruction>, key: String) = inCode.indices.filter { stringLoadedAt(inCode, it) == key }
-    /** The store after [key]'s load, in the parser, or in the shared key reader when the parser doesn't load it (true). */
-    fun storeAfter(key: String, opcode: Opcode): Pair<Int, Boolean> {
-        val own = keysAt(code, key)
-        val inShared = own.isEmpty() && sharedCode != null
-        val inCode = if (inShared) sharedCode!! else code
-        val keyAt = (if (inShared) keysAt(inCode, key) else own).singleOrNull()
+    /** The store after [key]'s load in the parser. */
+    fun storeAfter(key: String, opcode: Opcode): Int {
+        val keyAt = code.indices.filter { stringLoadedAt(code, it) == key }.singleOrNull()
             ?: refuse("the message parser doesn't load \"$key\" once")
-        val at = (keyAt + 1 until inCode.size).firstOrNull { inCode[it].opcode == opcode }
+        return (keyAt + 1 until code.size).firstOrNull { code[it].opcode == opcode }
             ?: refuse("the message parser has no store after \"$key\"")
-        return at to inShared
     }
     val visualStore = storeAfter(VISUAL_MEDIA_KEY, Opcode.IPUT_OBJECT)
     val itemStore = storeAfter(MEDIA_ITEM_KEY, Opcode.IPUT_OBJECT)
     val sentStore = storeAfter(SENT_BY_VIEWER, Opcode.IPUT_BOOLEAN)
     val senderStore = storeAfter(SENDER_KEY, Opcode.IPUT_OBJECT)
-    fun field(store: Pair<Int, Boolean>) =
-        ((if (store.second) sharedCode!! else code)[store.first] as ReferenceInstruction).reference as FieldReference
+    fun field(store: Int) = (code[store] as ReferenceInstruction).reference as FieldReference
     val visual = field(visualStore)
     val item = field(itemStore)
     val sent = field(sentStore)
@@ -360,19 +312,10 @@ internal fun findSentMessage(mediaParse: MutableMethod, viewModeStore: Int): Sen
     val messageClass = (built?.reference as? TypeReference)?.type ?: refuse("the message parser builds nothing")
     val message = (built as OneRegisterInstruction).registerA
     if (message > 15) refuse("the message is past v15")
-    val all = listOf(visualStore, itemStore, sentStore, senderStore)
-    val stores = all.filterNot { it.second }.map { it.first }
+    val stores = listOf(visualStore, itemStore, sentStore, senderStore)
     for (store in stores) {
         if ((code[store] as TwoRegisterInstruction).registerB != message) refuse("a message store goes into another register than the message")
     }
-    // The shared key reader's message is its second parameter, which the builder's call hands it.
-    val sharedMessage = shared?.second?.implementation?.registerCount?.minus(2)
-    for (store in all.filter { it.second }.map { it.first }) {
-        if ((sharedCode!![store] as TwoRegisterInstruction).registerB != sharedMessage) {
-            refuse("the shared key reader stores into another register than the message it's handed")
-        }
-    }
-    val sharedCall = shared?.first?.takeIf { all.any { it.second } }
     fun ancestors(type: String) = generateSequence(type) { classDefByOrNull(it)?.superclass }.toList()
     val messageAncestors = ancestors(messageClass)
     for (owner in listOf(visual.definingClass, item.definingClass, sent.definingClass, sender.definingClass)) {
@@ -400,12 +343,12 @@ internal fun findSentMessage(mediaParse: MutableMethod, viewModeStore: Int): Sen
             (opcode.setsWideRegister() && (written == register || written + 1 == register)))
     }
     fun writes(register: Int, except: Opcode? = null) = code.count { it.writesRegister(register, except) }
-    // The builder writes the message once, with its new-instance. The key reader is handed it. 459's
-    // builder also reuses the register for the text of the NullPointerException it throws over a
-    // missing field (02Pl.unsafeParseFromJson on 386513489, three times); those paths only throw,
-    // so a write counts only when a store, the call to the key reader or the return can follow it.
+    // The builder writes the message once, with its new-instance. 459's builder also reuses the
+    // register for the text of the NullPointerException it throws over a missing field
+    // (02Pl.unsafeParseFromJson on 386513489, three times); those paths only throw, so a write
+    // counts only when a store or the return can follow it.
     val flow = ControlFlow.of(parse)
-    val uses = (stores + listOfNotNull(sharedCall) + code.indices.filter {
+    val uses = (stores + code.indices.filter {
         code[it].opcode == Opcode.RETURN_OBJECT && (code[it] as OneRegisterInstruction).registerA == message
     }).toSet()
     fun reachesUse(from: Int): Boolean {
@@ -446,10 +389,9 @@ internal fun findSentMessage(mediaParse: MutableMethod, viewModeStore: Int): Sen
     val userSession = classDefByOrNull(USER_SESSION) ?: refuse("there's no $USER_SESSION")
     if (userSession.fields.none { it.name == "userId" && it.type == STRING }) refuse("$USER_SESSION has no userId")
 
-    val hooked = stores + listOfNotNull(sharedCall)
-    val after = hooked.map { it + 1 }.sortedDescending()
+    val after = stores.map { it + 1 }.sortedDescending()
     if (after.any { it >= code.size }) refuse("a message store ends the parser")
-    if (after.distinct().size != hooked.size) refuse("two message stores are one instruction")
+    if (after.distinct().size != stores.size) refuse("two message stores are one instruction")
     return SentMessage(parse, after, message, messageClass, mediaClass, visual, item, sent, sender, viewMode, reader, readerClass, session)
 }
 

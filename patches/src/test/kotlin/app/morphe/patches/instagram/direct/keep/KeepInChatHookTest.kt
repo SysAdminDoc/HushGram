@@ -245,14 +245,7 @@ class KeepInChatHookTest {
                     .flatMap { it.implementation?.instructions?.toList().orEmpty() }
                     .firstOrNull { it.opcode == Opcode.NEW_INSTANCE }
                     ?.let { ((it as ReferenceInstruction).reference as TypeReference).type }
-                // From 458 the builder hands is_sent_by_viewer to a static (reader, message, key) call.
-                fun handsKeys(m: Method) = m.implementation?.instructions?.any { i ->
-                    i.opcode == Opcode.INVOKE_STATIC && ((i as ReferenceInstruction).reference as MethodReference).let { r ->
-                        r.returnType == "V" && r.parameterTypes.size == 3 && r.parameterTypes[2].toString() == "Ljava/lang/String;"
-                    }
-                } == true
-                fun isBuilder(m: Method) = m.name == "unsafeParseFromJson" &&
-                    (holds(m, "is_sent_by_viewer") || (holds(m, MEDIA_ITEM_KEY) && holds(m, "raven_media") && handsKeys(m)))
+                fun isBuilder(m: Method) = m.name == "unsafeParseFromJson" && holds(m, "is_sent_by_viewer")
                 // The message class and its superclasses: the sent flag and the sender live in one of them.
                 // And the media class and its superclasses, which must keep Object's equals and hashCode.
                 val message = builtBy(::isBuilder)
@@ -583,11 +576,7 @@ class KeepInChatHookTest {
         }
     }
 
-    /**
-     * One call after each of the four stores the parser makes itself, on the message's register and
-     * the reader's, and no others. From 458 the builder hands is_sent_by_viewer and user_id to its
-     * shared key reader, so the stores it doesn't make come as one call after its call to that reader.
-     */
+    /** One call after each of the four stores the parser makes, on the message's register and the reader's, and no others. */
     private fun assertMessageHooked(what: String, context: BytecodePatchContext, parser: String, found: SentMessage) {
         val method = context.mutableClassDefBy(parser).methods.single { m ->
             m.instructions().any { (it as? ReferenceInstruction)?.reference?.toString() == MESSAGE_HOOK }
@@ -598,18 +587,14 @@ class KeepInChatHookTest {
         val own = fields.filter { field ->
             code.any { (it.opcode == Opcode.IPUT_OBJECT || it.opcode == Opcode.IPUT_BOOLEAN) && (it as ReferenceInstruction).reference.toString() == field }
         }.toSet()
-        val keyReader = PatchContexts.on(context) { messageKeyReader(method) }?.second
-        val keyReaderCall = keyReader?.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        val expected = if (own == fields) own else own + listOfNotNull(keyReaderCall)
-        assertTrue("$what: the stores the parser doesn't make go to its shared key reader", own == fields || keyReaderCall != null)
-        assertEquals("$what: message calls", expected.size, calls.size)
+        assertEquals("$what: the parser makes all four stores", fields, own)
+        assertEquals("$what: message calls", fields.size, calls.size)
         val stores = calls.map { (code[it - 1] as ReferenceInstruction).reference.toString() }
-        assertEquals("$what: the stores the calls follow", expected, stores.toSet())
+        assertEquals("$what: the stores the calls follow", fields, stores.toSet())
         for (call in calls) {
             assertEquals("$what: the call", Opcode.INVOKE_STATIC, code[call].opcode)
-            val before = code[call - 1]
-            // A store's message is its object register; the key reader is handed (reader, message, key).
-            val message = if (before is TwoRegisterInstruction) before.registerB else (before as FiveRegisterInstruction).registerD
+            // A store's message is its object register.
+            val message = (code[call - 1] as TwoRegisterInstruction).registerB
             val invoke = code[call] as FiveRegisterInstruction
             assertEquals("$what: the call's registers", 2, invoke.registerCount)
             assertEquals("$what: the message register", message, invoke.registerC)
