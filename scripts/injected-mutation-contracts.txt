@@ -5667,12 +5667,14 @@ once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->mayGridSync(Lj
 # puts a loading reel after the last one while the server has more. The start hands what was kept to
 # LoadedPosts.viewerKept right after the drop and goes on with every reel it started from; the store's
 # write asks LoadedPosts.mayGridWrite first thing, which keeps a Most viewed grid's reels; the list asks
-# LoadedPosts.viewerMore first thing, which ends the held viewer's list at its last reel. Left out, the
+# LoadedPosts.viewerMore at its start, which ends the held viewer's list at its last reel. Left out, the
 # viewer holds the tapped reel and a loading screen that never goes, and the grid keeps that one reel.
+# viewerMore only clears the flag, so it gets once-call alone: the chat reels patch puts its own
+# ChatReels.placeholder and leaveOutSent calls at the start of that method too, ahead of it when that
+# patch applies later, and either order leaves the profile viewer's flag the same.
 once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->viewerKept(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in instance (Lkotlin/jvm/functions/Function0;Z)V pooled holding ClipsViewerFragmentController.syncWithGridStore
 start-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->mayGridWrite(Ljava/lang/String;Ljava/util/List;)I in instance (Ljava/lang/String;Ljava/util/List;ZZ)V holding itas-android LX/*;->*(LX/*;Ljava/util/List;ZZ)V
 once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->mayGridWrite(Ljava/lang/String;Ljava/util/List;)I in instance (Ljava/lang/String;Ljava/util/List;ZZ)V holding itas-android LX/*;->*(LX/*;Ljava/util/List;ZZ)V
-start-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->viewerMore(Ljava/util/List;I)I in instance (Ljava/util/List;Z)V pooled holding ClipsViewerAdapter.addClipsItems
 once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->viewerMore(Ljava/util/List;I)I in instance (Ljava/util/List;Z)V pooled holding ClipsViewerAdapter.addClipsItems
 # Search loaded posts (#1095), a part of Sort reels on profiles, holds a profile's loads while a
 # search hides grid items, so a grid left short doesn't page on by itself. LoadedSearch.mayLoadMore
