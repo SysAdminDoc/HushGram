@@ -113,7 +113,7 @@ class ChatButtonLinksHookTest {
                 listOf(site.builderType, "$row", "${site.title}", "${site.url}"))
         }
         assertEquals("$where: the text buttons are a list", "Ljava/util/List;", site.textButtons.type)
-        // 459's 386513438 and 386513440 parse the key in a static of the parser's class (03yV.A06, 02Rb.A06).
+        // Each build's parser branches from the key's case to the store (02Hb.unsafeParseFromJson on 386614099).
         val textButtons = when {
             label.contains("386614098") -> "LX/013G;->A1M:Ljava/util/List;"
             label.contains("386614100") -> "LX/08Zh;->A1M:Ljava/util/List;"

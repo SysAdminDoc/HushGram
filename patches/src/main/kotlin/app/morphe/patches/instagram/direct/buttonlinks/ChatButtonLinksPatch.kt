@@ -393,12 +393,10 @@ private fun requireMessageHeld(
 /**
  * The field the message parser stores the buttons under a text in: the first list field of the
  * message's own type or one of its superclasses that a method loading [TEXT_BUTTONS_KEY] stores
- * within [PARSE_REACH] instructions after the key, or that a branch there jumps to. 458 keeps one
- * store per field at the end of its shared key reader and jumps to it (02kp.A00 on 386421780 puts
- * A1O at @2557). 459's 386513438 and 386513440 move the key's case into a static of the parser's
- * own class handed the message and the JSON parser (03yV.A06 stores 013G.A1M, 02Rb.A06 stores
- * 08p6.A1M), so a list field of the message that such a static stores counts as stored there. One
- * field across every such method.
+ * within [PARSE_REACH] instructions after the key, or that a branch there jumps to. Every 460 build
+ * branches from the key's case to the store, in the message parser (02Hb.unsafeParseFromJson storing
+ * 08Wf.A1M on 386614099) and in the second class loading the key (0GN3 on 386614099). One field
+ * across every such method.
  */
 private fun findTextButtons(messageType: String): FieldReference {
     val owners = mutableSetOf<String>()
@@ -412,15 +410,9 @@ private fun findTextButtons(messageType: String): FieldReference {
             code.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }
             val atAddress = address.withIndex().associate { (index, units) -> units to index }
             fun stored(index: Int) = code.getOrNull(index)?.storedList()
-            fun storedByCase(index: Int): FieldReference? {
-                val call = code[index].takeIf { it.opcode in STATIC_CALLS }?.call() ?: return null
-                if (call.definingClass != method.definingClass || call.returnType != "V" || call.parameters().firstOrNull() !in owners) return null
-                val case = classDefByOrNull(call.definingClass)?.methods?.singleOrNull { it.signature() == "$call" } ?: return null
-                return case.code().firstNotNullOfOrNull { it.storedList() }
-            }
             code.indices.filter { stringLoadedAt(code, it) == TEXT_BUTTONS_KEY }.mapNotNull { at ->
                 (at + 1 until minOf(at + PARSE_REACH, code.size)).firstNotNullOfOrNull { index ->
-                    stored(index) ?: storedByCase(index) ?: (code[index] as? OffsetInstruction)?.let { branch ->
+                    stored(index) ?: (code[index] as? OffsetInstruction)?.let { branch ->
                         atAddress[address[index] + branch.codeOffset]?.let(::stored)
                     }
                 }
