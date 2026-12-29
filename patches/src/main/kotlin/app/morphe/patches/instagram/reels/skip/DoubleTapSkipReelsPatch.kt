@@ -32,33 +32,26 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 private const val PATCH = "Double tap to skip on Reels"
 internal const val REEL_SKIP = "$EXTENSION_PACKAGE/reels/ReelSkip;"
 internal const val SKIP = "$REEL_SKIP->skip(I)Z"
-internal const val SECONDS = "$REEL_SKIP->seconds(F)F"
 internal const val SECONDS_DOUBLE = "$REEL_SKIP->secondsDouble(D)D"
-internal const val EDGE = "$REEL_SKIP->edge(F)F"
 internal const val EDGE_DOUBLE = "$REEL_SKIP->edgeDouble(D)D"
 
 /**
- * Whether a reel gets double tap to skip, read by DoubleTapToSkipUseCase_getUiState for each reel
- * (08LX.A0R on 456's 386214574; 455 had 0x81123c00016519, 454 0x811254000164c9). Off on the accounts that don't have it,
- * which is most of them.
+ * Whether a reel gets double tap to skip, read by the double tap use case for each reel (0Blu.A0R on
+ * 386614099). Off on the accounts that don't have it, which is most of them.
  */
 // 460 moved it from 459's 0x8111850001647c.
 internal const val SKIP_FLAG = 0x81114900016413L
 
 /**
  * How far a double tap skips, in seconds: read where the gesture navigator works out a double tap
- * (ClipsGestureNavigator_onDoubleTapToSkip) and again by the use case. 455 had 0x84123c00020472, and
- * the edge below 0x84123c00000471. 454 had 0x84125400020474 and 0x84125400000473.
+ * and again by the use case, as a double on every 460 build.
  */
 // 460 moved it from 459's 0x84118500020455.
 internal const val SECONDS_FLAG = 0x84114900020457L
 
-/** How wide the strip along each edge is, as a share of the reel's width. Read by the navigator alone. */
+/** How wide the strip along each edge is, as a share of the reel's width, read as a double by the navigator alone. */
 // 460 moved it from 459's 0x84118500000454.
 internal const val EDGE_FLAG = 0x84114900000456L
-
-/** What a fraction is read as: a float on some 454 builds, a double on others. */
-private val FRACTION = setOf("F", "D")
 
 /** Told the way each double tap skip went, so the arrows can show it (#691). */
 internal const val SKIPPED = "$REEL_SKIP->skipped(Ljava/lang/Object;)V"
@@ -73,9 +66,8 @@ internal const val LONGER = "$REEL_SKIP->longer(I)I"
 internal val SKIP_WAYS = listOf("FORWARD", "BACKWARD")
 
 /**
- * The gesture navigator's double tap case, the one method reading [EDGE_FLAG] (0JfN.invoke on 456's
- * 386214574, 0IwA.invoke on 386214562; 455 also traced ClipsGestureNavigator_doubleTapToSkipDirection
- * there, which 456 dropped), found by [type], [name] and its [parameters], and the two fields, one
+ * The gesture navigator's double tap case, the one method reading [EDGE_FLAG] (0Rs8.invoke on
+ * 386614099), found by [type], [name] and its [parameters], and the two fields, one
  * per way, it reads after the seek ([fields], as references).
  */
 internal class SkipTurns(val type: String, val name: String, val parameters: List<String>, val returnType: String, val fields: Set<String>)
@@ -262,8 +254,8 @@ internal fun skipShortReels(turns: SkipTurns) {
  */
 internal fun findReelSkip(): List<Pair<FlagLoad, String>> {
     val skips = findFlagLoads(PATCH, SKIP_FLAG, "Z")
-    val seconds = findFlagLoads(PATCH, SECONDS_FLAG, FRACTION)
-    val edges = findFlagLoads(PATCH, EDGE_FLAG, FRACTION)
+    val seconds = findFlagLoads(PATCH, SECONDS_FLAG, "D")
+    val edges = findFlagLoads(PATCH, EDGE_FLAG, "D")
     for ((loads, flag) in listOf(skips to SKIP_FLAG, seconds to SECONDS_FLAG, edges to EDGE_FLAG)) {
         if (loads.isEmpty()) refuse("nothing reads ${flag.toString(16)}")
     }
@@ -274,7 +266,5 @@ internal fun findReelSkip(): List<Pair<FlagLoad, String>> {
             refuse("${edge.type}->${edge.name} reads ${EDGE_FLAG.toString(16)} without ${SECONDS_FLAG.toString(16)}")
         }
     }
-    return skips.map { it to SKIP } +
-        seconds.map { it to if (it.answer == "D") SECONDS_DOUBLE else SECONDS } +
-        edges.map { it to if (it.answer == "D") EDGE_DOUBLE else EDGE }
+    return skips.map { it to SKIP } + seconds.map { it to SECONDS_DOUBLE } + edges.map { it to EDGE_DOUBLE }
 }

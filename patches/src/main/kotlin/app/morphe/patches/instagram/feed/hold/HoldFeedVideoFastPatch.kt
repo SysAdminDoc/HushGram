@@ -115,29 +115,27 @@ private const val VIEW = "Landroid/view/View;"
 private val MEDIA: String get() = modelMedia
 
 /**
- * The feed tap handler's class holds the press entry, its one instance void (View, Media, point,
- * holder, state) method (or (View, Media, point, state), as on 451): the same lookup the feed tap
- * pause patch makes. Fails when there isn't exactly one of each.
+ * The feed tap handler, the nine-parameter (View, Media, point, holder, state, ..., int, boolean)
+ * method loading [FEED_TAP_HANDLER_STRING], has its class hold the press entry, its one instance void
+ * (View, Media, point, holder, state) method (00M2.A07 and 00M2.A06 on 386614099): the same lookup
+ * the feed tap pause patch makes. Fails when there isn't exactly one of each.
  */
 internal fun feedPressEntry(): Method {
     val handlers = classesLoadingString(FEED_TAP_HANDLER_STRING).flatMap { it.methods }.filter { method ->
         val p = method.parameterTypes.map(Any::toString)
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.implementation != null &&
-            p.size in 8..9 && p[0] == VIEW && p[1] == MEDIA && p[p.size - 2] == "I" && p[p.size - 1] == "Z" &&
+            p.size == 9 && p[0] == VIEW && p[1] == MEDIA && p[7] == "I" && p[8] == "Z" &&
             loadsString(method, FEED_TAP_HANDLER_STRING)
     }
     val handler = handlers.singleOrNull()
         ?: refuse("expected one feed tap handler loading \"$FEED_TAP_HANDLER_STRING\", found ${handlers.size}")
-    val point = handler.parameterTypes[2].toString()
-    val holder = handler.parameterTypes[3].toString()
-    val state = handler.parameterTypes[4].toString()
-    val shapes = listOf(listOf(VIEW, MEDIA, point, state), listOf(VIEW, MEDIA, point, holder, state))
+    val shape = listOf(VIEW, MEDIA) + handler.parameterTypes.subList(2, 5).map(Any::toString)
     val presses = classDefBy(handler.definingClass).methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.implementation != null &&
-            it.parameterTypes.map(Any::toString) in shapes
+            it.parameterTypes.map(Any::toString) == shape
     }
     return presses.singleOrNull()
-        ?: refuse("expected one press entry ($VIEW, $MEDIA, $point[, $holder], $state) in ${handler.definingClass}, found ${presses.size}")
+        ?: refuse("expected one press entry (${shape.joinToString(", ")}) in ${handler.definingClass}, found ${presses.size}")
 }
 
 /**

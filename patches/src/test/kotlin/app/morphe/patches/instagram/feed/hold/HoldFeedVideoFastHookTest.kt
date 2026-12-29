@@ -58,9 +58,9 @@ class HoldFeedVideoFastHookTest {
     }
 
     /**
-     * A press entry shaped like 454's 02g8.A05: the hold helper's answer, then the three kinds read in one place
-     * through a move-wide, the carousel's read through its own, the speed-up, the fixed strip and the strip's share.
-     * Each read gets its hook once, the helper's answer too, and nothing is taken out.
+     * A press entry shaped like 460's 00M2.A06 on 386614099: the hold helper's answer, then the three kinds read in
+     * one place, the carousel's read through its own, the speed-up, the fixed strip and the strip's share. Each read
+     * gets its hook once, the helper's answer too, and nothing is taken out.
      */
     @Test
     fun everyReadInThePressEntryIsAnswered() {
@@ -218,9 +218,10 @@ class HoldFeedVideoFastHookTest {
     }
 
     /**
-     * A tap handler class shaped like 454's 02g8: the tap handler loading its string, and the press entry. The press
-     * entry calls the static hold helper, then picks one of three kind flags in a branch and reads it in one place,
-     * then reads the carousel's, the speed-up, the fixed strip and the strip's share.
+     * A tap handler class shaped like 460's 00M2 on 386614099: the tap handler loading its string, and the press
+     * entry. The press entry calls the static hold helper, then picks one of three kind flags in a branch and reads
+     * it in one place, the first kind falling into the read and the other two jumping back to it, then reads the
+     * carousel's, the speed-up, the fixed strip and the strip's share.
      */
     private fun classes(
         stripRead: Boolean = true,
@@ -230,22 +231,15 @@ class HoldFeedVideoFastHookTest {
     ): List<ClassDef> {
         val instance = AccessFlags.PUBLIC.value
         val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
-        fun read(flag: Long, call: String = "Bbu(J)Z", result: String = "move-result v4") = """
+        fun read(flag: Long, call: String = "BFU(J)Z", result: String = "move-result v4") = """
             const-wide v4, 0x${flag.toString(16)}L
-            check-cast v14, $configs
-            invoke-interface {v14, v4, v5}, $configs->$call
+            check-cast v13, $configs
+            invoke-interface {v13, v4, v5}, $configs->$call
             $result
-        """
-        fun moved(flag: Long) = """
-            const-wide v17, 0x${flag.toString(16)}L
-            check-cast v14, $configs
-            move-wide/from16 v4, v17
-            invoke-interface {v14, v4, v5}, $configs->Bbu(J)Z
-            move-result v4
         """
         val pressBody = """
             invoke-static/range {p0 .. p0}, Lfixture/Configs;->of(Ljava/lang/Object;)Ljava/lang/Object;
-            move-result-object v14
+            move-result-object v13
             ${if (fastBeforeHold) read(FAST_FLAG) else ""}
             ${if (callsReader) """
             invoke-static/range {p0 .. p0}, $reader->on(Ljava/lang/Object;)Z
@@ -254,27 +248,26 @@ class HoldFeedVideoFastHookTest {
             """ else ""}
             if-eqz p3, :second
             if-eqz p4, :third
-            const-wide v17, 0x${KIND_FLAGS[0].toString(16)}L
+            const-wide v4, 0x${KIND_FLAGS[0].toString(16)}L
             :kind
-            check-cast v14, $configs
-            move-wide/from16 v4, v17
-            invoke-interface {v14, v4, v5}, $configs->Bbu(J)Z
+            check-cast v13, $configs
+            invoke-interface {v13, v4, v5}, $configs->BFU(J)Z
             move-result v4
             if-eqz v4, :none
-            ${moved(CAROUSEL_FLAG)}
+            ${read(CAROUSEL_FLAG)}
             if-nez v4, :none
             ${if (fastBeforeHold) "" else read(FAST_FLAG)}
             if-eqz v4, :none
             ${read(FIXED_STRIP_FLAG)}
             if-nez v4, :none
-            ${if (stripRead) read(STRIP_FLAG, "C5Q(J)D", "move-result-wide v4") + "\ndouble-to-float v6, v4" else ""}
+            ${if (stripRead) read(STRIP_FLAG, "BmJ(J)D", "move-result-wide v4") + "\ndouble-to-float v6, v4" else ""}
             :none
             return-void
             :second
-            const-wide v17, 0x${KIND_FLAGS[1].toString(16)}L
+            const-wide v4, 0x${KIND_FLAGS[1].toString(16)}L
             goto :kind
             :third
-            const-wide v17, 0x${KIND_FLAGS[2].toString(16)}L
+            const-wide v4, 0x${KIND_FLAGS[2].toString(16)}L
             goto :kind
         """
         val tapBody = """
@@ -286,13 +279,13 @@ class HoldFeedVideoFastHookTest {
             move-result-object v0
             const-wide v1, 0x${HOLD_FLAG.toString(16)}L
             check-cast v0, $configs
-            invoke-interface {v0, v1, v2}, $configs->Bbu(J)Z
+            invoke-interface {v0, v1, v2}, $configs->BFU(J)Z
             move-result v0
             return v0
         """)
         return listOf(
             classDef(handler, listOf(
-                method(handler, "tap", listOf(view, media, point, holder, state, "Ljava/lang/Object;", "I", "Z"), "V", 2, instance, tapBody),
+                method(handler, "tap", listOf(view, media, point, holder, state, "Ljava/lang/Object;", "Ljava/lang/Object;", "I", "Z"), "V", 2, instance, tapBody),
                 method(handler, "press", listOf(view, media, point, holder, state), "V", 20, instance, pressBody),
             )),
             classDef(reader, listOfNotNull(readerMethod("on"), if (readsHoldTwice) readerMethod("onToo") else null)),

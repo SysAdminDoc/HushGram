@@ -318,7 +318,7 @@ class HoldFeedVideoLockHookTest {
             return-void
         """
         val handlerMethods = listOfNotNull(
-            method(handler, "tap", listOf(view, media, point, holder, state, "Ljava/lang/Object;", "I", "Z"), "V", 2, instance, tapBody),
+            method(handler, "tap", listOf(view, media, point, holder, state, "Ljava/lang/Object;", "Ljava/lang/Object;", "I", "Z"), "V", 2, instance, tapBody),
             method(handler, "press", listOf(view, media, point, holder, state), "V", if (high) 20 else 6, instance, pressBody),
             // A kept lift borrows a third local for the setter's object where the setter is inlined.
             if (release) method(handler, "release", listOf(media, point, state, "Z"), "V", if (high) 20 else if (inlinedSetter) 5 else 4, instance, releaseBody) else null,

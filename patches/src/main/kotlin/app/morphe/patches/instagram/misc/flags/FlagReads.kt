@@ -132,7 +132,7 @@ internal fun answerFlagReads(reads: List<FlagRead>, hook: String) {
 
 /**
  * One load of a server flag and the read it feeds, found by following the load through at most a
- * goto, a cast and a move-wide to the call that reads it. [shared] says whether another path reaches the same
+ * goto and a cast to the call that reads it. [shared] says whether another path reaches the same
  * read: 460 picks between flags in a branch and reads whichever it picked in one place (the feed
  * hold's three kinds in `LX/00M2;->A06` on 386614099), so answering that read would answer them all.
  */
@@ -142,7 +142,7 @@ internal class FlagLoad(
     val name: String,
     val parameters: List<String>,
     val returnType: String,
-    /** "Z" for a yes or no, "J" for a whole number, "F" or "D" for a fraction. */
+    /** "Z" for a yes or no, "J" for a whole number, "D" for a fraction. */
     val answer: String,
     val loadAt: Int,
     /** The check-cast on the way to the call, or null. */
@@ -151,38 +151,27 @@ internal class FlagLoad(
     val resultAt: Int,
     val register: Int,
     val shared: Boolean,
-    /**
-     * The move-wide that copies the id into the call's registers on the way, or null. 454's feed
-     * press entry loaded a flag into a high register and moved it down to the call's. No flag read
-     * this way is moved on 460.
-     */
-    val moveAt: Int? = null,
 )
 
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 private val MOVE_WIDES = setOf(Opcode.MOVE_WIDE, Opcode.MOVE_WIDE_FROM16, Opcode.MOVE_WIDE_16)
 
-/** What a flag's read can answer, and which of those take two registers. */
-private val READ_AS = setOf("Z", "J", "F", "D")
+/**
+ * What a flag's read can answer, and which of those take two registers. Every 460 build reads the
+ * fractions these patches answer as doubles.
+ */
+private val READ_AS = setOf("Z", "J", "D")
 private val WIDE = setOf("J", "D")
 
 /**
  * Every place outside the extension that loads [flag], and the read it feeds: the load
- * (`const-wide`), then at most [READ_WITHIN] gotos, casts and one move-wide of the id, a call taking the id last and
- * answering [answer] (`Z`, `J`, `F` or `D`), and its move-result. Fails, in [patch]'s name, when a
+ * (`const-wide`), then at most [READ_WITHIN] gotos and one cast, a call taking the id last and
+ * answering [answer] (`Z`, `J` or `D`), and its move-result. Fails, in [patch]'s name, when a
  * load feeds no such read, since that's an update the patch hasn't seen. An empty answer is the
  * caller's to refuse, with the count it expected.
  */
-internal fun findFlagLoads(patch: String, flag: Long, answer: String): List<FlagLoad> =
-    findFlagLoads(patch, flag, setOf(answer))
-
-/**
- * [findFlagLoads] for a flag read as any of [answers], for a fraction a build can read as a float or
- * as a double. Each load says which in its [FlagLoad.answer]. Every 460 build reads the fractions
- * these patches answer as doubles.
- */
-internal fun findFlagLoads(patch: String, flag: Long, answers: Set<String>): List<FlagLoad> {
-    require(answers.isNotEmpty() && answers.all { it in READ_AS }) { "a flag is read as one of $READ_AS, not $answers" }
+internal fun findFlagLoads(patch: String, flag: Long, answer: String): List<FlagLoad> {
+    require(answer in READ_AS) { "a flag is read as one of $READ_AS, not $answer" }
     val loads = mutableListOf<FlagLoad>()
     val loading = classesLoading(flag).mapTo(HashSet()) { it.type }
     classDefForEach { classDef ->
@@ -199,7 +188,7 @@ internal fun findFlagLoads(patch: String, flag: Long, answers: Set<String>): Lis
                 (flow.normal[from] + flow.exceptional[from]).forEach { to -> predecessors[to] += from }
             }
             at.forEach { loadAt ->
-                loads += followLoad(patch, flag, answers, classDef.type, method, code, flow, predecessors, loadAt)
+                loads += followLoad(patch, flag, answer, classDef.type, method, code, flow, predecessors, loadAt)
             }
         }
     }
@@ -209,7 +198,7 @@ internal fun findFlagLoads(patch: String, flag: Long, answers: Set<String>): Lis
 private fun followLoad(
     patch: String,
     flag: Long,
-    answers: Set<String>,
+    wanted: String,
     type: String,
     method: Method,
     code: List<Instruction>,
@@ -218,25 +207,18 @@ private fun followLoad(
     loadAt: Int,
 ): FlagLoad {
     val where = "$type->${method.name} loads ${flag.toString(16)}"
-    var id = (code[loadAt] as OneRegisterInstruction).registerA
+    val id = (code[loadAt] as OneRegisterInstruction).registerA
     // The way from the load to the read, the load first.
     val path = mutableListOf(loadAt)
     var at = flow.normal[loadAt].singleOrNull() ?: refuse(patch, "$where and doesn't go on to one instruction")
     var castAt: Int? = null
-    var moveAt: Int? = null
-    while (code[at].opcode in GOTOS || code[at].opcode == Opcode.CHECK_CAST || code[at].opcode in MOVE_WIDES) {
+    while (code[at].opcode in GOTOS || code[at].opcode == Opcode.CHECK_CAST) {
         if (path.size > READ_WITHIN) refuse(patch, "$where with no read of it in reach")
         if (code[at].opcode == Opcode.CHECK_CAST) {
             if (castAt != null) refuse(patch, "$where and casts twice before reading it")
             val cast = (code[at] as OneRegisterInstruction).registerA
             if (cast == id || cast == id + 1) refuse(patch, "$where and casts the id's register")
             castAt = at
-        } else if (code[at].opcode in MOVE_WIDES) {
-            if (moveAt != null) refuse(patch, "$where and moves it twice before reading it")
-            val move = code[at] as TwoRegisterInstruction
-            if (move.registerB != id) refuse(patch, "$where and moves another register before reading it")
-            id = move.registerA
-            moveAt = at
         }
         path += at
         at = flow.normal[at].singleOrNull() ?: refuse(patch, "$where and branches before reading it")
@@ -246,9 +228,7 @@ private fun followLoad(
         refuse(patch, "$where and then calls ${call.definingClass}->${call.name} without it last")
     }
     val answer = call.returnType
-    if (answer !in answers) {
-        refuse(patch, "$where for ${call.definingClass}->${call.name}, which answers $answer, not ${answers.joinToString(" or ")}")
-    }
+    if (answer != wanted) refuse(patch, "$where for ${call.definingClass}->${call.name}, which answers $answer, not $wanted")
     val resultAt = at + 1
     val moveResult = if (answer in WIDE) Opcode.MOVE_RESULT_WIDE else Opcode.MOVE_RESULT
     if (code.getOrNull(resultAt)?.opcode != moveResult) refuse(patch, "$where and drops the answer")
@@ -260,16 +240,16 @@ private fun followLoad(
     val shared = path.zipWithNext().any { (from, to) -> predecessors[to] != setOf(from) }
     return FlagLoad(
         flag, type, method.name, method.parameterTypes.map(CharSequence::toString), method.returnType, answer,
-        loadAt, castAt, at, resultAt, (code[resultAt] as OneRegisterInstruction).registerA, shared, moveAt,
+        loadAt, castAt, at, resultAt, (code[resultAt] as OneRegisterInstruction).registerA, shared,
     )
 }
 
 /**
- * Passes [load]'s answer through [hook], an `(I)Z` method for a yes or no and a `(J)J`, `(F)F` or
- * `(D)D` one for a number, so only this flag's answer changes:
+ * Passes [load]'s answer through [hook], an `(I)Z` method for a yes or no and a `(J)J` or `(D)D`
+ * one for a number, so only this flag's answer changes:
  * - A read of the load's own gets the hook right after its move-result.
  * - A shared read stays as it is for the other loads. This load gets a read of its own, a copy of
- *   the cast, the move and the call put straight after the load, answered through the hook, which then jumps
+ *   the cast and the call put straight after the load, answered through the hook, which then jumps
  *   to the instruction after the shared read's move-result. Every branch that went to the shared
  *   read still goes there, since code put in front of an instruction leaves its label on it.
  *
@@ -296,7 +276,7 @@ internal fun answerFlagLoads(answers: List<Pair<FlagLoad, String>>) {
             if (!load.shared) {
                 Write(load.resultAt + 1, answered, null)
             } else {
-                val ownRead = listOfNotNull(load.castAt, load.moveAt, load.callAt).sorted().joinToString("\n") { code[it].toSmali() }
+                val ownRead = listOfNotNull(load.castAt, load.callAt).joinToString("\n") { code[it].toSmali() }
                 Write(
                     load.loadAt + 1,
                     """
@@ -317,12 +297,8 @@ internal fun answerFlagLoads(answers: List<Pair<FlagLoad, String>>) {
     }
 }
 
-/** A check-cast, a move-wide or an invoke written out as smali, registers and reference as they are. */
+/** A check-cast or an invoke written out as smali, registers and reference as they are. */
 private fun Instruction.toSmali(): String {
-    if (opcode in MOVE_WIDES) {
-        val move = this as TwoRegisterInstruction
-        return "${opcode.name} v${move.registerA}, v${move.registerB}" // opcode-name-ok: the smali mnemonic is wanted
-    }
     val reference = (this as ReferenceInstruction).reference.toString()
     return when (this) {
         is OneRegisterInstruction -> "${opcode.name} v$registerA, $reference"
