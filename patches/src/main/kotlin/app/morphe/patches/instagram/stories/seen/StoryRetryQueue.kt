@@ -646,21 +646,11 @@ private fun requireNativeUserId() {
 /** A fresh JDK snapshot iterator is non-null; its native assertion must immediately return. */
 private fun requireIteratorCheck(reference: MethodReference) {
     val method = requireNonNullCheck(reference)
-    // 450's Redex asks a pool of shared strings for the marker by number instead of loading it.
-    val pooled = method.code().getOrNull(1)?.opcode != Opcode.CONST_STRING
-    val code = if (pooled) Shape(method, Opcode.IF_NEZ, Opcode.CONST_16, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT,
-        Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.THROW, Opcode.RETURN_VOID)
-    else Shape(method, Opcode.IF_NEZ, Opcode.CONST_STRING, Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC,
+    val code = Shape(method, Opcode.IF_NEZ, Opcode.CONST_STRING, Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC,
         Opcode.MOVE_RESULT_OBJECT, Opcode.THROW, Opcode.RETURN_VOID)
     code.registers(0, method.parameterRegisterNumber(0))
-    code.branch(0, if (pooled) 8 else 6)
-    val marker = if (!pooled) (code.reference(1) as? StringReference)?.string else {
-        code.registers(2, code.reg(1))
-        val pool = code.call(2)
-        if (pool.parameterTypes.map(Any::toString) != listOf("I") || pool.returnType != STRING) refuseQueue("iterator changed its native string pool")
-        pooledString(pool, (method.code()[1] as NarrowLiteralInstruction).narrowLiteral)
-    }
-    if (marker != "INVOKE_RETURN") refuseQueue("iterator changed its native assertion marker")
+    code.branch(0, 6)
+    if ((code.reference(1) as? StringReference)?.string != "INVOKE_RETURN") refuseQueue("iterator changed its native assertion marker")
 }
 
 /** The queue tests the batch before claim, so only this assertion's non-null branch can run. */
@@ -840,11 +830,7 @@ private val PARAMETER_CHECK = listOf(Opcode.IF_NEZ, Opcode.INVOKE_STATIC, Opcode
     Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT,
     Opcode.INVOKE_STATIC, Opcode.THROW, Opcode.RETURN_VOID)
 
-/** The present assertion through 453, which throws its null message in place. */
-private val PRESENT_CHECK = listOf(Opcode.IF_NEZ, Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.INVOKE_STATIC,
-    Opcode.THROW, Opcode.RETURN_VOID)
-
-/** 454's present assertion, which calls an outlined thrower and then Redex's unreachable-code throw. */
+/** The present assertion, which calls an outlined thrower and then Redex's unreachable-code throw. */
 private val OUTLINED_PRESENT_CHECK = listOf(Opcode.IF_NEZ, Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC,
     Opcode.MOVE_RESULT_OBJECT, Opcode.THROW, Opcode.RETURN_VOID)
 
@@ -864,7 +850,7 @@ private fun requireClaimAssertions(parameter: MethodReference, present: MethodRe
         it.code()[12].reference().toString() == "Ljava/lang/NullPointerException;" }
     val checkPresent = owner.methods.singleOrNull { AccessFlags.STATIC.isSet(it.accessFlags) &&
         it.parameterTypes.map(Any::toString) == listOf(OBJECT, STRING) && it.returnType == "V" &&
-        it.code().map { instruction -> instruction.opcode } in listOf(PRESENT_CHECK, OUTLINED_PRESENT_CHECK) }
+        it.code().map { instruction -> instruction.opcode } == OUTLINED_PRESENT_CHECK }
     if (checkParameter?.same(parameter) != true || checkPresent?.same(present) != true) refuseQueue("claim changed its native assertions")
     val parameterCode = Shape(checkParameter, *PARAMETER_CHECK.toTypedArray())
     if (listOf(checkParameter, checkPresent).any { it.implementation!!.tryBlocks.isNotEmpty() }) refuseQueue("claim changes its assertion control flow")
@@ -891,36 +877,28 @@ private fun requireClaimAssertions(parameter: MethodReference, present: MethodRe
     parameterCode.registers(13, parameterCode.reg(12), parameterCode.reg(11))
     parameterCode.registers(14, parameterCode.reg(12))
     parameterCode.registers(15, parameterCode.reg(12))
-    val trim = if (checkPresent.code().map { it.opcode } == PRESENT_CHECK) {
-        val code = Shape(checkPresent, *PRESENT_CHECK.toTypedArray())
-        code.registers(0, checkPresent.parameterRegisterNumber(0))
-        code.branch(0, 5)
-        requireNullThrow(owner, code, 1, checkPresent.parameterRegisterNumber(1))
-    } else {
-        // 454 outlines the throw (LX/00f5;->A0Z on 386014758): the message goes to a (String)V helper
-        // that always throws (A0d there), then Redex's createAndThrow stands in for a throw the verifier sees.
-        val code = Shape(checkPresent, *OUTLINED_PRESENT_CHECK.toTypedArray())
-        code.registers(0, checkPresent.parameterRegisterNumber(0))
-        code.branch(0, 5)
-        code.registers(1, checkPresent.parameterRegisterNumber(1))
-        val raise = owner.methods.singleOrNull { it.same(code.call(1)) && AccessFlags.STATIC.isSet(it.accessFlags) &&
-            it.parameterTypes.map(Any::toString) == listOf(STRING) && it.returnType == "V" &&
-            it.implementation?.tryBlocks?.isEmpty() == true } ?: refuseQueue("claim changed its native null assertion")
-        val stack = requireNullThrow(owner, Shape(raise, *PRESENT_THROW.toTypedArray()), 0, raise.parameterRegisterNumber(0))
-        // The thrower above ends in its throw with no branch or handler, so nothing past its call runs:
-        // the marker only has to look like Redex's no-argument createAndThrow, answering its own type.
-        val unreachable = code.call(2)
-        if (unreachable.parameterTypes.isNotEmpty() || unreachable.returnType != unreachable.definingClass) {
-            refuseQueue("claim changed its native unreachable throw")
-        }
-        code.registers(2)
-        code.registers(4, code.reg(3))
-        stack
+    // Every 460 build outlines the throw: the message goes to a (String)V helper that always throws,
+    // then Redex's createAndThrow stands in for a throw the verifier sees.
+    val code = Shape(checkPresent, *OUTLINED_PRESENT_CHECK.toTypedArray())
+    code.registers(0, checkPresent.parameterRegisterNumber(0))
+    code.branch(0, 5)
+    code.registers(1, checkPresent.parameterRegisterNumber(1))
+    val raise = owner.methods.singleOrNull { it.same(code.call(1)) && AccessFlags.STATIC.isSet(it.accessFlags) &&
+        it.parameterTypes.map(Any::toString) == listOf(STRING) && it.returnType == "V" &&
+        it.implementation?.tryBlocks?.isEmpty() == true } ?: refuseQueue("claim changed its native null assertion")
+    val trim = requireNullThrow(owner, Shape(raise, *PRESENT_THROW.toTypedArray()), 0, raise.parameterRegisterNumber(0))
+    // The thrower above ends in its throw with no branch or handler, so nothing past its call runs:
+    // the marker only has to look like Redex's no-argument createAndThrow, answering its own type.
+    val unreachable = code.call(2)
+    if (unreachable.parameterTypes.isNotEmpty() || unreachable.returnType != unreachable.definingClass) {
+        refuseQueue("claim changed its native unreachable throw")
     }
+    code.registers(2)
+    code.registers(4, code.reg(3))
     if (!parameterCode.call(14).same(trim)) refuseQueue("claim changed its native assertion stack helper")
 }
 
-/** The null throw both assertion forms end in: the exception, its (String) constructor on [message], the stack trim, then the throw. */
+/** The null throw the outlined thrower ends in: the exception, its (String) constructor on [message], the stack trim, then the throw. */
 private fun requireNullThrow(owner: ClassDef, code: Shape, at: Int, message: Int): Method {
     if (code.reference(at).toString() != "Ljava/lang/NullPointerException;" ||
         code.call(at + 1).toString() != "Ljava/lang/NullPointerException;-><init>($STRING)V") refuseQueue("claim changed its native null assertion")
@@ -986,13 +964,9 @@ private fun requireDiskRemoval(storage: ClassDef, method: Method, parameterCheck
     val keyField = init.field(5, STRING, task.type)
     init.registers(0, constructor.parameterRegisterNumber(0), constructor.localRegisterCount())
     init.registers(5, constructor.parameterRegisterNumber(1), constructor.localRegisterCount())
-    // 457's task base takes one flag where 456's took two, each false.
-    val flags = when (init.call(4).toString()) {
-        "${task.superclass}-><init>(IIZZ)V" -> 2
-        "${task.superclass}-><init>(IIZ)V" -> 1
-        else -> refuseQueue("disk cleanup changes its native task identity")
-    }
-    init.registers(4, constructor.localRegisterCount(), init.reg(1), init.reg(2), *IntArray(flags) { init.reg(3) })
+    // The task base takes one flag, false.
+    if (init.call(4).toString() != "${task.superclass}-><init>(IIZ)V") refuseQueue("disk cleanup changes its native task identity")
+    init.registers(4, constructor.localRegisterCount(), init.reg(1), init.reg(2), init.reg(3))
     constructor.requireThisIntact(PATCH, listOf(0, 4, 5))
     constructor.requireParameterIntact(PATCH, 0, listOf(0))
     constructor.requireParameterIntact(PATCH, 1, listOf(5))
