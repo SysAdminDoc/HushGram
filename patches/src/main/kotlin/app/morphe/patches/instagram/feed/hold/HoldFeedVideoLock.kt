@@ -105,11 +105,12 @@ internal class FeedLock(
 /**
  * How the reset puts the post's 2x look to rest: it reads the feed item off the controller ([item],
  * a field), and when there is one hands it the resting state ([rest], a static field of the state's
- * enum) through [show], the item's one-argument setter. 457's x86_64 386314286 inlines that setter:
- * there [holder] is the item's field holding the object the setter called, and [show] that object's
- * method taking the item and the state.
+ * enum) through the item's setter, which every 460 build inlines: [holder] is the item's field holding
+ * the object the setter called, and [show] that object's method taking the item and the state
+ * (on 386614099 the reset 03kW.A01 reads the item off its field A01 and calls 05vA.A00 on the item's
+ * 05uW.A5a).
  */
-internal data class FeedLook(val item: String, val rest: String, val show: String, val holder: String? = null)
+internal data class FeedLook(val item: String, val rest: String, val show: String, val holder: String)
 
 /**
  * Where code goes in front of a method's one call to the reset: the call's index [at], the
@@ -190,10 +191,10 @@ internal fun findFeedLock(press: Method): FeedLock {
 
 /**
  * The locals a kept lift borrows: the flag's, which then holds the feed item and the video view, the
- * resting state's, which then holds the flag handed to the 2x label, and the setter's object's where
- * the item's setter is inlined.
+ * resting state's, which then holds the flag handed to the 2x label, and, with a look to rest, the
+ * setter's object's.
  */
-private fun FeedLock.borrows() = if (look?.holder == null) 2 else 3
+private fun FeedLock.borrows() = if (look == null) 2 else 3
 
 /**
  * The controller's field a lift hands [LOCK_LIFTED] to say which video it ends on (#552): the feed item the reset
@@ -202,13 +203,11 @@ private fun FeedLock.borrows() = if (look?.holder == null) 2 else 3
 internal fun FeedLock.lifted(): String? = look?.item ?: view
 
 /**
- * The reset's one call putting the post's 2x look to rest: a two-register call to a one-argument
- * void method, handed a static field of that argument's own type loaded right before, on a feed item
- * last loaded from a field of the [controller] holding that method's type. Where the item's setter is
- * inlined (457's x86_64), a three-register call to a void method taking the item and an object, on an
- * object of the method's type read off the item right before, handed the item and a static field of
- * an enum's own type loaded before that read. Null when there isn't exactly one such call, so a kept
- * lift only skips the reset.
+ * The reset's one call putting the post's 2x look to rest, the item's setter inlined: a three-register
+ * call to a void method taking the item and an object, on an object of the method's type read off the
+ * item right before, handed the item and a static field of an enum's own type loaded before that read,
+ * the item last loaded from a field of the [controller]. Null when there isn't exactly one such call,
+ * so a kept lift only skips the reset.
  */
 private fun Method.findLook(controller: String): FeedLook? {
     val code = code()
@@ -221,62 +220,47 @@ private fun List<Instruction>.lookAt(at: Int, controller: String): FeedLook? {
     val show = (call as ReferenceInstruction).reference as? MethodReference ?: return null
     val registers = call as FiveRegisterInstruction
     val parameters = show.parameterTypes.map(Any::toString)
-    if (show.returnType != "V") return null
-    val holder: FieldReference?
-    val itemType: String
-    when {
-        parameters.size == 1 && registers.registerCount == 2 -> {
-            holder = null
-            itemType = show.definingClass
-        }
-        parameters.size == 2 && parameters[1] == LOOK_STATE_ANY && registers.registerCount == 3 -> {
-            val read = getOrNull(at - 1) ?: return null
-            val field = (read as? ReferenceInstruction)?.reference as? FieldReference ?: return null
-            if (read.opcode != Opcode.IGET_OBJECT || (read as TwoRegisterInstruction).registerA != registers.registerC ||
-                read.registerB != registers.registerD || field.definingClass != parameters[0] || field.type != show.definingClass
-            ) {
-                return null
-            }
-            holder = field
-            itemType = parameters[0]
-        }
-        else -> return null
-    }
-    val look = FeedLook("", "", show.toString(), holder?.toString())
-    val load = getOrNull(look.stateLoadAt(at)) ?: return null
-    val rest = (load as? ReferenceInstruction)?.reference as? FieldReference ?: return null
-    if (load.opcode != Opcode.SGET_OBJECT || (load as OneRegisterInstruction).registerA != look.stateRegister(call) ||
-        rest.definingClass != rest.type || (holder == null && rest.type != parameters.single())
+    if (show.returnType != "V" || parameters.size != 2 || parameters[1] != LOOK_STATE_ANY || registers.registerCount != 3) return null
+    val held = getOrNull(at - 1) ?: return null
+    val holder = (held as? ReferenceInstruction)?.reference as? FieldReference ?: return null
+    if (held.opcode != Opcode.IGET_OBJECT || (held as TwoRegisterInstruction).registerA != registers.registerC ||
+        held.registerB != registers.registerD || holder.definingClass != parameters[0] || holder.type != show.definingClass
     ) {
         return null
     }
-    val itemRegister = if (holder == null) registers.registerC else registers.registerD
-    val read = subList(0, at).lastOrNull { it.puts(itemRegister) } ?: return null
+    val itemType = parameters[0]
+    val look = FeedLook("", "", show.toString(), holder.toString())
+    val load = getOrNull(stateLoadAt(at)) ?: return null
+    val rest = (load as? ReferenceInstruction)?.reference as? FieldReference ?: return null
+    if (load.opcode != Opcode.SGET_OBJECT || (load as OneRegisterInstruction).registerA != stateRegister(call) ||
+        rest.definingClass != rest.type
+    ) {
+        return null
+    }
+    val read = subList(0, at).lastOrNull { it.puts(registers.registerD) } ?: return null
     val item = (read as? ReferenceInstruction)?.reference as? FieldReference ?: return null
     if (read.opcode != Opcode.IGET_OBJECT || item.definingClass != controller || item.type != itemType) return null
     return look.copy(item = item.toString(), rest = rest.toString())
 }
 
-/** Whether instruction [at] calls [this] look's setter the way the reset does, through the item's holder where it has one. */
+/** Whether instruction [at] calls [this] look's setter the way the reset does, through the item's holder. */
 private fun FeedLook.calledAt(code: List<Instruction>, at: Int): Boolean {
     val call = code[at]
     if (call.opcode != Opcode.INVOKE_VIRTUAL || ((call as ReferenceInstruction).reference as? MethodReference)?.toString() != show) {
         return false
     }
     val registers = call as FiveRegisterInstruction
-    if (holder == null) return registers.registerCount == 2
     val read = code.getOrNull(at - 1)
     return registers.registerCount == 3 && read?.opcode == Opcode.IGET_OBJECT &&
         ((read as ReferenceInstruction).reference as? FieldReference)?.toString() == holder &&
         (read as TwoRegisterInstruction).registerA == registers.registerC && read.registerB == registers.registerD
 }
 
-/** The register a call of [this] look's setter hands the state in. */
-private fun FeedLook.stateRegister(call: Instruction): Int =
-    (call as FiveRegisterInstruction).let { if (holder == null) it.registerD else it.registerE }
+/** The register a call of a look's setter hands the state in. */
+private fun stateRegister(call: Instruction): Int = (call as FiveRegisterInstruction).registerE
 
-/** Where the state handed to the setter called at [at] is loaded: right before the call, or before the holder's read. */
-private fun FeedLook.stateLoadAt(at: Int): Int = if (holder == null) at - 1 else at - 2
+/** Where the state handed to the setter called at [at] is loaded: right before the holder's read. */
+private fun stateLoadAt(at: Int): Int = at - 2
 
 /** The static field a sget-object loads into [register], when this is one. */
 private fun Instruction?.loadsState(register: Int): String? {
@@ -286,8 +270,8 @@ private fun Instruction?.loadsState(register: Int): String? {
 
 /**
  * The hold state this press entry hands the post through [look]'s setter: its one call to the setter,
- * handed a static field of the state's enum other than the resting one, loaded right before (before
- * the holder's read where the setter is inlined). Null when there isn't exactly one such call or
+ * handed a static field of the state's enum other than the resting one, loaded right before the
+ * holder's read. Null when there isn't exactly one such call or
  * something jumps straight onto it, so the press keeps its look.
  */
 private fun Method.findHeld(look: FeedLook): String? {
@@ -295,7 +279,7 @@ private fun Method.findHeld(look: FeedLook): String? {
     val state = look.rest.substringAfterLast(':')
     val calls = code.indices.filter { look.calledAt(code, it) }
     val at = calls.singleOrNull() ?: return null
-    val held = code.getOrNull(look.stateLoadAt(at)).loadsState(look.stateRegister(code[at])) ?: return null
+    val held = code.getOrNull(stateLoadAt(at)).loadsState(stateRegister(code[at])) ?: return null
     if (held == look.rest || held.substringBefore("->") != state || held.substringAfterLast(':') != state || at in jumpTargets()) {
         return null
     }
@@ -361,9 +345,9 @@ private fun editable(method: Method): MutableMethod =
 private fun MutableMethod.keepLook(look: FeedLook, held: String) {
     val code = code()
     val at = code.indices.single {
-        look.calledAt(code, it) && code.getOrNull(look.stateLoadAt(it)).loadsState(look.stateRegister(code[it])) == held
+        look.calledAt(code, it) && code.getOrNull(stateLoadAt(it)).loadsState(stateRegister(code[it])) == held
     }
-    val state = look.stateRegister(code[at])
+    val state = stateRegister(code[at])
     addInstructions(
         at,
         """
@@ -409,10 +393,8 @@ internal fun lockFast(found: FeedLock) {
     val asked = lift.free.first()
     val rests = found.look?.let { look ->
         val state = lift.free[1]
-        val show = look.holder?.let { holder ->
-            val setter = lift.free[2]
-            "iget-object v$setter, v$asked, $holder\ninvoke-virtual { v$setter, v$asked, v$state }, ${look.show}"
-        } ?: "invoke-virtual { v$asked, v$state }, ${look.show}"
+        val setter = lift.free[2]
+        val show = "iget-object v$setter, v$asked, ${look.holder}\ninvoke-virtual { v$setter, v$asked, v$state }, ${look.show}"
         // Show 2x after you let go (#860): where the press hands the post a hold state, a yes hands it that one.
         val loads = found.held?.let { held ->
             """

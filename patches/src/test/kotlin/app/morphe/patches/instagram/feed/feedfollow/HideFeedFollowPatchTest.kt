@@ -135,8 +135,8 @@ class HideFeedFollowPatchTest {
                     }.flatMap { it.code() }
                 }
             }
-            // 453's header read the state twice and 454's to 456's read it once (386214574's LX/018f;->A0p);
-            // Subscribe's read is the one its label follows.
+            // The header reads the state twice (07OA.A0p on 386614099); Subscribe's read is the one its
+            // label follows.
             val read = before.indices.single { at ->
                 before[at].opcode == Opcode.IGET_BOOLEAN && before[at].referenceText() == field &&
                     madeAfter(at, 12).any { (it as? NarrowLiteralInstruction)?.narrowLiteral == native.label }

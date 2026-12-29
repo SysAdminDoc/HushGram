@@ -25,15 +25,11 @@ import app.morphe.patches.instagram.misc.openedlink.openedLinkPatch
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
@@ -145,126 +141,54 @@ private fun Method.returnsOfObjects(): List<Int> {
 internal fun findHomeFeedReads(patch: String): HomeFeedReads {
     val (itemType, helper) = findFeedItemHelper(patch, emptyList())
     val response = uniqueMethod(patch, "Home's feed response parser", HomeFeedResponseFingerprint)
-    val (store, parses) = homeFeedStoreRead(patch, itemType, helper)
+    val store = homeFeedStoreRead(patch, itemType, helper)
     return HomeFeedReads(itemType, listOf(
-        response to itemReads(patch, response, helper, itemType),
-        store to itemReads(patch, store, helper, itemType, parses),
+        response to itemReads(patch, response, helper),
+        store to itemReads(patch, store, helper),
     ))
 }
 
 /**
  * The method of Home's store that turns the bytes it saved back into an item: in the one class
  * [FEED_MEDIA_CACHE] makes that has it, the one method taking bytes, answering an item and
- * reading it through [helper], or from 459 on through a parse of the store's own ([storeParses]),
- * which it answers with.
+ * reading it through [helper].
  */
-internal fun homeFeedStoreRead(patch: String, itemType: String, helper: Method): Pair<MutableMethod, List<Method>> {
+internal fun homeFeedStoreRead(patch: String, itemType: String, helper: Method): MutableMethod {
     val cache = classDefByOrNull(FEED_MEDIA_CACHE) ?: refuse(patch, "Instagram has no $FEED_MEDIA_CACHE")
     val made = cache.methods.flatMap { it.implementation?.instructions?.toList().orEmpty() }
         .filter { it.opcode == Opcode.NEW_INSTANCE }
         .map { ((it as ReferenceInstruction).reference as TypeReference).type }
         .distinct()
     val reads = made.mapNotNull { classDefByOrNull(it) }.flatMap { store ->
-        val parses = storeParses(store, helper, itemType)
         store.methods.filter { method ->
             method.returnType == itemType && method.parameterTypes.map(CharSequence::toString) == listOf("[B") &&
-                method.implementation?.instructions?.any { it.calls(helper) || parses.any(it::callsDirect) } == true
-        }.map { Triple(store.type, it.name, parses) }
+                method.implementation?.instructions?.any { it.calls(helper) } == true
+        }.map { store.type to it.name }
     }
-    val (type, name, parses) = reads.singleOrNull()
-        ?: refuse(patch, "expected one method of $FEED_MEDIA_CACHE's store reading an item from bytes, found ${reads.map { it.first to it.second }}")
+    val (type, name) = reads.singleOrNull()
+        ?: refuse(patch, "expected one method of $FEED_MEDIA_CACHE's store reading an item from bytes, found $reads")
     return mutableClassDefBy(type).methods.single {
         it.name == name && it.returnType == itemType && it.parameterTypes.map(CharSequence::toString) == listOf("[B")
-    } to parses
-}
-
-/**
- * The store's own parses of an item, which 459's store calls from its bytes read on each path
- * (LX/05ge;->A00 on 386513489): its direct methods taking the one parser [helper] takes and
- * answering an item, holding a copy of [helper]'s own read, the parser's instance loaded and parsed with.
- */
-private fun storeParses(store: ClassDef, helper: Method, itemType: String): List<Method> {
-    val own = helper.implementation?.instructions?.toList().orEmpty()
-    val parse = own.indexOfFirst { (it.referenceOrNull() as? MethodReference)?.name == "parseFromJsonParser" }
-    val load = own.getOrNull(parse - 1)?.takeIf { it.opcode == Opcode.SGET_OBJECT } ?: return emptyList()
-    val parser = load.referenceOrNull().toString()
-    val parseCall = own[parse].referenceOrNull().toString()
-    return store.methods.filter { method ->
-        val code = method.implementation?.instructions?.toList().orEmpty()
-        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == itemType &&
-            method.parameterTypes.map(CharSequence::toString) == helper.parameterTypes.map(CharSequence::toString) &&
-            code.any { it.opcode == Opcode.SGET_OBJECT && it.referenceOrNull().toString() == parser } &&
-            code.any { it.referenceOrNull()?.toString() == parseCall }
     }
 }
 
 /**
  * Each item [reader] reads, in order, as the index right after the instruction keeping it and the
- * register it's kept in: each call to [helper], kept by the next move-result, and each copy of the
- * helper's own read that Redex inlined into [reader], kept and cast to [itemType]. 454's store reads
- * its item through the helper on one path and through such a copy on the other; 453's called the
- * helper on both. From 459 on the store reads it through a parse of its own on both paths, each
- * call to one of [parses] counting like a call to the helper. Fails when there's none, or when a
- * read's item isn't kept. The filter goes in at
- * that index without taking its label, so a branch landing there, as Home's store does after its
- * other read, still lands after the filter and its item passes once.
+ * register it's kept in: each call to [helper], kept by the next move-result. Home's store calls the
+ * helper on both of its paths on every 460 build. Fails when there's none, or when a read's item
+ * isn't kept. The filter goes in at that index without taking its label, so a branch landing there,
+ * as Home's store does after its other read, still lands after the filter and its item passes once.
  */
-internal fun itemReads(
-    patch: String,
-    reader: Method,
-    helper: Method,
-    itemType: String,
-    parses: List<Method> = emptyList(),
-): List<Pair<Int, Int>> {
+internal fun itemReads(patch: String, reader: Method, helper: Method): List<Pair<Int, Int>> {
     val where = "${reader.definingClass}->${reader.name}"
     val code = reader.implementation?.instructions?.toList().orEmpty()
-    val calls = code.indices.filter { at -> code[at].calls(helper) || parses.any(code[at]::callsDirect) }.map { at ->
+    val reads = code.indices.filter { at -> code[at].calls(helper) }.map { at ->
         val kept = code.getOrNull(at + 1)
-        val answered = ((code[at] as ReferenceInstruction).reference as MethodReference).name
-        if (kept?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse(patch, "$where doesn't keep the item $answered answers")
+        if (kept?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse(patch, "$where doesn't keep the item ${helper.name} answers")
         at + 2 to (kept as OneRegisterInstruction).registerA
     }
-    val reads = (calls + inlinedReads(patch, where, code, helper, itemType)).sortedBy { it.first }
     if (reads.isEmpty()) refuse(patch, "$where reads no item through ${helper.definingClass}->${helper.name}")
     return reads
-}
-
-/**
- * Each copy in [code] of [helper]'s own read: the sget-object of the parser instance the helper
- * reads with, that parser's parseFromJsonParser on it, the answer kept and cast to [itemType]. As
- * the index after the cast and the item's register. A copy whose answer isn't kept and cast fails.
- * None when the helper doesn't load its parser right before the parse.
- */
-private fun inlinedReads(patch: String, where: String, code: List<Instruction>, helper: Method, itemType: String): List<Pair<Int, Int>> {
-    val own = helper.implementation?.instructions?.toList().orEmpty()
-    val parse = own.indexOfFirst { (it.referenceOrNull() as? MethodReference)?.name == "parseFromJsonParser" }
-    val load = own.getOrNull(parse - 1)?.takeIf { it.opcode == Opcode.SGET_OBJECT } ?: return emptyList()
-    val parser = load.referenceOrNull().toString()
-    val parseCall = own[parse].referenceOrNull().toString()
-    return code.indices.filter { at ->
-        val loaded = code[at]
-        val call = code.getOrNull(at + 1)
-        loaded.opcode == Opcode.SGET_OBJECT && loaded.referenceOrNull().toString() == parser &&
-            call?.referenceOrNull()?.toString() == parseCall && call?.receiver() == (loaded as OneRegisterInstruction).registerA
-    }.map { at ->
-        val kept = code.getOrNull(at + 2)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction
-        val cast = code.getOrNull(at + 3)?.takeIf { it.opcode == Opcode.CHECK_CAST }
-        if (kept == null || cast == null || (cast as OneRegisterInstruction).registerA != kept.registerA ||
-            (cast.referenceOrNull() as TypeReference).type != itemType
-        ) {
-            refuse(patch, "$where doesn't keep the item its inlined copy of ${helper.name} answers as $itemType")
-        }
-        at + 4 to kept.registerA
-    }
-}
-
-private fun Instruction.referenceOrNull() = (this as? ReferenceInstruction)?.reference
-
-/** The receiver of a virtual call, or null for anything else. */
-private fun Instruction.receiver(): Int? = when {
-    opcode == Opcode.INVOKE_VIRTUAL -> (this as FiveRegisterInstruction).registerC
-    opcode == Opcode.INVOKE_VIRTUAL_RANGE -> (this as RegisterRangeInstruction).startRegister
-    else -> null
 }
 
 private fun Instruction.calls(helper: Method): Boolean {
@@ -273,13 +197,4 @@ private fun Instruction.calls(helper: Method): Boolean {
     return called.definingClass == helper.definingClass && called.name == helper.name &&
         called.returnType == helper.returnType &&
         called.parameterTypes.map(CharSequence::toString) == helper.parameterTypes.map(CharSequence::toString)
-}
-
-/** Whether this is a direct call (private or constructor-less instance call) of [method]. */
-private fun Instruction.callsDirect(method: Method): Boolean {
-    if (opcode != Opcode.INVOKE_DIRECT && opcode != Opcode.INVOKE_DIRECT_RANGE) return false
-    val called = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
-    return called.definingClass == method.definingClass && called.name == method.name &&
-        called.returnType == method.returnType &&
-        called.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
 }

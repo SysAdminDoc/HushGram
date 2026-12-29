@@ -98,11 +98,11 @@ internal class CaptionTrim(
 
 /**
  * Finds the cut. The helper is the (layout builder, header, text, "more", line count, flag)
- * call [EXPANDING_TEXT_VIEW]'s onMeasure makes, on 456's 386214574 the static LX/01Gc->A00 and on
- * 460's 386614099 LX/06d2->A01, a method of a single instance. A dozen places call
- * it, so the patch hooks the one call that builds a feed caption: the single static method calling
- * it that takes a Context and the caption's props and returns a SpannableStringBuilder, LX/02pL->A03
- * there. The props have one field of the surface enum, the one whose constants include
+ * call [EXPANDING_TEXT_VIEW]'s onMeasure makes, on 460's 386614099 LX/06d2->A01, a method of a
+ * single instance, called as an instance range. A dozen places call it, so the patch hooks the one
+ * call that builds a feed caption: the single static method calling it that takes a Context and the
+ * caption's props and returns a SpannableStringBuilder, LX/01hP->A03 there. The props have one field
+ * of the surface enum, the one whose constants include
  * [SURFACE_NAMES]. Anything else is an update this patch hasn't seen, and it stops.
  */
 internal fun findCaptionTrim(): CaptionTrim {
@@ -130,9 +130,8 @@ internal fun findCaptionTrim(): CaptionTrim {
     val range = code[call] as? RegisterRangeInstruction
         ?: refuseTrim("$where doesn't hand the trim helper its arguments as a range")
     if (call in builder.jumpTargets()) refuseTrim("$where jumps straight to the trim call, past where the hook would go")
-    // An instance helper is handed itself first.
-    val self = if (code[call].opcode == Opcode.INVOKE_STATIC_RANGE) 0 else 1
-    val lines = range.startRegister + self + helperParameters.indexOf("I")
+    // The helper is handed its instance first.
+    val lines = range.startRegister + 1 + helperParameters.indexOf("I")
     if (lines > 255) refuseTrim("$where keeps the line count in v$lines, past what the hook can write back")
 
     val props = builder.parameterTypes[1].toString()
@@ -259,7 +258,7 @@ private fun MethodReference.isTrimHelper(): Boolean {
 }
 
 private fun Instruction.trimCall(): MethodReference? = when (opcode) {
-    Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE, Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE ->
+    Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE ->
         (this as ReferenceInstruction).reference as? MethodReference
     else -> null
 }

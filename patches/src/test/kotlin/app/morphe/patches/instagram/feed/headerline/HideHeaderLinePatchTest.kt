@@ -33,7 +33,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Hide the line under names (#771): the hook is in the extension, and on every build of 456 the feed
+ * Hide the line under names (#771): the hook is in the extension, and on every build of 460 the feed
  * header builder hands its label kinds to the extension right before it compares their count with 2,
  * then counts the answer, so the sliding line, the line that stays and the name-only header all follow
  * the filtered list.
@@ -230,8 +230,8 @@ class HideHeaderLinePatchTest {
             val site = findHeaderLine()
             val stock = context.method(site).code()
 
-            // The site is Instagram's own count against 2, read from the stock code. 456.1's armeabi-v7a
-            // build moves the 2 in from a high register between the count and the compare, and 458
+            // The site is Instagram's own count against 2, read from the stock code. Every 460 build
+            // moves the 2 in from another register between the count and the compare, and 458
             // sets up the state's arguments there (LX/02Sy;->A01 on 386421780), so moves are stepped over.
             val compared = (stock[site.at] as TwoRegisterInstruction).registerB
             val moves = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)

@@ -74,7 +74,7 @@ class ExpandCaptionsPatchTest {
         assertEquals("A03", found.name)
         assertEquals(listOf(CONTEXT, PROPS, STRING), found.parameters)
         assertEquals(SPANNABLE, found.returnType)
-        assertEquals("the trim call", 9, found.call)
+        assertEquals("the trim call", 10, found.call)
         assertEquals("the line count's register in the range", 28, found.lines)
         assertEquals("the props still in parameter 1's own register", 31, found.props)
         assertEquals("$PROPS->surface:$SURFACE", found.surface)
@@ -125,7 +125,7 @@ class ExpandCaptionsPatchTest {
         assertEquals(listOf(CONTEXT, PROPS, STRING), trim.parameters)
         assertEquals(SPANNABLE, trim.returnType)
         assertEquals("the translation, then the text field", listOf(true, false), trim.reads.map { it.translated })
-        assertEquals("where each read's answer is taken", listOf(32, 44), trim.reads.map { it.read })
+        assertEquals("where each read's answer is taken", listOf(33, 45), trim.reads.map { it.read })
         assertEquals("both into v0", listOf(0, 0), trim.reads.map { it.text })
         assertEquals("the props in v6", listOf(6, 6), trim.reads.map { it.props })
         val open = found.builders.single { it.name == "A0F" }
@@ -640,8 +640,8 @@ class ExpandCaptionsPatchTest {
         assertEquals("$what: from the answer", count, back.registerB)
         val settle = found.settle
         if (settle == null) {
-            // 460's cut is a method of a single instance, 459's a static one.
-            assertTrue("$what: the cut follows", code[start + 6].opcode in setOf(Opcode.INVOKE_STATIC_RANGE, Opcode.INVOKE_VIRTUAL_RANGE))
+            // 460's cut is a method of a single instance.
+            assertEquals("$what: the cut follows", Opcode.INVOKE_VIRTUAL_RANGE, code[start + 6].opcode)
             assertTrue("$what: the cut follows", code[start + 6].method()?.isTrim() == true)
         } else {
             // On the real builds the hashtag hooks (#771) above it move the place down by theirs.
@@ -798,9 +798,13 @@ class ExpandCaptionsPatchTest {
         const val TEXT_FIELD = "0x36452d"
         const val TRIM_ARGUMENTS = "($LAYOUT$CHAR_SEQUENCE$CHAR_SEQUENCE${CHAR_SEQUENCE}IZ)$CHAR_SEQUENCE"
 
-        /** Shaped like 456's LX/01Gc->A00, the helper ExpandingTextView's onMeasure cuts with. */
-        const val HELPER = "Lfixture/Trim;->A00$TRIM_ARGUMENTS"
-        const val OTHER_HELPER = "Lfixture/OtherTrim;->A00$TRIM_ARGUMENTS"
+        /**
+         * Shaped like 460's LX/06d2->A01 (386614099), the helper ExpandingTextView's onMeasure cuts with, a
+         * method of the single instance in [TRIM_INSTANCE].
+         */
+        const val HELPER = "Lfixture/Trim;->A01$TRIM_ARGUMENTS"
+        const val TRIM_INSTANCE = "Lfixture/Trim;->A00:Lfixture/Trim;"
+        const val OTHER_HELPER = "Lfixture/OtherTrim;->A01$TRIM_ARGUMENTS"
 
         const val PUBLIC = 0x1
         val PUBLIC_FINAL = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
@@ -819,15 +823,16 @@ class ExpandCaptionsPatchTest {
 
         /** The caption view: onMeasure loads six arguments and cuts with the helper, twice over with [second]. */
         fun view(second: Boolean): ClassDef {
-            val other = if (second) "invoke-static/range {v0 .. v5}, $OTHER_HELPER" else ""
-            val measure = method(EXPANDING_TEXT_VIEW, "onMeasure", listOf("I", "I"), "V", PUBLIC, 9, """
-                const/4 v0, 0x0
+            val other = if (second) "invoke-virtual/range {v0 .. v6}, $OTHER_HELPER" else ""
+            val measure = method(EXPANDING_TEXT_VIEW, "onMeasure", listOf("I", "I"), "V", PUBLIC, 10, """
+                sget-object v0, $TRIM_INSTANCE
                 const/4 v1, 0x0
                 const/4 v2, 0x0
                 const/4 v3, 0x0
-                const/4 v4, 0x1
-                const/4 v5, 0x0
-                invoke-static/range {v0 .. v5}, $HELPER
+                const/4 v4, 0x0
+                const/4 v5, 0x1
+                const/4 v6, 0x0
+                invoke-virtual/range {v0 .. v6}, $HELPER
                 $other
                 return-void
             """.trimIndent())
@@ -835,8 +840,9 @@ class ExpandCaptionsPatchTest {
         }
 
         /**
-         * Shaped like 456's LX/02pL->A03: static (Context, props, String), 30 locals, the props read
-         * once at the start, and the cut a range call over v24..v29 with the count in v28. "twice"
+         * Like 460's LX/01hP->A03 (386614099), static with a Context and the props first: (Context, props,
+         * String), 30 locals, the props read once at the start, and the cut an instance range call over
+         * v23..v29, the helper's single instance loaded into v23 right before, with the count in v28. "twice"
          * cuts again after, "jump" branches straight onto the cut, "reused" reuses the props'
          * register before the cut (the copy in v6 still holds them, as on 459), "spoiled" writes over
          * that copy too. Past the cut it reads the caption the way 457's LX/02oM->A03 does (#771):
@@ -861,7 +867,7 @@ class ExpandCaptionsPatchTest {
                 "spoiled" -> "move-object/from16 v31, v0\nmove-object v6, v0"
                 else -> ""
             }
-            val again = if (variant == "twice") "invoke-static/range {v24 .. v29}, $HELPER\nmove-result-object v7" else ""
+            val again = if (variant == "twice") "invoke-virtual/range {v23 .. v29}, $HELPER\nmove-result-object v7" else ""
             val named = if (text == "uncalled") "" else
                 "invoke-direct/range {v18 .. v23}, $owner->A01($CONTEXT$SPANNABLE$PROPS$SEARCH_CONTEXT$STRING)$SPANNABLE\nmove-result-object v7"
             val lookUp = "invoke-virtual {v9, v0}, $owner->A0G($STRING)$STRING\nmove-result-object v0"
@@ -887,8 +893,9 @@ class ExpandCaptionsPatchTest {
                 move-object/from16 v27, v32
                 move/from16 v28, v7
                 const/16 v29, 0x0
+                sget-object v23, $TRIM_INSTANCE
                 :cut
-                invoke-static/range {v24 .. v29}, $HELPER
+                invoke-virtual/range {v23 .. v29}, $HELPER
                 move-result-object v7
                 $again
                 const/4 v9, 0x0
@@ -1137,14 +1144,15 @@ class ExpandCaptionsPatchTest {
                     listOf(builder(type, variant, text), openBuilder(type), captionText(type, text)))
             }
             // Calls the helper too, static with a Context first, but hands back plain text, like 456's LX/0AIr->A00.
-            val measurer = method(MEASURER, "A00", listOf(CONTEXT, PROPS), CHAR_SEQUENCE, PUBLIC_STATIC, 8, """
-                const/4 v0, 0x0
+            val measurer = method(MEASURER, "A00", listOf(CONTEXT, PROPS), CHAR_SEQUENCE, PUBLIC_STATIC, 9, """
+                sget-object v0, $TRIM_INSTANCE
                 const/4 v1, 0x0
                 const/4 v2, 0x0
                 const/4 v3, 0x0
-                const/4 v4, 0x1
-                const/4 v5, 0x0
-                invoke-static/range {v0 .. v5}, $HELPER
+                const/4 v4, 0x0
+                const/4 v5, 0x1
+                const/4 v6, 0x0
+                invoke-virtual/range {v0 .. v6}, $HELPER
                 move-result-object v0
                 return-object v0
             """.trimIndent())

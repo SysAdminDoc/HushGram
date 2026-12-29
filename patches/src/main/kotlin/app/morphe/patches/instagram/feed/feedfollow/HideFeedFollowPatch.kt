@@ -148,50 +148,13 @@ internal fun findFeedSubscribe(): FeedSubscribeSite? {
             .firstNotNullOfOrNull(::shareCheck)
             ?: refuse("expected one native eligibility branch omitting only Subscribe")
     }
-    fun writes(step: Instruction, register: Int): Boolean {
-        val target = (step as? OneRegisterInstruction)?.registerA ?: return false
-        return step.opcode.setsRegister() && (target == register || (step.opcode.setsWideRegister() && target + 1 == register))
-    }
-    fun writesZero(step: Instruction) = step.opcode in ZERO_CONSTANTS && (step as NarrowLiteralInstruction).narrowLiteral == 0
-    val predecessors by lazy {
-        val into = Array(code.size) { mutableListOf<Int>() }
-        for (from in code.indices) for (to in flow.normal[from] + flow.exceptional[from]) into[to] += from
-        into
-    }
-    // A register holds null at [at] when every write reaching it back along the header's flow is a
-    // zero constant and no way back reaches the start without one, where it'd be a parameter. 456's
-    // armeabi-v7a build only ever wrote zero to it; 456.1's arm64 builds reuse it further down.
-    fun holdsNullAt(register: Int, at: Int): Boolean {
-        val seen = BooleanArray(code.size)
-        val pending = ArrayDeque(listOf(at))
-        seen[at] = true
-        while (pending.isNotEmpty()) {
-            val index = pending.removeFirst()
-            if (index == 0) return false
-            for (from in predecessors[index]) {
-                if (seen[from]) continue
-                seen[from] = true
-                if (writes(code[from], register)) {
-                    if (!writesZero(code[from])) return false
-                } else {
-                    pending += from
-                }
-            }
-        }
-        return true
-    }
-    // The branch skipping Subscribe leaves its button null: a zero constant, or on 456's armeabi-v7a
-    // build (386214562's LX/01x5;->A0q) a copy of a register holding null.
+    // The branch skipping Subscribe leaves its button null with a zero constant (const/16 on every 460 build).
     fun leavesNull(at: Int, result: Int): Boolean {
         val step = code[at]
-        return when (step.opcode) {
-            in ZERO_CONSTANTS -> (step as OneRegisterInstruction).registerA == result && writesZero(step)
-            Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16 ->
-                (step as TwoRegisterInstruction).registerA == result && holdsNullAt(step.registerB, at)
-            else -> false
-        }
+        return step.opcode in ZERO_CONSTANTS && (step as OneRegisterInstruction).registerA == result &&
+            (step as NarrowLiteralInstruction).narrowLiteral == 0
     }
-    // 453's 32-bit builds build the shared click twice, for Subscribe and another header button, so
+    // Two of the 460 builds build the shared click twice, for Subscribe and another header button, so
     // each one is tried and only the one gated as Subscribe is gated counts.
     fun classicAt(create: Int): FeedSubscribeSite? {
         val constructors = (create + 1 until minOf(code.size, create + 22)).filter { at ->

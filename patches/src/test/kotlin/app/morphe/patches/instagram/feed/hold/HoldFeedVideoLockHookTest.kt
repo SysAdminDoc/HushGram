@@ -47,8 +47,7 @@ class HoldFeedVideoLockHookTest {
     private val reset = "$controller->reset($controller" + "Z)Z"
     private val fast = "$controller->fast:$atomic"
     private val setter = "Lfixture/Setter;"
-    private val look = FeedLook("$controller->item:$item", "$mode->REST:$mode", "$item->show($mode)V")
-    private val inlinedLook = FeedLook("$controller->item:$item", "$mode->REST:$mode", "$setter->set($item" + "Ljava/lang/Object;)V", "$item->setter:$setter")
+    private val look = FeedLook("$controller->item:$item", "$mode->REST:$mode", "$setter->set($item" + "Ljava/lang/Object;)V", "$item->setter:$setter")
     private val held = "$mode->ACTIVE:$mode"
     private val videoView = "$controller->video:$view"
 
@@ -64,22 +63,22 @@ class HoldFeedVideoLockHookTest {
     }
 
     /**
-     * A handler shaped like 454's 02g8 with its controller like 07kE: the press entry tells the flag before its reset,
-     * and the release asks before its own, a yes skipping the reset with the answer set to yes. Nothing stock goes.
-     * 457's x86_64 386314286 inlines the item's setter into a call on an object the item holds, which works the same.
+     * A handler shaped like 460's 00M2 with its controller like 03kW (386614099): the press entry tells the flag before
+     * its reset, and the release asks before its own, a yes skipping the reset with the answer set to yes. Nothing stock
+     * goes. The reset calls the item's setter inlined, on an object the item holds.
      */
     @Test
     fun thePressTellsAndTheReleaseAsksBeforeTheirResets() {
-        for (inlined in listOf(false, true)) for (high in listOf(false, true)) {
-            val what = (if (high) "registers above v15" else "low registers") + if (inlined) ", the setter inlined" else ""
-            val context = PatchContexts.of(classes(high = high, inlinedSetter = inlined))
+        for (high in listOf(false, true)) {
+            val what = if (high) "registers above v15" else "low registers"
+            val context = PatchContexts.of(classes(high = high))
             val press = feedPressEntry()
             val found = findFeedLock(press)
             assertEquals("$what: the press entry", "press", found.press.name)
             assertEquals("$what: the release", "release", found.release.name)
             assertEquals("$what: the reset", reset, found.reset)
             assertEquals("$what: the fast flag", fast, found.fast)
-            assertEquals("$what: how the reset puts the look to rest", if (inlined) inlinedLook else look, found.look)
+            assertEquals("$what: how the reset puts the look to rest", look, found.look)
             assertEquals("$what: the hold state the press hands the post", held, found.held)
             assertEquals("$what: the pressed video view the reset reads", videoView, found.view)
             val stockPress = FeedLockWrites.code(context, found.press)
@@ -118,7 +117,7 @@ class HoldFeedVideoLockHookTest {
     }
 
     /**
-     * #552: a reset that doesn't put a look to rest the way 456's does, or puts two, leaves a kept lift only
+     * #552: a reset that doesn't put a look to rest the way 460's 03kW.A01 does, or puts two, leaves a kept lift only
      * skipping the reset, as before. The lift is then handed the video view as the video it ends on, or none
      * without one.
      */
@@ -149,12 +148,11 @@ class HoldFeedVideoLockHookTest {
             "no hold state" to classes(holds = 0),
             "two hold states" to classes(holds = 2),
             "a jump onto the hold state's call" to classes(jumpsOntoHold = true),
-            "a jump onto the inlined setter's call" to classes(jumpsOntoHold = true, inlinedSetter = true),
         )
         for ((what, classes) in cases) {
             val context = PatchContexts.of(classes)
             val found = findFeedLock(feedPressEntry())
-            assertEquals("$what: the look the reset puts to rest", if ("inlined" in what) inlinedLook else look, found.look)
+            assertEquals("$what: the look the reset puts to rest", look, found.look)
             assertEquals(what, null, found.held)
             val stockPress = FeedLockWrites.code(context, found.press)
             lockFast(found)
@@ -204,11 +202,10 @@ class HoldFeedVideoLockHookTest {
     /**
      * The tap handler with its tap, press entry and release, and the feed's speed controller with its fast flag, the
      * feed item it holds and static reset. [high] puts the reset's registers above v15, the way a long method has
-     * them. The reset puts the item's look to rest [looks] times, the way 456's does once, and the press hands the
-     * item a hold state [holds] times after its 2x, the way 456's does once ([jumpsOntoHold] branching onto that call).
-     * [inlinedSetter] calls the setter the way 457's x86_64 does, through an object the item holds. The controller has
-     * [views] view fields, which the reset reads the way 457's 06nF.A01 reads the pressed video view; with [high] the
-     * reset's parameters sit above v15 as well.
+     * them. The reset puts the item's look to rest [looks] times, the way 460's 03kW.A01 does once, and the press hands
+     * the item a hold state [holds] times after its 2x ([jumpsOntoHold] branching onto that call), each through the
+     * item's setter inlined, a call on an object the item holds. The controller has [views] view fields, which the reset
+     * reads the way 03kW.A01 reads the pressed video view; with [high] the reset's parameters sit above v15 as well.
      */
     private fun classes(
         high: Boolean = false,
@@ -222,17 +219,12 @@ class HoldFeedVideoLockHookTest {
         looks: Int = 1,
         holds: Int = 1,
         jumpsOntoHold: Boolean = false,
-        inlinedSetter: Boolean = false,
         views: Int = 1,
     ): List<ClassDef> {
         val instance = AccessFlags.PUBLIC.value
         val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
         fun show(on: Int, given: Int, spare: Int, label: String = "") =
-            if (inlinedSetter) {
-                "iget-object v$spare, v$on, ${inlinedLook.holder}\n$label\ninvoke-virtual {v$spare, v$on, v$given}, ${inlinedLook.show}"
-            } else {
-                "$label\ninvoke-virtual {v$on, v$given}, ${look.show}"
-            }
+            "iget-object v$spare, v$on, ${look.holder}\n$label\ninvoke-virtual {v$spare, v$on, v$given}, ${look.show}"
         val hands = (1..holds).joinToString("\n") { n ->
             val state = "$mode->${if (n == 1) "ACTIVE" else "LOCKED"}:$mode"
             """
@@ -320,8 +312,8 @@ class HoldFeedVideoLockHookTest {
         val handlerMethods = listOfNotNull(
             method(handler, "tap", listOf(view, media, point, holder, state, "Ljava/lang/Object;", "Ljava/lang/Object;", "I", "Z"), "V", 2, instance, tapBody),
             method(handler, "press", listOf(view, media, point, holder, state), "V", if (high) 20 else 6, instance, pressBody),
-            // A kept lift borrows a third local for the setter's object where the setter is inlined.
-            if (release) method(handler, "release", listOf(media, point, state, "Z"), "V", if (high) 20 else if (inlinedSetter) 5 else 4, instance, releaseBody) else null,
+            // A kept lift borrows a third local for the setter's object.
+            if (release) method(handler, "release", listOf(media, point, state, "Z"), "V", if (high) 20 else 5, instance, releaseBody) else null,
         )
         val flags = listOfNotNull("fast", if (twoFlags) "slow" else null)
             .map { ImmutableField(controller, it, atomic, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null) } +
@@ -332,7 +324,7 @@ class HoldFeedVideoLockHookTest {
                 listOf(ImmutableField(handler, "speed", controller, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null)),
                 handlerMethods),
             ImmutableClassDef(controller, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", emptyList(), null, null,
-                flags, listOf(method(controller, "reset", listOf(controller, "Z"), "Z", if (high) 17 else if (inlinedSetter) 4 else 3, static, resetBody))),
+                flags, listOf(method(controller, "reset", listOf(controller, "Z"), "Z", if (high) 17 else 4, static, resetBody))),
         )
     }
 
@@ -500,30 +492,27 @@ internal object FeedLockWrites {
      * both land on the setter.
      */
     private fun assertRested(what: String, rests: List<Instruction>, from: Int, after: Int, look: FeedLook, held: String?) {
-        // Where the item's setter is inlined (457's x86_64), the call goes to the object the item holds, read off it first.
-        val extra = if (look.holder == null) 0 else 1
+        // The item's setter is inlined: the call goes to the object the item holds, read off it first.
         val asks = if (held == null) 0 else 5
         assertTrue("$what: the steps putting the look to rest: ${rests.map { it.opcode }}",
-            rests.size == 4 + asks + extra || rests.size == 5 + asks + extra)
+            rests.size == 5 + asks || rests.size == 6 + asks)
         assertEquals("$what: calls asking about the kept look", if (held == null) 0 else 1, rests.count { it.text() == KEPT_SHOWN })
         val show = rests.last()
         assertEquals("$what: the look's setter", Opcode.INVOKE_VIRTUAL, show.opcode)
         assertEquals("$what: the look's setter", look.show, show.text())
         val call = show as FiveRegisterInstruction
-        assertEquals("$what: the setter's registers", 2 + extra, call.registerCount)
-        val handed = listOf(call.registerC, call.registerD, call.registerE).take(call.registerCount)
+        assertEquals("$what: the setter's registers", 3, call.registerCount)
+        val handed = listOf(call.registerC, call.registerD, call.registerE)
         assertTrue("$what: locals up to v15: $handed", handed.all { it <= 15 } && handed.toSet().size == handed.size)
-        val item = handed[extra]
-        val state = handed[extra + 1]
-        if (look.holder != null) {
-            val setter = rests[rests.size - 2]
-            assertEquals("$what: the setter's object read", Opcode.IGET_OBJECT, setter.opcode)
-            assertEquals("$what: the setter's object read", look.holder, setter.text())
-            assertEquals("$what: the setter's object read into its register", call.registerC, (setter as TwoRegisterInstruction).registerA)
-            assertEquals("$what: the setter's object read off the item", item, setter.registerB)
-        }
-        // Where the setter's steps start: the holder's read where it is inlined, otherwise the call itself.
-        val lookAt = rests.size - 1 - extra
+        val item = handed[1]
+        val state = handed[2]
+        val setter = rests[rests.size - 2]
+        assertEquals("$what: the setter's object read", Opcode.IGET_OBJECT, setter.opcode)
+        assertEquals("$what: the setter's object read", look.holder, setter.text())
+        assertEquals("$what: the setter's object read into its register", call.registerC, (setter as TwoRegisterInstruction).registerA)
+        assertEquals("$what: the setter's object read off the item", item, setter.registerB)
+        // Where the setter's steps start: the holder's read.
+        val lookAt = rests.size - 2
         val rest = rests[lookAt - 1]
         assertEquals("$what: the resting state", Opcode.SGET_OBJECT, rest.opcode)
         assertEquals("$what: the resting state", look.rest, rest.text())
@@ -556,7 +545,7 @@ internal object FeedLockWrites {
         assertEquals("$what: the item's read", Opcode.IGET_OBJECT, read.opcode)
         assertEquals("$what: the item's read", look.item, read.text())
         assertEquals("$what: the item's register", item, (read as TwoRegisterInstruction).registerA)
-        if (rests.size == 5 + asks + extra) {
+        if (rests.size == 6 + asks) {
             assertEquals("$what: the controller moved down at $from", Opcode.MOVE_OBJECT_FROM16, rests[0].opcode)
             assertEquals("$what: into the item's register", item, (rests[0] as TwoRegisterInstruction).registerA)
             assertEquals("$what: the item read through it", item, read.registerB)
@@ -571,10 +560,9 @@ internal object FeedLockWrites {
     private fun assertLookKept(what: String, press: List<Instruction>, asks: List<Int>, look: FeedLook, held: String) {
         assertEquals("$what: calls asking about the look", 1, asks.size)
         val ask = asks.single()
-        // An inlined setter (457's x86_64) reads its object off the item between the state's load and the ask.
-        val extra = if (look.holder == null) 0 else 1
-        if (look.holder != null) assertEquals("$what: the setter's object is read right before the ask", look.holder, press[ask - 1].text())
-        assertEquals("$what: Instagram's hold state loads right before the ask", held, press[ask - 1 - extra].text())
+        // The inlined setter reads its object off the item between the state's load and the ask.
+        assertEquals("$what: the setter's object is read right before the ask", look.holder, press[ask - 1].text())
+        assertEquals("$what: Instagram's hold state loads right before that", held, press[ask - 2].text())
         val answer = press[ask + 1]
         assertEquals("$what: the ask's answer", Opcode.MOVE_RESULT, answer.opcode)
         val state = (answer as OneRegisterInstruction).registerA
@@ -596,7 +584,7 @@ internal object FeedLockWrites {
         assertEquals("$what: then the look's setter", look.show, show.text())
         assertEquals("$what: a yes jumps to the setter", heldAt + 1, (jump as BuilderOffsetInstruction).target.location.index)
         val call = show as FiveRegisterInstruction
-        assertEquals("$what: the setter takes the state register", state, if (extra == 0) call.registerD else call.registerE)
+        assertEquals("$what: the setter takes the state register", state, call.registerE)
     }
 
     /**

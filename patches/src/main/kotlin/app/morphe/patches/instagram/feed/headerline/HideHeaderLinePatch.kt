@@ -118,8 +118,8 @@ internal fun findHeaderLine(): HeaderLineSite {
 
 /**
  * At [at]: invoke-interface {vL} List.size(), move-result vS, if-lt vS, vT where vT was last set to 2,
- * and the index of the size call, or null. 456.1's armeabi-v7a build keeps the 2 in a high register
- * and moves it into vT between the move-result and the if-lt. 458 puts moves of other values there
+ * and the index of the size call, or null. Every 460 build keeps the 2 in another register and moves
+ * it into vT between the move-result and the if-lt. 458 puts moves of other values there
  * (`LX/02Sy;->A01` on 386421780 sets up the state's arguments), which may write neither the count
  * nor the list.
  */

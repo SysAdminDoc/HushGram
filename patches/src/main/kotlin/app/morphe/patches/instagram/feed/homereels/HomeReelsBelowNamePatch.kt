@@ -268,9 +268,9 @@ internal class PostShapeSite(
  * The one instance method taking the [MEDIA] first and returning an object that loads [NARROWEST_POST]
  * and calls a private (float, float, int, boolean) float method of its own class, the clamp. It builds
  * the state once, with a constructor taking two floats: the media's own shape, then the shape shown.
- * The shown one comes out of the float field of a (boolean, float) holder, whose constructor takes the
- * two in either order, read once and moved on to the register the constructor takes it from, right
- * after the read or later from the register it was read into. It asks the analytics host one module name.
+ * The shown one comes out of the float field of a holder whose constructor takes (float, boolean), read
+ * once and moved on to the register the constructor takes it from, right after the read or later from
+ * the register it was read into. It asks the analytics host one module name.
  */
 internal fun findPostShape(): PostShapeSite {
     val found = classesLoading(NARROWEST_POST).flatMap { it.methods }.filter { method ->
@@ -295,18 +295,16 @@ internal fun findPostShape(): PostShapeSite {
     val own = start + 1 + types.take(floats[0]).sumOf { it.width() }
     val kept = start + 1 + types.take(floats[1]).sumOf { it.width() }
 
-    // The holder's constructor takes (boolean, float) up to 457 and (float, boolean) on 458.
     val holders = code.mapNotNull { call ->
         call.call()?.takeIf { called ->
-            call.opcode == Opcode.INVOKE_DIRECT && called.name == "<init>" &&
-                called.parameterTypes.map { it.toString() }.let { it == listOf("Z", "F") || it == listOf("F", "Z") }
+            call.opcode == Opcode.INVOKE_DIRECT && called.name == "<init>" && called.parameterTypes.map { it.toString() } == listOf("F", "Z")
         }?.definingClass
     }.toSet()
     val reads = code.indices.filter { at ->
         val field = code[at].reference() as? FieldReference
         code[at].opcode == Opcode.IGET && field != null && field.definingClass in holders && field.type == "F"
     }
-    val read = reads.singleOrNull() ?: refuse("expected $text to read one (boolean, float) holder's float, found ${reads.size}")
+    val read = reads.singleOrNull() ?: refuse("expected $text to read one (float, boolean) holder's float, found ${reads.size}")
     val shown = (code[read] as TwoRegisterInstruction).registerA
     val at = read + 1
     // The arm64 builds move it on right after the read; 459's 32-bit builds keep it where it was read

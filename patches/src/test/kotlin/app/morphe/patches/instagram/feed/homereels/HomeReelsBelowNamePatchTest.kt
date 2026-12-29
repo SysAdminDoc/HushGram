@@ -73,7 +73,7 @@ class HomeReelsBelowNamePatchTest {
             val builder = context.method(site.owner, site.method)
             val stock = builder.code()
 
-            // From the stock code: the clamp's answer goes into a (boolean, float) holder, whose float the
+            // From the stock code: the clamp's answer goes into a (float, boolean) holder, whose float the
             // builder reads into the register the site names, right before the site.
             val read = stock[site.at - 1]
             val field = read.reference() as FieldReference
@@ -87,12 +87,10 @@ class HomeReelsBelowNamePatchTest {
             }
             assertTrue("$name: the builder calls its clamp", clamps.isNotEmpty())
             val answers = clamps.map { (stock[it + 1] as OneRegisterInstruction).registerA }.toSet()
-            // The holder takes (boolean, float) up to 457 and (float, boolean) on 458.
             val holds = stock.filter { call ->
                 val called = call.reference() as? MethodReference
-                val taken = called?.parameterTypes?.map { it.toString() }
                 called?.definingClass == field.definingClass && called.name == "<init>" &&
-                    ((taken == listOf("Z", "F") && arguments(call).last() in answers) || (taken == listOf("F", "Z") && arguments(call)[1] in answers))
+                    called.parameterTypes.map { it.toString() } == listOf("F", "Z") && arguments(call)[1] in answers
             }
             assertTrue("$name: the clamp's answer goes into the holder read", holds.isNotEmpty())
 
