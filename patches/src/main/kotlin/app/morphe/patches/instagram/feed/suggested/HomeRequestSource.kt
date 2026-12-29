@@ -31,7 +31,7 @@ import java.util.BitSet
 /** Where the parameters of a request for a page of Home are built: what feed the page is for. */
 internal const val HOME_REQUEST = "$HIDDEN_ACCOUNTS->homeRequest(Ljava/util/Map;)V"
 
-/** The same, for a builder that works the paging source out as one value and adds it to the request by itself (458). */
+/** The same, for a builder that works the paging source out as one value and adds it to the request by itself (458 on, every 460 build). */
 internal const val HOME_REQUEST_VALUE = "$HIDDEN_ACCOUNTS->homeRequestSource(Ljava/lang/Object;)V"
 
 /** Where the same builder reads the request's extra parameters, Favorites' paging source. */
@@ -58,9 +58,9 @@ private class RequestSite(val at: Int, val register: Int, val hook: String)
  * paging source in, the instruction where it starts copying that map into the request, and where
  * it later reads the request's extra parameters ([extrasAt], into [extras]). [write] hands the map
  * to HiddenAccounts.homeRequest right there, every way in to it included, and the extras to
- * HiddenAccounts.homeRequestExtras right after they're read. 458 gathers no map: its builder gets
- * the source worked out and adds it to the request under its key, so there [source] is that value,
- * [at] is the add and [hook] is HiddenAccounts.homeRequestSource.
+ * HiddenAccounts.homeRequestExtras right after they're read. From 458 on, every 460 build included,
+ * the builder gathers no map: it gets the source worked out and adds it to the request under its
+ * key, so there [source] is that value, [at] is the add and [hook] is HiddenAccounts.homeRequestSource.
  */
 internal class HomeRequestSource(
     private val method: MutableMethod,
@@ -87,7 +87,8 @@ internal class HomeRequestSource(
  * made, and nothing writes over the map's register on the way.
  *
  * 458 moved the map into a helper answering the source by itself (`LX/03ca;->A00` on 386421780), and
- * its builder (`A02` there) adds that answer to the request under [PAGINATION_SOURCE]. So a builder
+ * its builder (`A02` there) adds that answer to the request under [PAGINATION_SOURCE], as every 460
+ * build's does (`LX/03ch;->A02` on 386614099). So a builder
  * may instead load the key and hand it, with a value, to a (String, String) method of one of its own
  * parameters in the very next instruction. The value goes to the hook right before that call, every
  * way in to it included.

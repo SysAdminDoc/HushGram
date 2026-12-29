@@ -129,16 +129,9 @@ internal class FullResolutionSite(
  * of it isn't there exactly once, since that's an update this patch hasn't seen.
  */
 internal fun findFullResolution(): FullResolutionSite {
-    // 459's 386513438 and 386513440 move the log line into a static beside the method that picks
-    // the address (02BK.A00 beside 02BK.A01, 00f9.A00 beside 00f9.A01), so the methods of the
-    // logger's class calling it count as logging too.
+    // Every 460 build logs in the method that picks the address (00c2.A00 on 386614099).
     val sources = classesLoadingString(NO_IMAGE_URL).flatMap { holder ->
-        val loggers = holder.methods.filter { method -> loadsString(method, NO_IMAGE_URL) }
-        val signatures = loggers.mapTo(HashSet()) { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        val callers = holder.methods.filter { method ->
-            method.implementation?.instructions?.any { "${(it as? ReferenceInstruction)?.reference}" in signatures } == true
-        }
-        loggers + callers
+        holder.methods.filter { method -> loadsString(method, NO_IMAGE_URL) }
     }.distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}" }.filter { method ->
         method.parameterTypes.size == 3 && method.parameterTypes.first() == CONTEXT && method.parameterTypes.last() == MEDIA
     }

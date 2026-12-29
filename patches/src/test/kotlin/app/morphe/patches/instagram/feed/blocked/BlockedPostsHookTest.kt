@@ -7,10 +7,8 @@ package app.morphe.patches.instagram.feed.blocked
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -29,10 +27,6 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -47,7 +41,6 @@ import java.io.File
  */
 class BlockedPostsHookTest {
     private val constants = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
-    private val helperOwner = "Lfixture/Helpers;"
 
     @Test
     fun theHooksAndBridgesAreInTheExtension() {
@@ -114,13 +107,8 @@ class BlockedPostsHookTest {
             .filter { it.startsWith("LX/") }.toSet()
         val reads = list.methods.flatMap { it.code() }.filter { it.opcode == Opcode.INVOKE_INTERFACE }
             .mapNotNull { it.method()?.definingClass }.filter { it.startsWith("LX/") }.toSet()
-        // 458 hands the request and its callback to a static helper, which makes the request's callback call.
-        val helpers = callers.flatMap { it.methods }.flatMap { it.code() }.filter { it.opcode == Opcode.INVOKE_STATIC }
-            .mapNotNull { it.method() }
-            .filter { it.returnType == "V" && it.parameterTypes.size == 2 && it.parameterTypes.all { type -> type.startsWith("LX/") } }
-            .map { it.definingClass }.filter { it.startsWith("LX/") }.toSet()
         val classes = FixtureDex.withStringPools(bundle, (lists + requests + callers + candidates + models.values +
-            FixtureDex.classes(bundle, owners + reads + helpers).values).distinctBy { it.type })
+            FixtureDex.classes(bundle, owners + reads).values).distinctBy { it.type })
 
         val context = PatchContexts.of(classes + ExtensionDex.classDef(BLOCKED_POSTS))
         val site = findBlockedPosts()
@@ -172,23 +160,18 @@ class BlockedPostsHookTest {
             } == 2)
         }
         assertTrue("$label: the removal loads the key", removalCode.any { it.opcode in constants && (it as NarrowLiteralInstruction).narrowLiteral == site.id.key })
+        // The removal turns the owner's fields into the type holding the id first, and so does the bridge.
         val turn = site.id.reinterpret
-        if (turn != null) {
-            // 459 turns the owner's fields into the type holding the id first, and so does the bridge.
-            assertEquals("$label: the removal turns the fields once", 1, removalCode.count { it.method()?.toString() == turn })
-            assertTrue("$label: the removal loads the type", removalCode.any { it.opcode in constants && (it as NarrowLiteralInstruction).narrowLiteral == site.id.via })
-        }
+        assertEquals("$label: the removal turns the fields once", 1, removalCode.count { it.method()?.toString() == turn })
+        assertTrue("$label: the removal loads the type", removalCode.any { it.opcode in constants && (it as NarrowLiteralInstruction).narrowLiteral == site.id.via })
         val bridge = context.code(BLOCKED_POSTS, BLOCKED_USER_ID)
-        val turning = if (turn == null) emptyList() else listOf(Opcode.CONST, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT)
-        assertEquals(label, listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT) + turning + listOf(Opcode.CONST, Opcode.INVOKE_INTERFACE,
-            Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), bridge.map { it.opcode })
+        assertEquals(label, listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.CONST, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT,
+            Opcode.CONST, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), bridge.map { it.opcode })
         assertEquals("$label: works on the owner's model", site.id.owner, (bridge[0].reference() as TypeReference).type)
         assertEquals("$label: reads its field", site.id.field, (bridge[1].reference() as FieldReference).toString())
-        if (turn != null) {
-            assertEquals("$label: names the type", site.id.via, (bridge[2] as NarrowLiteralInstruction).narrowLiteral)
-            assertEquals("$label: through the removal's turn", turn, bridge[3].method()?.toString())
-        }
-        val at = 2 + turning.size
+        assertEquals("$label: names the type", site.id.via, (bridge[2] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("$label: through the removal's turn", turn, bridge[3].method()?.toString())
+        val at = 5
         assertEquals("$label: asks for the key", site.id.key, (bridge[at] as NarrowLiteralInstruction).narrowLiteral)
         assertEquals("$label: through the removal's read", site.id.read, bridge[at + 1].method()?.toString())
 
@@ -199,53 +182,6 @@ class BlockedPostsHookTest {
         assertEquals("$label: calls its removal", site.removal, remove[1].method()?.toString())
         assertTrue("$label: nothing of Instagram's calls that removal", classesCalling(bundle, site.removal).isNotEmpty())
     }
-
-    /**
-     * 458 hands the block request and its callback to a static helper that makes the request's callback call and
-     * schedules it (0248.A1H on 386421780). The callbacks' base is the parameter of that call, and only of that call.
-     */
-    @Test
-    fun aHelperNamesTheCallbacksBaseByItsCallOnTheRequest() {
-        val request = "Lfixture/Request;"
-        val callback = "Lfixture/Callback;"
-        val set = "$request->set($callback)V"
-        val helpers = listOf(
-            helper("callbackFirst", listOf(callback, request), "invoke-virtual {p1, p0}, $set", "return-void"),
-            helper("requestFirst", listOf(request, callback), "invoke-virtual {p0, p1}, $set", "return-void"),
-            helper("anotherCallback", listOf(callback, request), "const/4 p0, 0x0", "invoke-virtual {p1, p0}, $set", "return-void"),
-            helper("afterABranch", listOf(callback, request), "if-eqz p0, :end", "invoke-virtual {p1, p0}, $set", ":end", "return-void"),
-            helper("anotherType", listOf(callback, request), "invoke-virtual {p1, p0}, $request->set(Ljava/lang/Object;)V", "return-void"),
-            helper("answers", listOf(callback, request), "invoke-virtual {p1, p0}, $request->set($callback)Z", "return-void"),
-            helper("noCall", listOf(callback, request), "return-void"),
-            helper("three", listOf(callback, request, request), "invoke-virtual {p1, p0}, $set", "return-void"),
-        )
-        val context = PatchContexts.of(listOf(ImmutableClassDef(helperOwner, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null,
-            emptyList(), helpers)))
-        fun base(name: String, requestAt: Int) = PatchContexts.on(context) { helperCallbackBase(
-            ImmutableMethodReference(helperOwner, name, helpers.single { it.name == name }.parameterTypes.map(Any::toString), "V"), requestAt,
-        ) }
-        assertEquals("the callback and then the request", callback, base("callbackFirst", 1))
-        assertEquals("the request and then the callback", callback, base("requestFirst", 0))
-        assertEquals("the call is on the other argument", null, base("callbackFirst", 0))
-        assertEquals("the call is on the other argument", null, base("requestFirst", 1))
-        for (name in listOf("anotherCallback", "afterABranch", "anotherType", "answers", "noCall", "three")) {
-            assertEquals(name, null, base(name, 1))
-        }
-        assertEquals("a helper that isn't in the app", null, PatchContexts.on(context) { helperCallbackBase(
-            ImmutableMethodReference("Lfixture/Missing;", "callbackFirst", listOf(callback, request), "V"), 1,
-        ) })
-    }
-
-    /** A static helper named [name] in [helperOwner] taking [parameters], with [body] for its code. */
-    private fun helper(name: String, parameters: List<String>, vararg body: String): Method = ImmutableMethod.of(
-        MutableMethod(
-            ImmutableMethod(
-                helperOwner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, "V",
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
-                ImmutableMethodImplementation(parameters.size + 2, emptyList(), null, null),
-            ),
-        ).apply { addInstructions(0, body.joinToString("\n")) },
-    )
 
     @Test
     fun eachDeclaredBuildCanSkipTheMessageAfterABlock() {

@@ -341,10 +341,10 @@ internal fun findFeedSeek(): FeedSeekSites {
         .distinctBy(Any::toString)
     val pause = pauses.singleOrNull()
         ?: refuse("expected Instagram's feed scrubber to pause ${player.type} with one (String) call when a drag starts, found ${pauses.size}")
-    // 458 added a fourth flag, which the scrubber's own call sets (05dF.A06 on 386421780).
-    val playShapes = listOf(listOf(player.type, STRING, "Z", "Z", "Z"), listOf(player.type, STRING, "Z", "Z", "Z", "Z"))
+    // Every 460 build's play takes four flags (03kF.A0C on 386614099), the scrubber's own call setting the fourth.
+    val playShape = listOf(player.type, STRING, "Z", "Z", "Z", "Z")
     val plays = scrubbers.flatMap { it.drag("onStopTrackingTouch") }.filter { it.opcode in STATIC_CALLS }.mapNotNull { it.method() }
-        .filter { it.definingClass == player.type && it.parameterTypes.map(Any::toString) in playShapes && it.returnType == "V" }
+        .filter { it.definingClass == player.type && it.parameterTypes.map(Any::toString) == playShape && it.returnType == "V" }
         .distinctBy(Any::toString)
     val play = plays.singleOrNull()
         ?: refuse("expected Instagram's feed scrubber to play ${player.type} with one static call when a drag lets go, found ${plays.size}")
@@ -417,7 +417,7 @@ internal fun findFeedSeekSheet(found: FeedSeekSites): SeekSheetSites {
     val mediaClass = classDefByOrNull(FEED_MEDIA) ?: refuse("this build has no $FEED_MEDIA")
     mediaClass.requirePublic()
     val getters = mediaClass.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.shape() == "()$SPRITESHEET_INFO" }
-    // 458 keeps it in Media's holder object as `thumbnails` (heldGetter writes the getter there).
+    // 460 keeps it in Media's holder object as `thumbnails` on 386614099 (heldGetter writes the getter there).
     val getter = getters.singleOrNull() ?: heldGetter(FEED_MEDIA, "thumbnails", SPRITESHEET_INFO).takeIf { getters.isEmpty() }
         ?: refuse("expected $FEED_MEDIA to have one getter of its $SPRITESHEET_INFO, found ${getters.size}")
     if (!AccessFlags.PUBLIC.isSet(getter.accessFlags)) refuse("$FEED_MEDIA->${getter.name} isn't public")
@@ -597,35 +597,22 @@ internal fun hookFeedSeek(found: FeedSeekSites) {
             return-object p0
         """,
     )
-    // Instagram's own scrubber plays with true, false and false, and from 458 true for the fourth flag.
-    if (found.play.parameterTypes.size == 5) {
-        stub("play").addInstructions(
-            0,
-            """
-                check-cast p0, ${found.player}
-                const-string p1, "$SEEK_PLAY_REASON"
-                const/4 p2, 0x1
-                const/4 p3, 0x0
-                invoke-static { p0, p1, p2, p3, p3 }, ${found.play}
-                return-object p0
-            """,
-        )
-    } else {
-        rewriteStub(
-            reader, stub("play"), 6,
-            """
-                check-cast p0, ${found.player}
-                move-object v0, p0
-                const-string v1, "$SEEK_PLAY_REASON"
-                const/4 v2, 0x1
-                const/4 v3, 0x0
-                const/4 v4, 0x0
-                const/4 v5, 0x1
-                invoke-static/range { v0 .. v5 }, ${found.play}
-                return-object p0
-            """,
-        )
-    }
+    // Instagram's own scrubber plays with true, false, false and true, a range of six registers the
+    // stub's four parameters can't give, so the stub gets locals of its own.
+    rewriteStub(
+        reader, stub("play"), 6,
+        """
+            check-cast p0, ${found.player}
+            move-object v0, p0
+            const-string v1, "$SEEK_PLAY_REASON"
+            const/4 v2, 0x1
+            const/4 v3, 0x0
+            const/4 v4, 0x0
+            const/4 v5, 0x1
+            invoke-static/range { v0 .. v5 }, ${found.play}
+            return-object p0
+        """,
+    )
 
     mutableClassDefBy(found.player).methods
         .single { it.name == found.progress && it.shape() == "(IIZ)V" && !AccessFlags.STATIC.isSet(it.accessFlags) }

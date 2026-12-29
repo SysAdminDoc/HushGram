@@ -141,9 +141,8 @@ private fun fetchIn(classDef: ClassDef, method: Method): MixFetch? {
     val flow = ControlFlow.of(method)
     val merges = code.indices.mapNotNull { at -> cursorMerge(method, code, flow, at) }
     val merge = merges.singleOrNull() ?: return null
-    // 459's static page method (LX/03hD;->A0D on 386513489) copies its fetcher parameter at entry
-    // and hands the builder a second copy made right before the call, so the two registers are
-    // compared by the value they hold.
+    // Every 460 build's page method hands the builder its fetcher parameter through a copy in another
+    // register than the merge reads, so the two registers are compared by the value they hold.
     val fetcher = origin(code, flow, merge.at, merge.fetcherRegister)
     val builds = (merge.at + 1 until code.size).mapNotNull { at ->
         val builder = requestBuilder(classDef, code[at]) ?: return@mapNotNull null
@@ -359,10 +358,9 @@ internal fun findMixRewind(fetch: MixFetch, reply: MixReply): MixRewind {
         classDef.methods.filter { loadsString(it, HOME_NOTHING_NEW) && it.key() != reply.method.key() }.map { classDef to it }
     }
     if (loading.isEmpty()) refuseMix("no method loads $HOME_NOTHING_NEW")
-    // 459's 32-bit builds outline the rewind into a static helper of the delivery's own class
-    // (LX/03qM;->A02 called from 03qM.A0S on 386513438, 02tC.A02 on 386513440).
-    val methods = (loading.map { it.second } + loading.flatMap { (classDef, method) -> outlinedHelpers(classDef, method) })
-        .distinctBy { it.key() }
+    // 460's 32-bit builds (386614098, 386614100) outline the rewind into a static helper of the
+    // delivery's own class, which asks the string pool for the name itself, so it loads it too.
+    val methods = loading.map { it.second }.distinctBy { it.key() }
     val found = methods.flatMap { method ->
         val code = method.code()
         if (code.isEmpty()) return@flatMap emptyList()
@@ -391,19 +389,8 @@ internal fun findMixRewind(fetch: MixFetch, reply: MixReply): MixRewind {
             }
     }
     return found.singleOrNull() ?: refuseMix(
-        "${found.size} place(s) in ${methods.size} method(s) loading $HOME_NOTHING_NEW or their helpers write the request's cursor back",
+        "${found.size} place(s) in ${methods.size} method(s) loading $HOME_NOTHING_NEW write the request's cursor back",
     )
-}
-
-/** The static methods of [classDef] other than [method] that [method] calls, the way Redex outlines a piece of a long method. */
-private fun outlinedHelpers(classDef: ClassDef, method: Method): List<Method> = method.code().mapNotNull { instruction ->
-    if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapNotNull null
-    val called = (instruction as ReferenceInstruction).reference as? MethodReference ?: return@mapNotNull null
-    if (called.definingClass != classDef.type) return@mapNotNull null
-    classDef.methods.firstOrNull {
-        AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.name == called.name &&
-            it.returnType == called.returnType && it.parameterTypes.map(Any::toString) == called.parameterTypes.map(Any::toString)
-    }?.takeIf { it.key() != method.key() }
 }
 
 /**

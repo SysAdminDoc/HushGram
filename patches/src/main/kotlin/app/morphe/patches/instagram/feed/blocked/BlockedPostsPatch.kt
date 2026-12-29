@@ -34,7 +34,6 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -78,18 +77,18 @@ private const val STRING_EQUALS = "Ljava/lang/String;->equals(Ljava/lang/Object;
 
 /**
  * How Home's removal reads each post's owner's id: off the owner's model ([owner], the class declaring
- * [field]), the field holding its fields, asked through [read] for the one numbered [key]. 459 first
- * turns those fields into the type holding the id, through [reinterpret] with the type's number [via]
- * (both null on 458, which read the id straight off the field). From 460 the removal asks the post for
- * its owner's fields without making the model, so the model is the blocked account's own, see [treeFieldOf].
+ * [field]), the field holding its fields, asked through [read] for the one numbered [key], after
+ * turning those fields into the type holding the id through [reinterpret] with the type's number
+ * [via]. Every 460 build's removal asks the post for its owner's fields without making the model, so
+ * the model is the blocked account's own, see [treeFieldOf].
  */
 internal data class IdRead(
     val owner: String,
     val field: String,
     val key: Int,
     val read: String,
-    val via: Int? = null,
-    val reinterpret: String? = null,
+    val via: Int,
+    val reinterpret: String,
 )
 
 /**
@@ -246,13 +245,12 @@ internal fun findBlockedPosts(): BlockedPostsSite {
 
 /**
  * How this removal reads each post's owner's id: its one call of an interface's (I)String method,
- * whose answer it compares with the id it's handed, on a value read off a field of the owner's model
- * right before, handed a number loaded before that. 459 puts one more call between the two (08Ec's
- * fields through 08tt.Gqh(-0x53e7e717) on 386513489): the same interface's (I) method answering
- * that interface, handed a number of its own, whose answer the id read is made on. 460 (02zM.A1S on
- * 386614099) asks the post for its owner's fields as well, one more (I) call answering that interface,
- * so there the field is the one holding such fields in the account the block request's [callback] keeps.
- * Refuses anything else, and a model, field or call the extension can't reach.
+ * whose answer it compares with the id it's handed, handed a number loaded before that. Its value is
+ * the answer of the same interface's (I) method answering that interface, handed a number of its
+ * own, made on the owner's fields, which every 460 build (02zM.A1S on 386614099) asks the post for
+ * with one more (I) call answering that interface, so the field is the one holding such fields in
+ * the account the block request's [callback] keeps. Refuses anything else, and a model, field or
+ * call the extension can't reach.
  */
 private fun idReadOf(removal: Method, callback: ClassDef): IdRead {
     val code = removal.code()
@@ -273,42 +271,34 @@ private fun idReadOf(removal: Method, callback: ClassDef): IdRead {
         ?: refuse("${removal.reference()} doesn't hand its id read a number")
     val read = code[readAt].methodReference()!!
     val modelAt = code.lastWriteAt(readAt, model)
-    var fields = modelAt?.let { code[it] }
-    var via: Int? = null
-    var reinterpret: MethodReference? = null
-    if (modelAt != null && fields?.opcode == Opcode.MOVE_RESULT_OBJECT) {
-        val turnedAt = modelAt - 1
-        val turn = code.getOrNull(turnedAt)?.methodReference()
-        if (code.getOrNull(turnedAt)?.opcode != Opcode.INVOKE_INTERFACE || turn == null || turn.definingClass != read.definingClass ||
-            turn.returnType != read.definingClass || turn.parameterTypes.map(Any::toString) != listOf("I")
-        ) {
-            refuse("${removal.reference()} reads its id off a call's answer that isn't its fields turned into another type")
-        }
-        val (turned, type) = code[turnedAt].registers()
-        via = (code.lastWrite(turnedAt, type) as? NarrowLiteralInstruction)?.narrowLiteral
-            ?: refuse("${removal.reference()} doesn't hand ${turn.text()} a number")
-        reinterpret = turn
-        fields = code.lastWrite(turnedAt, turned)
+    if (modelAt == null || code[modelAt].opcode != Opcode.MOVE_RESULT_OBJECT) {
+        refuse("${removal.reference()} doesn't read its id off its owner's fields turned into another type")
     }
-    val field = when (fields?.opcode) {
-        Opcode.IGET_OBJECT -> (fields as ReferenceInstruction).reference as FieldReference
-        Opcode.MOVE_RESULT_OBJECT -> {
-            val asked = code.getOrNull(code.indexOf(fields) - 1)
-            val answers = asked?.methodReference()?.takeIf {
-                asked.opcode == Opcode.INVOKE_INTERFACE && reinterpret != null && it.definingClass == read.definingClass &&
-                    it.returnType == read.definingClass && it.parameterTypes.map(Any::toString) == listOf("I")
-            }
-            if (answers == null) refuse("${removal.reference()} reads its id off a call's answer that isn't a post's owner")
-            treeFieldOf(callback, read.definingClass)
-        }
-        else -> refuse("${removal.reference()} doesn't read its id off a field")
+    val turnedAt = modelAt - 1
+    val turn = code.getOrNull(turnedAt)?.methodReference()
+    if (code.getOrNull(turnedAt)?.opcode != Opcode.INVOKE_INTERFACE || turn == null || turn.definingClass != read.definingClass ||
+        turn.returnType != read.definingClass || turn.parameterTypes.map(Any::toString) != listOf("I")
+    ) {
+        refuse("${removal.reference()} reads its id off a call's answer that isn't its fields turned into another type")
     }
+    val (turned, type) = code[turnedAt].registers()
+    val via = (code.lastWrite(turnedAt, type) as? NarrowLiteralInstruction)?.narrowLiteral
+        ?: refuse("${removal.reference()} doesn't hand ${turn.text()} a number")
+    val fields = code.lastWrite(turnedAt, turned)
+    if (fields?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse("${removal.reference()} doesn't read its id off a post's owner")
+    val asked = code.getOrNull(code.indexOf(fields) - 1)
+    val answers = asked?.methodReference()?.takeIf {
+        asked.opcode == Opcode.INVOKE_INTERFACE && it.definingClass == read.definingClass &&
+            it.returnType == read.definingClass && it.parameterTypes.map(Any::toString) == listOf("I")
+    }
+    if (answers == null) refuse("${removal.reference()} reads its id off a call's answer that isn't a post's owner")
+    val field = treeFieldOf(callback, read.definingClass)
     val owner = classDefByOrNull(field.definingClass) ?: refuse("the owner's model ${field.definingClass} is missing")
     val reaches = AccessFlags.PUBLIC.isSet(owner.accessFlags) &&
         owner.fields.any { it.name == field.name && it.type == field.type && AccessFlags.PUBLIC.isSet(it.accessFlags) } &&
         classDefByOrNull(read.definingClass)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } == true
     if (!reaches) refuse("the extension can't reach $field or ${read.text()}")
-    return IdRead(owner.type, field.toString(), (key as NarrowLiteralInstruction).narrowLiteral, read.text(), via, reinterpret?.text())
+    return IdRead(owner.type, field.toString(), (key as NarrowLiteralInstruction).narrowLiteral, read.text(), via, turn.text())
 }
 
 /**
@@ -326,7 +316,7 @@ private fun treeFieldOf(callback: ClassDef, tree: String): FieldReference {
 /**
  * The callbacks [caller] hands the request [builder] makes: the request's one-object call right after
  * the builder's answer names the callbacks' base, and each class [caller] gets from a static call or
- * makes that extends that base is one. 458 makes that call in a helper, see [helperCallbackBase].
+ * makes that extends that base is one.
  */
 private fun callbacksOf(caller: Method, builder: String): List<String> {
     val code = caller.code()
@@ -347,7 +337,7 @@ private fun callbacksOf(caller: Method, builder: String): List<String> {
 
 /**
  * The callbacks' base the request in [request] is handed its callback as, from [from] on in [code]: the
- * parameter of the first one-object call made on the request, or of the one a helper it's handed to makes.
+ * parameter of the first one-object call made on the request.
  */
 private fun callbackBaseAfter(code: List<Instruction>, from: Int, request: Int): String? {
     for (at in from until code.size) {
@@ -357,32 +347,8 @@ private fun callbackBaseAfter(code: List<Instruction>, from: Int, request: Int):
         if (call.opcode == Opcode.INVOKE_VIRTUAL && registers.firstOrNull() == request) {
             return called.parameterTypes.singleOrNull()?.toString()?.takeIf { called.returnType == "V" }
         }
-        if (call.opcode == Opcode.INVOKE_STATIC && registers.count { it == request } == 1) {
-            helperCallbackBase(called, registers.indexOf(request))?.let { return it }
-        }
     }
     return null
-}
-
-/**
- * 458 moved the request's callback call and its scheduling into a static helper taking the callback and
- * the request (0248.A1H on 386421780). The callbacks' base such a helper names, for the request it's
- * handed as argument [requestAt]: the parameter of the one-object call it makes on that request with the
- * other argument, before either register changes. Null for anything else.
- */
-internal fun helperCallbackBase(called: MethodReference, requestAt: Int): String? {
-    val types = called.parameterTypes.map(Any::toString)
-    if (called.returnType != "V" || types.size != 2 || requestAt !in 0..1 || types.any { !it.startsWith("L") }) return null
-    val helper = classDefByOrNull(called.definingClass)?.methods?.singleOrNull { it.reference() == called.text() && it.isStatic() }
-        ?: return null
-    val body = helper.code()
-    val first = (helper.implementation ?: return null).registerCount - 2
-    val request = first + requestAt
-    val callback = first + (1 - requestAt)
-    val setAt = body.indexOfFirst { it.opcode == Opcode.INVOKE_VIRTUAL && it.registers() == listOf(request, callback) }
-    if (setAt < 0 || body.take(setAt).any { it.writes(request) || it.writes(callback) || it is OffsetInstruction }) return null
-    val set = body[setAt].methodReference() ?: return null
-    return set.parameterTypes.singleOrNull()?.toString()?.takeIf { set.returnType == "V" && it == types[1 - requestAt] }
 }
 
 /** [type] is [ancestor] or extends it. */
@@ -416,15 +382,12 @@ internal fun applyBlockedPosts(site: BlockedPostsSite) {
         invoke-static { v$into }, $BLOCKED_ACCOUNT
     """)
 
-    val turned = if (site.id.reinterpret == null) "" else """
-        const v1, ${site.id.via}
-        invoke-interface { v0, v1 }, ${site.id.reinterpret}
-        move-result-object v0
-    """
     rewrite(stub(BLOCKED_USER_ID), 3, """
         check-cast p0, ${site.id.owner}
         iget-object v0, p0, ${site.id.field}
-        $turned
+        const v1, ${site.id.via}
+        invoke-interface { v0, v1 }, ${site.id.reinterpret}
+        move-result-object v0
         const v1, ${site.id.key}
         invoke-interface { v0, v1 }, ${site.id.read}
         move-result-object v0
