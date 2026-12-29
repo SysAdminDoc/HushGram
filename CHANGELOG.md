@@ -374,6 +374,7 @@ Every HushGram release, newest first.
 * **Tooling:** Releases can run as one command on the shared Hush release driver. `tools/release_text.py` writes its CHANGELOG cut, notes and index, and the pre-push hook skips the gate for its tag and index pushes once the release facts pass.
 * TalkBack announces the scroll break cover by its title and moves focus to it as it opens. The time left is read in minutes, once a minute, instead of every second.
 * **Tooling:** Code that only matched Instagram builds older than 460 is gone from the patches and the extension, along with the tests that kept it alive. Its notes now describe what 460 does.
+* **Tooling:** The injected-register check accepts Hide badges on tabs on armeabi-v7a and x86 builds. Those builds rename the badge's visibility read, so the check couldn't find the method the patch hooks there and failed a correct build.
 
 ## 0.0.27 (2026-12-24)
 

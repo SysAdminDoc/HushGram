@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -136,6 +137,13 @@ class TabBadgesHookTest {
             val showStock = hooks.show.code()
             val showTargets = hooks.show.jumpTargets()
             val view = hooks.show.localRegisterCount()
+            // The toasting badge's own method on every build: it reads its badge through getBadge, then
+            // that holder's visibility (getVisibility, renamed on armeabi-v7a and x86) and sets it.
+            val calls = showStock.mapNotNull { it.reference() as? MethodReference }
+            val holder = calls.firstOrNull { it.definingClass == base.type && it.name == "getBadge" && it.parameterTypes.isEmpty() }?.returnType
+            assertTrue("$name: ${hooks.show.definingClass}->${hooks.show.name} reads no badge through getBadge", holder != null)
+            assertTrue("$name: the badge's visibility is read", calls.any { it.definingClass == holder && it.parameterTypes.isEmpty() && it.returnType == "I" })
+            assertTrue("$name: the badge's visibility is set", calls.any { it.definingClass == holder && it.name == "setVisibility" })
 
             hideTabBadges(hooks)
 
