@@ -376,14 +376,14 @@ internal class MapIntroCountRead(val type: String, val name: String, val paramet
  * Every place Instagram reads how many times its introduction to the map has shown, as a number (#995).
  * The count is a user preference kept in a static field of the class whose setup names [MAP_INTRO_COUNT].
  * The introduction's own check stops showing it once the count reaches three, the notes row's map once it
- * reaches one. Most 457 builds read it in one getter that unboxes the Number the preference hands back
- * (`LX/034Z;->A00` on 386314341), and the checks call that. 386314340 has no getter: the notes row's check
- * unboxes the Number itself (`LX/04O6;->A04`) and the introduction's check asks a shared helper for the int
- * (`LX/0029;->A04` in `LX/0XzH;->A00`). So each use of the field is read: handed to a call returning an int,
- * or a Number unboxed right after, it's a read; handed to a call returning nothing, it's a write (dismissing
- * the introduction adds one). A read whose preference is then handed to such a write, before anything else
- * lands in its register, is that dismissal reading the count to add one to it (459's 386513440 inlines it in
- * a lambda, `LX/0TrI;->invoke`), so it's left alone and the hook's answer is never written back. Any other
+ * reaches one. 386614100 and 386614101 read it in one getter answering the int (`LX/0Y1g;->A00` on
+ * 386614100), and the checks call that. 386614098 and 386614099 have no getter: each check reads the field
+ * and asks a shared helper for the int (`LX/0NEK;->A04` and `LX/0Vuh;->A00` on 386614099). So each use of
+ * the field is read: handed to a call returning an int, or a Number unboxed right after, it's a read; handed
+ * to a call returning nothing, it's a write (dismissing the introduction adds one). A read whose preference
+ * is then handed to such a write, before anything else lands in its register, is that dismissal reading the
+ * count to add one to it (a lambda, `LX/0SYr;->invoke` on 386614100), so it's left alone and the hook's
+ * answer is never written back. Any other
  * use, no read at all, or other than one such preference stops the patch before anything changes.
  */
 internal fun findMapIntroCount(): List<MapIntroCountRead> {

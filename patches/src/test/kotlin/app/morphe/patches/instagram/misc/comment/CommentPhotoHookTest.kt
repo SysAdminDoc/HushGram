@@ -223,7 +223,7 @@ class CommentPhotoHookTest {
         .filter { it.name in GIF_READS }.associate { method -> method.name to method.code().map { it.opcode } }
 
     /**
-     * Every 450 build has the comment GIF model the bridges read: three public interfaces with one
+     * Every 460 build has the comment GIF model the bridges read: three public interfaces with one
      * tree-backed and one parsed class each, every getter proved by the key its tree reads and the
      * field its parsed class returns, whatever the build renamed it to.
      */
@@ -231,7 +231,7 @@ class CommentPhotoHookTest {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
             Fixtures.otherBuilds()
-        assertEquals("every 452 build", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 460 build", Fixtures.BUILDS, bundles.size)
         val checked = mutableListOf<String>()
         for (bundle in bundles) {
             val label = if (bundle.extension == "apk") bundle.parentFile.name else bundle.name
@@ -260,7 +260,7 @@ class CommentPhotoHookTest {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
             Fixtures.otherBuilds()
-        assertEquals("every 455 build", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 460 build", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val label = if (bundle.extension == "apk") bundle.parentFile.name else bundle.name
             val native = (FixtureDex.classesHolding(bundle, COMMENT_SELECT) + FixtureDex.classesLoading(bundle, "comment_image_"))

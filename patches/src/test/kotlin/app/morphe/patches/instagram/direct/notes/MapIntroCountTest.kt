@@ -32,8 +32,8 @@ import org.junit.Test
  * Skip the map's introduction (#995) on each 460 build: every read of how many times the introduction has
  * shown hands the count to the hook right after it lands in its register, the hook's answer takes its place,
  * and nothing else in those methods moves. The two phone builds have no getter: the notes row's check and the
- * introduction's check read it themselves, as 457's 386314340 did (#995 again, its patch refused there).
- * The x86 and x86_64 builds, 386614100 and 386614101, have the getter most 457 builds had, and both checks ask it.
+ * introduction's check read it themselves (#995 again: a patch expecting the getter refused such a build).
+ * The x86 and x86_64 builds, 386614100 and 386614101, have a getter, and both checks ask it.
  */
 class MapIntroCountTest {
     @Test fun theHookIsInTheExtension() {
