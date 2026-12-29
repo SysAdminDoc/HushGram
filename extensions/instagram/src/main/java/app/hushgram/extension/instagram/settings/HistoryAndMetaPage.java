@@ -586,6 +586,7 @@ abstract class HistoryAndMetaPage extends LockAndChatRows {
         entry.setKey(META_PAGE_KEY);
         entry.setTitle(L10n.t("Settings Meta can see"));
         entry.setSummary(L10n.t("Every switch with the red ! in one list, each with the category it's in."));
+        entry.explained = entry.getSummary();
         entry.setPersistent(false);
         entry.setOrder(META_ORDER);
         // MetaSees paints its red "!" over this as it binds.

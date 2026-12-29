@@ -913,6 +913,10 @@ public final class ScreenColors {
             paintFlat(row, preference, overview);
             return;
         }
+        if (note(preference, first, last)) {
+            paintNote(row);
+            return;
+        }
         float top = dp(row, first ? CARD_RADIUS_DP : JOIN_RADIUS_DP);
         float bottom = dp(row, last ? CARD_RADIUS_DP : JOIN_RADIUS_DP);
         GradientDrawable surface = new GradientDrawable();
@@ -934,6 +938,29 @@ public final class ScreenColors {
         row.setMinimumHeight(dp(row, "hushgram_view_toggle".equals(preference.getKey())
                 || "hushgram_grid_toggle".equals(preference.getKey()) ? 48
                 : overview ? OVERVIEW_ROW_MIN_DP : ROW_MIN_DP) + dp(row, above + below));
+    }
+
+    /**
+     * A plain line a card would hold alone on a category's page, as "Tab order isn't in this build", is a
+     * note on the page instead of a box of its own (the 2026-12-28 review: too many outlined boxes). A row
+     * that does something on a tap, a switch or any row of its own kind keeps its card.
+     */
+    static boolean note(Preference preference, boolean first, boolean last) {
+        return first && last && !preference.isSelectable()
+                && preference.getClass() == SettingsRowBasics.Row.class
+                && !(preference.getParent() instanceof PreferenceScreen);
+    }
+
+    /** No card: the title in a section label's grey type, the line under it in the summary grey. */
+    private void paintNote(View row) {
+        row.setBackground(null);
+        row.setPaddingRelative(dp(row, LABEL_SIDE_DP), dp(row, LABEL_ABOVE_DP), dp(row, LABEL_SIDE_DP),
+                dp(row, LABEL_BELOW_DP));
+        row.setMinimumHeight(0);
+        TextView title = row.findViewById(android.R.id.title);
+        if (title != null) paintLabelText(title);
+        TextView line = row.findViewById(android.R.id.summary);
+        if (line != null) line.setTextColor(summary);
     }
 
     /** Instagram's rows reach from edge to edge, with its 16 at each side. */

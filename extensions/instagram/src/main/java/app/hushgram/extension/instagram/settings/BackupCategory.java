@@ -47,6 +47,7 @@ final class BackupCategory {
                 : comments ? L10n.t("Choose a file for your installed patches' settings and saved comments. Your login "
                         + "and history stay on this device.")
                 : L10n.t("Choose a file for your installed patches' settings. Accounts and history stay on this device."));
+        page.exportConfiguration.explained = page.exportConfiguration.getSummary();
         page.exportConfiguration.setOnPreferenceClickListener(p -> { page.pickConfiguration(false); return true; });
         backup.addPreference(mark(page.exportConfiguration, SettingsIcons.EXPORT));
         Preference dated = toggle(context, Settings.DATE_SETTINGS_EXPORT, L10n.t("Date in backup file names"),
@@ -60,6 +61,7 @@ final class BackupCategory {
         page.importConfiguration.setTitle(L10n.t("Import HushGram settings"));
         page.importConfiguration.setSummary(L10n.t("Choose a settings file. All valid choices apply together, and ones "
                 + "this version doesn't know are skipped. The Undo row shows how long you can undo."));
+        page.importConfiguration.explained = page.importConfiguration.getSummary();
         page.importConfiguration.setOnPreferenceClickListener(p -> { page.pickConfiguration(true); return true; });
         // A settings file comes in, so the download arrow, where it used to wear Export's own mark.
         backup.addPreference(mark(page.importConfiguration, SettingsIcons.DOWNLOADS));

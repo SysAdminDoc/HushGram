@@ -416,6 +416,7 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
         bug.setKey(REPORT_ROW_KEY);
         bug.setTitle(L10n.t("Report a problem"));
         bug.setSummary(L10n.t("Opens a GitHub report with your versions and settings filled in. Add what happened."));
+        bug.explained = bug.getSummary();
         bug.setPersistent(false);
         // Closing the last category's card, over the bottom rows and If your account gets suspended.
         bug.setOrder(REPORT_ORDER);

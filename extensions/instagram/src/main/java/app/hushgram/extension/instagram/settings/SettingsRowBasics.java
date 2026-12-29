@@ -809,6 +809,14 @@ abstract class SettingsRowBasics extends AbstractPreferenceFragment {
         /** Set on a row whose tap does what it says at once, which then goes without a chevron. */
         boolean actsAtOnce;
 
+        /**
+         * What the row is for, on the main page's rows under the categories (Report a problem, Export,
+         * Import, Settings Meta can see). While it's the summary it goes behind the row's "?", so those
+         * rows are their titles alone (the 2026-12-28 review: four to six lines each at the bottom of
+         * the page). A line put there later, like an export's result, shows as before.
+         */
+        @Nullable CharSequence explained;
+
         Row(Context context) {
             super(context);
         }
@@ -823,8 +831,10 @@ abstract class SettingsRowBasics extends AbstractPreferenceFragment {
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            // A row with a picture of what it picks gets its "?" for it; any other is put back as Android drew it.
-            DescriptionInfo.bind(view, null, getKey());
+            // A row with a picture of what it picks gets its "?" for it, and one that only explains
+            // itself gets one for that; any other is put back as Android drew it.
+            CharSequence help = explained != null && TextUtils.equals(explained, getSummary()) ? explained : null;
+            DescriptionInfo.bind(view, help, getKey());
             view.setAccessibilityDelegate(isSelectable() ? new RowSemantics(this, Button.class) : null);
             view.setAccessibilityLiveRegion(("hushgram_export_configuration".equals(getKey())
                     || "hushgram_settings_search_empty".equals(getKey()))

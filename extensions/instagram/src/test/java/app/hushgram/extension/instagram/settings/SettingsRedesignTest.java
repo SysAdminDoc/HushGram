@@ -420,6 +420,53 @@ public class SettingsRedesignTest {
         assertTrue("its description is behind a ?", title.getCompoundDrawablesRelative()[2] instanceof DescriptionInfo.Mark);
     }
 
+    /**
+     * The main page's rows under the categories are their titles alone, with what each is for behind
+     * its ? (the 2026-12-28 S25 look: Report a problem, Export, Import and Settings Meta can see took
+     * four to six lines each). A line the row puts there later, like an export's result, shows.
+     */
+    @Test public void theRowsUnderTheCategoriesKeepWhatTheyreForBehindTheirMark() throws Exception {
+        Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
+        // An import's result from another test would rightly show under Import.
+        SettingsListCore.importFeedback = null;
+        openDialog();
+        String[] keys = {HushgramPreferenceFragment.REPORT_ROW_KEY, HushgramPreferenceFragment.EXPORT_ROW_KEY,
+                HushgramPreferenceFragment.IMPORT_ROW_KEY};
+        for (String key : keys) {
+            Preference row = page.findPreference(key);
+            assertNotNull(key + " is on the main page", row);
+            View view = render(row);
+            assertEquals(key + ": no line under the title", View.GONE,
+                    view.findViewById(android.R.id.summary).getVisibility());
+            TextView title = view.findViewById(android.R.id.title);
+            assertTrue(key + ": what it's for is behind a ?",
+                    title.getCompoundDrawablesRelative()[2] instanceof DescriptionInfo.Mark);
+        }
+        Preference export = page.findPreference(HushgramPreferenceFragment.EXPORT_ROW_KEY);
+        export.setSummary("Saved to Download/HushGram-settings.json");
+        View saved = render(export);
+        assertEquals("a result shows under the title", View.VISIBLE,
+                saved.findViewById(android.R.id.summary).getVisibility());
+    }
+
+    /** A plain line a card would hold alone is a grey note on the page; a row a tap opens keeps its card. */
+    @Test public void aLoneLineIsANoteOnThePageNotACard() throws Exception {
+        openDialog();
+        android.content.Context context = controller.get();
+        PreferenceScreen screen = page.getPreferenceManager().createPreferenceScreen(context);
+        android.preference.PreferenceCategory group = new android.preference.PreferenceCategory(context);
+        screen.addPreference(group);
+        Preference line = HushgramPreferenceFragment.info(context, "Tab order isn't in this build",
+                "Pick Hide the Reels tab the next time you patch.");
+        group.addPreference(line);
+        View note = line.getView(null, new FrameLayout(context));
+        assertNull("no card round it", note.getBackground());
+        assertEquals("its name in the labels' grey", Integer.toHexString(ScreenColors.current().summary),
+                Integer.toHexString(((TextView) note.findViewById(android.R.id.title)).getCurrentTextColor()));
+        line.setSelectable(true);
+        assertNotNull("a row a tap opens keeps its card", line.getView(null, new FrameLayout(context)).getBackground());
+    }
+
     /** One Back ends a search on a category's page and folds the field the bar opened; the next leaves the page. */
     @Test public void backEndsACategorysSearchAndFoldsItsField() throws Exception {
         openDialog();

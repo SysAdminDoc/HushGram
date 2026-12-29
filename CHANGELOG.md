@@ -9,6 +9,8 @@ Every HushGram release, newest first.
 * Settings got a calmer, denser look. Each page's name and a search button sit in the top bar, categories are plain tabs, and rows sit in borderless groups with larger text, so more fits on a screen.
 * A greyed-out switch says which switch to turn on first, and its own explanation moves behind its `?`. When several rest for the same reason, only the first says so, and the sliders and choices under it keep their value.
 * One Back ends a settings search and folds its box away, so the next Back leaves the page.
+* Report a problem, Export, Import and `Settings Meta can see` at the bottom of the settings show just their names now. What each one does is behind its `?`.
+* A line that sat alone in its own box on a settings page, like a note that a patch isn't in your build, is now plain grey text on the page.
 * The `Your account could get banned` notice is down to one short sentence. The whole warning is still under About.
 * Rows Meta can see end in one short red line instead of a long sentence.
 * A choice's pick and a slider's number sit at the right of their row.
