@@ -278,14 +278,9 @@ private fun kept(patch: String, type: String, name: String, returns: String): St
 }
 
 /**
- * The same for the sizes Instagram's feed photo picker reads for a Media: a call to [helper], the
- * static method of Media's helpers the picker asks, which may answer a carousel page's sizes
- * rather than the post's own.
+ * The same for the pages Instagram's feed photo picker takes a Media's sizes from, which may be a
+ * carousel page's rather than the post's own: its two lists of pages, [pages], off Media's [holder].
  */
-internal fun pickerSizesBridge(patch: String, helper: MethodReference): () -> Unit =
-    bridgeWriter(patch, listOf(Bridge("pickerImageVersions", MEDIA, "invoke-static {p0}, $helper")))
-
-/** The same where the picker has that helper written into it: its two lists of pages, [pages], off Media's [holder]. */
 internal fun pickerPagesBridge(patch: String, holder: FieldReference, pages: List<FieldReference>): () -> Unit =
     bridgeWriter(patch, listOf("pickerPages", "pickerOtherPages").zip(pages).map { (stub, list) ->
         Bridge(stub, MEDIA, virtual(holderGetter(MEDIA, stub, holder, list)))

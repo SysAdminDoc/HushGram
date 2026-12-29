@@ -108,13 +108,11 @@ public final class FullResolution {
     }
 
     /**
-     * The sizes Instagram's picker read for [media], or null when it read none. From Instagram 460 the
-     * picker takes them from a page itself, so they're the ones of the page that lists [chosen].
+     * The sizes Instagram's picker read for [media], or null when it read none. The picker takes them
+     * from a page itself, so they're the ones of the page that lists [chosen].
      */
     @Nullable
     private static List<?> pickerSizesOf(Object media, Object chosen) {
-        Object versions = InstagramMedia.pickerImageVersions(media);
-        if (versions != null) return InstagramMedia.imageCandidates(versions);
         List<?> first = listing(InstagramMedia.pickerPages(media), chosen);
         return first != null ? first : listing(InstagramMedia.pickerOtherPages(media), chosen);
     }

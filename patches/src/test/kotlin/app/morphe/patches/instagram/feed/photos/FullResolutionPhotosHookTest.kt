@@ -20,7 +20,6 @@ import app.morphe.patches.instagram.misc.extension.asksModelField
 import app.morphe.patches.instagram.download.PANDO_IMAGE_INFO
 import app.morphe.patches.instagram.download.imageBridges
 import app.morphe.patches.instagram.download.pickerPagesBridge
-import app.morphe.patches.instagram.download.pickerSizesBridge
 import app.morphe.patches.instagram.misc.extension.heldField
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -130,26 +129,23 @@ class FullResolutionPhotosHookTest {
     }
 
     /**
-     * The picker's own read of the post's sizes is found through the helper the use case asks: its
-     * one ask for the size for a width, and in that one the one read of the post's sizes, kept and
-     * handed first to what picks the size. 460 has that read written into the picker, which takes the
-     * sizes off Media's holder or a page of one of its two lists, so the lists are what's found.
-     * Anything else stops the patch, saying what it found.
+     * The picker is found through the helper the use case asks, its one ask for the size for a width.
+     * Every 460 build has the read of the post's sizes written into the picker, which takes the sizes
+     * off Media's holder or a page of one of its two lists and hands them first to what picks the size,
+     * so the holder and the lists are what's found. Anything else stops the patch, saying what it found.
      */
     @Test
-    fun thePickersReadIsFoundOrThePatchStops() {
+    fun thePickersPagesAreFoundOrThePatchStops() {
         val forWidth = "$MEDIA_EXT->forWidth(${MEDIA}I)$EXTENDED_IMAGE_URL"
         val once = "expected $forScreen to ask Media's helpers once for the size for a width"
-        val handed = "$forWidth doesn't pick the size from the sizes it reads"
         val cases = listOf(
             helpers() to null,
             helpers(widths = 0) to once,
             helpers(widths = 2) to once,
-            helpers(reads = 0) to "expected $forWidth to ask Media's helpers once for the post's sizes, found 0",
-            helpers(reads = 2) to "expected $forWidth to ask Media's helpers once for the post's sizes, found 2",
-            helpers(keeps = false) to "$forWidth doesn't keep the sizes it reads",
-            helpers(handsOn = false) to handed,
-            helpers(overwritten = true) to handed,
+            helpers(picks = 0) to "expected $forWidth to pick the size from a post's sizes once, found 0",
+            helpers(picks = 2) to "expected $forWidth to pick the size from a post's sizes once, found 2",
+            helpers(handsOn = false) to "expected $forWidth to hand its pick the sizes of one field",
+            helpers(casts = false) to "$forWidth doesn't cast a page to a post",
             helpers(lists = 1) to "expected $forWidth to take a page's sizes from two lists of pages, found 1",
             helpers(lists = 3) to "expected $forWidth to take a page's sizes from two lists of pages, found 3",
         )
@@ -157,17 +153,14 @@ class FullResolutionPhotosHookTest {
             val context = PatchContexts.of(classes() + helpers)
             val site = findFullResolution()
             if (expected == null) {
-                assertEquals("$MEDIA_EXT->sizes($MEDIA)$IMAGE_INFO", findPickerSizes(site).helper.toString())
+                val sizes = findPickerSizes(site)
+                assertEquals("$MEDIA->held:$holder", sizes.holder.toString())
+                assertEquals(listOf("$holder->pages0:Ljava/util/List;", "$holder->pages1:Ljava/util/List;"), sizes.pages.map { it.toString() })
                 continue
             }
             val failure = assertThrows(expected, PatchException::class.java) { findPickerSizes(site) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
-        val inlined = PatchContexts.of(classes() + helpers(lists = 2))
-        val sizes = findPickerSizes(findFullResolution())
-        assertEquals(null, sizes.helper)
-        assertEquals("$MEDIA->held:$holder", sizes.holder.toString())
-        assertEquals(listOf("$holder->pages0:Ljava/util/List;", "$holder->pages1:Ljava/util/List;"), sizes.pages.map { it.toString() })
     }
 
     /**
@@ -225,8 +218,8 @@ class FullResolutionPhotosHookTest {
 
     /**
      * In each declared build the readers the hook goes through point where Instagram's picker
-     * reads: the post's own sizes through the getter the picker calls on the post, the picker's
-     * sizes through the helper it asks, their candidates through the call made by the method it
+     * reads: the post's own sizes through the getter written over the holder field the picker reads,
+     * the pages through the getters over its two lists, their candidates through the call made by the method it
      * hands them to, and every candidate the tree-backed sizes list is of the pick's class, an
      * ImageUrl, read through that interface's own getters.
      */
@@ -269,9 +262,9 @@ class FullResolutionPhotosHookTest {
             .one("$label: ${site.forScreen}'s ask for a width") { it.definingClass == MEDIA_EXT && it.returnType == EXTENDED_IMAGE_URL }
         val pickerCode = pool.getValue(MEDIA_EXT).method(forWidth, label).code()
         val picker = pickerCode.mapNotNull { it.call() }
-        val onPost = picker.singleOrNull { it.definingClass == MEDIA && it.returnType == IMAGE_INFO }
-        // 460 writes the read into the picker, which takes a page off one of two lists instead.
-        val read = picker.singleOrNull { it.definingClass == MEDIA_EXT && it.returnType == IMAGE_INFO }
+        // 460 writes the read into the picker, which takes the sizes off Media's holder or a page of one of two lists.
+        val asksForSizes = picker.filter { (it.definingClass == MEDIA || it.definingClass == MEDIA_EXT) && it.returnType == IMAGE_INFO }
+        assertEquals("$label: the picker asks for a post's sizes", emptyList<String>(), asksForSizes.map { it.toString() })
         val choose = picker.one("$label: $forWidth's pick") { it.returnType == EXTENDED_IMAGE_URL && it.parameterTypes.firstOrNull()?.toString() == IMAGE_INFO }
         fun calls(method: MethodReference): List<MethodReference> {
             pool.putAll(FixtureDex.classes(bundle, setOf(method.definingClass)))
@@ -291,8 +284,7 @@ class FullResolutionPhotosHookTest {
 
         val pickerSizes = findPickerSizes(findFullResolution())
         imageBridges("test")()
-        val helper = pickerSizes.helper
-        (if (helper != null) pickerSizesBridge("test", helper) else pickerPagesBridge("test", pickerSizes.holder!!, pickerSizes.pages))()
+        pickerPagesBridge("test", pickerSizes.holder, pickerSizes.pages)()
 
         val what = label
         val bridges = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods
@@ -302,29 +294,20 @@ class FullResolutionPhotosHookTest {
             assertEquals("$what: $name casts to", receiver, (code[0].reference() as TypeReference).type)
             assertEquals("$what: $name calls", call.toString(), code[1].call().toString())
         }
-        assertEquals("$what: the helper found", read?.toString(), helper?.toString())
-        if (onPost != null) {
-            assertReads("imageVersions", MEDIA, onPost)
-        } else {
-            // 458's picker reads the sizes Media holds straight off its holder, and the bridge asks the getter written over that field.
-            val asked = bridge("imageVersions")[1].call()!!
-            assertEquals("$what: imageVersions casts to", MEDIA, (bridge("imageVersions")[0].reference() as TypeReference).type)
-            val getter = context.classDefBy(MEDIA).methods.toList().one("$what: Media's getter $asked") {
-                it.name == asked.name && it.parameterTypes.isEmpty() && it.returnType == IMAGE_INFO
-            }
-            assertTrue("$what: the picker reads what ${getter.name} answers", PatchContexts.on(context) { asksModelField(pool.getValue(MEDIA_EXT).method(forWidth, label), getter) })
+        // The picker reads the sizes Media holds straight off its holder, and the bridge asks the getter written over that field.
+        val askedSizes = bridge("imageVersions")[1].call()!!
+        assertEquals("$what: imageVersions casts to", MEDIA, (bridge("imageVersions")[0].reference() as TypeReference).type)
+        val sizesGetter = context.classDefBy(MEDIA).methods.toList().one("$what: Media's getter $askedSizes") {
+            it.name == askedSizes.name && it.parameterTypes.isEmpty() && it.returnType == IMAGE_INFO
         }
-        if (read != null) {
-            assertReads("pickerImageVersions", MEDIA, read)
-        } else {
-            val pages = pickerSizes.pages.map { it.toString() }
-            assertTrue("$what: carousel_media isn't one of $pages", PatchContexts.on(context) { heldField(MEDIA, "carousel_media") }!!.value.toString() in pages)
-            for ((stub, list) in listOf("pickerPages", "pickerOtherPages").zip(pages)) {
-                val asked = bridge(stub)[1].call()!!
-                val getter = context.classDefBy(MEDIA).methods.toList().one("$what: Media's getter $asked") { it.name == asked.name }
-                assertEquals("$what: $stub reads", listOf(pickerSizes.holder.toString(), list), getter.code().mapNotNull { it.referenceText() })
-                assertTrue("$what: the picker doesn't read $list", pickerCode.any { it.referenceText() == list })
-            }
+        assertTrue("$what: the picker reads what ${sizesGetter.name} answers", PatchContexts.on(context) { asksModelField(pool.getValue(MEDIA_EXT).method(forWidth, label), sizesGetter) })
+        val pages = pickerSizes.pages.map { it.toString() }
+        assertTrue("$what: carousel_media isn't one of $pages", PatchContexts.on(context) { heldField(MEDIA, "carousel_media") }!!.value.toString() in pages)
+        for ((stub, list) in listOf("pickerPages", "pickerOtherPages").zip(pages)) {
+            val asked = bridge(stub)[1].call()!!
+            val getter = context.classDefBy(MEDIA).methods.toList().one("$what: Media's getter $asked") { it.name == asked.name }
+            assertEquals("$what: $stub reads", listOf(pickerSizes.holder.toString(), list), getter.code().mapNotNull { it.referenceText() })
+            assertTrue("$what: the picker doesn't read $list", pickerCode.any { it.referenceText() == list })
         }
         assertReads("imageCandidates", IMAGE_INFO, candidates)
         val listed = pool.getValue(PANDO_IMAGE_INFO).methods.toList().one("$what: the tree-backed sizes' ${candidates.name}") {
@@ -460,34 +443,34 @@ class FullResolutionPhotosHookTest {
      * which reads the post's sizes into v1 and hands them first to what picks the size. With [lists],
      * it has that read written into it like 460's: a page of each list, then the post's own.
      */
+    /**
+     * Media's helpers as every 460 build has them (09bt on 386614099): the size for the screen asks
+     * the picker for a width, and the picker reads both lists of pages off Media's holder, casts a page
+     * to a post, reads its sizes off the holder and hands them first to what picks the size.
+     */
     private fun helpers(
         widths: Int = 1,
-        reads: Int = 1,
-        keeps: Boolean = true,
+        picks: Int = 1,
         handsOn: Boolean = true,
-        overwritten: Boolean = false,
-        lists: Int = 0,
+        casts: Boolean = true,
+        lists: Int = 2,
     ): ClassDef {
         val forWidth = "$MEDIA_EXT->forWidth(${MEDIA}I)$EXTENDED_IMAGE_URL"
-        val sizes = "$MEDIA_EXT->sizes($MEDIA)$IMAGE_INFO"
         val screen = List(widths) { "invoke-static {p1, v0}, $forWidth\nmove-result-object v0" }
-        val read = if (lists > 0) {
-            List(lists) { "iget-object v0, p0, $MEDIA->held:$holder\niget-object v0, v0, $holder->pages$it:Ljava/util/List;" } +
-                listOf("const/4 v0, 0x0", "check-cast v0, $MEDIA", "iget-object v0, p0, $MEDIA->held:$holder", "iget-object v1, v0, $holder->sizes:$IMAGE_INFO")
-        } else {
-            List(reads) { "invoke-static {p0}, $sizes" + if (keeps) "\nmove-result-object v1" else "" }
+        val read = List(lists) { "iget-object v0, p0, $MEDIA->held:$holder\niget-object v0, v0, $holder->pages$it:Ljava/util/List;" } +
+            listOf("const/4 v0, 0x0") + listOfNotNull(if (casts) "check-cast v0, $MEDIA" else null) +
+            listOf("iget-object v0, p0, $MEDIA->held:$holder", "iget-object v1, v0, $holder->sizes:$IMAGE_INFO")
+        val handOn = List(picks) {
+            "invoke-static {${if (handsOn) "v1" else "v0"}, p1}, Lfixture/Sizes;->choose(${IMAGE_INFO}I)$EXTENDED_IMAGE_URL\nmove-result-object v0"
         }
-        val handOn = "invoke-static {${if (handsOn) "v1" else "v0"}, p1}, Lfixture/Sizes;->choose(${IMAGE_INFO}I)$EXTENDED_IMAGE_URL"
         return classDef(
             MEDIA_EXT,
             listOf(
                 helper("forScreen", listOf(contextType, MEDIA), (listOf("const/4 v0, 0x0") + screen + "return-object v0").joinToString("\n")),
                 helper(
                     "forWidth", listOf(MEDIA, "I"),
-                    (listOf("const/4 v0, 0x0", "const/4 v1, 0x0") + read + listOfNotNull(if (overwritten) "const/4 v1, 0x0" else null) +
-                        listOf(handOn, "move-result-object v0", "return-object v0")).joinToString("\n"),
+                    (listOf("const/4 v0, 0x0", "const/4 v1, 0x0") + read + handOn + "return-object v0").joinToString("\n"),
                 ),
-                helper("sizes", listOf(MEDIA), "const/4 v0, 0x0\nreturn-object v0", returns = IMAGE_INFO),
             ),
         )
     }

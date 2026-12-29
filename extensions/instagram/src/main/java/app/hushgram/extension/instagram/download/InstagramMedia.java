@@ -203,18 +203,10 @@ public final class InstagramMedia {
     }
 
     /**
-     * The sizes Instagram's feed photo picker reads for a Media, through the helper it asks. Under
-     * two of Instagram's server flags they're a carousel page's rather than the post's own
-     * {@code image_versions2}. Written by the Full resolution photos patch alone.
-     */
-    public static Object pickerImageVersions(Object media) {
-        return null;
-    }
-
-    /**
-     * The pages Instagram's feed photo picker takes the first of, under one of those flags, for a build
-     * whose picker reads them itself. Null for any other build or post. Written by the Full resolution
-     * photos patch alone.
+     * The pages Instagram's feed photo picker takes the first of, under one of two of Instagram's
+     * server flags that have it take a carousel page's sizes rather than the post's own
+     * {@code image_versions2}. Null for any other post. Written by the Full resolution photos patch
+     * alone.
      */
     public static List<?> pickerPages(Object media) {
         return null;

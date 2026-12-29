@@ -208,21 +208,27 @@ public class FullResolutionTest {
     @Test
     @Config(shadows = PatchedReads.class)
     public void theHookReadsThroughTheBridgesThePatchFills() {
+        Object page = new Object();
         PatchedReads.asked.clear();
-        PatchedReads.own = Arrays.asList(small, picked, large);
-        PatchedReads.picker = null;
-        assertSame(large, FullResolution.photo(post, picked));
+        try {
+            PatchedReads.own = Arrays.asList(small, picked, large);
+            assertSame(large, FullResolution.photo(post, picked));
 
-        PatchedReads.own = null;
-        PatchedReads.picker = Arrays.asList(picked, large);
-        assertSame(large, FullResolution.photo(post, picked));
+            PatchedReads.own = null;
+            PatchedReads.sizesOf.put(page, Arrays.asList(picked, large));
+            PatchedReads.pages = Collections.singletonList(page);
+            assertSame(large, FullResolution.photo(post, picked));
 
-        PatchedReads.own = Arrays.asList(small, picked);
-        assertSame(picked, FullResolution.photo(post, picked));
+            PatchedReads.own = Arrays.asList(small, picked);
+            assertSame(picked, FullResolution.photo(post, picked));
+        } finally {
+            PatchedReads.pages = null;
+            PatchedReads.sizesOf.clear();
+        }
 
         assertTrue(reportLine(), reportLine().endsWith("Counted: " + FullResolution.UPGRADED + " 1, "
                 + FullResolution.UPGRADED_FROM_PICKER + " 1, " + FullResolution.ALREADY_LARGEST + " 1"));
-        assertEquals(Arrays.asList(post, post, post), PatchedReads.asked);
+        assertEquals(Arrays.asList(post, post, page, post), PatchedReads.asked);
     }
 
     /**
@@ -236,7 +242,6 @@ public class FullResolutionTest {
         Object otherPage = new Object();
         Size larger = new Size("other page", large.width * 2, large.height * 2);
         PatchedReads.own = null;
-        PatchedReads.picker = null;
         try {
             PatchedReads.sizesOf.put(page, Arrays.asList(picked, large));
             PatchedReads.sizesOf.put(otherPage, Arrays.asList(small, larger));
@@ -260,9 +265,7 @@ public class FullResolutionTest {
     @Implements(value = InstagramMedia.class, isInAndroidSdk = false)
     public static class PatchedReads {
         static final Object OWN = new Object();
-        static final Object PICKER = new Object();
         static List<?> own;
-        static List<?> picker;
         static List<?> pages;
         static List<?> otherPages;
         /** The sizes of each page, by the page, which stands in for its own sizes too. */
@@ -287,13 +290,8 @@ public class FullResolutionTest {
         }
 
         @Implementation
-        protected static Object pickerImageVersions(Object media) {
-            return picker == null ? null : PICKER;
-        }
-
-        @Implementation
         protected static List<?> imageCandidates(Object versions) {
-            return versions == OWN ? own : versions == PICKER ? picker : sizesOf.get(versions);
+            return versions == OWN ? own : sizesOf.get(versions);
         }
 
         @Implementation
