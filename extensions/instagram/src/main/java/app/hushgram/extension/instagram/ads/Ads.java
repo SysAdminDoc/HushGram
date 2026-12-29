@@ -25,9 +25,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Helper for the "Hide ads" patch.
  *
  * <p>Instagram puts ads into a feed two ways. The app inserts some itself, through the one method
- * {@link #hide} guards. The server also sends others inside a page of posts: Home's Older Posts page
- * (S25, Instagram 450) came with two, each an ordinary post item whose post carries Instagram's ad
- * details, which no insert ever saw. The patch passes every feed item Instagram's parse helper reads
+ * {@link #hide} guards. The server also sends others inside a page of posts, Home's Older Posts page
+ * among them, each an ordinary post item whose post carries Instagram's ad details, which no insert ever saw. The patch passes every feed item Instagram's parse helper reads
  * through {@link #feedItem}, beside the other feed filters, so those go too: Home and its Following
  * and Older Posts pages, Home's store of the last run, Explore's chain of posts and the ad responses
  * that read their items the same way. The same filter takes out the two kinds of item Instagram

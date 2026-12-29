@@ -28,7 +28,7 @@ internal const val PATCH = "Hide Instagram Plus prompts"
 /** The filter every answer of Instagram's Plus offer check passes through. */
 internal const val PLUS_OFFER = "$EXTENSION_PACKAGE/ads/PlusUpsell;->offer(I)Z"
 
-/** What the offer check logs when it decides a spot, held by no other method of 454. */
+/** What the offer check logs when it decides a spot, held by no other method. */
 internal const val PLUS_DECISION = "eligibility_decision"
 
 /** What the offer check logs when Meta's server couldn't say, the second thing that picks it out. */
@@ -69,7 +69,7 @@ val hidePlusUpsellPatch = patch(
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /**
- * Instagram's Plus offer check (002K.A02 on 454): the one static method loading [PLUS_DECISION] and
+ * Instagram's Plus offer check: the one static method loading [PLUS_DECISION] and
  * [PLUS_SERVER_UNAVAILABLE] that takes the session first and answers a boolean. On accounts Instagram
  * still decides for itself, each Plus offer (the card and "See preview" row on a held chat, the story
  * menu's row, the viewer list's diamond) asks it whether to show and shows nothing of Plus on a no.
@@ -95,7 +95,7 @@ internal fun hidePlusOffers(check: Method) {
 }
 
 /**
- * Where Meta's newer Plus offer is built (MetaSubsEntrypointExperienceResolver.A00 on 454): the one
+ * Where Meta's newer Plus offer is built: the one
  * static method beside [PLUS_FETCH] that takes a cached [PLUS_SNAPSHOT] and returns the offer a spot
  * draws its Plus card and "See preview" row from. Accounts on that path never reach the offer check,
  * so a held chat kept its card with only the check filtered (#559). Both the cached and the freshly

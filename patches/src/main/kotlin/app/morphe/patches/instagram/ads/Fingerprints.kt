@@ -12,9 +12,8 @@ import com.android.tools.smali.dexlib2.iface.Method
 
 /**
  * The strings only the ad-insert method holds: it writes the "Is ad pod" key into its debug map and
- * flags a "cross_surface_duplicate_ad". No other method in Instagram 454 carries both. They're
- * matched exactly, where the fingerprint this replaced matched any string containing them. Some
- * 454 builds ask Redex's string pool for them, so a pooled load counts the same as a constant.
+ * flags a "cross_surface_duplicate_ad". No other method carries both. They're matched exactly,
+ * and a load asked of Redex's string pool counts the same as a constant.
  */
 internal val AD_INJECTOR_STRINGS = listOf("cross_surface_duplicate_ad", "Is ad pod")
 

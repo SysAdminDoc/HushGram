@@ -51,7 +51,7 @@ internal const val SPONSORED_STUB = "sponsored"
  * changes: the feed item's type, the field it keeps its post in, Media's getter for its ad details
  * and the extension's stub that reads them.
  *
- * On 450 an ad the server sends inside a page (Home's Older Posts page had two on the S25) is an
+ * An ad the server sends inside a page (Home's Older Posts page, for one) is an
  * ordinary post item, kind MEDIA, whose post has ad details; the feed item parser never makes an
  * item of kind AD, only the app's own insert does, and Hide ads' guard on the insert never sees it.
  * [write] fills the stub and passes every item the parse helper answers through the extension, which
@@ -112,8 +112,7 @@ internal fun findSponsoredPosts(): SponsoredPosts {
  * Media's getter for its ad details: the one instance method taking nothing and answering an object
  * that loads the Java hash of [AD_DETAILS], the way Instagram's models read a field from the tree
  * the server sent. Media's boolean checks of the same key answer no object, and its setter takes one,
- * so neither counts. Nor does 454's tracking token read (`Dw6()String` on 386014758), which loads
- * the key only to check it. The extension's stub calls it, so Media and the getter have to be public.
+ * so neither counts. Nor does the tracking token read, which loads the key only to check it. The extension's stub calls it, so Media and the getter have to be public.
  * A patch other than Hide ads names itself in [patch], so a build that differs stops it under its
  * own name. 458 has no getter, so there [heldGetter] writes one.
  */

@@ -12,7 +12,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 /**
  * Helper for the "Hide Instagram Plus prompts" patch (#559).
  *
- * <p>Every Instagram Plus offer in Instagram 454 (the card and "See preview" row on a held chat,
+ * <p>Every Instagram Plus offer (the card and "See preview" row on a held chat,
  * the story menu's row, the diamond in a story's viewer list and the rest) first asks one check
  * whether that spot should offer Plus right now. The patch hands each answer to {@link #offer(int)},
  * which says no while the switch is on, so the spot shows what it shows anyone Instagram isn't
