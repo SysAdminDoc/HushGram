@@ -324,7 +324,7 @@ class FeedDownloadButtonHookTest {
             )
 
         /**
-         * The component builder as 457 has it, in the parts the hook reads: the row state narrowed
+         * The component builder as 460 has it, in the parts the hook reads: the row state narrowed
          * to, the list, Save's modifier given a description, an id, a tap, a long press and the binder
          * style, the icon spec built from it, and the spec added to the list. The spec keeps the
          * modifier, the scale type, the drawable, the color and the flag. Every option breaks one thing.
@@ -428,11 +428,10 @@ class FeedDownloadButtonHookTest {
         }
 
         /**
-         * The modifier as 457 has it, in the parts the bridges use: a chain of parts with a walk, a
+         * The modifier as 460 has it, in the parts the bridges use: a chain of parts with a walk, a
          * join and an empty one; the part interface with its kind; an item made in a binder kind and
-         * a common prop kind; the id style, which makes its part in the prop kind (up to 456 it made
-         * either, by a server flag), and the binder style, which makes the binder kind. [idKinds]
-         * counts the kinds the two make between them.
+         * a common prop kind; the id style, which makes its part in the prop kind, and the binder
+         * style, which makes the binder kind. [idKinds] counts the kinds the two make between them.
          */
         fun modifierClasses(idKinds: Int, walk: Boolean, partInterface: Boolean, empty: Boolean, kindGetter: Boolean): List<ClassDef> {
             val modifier = "Lfixture/Modifier;"
@@ -519,7 +518,7 @@ class FeedDownloadButtonHookTest {
         )
 
         /**
-         * The binder, its holder, its row state and its feed state, as 450 has them. The binder keeps
+         * The binder, its holder, its row state and its feed state. The binder keeps
          * [locals] locals, then `this` and (feed state, row state, holder) as the parameters.
          */
         fun classes(

@@ -241,7 +241,7 @@ internal class RowShape(
  * builder that adds rows, where anyone else's rows start in it, the page reads and the lists of
  * kept options for the short menu. Hide posts from this account finds them the same way.
  *
- * The extension is handed the helper as the menu. From 455 the builder's state holds no post, but
+ * The extension is handed the helper as the menu. The builder's state holds no post, but
  * the helper answers it with [media] and keeps the state in [state]. The builder reads the helper
  * off its lambda, which comes in [lambda] and keeps it in the final [lambdaField], so a hook reads
  * it there again ([helperAt]).
@@ -517,7 +517,7 @@ internal fun offerDownloadOnEveryVideo(): PageIndex {
     val pageReads = menuFound.pageReads
     val shortLists = menuFound.shortLists
     val batchAt = builder.batchRow(others, outlined)
-    val own = builder.ownPost(eligible, others, outlined)
+    val own = builder.ownPost(eligible, others)
     // Each hook in the builder reads the menu's helper into a register free where it goes. The
     // hooks only add reads of registers already live there, so the builder as it is now settles it.
     val hooked = mutable(builder)
@@ -856,10 +856,10 @@ private fun Instruction.readsLabel(outlined: (MethodReference) -> Method?): Bool
 /**
  * Where anyone else's rows start in [this], the feed menu's builder, and how Instagram adds its
  * own Download row. The row is loaded once, and the first call after it that takes a Download
- * option, a label and the row list, declared by the state it also takes, adds it. Up to 455 a jump
- * right after ends the row, and the instruction after that jump starts anyone else's rows. From 456
- * the row runs straight on, and anyone else's rows start where the last jump before the download
- * check that goes past the row lands. Every jump there comes before the download check, so only
+ * option, a label and the row list, declared by the state it also takes, adds it. On 460's x86_64
+ * 386614101 a jump right after ends the row, and the instruction after that jump starts anyone
+ * else's rows. On the other three 460 builds the row runs straight on, and anyone else's rows start
+ * where the last jump before the download check that goes past the row lands. Every jump there comes before the download check, so only
  * anyone else's posts reach it. The list there is
  * the one the first call after it that takes the state and a list is handed, and it doesn't change
  * on the way. The row's label may be read through a method R8 outlined getString into, which
@@ -887,9 +887,10 @@ internal fun Method.othersRow(eligible: Method, outlined: (MethodReference) -> M
     val at = if (code.getOrNull(add + 1)?.opcode in GOTOS) {
         add + 2
     } else {
-        // From 456 the row runs straight on into the rest of your own post's rows, and anyone
-        // else's start where the owner check skips to, past the row: the last jump before the
-        // download check that goes there. In a merged lambda the other cases' jumps come first.
+        // On 386614098, 099 and 100 the row runs straight on into the rest of your own post's
+        // rows, and anyone else's start where the owner check skips to, past the row: the last
+        // jump before the download check that goes there. In a merged lambda the other cases'
+        // jumps come first.
         val owner = (check - 1 downTo 0).firstOrNull { code[it].jumps() && target(it) > add } ?: throw PatchException(
             "$PATCH: in $where the Download row doesn't end in a jump, and nothing before the download check jumps past it",
         )
@@ -956,12 +957,11 @@ internal class OwnPost(val result: Int, val answer: Int, val gate: Int, val flag
  * Finds [OwnPost] in [this], the feed menu's builder. Only your own posts reach the check (see
  * [othersRow]). A no jumps away at once. On a yes, the first branch is on a boolean of the
  * builder's state read without a branch in between, and it jumps ahead to the Download row on a 0
- * (from 456 that boolean goes through a check first, see [rowPastTheSheetCheck], which 457's x86_64
- * inlines, see [rowPastAClearedSkip]). The hooks there
- * are handed the menu's helper, which answers the post: from 455 the check is handed a wrapper the
- * builder makes for it, and the builder's state holds no post.
+ * (on 460's x86_64 386614101), or to a skip that runs on into it (the other three 460 builds, see
+ * [rowPastAClearedSkip]). The hooks there are handed the menu's helper, which answers the post: the
+ * check is handed a wrapper the builder makes for it, and the builder's state holds no post.
  */
-internal fun Method.ownPost(eligible: Method, found: OthersRow, outlined: (MethodReference) -> Method? = { null }): OwnPost {
+internal fun Method.ownPost(eligible: Method, found: OthersRow): OwnPost {
     val code = code()
     val where = "$definingClass->$name"
     val check = code.indices.singleOrNull { code[it].calls(eligible) }
@@ -981,7 +981,7 @@ internal fun Method.ownPost(eligible: Method, found: OthersRow, outlined: (Metho
         branch == null -> -1
         code[branch].opcode == Opcode.IF_EQZ && (code[branch] as OneRegisterInstruction).registerA == flag ->
             code.target(branch).takeIf { it > branch }?.let { rowPastAClearedSkip(code, gate, branch, it) } ?: -1
-        else -> rowPastTheSheetCheck(code, gate, flag, outlined)
+        else -> -1
     }
     if (row < 0 || row >= found.at || code[row].opcode != Opcode.SGET_OBJECT || code[row].referenceText() != DOWNLOAD) {
         throw PatchException("$PATCH: in $where the builder state's flag past the download check doesn't lead to the Download row on a 0")
@@ -991,9 +991,10 @@ internal fun Method.ownPost(eligible: Method, found: OthersRow, outlined: (Metho
 }
 
 /**
- * Where a 0 flag jumps, [landed], is the row itself, or on 457's x86_64 386314286, which inlines the
- * share sheet's check, a skip past the row on a register set to 0 between [gate] and the [branch]
- * there. On that jump the skip runs on into the row, which starts right after it.
+ * Where a 0 flag jumps, [landed], is the row itself, or where the builder inlines the share sheet's
+ * check (460's 386614098, 386614099 and 386614100), a skip past the row on a register set to 0
+ * between [gate] and the [branch] there. On that jump the skip runs on into the row, which starts
+ * right after it.
  */
 private fun rowPastAClearedSkip(code: List<Instruction>, gate: Int, branch: Int, landed: Int): Int {
     val skip = code[landed]
@@ -1002,38 +1003,6 @@ private fun rowPastAClearedSkip(code: List<Instruction>, gate: Int, branch: Int,
     val set = (branch - 1 downTo gate + 1).firstOrNull { code[it].writes(cleared) } ?: return landed
     val zero = code[set].opcode in ZERO_LOADS && (code[set] as NarrowLiteralInstruction).narrowLiteral == 0
     return if (zero && code.target(landed) > landed + 1) landed + 1 else landed
-}
-
-/**
- * From 456 the flag isn't branched on. Right after [gate] reads it into [flag], it's the last thing
- * handed to a check answering whether the share sheet takes Download, whose yes jumps past the row
- * and whose no runs on into it. That check, which [outlined] looks up, answers no on a 0 flag before
- * asking anything else, so a 0 still keeps the row. Answers where the row starts, or -1.
- */
-private fun rowPastTheSheetCheck(code: List<Instruction>, gate: Int, flag: Int, outlined: (MethodReference) -> Method?): Int {
-    val asked = code.getOrNull(gate + 1)?.methodReference() ?: return -1
-    if (asked.returnType != "Z" || asked.parameterTypes.lastOrNull()?.toString() != "Z" || code[gate + 1].argumentRegisters().lastOrNull() != flag) return -1
-    val answer = (code.getOrNull(gate + 2)?.takeIf { it.opcode == Opcode.MOVE_RESULT } as? OneRegisterInstruction)?.registerA ?: return -1
-    val skip = code.getOrNull(gate + 3)
-    if (skip?.opcode != Opcode.IF_NEZ || (skip as OneRegisterInstruction).registerA != answer || code.target(gate + 3) <= gate + 4) return -1
-    return if (outlined(asked)?.answersNoOnANo() == true) gate + 4 else -1
-}
-
-/**
- * Whether [this], which nothing overrides, answers 0 at once when its last parameter, a boolean, is
- * 0: its first branch is on that parameter and lands on a return of a 0 set before it.
- */
-private fun Method.answersNoOnANo(): Boolean {
-    if (!AccessFlags.STATIC.isSet(accessFlags) && !AccessFlags.PRIVATE.isSet(accessFlags) && !AccessFlags.FINAL.isSet(accessFlags)) return false
-    val registers = implementation?.registerCount ?: return false
-    val code = code()
-    val first = code.indexOfFirst { it is OffsetInstruction }
-    if (first < 0 || code[first].opcode != Opcode.IF_EQZ || (code[first] as OneRegisterInstruction).registerA != registers - 1) return false
-    val landed = code[code.target(first)]
-    if (landed.opcode != Opcode.RETURN) return false
-    val answer = (landed as OneRegisterInstruction).registerA
-    val set = (first - 1 downTo 0).firstOrNull { code[it].writes(answer) } ?: return false
-    return code[set].opcode in ZERO_LOADS && (code[set] as NarrowLiteralInstruction).narrowLiteral == 0
 }
 
 private val ZERO_LOADS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)

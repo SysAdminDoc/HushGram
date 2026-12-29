@@ -95,11 +95,11 @@ internal fun findAudioPageSite(): AudioPageSite {
 }
 
 /**
- * The classes whose methods parse a song: the song's own, and those of its static fields. Up to 457
- * the song parsed itself. 458 moved the parse onto its companion (LX/05NZ; there), which the song
- * keeps in a static field.
+ * The classes whose methods parse a song: those of its static fields. Every 460 build parses it in
+ * its companion (LX/02VT; on 386614099), which the song keeps in a static field; the song's own
+ * methods load none of the keys.
  */
-internal fun songParsers(model: ClassDef): List<ClassDef> = listOf(model) + model.fields
+internal fun songParsers(model: ClassDef): List<ClassDef> = model.fields
     .filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type != MUSIC_ASSET_MODEL }
     .mapNotNull { classDefByOrNull(it.type) }
     .distinctBy { it.type }

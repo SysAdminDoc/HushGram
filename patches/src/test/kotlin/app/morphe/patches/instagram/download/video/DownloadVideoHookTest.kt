@@ -76,7 +76,6 @@ class DownloadVideoHookTest {
     private val checked = "Lfixture/Checked;"
     private val check = "$util->A08($session$checked)Z"
     private val flag = "Lfixture/MobileConfig;->A1A(Ljava/lang/Object;J)Z"
-    private val sheet = "$util->A0B(${session}Z)Z"
     private val state = "Lfixture/State;"
     private val kind = "Lfixture/Kind;"
     private val logger = "Lfixture/Logger;"
@@ -288,8 +287,8 @@ class DownloadVideoHookTest {
 
     /**
      * Your own post's download check hands its answer and the menu's helper to ownPost(), which
-     * answers in the same register before the branch to the Download row reads it (#57). From 455
-     * the check is handed a wrapper the builder makes, not the post, so the helper answers the post.
+     * answers in the same register before the branch to the Download row reads it (#57). The check
+     * is handed a wrapper the builder makes, not the post, so the helper answers the post.
      */
     @Test
     fun yourOwnPostsCheckAsksOwnPost() {
@@ -373,40 +372,11 @@ class DownloadVideoHookTest {
     }
 
     /**
-     * From 456 the Download row runs straight on into the rest of your own post's rows, and the
-     * flag goes through the share sheet's check, whose yes skips the row. offer() still starts
-     * anyone else's rows, where the jump before the download check lands, and ownPostRow() answers
-     * in the flag's register before the check takes it (#57).
-     */
-    @Test
-    fun anInlineRowStillGetsEveryHook() {
-        val context = PatchContexts.of(classes(inlineRow = true))
-
-        offerDownloadOnEveryVideo()
-
-        val code = context.method(lambda, "invoke").code()
-        val offer = code.indexOfFirst { it.referenceText() == OFFER_VIDEO }
-        assertEquals("anyone else's first row follows", "$state->other:Ljava/lang/Object;", code[offer + 1].referenceText())
-        val owner = code.indexOfFirst { it.referenceText() == mine }
-        assertEquals("the owner check's jump", offer - 2, code.target(owner + 2))
-        assertEquals("one ownPost() call", 1, code.count { it.referenceText() == OWN_POST })
-        val flagged = code.indexOfFirst { it.referenceText() == "$state->flagged:Z" }
-        val row = code[flagged + 3] as Instruction35c
-        assertEquals(OWN_POST_ROW, row.referenceText())
-        assertEquals("ownPostRow()'s flag", 1, row.registerC)
-        assertHelperRead(code, flagged + 3, row.registerD)
-        assertEquals("the answer goes back where the check reads it", 1, (code[flagged + 4] as OneRegisterInstruction).registerA)
-        val asked = code[flagged + 5] as Instruction35c
-        assertEquals("then the share sheet's check", sheet, asked.referenceText())
-        assertEquals("handed the answer", 1, asked.registerD)
-        assertEquals("whose no runs into the row", DOWNLOAD, code[flagged + 8].referenceText())
-        assertEquals("nine separate actions in the builder", 9, code.count { it.referenceText()?.startsWith("Lapp/hushgram/") == true })
-    }
-
-    /**
-     * 457's x86_64 386314286 inlines the share sheet's check: a 0 flag jumps to a skip past the row on
-     * a register set to 0 right before, which runs on into the row. ownPostRow() still answers in the
-     * flag's register right after it's read (#57).
+     * 460's 386614098, 386614099 and 386614100 run the Download row straight on into the rest of
+     * your own post's rows and inline the share sheet's check: a 0 flag jumps to a skip past the row
+     * on a register set to 0 right before, which runs on into the row. offer() still starts anyone
+     * else's rows, where the jump before the download check lands, and ownPostRow() still answers in
+     * the flag's register right after it's read (#57).
      */
     @Test
     fun anInlinedShareSheetCheckStillLeadsToTheRow() {
@@ -415,6 +385,11 @@ class DownloadVideoHookTest {
         offerDownloadOnEveryVideo()
 
         val code = context.method(lambda, "invoke").code()
+        val offer = code.indexOfFirst { it.referenceText() == OFFER_VIDEO }
+        assertEquals("anyone else's first row follows", "$state->other:Ljava/lang/Object;", code[offer + 1].referenceText())
+        val owner = code.indexOfFirst { it.referenceText() == mine }
+        assertEquals("the owner check's jump", offer - 2, code.target(owner + 2))
+        assertEquals("nine separate actions in the builder", 9, code.count { it.referenceText()?.startsWith("Lapp/hushgram/") == true })
         val flagged = code.indexOfFirst { it.referenceText() == "$state->flagged:Z" }
         val row = code[flagged + 3] as Instruction35c
         assertEquals(OWN_POST_ROW, row.referenceText())
@@ -439,23 +414,14 @@ class DownloadVideoHookTest {
         assertUntouched(context)
     }
 
-    /** A share sheet check that doesn't answer no on a 0 flag would hide the row the hook keeps, and nothing changes. */
-    @Test
-    fun aShareSheetCheckThatAsksFirstFailsBeforeAnythingChanges() {
-        val context = PatchContexts.of(classes(inlineRow = true, sheetNoOnANo = false))
-        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryVideo() }
-        assertTrue(failure.message!!, failure.message!!.contains("doesn't lead to the Download row"))
-        assertUntouched(context)
-    }
-
     /**
-     * In a merged lambda (456's armv7 and x86 builds) the other cases come first, and their jumps
-     * go past the row too. Anyone else's rows still start where the owner check skips to, the last
-     * of those jumps before the download check.
+     * In a merged lambda the other cases come first, and their jumps go past an in-line row too.
+     * Anyone else's rows still start where the owner check skips to, the last of those jumps
+     * before the download check.
      */
     @Test
     fun anEarlierJumpPastAnInlineRowIsntTheOwnerCheck() {
-        val context = PatchContexts.of(classes(inlineRow = true, earlyExit = true))
+        val context = PatchContexts.of(classes(inlinedSheet = true, earlyExit = true))
 
         offerDownloadOnEveryVideo()
 
@@ -1046,7 +1012,7 @@ class DownloadVideoHookTest {
         val specs = rowBuilders.flatMap { it.code() }.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
             .filter { it.name == "<init>" && it.parameterTypes.size == 6 && it.parameterTypes[0] == "Landroid/widget/ImageView${'$'}ScaleType;" }
             .map { it.definingClass }
-        // 452 composes the row in another method of the class that builds Save's spec.
+        // Whatever else loads the row's id, which the builder also does on every 460 build.
         val rowComposers = FixtureDex.methodsWhere(bundle, { true }) { method ->
             !AccessFlags.CONSTRUCTOR.isSet(method.accessFlags) && method.implementation?.instructions?.any {
                 it is NarrowLiteralInstruction && it.opcode == Opcode.CONST && it.narrowLiteral == ROW_BUTTONS_ID
@@ -1304,11 +1270,7 @@ class DownloadVideoHookTest {
         val hook = code.indexOfFirst { it.referenceText() == LITHO_BUTTON }
         assertEquals("$label: one component hook", 1, code.count { it.referenceText() == LITHO_BUTTON })
         assertEquals("$label: three moves then the call, right after Save's spec", site.at + 3, hook)
-        if (code[site.at - 1].opcode == Opcode.MOVE_RESULT_OBJECT) {
-            assertEquals("$label: the spec's register", site.spec, (code[site.at - 1] as OneRegisterInstruction).registerA)
-        } else {
-            assertEquals("$label: Save's icon spec", site.specConstructor.toString(), code[site.at - 1].referenceText())
-        }
+        assertEquals("$label: Save's icon spec", site.specConstructor.toString(), code[site.at - 1].referenceText())
         val moves = (0..2).map { code[site.at + it] as TwoRegisterInstruction }
         assertEquals("$label: the list, the spec and the state", listOf(site.list, site.spec, site.state), moves.map { it.registerB })
         assertTrue("$label: low registers of their own", moves.map { it.registerA }.let { it.toSet().size == 3 && it.all { r -> r < 16 } })
@@ -1326,7 +1288,7 @@ class DownloadVideoHookTest {
             assertEquals("$label: the icon bridge calls $used", 1, icon.count { it == used.toString() })
         }
         assertEquals("$label: the icon never takes Save's modifier whole", 0, icon.count { it == site.modifier.toString() })
-        // 451 builds Save in the hooked method; 452 builds its spec in another method of the class.
+        // Every 460 build makes Save's spec in the hooked method.
         val saveCode = context.classDefBy(site.type).methods.map { it.code() }.single { instructions ->
             instructions.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == SAVE_BUTTON_ID }
         }
@@ -1521,7 +1483,7 @@ class DownloadVideoHookTest {
         return address.indexOf(address[index] + (this[index] as OffsetInstruction).codeOffset)
     }
 
-    // ---- stand-ins shaped like Instagram 455's -------------------------------------------------
+    // ---- stand-ins shaped like Instagram 460's -------------------------------------------------
 
     private fun classes(
         name: String = FEED_HELPER_NAME,
@@ -1534,9 +1496,7 @@ class DownloadVideoHookTest {
         menuHoldsItem: Boolean = true,
         branchBeforeSplit: Boolean = false,
         flagSkipsRow: Boolean = false,
-        inlineRow: Boolean = false,
         inlinedSheet: Boolean = false,
-        sheetNoOnANo: Boolean = true,
         earlyExit: Boolean = false,
         optionEnum: Boolean = true,
         optionInitializesIcon: Boolean = true,
@@ -1583,10 +1543,10 @@ class DownloadVideoHookTest {
         // final field of its lambda and the builder's state off the helper. Your own post goes past
         // the download check, handed a wrapper of the post, and two flags to the Download row, out of
         // line; anyone else's jumps past it. Some builds make the list and read the label through
-        // methods R8 outlined, and some call nothing of the menu's past reading it. From 456 the row
-        // is in line ([inlineRow]): the flag goes to the share sheet's check, whose yes skips the row.
-        // 457's x86_64 inlines that check ([inlinedSheet]): a 0 flag jumps to a skip past the row on a
-        // register set to 0 just before, so it runs on into the row.
+        // methods R8 outlined, and some call nothing of the menu's past reading it. That's 460's
+        // x86_64 386614101; the other three run the row in line and inline the share sheet's check
+        // ([inlinedSheet]): a 0 flag jumps to a skip past the row on a register set to 0 just
+        // before, so it runs on into the row.
         val finalField = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
         val ownRows = if (inlinedSheet) """
             const/4 v5, 0x0
@@ -1600,16 +1560,6 @@ class DownloadVideoHookTest {
             const/4 v9, 0x1
             :skip
             if-nez v9, :mine
-            ${rowSmali(outlinedLabel)}
-            :mine
-            ${if (builderUsesMenu) "invoke-static { v13 }, $helper->A00($helper)$MEDIA" else "nop"}
-            return-object v3
-        """ else if (inlineRow) """
-            const/4 v5, 0x0
-            iget-boolean v1, v0, $state->flagged:Z
-            invoke-static { v2, v1 }, $sheet
-            move-result v1
-            if-nez v1, :mine
             ${rowSmali(outlinedLabel)}
             :mine
             ${if (builderUsesMenu) "invoke-static { v13 }, $helper->A00($helper)$MEDIA" else "nop"}
@@ -1663,7 +1613,7 @@ class DownloadVideoHookTest {
             ${if (earlyExit) ":end" else ""}
             return-object v3
         """)), lambdaFields)
-        // The builder's state and its row adder, which makes the row as 455's does: the kind handed
+        // The builder's state and its row adder, which makes the row the way Instagram's does: the kind handed
         // to it or its default, Redex's static write right before the add, and logging after it.
         val builderState = classDef(state, listOf(
             method(state, "A00", listOf(kind, OPTION, state, logger, "Ljava/lang/CharSequence;", "Ljava/util/ArrayList;", "Z"), "V", 9,
@@ -1704,14 +1654,6 @@ class DownloadVideoHookTest {
                 move-result v1
                 const-string v0, "$ELIGIBILITY_PATH"
                 return-void
-            """),
-            // 456's share sheet check: no on a 0 flag, else the server's answer (here a yes).
-            method(util, "A0B", listOf(session, "Z"), "Z", 3, static = true, body = """
-                const/4 v0, ${if (sheetNoOnANo) "0x0" else "0x1"}
-                if-eqz p1, :no
-                const/4 v0, ${if (sheetNoOnANo) "0x1" else "0x0"}
-                :no
-                return v0
             """),
         ))
         val mediaGetters = listOf(

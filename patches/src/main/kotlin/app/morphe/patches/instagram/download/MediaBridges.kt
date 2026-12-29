@@ -78,11 +78,10 @@ internal fun pandoGetter(patch: String, type: String, field: String, returns: St
 }
 
 /**
- * Media's id getter, or null when there isn't exactly one. Up to 456 it kept the name getId(). 457's
- * Redex renamed it, so there it's the public instance getter taking nothing whose whole body answers
- * the String field Media's constructor fills with the id it hands LiveTreeJNI.create (type name, id,
- * fields). 458 dropped the fields: create takes the
- * type name and the id.
+ * Media's id getter, or null when there isn't exactly one: one named getId(), as the tests' stand-ins
+ * name it, or else the public instance getter taking nothing whose whole body answers the String
+ * field Media's constructor fills with the id it hands LiveTreeJNI.create after the type name. No
+ * 460 build keeps the name getId(); Redex renamed it.
  */
 internal fun mediaIdGetter(): Method? {
     val media = classDefByOrNull(MEDIA) ?: return null

@@ -167,8 +167,8 @@ internal fun downloadCheck(patch: String): Method {
 
 /**
  * The options of the reduced reel menu, a short list that never had a Download row: the one method
- * of its own class answering an ArrayList that the method naming [REDUCED_SHEET] calls. Through 456
- * it took the post; 457 made it static, taking a part of the post's tree and the sheet's state.
+ * of its own class answering an ArrayList that the method naming [REDUCED_SHEET] calls. On 460 it's
+ * static, taking a part of the post's tree and the sheet's state (LX/0DSo;->A0A on 386614099).
  */
 internal fun reducedMenuList(patch: String): Method {
     val sheet = onlyLoaderOf(REDUCED_SHEET, patch, "reduced reel menu")

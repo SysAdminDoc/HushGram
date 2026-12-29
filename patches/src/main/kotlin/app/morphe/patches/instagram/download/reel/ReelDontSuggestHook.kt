@@ -83,8 +83,8 @@ private const val WHAT = "Download any reel, Don't suggest in the reel menu"
  * handler from register [listener], whose interface's [handler] takes the sheet's dict and an
  * answer, the dict being in register [dict], and at [show] it shows the sheet. [scratch] is a local
  * nothing reads after [put] or [show] before writing it. [options] is the dict's getter of its
- * answers. [method] is the builder loading the sheet's marker up to 457, and on 458 the method that
- * builder hands the Activity and the dict to.
+ * answers. [method] is the builder loading the sheet's marker (460's 386614098 and 386614101), or
+ * the method that builder hands the Activity and the dict to (386614099 and 386614100).
  */
 internal class FollowUpSheet(
     val method: Method,
@@ -105,9 +105,10 @@ internal class DontSuggestSites(val sheet: FollowUpSheet, val handler: Method, v
  * that loads [FOLLOW_UP_MARKER] and [AUTHOR_OPTION]. In it, the one object put in a field whose type
  * is an interface with a pick handler taking the sheet's dict and an answer, the sheet's dict
  * handed to the same sheet before that, and the first call after it taking an Activity and the
- * sheet, which shows it ([showsSheet]). 458's builder lists the answers and leaves the sheet to the one method
- * it hands an Activity and the dict to ([sheetOpener], LX/0nPH;->A01 there), so the put, the dict and
- * the show are looked for in that one when the builder puts no pick handler itself. The hook goes
+ * sheet, which shows it ([showsSheet]). On 460's 386614099 and 386614100 the builder (LX/0dp2;->A01
+ * on 099) lists the answers and leaves the sheet to the one method it hands an Activity and the dict
+ * to ([sheetOpener]), so the put, the dict and the show are looked for in that one when the builder
+ * puts no pick handler itself; 386614098 and 386614101 put it in the builder. The hook goes
  * right after the put, which nothing jumps to, and needs the handler and the dict in registers a
  * plain call can name and a local nothing reads after the put or after the show. Fails naming
  * what's missing.

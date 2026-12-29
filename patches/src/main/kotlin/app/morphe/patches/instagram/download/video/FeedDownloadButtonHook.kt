@@ -14,7 +14,6 @@ import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
-import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesCreating
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -270,11 +269,8 @@ internal fun findLithoSaveSite(button: FeedButtonSite, page: PageIndex): LithoSa
                 method.returnType.startsWith("L") && code.any { it.loadsLiteral(SAVE_BUTTON_ID) }
         }
     }
-    // 451 makes the row's buttons and Save's icon spec in one method. 452 splits them: one method
-    // makes Save's spec and answers it, and the method composing the row calls it and adds the answer.
-    val whole = saveBuilders.filter { method -> method.implementation!!.instructions.any { it.loadsLiteral(ROW_BUTTONS_ID) } }
-    val split = whole.isEmpty()
-    val builders = if (split) saveBuilders else whole
+    // Every 460 build makes the row's buttons and Save's icon spec in one method (LX/01Ii;->A0p on 386614099).
+    val builders = saveBuilders.filter { method -> method.implementation!!.instructions.any { it.loadsLiteral(ROW_BUTTONS_ID) } }
     val builder = builders.singleOrNull()
         ?: refuse("expected one component row builder loading Save ($SAVE_BUTTON_ID) and the row ($ROW_BUTTONS_ID), found ${builders.size}")
     val label = "${builder.definingClass}->${builder.name}"
@@ -352,11 +348,7 @@ internal fun findLithoSaveSite(button: FeedButtonSite, page: PageIndex): LithoSa
     val flag = kept(5, "Z")
     if (drawable == color) refuse("$specType keeps its drawable and its color in one field")
 
-    val hook = if (split) {
-        splitHook(builder, stateType)
-    } else {
-        wholeHook(builder, label, code, idAt, constructorAt, spec, stateType)
-    }
+    val hook = wholeHook(builder, label, code, idAt, constructorAt, spec, stateType)
 
     val stateClass = classDefByOrNull(stateType) ?: refuse("$stateType is missing")
     val items = stateClass.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == page.index.definingClass }
@@ -383,7 +375,7 @@ private class HookPoint(
     val state: Int,
 )
 
-/** 451: right after the icon spec is made, in the method that also adds it to the list. */
+/** Right after the icon spec is made, in the method that also adds it to the list. */
 private fun wholeHook(
     builder: Method,
     label: String,
@@ -423,68 +415,6 @@ private fun wholeHook(
     }
     if (list == spec || list == state || spec == state) refuse("$label keeps the list, the spec and the state in one register")
     return HookPoint(builder.definingClass, builder.name, builder.parameterTypes.map(CharSequence::toString), at, list, spec, state)
-}
-
-/**
- * 452: right after the one call of [builder], which answers Save's spec, in the one method that
- * composes the row. The list is the ArrayList made before that call and added to after it, and the
- * row state is the argument handed to [builder] as its [stateType].
- */
-private fun splitHook(builder: Method, stateType: String): HookPoint {
-    val parameters = builder.parameterTypes.map(CharSequence::toString)
-    val callers = (listOf(classDefBy(builder.definingClass)) + classesCalling(builder.definingClass, builder.name)).distinctBy { it.type }.flatMap { classDef ->
-        classDef.methods.filter { method ->
-            val code = method.implementation?.instructions?.toList() ?: return@filter false
-            code.any { it.loadsLiteral(ROW_BUTTONS_ID) } && code.any { instruction ->
-                instruction.calls()?.let { it.definingClass == builder.definingClass && it.name == builder.name && it.parameters() == parameters } == true
-            }
-        }
-    }
-    val caller = callers.singleOrNull()
-        ?: refuse("expected one method composing the row ($ROW_BUTTONS_ID) that calls ${builder.definingClass}->${builder.name}, found ${callers.size}")
-    val label = "${caller.definingClass}->${caller.name}"
-    val code = caller.implementation!!.instructions.toList()
-    val calls = code.indices.filter { at ->
-        code[at].calls()?.let { it.definingClass == builder.definingClass && it.name == builder.name && it.parameters() == parameters } == true
-    }
-    val callAt = calls.singleOrNull() ?: refuse("$label calls Save's spec ${calls.size} times")
-    val result = code.getOrNull(callAt + 1)
-    if (result?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse("$label doesn't keep Save's spec")
-    val spec = (result as OneRegisterInstruction).registerA
-    val arguments = when (val call = code[callAt]) {
-        is RegisterRangeInstruction -> (0 until call.registerCount).map { call.startRegister + it }
-        is FiveRegisterInstruction -> listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount)
-        else -> refuse("$label calls Save's spec by neither a range nor a plain invoke")
-    }
-    val stateParameters = parameters.indices.filter { parameters[it] == stateType }
-    val stateParameter = stateParameters.singleOrNull()
-        ?: refuse("${builder.definingClass}->${builder.name} takes the row state $stateType ${stateParameters.size} times")
-    val state = arguments[stateParameter + if (AccessFlags.STATIC.isSet(builder.accessFlags)) 0 else 1]
-
-    val listAt = (callAt - 1 downTo 0).firstOrNull { at ->
-        val made = code[at]
-        made.opcode == Opcode.NEW_INSTANCE && ((made as ReferenceInstruction).reference as TypeReference).type == "Ljava/util/ArrayList;"
-    } ?: refuse("$label makes no list before Save's spec")
-    val list = (code[listAt] as OneRegisterInstruction).registerA
-    for (at in listAt + 1 until callAt) {
-        if (code[at].writes(list)) refuse("$label changes the button list between making it and Save's spec")
-    }
-    val addAt = (callAt + 2 until minOf(code.size, callAt + 40)).firstOrNull { at ->
-        val called = code[at].calls()
-        called != null && (code[at].opcode == Opcode.INVOKE_VIRTUAL || code[at].opcode == Opcode.INVOKE_INTERFACE) &&
-            called.name == "add" && called.definingClass in LISTS && called.returnType == "Z" && called.takes(OBJECT) &&
-            (code[at] as FiveRegisterInstruction).registerC == list
-    } ?: refuse("$label adds nothing to the button list after Save's spec")
-    for (at in callAt + 2 until addAt) {
-        if (code[at].writes(list)) refuse("$label changes the button list between Save's spec and its add")
-    }
-    val at = callAt + 2
-    val flow = ControlFlow.of(caller)
-    if (flow.normal.indices.any { from -> from != callAt + 1 && at in flow.normal[from] }) {
-        refuse("$label is branched to right after Save's spec")
-    }
-    if (list == spec || list == state || spec == state) refuse("$label keeps the list, the spec and the state in one register")
-    return HookPoint(caller.definingClass, caller.name, caller.parameterTypes.map(CharSequence::toString), at, list, spec, state)
 }
 
 private fun MethodReference.parameters() = parameterTypes.map(CharSequence::toString)
@@ -538,8 +468,8 @@ internal fun findModifierParts(modifierType: String, idStyle: MethodReference, b
         return own + calls.filter { (_, call) -> call.name != "<init>" && call.returnType == modifierType }
             .flatMap { (_, call) -> kindsMade(body(call, "modifier style"), depth - 1) }
     }
-    // Up to 456 the id style makes its part in either kind, by a server flag. 457's makes only the
-    // common prop kind, and the binder's style makes the binder kind.
+    // On 460 the id style makes its part in one kind (LX/07hO;->A0G makes LX/07hP's on 386614099), and
+    // the binder's style makes the other.
     val kinds = (kindsMade(body(idStyle, "id style"), 0) + kindsMade(body(binder, "binder style"), 1)).distinct()
     if (kinds.size != 2) refuse("expected Save's id and binder styles to make their parts in two kinds, found ${kinds.size}")
     val kindClasses = kinds.map { classDefByOrNull(it) ?: refuse("$it is missing") }

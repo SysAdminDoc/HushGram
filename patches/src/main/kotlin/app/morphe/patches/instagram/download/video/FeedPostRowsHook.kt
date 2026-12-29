@@ -109,9 +109,8 @@ private fun reachable(call: MethodReference): Boolean {
  *
  * Which post the manager has loaded comes from its one public getter of a post, which reads the
  * manager's record and then the record's post, an Object field of the record's class or one above
- * it. Up to 457 a static twin of that getter answered the record's post outright and the extension
- * called it. 458 wrote the twin out wherever it was called (05dF.A04, then 04PO.A03 on 386421780), so
- * the extension's bridge reads the same two fields.
+ * it. Every 460 build also has a static twin of that getter (03kF.A00 on 386614099), which 458 had
+ * written out, but the extension's bridge reads the two fields itself and doesn't need it.
  */
 internal fun findFeedPlayer(): FeedPlayerSite? {
     val row = "Playback speed"

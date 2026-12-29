@@ -26,21 +26,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Download on a song's page (#741), on every declared build of Instagram 456: the page is found
+ * Download on a song's page (#741), on every declared build of Instagram 460: the page is found
  * by what it loads, the extension hears of it before each return of its onViewCreated with the
  * page and its view, and the readers take the page's song and the song's file, title and artist
  * from the fields the song's parse fills by those keys.
  */
 class AudioPageSongHookTest {
     @Test
-    fun eachBuildOf456GetsTheSongPageDownload() {
+    fun eachBuildOf460GetsTheSongPageDownload() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val declared = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }
         val bundles = declared + Fixtures.otherBuilds()
         assertEquals("every build is read: ${bundles.map { it.parent }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val what = if (bundle.extension == "apks") bundle.name else bundle.parentFile.name
-            // The song, and what its static fields hold: 458 parses a song in its companion.
+            // The song, and what its static fields hold: 460 parses a song in its companion.
             val song = FixtureDex.classes(bundle, setOf(MUSIC_ASSET_MODEL)).values
             val kept = song.flatMap { it.fields }.filter { AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.type }.toSet()
             val sliced = (FixtureDex.classesLoading(bundle, AUDIO_PAGE_MODULE) + song + FixtureDex.classes(bundle, kept - MUSIC_ASSET_MODEL).values)
@@ -49,8 +49,7 @@ class AudioPageSongHookTest {
             val model = classes.single { it.type == MUSIC_ASSET_MODEL }
             val context = PatchContexts.of(classes + ExtensionDex.classDef(AUDIO_PAGE_SONG))
             val parsers = songParsers(model)
-            assertEquals("$what: the song parses itself, or its one companion does", model.type, parsers.first().type)
-            assertTrue("$what: ${parsers.map { it.type }}", parsers.size <= 2)
+            assertEquals("$what: the song's one companion parses it: ${parsers.map { it.type }}", 1, parsers.size)
 
             val site = findAudioPageSite()
             assertEquals("$what: the page's song", MUSIC_ASSET_MODEL, site.song.type)
