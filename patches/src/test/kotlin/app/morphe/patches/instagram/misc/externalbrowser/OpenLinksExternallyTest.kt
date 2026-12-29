@@ -249,7 +249,7 @@ class OpenLinksExternallyTest {
     }
 
     /**
-     * 456's onCreate closes its section twice: on the way out, then in the catch-all handler that
+     * 460's onCreate closes its section twice: on the way out, then in the catch-all handler that
      * rethrows, which comes last. The redirect jumps to the close that returns. Sent to the handler's
      * close it ended in a `throw` of a register holding no exception.
      */
@@ -368,7 +368,7 @@ class OpenLinksExternallyTest {
 
     /**
      * Some builds keep onCreate's parameters above v15 and hand the super call copies in low locals
-     * (450's 385611395 keeps p0 in v17 and passes v8). The redirect reads the activity from the
+     * (460 keeps p0 in v19, or v18 on one build, and passes v6). The redirect reads the activity from the
      * copy, and never borrows the copy's register for the intent, even when nothing reads it later (#77).
      */
     @Test
@@ -483,7 +483,7 @@ class OpenLinksExternallyTest {
         assertTrue(refused.message, refused.message.orEmpty().contains("found 2"))
     }
 
-    /** 452's preserved-copy exit calls super.onCreate again and finishes the activity: it isn't the start. */
+    /** 460's preserved-copy exit calls super.onCreate again and finishes the activity: it isn't the start. */
     @Test
     fun `a second super call that finishes the activity is an exit, not the start`() {
         val exits = onCreate(

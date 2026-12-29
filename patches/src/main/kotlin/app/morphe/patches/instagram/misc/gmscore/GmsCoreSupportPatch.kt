@@ -456,16 +456,16 @@ internal fun gmsCoreTextHolders(): List<ClassDef> =
         .distinctBy { it.type }
 
 /**
- * Finds both edits, refusing when either isn't exactly where 457 has it:
+ * Finds both edits, refusing when either isn't exactly where 460 has it:
  *
  * - Play services' availability check, the one method taking a Context and the minimum version
  *   that reads the version metadata ("MetadataValueReader") and Play services' package. It answers
  *   success, so the library stops asking whether Google's own Play services is installed and signed
- *   by Google. One of 457's four builds has it as a static method and the other three as an
+ *   by Google. Two of 460's four builds have it as a static method and the other two as an
  *   instance method, so the shape leaves the receiver open. None of the four dispatches on a switch
  *   or a type test in it, so it's the check alone and not methods Redex merged.
  * - Every const-string outside the extension that [names] rewrites. HushPinterest also
- *   rewrote static String fields, which Pinterest keeps one of; no 457 build keeps one, and the
+ *   rewrote static String fields, which Pinterest keeps one of; no 460 build keeps one, and the
  *   fixture tests say so for every build.
  */
 internal fun resolveGmsCore(names: GmsCoreNames): GmsCorePlan {

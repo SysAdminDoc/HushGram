@@ -110,7 +110,7 @@ val stopHeartbeatPatch = patch(
 
 /**
  * The account authenticator's hasFeatures returns the extension's answer when it has one, and runs
- * Instagram's own code otherwise: through 457 a null that never answers (#341), on 458 an answer of its own.
+ * Instagram's own code otherwise, which on every 460 build answers with a booleanResult of its own (#341).
  */
 internal fun answerAccountChecks(hasFeatures: MutableMethod) {
     hasFeatures.apply {

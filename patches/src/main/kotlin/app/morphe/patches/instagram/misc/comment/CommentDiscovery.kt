@@ -66,8 +66,8 @@ internal data class CommentSurface(
 internal const val KEPT_RAW = "hushgramRawComment"
 
 /**
- * How the patch keeps the raw comment on a selected comment that no longer keeps one (455's
- * `LX/0JrH;` on 386113969, which its conversion `LX/0JHo;->A00` flattens into fields of its own).
+ * How the patch keeps the raw comment on a selected comment that no longer keeps one (every 460
+ * build's: `LX/0Chb;` on 386614099, which its conversion `LX/0ClZ;->A00` flattens into fields of its own).
  * The conversion answers the selected comment from the raw comment at [rawAt] among its parameters,
  * and each copy answers another one from the selected comment at its parameter's index, so the raw
  * comment goes on what the conversion makes and from each copy's source onto the copy.
@@ -263,8 +263,8 @@ private fun findCommentSurface(classes: Map<String, ClassDef>): CommentSurface {
 
     // The selected comment's register is counted back from the list, so the value between them
     // must take one register.
-    // 457's renderer turns the rows into popup items in a static (Context, List)List helper, where
-    // 456's did it inline, so the rows are read in the renderer or in that helper.
+    // 460's renderer turns the rows into popup items in a static (Context, List)List helper
+    // (`LX/0czT;->A01` on 386614099), so the rows are read in the renderer or in that helper.
     fun rowCode(method: Method) = method.code() + rowConverter(method, classes)?.code().orEmpty()
     // The parameter count reads no type name, so it goes first: decoding every method's return type was most of this walk (#173).
     val renderer = methods().filter { method ->
@@ -292,24 +292,20 @@ private fun findCommentSurface(classes: Map<String, ClassDef>): CommentSurface {
     val selectedRegister = renderer.implementation!!.registerCount - 4
     val code = renderer.code()
     if (code.any { it.call()?.toString() == COMMENT_HOOK }) refuse("renderer already carries the comment hook")
-    // 455 copies the list to a low register first and reads it there: a register whose every write
-    // before the read is a copy of the list holds it.
+    // 460 copies the list to a low register first and reads it there (v24 into v14 on 386614099): a
+    // register whose every write before the read is a copy of the list holds it.
     fun holdsList(register: Int, before: Int) = register == listRegister ||
         code.take(before).filter { it.writes(register) }.let { writes ->
             writes.isNotEmpty() && writes.all { it.opcode in LIST_COPIES && (it as TwoRegisterInstruction).registerB == listRegister }
         }
-    // The list boundary is where the renderer first reads its list after asking for its context: its
-    // size up to 456, and 457's helper turning it into popup items, handed that context and the list.
+    // The list boundary is where the renderer first reads its list after asking for its context: the
+    // helper turning it into popup items, handed that context and the list.
     fun boundaryList(index: Int): Int? {
         val call = code[index].call() ?: return null
         val arguments = code[index].arguments()
-        val list = when {
-            call.parameters() == listOf("Ljava/lang/Iterable;") && call.returnType == "I" -> arguments.singleOrNull()
-            call.parameters() == listOf(CONTEXT_TYPE, LIST) && call.returnType == LIST &&
-                arguments.firstOrNull() == (code.getOrNull(index - 1) as? OneRegisterInstruction)?.registerA -> arguments.getOrNull(1)
-            else -> null
-        }
-        return list?.takeIf { holdsList(it, index) }
+        if (call.parameters() != listOf(CONTEXT_TYPE, LIST) || call.returnType != LIST ||
+            arguments.firstOrNull() != (code.getOrNull(index - 1) as? OneRegisterInstruction)?.registerA) return null
+        return arguments.getOrNull(1)?.takeIf { holdsList(it, index) }
     }
     val at = code.indices.filter { index ->
         boundaryList(index) != null && code.getOrNull(index - 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
@@ -320,10 +316,11 @@ private fun findCommentSurface(classes: Map<String, ClassDef>): CommentSurface {
     val rows = boundaryList(at)!!
     if (rows != listRegister && rendererJumpsBack(renderer, at)) refuse("renderer jumps back over the copy of its list")
     val context = (code[at - 1] as OneRegisterInstruction).registerA
-    // A plain call takes three 4-bit registers dead at the boundary. 455 reads every low register
-    // past it, so there the call takes three dead registers in a row through /range. 457 leaves
-    // neither, so an argument already in a 4-bit register goes from its own register (its copy
-    // onto itself changes nothing) and the others take the dead 4-bit ones there are.
+    // A plain call takes three 4-bit registers dead at the boundary. 460 reads every low register
+    // but v1 and v15 past it, so one of its builds takes three dead registers in a row through
+    // /range. The other three have no such row, so an argument already in a 4-bit register goes
+    // from its own register (its copy onto itself changes nothing) and the others take the dead
+    // 4-bit ones there are (v1 for the selected comment on 386614099).
     fun lowOrOwn(free: List<Int>): List<Int>? {
         val low = free.filter { it < 16 }.toMutableList()
         return listOf(rows, selectedRegister, context).map { source -> if (source < 16) source else low.removeFirstOrNull() ?: return null }
@@ -384,9 +381,8 @@ private fun rawKeeping(model: ClassDef, classes: Map<String, ClassDef>, rawShape
 
 /**
  * Which of [method]'s parameters is the raw comment of type [raw]: the only one, or with more, the one
- * its stock body reads the GIF of. Up to 456 the selected-comment conversion, which is the comment row
- * builder too, takes one raw comment. 457's takes the comment and then another raw comment it only
- * checks the author of.
+ * its stock body reads the GIF of. 460's selected-comment conversion, which is the comment row builder
+ * too, takes the comment and then another raw comment it only checks the author of.
  */
 internal fun rawCommentParameter(method: Method, raw: String): Int {
     val where = "${method.definingClass}->${method.name}"
@@ -446,11 +442,6 @@ internal fun commentSelect(): Method =
     }.toList().one("selected-comment anchor")
 
 /**
- * The static `(Context, List)List` helper [method] turns the comment menu's rows into popup items
- * with, or null when it calls none or more than one. 457's renderer moved that step out of its own
- * body (`LX/0hPd;->A01` on 386314341).
- */
-/**
  * Whether the stock callback's ()Z decision answers yes: a plain `return true`, or Redex's merged form
  * that compares its int tag field with one constant and returns a constant either way, read for [tag].
  */
@@ -478,6 +469,11 @@ internal fun dismissesFor(decision: Method, owner: String, tag: Int?): Boolean {
     return (if (taken) literal(5) else literal(3)) == 1
 }
 
+/**
+ * The static `(Context, List)List` helper [method] turns the comment menu's rows into popup items
+ * with, or null when it calls none or more than one. 460's renderer keeps that step out of its own
+ * body (`LX/0czT;->A01` on 386614099).
+ */
 internal fun rowConverter(method: Method, classes: Map<String, ClassDef>): Method? = method.code().mapNotNull { it.call() }
     .filter { it.parameters() == listOf(CONTEXT_TYPE, LIST) && it.returnType == LIST }.distinctBy { it.toString() }.singleOrNull()
     ?.let { call -> classes[call.definingClass]?.methods?.singleOrNull { it.matches(call) && AccessFlags.STATIC.isSet(it.accessFlags) } }
@@ -769,8 +765,9 @@ internal fun jsonReads(input: String, classes: Map<String, ClassDef>): JsonReads
     if (!errorPath(advanceAt + 4, JSON_ROOT_FIELD, nameAt) ||
         !errorPath(nameAt + 5, JSON_ROOT_MISMATCH, next)) refuse("root errors no longer describe the guarded name")
     val parser = classes[input] ?: refuse("missing native JSON input")
-    // Jackson's nextTextValue: advance, and on VALUE_STRING answer the value-string accessor. 450 made
-    // that accessor abstract, so it's found by what the base class calls rather than by its body.
+    // Jackson's nextTextValue: advance, and on VALUE_STRING answer the value-string accessor. That
+    // accessor is abstract (`LX/048Y;->A11` on 386614099), so it's found by what the base class calls
+    // rather than by its body.
     val value = parser.methods.filter { it.publicInstance() && it.parameters().isEmpty() && it.returnType == STRING }
         .mapNotNull { method -> method.code().takeIf { body -> body.size == 9 &&
             body[0].call()?.let { it.definingClass == input && it.parameters().isEmpty() && it.returnType == token.type } == true &&

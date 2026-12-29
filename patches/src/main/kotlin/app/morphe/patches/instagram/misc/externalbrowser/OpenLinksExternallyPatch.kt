@@ -289,12 +289,12 @@ internal fun Method.redirectRegister(injectIndex: Int, traceClose: Int?, reads: 
  * parameters, `this` and then the rest, in order. The redirect right after it reads them as the
  * activity and onNewIntent's new intent.
  *
- * Each is the parameter's own register, or a copy of it. Builds 385611395 and 385611400 of
- * Instagram 450 keep onCreate's parameters in v17 and v18 and copy them into low locals for the
+ * Each is the parameter's own register, or a copy of it. Every 460 build keeps onCreate's
+ * parameters in v19 and v20 (v18 and v19 on one build) and copies them into v6 and v11 for the
  * super call (#77). A copy counts when every path from the start to the super call last writes it
  * with a move-object from the parameter and never writes the parameter on the way (see
- * [holdsCopyAt]). 454 makes the copies first and branches after them, with a loop back on the
- * way (`BrowserLiteInMainProcessIGActivity;->onCreate` on 386014757). A method that had put
+ * [holdsCopyAt]), which also covers copies made first with branches after them and a loop back on
+ * the way. A method that had put
  * something else in a parameter would still hand the super call the real one from another
  * register, and the redirect would read the other value without a word.
  */
@@ -367,7 +367,7 @@ private fun Instruction.writes(register: Int): Boolean {
  * parameters and return type. Not simply the first super call, since a browser activity can make
  * another one first, such as `getResources()`. None, or two, stops the patch.
  *
- * Instagram 452 adds a second one of the same shape to onCreate, on the path that hands a link to
+ * Instagram 460's onCreate has three of the same shape. One is on the path that hands a link to
  * the activity's preserved copy and finishes this one. Of several, a call with `Activity.finish()`
  * after it, before the next one or within [FINISH_WINDOW] instructions, is that exit, not the way
  * the browser starts, so it is left out; several that don't finish still stop the patch.
@@ -384,8 +384,9 @@ internal fun MutableMethod.ownSuperCallIndex(): Int {
         val end = own.firstOrNull { it > at } ?: minOf(code.size, at + 1 + FINISH_WINDOW)
         code.subList(at + 1, end).none { it.methodReferenceOrNull()?.toString() == FINISH }
     }
-    // 453's 320dpi build also calls super on its hand-off path with a null Bundle. Keep the call
-    // that passes the method's own parameters, which is the one that starts the browser.
+    // Another calls super on the hand-off path with a register that isn't a copy of its Bundle (v2
+    // where the starting call passes v11, on every 460 build). Keep the call that passes the
+    // method's own parameters, which is the one that starts the browser.
     val ownParameters = if (starts.size < 2) starts else starts.filter { at ->
         runCatching { superCallParameters(at, parameterTypes.size + 1) }.isSuccess
     }
@@ -400,11 +401,11 @@ private const val FINISH_WINDOW = 40
  *
  * Instagram wraps onCreate in a section, as Facebook does: a static call before the super call
  * returns the section's marker, and the last static call on the same class that returns nothing
- * takes it back. Instagram 449 loads the close's own label with a `const` just before that call,
+ * takes it back. Instagram 460 loads the close's own label with a `const` just before that call,
  * and a jump to that `const` keeps the section balanced with the right label. A close fed any
  * other way would get whatever its registers held at the jump, so it stops the patch.
  *
- * The close is the last one that returns. From 456 the method's catch-all handler closes the
+ * The close is the last one that returns. On 460 the method's catch-all handler closes the
  * section too and rethrows, and its close comes last, so a jump there ended in the handler's
  * `throw` of a register holding no exception. A section closed only on a rethrowing path stops
  * the patch.

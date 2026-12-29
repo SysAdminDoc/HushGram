@@ -96,7 +96,7 @@ class CopyCommentHookTest {
         }
     }
 
-    /** 455's selected comment keeps no raw comment; Copy reads only its text, so it goes in as before. */
+    /** 460's selected comment keeps no raw comment; Copy reads only its text, so it goes in as before. */
     @Test fun aSelectedCommentKeepingNoRawCommentStillCopiesItsText() {
         val native = CommentWorld.nativeClasses("Flat", keepsRaw = false)
         val patch = PatchContexts.of(native + extension())

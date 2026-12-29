@@ -23,7 +23,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-/** How far after a flag's id its read may come: 449 puts at most a cast between them. */
+/** How far after a flag's id its read may come: 460 puts at most a cast, a goto and a move between them. */
 private const val READ_WITHIN = 4
 
 /** A read of a server flag: the flag, the method, and the index and register of its move-result. */
@@ -38,8 +38,8 @@ internal class FlagRead(
 )
 
 /**
- * Every place Instagram loads one of [flags] and reads it as a boolean: on 449 a server flag is
- * `const-wide <id>`, at most a cast (or from 457 a move of the id), a call taking the id last and answering a boolean
+ * Every place Instagram loads one of [flags] and reads it as a boolean: on 460 a server flag is
+ * `const-wide <id>`, at most a cast or a move of the id, a call taking the id last and answering a boolean
  * (`MobileConfigUnsafeContext.BXd(J)Z` or a static wrapper), and its move-result. Fails, in
  * [patch]'s name, when a flag is never read or is loaded for any other use, since that's an update
  * the patch hasn't seen. The extension's own code is left out.
@@ -60,7 +60,7 @@ internal fun findFlagReads(patch: String, flags: List<Long>): List<FlagRead> {
                 val callAt = (index + 1..minOf(index + READ_WITHIN, code.lastIndex))
                     .firstOrNull { code[it].methodReference() != null }
                     ?: refuse(patch, "$where with no call after it")
-                // 457 can move the id into the call's registers first (DirectSearchInboxFragment.onCreateView on 386314341).
+                // 460 can move the id into the call's registers first (DirectSearchInboxFragment.onCreateView on all four builds).
                 for (k in index + 1 until callAt) {
                     val move = code[k] as? TwoRegisterInstruction ?: continue
                     if (code[k].opcode in MOVE_WIDES && move.registerB == id) id = move.registerA
@@ -79,8 +79,8 @@ internal fun findFlagReads(patch: String, flags: List<Long>): List<FlagRead> {
                     flag, classDef.type, method.name, method.parameterTypes.map(CharSequence::toString), method.returnType,
                     callAt + 1, (result as OneRegisterInstruction).registerA,
                 )
-                // 457 keeps a load in its register and reads it again further on, moving it into the
-                // call's registers each time (DirectSearchInboxFragment.onCreateView on 386314341).
+                // 386614100 keeps a load in its register and reads it again further on, moving it into the
+                // call's registers each time (DirectSearchInboxFragment.onCreateView).
                 // Only a register nothing else writes still holds the flag there.
                 val held = (instruction as OneRegisterInstruction).registerA
                 if (code.indices.any { it != index && code[it].writesPair(held) }) return@forEachIndexed
@@ -133,8 +133,8 @@ internal fun answerFlagReads(reads: List<FlagRead>, hook: String) {
 /**
  * One load of a server flag and the read it feeds, found by following the load through at most a
  * goto, a cast and a move-wide to the call that reads it. [shared] says whether another path reaches the same
- * read: 449 picks between an ordinary reel's flag and an ad's in a branch and reads whichever it
- * picked in one place, so answering that read would answer both.
+ * read: 460 picks between flags in a branch and reads whichever it picked in one place (the feed
+ * hold's three kinds in `LX/00M2;->A06` on 386614099), so answering that read would answer them all.
  */
 internal class FlagLoad(
     val flag: Long,
@@ -153,7 +153,8 @@ internal class FlagLoad(
     val shared: Boolean,
     /**
      * The move-wide that copies the id into the call's registers on the way, or null. 454's feed
-     * press entry loads a flag into a high register and moves it down to the call's.
+     * press entry loaded a flag into a high register and moved it down to the call's. No flag read
+     * this way is moved on 460.
      */
     val moveAt: Int? = null,
 )
@@ -176,9 +177,9 @@ internal fun findFlagLoads(patch: String, flag: Long, answer: String): List<Flag
     findFlagLoads(patch, flag, setOf(answer))
 
 /**
- * [findFlagLoads] for a flag read as any of [answers]: 454's builds read one fraction as a float in
- * some builds and as a double in others, and both in one build. Each load says which in its
- * [FlagLoad.answer].
+ * [findFlagLoads] for a flag read as any of [answers], for a fraction a build can read as a float or
+ * as a double. Each load says which in its [FlagLoad.answer]. Every 460 build reads the fractions
+ * these patches answer as doubles.
  */
 internal fun findFlagLoads(patch: String, flag: Long, answers: Set<String>): List<FlagLoad> {
     require(answers.isNotEmpty() && answers.all { it in READ_AS }) { "a flag is read as one of $READ_AS, not $answers" }

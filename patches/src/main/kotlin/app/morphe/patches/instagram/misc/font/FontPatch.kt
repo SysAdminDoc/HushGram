@@ -251,9 +251,10 @@ internal class FontSites(
  * The helper is the one class holding [PRISM_MARKER]. Its three static Typeface fields that
  * aren't final are where it keeps Prism Sans, one per weight. Each is written once in its static
  * initializer and once in the instance (Context) Typeface getter that loads it when it's still
- * empty, with the answer of a load the move-result right before the write takes in. 454 also
- * inlines that getter into other methods of the helper (`LX/01zB;->A09` and `A0E` on 386014758),
- * so a write elsewhere counts when it keeps the answer of the same load the getter makes. Any
+ * empty, with the answer of a load the move-result right before the write takes in. 460 also
+ * inlines that getter into other methods of the helper (two copies for two of the weights, one for
+ * the third, on every build), so a write elsewhere counts when it keeps the answer of the same load
+ * the getter makes. Any
  * other write means a build this wasn't written for.
  *
  * The helper's lookup by weight is its one instance (Context, Typeface, Integer) Typeface method
@@ -270,7 +271,7 @@ internal class FontSites(
  * ResourcesCompat is the one class holding [FONT_RESOURCE_MARKER], and getFont(Context, int) its one
  * static (Context, int) Typeface method. It needs a register of its own for the extension's answer.
  *
- * Instagram's emoji renderer is the one class holding [EMOJI_MARKER] (an abstract base on 452, with the
+ * Instagram's emoji renderer is the one class holding [EMOJI_MARKER] (an abstract base on 460, with the
  * lookup in its one subclass), and its emoji lookup the one instance (String) Typeface method in that
  * class or its subclasses. Instagram calls the lookup through the interface the renderer shares with
  * the class that answers nothing, so the calls found are those to the lookup by the name of any
@@ -905,8 +906,8 @@ private fun resourcesAbove(type: String): ClassDef? {
 }
 
 /**
- * [root] and every class below it. Instagram 452 split the emoji renderer in two: the class
- * holding [EMOJI_MARKER] became an abstract base, and the emoji lookup moved to its one subclass.
+ * [root] and every class below it. Instagram 460's emoji renderer comes in two: the class holding
+ * [EMOJI_MARKER] is an abstract base, and the emoji lookup is in its one subclass.
  */
 private fun withSubclasses(root: ClassDef): List<ClassDef> {
     val all = mutableListOf<ClassDef>()
