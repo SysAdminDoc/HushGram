@@ -1435,6 +1435,9 @@ public final class ScreenColors {
         RelativeLayout.LayoutParams titleAt = (RelativeLayout.LayoutParams) title.getLayoutParams();
         RelativeLayout.LayoutParams summaryAt = (RelativeLayout.LayoutParams) summary.getLayoutParams();
         if (wanted) {
+            // Both ends held: the title starts at the row's text inset and stops at the value. With only its end
+            // tied to the value, a short title lined its end up there and floated toward the value.
+            titleAt.addRule(RelativeLayout.ALIGN_PARENT_START);
             titleAt.addRule(RelativeLayout.START_OF, android.R.id.summary);
             summaryAt.removeRule(RelativeLayout.BELOW);
             summaryAt.removeRule(RelativeLayout.ALIGN_START);
@@ -1445,6 +1448,7 @@ public final class ScreenColors {
         } else if (atEnd(summary)) {
             // Android's own layout: the summary under the title, lined up with its start.
             titleAt.removeRule(RelativeLayout.START_OF);
+            titleAt.removeRule(RelativeLayout.ALIGN_PARENT_START);
             summaryAt.removeRule(RelativeLayout.ALIGN_BASELINE);
             summaryAt.removeRule(RelativeLayout.ALIGN_PARENT_END);
             summaryAt.addRule(RelativeLayout.BELOW, android.R.id.title);

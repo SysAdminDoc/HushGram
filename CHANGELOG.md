@@ -13,7 +13,7 @@ Every HushGram release, newest first.
 * A line that sat alone in its own box on a settings page, like a note that a patch isn't in your build, is now plain grey text on the page.
 * The `Your account could get banned` notice is down to one short sentence. The whole warning is still under About.
 * Rows Meta can see end in one short red line instead of a long sentence.
-* A choice's pick and a slider's number sit at the right of their row.
+* A choice's pick and a slider's number sit at the right of their row, and the row's name still starts at the left like every other name.
 * `Playback quality` can now stop at 1080p or 1440p, so a phone that stutters on 2.5K videos can keep 1080p at 60 fps. A diagnostic report also says the frame rate each video started at. Asked for in #761.
 * `Fly the heart to the Like button` is new under the like animation rows. After a double tap the heart flies into the Like button, like on iPhone, on Home and Reels. Starts off. Asked for in #1280.
 * `Post priority` is new under Feed. New posts from the accounts on your list move to the top of each page of Home as it arrives, and the rest keeps Instagram's order. Starts off. Asked for in #1279.

@@ -527,6 +527,49 @@ public class SettingsRedesignTest {
         assertTrue("a greyed-out slider under the reason keeps its number", valued > 0);
     }
 
+    /**
+     * A short title beside its value starts at the row's text inset, like every other title, and stops short of
+     * the value, mirrored for a right-to-left reader. Anchored only on its end, it floated toward the value.
+     */
+    @Test public void aTitleBesideItsValueStartsAtTheRowsTextInsetInEitherDirection() throws Exception {
+        Settings.GLASS_TAB_BAR.save(true);
+        openDialog();
+        openPage("Liquid glass");
+        Preference choices = null;
+        for (Preference row : drawnRows()) {
+            if (!(row instanceof android.preference.ListPreference) || !row.isEnabled()) continue;
+            TextView value = render(row).findViewById(android.R.id.summary);
+            if (value.getText().length() <= ScreenColors.VALUE_AT_END_CHARS) {
+                choices = row;
+                break;
+            }
+        }
+        assertNotNull("a row of choices on the page", choices);
+        for (int direction : new int[]{View.LAYOUT_DIRECTION_LTR, View.LAYOUT_DIRECTION_RTL}) {
+            View view = render(choices);
+            view.setLayoutDirection(direction);
+            view.measure(View.MeasureSpec.makeMeasureSpec(view.getWidth(), View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
+            TextView title = view.findViewById(android.R.id.title);
+            TextView summary = view.findViewById(android.R.id.summary);
+            View line = (View) title.getParent();
+            assertTrue("the value is at the end of the title's line", ScreenColors.atEnd(summary));
+            assertEquals(direction, line.getLayoutDirection());
+            android.view.ViewGroup.MarginLayoutParams margins =
+                    (android.view.ViewGroup.MarginLayoutParams) title.getLayoutParams();
+            if (direction == View.LAYOUT_DIRECTION_LTR) {
+                assertEquals("the title starts at the text inset", line.getPaddingLeft() + margins.leftMargin,
+                        title.getLeft());
+                assertTrue("the title stops before the value", title.getRight() <= summary.getLeft());
+            } else {
+                assertEquals("mirrored, the title starts at the text inset",
+                        line.getWidth() - line.getPaddingRight() - margins.rightMargin, title.getRight());
+                assertTrue("mirrored, the title stops before the value", summary.getRight() <= title.getLeft());
+            }
+        }
+    }
+
     /** [view] drawn on its own, at the size it was laid out. */
     private static android.graphics.Bitmap drawn(View view) {
         android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(view.getWidth(), view.getHeight(),
