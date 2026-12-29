@@ -893,8 +893,9 @@ public final class GlassScreens {
         int topTo = -1;
         int bottomFrom = -1;
         int bottomTo = -1;
-        /** How many times the bands recorded what's under them. Read by tests. */
+        /** How many times the bands recorded what's under them, and drew that backdrop. Read by tests. */
         int recordings;
+        int nodeDraws;
 
         Bands(boolean night) {
             this.night = night;
@@ -912,7 +913,10 @@ public final class GlassScreens {
             invalidateSelf();
         }
 
-        /** Records what [parent] draws under [bar], in [host]'s place, at most every {@link GlassTabBar#RECORD_EVERY_MS}. */
+        /**
+         * Records [host] and what [parent] draws under it, in [host]'s place, at most every
+         * {@link GlassTabBar#RECORD_EVERY_MS}. [host] sits under [bar] in [parent].
+         */
         void record(ViewGroup parent, View host, View bar, long now) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !canBlur(host)) return;
             if (recorded && now - recordedAt < GlassTabBar.RECORD_EVERY_MS) return;
@@ -925,7 +929,12 @@ public final class GlassScreens {
             int width = host.getWidth();
             int height = host.getHeight();
             int barIndex = parent.indexOfChild(bar);
-            if (width <= 0 || height <= 0 || barIndex <= 0) return;
+            // The screen and what's under it, never a view laid over it: that draws over the band anyway, and the tab
+            // bar coming back as Activity closes, under Instagram's top bar the band sat under, holds a glass that
+            // records this screen, band and all. A band recording that glass held itself, and the render thread's
+            // endless walk through it crashed Instagram (#1175, #1215).
+            int hostIndex = parent.indexOfChild(host);
+            if (width <= 0 || height <= 0 || barIndex <= 0 || hostIndex < 0 || hostIndex >= barIndex) return;
             boolean first = !recorded;
             recordingNow = true;
             try {
@@ -942,12 +951,12 @@ public final class GlassScreens {
                 backdrop.setPosition(0, 0, nodeWidth, nodeHeight);
                 paths.clear();
                 skipped.clear();
-                for (int i = 0; i < barIndex; i++) aroundVideos(parent.getChildAt(i), paths, skipped, 0);
+                for (int i = 0; i <= hostIndex; i++) aroundVideos(parent.getChildAt(i), paths, skipped, 0);
                 Canvas recording = backdrop.beginRecording(nodeWidth, nodeHeight);
                 try {
                     recording.scale(scale, scale);
                     recording.translate(-host.getLeft(), -host.getTop());
-                    for (int i = 0; i < barIndex; i++) {
+                    for (int i = 0; i <= hostIndex; i++) {
                         View child = parent.getChildAt(i);
                         if (child.getWidth() <= 0 || child.getHeight() <= 0) continue;
                         Throwable failed = GlassTabBar.drawLeavingOutSurfaces(recording, child, paths, skipped, 0);
@@ -981,17 +990,22 @@ public final class GlassScreens {
             if (recordingNow) return;
             Rect bounds = getBounds();
             if (bounds.isEmpty()) return;
-            boolean blurred = blurred(canvas);
-            band(canvas, bounds, topFrom, topTo, topMask, blurred);
-            band(canvas, bounds, bottomFrom, bottomTo, bottomMask, blurred);
+            // Drawn into another glass's backdrop, such as the tab bar's recording this screen, the bands keep their
+            // veil but leave their own backdrop out, so neither recording can ever hold the other (#1175).
+            boolean intoGlass = GlassTabBar.drawingIntoBackdrop();
+            boolean blurred = !intoGlass && blurred(canvas);
+            band(canvas, bounds, topFrom, topTo, topMask, blurred, intoGlass);
+            band(canvas, bounds, bottomFrom, bottomTo, bottomMask, blurred, intoGlass);
         }
 
-        private void band(Canvas canvas, Rect bounds, int from, int to, @Nullable Shader fade, boolean blurred) {
+        private void band(Canvas canvas, Rect bounds, int from, int to, @Nullable Shader fade, boolean blurred,
+                boolean intoGlass) {
             if (fade == null || from < 0 || to <= from) return;
             int layer = canvas.saveLayer(bounds.left, from, bounds.right, to, null);
             try {
                 if (blurred && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) drawNode(canvas, bounds, from, to);
-                veil.setColor(blurred ? (night ? VEIL_DARK : VEIL_LIGHT) : (night ? SHADE_DARK : SHADE_LIGHT));
+                boolean veiled = blurred || intoGlass;
+                veil.setColor(veiled ? (night ? VEIL_DARK : VEIL_LIGHT) : (night ? SHADE_DARK : SHADE_LIGHT));
                 canvas.drawRect(bounds.left, from, bounds.right, to, veil);
                 mask.setShader(fade);
                 canvas.drawRect(bounds.left, from, bounds.right, to, mask);
@@ -1009,6 +1023,7 @@ public final class GlassScreens {
                 canvas.clipRect(bounds.left, from, bounds.right, to);
                 canvas.scale(DOWNSAMPLE, DOWNSAMPLE);
                 canvas.drawRenderNode(backdrop);
+                nodeDraws++;
             } finally {
                 canvas.restoreToCount(saved);
             }

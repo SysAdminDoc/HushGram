@@ -998,6 +998,7 @@ public final class GlassTabBar {
         }
         Throwable failed = null;
         int saved = canvas.save();
+        intoBackdrop++;
         try {
             canvas.translate(view.getLeft(), view.getTop());
             if (!view.getMatrix().isIdentity()) canvas.concat(view.getMatrix());
@@ -1018,10 +1019,22 @@ public final class GlassTabBar {
         } catch (RuntimeException failure) {
             failed = failure;
         } finally {
+            intoBackdrop--;
             // Whatever saves a throw left open go with it.
             canvas.restoreToCount(saved);
         }
         return failed;
+    }
+
+    /** How deep the glass is in drawing views into a backdrop right now ({@link #drawingIntoBackdrop}). Main thread. */
+    private static int intoBackdrop;
+
+    /**
+     * Whether the views drawing now are going into a glass's backdrop ({@link #drawLeavingOutSurfaces}) rather than onto
+     * the screen. A frosted band drawn there leaves its own backdrop out, so two backdrops never hold each other (#1175).
+     */
+    static boolean drawingIntoBackdrop() {
+        return intoBackdrop > 0;
     }
 
     /**

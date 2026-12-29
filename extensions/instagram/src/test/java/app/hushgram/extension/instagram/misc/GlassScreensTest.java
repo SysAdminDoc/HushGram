@@ -12,7 +12,9 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.RenderNode;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -277,6 +279,129 @@ public class GlassScreensTest {
         Settings.GLASS_ACTIVITY_EDGES.save(false);
         GlassScreens.check(decor());
         assertNull("the switch off", GlassScreens.bandsForTests());
+    }
+
+    /**
+     * #1175, #1215: leaving Activity, the tab bar comes back between the pager and Instagram's top bar the band sits
+     * under, a frame or two before the next search moves the band. The band records the pager and what's under it,
+     * never the tab bar laid over it, whose glass records the pager, band and all: a band holding that glass held
+     * itself, and the render thread's endless walk through it crashed Instagram.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33, qualifiers = "w1080dp-h2000dp")
+    public void theBandsRecordingLeavesOutTheTabBarComingBackOverItsScreen() {
+        GlassScreens.gpuForTests = true;
+        BlurCheck.setForTests(true);
+        Counted under = new Counted();
+        Counted page = new Counted();
+        Counted glass = new Counted();
+        View[] views = activityUnderInstagramsBar(under, page, glass);
+        View pager = views[0];
+        View tabBar = views[1];
+        Settings.GLASS_ACTIVITY_EDGES.save(true);
+        GlassScreens.check(decor());
+        GlassScreens.Bands bands = GlassScreens.bandsForTests();
+        assertNotNull(bands);
+        assertSame(pager, GlassScreens.bandsHostForTests());
+
+        tabBar.setVisibility(View.VISIBLE);
+        layout();
+        under.draws = 0;
+        page.draws = 0;
+        glass.draws = 0;
+        GlassScreens.frame(activity);
+        assertEquals("recorded", 1, bands.recordings);
+        assertTrue("the pager drew into it", page.draws > 0);
+        assertTrue("and what's under it", under.draws > 0);
+        assertEquals("never the tab bar laid over it", 0, glass.draws);
+    }
+
+    /**
+     * #1175: a band draws its blurred backdrop on its own screen, but drawn into another glass's backdrop, such as the
+     * tab bar's recording that screen, it leaves the backdrop out, so neither recording can ever hold the other.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33, qualifiers = "w1080dp-h2000dp")
+    public void aBandNeverDrawsItsBackdropIntoAnotherGlasssRecording() {
+        GlassScreens.gpuForTests = true;
+        BlurCheck.setForTests(true);
+        View pager = activityUnderInstagramsBar(new Counted(), new Counted(), new Counted())[0];
+        Settings.GLASS_ACTIVITY_EDGES.save(true);
+        GlassScreens.check(decor());
+        GlassScreens.Bands bands = GlassScreens.bandsForTests();
+        assertNotNull(bands);
+        GlassScreens.frame(activity);
+        assertEquals("recorded", 1, bands.recordings);
+
+        RenderNode screen = new RenderNode("screen");
+        screen.setPosition(0, 0, pager.getWidth(), pager.getHeight());
+        Canvas own = screen.beginRecording(pager.getWidth(), pager.getHeight());
+        try {
+            pager.draw(own);
+        } finally {
+            screen.endRecording();
+        }
+        assertEquals("on its own screen the band draws its blur", 1, bands.nodeDraws);
+
+        RenderNode other = new RenderNode("glass");
+        other.setPosition(0, 0, pager.getWidth(), pager.getHeight());
+        Canvas recording = other.beginRecording(pager.getWidth(), pager.getHeight());
+        try {
+            assertNull(GlassTabBar.drawLeavingOutSurfaces(recording, pager, new HashSet<>(), 0));
+        } finally {
+            other.endRecording();
+        }
+        assertEquals("never into another glass's backdrop", 1, bands.nodeDraws);
+        assertFalse("done drawing into it", GlassTabBar.drawingIntoBackdrop());
+    }
+
+    /**
+     * Activity on 458 and newer as a phone shows it: what's under the pager, the pager holding the list, the tab bar
+     * hidden and Instagram's top bar, in one parent. Returns the pager and the tab bar.
+     */
+    private View[] activityUnderInstagramsBar(Drawable under, Drawable page, Drawable glass) {
+        FrameLayout parent = new FrameLayout(activity);
+        View below = new View(activity);
+        below.setBackground(under);
+        FrameLayout pager = new FrameLayout(activity);
+        pager.setBackground(page);
+        View list = new View(activity);
+        list.setId(ACTIVITY_PAGE_ID);
+        FrameLayout.LayoutParams down = new FrameLayout.LayoutParams(MATCH, MATCH);
+        down.topMargin = 157;
+        pager.addView(list, down);
+        View tabBar = new View(activity);
+        tabBar.setId(TAB_BAR_ID);
+        tabBar.setBackground(glass);
+        tabBar.setVisibility(View.GONE);
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(MATCH, 150);
+        foot.gravity = android.view.Gravity.BOTTOM;
+        View actionBar = new View(activity);
+        actionBar.setId(ACTION_BAR_ID);
+        parent.addView(below, new FrameLayout.LayoutParams(MATCH, MATCH));
+        parent.addView(pager, new FrameLayout.LayoutParams(MATCH, MATCH));
+        parent.addView(tabBar, foot);
+        parent.addView(actionBar, new FrameLayout.LayoutParams(MATCH, 158));
+        root.addView(parent, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+        return new View[] {pager, tabBar};
+    }
+
+    /** A plain colour that counts how often it's drawn. */
+    private static final class Counted extends ColorDrawable {
+        int draws;
+
+        Counted() {
+            super(Color.DKGRAY);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            draws++;
+            super.draw(canvas);
+        }
     }
 
     /**
