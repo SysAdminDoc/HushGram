@@ -173,6 +173,23 @@ class ShortcutChatOpenerHookTest {
                 }?.definingClass
             }.filter { it.startsWith("L") && !it.startsWith("Ljava/") && !it.startsWith("Landroid/") }.toSet()
             FixtureDex.classes(bundle, called - classes.keys).values.forEach { classes.putIfAbsent(it.type, it) }
+            // Where Redex moved the launcher and its hand-off into one helper taking the chat's id last
+            // (386614101), the classes that helper's body calls, makes and stores in.
+            val outlined = screen.methods.flatMap { it.visualCode() }.mapNotNull { it.visualReference() as? MethodReference }.filter { call ->
+                val parameters = call.parameterTypes.map(Any::toString)
+                parameters.size == 5 && parameters[0] == ACTIVITY && parameters[2] == USER_SESSION && parameters[4] == STRING
+            }.flatMap { call ->
+                classes[call.definingClass]?.methods?.filter { it.name == call.name && it.parameterTypes.map(Any::toString) == call.parameterTypes.map(Any::toString) }
+                    .orEmpty().flatMap { it.visualCode() }
+            }.mapNotNull { instruction ->
+                when (val reference = instruction.visualReference()) {
+                    is MethodReference -> reference.definingClass
+                    is FieldReference -> reference.definingClass
+                    is TypeReference -> reference.type
+                    else -> null
+                }
+            }.filter { it.startsWith("L") && !it.startsWith("Ljava/") && !it.startsWith("Landroid/") }.toSet()
+            FixtureDex.classes(bundle, outlined - classes.keys).values.forEach { classes.putIfAbsent(it.type, it) }
             classes[SHORTCUT_CHAT] = ImmutableClassDef.of(ExtensionDex.classDef(SHORTCUT_CHAT))
             classes
         }

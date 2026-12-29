@@ -143,25 +143,29 @@ internal fun findShortcutChatOpener(): ShortcutChatOpenerTargets {
  * The chat open at [code]'s instruction [at], or null: a static call taking (Activity, module,
  * UserSession, String) and answering the launcher, whose answer gets the chat's id straight after,
  * through a static call taking (launcher, String) or, where Redex inlined that call, as a target made
- * from a String and stored in one of the launcher's fields. The module is read from a static field
+ * from a String and stored in one of the launcher's fields. Where Redex moved the call and the hand-off
+ * into one helper, the call takes the chat's id as a fifth argument and [outlinedOpen] reads both from
+ * its body. The module is read from a static field
  * and the entry point is a string the screen makes, both just before the call. The launcher's start
  * is the one call taking nothing on the launcher's class anywhere in [code].
  */
 private fun threadOpenAt(code: List<Instruction>, at: Int): ShortcutChatOpenerTargets? {
     val make = code[at]
     if (make.opcode != Opcode.INVOKE_STATIC && make.opcode != Opcode.INVOKE_STATIC_RANGE) return null
-    val launcher = make.visualReference() as? MethodReference ?: return null
-    val parameters = launcher.parameterTypes.map(CharSequence::toString)
-    if (parameters.size != 4 || parameters[0] != ACTIVITY || parameters[2] != USER_SESSION || parameters[3] != TEXT) return null
-    val built = launcher.returnType
+    val called = make.visualReference() as? MethodReference ?: return null
+    val parameters = called.parameterTypes.map(CharSequence::toString)
+    if (parameters.size !in 4..5 || parameters[0] != ACTIVITY || parameters[2] != USER_SESSION || parameters.drop(3).any { it != TEXT }) return null
+    val built = called.returnType
     if (!built.startsWith("L") || built.startsWith("Ljava/")) return null
     val result = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } ?: return null
     val held = (result as OneRegisterInstruction).registerA
 
-    // The chat's id goes in straight after.
-    val thread = (at + 2 until minOf(code.size, at + 8)).firstNotNullOfOrNull { next ->
-        threadCallAt(code, next, built, held) ?: threadTargetAt(code, next, built, held) ?: threadFactoryAt(code, next, built, held)
-    } ?: return null
+    // The chat's id goes in straight after, or inside the helper Redex made of the two.
+    val (launcher, thread) = if (parameters.size == 5) outlinedOpen(called) ?: return null else {
+        called to ((at + 2 until minOf(code.size, at + 8)).firstNotNullOfOrNull { next ->
+            threadCallAt(code, next, built, held) ?: threadTargetAt(code, next, built, held) ?: threadFactoryAt(code, next, built, held)
+        } ?: return null)
+    }
 
     val arguments = make.registerList()
     val module = fieldReadInto(code, at, arguments[1], parameters[1]) ?: return null
@@ -177,6 +181,38 @@ private fun threadOpenAt(code: List<Instruction>, at: Int): ShortcutChatOpenerTa
     }.distinctBy { it.signature() }
     val start = starts.singleOrNull() ?: return null
     return ShortcutChatOpenerTargets(module, entry, launcher, thread, start)
+}
+
+/**
+ * The launcher call and hand-off inside [helper], a static (Activity, module, UserSession, String,
+ * String) call answering the launcher, where Redex moved both out of the link screen (0284.A0b on
+ * 460's x86_64 build 386614101), or null: its body makes the launcher from its first four arguments,
+ * hands that launcher the fifth, the chat's id, the way the link screen does elsewhere, and returns it.
+ */
+private fun outlinedOpen(helper: MethodReference): Pair<MethodReference, ThreadHandOff>? {
+    val parameters = helper.parameterTypes.map(CharSequence::toString)
+    val body = classDefByOrNull(helper.definingClass)?.methods?.singleOrNull {
+        it.name == helper.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == helper.returnType &&
+            it.parameterTypes.map(CharSequence::toString) == parameters && it.implementation != null
+    } ?: return null
+    val code = body.visualCode()
+    if (code.size < 4 || code.size > 8) return null
+    val first = body.implementation!!.registerCount - parameters.size
+    val make = code[0]
+    if (make.opcode != Opcode.INVOKE_STATIC && make.opcode != Opcode.INVOKE_STATIC_RANGE) return null
+    val launcher = (make.visualReference() as? MethodReference)?.takeIf {
+        it.parameterTypes.map(CharSequence::toString) == parameters.take(4) && it.returnType == helper.returnType
+    } ?: return null
+    if (make.registerList() != (first until first + 4).toList()) return null
+    val held = (code[1].takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction)?.registerA ?: return null
+    val back = code.last()
+    if (back.opcode != Opcode.RETURN_OBJECT || (back as OneRegisterInstruction).registerA != held) return null
+    val built = helper.returnType
+    val thread = threadCallAt(code, 2, built, held) ?: threadTargetAt(code, 2, built, held) ?: threadFactoryAt(code, 2, built, held)
+        ?: return null
+    // The hand-off takes the helper's last argument, the chat's id.
+    if (code.subList(2, code.size - 1).none { first + 4 in it.registerList() }) return null
+    return launcher to thread
 }
 
 /** The static (launcher, String) call at [next] handing the launcher in [held] the chat's id, or null. */
