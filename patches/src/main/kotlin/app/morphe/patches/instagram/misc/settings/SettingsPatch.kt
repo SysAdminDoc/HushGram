@@ -58,8 +58,8 @@ internal fun declaredInHierarchy(
 val settingsPatch = patch(
     name = "HushGram settings",
     description = "Adds a HushGram settings page to Instagram. Open it by long-pressing the Instagram logo at the top " +
-        "of your feed or Instagram's icon, or from the top of Settings and activity. Turn features on or off there, " +
-        "pause HushGram and save diagnostics. Works as soon as you patch it in, with no switch.",
+        "of your feed (or the feed's name in its place) or Instagram's icon, or from the top of Settings and activity. " +
+        "Turn features on or off there, pause HushGram and save diagnostics. Works as soon as you patch it in, with no switch.",
     default = true,
 ) {
     category("Settings")
