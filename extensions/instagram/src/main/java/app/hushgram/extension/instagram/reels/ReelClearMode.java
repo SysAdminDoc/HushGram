@@ -31,7 +31,7 @@ import kotlin.jvm.functions.Function1;
  * Keep clear mode on (#138): once you turn Instagram's clear mode on for a reel, the next reels you
  * swipe to start in it too, until you leave it yourself.
  *
- * <p>Instagram 450 calls clear mode its fullscreen view and keeps it per reel. Turning it on goes
+ * <p>Instagram 460 calls clear mode its fullscreen view and keeps it per reel. Turning it on goes
  * through one handler, whose action reads the reel the pager is on, sets that reel's own flag and
  * hides its buttons. A reel in clear mode draws an exit button, and when that button leaves the
  * screen Instagram turns clear mode off for its reel through the same handler, naming
@@ -45,10 +45,10 @@ import kotlin.jvm.functions.Function1;
  * class asks the handler to turn clear mode on again, with the reason your own turn-on gave, so
  * Instagram does to the next reel exactly what your tap would have done.
  *
- * <p>Instagram 456 has no turn-on method in the handler: each caller reads the action the viewer
- * set and runs it itself. There the patch fills {@link #turnOnAction} and {@link #setTurnOnAction},
+ * <p>Instagram 460 has no turn-on method in the handler: each caller reads the action the viewer
+ * set and runs it itself. So the patch fills {@link #turnOnAction} and {@link #setTurnOnAction},
  * and {@link #ready} wraps the action in a {@link TurnOn}, which runs it and then tells
- * {@link #entered}, as the hook in the handler's own turn-on does on earlier builds.
+ * {@link #entered}.
  *
  * <p>Instagram's clear mode fades a reel's buttons, author row and top bar out but leaves the seek
  * bar of a long reel on screen (#277). The patch asks {@link #scrubber} where the seek bar row
@@ -224,7 +224,7 @@ public final class ReelClearMode {
         default void leave(Object handler, Object item, Object reason) {
         }
 
-        /** The turn-on action the handler holds, where the patch reached it (456), or null. */
+        /** The turn-on action the handler holds, or null where the patch didn't reach it. */
         @Nullable
         Object action(Object handler);
 
@@ -283,8 +283,8 @@ public final class ReelClearMode {
         }
 
         /**
-         * The reason enum is the one parameter of the handler's turn-on, and the last of its
-         * turn-off, the only method of the handler 456 keeps. Its constants are read from its own
+         * The reason enum is the last parameter of the handler's turn-off, the only method of the
+         * handler 460 keeps. Its constants are read from its own
          * static fields, since Redex may leave an enum without values().
          */
         @Override
@@ -450,9 +450,9 @@ public final class ReelClearMode {
     }
 
     /**
-     * Filled in by the patch where Instagram runs the handler's turn-on action from its callers
-     * (456): the action the handler holds. Elsewhere it answers null, so nothing is wrapped. Only
-     * the handler may be passed.
+     * Filled in by the patch, since Instagram runs the handler's turn-on action from its callers:
+     * the action the handler holds. Left unfilled it answers null, so nothing is wrapped. Only the
+     * handler may be passed.
      */
     @Nullable
     public static Object turnOnAction(Object handler) {
@@ -715,7 +715,7 @@ public final class ReelClearMode {
 
     /**
      * The hook, in the Reels viewer's setup right after it handed the handler its turn-on action.
-     * Where the patch reached that action (456), it's wrapped so {@link #entered} hears of each
+     * Where the patch reached that action, it's wrapped so {@link #entered} hears of each
      * turn-on. With Start every reel in clear mode on, the handler is kept, weakly, for the first
      * reel with an exit button. Otherwise nothing is kept (#138). Paused, the handler and its action
      * stay as Instagram made them (#991).
@@ -945,7 +945,7 @@ public final class ReelClearMode {
 
     /**
      * Wraps the turn-on action the handler holds in a {@link TurnOn}, once. A handler the patch
-     * couldn't reach that way (anything before 456) answers no action and is left alone. A failure
+     * couldn't reach that way answers no action and is left alone. A failure
      * here leaves Instagram's action as it was.
      */
     @SuppressWarnings("unchecked")
@@ -960,9 +960,9 @@ public final class ReelClearMode {
     }
 
     /**
-     * The handler's turn-on action, which Instagram 456's callers run themselves: runs Instagram's
-     * own, then tells {@link #entered} with the handler and the reason, as the hook in the handler's
-     * turn-on does on earlier builds. What Instagram's action answers is answered.
+     * The handler's turn-on action, which Instagram 460's callers run themselves: runs Instagram's
+     * own, then tells {@link #entered} with the handler and the reason. What Instagram's action
+     * answers is answered.
      */
     static final class TurnOn implements Function1<Object, Object> {
         final Object handler;
