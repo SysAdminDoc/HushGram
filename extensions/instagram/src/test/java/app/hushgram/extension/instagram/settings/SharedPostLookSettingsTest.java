@@ -63,6 +63,7 @@ public class SharedPostLookSettingsTest {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.IOS_SHARED_POST_LOOK.resetToDefault();
         Settings.IOS_SHARED_POST_SHADOW.resetToDefault();
+        Settings.IOS_SHARED_POST_NAME_SIZE.resetToDefault();
         Settings.IOS_SHARED_POST_FONT.resetToDefault();
         Settings.HIDE_SHARED_POST_AVATAR.resetToDefault();
         PatchFamily.sharedPostAvatarForTests = null;
@@ -79,6 +80,7 @@ public class SharedPostLookSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.IOS_SHARED_POST_LOOK.resetToDefault();
         Settings.IOS_SHARED_POST_SHADOW.resetToDefault();
+        Settings.IOS_SHARED_POST_NAME_SIZE.resetToDefault();
         Settings.IOS_SHARED_POST_FONT.resetToDefault();
         Settings.HIDE_SHARED_POST_AVATAR.resetToDefault();
         PatchFamily.sharedPostAvatarForTests = null;
@@ -117,24 +119,27 @@ public class SharedPostLookSettingsTest {
         assertEquals(Arrays.toString(keys), HushgramPreferenceFragment.STORY_FONTS_ROW, keys[at - 3]);
         assertEquals(Arrays.toString(keys), Settings.STORY_FONTS.key, keys[at - 4]);
         assertEquals(Arrays.toString(keys), Settings.IOS_SHARED_POST_SHADOW.key, keys[at + 1]);
-        assertEquals(Arrays.toString(keys), Settings.IOS_SHARED_POST_FONT.key, keys[at + 2]);
-        assertEquals(Arrays.toString(keys), Settings.HIDE_SHARED_POST_AVATAR.key, keys[at + 3]);
-        assertEquals(Arrays.toString(keys), keys.length - 1, at + 3);
+        assertEquals(Arrays.toString(keys), Settings.IOS_SHARED_POST_NAME_SIZE.key, keys[at + 2]);
+        assertEquals(Arrays.toString(keys), Settings.IOS_SHARED_POST_FONT.key, keys[at + 3]);
+        assertEquals(Arrays.toString(keys), Settings.HIDE_SHARED_POST_AVATAR.key, keys[at + 4]);
+        assertEquals(Arrays.toString(keys), keys.length - 1, at + 4);
         assertEquals("iOS look for shared posts", PatchFamily.SHARED_POST_LOOK.patchName);
         assertEquals(Arrays.asList(Settings.IOS_SHARED_POST_LOOK, Settings.IOS_SHARED_POST_FONT,
                         Settings.HIDE_SHARED_POST_AVATAR),
                 PatchFamily.SHARED_POST_LOOK.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.IOS_SHARED_POST_LOOK.key));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.IOS_SHARED_POST_SHADOW.key));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.IOS_SHARED_POST_NAME_SIZE.key));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.IOS_SHARED_POST_FONT.key));
     }
-    /** Without the story fonts in the build there are no fonts to pick from, so only the slider joins the switch. */
+    /** Without the story fonts in the build there are no fonts to pick from, so only the sliders join the switch. */
     @Test public void onItsOwnTheSwitchStillHasAStoriesSection() throws Exception {
         open(EnumSet.of(PatchFamily.SHARED_POST_LOOK));
         SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.IOS_SHARED_POST_LOOK.key);
         assertNotNull(row);
         assertEquals("Stories", ((PreferenceGroup) row.getParent()).getTitle().toString());
-        assertEquals(Arrays.toString(keys(row.getParent())), 3, row.getParent().getPreferenceCount());
+        assertEquals(Arrays.toString(keys(row.getParent())), 4, row.getParent().getPreferenceCount());
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.IOS_SHARED_POST_NAME_SIZE.key));
         assertNotNull(page.getPreferenceScreen().findPreference(Settings.HIDE_SHARED_POST_AVATAR.key));
         assertNotNull(page.getPreferenceScreen().findPreference(Settings.IOS_SHARED_POST_SHADOW.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.IOS_SHARED_POST_FONT.key));
@@ -168,6 +173,26 @@ public class SharedPostLookSettingsTest {
         assertEquals("250%", String.valueOf(slider.getSummary()));
         font.setChecked(true);
         assertTrue(Settings.IOS_SHARED_POST_FONT.get());
+    }
+    /** Name size (#1284) waits for the look under the shadow slider, starts at the iOS size's 100% and saves a pick. */
+    @Test public void theNameSizeSliderWaitsForTheLook() throws Exception {
+        open(EnumSet.of(PatchFamily.SHARED_POST_LOOK));
+        Preference found = page.getPreferenceScreen().findPreference(Settings.IOS_SHARED_POST_NAME_SIZE.key);
+        assertTrue(String.valueOf(found), found instanceof HushgramPreferenceFragment.SliderRow);
+        HushgramPreferenceFragment.SliderRow slider = (HushgramPreferenceFragment.SliderRow) found;
+        assertEquals("Name size", String.valueOf(slider.getTitle()));
+        assertEquals(100, (int) Settings.IOS_SHARED_POST_NAME_SIZE.defaultValue);
+        assertFalse("a change shows on the next sticker", Settings.IOS_SHARED_POST_NAME_SIZE.rebootApp);
+        assertEquals(Collections.singletonList(Settings.IOS_SHARED_POST_LOOK), Settings.IOS_SHARED_POST_NAME_SIZE.getParentSettings());
+        assertEquals("Turn on iOS look for shared posts to use this slider.", String.valueOf(slider.getSummary()));
+
+        ((SwitchPreference) page.getPreferenceScreen().findPreference(Settings.IOS_SHARED_POST_LOOK.key)).setChecked(true);
+        ShadowLooper.idleMainLooper();
+        assertEquals("100% (standard)", String.valueOf(slider.getSummary()));
+        slider.choose(60);
+        ShadowLooper.idleMainLooper();
+        assertEquals(60, (int) Settings.IOS_SHARED_POST_NAME_SIZE.savedValue());
+        assertEquals("60%", String.valueOf(slider.getSummary()));
     }
     /**
      * Your font on shared posts asks for a font file of its own and shows on only once one loads (#968).

@@ -4442,3 +4442,6 @@ Meta can see when these are on. Using them can get your account suspended.	Meta 
 Meta can see the switches with a red !, so leave those off if you're worried.	Meta có thể thấy các công tắc có dấu ! màu đỏ, nên hãy để chúng tắt nếu bạn lo lắng.
 # context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
 Turn on %s first.	Hãy bật %s trước.
+# context: Stories > iOS look for shared posts, slider for the username size on the shared post card (#1284)
+Name size	Cỡ tên
+How big the name on a shared post's card is. At the standard setting it's the size the iPhone app draws it. A change shows on the next post you share.	Tên trên thẻ bài viết được chia sẻ lớn cỡ nào. Ở mức tiêu chuẩn, tên có cỡ bằng cỡ ứng dụng iPhone vẽ. Thay đổi hiện ở bài viết tiếp theo bạn chia sẻ.

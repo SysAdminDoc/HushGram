@@ -441,6 +441,7 @@ public final class ConfigurationBackup {
         }
         if (PatchFamily.SHARED_POST_LOOK.inBuild()) {
             settings.put(Settings.IOS_SHARED_POST_SHADOW.key, Settings.IOS_SHARED_POST_SHADOW);
+            settings.put(Settings.IOS_SHARED_POST_NAME_SIZE.key, Settings.IOS_SHARED_POST_NAME_SIZE);
         }
         if (PatchFamily.GLASS_CHAT.inBuild()) {
             settings.put(Settings.GLASS_CHAT_TOP_BAR_OPACITY.key, Settings.GLASS_CHAT_TOP_BAR_OPACITY);

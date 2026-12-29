@@ -617,6 +617,14 @@ abstract class LookAndGlassRows extends StoryAndTabChoiceRows {
         return row;
     }
 
+    /** How big the name on a post shared to your story is, from a slider in percent of the iOS look's size (#1284). */
+    static SliderRow sharedPostNameSizeRow(Context context) {
+        SliderRow row = new SliderRow(context, Settings.IOS_SHARED_POST_NAME_SIZE, 5, L10n.t("%1$d%%"));
+        row.setTitle(L10n.t("Name size"));
+        row.setText(String.valueOf(Settings.IOS_SHARED_POST_NAME_SIZE.savedValue()));
+        return row;
+    }
+
     /** How hard the pill bends what's behind its edge, liquid or not, from a slider in percent of the standard bend (#391). */
     static SliderRow glassRefractRow(Context context) {
         SliderRow row = new SliderRow(context, Settings.GLASS_TAB_BAR_REFRACT_STRENGTH, 10, L10n.t("%1$d%%"));

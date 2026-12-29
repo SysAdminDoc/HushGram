@@ -3672,3 +3672,6 @@ Meta can see when these are on. Using them can get your account suspended.	Meta 
 Meta can see the switches with a red !, so leave those off if you're worried.	Meta может заметить переключатели с красным !, так что не включай их, если беспокоишься.
 # context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
 Turn on %s first.	Сначала включи %s.
+# context: Stories > iOS look for shared posts, slider for the username size on the shared post card (#1284)
+Name size	Размер имени
+How big the name on a shared post's card is. At the standard setting it's the size the iPhone app draws it. A change shows on the next post you share.	Насколько крупное имя на карточке репоста публикации. В стандартной настройке оно такого размера, как в приложении для iPhone. Изменение будет видно в следующей публикации, которой вы поделитесь.

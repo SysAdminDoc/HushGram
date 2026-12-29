@@ -145,6 +145,7 @@ Every HushGram release, newest first.
 * The Download log under Downloads has a Saving now tab, a download queue listing only the saves running or waiting, each named by its account or file. Tap one to cancel it. Asked for in #792.
 * HushGram now patches the x86_64 build of Instagram 460.0.0.45.74 (build 386614101), the one emulators and x86 Chromebooks install. It's on APKMirror beside the other builds.
 * `Use the system photo picker` is new under Ads and privacy. The new post gallery's album list gets Photo picker, even without photo access, so Instagram sees only what you pick. Android 13 and up. Starts off. Idea from Dreaming-Codes.
+* `Name size` is new under `iOS look for shared posts` in Stories. It sets the username's size on a post you share to your story, from half to one and a half times the iPhone size. Asked for in #1284.
 
 ### Bug Fixes
 

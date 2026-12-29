@@ -4063,3 +4063,6 @@ Meta can see when these are on. Using them can get your account suspended.	يم�
 Meta can see the switches with a red !, so leave those off if you're worried.	يمكن لـ Meta رؤية المفاتيح التي تحمل علامة ! حمراء، لذا اتركها متوقفة إذا كنت قلقًا.
 # context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
 Turn on %s first.	شغّل %s أولًا.
+# context: Stories > iOS look for shared posts, slider for the username size on the shared post card (#1284)
+Name size	حجم الاسم
+How big the name on a shared post's card is. At the standard setting it's the size the iPhone app draws it. A change shows on the next post you share.	مدى كبر الاسم على بطاقة المنشور المشارك. عند الإعداد القياسي يكون بالحجم الذي يرسمه به تطبيق iPhone. يظهر التغيير في المنشور التالي الذي تشاركه.

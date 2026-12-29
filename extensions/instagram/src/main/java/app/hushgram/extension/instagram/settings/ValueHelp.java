@@ -70,6 +70,7 @@ final class ValueHelp {
         t.put(Settings.GLASS_CHAT_TOP_BAR_OPACITY.key, () -> L10n.t("How strong the frosted tint behind a chat's top bar is."));
         t.put(Settings.GLASS_CHAT_BOX_OPACITY.key, () -> L10n.t("How strong the frosted tint behind a chat's message bar is."));
         t.put(Settings.IOS_SHARED_POST_SHADOW.key, () -> L10n.t("How dark the soft shadow under a shared post's card is."));
+        t.put(Settings.IOS_SHARED_POST_NAME_SIZE.key, () -> L10n.t("How big the name on a shared post's card is. At the standard setting it's the size the iPhone app draws it. A change shows on the next post you share."));
         t.put(Settings.GLASS_TAB_BAR_REFRACT_STRENGTH.key, () -> L10n.t("How much the glass rim bends what passes under its edge."));
         t.put(Settings.GLASS_TAB_BAR_SATURATION.key, () -> L10n.t("How vivid the colors behind the glass look through it."));
         t.put(Settings.GLASS_TAB_BAR_SIDE_MARGIN.key, () -> L10n.t("How much room the tab bar leaves at the sides of the screen. At 0 it runs to the edges."));

@@ -145,6 +145,8 @@ public final class Sketches {
         toggle("hushgram_story_scrubber", Sketches::storyScrubber);
         toggle("hushgram_story_seek_bar", Sketches::storySeekBar);
         toggle("hushgram_ios_shared_post_look", Sketches::iosSharedPostLook);
+        choice("hushgram_ios_shared_post_name_size_percent", Sketches::sharedPostNameSize,
+                () -> percent(50), () -> percent(150));
         toggle("hushgram_story_highlight_cover", Sketches::storyHighlightCover);
         // Profiles.
         toggle("hushgram_likes_shortcut", Sketches::likesShortcut);
@@ -1041,6 +1043,31 @@ public final class Sketches {
         p.circle(left + 5, top + 5, 2.4f, p.line);
         if (on) p.rect(left + 10, top + 3.6f, left + 34, top + 6.4f, 1.4f, p.accent);
         else p.text(left + 10, top + 5, 18, p.line);
+        p.rect(left + 2, photo, right - 2, foot - 2, 1, p.bar);
+        p.navigationBar(false);
+    }
+
+    /**
+     * The iPhone card of a post shared to a story being made, its name in the accent at half the iOS size, then at
+     * half again (#1284). The card, its shadow and the picture stay the same.
+     */
+    private static void sharedPostNameSize(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION - 13;
+        p.rect(2, STATUS + 1, WIDTH - 2, bottom, 4, p.block);
+        p.statusBar(false);
+        for (int button = 0; button < 4; button++) p.circle(WIDTH - 9 - button * 10, STATUS + 9, 3, p.line);
+        float wide = 58;
+        float left = (WIDTH - wide) / 2f;
+        float right = left + wide;
+        float top = 40;
+        float photo = top + 10;
+        float foot = photo + wide - 2;
+        p.rect(left - 1, top + 2, right + 1, foot + 4, 5, 0x55000000);
+        p.rect(left, top, right, foot, 4, p.screen);
+        p.circle(left + 5, top + 5, 2.4f, p.line);
+        float scale = on ? 1.5f : 0.5f;
+        float half = 1.4f * scale;
+        p.rect(left + 10, top + 5 - half, left + 10 + 24 * scale, top + 5 + half, half / 2f + 0.3f, p.accent);
         p.rect(left + 2, photo, right - 2, foot - 2, 1, p.bar);
         p.navigationBar(false);
     }

@@ -717,6 +717,14 @@ public class EntryStoryVideoSettings extends BaseSettings {
                     .withRange(0, 300);
 
     /**
+     * Under {@link #IOS_SHARED_POST_LOOK}: how big the name on a shared post's card is, in percent of the iOS look's
+     * size, from a slider (#1284). Read as each sticker is built, so a change shows on the next one.
+     */
+    public static final IntegerSetting IOS_SHARED_POST_NAME_SIZE =
+            new IntegerSetting("hushgram_ios_shared_post_name_size_percent", 100, false, parent(IOS_SHARED_POST_LOOK))
+                    .withRange(50, 150);
+
+    /**
      * Under {@link #IOS_SHARED_POST_LOOK}: the name on a shared post's card is drawn in a font file picked for it,
      * at the look's semibold weight, or in the first of the story fonts until one is picked (#968). Read each time
      * the story composer builds the sticker. Off to start, and turned on only once a picked file loads as a font.

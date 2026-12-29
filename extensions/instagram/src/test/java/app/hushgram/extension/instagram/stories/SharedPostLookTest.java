@@ -80,6 +80,7 @@ public class SharedPostLookTest {
     @After public void restore() {
         Settings.IOS_SHARED_POST_LOOK.resetToDefault();
         Settings.IOS_SHARED_POST_SHADOW.resetToDefault();
+        Settings.IOS_SHARED_POST_NAME_SIZE.resetToDefault();
         Settings.IOS_SHARED_POST_FONT.resetToDefault();
         Settings.HIDE_SHARED_POST_AVATAR.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -185,6 +186,35 @@ public class SharedPostLookTest {
         name.setTextSize(44f);
         assertEquals("a size Instagram sets again gets the iOS share", 35.2f, SharedPostLook.nameSize(name), 0.001f);
         assertTrue(line(), line().contains("name set to the iOS size 2"));
+    }
+
+    /**
+     * #1284: the Name size slider scales the iOS size, 80% of Instagram's, from half of it to half again, and a
+     * saved value past either end is held at that end.
+     */
+    @Test public void theNameSizeSliderScalesTheIosSize() {
+        assertEquals(0.8f, SharedPostLook.nameScale(100), 0.0001f);
+        assertEquals(0.4f, SharedPostLook.nameScale(50), 0.0001f);
+        assertEquals(0.6f, SharedPostLook.nameScale(75), 0.0001f);
+        assertEquals(1.2f, SharedPostLook.nameScale(150), 0.0001f);
+        assertEquals("held at the least", 0.4f, SharedPostLook.nameScale(10), 0.0001f);
+        assertEquals("held at the most", 1.2f, SharedPostLook.nameScale(400), 0.0001f);
+        assertEquals("the look's own size to start", 100, (int) Settings.IOS_SHARED_POST_NAME_SIZE.defaultValue);
+
+        Settings.IOS_SHARED_POST_NAME_SIZE.save(50);
+        Paint name = new Paint(Paint.ANTI_ALIAS_FLAG);
+        name.setTextSize(40f);
+        name.setTextSize(SharedPostLook.nameSize(name));
+        assertEquals("half the iOS size", 16f, name.getTextSize(), 0.001f);
+        assertEquals("still never shrunk twice", 16f, SharedPostLook.nameSize(name), 0.001f);
+        Settings.IOS_SHARED_POST_NAME_SIZE.save(150);
+        Paint bigger = new Paint(Paint.ANTI_ALIAS_FLAG);
+        bigger.setTextSize(40f);
+        assertEquals("half again the iOS size", 48f, SharedPostLook.nameSize(bigger), 0.001f);
+        Settings.IOS_SHARED_POST_LOOK.save(false);
+        Paint off = new Paint(Paint.ANTI_ALIAS_FLAG);
+        off.setTextSize(40f);
+        assertEquals("the look off keeps Instagram's size whatever the slider says", 40f, SharedPostLook.nameSize(off), 0f);
     }
 
     /**

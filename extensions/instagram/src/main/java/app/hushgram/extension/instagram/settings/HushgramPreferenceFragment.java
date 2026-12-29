@@ -638,7 +638,8 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                             || Settings.GLASS_TAB_BAR_SIDE_MARGIN.key.equals(key)
                             || Settings.GLASS_TAB_BAR_PILL_SIDE.key.equals(key)
                             || Settings.GLASS_TAB_BAR_SATURATION.key.equals(key));
-                    belongs |= family == PatchFamily.SHARED_POST_LOOK && Settings.IOS_SHARED_POST_SHADOW.key.equals(key);
+                    belongs |= family == PatchFamily.SHARED_POST_LOOK && (Settings.IOS_SHARED_POST_SHADOW.key.equals(key)
+                            || Settings.IOS_SHARED_POST_NAME_SIZE.key.equals(key));
                     belongs |= family == PatchFamily.GLASS_CHAT && (Settings.GLASS_CHAT_TOP_BAR_OPACITY.key.equals(key)
                             || Settings.GLASS_CHAT_BOX_OPACITY.key.equals(key));
                     belongs |= family == PatchFamily.VIDEO_DOWNLOAD && (Settings.HOLD_TO_DOWNLOAD.key.equals(key)

@@ -52,6 +52,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *   <li>{@link #nameSize} and {@link #nameBuilt}: where the sticker's constructor returns. Instagram
  *   gives the name its size and its own shadow after {@link #namePaint}, so the iOS size goes in
  *   through the name's own setter there, which lays it out again, and the look's shadow goes back on.
+ *   The Name size slider scales that size from half the iOS size to half again (#1284).
  *   A build where the patch can't place these keeps Instagram's size and shadow.</li>
  *   <li>{@link #avatar} and {@link #avatarRing}: in place of the sticker's draws of the post owner's
  *   profile picture and the ring one style draws around it, so Hide the picture on shared posts can
@@ -90,6 +91,12 @@ public final class SharedPostLook {
      * it tall on Android and 2.5% on iOS (#968).
      */
     static final float NAME_SCALE = 0.8f;
+    /**
+     * The Name size slider's range, in percent of {@link #NAME_SCALE}'s iOS size (#1284): half of it to half again,
+     * which is 40% to 120% of Instagram's size.
+     */
+    static final int LEAST_NAME_SIZE = 50;
+    static final int MOST_NAME_SIZE = 150;
     /**
      * How far the shadow under the name blurs, in dp. Tight and a little low, as iOS draws it, so the
      * name reads as lifted off a light story rather than wrapped in a glow (#968).
@@ -245,8 +252,9 @@ public final class SharedPostLook {
     /**
      * Injected where the sticker's constructor returns, once Instagram has given the name [paint] its
      * own size (#968). Answers the size the sticker then lays the name out at through the name's own
-     * setter: the iOS size, 80% of Instagram's, or Instagram's as it is while the look is off. A size
-     * the look already set is answered as it is, so a name is never shrunk twice. Never throws.
+     * setter: the iOS size, 80% of Instagram's, scaled by the Name size slider (#1284), or Instagram's as
+     * it is while the look is off. A size the look already set is answered as it is, so a name is never
+     * shrunk twice. The slider shows on the next sticker built. Never throws.
      */
     public static float nameSize(Paint paint) {
         if (paint == null) return 0f;
@@ -256,7 +264,7 @@ public final class SharedPostLook {
             if (!on()) return size;
             Float set = SIZED.get(paint);
             if (set != null && set == size) return size;
-            float ios = size * NAME_SCALE;
+            float ios = size * nameScale(nameSizePercent());
             SIZED.put(paint, ios);
             HookStatus.counted(FamilyNames.SHARED_POST_LOOK, NAME_SIZED);
             return ios;
@@ -322,6 +330,15 @@ public final class SharedPostLook {
     /** The card's share of the story's width: the iOS share for Instagram's feed post default, any other as it is. */
     static float width(float stock) {
         return stock == STOCK_WIDTH ? WIDTH : stock;
+    }
+
+    /**
+     * The share of Instagram's size the name takes with the Name size slider at [percent] of the iOS size (#1284),
+     * the slider's range kept: 0.8 at 100, 0.4 at 50, 1.2 at 150.
+     */
+    static float nameScale(int percent) {
+        int kept = Math.max(LEAST_NAME_SIZE, Math.min(MOST_NAME_SIZE, percent));
+        return NAME_SCALE * kept / 100f;
     }
 
     /** The corner radius in pixels for Instagram's [stock] one, which is 12 dp at the screen's density. */
@@ -460,6 +477,12 @@ public final class SharedPostLook {
         Integer saved = Settings.IOS_SHARED_POST_SHADOW.get();
         if (saved == null) return FULL_STRENGTH;
         return Math.max(0, Math.min(MOST_STRENGTH, saved));
+    }
+
+    /** The Name size slider's percent of the iOS size (#1284), the look's own 100 while it's unread. */
+    static int nameSizePercent() {
+        Integer saved = Settings.IOS_SHARED_POST_NAME_SIZE.get();
+        return saved == null ? 100 : saved;
     }
 
     /** The screen's density, from Instagram's resources, or the system's before they're known. */

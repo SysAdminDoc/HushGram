@@ -90,95 +90,95 @@ public final class L10nTranslations {
     }
 
     private static Map<String, String> buildAr() {
-        Map<String, String> table = new HashMap<>(6828);
+        Map<String, String> table = new HashMap<>(6832);
         TableAr_1.fill(table);
         TableAr_2.fill(table);
         return table;
     }
 
     private static Map<String, String> buildDe() {
-        Map<String, String> table = new HashMap<>(6828);
+        Map<String, String> table = new HashMap<>(6832);
         TableDe_1.fill(table);
         return table;
     }
 
     private static Map<String, String> buildEs() {
-        Map<String, String> table = new HashMap<>(6828);
+        Map<String, String> table = new HashMap<>(6832);
         TableEs_1.fill(table);
         return table;
     }
 
     private static Map<String, String> buildFr() {
-        Map<String, String> table = new HashMap<>(6828);
+        Map<String, String> table = new HashMap<>(6832);
         TableFr_1.fill(table);
         return table;
     }
 
     private static Map<String, String> buildIn() {
-        Map<String, String> table = new HashMap<>(6828);
+        Map<String, String> table = new HashMap<>(6832);
         TableIn_1.fill(table);
         return table;
     }
 
     private static Map<String, String> buildIt() {
-        Map<String, String> table = new HashMap<>(6828);
+        Map<String, String> table = new HashMap<>(6832);
         TableIt_1.fill(table);
         return table;
     }
 
     private static Map<String, String> buildKo() {
-        Map<String, String> table = new HashMap<>(6828);
+        Map<String, String> table = new HashMap<>(6832);
         TableKo_1.fill(table);
         return table;
     }
 
     private static Map<String, String> buildPt_rBR() {
-        Map<String, String> table = new HashMap<>(6828);
+        Map<String, String> table = new HashMap<>(6832);
         TablePt_rBR_1.fill(table);
         return table;
     }
 
     private static Map<String, String> buildRu() {
-        Map<String, String> table = new HashMap<>(6832);
+        Map<String, String> table = new HashMap<>(6836);
         TableRu_1.fill(table);
         TableRu_2.fill(table);
         return table;
     }
 
     private static Map<String, String> buildTh() {
-        Map<String, String> table = new HashMap<>(6828);
+        Map<String, String> table = new HashMap<>(6832);
         TableTh_1.fill(table);
         TableTh_2.fill(table);
         return table;
     }
 
     private static Map<String, String> buildTr() {
-        Map<String, String> table = new HashMap<>(6828);
+        Map<String, String> table = new HashMap<>(6832);
         TableTr_1.fill(table);
         return table;
     }
 
     private static Map<String, String> buildUk() {
-        Map<String, String> table = new HashMap<>(6852);
+        Map<String, String> table = new HashMap<>(6856);
         TableUk_1.fill(table);
         TableUk_2.fill(table);
         return table;
     }
 
     private static Map<String, String> buildVi() {
-        Map<String, String> table = new HashMap<>(6828);
+        Map<String, String> table = new HashMap<>(6832);
         TableVi_1.fill(table);
         return table;
     }
 
     private static Map<String, String> buildZh() {
-        Map<String, String> table = new HashMap<>(6828);
+        Map<String, String> table = new HashMap<>(6832);
         TableZh_1.fill(table);
         return table;
     }
 
     private static Map<String, String> buildZh_rTW() {
-        Map<String, String> table = new HashMap<>(6828);
+        Map<String, String> table = new HashMap<>(6832);
         TableZh_rTW_1.fill(table);
         return table;
     }

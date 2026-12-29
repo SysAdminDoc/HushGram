@@ -14,6 +14,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyViewsHiddenFromRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onFlip;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.priorityAccountsRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.sharedPostNameSizeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.sharedPostShadowRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyBarRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyButtonsPlaceRow;
@@ -448,6 +449,7 @@ final class StoriesCategory {
                     L10n.t("A post you share to your story gets a bigger card with a soft shadow and a semibold name, "
                             + "the way it looks on an iPhone.")));
             stories.add(sharedPostShadowRow(context));
+            stories.add(sharedPostNameSizeRow(context));
             if (build.contains(PatchFamily.STORY_FONTS)) {
                 stories.add(page.sharedPostFontRow(context));
             }
