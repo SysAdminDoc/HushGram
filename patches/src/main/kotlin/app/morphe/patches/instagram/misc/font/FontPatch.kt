@@ -147,7 +147,7 @@ private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
  * Instagram's own TextView, also goes to the extension right after Instagram sets it up, so text
  * outside Prism takes the chosen font too.
  *
- * Compose text, a profile's bio on 451 among it (#166), loads Prism Sans by itself, from the font
+ * Compose text, a profile's bio among it (#166), loads Prism Sans by itself, from the font
  * resources through AndroidX's ResourcesCompat.getFont(Context, int). The extension answers that
  * call first, with the chosen font for a Prism Sans resource and nothing for any other, which
  * then loads as before.

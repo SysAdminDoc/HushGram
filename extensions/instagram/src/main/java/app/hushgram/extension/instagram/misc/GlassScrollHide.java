@@ -416,7 +416,7 @@ final class GlassScrollHide {
                 }
                 // The list is looked for at the first move. A Compose list answers canScrollVertically
                 // from the last down it was handed, and this runs before the window hands it this one,
-                // so on a screen just opened it said it couldn't scroll (#65, 451's Activity tab).
+                // so on a screen just opened it said it couldn't scroll (#65, the Activity tab).
                 scroller = null;
                 findScrollerAtMove = true;
                 downX = Math.round(event.getRawX());
@@ -585,7 +585,7 @@ final class GlassScrollHide {
     /**
      * The innermost view under the point that holds others and can scroll up or down, or null. The bar's own
      * branch is skipped. A text cut short says it can scroll down too, though no finger scrolls it, and as the
-     * innermost it would stand in for the list (#65: Activity's rows on 451 never shrank the bar).
+     * innermost it would stand in for the list (#65: Activity's rows never shrank the bar).
      */
     @Nullable
     private View findScroller(View view, int x, int y, int depth) {

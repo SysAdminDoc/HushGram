@@ -113,7 +113,7 @@ public final class GlassScreens {
      */
     static final String STORY_MEDIA = "reel_viewer_media_container";
     static final String[] STORY_BUTTONS = {"toolbar_like_button", "toolbar_comment_button", "toolbar_reshare_button"};
-    /** The Add comment bar under a reel (454, #648). */
+    /** The Add comment bar under a reel (#648). */
     static final String REEL_BOX = "comment_composer_inner_layout";
     /** Search's box, by the names Instagram's Search screens give it, the first one on screen wins. */
     static final String[] SEARCH_BOXES = {"explore_action_bar_container", "action_bar_search_hints_text_layout",

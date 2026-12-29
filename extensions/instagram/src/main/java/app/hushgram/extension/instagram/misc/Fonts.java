@@ -393,7 +393,7 @@ public final class Fonts {
 
     /**
      * Injected first in AndroidX's ResourcesCompat.getFont(Context, int), which Compose text (a
-     * profile's bio on 451, #166) and Instagram's own font loader read Prism Sans through. Answers
+     * profile's bio, #166) and Instagram's own font loader read Prism Sans through. Answers
      * the chosen font at the weight of the Prism Sans resource [id] names, or null for any other
      * font, with Instagram's font chosen, or before the settings are read, and the resource then
      * loads as before. Never throws.
