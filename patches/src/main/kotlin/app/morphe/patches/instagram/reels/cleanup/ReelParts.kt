@@ -34,7 +34,8 @@ internal const val HIDE_PAUSE_SOUND_BUTTON = "$DECLUTTER->hidePauseSoundButton()
 internal const val LEAVE_OUT_AUTHOR_PHOTO = "$DECLUTTER->leaveOutAuthorPhoto(Ljava/lang/Object;Ljava/lang/Object;)V"
 
 /**
- * A part of the Reels viewer the patch hides: the method whose marker ends in [marker], and the
+ * A part of the Reels viewer the patch hides: the method holding [marker], when it's one of the
+ * [CLEANUP_MARKERS] 460 keeps, or else the one its anchor names (ReelPartAnchors.kt), and the
  * extension hook asked first thing in it. A render answers nothing when the hook says to hide, and
  * the check answers no.
  */
@@ -52,11 +53,11 @@ internal val FOLLOW_PARTS = listOf(
 )
 
 /**
- * The pills that prompt you to make something or promote something. On Instagram 449 the first
- * four and the glasses pills sit above the author, built by the component that also draws a live
- * badge and a state-controlled media label, which have renders of their own and stay. The Meta AI
- * pill sits in the reel's media info. Instagram 459 dropped the blue glasses pill and the three shop
- * glasses pills (Ray-Ban Meta black and semi-transparent, AI glasses), leaving three glasses pills.
+ * The pills that prompt you to make something or promote something, each the render of a component
+ * of its own: the creation tool and template pills, the Meta AI pill, the affiliate pill and the
+ * three glasses pills. Instagram 459 dropped the blue glasses pill and the three shop glasses pills
+ * (Ray-Ban Meta black and semi-transparent, AI glasses). On 460 two of the glasses pills still hold
+ * their markers.
  */
 internal val CHIP_PARTS = listOf(
     "ClipsBaselAttributionPillComponent_render",
@@ -81,18 +82,20 @@ internal val SOCIAL_PARTS = listOf(
 )
 
 /**
- * The Add a comment bar the Reels tab draws under a reel on 450, a component of its own (the
- * controller below handles the bar of reels opened from elsewhere). Its render answers nothing when
- * the switch for all reels is on, and the reel's comment button still opens the comments.
+ * The Add a comment bar the Reels tab draws under a reel, a component of its own whose render holds
+ * its marker on 460 (0LyU.A0p on 386614099; the controller below handles the bar of reels opened
+ * from elsewhere). Its render answers nothing when the switch for all reels is on, and the reel's
+ * comment button still opens the comments.
  */
 internal val COMMENT_BAR_PARTS = listOf(ReelPart("ClipsViewerInViewerCommentBarComponent_render", HIDE_EVERY_COMMENT_BAR))
 
 /**
  * The Save button in a reel's right-hand button column, and the save count under it. On Instagram
- * 450 the reel's button column (the clips UFI) builds each button in a method of its own that answers
- * nothing when the reel has none, and the column adds only what it's handed, so an empty answer
- * closes up with no gap. They are not renders: each takes the component scope and two colors (a
- * long each) and is an instance method. A feed post's Save button is another component.
+ * 460 the reel's button column (the clips UFI) builds each in a private method of its own that
+ * answers nothing when the reel has none (01VO.A0M and 01VO.A0D on 386614099), and the column adds
+ * only what it's handed (00eO.A00 skips a null), so an empty answer closes up with no gap. They are
+ * not renders: each takes the builders' scope and two colors (a long each) and is an instance method.
+ * A feed post's Save button is another component.
  */
 internal val SAVE_PARTS = listOf(
     ReelPart("ClipsUfiComponent_maybeCreateSaveButtonComponent", HIDE_SAVE_BUTTON),
@@ -100,8 +103,8 @@ internal val SAVE_PARTS = listOf(
 )
 
 /**
- * The Like button and the like count in the same column (#668). On Instagram 454 the clips UFI
- * builds each in a private method of its own, marked like the Save builders, and adds what it
+ * The Like button and the like count in the same column (#668). On Instagram 460 the clips UFI
+ * builds each in a private method of its own (01VO.A0K and 01VO.A02 on 386614099) and adds what it
  * answers the same way, so an empty answer leaves no gap. Each takes more than the Save builders
  * (the like actions and the like count's state), so only the kind of method is checked.
  */
@@ -111,9 +114,9 @@ internal val LIKE_PARTS = listOf(
 )
 
 /**
- * The big pause icon a paused reel shows, and the sound button beside it (#686). On Instagram 454
- * the pause-and-mute component builds each in a private method of its own, marked like the clips UFI
- * builders, and its render adds what they answer to a list that skips an empty answer, so a paused
+ * The big pause icon a paused reel shows, and the sound button beside it (#686). On Instagram 460
+ * the pause-and-mute component builds each in a private method of its own (01R6.A01 and 01R6.A0A on
+ * 386614099), and its render adds what they answer to a list that skips an empty answer, so a paused
  * reel then shows just its frame. The render also hides the reel's buttons while paused, which stays.
  * The sound button's builder is called from two places, before or after the icon, and both answer
  * through it. Each takes the component scope, the sound one a flag too, and is an instance method.
@@ -125,7 +128,8 @@ internal val PAUSE_PARTS = listOf(
 
 /**
  * The Comment button's component, by its render's marker. Its builder in the clips UFI carries no
- * marker of its own on 454: it's the one method of the UFI answering this component. The comment
+ * marker of its own on 460: it's the one method of the UFI answering this component (01VO.A0J on
+ * 386614099). The comment
  * count's builder is the one other method of the UFI taking the same parameters and loading
  * [UFI_COUNT], the resource name of the count's text.
  */
@@ -136,8 +140,9 @@ internal val COMMENT_COUNT = ReelPart(UFI_COUNT, HIDE_COMMENT_COUNT)
 
 /**
  * The repost count under the Repost button (#719). Its builder in the clips UFI holds no marker on
- * 454 either: it's the one unmarked method of the UFI taking the Save builders' parameters (the
- * scope and two colors) and loading [UFI_COUNT]. The save count's loads its own text name.
+ * 460 either: it's the one unmarked method of the UFI taking the Save builders' parameters (the
+ * scope and two colors) and loading [UFI_COUNT] (01VO.A0C on 386614099). The save count's loads its
+ * own text name.
  */
 internal val REPOST_COUNT = ReelPart(UFI_COUNT, HIDE_REPOST_COUNT)
 
@@ -212,7 +217,8 @@ internal val SOCIAL_CONTEXT_TYPES = listOf("FOLLOWED_BY", "LIKED_BY")
  * The controller of the Add comment bar under a reel opened outside the Reels tab, such as from a
  * profile's reposts: its show, the hide Instagram calls itself, its onViewCreated, which inflates
  * the bar and keeps it, and its unVanish, which puts the bar back after the viewer hid it for a
- * while without going through the show (on 450 a lambda outside the controller holds it).
+ * while without going through the show (a lambda outside the controller holds it, 0MF0.A01 on
+ * 386614099). On 460 only the unVanish holds its marker; the anchors find the other three.
  */
 internal const val COMMENT_BAR_SHOW = "ClipsViewerCommentBarController_showCommentBar"
 internal const val COMMENT_BAR_HIDE = "ClipsViewerCommentBarController_hideCommentBar"
@@ -223,9 +229,11 @@ internal const val COMMENT_BAR_UNVANISH = "ClipsViewerCommentBarController_unVan
  * The controller of the reply bar under a reel opened with something to reply to, such as from a
  * chat (#177): the Reply to field with its quick reactions and plus button. Its show sets the bar
  * visible or gone by the controller's own hidden flag, its onViewCreated inflates the bar and calls
- * the hide when that flag is already set, and the hide is Instagram's own. On 450 the show and the
+ * the hide when that flag is already set, and the hide is Instagram's own. On 460 the show and the
  * hide are merged into the controller's superclass, shared with the Spotlight reply bar, and reach
- * this controller's code through an instance check, so only the onViewCreated names its class.
+ * this controller's code through an instance check, so only the onViewCreated names its class
+ * (0UM3.A1R and 0UM3.A1Q above 0UL9 on 386614099, alike on all four builds). None of the three holds
+ * a marker of its own there; the merged two hold the Spotlight reply bar's.
  */
 internal const val DIRECT_REPLY_BAR_SHOW = "ClipsViewerDirectReplyBarController_showReplyBar"
 internal const val DIRECT_REPLY_BAR_HIDE = "ClipsViewerDirectReplyBarController_hideReplyBar"
@@ -241,7 +249,21 @@ internal const val CHAT_SOURCE = "DIRECT"
 /** Where the viewer was opened from, an enum that keeps its name, which the controller holds. */
 internal const val CLIPS_VIEWER_SOURCE = "Lcom/instagram/clips/intf/ClipsViewerSource;"
 
-internal val CLEANUP_MARKERS = REEL_PARTS.map { it.marker } + SAVE_PARTS.map { it.marker } + LIKE_PARTS.map { it.marker } +
-    PAUSE_PARTS.map { it.marker } + COMMENT_BUTTON_RENDER + SHARE_COUNT_MARKER + PRODUCT_CTA.marker + FLOATING_BUBBLES + SOCIAL_CONTEXT_CHECK +
-    COMMENT_BAR_SHOW + COMMENT_BAR_HIDE + COMMENT_BAR_CREATED + COMMENT_BAR_UNVANISH +
-    DIRECT_REPLY_BAR_SHOW + DIRECT_REPLY_BAR_HIDE + DIRECT_REPLY_BAR_CREATED + SPOTLIGHT_REPLY_BAR_SHOW + SPOTLIGHT_REPLY_BAR_HIDE
+/**
+ * The markers Instagram 460 still holds, each in one method on all four of its builds: the renders of
+ * two glasses pills, the related ads pivot, the shop lens mid-scene pill and the in-viewer comment
+ * bar, the social context check, the comment bar's unVanish, and the Spotlight reply bar's show and
+ * hide, which the direct reply bar shares. Every other part is found by its anchor, and its marker
+ * only keys it.
+ */
+internal val CLEANUP_MARKERS = listOf(
+    "ClipsWearablesAttributionBlackToGradientPillComponent_render",
+    "ClipsWearablesAttributionRimLightInnerPillComponent_render",
+    "ClipsRelatedAdsPivotComponent_render",
+    "ShopLensMidSceneComponent_render",
+    COMMENT_BAR_PARTS.single().marker,
+    SOCIAL_CONTEXT_CHECK,
+    COMMENT_BAR_UNVANISH,
+    SPOTLIGHT_REPLY_BAR_SHOW,
+    SPOTLIGHT_REPLY_BAR_HIDE,
+)

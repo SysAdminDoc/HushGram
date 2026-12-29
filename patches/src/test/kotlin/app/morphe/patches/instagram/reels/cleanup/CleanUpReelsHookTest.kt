@@ -40,10 +40,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
-import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
-import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
-import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -53,8 +49,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CleanUpReelsHookTest {
+    /** What a render takes and answers on 460 (06iv and 07j1 on 386614099). */
     private val scope = "Lfixture/ComponentScope;"
     private val component = "Lfixture/Component;"
+
+    /** What the clips UFI's and the pause component's builders take on 460 (15yV on 386614099). */
+    private val builderScope = "Lfixture/BuilderScope;"
     private val productDetails = "Lcom/instagram/user/model/ProductDetailsProductItemDictIntf;"
 
     /** The hooks the patch writes are in the ReelDeclutter the bundle ships, public and static. */
@@ -73,7 +73,7 @@ class CleanUpReelsHookTest {
         }
     }
 
-    /** Each part's method asks its hook first; the Legacy Follow button of the suggested accounts' cards stays. */
+    /** Each part's method asks its hook first. */
     @Test
     fun eachPartAsksItsHookFirst() {
         val context = PatchContexts.of(classes())
@@ -85,87 +85,68 @@ class CleanUpReelsHookTest {
             assertGuardFirst(part.marker, part, method)
         }
         val ufi = context.mutableClassDefBy(UFI).methods
-        assertEquals(setOf("A0D", "A06", "A0J", "A02", "A0I", "A0E", "A0C", "A0q", "A0H", "A0M"), ufi.map { it.name }.toSet())
-        SAVE_PARTS.zip(listOf("A0D", "A06")).forEach { (part, name) -> assertGuardFirst(part.marker, part, ufi.single { it.name == name }) }
+        assertEquals(setOf("A0p", "A0M", "A0D", "A0K", "A02", "A0J", "A0E", "A0C", "A0G", "A0H"), ufi.map { it.name }.toSet())
+        SAVE_PARTS.zip(listOf("A0M", "A0D")).forEach { (part, name) -> assertGuardFirst(part.marker, part, ufi.single { it.name == name }) }
         // The Like and Comment buttons and their counts (#668), the repost count (#719) and the More
         // button's two builders (#647); the Comment button's render stays as it was.
         (LIKE_PARTS + COMMENT_BUTTON + COMMENT_COUNT + REPOST_COUNT + MORE_PARTS)
-            .zip(listOf("A0J", "A02", "A0I", "A0E", "A0C", "A0H", "A0M")).forEach { (part, name) ->
+            .zip(listOf("A0K", "A02", "A0J", "A0E", "A0C", "A0G", "A0H")).forEach { (part, name) ->
             assertGuardFirst(part.hook, part, ufi.single { it.name == name })
         }
         // The share count (#719): handed to the hook right before its add, which the branch with no
         // count reaches through the hook too.
-        assertShareCountHooked("stand-in", ufi.single { it.name == "A0q" }, 1, component, reached = true)
+        assertShareCountHooked("stand-in", ufi.single { it.name == "A0p" }, 1, component, reached = true)
         assertEquals("the Comment button's render was touched", 3,
             context.mutableClassDefBy(owner(COMMENT_BUTTON_RENDER)).methods.single().instructions().size)
         // The reel CTA's render is asked right where it starts building the product button, after its three checks.
         assertGuardFirst(PRODUCT_CTA.marker, PRODUCT_CTA, context.mutableClassDefBy(owner(PRODUCT_CTA.marker)).methods.single(), at = 10)
         // A paused reel's big pause icon and sound button (#686); the component's render stays as it was.
         val pause = context.mutableClassDefBy(PAUSE).methods
-        PAUSE_PARTS.zip(listOf("A01", "A0B")).forEach { (part, name) -> assertGuardFirst(part.marker, part, pause.single { it.name == name }) }
-        assertEquals("the pause component's render was touched", 3, pause.single { it.name == "A0q" }.instructions().size)
-        val legacy =context.mutableClassDefBy(owner("ClipsFollowButtonComponentLegacy_render")).methods.single()
-        assertEquals("the Legacy Follow button was touched", 3, legacy.instructions().size)
+        PAUSE_PARTS.zip(listOf("A01", "A0A")).forEach { (part, name) -> assertGuardFirst(part.marker, part, pause.single { it.name == name }) }
+        assertEquals("the pause component's render was touched", 2, pause.single { it.name == "A0p" }.instructions().size)
         assertBubblesGuarded("stand-in", context.mutableClassDefBy(BUBBLES).methods.single(), "$NO_BUBBLES->A00:$NO_BUBBLES")
         assertLineGuarded("stand-in", context.mutableClassDefBy(VIEW_UTIL).methods.single(), 1, 2, 1)
         val bar = context.mutableClassDefBy(BAR)
-        assertCommentBarGuarded("stand-in", bar.methods.single { it.name == "A0t" }, bar.methods.single { it.name == "onViewCreated" },
-            "$BAR->source:$CLIPS_VIEWER_SOURCE", "$BAR->A0r()V", "$BAR->bar:$VIEW", 0)
-        assertSpaceKept("stand-in", bar.methods.single { it.name == "A0r" }, "$BAR->bar:$VIEW", "$BAR->source:$CLIPS_VIEWER_SOURCE", 1)
+        assertCommentBarGuarded("stand-in", bar.methods.single { it.name == "A1Q" }, bar.methods.single { it.name == "onViewCreated" },
+            "$BAR->source:$CLIPS_VIEWER_SOURCE", "$BAR->A1O()V", "$BAR->bar:$VIEW", 0)
+        assertSpaceKept("stand-in", bar.methods.single { it.name == "A1O" }, "$BAR->bar:$VIEW", "$BAR->source:$CLIPS_VIEWER_SOURCE", 1)
         val back = context.mutableClassDefBy(UNVANISH).methods.single()
-        assertUnVanishGuarded("stand-in", back, 5, 2, "$BAR->source:$CLIPS_VIEWER_SOURCE", "$BAR->A0r()V", 0)
-        val show = context.mutableClassDefBy(REPLY_BASE).methods.single { it.name == "A0u" }
+        assertUnVanishGuarded("stand-in", back, 5, 2, "$BAR->source:$CLIPS_VIEWER_SOURCE", "$BAR->A1O()V", 0)
+        val show = context.mutableClassDefBy(REPLY_BASE).methods.single { it.name == "A1R" }
         val created = context.mutableClassDefBy(REPLY).methods.single { it.name == "onViewCreated" }
-        val before = classes().flatMap { it.methods }
-        assertEquals("the show grows by the guard", before.single { DIRECT_REPLY_BAR_SHOW in it.markers() }.instructions().size + 4,
-            show.instructions().size)
-        assertEquals("onViewCreated grows by the guard", before.single { DIRECT_REPLY_BAR_CREATED in it.markers() }.instructions().size + 4,
-            created.instructions().size)
-        assertReplyBarGuarded("stand-in", show, created, "$REPLY->hidden:Z", "$REPLY->source:$CLIPS_VIEWER_SOURCE", "A0t")
+        val before = classes()
+        fun stock(type: String, name: String) = before.single { it.type == type }.methods.single { it.name == name }.instructions()
+        assertEquals("the show grows by the copy of the controller and the guard", stock(REPLY_BASE, "A1R").size + 5, show.instructions().size)
+        assertEquals("onViewCreated grows by the guard", stock(REPLY, "onViewCreated").size + 4, created.instructions().size)
+        assertReplyBarGuarded("stand-in", show, created, "$REPLY->hidden:Z", "$REPLY->source:$CLIPS_VIEWER_SOURCE", "A1Q")
         assertReplyBarBridge("stand-in", context, REPLY, STAND_IN_CONFIG)
-        // The flag's registers, as the stand-in wrote them: v0 off the controller in v1, and v0 off v4.
+        // The flag's registers, as the stand-in wrote them: v0 over the controller it cast, and v0 off p0, v5.
         val shown = show.instructions().first { it.opcode == Opcode.IGET_BOOLEAN } as TwoRegisterInstruction
-        assertEquals(0 to 1, shown.registerA to shown.registerB)
+        assertEquals(0 to 0, shown.registerA to shown.registerB)
         val made = created.instructions().last { it.opcode == Opcode.IGET_BOOLEAN } as TwoRegisterInstruction
-        assertEquals(0 to 4, made.registerA to made.registerB)
-        // Instagram's hide and the Spotlight reply bar's branch of the merged show are as they were.
-        assertEquals(2, context.mutableClassDefBy(REPLY_BASE).methods.single { it.name == "A0t" }.instructions().size)
+        assertEquals(0 to 5, made.registerA to made.registerB)
+        // Instagram's hide, with the Spotlight reply bar's branch merged in, is as it was.
+        assertEquals(stock(REPLY_BASE, "A1Q").map { it.opcode }, context.mutableClassDefBy(REPLY_BASE).methods.single { it.name == "A1Q" }
+            .instructions().map { it.opcode })
     }
 
     /**
-     * On 451's 385713073 the controller declares the hide itself, over an abstract one of the class it
-     * extends, and onViewCreated calls it through that class. The call still runs the hide.
-     */
-    @Test
-    fun aHideTheControllerDeclaresIsCalledThroughTheClassItExtends() {
-        val context = PatchContexts.of(classes(replyBar = "hide in the controller"))
-
-        hideReelParts()
-
-        val show = context.mutableClassDefBy(REPLY_BASE).methods.single { it.name == "A0u" }
-        val created = context.mutableClassDefBy(REPLY).methods.single { it.name == "onViewCreated" }
-        assertReplyBarGuarded("hide in the controller", show, created, "$REPLY->hidden:Z", "$REPLY->source:$CLIPS_VIEWER_SOURCE", "A0t")
-    }
-
-    /**
-     * On 456 the show reads the hidden flag over the controller it cast. The controller is copied
-     * into a local nothing reads there first, and the guard reads the viewer's source off the copy.
+     * 460's show reads the hidden flag over the controller it cast, on all four builds (0UM3.A1R on
+     * 386614099). The controller is copied into a local nothing reads there first, and the guard
+     * reads the viewer's source off the copy.
      */
     @Test
     fun aShowReadingTheFlagOverTheControllerKeepsTheController() {
-        val context = PatchContexts.of(classes(replyBar = "kept over the controller"))
+        val context = PatchContexts.of(classes())
 
         hideReelParts()
 
-        val show = context.mutableClassDefBy(REPLY_BASE).methods.single { it.name == "A0u" }
+        val show = context.mutableClassDefBy(REPLY_BASE).methods.single { it.name == "A1R" }
         val created = context.mutableClassDefBy(REPLY).methods.single { it.name == "onViewCreated" }
-        assertReplyBarGuarded("over the controller", show, created, "$REPLY->hidden:Z", "$REPLY->source:$CLIPS_VIEWER_SOURCE", "A0t")
+        assertReplyBarGuarded("over the controller", show, created, "$REPLY->hidden:Z", "$REPLY->source:$CLIPS_VIEWER_SOURCE", "A1Q")
         val code = show.instructions()
         val read = code.indexOfFirst { it.opcode == Opcode.IGET_BOOLEAN }
-        assertEquals("the controller is kept in the one free local", 3, (code[read - 1] as TwoRegisterInstruction).registerA)
-        val before = classes(replyBar = "kept over the controller").flatMap { it.methods }
-            .single { DIRECT_REPLY_BAR_SHOW in it.markers() }.instructions().size
-        assertEquals("the show grows by the copy and the guard", before + 5, code.size)
+        assertEquals("the controller is kept in the one free local", 1, (code[read - 1] as TwoRegisterInstruction).registerA)
     }
 
     /**
@@ -183,12 +164,12 @@ class CleanUpReelsHookTest {
 
             hideReelParts()
 
-            val show = context.mutableClassDefBy(REPLY_BASE).methods.single { it.name == "A0u" }
+            val show = context.mutableClassDefBy(REPLY_BASE).methods.single { it.name == "A1R" }
             val created = context.mutableClassDefBy(REPLY).methods.single { it.name == "onViewCreated" }
-            assertReplyBarGuarded(case, show, created, "$REPLY->hidden:Z", "$REPLY->source:$CLIPS_VIEWER_SOURCE", "A0t")
+            assertReplyBarGuarded(case, show, created, "$REPLY->hidden:Z", "$REPLY->source:$CLIPS_VIEWER_SOURCE", "A1Q")
             assertReplyBarBridge(case, context, REPLY, null)
-            val before = classes(replyBar = case).flatMap { it.methods }.single { DIRECT_REPLY_BAR_SHOW in it.markers() }.instructions().size
-            assertEquals("$case: the show grows by the guard alone", before + 4, show.instructions().size)
+            val before = classes(replyBar = case).single { it.type == REPLY_BASE }.methods.single { it.name == "A1R" }.instructions().size
+            assertEquals("$case: the show grows by the copy of the controller and the guard alone", before + 5, show.instructions().size)
         }
     }
 
@@ -236,7 +217,7 @@ class CleanUpReelsHookTest {
         val context = PatchContexts.of(classes(unVanish = "shown rewrites"))
         hideReelParts()
         assertUnVanishGuarded("shown rewrites", context.mutableClassDefBy(UNVANISH).methods.single(), 5, 2,
-            "$BAR->source:$CLIPS_VIEWER_SOURCE", "$BAR->A0r()V", 0)
+            "$BAR->source:$CLIPS_VIEWER_SOURCE", "$BAR->A1O()V", 0)
 
         val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes(unVanish = "rewritten")).let { _ -> hideReelParts() } }
         assertTrue(failure.message!!, failure.message!!.contains("writes v1 between its trace and the hide"))
@@ -324,9 +305,9 @@ class CleanUpReelsHookTest {
         }
     }
 
-    /** One method holding both markers would be guarded twice, so it fails the patch. */
+    /** One method found for both, a Save button's builder loading save_count, would be guarded twice, so it fails the patch. */
     @Test
-    fun aSingleMethodHoldingBothSaveMarkersFailsThePatch() {
+    fun aSingleMethodBuildingBothSavePartsFailsThePatch() {
         val both = classes(saveShape = "both")
         val failure = assertThrows(PatchException::class.java) { PatchContexts.of(both).let { _ -> hideReelParts() } }
         assertTrue(failure.message!!, failure.message!!.contains("held by one method"))
@@ -345,13 +326,13 @@ class CleanUpReelsHookTest {
             Triple("two comment counts", classes(ufiShape = "two counts"), UFI_COUNT),
             // The repost and share counts (#719).
             Triple("two repost counts", classes(ufiShape = "two repost counts"), "for the repost count"),
-            Triple("no share count", classes(leaveOut = SHARE_COUNT_MARKER), SHARE_COUNT_MARKER),
+            Triple("no share count", classes(ufiShape = "no share count"), "no call of the UFI's own"),
             Triple("share count read later", classes(ufiShape = "share count read later"), "read again after the add"),
             // The More button's builders (#647).
             Triple("no More button", classes(leaveOut = MORE_BUTTON_NAME), "loading \"$MORE_BUTTON_NAME\""),
             Triple("no paged More button", classes(leaveOut = PAGED_MORE), "loading \"$PAGED_MORE\""),
             Triple("instance More button", classes(ufiShape = "instance more"), "is not a static builder"),
-            Triple("paged More on its own", classes(ufiShape = "paged more alone"), "doesn't call A0H"),
+            Triple("paged More on its own", classes(ufiShape = "paged more alone"), "doesn't call A0G"),
         )) {
             val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> hideReelParts() } }
             assertTrue("$case: ${failure.message}", failure.message!!.contains(expected))
@@ -377,15 +358,17 @@ class CleanUpReelsHookTest {
 
     @Test
     fun aMarkerInTwoMethodsFailsThePatch() {
-        val copy = render("Lfixture/Copy;", "ClipsFollowButtonComponent_render")
+        val copy = render("Lfixture/Copy;", marker("ClipsRelatedAdsPivotComponent_render"))
         val context = PatchContexts.of(classes() + copy)
-        assertThrows(PatchException::class.java) { hideReelParts() }
+        val failure = assertThrows(PatchException::class.java) { hideReelParts() }
+        assertTrue(failure.message!!, failure.message!!.contains("expected one method holding the ClipsRelatedAdsPivotComponent_render marker"))
     }
 
     @Test
     fun aRenderOfAnotherShapeFailsThePatch() {
-        val context = PatchContexts.of(classes(staticRender = "ClipsFriendlyViewerComponent_render"))
-        assertThrows(PatchException::class.java) { hideReelParts() }
+        val context = PatchContexts.of(classes(staticRender = "ClipsRelatedAdsPivotComponent_render"))
+        val failure = assertThrows(PatchException::class.java) { hideReelParts() }
+        assertTrue(failure.message!!, failure.message!!.contains("is not a render taking one scope"))
     }
 
     /**
@@ -435,7 +418,7 @@ class CleanUpReelsHookTest {
     fun aProductButtonOfAnotherShapeFailsThePatch() {
         val context = PatchContexts.of(classes(productCtaShape = "no label check"))
         val failure = assertThrows(PatchException::class.java) { hideReelParts() }
-        assertTrue(failure.message!!, failure.message!!.contains("${PRODUCT_CTA.marker} marker, found none, and its anchor names none"))
+        assertTrue(failure.message!!, failure.message!!.contains("${PRODUCT_CTA.marker} part, and its anchor names none"))
     }
 
     @Test
@@ -476,7 +459,7 @@ class CleanUpReelsHookTest {
     private fun hidesEveryPart(bundle: File, label: String) {
         val markers = CLEANUP_MARKERS.toSet()
         // The classes holding a marker or loading what a part's anchor looks for, with the string
-        // pools they ask; most markers are gone on 456, where the anchors find the parts. And every
+        // pools they ask; 460 holds nine of the markers, and the anchors find the other parts. And every
         // final class keeping the session alone with a method taking what the floating bubbles use
         // case does, which names itself nowhere from 459 on.
         val sliced = FixtureDex.classesLoadingAny(bundle, ANCHOR_STRINGS) { classDef ->
@@ -496,8 +479,7 @@ class CleanUpReelsHookTest {
         }
         val slicedTypes = sliced.associateBy { it.type }
         fun classesLoading(string: String) = sliced.filter { classDef -> classDef.methods.any { FixtureDex.loads(it, string, slicedTypes) } }
-        // A string pool loads the markers it shares too, and holds no part.
-        fun Method.holds(marker: String) = marker in markers() && !isStringPool()
+        fun Method.holds(marker: String) = marker in markers()
         val lineHolder = sliced.flatMap { it.methods }.single { it.holds(SOCIAL_CONTEXT_CHECK) }
         // And the classes the anchors and checks read off those: the viewer's source, the types the
         // social context's method reads, the components the author info builds, the Subscribe
@@ -512,23 +494,12 @@ class CleanUpReelsHookTest {
         more += classesLoading(INFO_OVERLAY).flatMap { it.methods }.flatMap { it.instructions() }
             .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
             .map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }
-        // And the reply bar controllers' superclasses, which hold no marker. On 458 the class both
-        // controllers extend keeps the direct one's show, which the Spotlight one overrides (0SWv.A1O
-        // under 0SXG and 0jF1 on 386421780).
-        val replyBarMarkers = listOf(DIRECT_REPLY_BAR_CREATED, DIRECT_REPLY_BAR_SHOW, SPOTLIGHT_REPLY_BAR_SHOW)
-        var parents = sliced.filter { classDef -> classDef.methods.any { method -> replyBarMarkers.any { method.holds(it) } } }
-            .mapNotNull { it.superclass }.filter { it.startsWith("LX/") && it !in slicedTypes }.toSet()
-        while (parents.isNotEmpty()) {
-            more += parents
-            parents = FixtureDex.classes(bundle, parents).values.mapNotNull { it.superclass }
-                .filter { it.startsWith("LX/") && it !in slicedTypes && it !in more }.toSet()
-        }
         val first = FixtureDex.withStringPools(
             bundle, sliced + FixtureDex.classes(bundle, more - slicedTypes.keys).values.map { ImmutableClassDef.of(it) } +
                 ImmutableClassDef.of(ExtensionDex.classDef(DECLUTTER)),
         ).distinctBy { it.type }
         // And the classes of the reply bar controller's fields, one of them the viewer's state holding its
-        // config (#804). The controller's marker is gone from 456 on, so a first look finds it.
+        // config (#804). The controller holds no marker on 460, so a first look finds it.
         val replyController = PatchContexts.of(first).let { _ -> findReelParts() }.replyBar.created.definingClass
         val stateTypes = first.single { it.type == replyController }.fields
             .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type.startsWith("L") }.map { it.type }.toSet() - first.map { it.type }.toSet()
@@ -563,7 +534,6 @@ class CleanUpReelsHookTest {
         // longs, guarded first. No other method of the build asks either hook, a feed post's included.
         SAVE_PARTS.forEach { part ->
             val before = sites.saves.getValue(part)
-            assertHolder(part.marker, before)
             assertFalse("$label: ${part.marker} is static", AccessFlags.STATIC.isSet(before.accessFlags))
             assertEquals("$label: ${part.marker} parameters", listOf("J", "J"), before.parameterTypes.drop(1).map { it.toString() })
             val after = after(before)
@@ -597,7 +567,6 @@ class CleanUpReelsHookTest {
             assertGuardFirst("$label: ${part.hook}", part, after)
             before
         }
-        LIKE_PARTS.forEach { part -> assertHolder(part.marker, hooked.getValue(part)) }
         assertTrue("$label: the Like button's builder answers the Like button",
             hooked.getValue(LIKE_PARTS[0]).returnType in componentsLoading(LIKE_BUTTON))
         assertTrue("$label: the like count loads $UFI_COUNT", FixtureDex.loads(hooked.getValue(LIKE_PARTS[1]), UFI_COUNT, byType))
@@ -675,7 +644,7 @@ class CleanUpReelsHookTest {
         assertEquals("$label: the label's check", Opcode.IF_LEZ, asked.last().opcode)
         // A paused reel's big pause icon and sound button (#686): one instance builder each in one
         // component, guarded first, growing by the guard alone, and asked by nothing else.
-        val pauseBuilders = PAUSE_PARTS.map { part -> sites.pauses.getValue(part).also { assertHolder(part.marker, it) } }
+        val pauseBuilders = PAUSE_PARTS.map { part -> sites.pauses.getValue(part) }
         assertEquals("$label: the paused reel builders' component", 1, pauseBuilders.map { it.definingClass }.toSet().size)
         PAUSE_PARTS.zip(pauseBuilders).forEach { (part, before) ->
             assertFalse("$label: ${part.marker} is static", AccessFlags.STATIC.isSet(before.accessFlags))
@@ -715,15 +684,12 @@ class CleanUpReelsHookTest {
             .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
         assertTrue("$label: the line's type ${typeField.type} names $SOCIAL_CONTEXT_TYPES", named.containsAll(SOCIAL_CONTEXT_TYPES))
         assertEquals("$label: line check size", check.instructions().size + 5, after(check).instructions().size)
-        // 457 hands the check the line and skips it on yes, so leaving it out is a 1 there (#1013).
+        // 460 hands the check the line and skips it on yes, so leaving it out is a 1 there (#1013).
         assertLineGuarded("$label: line check", after(check), read, (typeRead as TwoRegisterInstruction).registerA, 1)
         // The comment bar: guarded where it's shown and right after onViewCreated keeps it.
         val show = sites.bar.show
         val hide = sites.bar.hide
         val created = sites.bar.created
-        assertHolder(COMMENT_BAR_SHOW, show)
-        assertHolder(COMMENT_BAR_HIDE, hide)
-        assertHolder(COMMENT_BAR_CREATED, created)
         val source = classes.single { it.type == show.definingClass }.fields.single { it.type == CLIPS_VIEWER_SOURCE }
         val bar = hide.instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? FieldReference) }
             .single { it.type == VIEW }
@@ -753,34 +719,15 @@ class CleanUpReelsHookTest {
         // The reply bar of a reel from a chat (#177): the controller its onViewCreated names keeps the
         // viewer's source in one field, its show reads one flag of it, and that flag gets the hook's
         // answer where the show and onViewCreated read it. Nothing else in the build asks the hook.
-        // On 456 the show and the hide keep only the Spotlight reply bar's markers, being shared.
+        // On 460 the show and the hide, shared with the Spotlight reply bar, keep only its markers, in
+        // the class the controller extends.
         val replyShow = sites.replyBar.show
         val replyCreated = sites.replyBar.created
-        val replyHide = holders(DIRECT_REPLY_BAR_HIDE).ifEmpty { holders(SPOTLIGHT_REPLY_BAR_HIDE) }.single()
-        assertHolder(DIRECT_REPLY_BAR_SHOW, replyShow)
-        assertHolder(DIRECT_REPLY_BAR_CREATED, replyCreated)
-        // 456.1's armeabi-v7a purged those markers and overrides the Spotlight bar's show in the controller,
-        // so there the show is the controller's own method of the same name and parameters. 458 keeps the
-        // direct one's in the class both controllers extend, and the Spotlight one's overrides it.
-        fun parentsOf(type: String) = generateSequence(classes.singleOrNull { it.type == type }?.superclass) { parent ->
-            classes.singleOrNull { it.type == parent }?.superclass
-        }.toList()
-        val spotlightShows = holders(SPOTLIGHT_REPLY_BAR_SHOW)
-        if (holders(DIRECT_REPLY_BAR_SHOW).isEmpty() && replyShow.definingClass == replyCreated.definingClass) {
-            spotlightShows.forEach {
-                assertEquals("$label: the controller's override of the Spotlight bar's show",
-                    signature(it).substringAfter("->"), signature(replyShow).substringAfter("->"))
-            }
-        } else if (holders(DIRECT_REPLY_BAR_SHOW).isEmpty() && spotlightShows.isNotEmpty() && spotlightShows.none { signature(it) == signature(replyShow) }) {
-            assertTrue("$label: the show is in a class the controller extends", replyShow.definingClass in parentsOf(replyCreated.definingClass))
-            spotlightShows.forEach {
-                assertEquals("$label: the Spotlight bar's show overrides the direct one's",
-                    signature(it).substringAfter("->"), signature(replyShow).substringAfter("->"))
-                assertTrue("$label: from a class extending the direct one's", replyShow.definingClass in parentsOf(it.definingClass))
-            }
-        } else if (holders(DIRECT_REPLY_BAR_SHOW).isEmpty()) {
-            assertHolder(SPOTLIGHT_REPLY_BAR_SHOW, replyShow)
-        }
+        val replyHide = holders(SPOTLIGHT_REPLY_BAR_HIDE).single()
+        assertHolder(SPOTLIGHT_REPLY_BAR_SHOW, replyShow)
+        val parents = generateSequence(byType[replyCreated.definingClass]?.superclass) { byType[it]?.superclass }.toList()
+        assertTrue("$label: the show is in a class the controller extends", replyShow.definingClass in parents)
+        assertTrue("$label: the hide is in a class the controller extends", replyHide.definingClass in parents)
         val controller = classes.single { it.type == replyCreated.definingClass }
         val replySource = controller.fields.single { it.type == CLIPS_VIEWER_SOURCE }
         val hidden = replyShow.instructions().filter { it.opcode == Opcode.IGET_BOOLEAN }
@@ -792,7 +739,7 @@ class CleanUpReelsHookTest {
         assertReplyBarGuarded("$label: reply bar", after(replyShow), after(replyCreated), hidden.toString(),
             "${replySource.definingClass}->${replySource.name}:${replySource.type}", replyHide.name)
         // The viewer's config (#804), in the viewer's state the controller's constructor stores, the one
-        // field of the controller whose class holds a ClipsViewerConfig (457's LX/0RL1;->A11, an LX/0BwL;).
+        // field of the controller whose class holds a ClipsViewerConfig (0UL9.A18, an 0CbZ, on 386614099).
         val path = sites.replyBar.config
         assertTrue("$label: the reply bar finds the viewer's config", path != null)
         val holder = controller.fields.single { "${it.definingClass}->${it.name}:${it.type}" == path!!.holder }
@@ -1102,9 +1049,10 @@ class CleanUpReelsHookTest {
     private fun owner(marker: String) = "Lfixture/${marker.substringBefore('_')};"
 
     /**
-     * Stand-ins shaped like Instagram 449's: a render per part and the Legacy Follow button's, each
-     * the one method of its class loading its marker first, the bubbles check, a static method
-     * taking three objects, the bubbles use case answering its no-bubbles state or another, and the
+     * Stand-ins shaped like Instagram 460's: a render per part, the one method of its class, loading
+     * the marker 460 still holds for it or what its anchor looks for, the components and builders
+     * the anchors read, the bubbles check, a static method taking three objects that the info
+     * overlay's render calls, the bubbles use case answering its no-bubbles state or another, and the
      * social context check asking its line's type for its ordinal.
      */
     private fun classes(
@@ -1126,13 +1074,14 @@ class CleanUpReelsHookTest {
         pauseShape: String = "ok",
         bubblesShape: String = "unnamed",
     ): List<ClassDef> {
-        val renders = (REEL_PARTS.filter { !it.check }.map { it.marker } + "ClipsFollowButtonComponentLegacy_render" + COMMENT_BUTTON_RENDER)
-            .filter { it != leaveOut }
-            .map { render(owner(it), it, static = it == staticRender) }
-        val builders = SAVE_PARTS.filter { it.marker != leaveOut && (saveShape != "both" || it === SAVE_PARTS[0]) }
-            .map { save(UFI, if (it === SAVE_PARTS[0]) "A0D" else "A06", it.marker, saveShape) } + ufiBuilders(ufiShape, leaveOut)
-        val saves = listOf(classOf(UFI, "Lfixture/KComponent;", *builders.toTypedArray()))
-        val checks = REEL_PARTS.filter { it.check && it.marker != leaveOut }.map { check(owner(it.marker), it.marker, checkReturns) }
+        val renders = REEL_PARTS.filter { !it.check && it.marker != leaveOut }.map { part ->
+            val fields = if (part.marker == "ShoppingCtaComponent_render") SHOPPING_FIELDS else 0
+            render(owner(part.marker), loads(part.marker), static = part.marker == staticRender, fields = fields)
+        }
+        val saves = SAVE_PARTS.filter { it.marker != leaveOut && (saveShape != "both" || it === SAVE_PARTS[0]) }
+            .map { save(it, saveShape) }
+        val ufi = listOf(classOf(UFI, "Lfixture/KComponent;", *(saves + ufiBuilders(ufiShape, leaveOut)).toTypedArray()))
+        val checks = REEL_PARTS.filter { it.check && it.marker != leaveOut }.map { check(owner(it.marker), checkReturns) }
         val none = if (noneOfItsOwn) "$NO_BUBBLES->A00:$NO_BUBBLES" else "$BUBBLES->none:$NO_BUBBLES"
         val bubbles = unnamedBubbles(bubblesShape, none)
         // Shaped like 460's (LX/01D3;->A08 on 386614099), handed the line and answering whether to leave it out.
@@ -1221,9 +1170,59 @@ class CleanUpReelsHookTest {
                 static = false,
             ),
         )
-        return renders + saves + checks + productCta + pauseComponent(pauseShape, leaveOut) + bubbles + lineCheck + lineType + line +
-            commentBar(barSource, barStores, barThisReused, barHide) + unVanish(unVanish) + replyBar(replyBar) +
+        return renders + anchors(checkReturns) + ufi + checks + productCta + pauseComponent(pauseShape, leaveOut) + bubbles +
+            lineCheck + lineType + line + commentBar(barSource, barStores, barThisReused, barHide) + unVanish(unVanish) + replyBar(replyBar) +
             ImmutableClassDef.of(ExtensionDex.classDef(DECLUTTER))
+    }
+
+    /** What the render of the part holding [marker] loads first: its marker, when 460 holds it, or what its anchor looks for. */
+    private fun loads(marker: String): String {
+        if (marker in CLEANUP_MARKERS) return marker(marker)
+        RENDER_STRINGS[marker]?.let { string ->
+            // 460's product tag loads the affiliate pill's icon too, and reads no affiliate info.
+            val icon = if (marker == "ProductTagCTAComponent_render") "\nconst v1, 0x${AFFILIATE_ICON.toString(16)}" else ""
+            return "const-string v0, \"$string\"$icon"
+        }
+        RENDER_LITERALS[marker]?.let { literal ->
+            return if (literal > Int.MAX_VALUE) "const-wide v0, 0x${literal.toString(16)}L" else "const v0, 0x${literal.toString(16)}"
+        }
+        return when (marker) {
+            "MetaAffiliateCTAComponent_render" ->
+                "const v0, 0x${AFFILIATE_ICON.toString(16)}\niget-object v1, p1, $scope->affiliate:$AFFILIATE_INFO"
+            "ShoppingCtaComponent_render" -> "const-string v0, \"$DWELL_CTA\""
+            // Found through the author info, which builds it.
+            "SubscriptionCtaButtonComponent_render" -> "const/4 v1, 0x0"
+            else -> error("no stand-in for $marker")
+        }
+    }
+
+    private fun marker(name: String) = "const-string v0, \"android_purge_26_q3_$name\""
+
+    /**
+     * The other classes the anchors read on 460: the buttons the clips UFI builds, each a component
+     * whose render loads its name; the dwell CTA's other component, keeping more fields than the
+     * shopping CTA's; the author info, building the Subscribe button in a method of its own; and the
+     * info overlay, whose render calls the floating bubbles check.
+     */
+    private fun anchors(checkReturns: String): List<ClassDef> {
+        val buttons = listOf(LIKE_BUTTON_COMPONENT to LIKE_BUTTON, SAVE_BUTTON_COMPONENT to SAVE_BUTTON, owner(COMMENT_BUTTON_RENDER) to COMMENT_BUTTON_NAME)
+            .map { (type, name) -> render(type, "const-string v0, \"$name\"") }
+        val dwell = render("Lfixture/DwellCtaComponent;", "const-string v0, \"$DWELL_CTA\"", fields = SHOPPING_FIELDS + 3)
+        val subscribe = owner("SubscriptionCtaButtonComponent_render")
+        val author = classOf(
+            "Lfixture/ClipsAuthorInfoComponent;", "Lfixture/KComponent;",
+            renderMethod("Lfixture/ClipsAuthorInfoComponent;", "const-string v0, \"$AUTHOR_INFO\""),
+            method("Lfixture/ClipsAuthorInfoComponent;", "A01", listOf(builderScope), subscribe, 3, """
+                new-instance v0, $subscribe
+                return-object v0
+            """, static = false),
+        )
+        val overlay = renderMethod("Lfixture/ClipsInfoOverlayComponent;", """
+            const-string v0, "$INFO_OVERLAY"
+            const/4 v0, 0x0
+            invoke-static { v0, v0, v0 }, ${owner(INFO_CHECK)}->A01(Lfixture/A;Lfixture/B;Lfixture/C;)$checkReturns
+        """.trimIndent())
+        return buttons + dwell + author + classOf("Lfixture/ClipsInfoOverlayComponent;", "Lfixture/KComponent;", overlay)
     }
 
     /**
@@ -1262,33 +1261,32 @@ class CleanUpReelsHookTest {
     }
 
     /**
-     * The pause-and-mute component shaped like Instagram 454's (#686): the pause icon's builder
-     * taking the scope, the sound button's taking the scope and a flag, each a private instance
-     * method loading its marker first, and the render that calls both. [shape] breaks one of them.
+     * The pause-and-mute component shaped like Instagram 460's (01R6 on 386614099, #686): the pause
+     * icon's builder taking the builders' scope, the sound button's taking it and a flag, each an
+     * instance method loading its view's name, and the render. [shape] breaks one of them.
      */
     private fun pauseComponent(shape: String, leaveOut: String?): List<ClassDef> {
-        val nothing = "const/4 v0, 0x0\nreturn-object v0"
-        fun builder(type: String, part: ReelPart, name: String, parameters: List<String>, static: Boolean = false) =
-            method(type, name, parameters, component, 6, "const-string v0, \"android_purge_26_q3_${part.marker}\"\n$nothing", static = static)
-        val icon = builder(PAUSE, PAUSE_PARTS[0], "A01", listOf(if (shape == "scope") "Lfixture/OtherScope;" else scope), static = shape == "static icon")
-        val sound = builder(if (shape == "apart") "Lfixture/MuteButton;" else PAUSE, PAUSE_PARTS[1], "A0B", listOf(scope, "Z"))
-        val render = method(
-            PAUSE, "A0q", listOf("Lfixture/Composer;"), component, 4,
-            "const-string v0, \"android_purge_26_q3_PauseAndMuteComponent_render\"\n$nothing", static = false,
+        fun builder(type: String, name: String, parameters: List<String>, loads: String, static: Boolean = false) =
+            method(type, name, parameters, ICON, 6, "const-string v0, \"$loads\"\nconst/4 v0, 0x0\nreturn-object v0", static = static)
+        val icon = builder(
+            PAUSE, "A01", listOf(if (shape == "scope") "Lfixture/OtherScope;" else builderScope), PAUSE_ICON, static = shape == "static icon",
         )
+        val sound = builder(if (shape == "apart") "Lfixture/MuteButton;" else PAUSE, "A0A", listOf(builderScope, "Z"), PAUSE_SOUND)
+        val render = renderMethod(PAUSE, "")
         val own = listOfNotNull(icon.takeIf { PAUSE_PARTS[0].marker != leaveOut }, sound.takeIf { shape != "apart" }, render)
         val apart = if (shape == "apart") listOf(classOf("Lfixture/MuteButton;", "Ljava/lang/Object;", sound)) else emptyList()
         return listOf(classOf(PAUSE, "Lfixture/KComponent;", *own.toTypedArray())) + apart
     }
 
     /**
-     * A direct reply bar controller shaped like Instagram 450's: its show and hide merged into its
-     * superclass, the show reaching its code through an instance check and turning the controller's
-     * hidden flag into the bar's visibility, and its onViewCreated calling the hide when the flag is
-     * already set, with the viewer's source in a field of its own, an enum naming DIRECT, and its
-     * config in the viewer's state, as 457's LX/0RL1;->A11 holds LX/0BwL;, whose A0a is the config.
-     * It also holds the audio player, whose config field is set later, as LX/0RL1;->A0k holds
-     * LX/0ASt;, whose A0E isn't final. [shape] breaks one part of that.
+     * A direct reply bar controller shaped like Instagram 460's (0UL9 under 0UM3 on 386614099): its
+     * show and hide merged with the Spotlight reply bar's into the class it extends, which keeps the
+     * Spotlight one's markers, the show reaching its code through an instance check and turning the
+     * hidden flag, read over the controller it cast, into the bar's visibility, and its onViewCreated
+     * naming the bar and calling the hide when the flag is already set, with the viewer's source in a
+     * field of its own, an enum naming DIRECT, and its config in the viewer's state, as 0UL9.A18 holds
+     * 0CbZ, whose A0e is the config. It also holds the audio player, whose config field is set later,
+     * as 0UL9.A0r holds 0AWt, whose A0G isn't final. [shape] breaks one part of that.
      */
     private fun replyBar(shape: String): List<ClassDef> {
         val publicFinal = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
@@ -1319,64 +1317,57 @@ class CleanUpReelsHookTest {
         )
         val jump = if (shape == "jumped") "if-eqz v0, :visibility" else ""
         val landing = if (shape == "jumped") ":visibility" else ""
-        // Over the controller, with every local read later, nothing can keep the controller; with a
-        // fifth register, v3 is free to.
-        val over = shape == "over the controller" || shape == "kept over the controller"
-        val read = if (over) "iget-boolean v1, v1, $REPLY->hidden:Z" else "iget-boolean v0, v1, $REPLY->hidden:Z"
-        val other = if (shape == "two flags") "iget-boolean v2, v1, $REPLY->typing:Z" else ""
-        val show = method(REPLY_BASE, "A0u", emptyList(), "V", if (shape == "kept over the controller") 5 else 4, """
+        // The flag goes over the controller, and the visibility in v1, which the controller is kept
+        // in. "over the controller" keeps the bar in v1, so no local is free to.
+        val (bar, visibility) = if (shape == "over the controller") 1 to 0 else 2 to 1
+        val other = if (shape == "two flags") "iget-boolean v$visibility, v0, $REPLY->typing:Z" else ""
+        val show = method(REPLY_BASE, "A1R", emptyList(), "V", bar + 2, """
             instance-of v0, p0, $REPLY
             if-eqz v0, :spotlight
-            move-object v1, p0
-            check-cast v1, $REPLY
-            const-string v0, "android_purge_26_q3_$DIRECT_REPLY_BAR_SHOW"
-            invoke-static { v0 }, Lfixture/Trace;->A00(Ljava/lang/String;)V
-            iget-object v2, v1, $REPLY->bar:$VIEW
-            if-eqz v2, :done
-            $jump
-            $read
-            $landing
+            move-object v0, p0
+            check-cast v0, $REPLY
+            iget-object v$bar, v0, $REPLY->bar:$VIEW
+            if-eqz v$bar, :done
             $other
-            invoke-static { v0 }, Lfixture/Visibility;->A00(I)I
-            move-result v1
-            invoke-virtual { v2, v1 }, Landroid/view/View;->setVisibility(I)V
+            $jump
+            iget-boolean v0, v0, $REPLY->hidden:Z
+            $landing
+            invoke-static { v0 }, Lfixture/Visibility;->A00(Z)I
+            move-result v$visibility
+            invoke-virtual { v$bar, v$visibility }, Landroid/view/View;->setVisibility(I)V
             :done
             return-void
             :spotlight
-            const-string v0, "android_purge_26_q3_ClipsViewerSpotlightReplyBarController_showReplyBar"
+            ${marker(SPOTLIGHT_REPLY_BAR_SHOW)}
+            invoke-static { v0 }, Lfixture/Trace;->A00(Ljava/lang/String;)V
             return-void
         """, static = false)
-        val marked = """
-            const-string v0, "android_purge_26_q3_$DIRECT_REPLY_BAR_HIDE"
+        val hide = method(REPLY_BASE, "A1Q", emptyList(), "V", 2, """
+            instance-of v0, p0, $REPLY
+            if-eqz v0, :spotlight
+            invoke-virtual { p0 }, $REPLY_BASE->A1P()V
             return-void
-        """
-        // On 451 the controller declares the hide itself, over an abstract one of the class it extends.
-        val hide = if (shape == "hide in the controller") {
-            ImmutableMethod(REPLY_BASE, "A0t", emptyList(), "V", AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value, null, null, null)
-        } else {
-            method(REPLY_BASE, "A0t", emptyList(), "V", 2, marked, static = false)
-        }
-        val own = when (shape) {
-            "hide in the controller" -> method(REPLY, "A0t", emptyList(), "V", 2, marked, static = false)
-            "hide overridden" -> method(REPLY, "A0t", emptyList(), "V", 1, "return-void", static = false)
-            else -> null
-        }
-        val again = if (shape == "read twice") "iget-boolean v0, v4, $REPLY->hidden:Z" else ""
+            :spotlight
+            ${marker(SPOTLIGHT_REPLY_BAR_HIDE)}
+            invoke-static { v0 }, Lfixture/Trace;->A00(Ljava/lang/String;)V
+            return-void
+        """, static = false)
+        val own = if (shape == "hide overridden") method(REPLY, "A1Q", emptyList(), "V", 1, "return-void", static = false) else null
+        val again = if (shape == "read twice") "iget-boolean v0, p0, $REPLY->hidden:Z" else ""
         val hidden = when (shape) {
             "no hide" -> "const/4 v1, 0x0"
-            "hide on another register" -> "invoke-virtual { p0 }, $REPLY_BASE->A0t()V"
-            else -> "invoke-virtual { v4 }, $REPLY_BASE->A0t()V"
+            "hide on another register" -> "invoke-virtual { v1 }, $REPLY_BASE->A1Q()V"
+            else -> "invoke-virtual { p0 }, $REPLY_BASE->A1Q()V"
         }
-        // Like 450's, it copies the controller out of p0 first, and something jumps to the flag's read.
+        // It names the bar, and something jumps to the flag's read.
         val created = method(REPLY, "onViewCreated", listOf(VIEW, "Landroid/os/Bundle;"), "V", 8, """
-            const-string v0, "android_purge_26_q3_$DIRECT_REPLY_BAR_CREATED"
-            move-object v4, p0
-            iput-object p1, v4, $REPLY->bar:$VIEW
-            iget-boolean v0, v4, $REPLY->typing:Z
+            const-string v0, "$DIRECT_REPLY_BAR_NAME"
+            iput-object p1, p0, $REPLY->bar:$VIEW
+            iget-boolean v0, p0, $REPLY->typing:Z
             if-eqz v0, :flag
             const/4 v1, 0x0
             :flag
-            iget-boolean v0, v4, $REPLY->hidden:Z
+            iget-boolean v0, p0, $REPLY->hidden:Z
             $again
             if-eqz v0, :done
             $hidden
@@ -1397,30 +1388,33 @@ class CleanUpReelsHookTest {
     }
 
     /**
-     * unVanish shaped like Instagram 450's lambda: it reads the controller into v2 over its own
-     * parameter, traces its marker, reads a flag of the controller and, on its hidden branch,
-     * calls the controller's hide and goes to the shared return. [shape] breaks one part of that.
+     * unVanish shaped like Instagram 460's lambda (0MF0.A01 on 386614099): it reads the controller
+     * into v2 over its own parameter, traces its marker, reads a field of the controller, asks the
+     * check the show asks and, on its hidden branch, calls the controller's hide and goes to the
+     * shared return. [shape] breaks one part of that.
      */
     private fun unVanish(shape: String): ClassDef {
         val trace = if (shape == "no trace") "" else "invoke-static { v0 }, Lfixture/Trace;->A00(Ljava/lang/String;)V"
-        val read = if (shape == "no read") "const/4 v0, 0x0" else "iget-boolean v0, v2, $BAR->vanished:Z"
+        val read = if (shape == "no read") "const/4 v0, 0x0" else "iget-object v0, v2, $BAR->item:$ITEM"
         val again = if (shape == "jumped") "if-nez v1, :again" else ""
-        val twice = if (shape == "twice") "invoke-virtual { v2 }, $BAR->A0r()V" else ""
+        val twice = if (shape == "twice") "invoke-virtual { v2 }, $BAR->A1O()V" else ""
         // The hidden branch answers v1. "rewritten" writes it after the trace on the way to the hide,
         // which the hook's jump would skip; "shown rewrites" leaves only the shown branch writing it.
         val rewrite = if (shape == "rewritten") "iget-object v1, v2, $BAR->bar:$VIEW" else ""
         val hiddenEnd = if (shape == "rewritten" || shape == "shown rewrites") "return-object v1" else "goto :done"
         return classOf(
             UNVANISH, "Ljava/lang/Object;",
-            method(UNVANISH, "A0B", listOf(UNVANISH), "Ljava/lang/Object;", 3, """
+            method(UNVANISH, "A01", listOf(UNVANISH), "Ljava/lang/Object;", 3, """
                 iget-object v2, p0, $UNVANISH->controller:$BAR
                 if-eqz v2, :done
                 const/4 v1, 0x0
-                const-string v0, "android_purge_26_q2_$COMMENT_BAR_UNVANISH"
+                ${marker(COMMENT_BAR_UNVANISH)}
                 $trace
                 :again
                 $read
                 $rewrite
+                invoke-static { v0, v2 }, $BAR_CHECK
+                move-result v0
                 if-nez v0, :hide
                 iget-object v1, v2, $BAR->bar:$VIEW
                 $again
@@ -1429,53 +1423,66 @@ class CleanUpReelsHookTest {
                 return-object v0
                 :hide
                 $twice
-                invoke-virtual { v2 }, $BAR->A0r()V
+                invoke-virtual { v2 }, $BAR->A1O()V
                 $hiddenEnd
             """),
         )
     }
 
     /**
-     * A comment bar controller shaped like Instagram 450's: a show and a hide taking nothing, the
-     * hide reading the bar, and onViewCreated keeping the bar it inflates, with the viewer's source
-     * in a field of its own. The hide is 454's: it skips to its return when there's no bar, and sets
-     * the bar gone otherwise. [hide] "one local" keeps the bar in its only local.
+     * A comment bar controller shaped like Instagram 460's (0Tf8 on 386614099): a show and a hide
+     * taking nothing, the show asking the static check unVanish asks, the hide skipping to its return
+     * when the bar is gone already or missing and reading the bar, and onViewCreated keeping the bar
+     * it inflates, with the viewer's source in a field of its own and the layout warning in a block
+     * of its own. [hide] "one local" keeps the bar in its only local.
      */
     private fun commentBar(source: Boolean, stores: Int, thisReused: Boolean, hide: String = "ok"): ClassDef {
         val fields = listOfNotNull(
             ImmutableField(BAR, "bar", VIEW, AccessFlags.PUBLIC.value, null, null, null),
+            ImmutableField(BAR, "gone", "Z", AccessFlags.PUBLIC.value, null, null, null),
+            ImmutableField(BAR, "item", ITEM, AccessFlags.PUBLIC.value, null, null, null),
             if (source) ImmutableField(BAR, "source", CLIPS_VIEWER_SOURCE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null) else null,
         )
         val store = (1..stores).joinToString("\n") { "iput-object v1, p0, $BAR->bar:$VIEW" }
         val reuse = if (thisReused) "move-object p0, v1" else ""
         val methods = listOf(
-            method(BAR, "A0t", emptyList(), "V", 2, """
-                const-string v0, "android_purge_26_q2_$COMMENT_BAR_SHOW"
+            method(BAR, "A04", listOf(ITEM, BAR), "Z", 3, "const/4 v0, 0x0\nreturn v0"),
+            method(BAR, "A1Q", emptyList(), "V", 2, """
+                iget-object v0, p0, $BAR->item:$ITEM
+                invoke-static { v0, p0 }, $BAR_CHECK
+                move-result v0
+                if-nez v0, :done
+                iget-object v0, p0, $BAR->bar:$VIEW
+                invoke-static { v0 }, Lfixture/Views;->A01($VIEW)V
+                :done
                 return-void
             """, static = false),
             if (hide == "one local") {
-                method(BAR, "A0r", emptyList(), "V", 2, """
-                    const-string v0, "android_purge_26_q2_$COMMENT_BAR_HIDE"
+                method(BAR, "A1O", emptyList(), "V", 2, """
                     iget-object v0, p0, $BAR->bar:$VIEW
                     return-void
                 """, static = false)
             } else {
-                method(BAR, "A0r", emptyList(), "V", 3, """
-                    const-string v0, "android_purge_26_q2_$COMMENT_BAR_HIDE"
+                method(BAR, "A1O", emptyList(), "V", 3, """
+                    iget-boolean v0, p0, $BAR->gone:Z
+                    if-nez v0, :done
                     iget-object v1, p0, $BAR->bar:$VIEW
                     if-eqz v1, :done
-                    const/16 v0, 0x8
-                    invoke-virtual { v1, v0 }, $VIEW->setVisibility(I)V
+                    invoke-static { v1 }, Lfixture/Views;->A00($VIEW)V
                     :done
                     return-void
                 """, static = false)
             },
             method(BAR, "onViewCreated", listOf(VIEW, "Landroid/os/Bundle;"), "V", 5, """
-                const-string v0, "android_purge_26_q2_$COMMENT_BAR_CREATED"
+                if-eqz p1, :missing
                 $reuse
                 move-object v1, p1
                 $store
                 const/4 v0, 0x0
+                return-void
+                :missing
+                const-string v0, "$COMMENT_BAR_LAYOUT"
+                invoke-static { v0 }, Lfixture/Log;->A00(Ljava/lang/String;)V
                 return-void
             """, static = false),
         )
@@ -1502,128 +1509,125 @@ class CleanUpReelsHookTest {
         type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, superclass, null, null, null, null, methods.toList(),
     )
 
-    private fun render(type: String, marker: String, static: Boolean = false): ClassDef {
-        val flags = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value or (if (static) AccessFlags.STATIC.value else 0)
-        return ImmutableClassDef(
-            type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Lfixture/KComponent;", null, null, null, null,
-            listOf(
-                ImmutableMethod(
-                    type, "A0m", listOf(ImmutableMethodParameter(scope, null, null)), component, flags, null, null,
-                    ImmutableMethodImplementation(
-                        3,
-                        listOf(
-                            ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference("android_purge_26_q3_$marker")),
-                            ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
-                            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
-                        ),
-                        null, null,
-                    ),
-                ),
-            ),
-        )
-    }
-
     /**
-     * Shaped like the clips UFI's builders on 450: a private instance method taking the component
-     * scope and two longs, loading its marker first and answering a component or nothing.
+     * A component of type [type] keeping [fields] instance fields whose one method is its render,
+     * shaped like 460's (A0p, taking 06iv and answering 07j1 on 386614099): it loads [loads] first
+     * and answers nothing.
      */
-    private fun save(type: String, name: String, marker: String, shape: String): Method {
-        val static = shape == "static"
-        val parameters = if (shape == "parameters") listOf(scope, "I", "J") else listOf(scope, "J", "J")
-        val returns = if (shape == "boolean") "Z" else component
-        val extra = if (shape == "both") "\n                    const-string v2, \"android_purge_26_q2_${SAVE_PARTS[1].marker}\"" else ""
+    private fun render(type: String, loads: String, static: Boolean = false, fields: Int = 0): ClassDef = ImmutableClassDef(
+        type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Lfixture/KComponent;", null, null, null,
+        (1..fields).map { ImmutableField(type, "f$it", "Ljava/lang/Object;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null) },
+        listOf(renderMethod(type, loads, static)),
+    )
+
+    private fun renderMethod(type: String, loads: String, static: Boolean = false): Method = method(
+        type, "A0p", listOf(scope), component, 4,
+        listOf(loads, "const/4 v0, 0x0", "return-object v0").filter { it.isNotEmpty() }.joinToString("\n"), static = static,
+    )
+
+    /**
+     * The Save button's builder and the save count's, shaped like 460's (01VO.A0M and 01VO.A0D on
+     * 386614099): instance methods taking the builders' scope and two longs, the Save button's
+     * answering its component and the save count's a text component, loading save_count.
+     */
+    private fun save(part: ReelPart, shape: String): Method {
+        val button = part === SAVE_PARTS[0]
+        val parameters = if (shape == "parameters") listOf(builderScope, "I", "J") else listOf(builderScope, "J", "J")
+        val returns = when {
+            shape == "boolean" -> "Z"
+            button -> SAVE_BUTTON_COMPONENT
+            else -> TEXT
+        }
+        val loads = if (!button || shape == "both") "const-string v1, \"$SAVE_COUNT\"\n" else ""
         return method(
-            type, name, parameters, returns, 8,
-            """
-                const-string v0, "android_purge_26_q2_$marker"$extra
-                const/4 v0, 0x0
-                return${if (shape == "boolean") "" else "-object"} v0
-            """,
-            static = static,
+            UFI, if (button) "A0M" else "A0D", parameters, returns, 8,
+            "${loads}const/4 v0, 0x0\nreturn${if (shape == "boolean") "" else "-object"} v0",
+            static = shape == "static",
         )
     }
 
     /**
-     * The clips UFI's other builders, shaped like 454's (#668): the Like button's and the like
-     * count's, holding their markers; the Comment button's, answering its component, and the comment
-     * count's, taking the same parameters and loading ufi_count; the repost count's, loading ufi_count
-     * with the Save builders' parameters and no marker (#719); and the render building the share
-     * count inline after loading the UFI's id, as 460's does, and adding it to the column, where the
-     * branch with no count joins it. [shape] breaks one of them.
+     * The clips UFI's other builders, shaped like 460's (01VO on 386614099, #668): the Like button's,
+     * answering its component, and the like count's, answering a component and loading ufi_count; the
+     * Comment button's, answering its component, and the comment count's, taking the same parameters
+     * and loading ufi_count; the repost count's, loading ufi_count with the Save builders' parameters
+     * (#719); the render building the share count after loading the UFI's id and adding it to the
+     * column, where the branch with no count joins it; and the More button's (#647). [shape] breaks
+     * one of them.
      */
     private fun ufiBuilders(shape: String, leaveOut: String?): List<Method> {
         val nothing = "const/4 v0, 0x0\nreturn-object v0"
-        val likes = LIKE_PARTS.filter { it.marker != leaveOut }.map { part ->
+        val function1 = "Lkotlin/jvm/functions/Function1;"
+        val likes = listOfNotNull(
             method(
-                UFI, if (part === LIKE_PARTS[0]) "A0J" else "A02", listOf(scope, "Lkotlin/jvm/functions/Function1;", "J", "J"), component, 8,
-                "const-string v0, \"android_purge_26_q2_${part.marker}\"\n$nothing",
-                static = shape == "static like" && part === LIKE_PARTS[0],
-            )
-        }
-        val commentParameters = listOf(scope, "Lkotlin/jvm/functions/Function0;", "J", "J")
+                UFI, "A0K", listOf(builderScope, function1, function1, function1, "J", "J", "Z"), LIKE_BUTTON_COMPONENT, 12, nothing,
+                static = shape == "static like",
+            ).takeIf { LIKE_PARTS[0].marker != leaveOut },
+            method(
+                UFI, "A02", listOf("Lfixture/LikeState;", builderScope, "Lfixture/LikeCounts;", function1, "J", "J"), component, 11,
+                "const-string v1, \"$UFI_COUNT\"\n$nothing", static = false,
+            ).takeIf { LIKE_PARTS[1].marker != leaveOut },
+        )
+        val commentParameters = listOf(builderScope, "Lkotlin/jvm/functions/Function0;", "J", "J")
         fun counter(name: String, parameters: List<String>) =
-            method(UFI, name, parameters, component, 8, "const-string v0, \"$UFI_COUNT\"\n$nothing", static = false)
+            method(UFI, name, parameters, TEXT, 9, "const-string v1, \"$UFI_COUNT\"\n$nothing", static = false)
         val button = if (shape == "no comment button") emptyList() else listOf(
-            method(UFI, "A0I", commentParameters, owner(COMMENT_BUTTON_RENDER), 8, nothing, static = false),
+            method(UFI, "A0J", commentParameters, owner(COMMENT_BUTTON_RENDER), 9, nothing, static = false),
         )
         val counts = listOf(counter("A0E", commentParameters)) + if (shape == "two counts") listOf(counter("A0F", commentParameters)) else emptyList()
-        val reposts = listOf(counter("A0C", listOf(scope, "J", "J"))) +
-            if (shape == "two repost counts") listOf(counter("A0G", listOf(scope, "J", "J"))) else emptyList()
+        val reposts = listOf(counter("A0C", listOf(builderScope, "J", "J"))) +
+            if (shape == "two repost counts") listOf(counter("A0I", listOf(builderScope, "J", "J"))) else emptyList()
         val later = if (shape == "share count read later") "invoke-virtual { v2, v1 }, $LIST->A00($component)V" else ""
-        val share = if (leaveOut == SHARE_COUNT_MARKER) emptyList() else listOf(
-            method(
-                UFI, "A0q", listOf(scope), component, 6,
-                """
-                    const v0, 0x${UFI_ID.toString(16)}
-                    const/4 v2, 0x0
-                    if-eqz v0, :none
-                    invoke-direct/range { p0 .. p1 }, $UFI->A0B($scope)$component
-                    move-result-object v1
-                    :add
-                    invoke-virtual { v2, v1 }, $LIST->A00($component)V
-                    $later
-                    const/4 v1, 0x0
-                    return-object v1
-                    :none
-                    const/4 v1, 0x0
-                    goto :add
-                """,
-                static = false,
-            ),
+        val built = if (shape == "no share count") "const/4 v1, 0x0" else "invoke-direct/range { p0 .. p1 }, $UFI->A0B($scope)$TEXT\nmove-result-object v1"
+        val share = method(
+            UFI, "A0p", listOf(scope), component, 6,
+            """
+                const v0, 0x${UFI_ID.toString(16)}
+                const/4 v2, 0x0
+                if-eqz v0, :none
+                $built
+                :add
+                invoke-virtual { v2, v1 }, $LIST->A00($component)V
+                $later
+                const/4 v1, 0x0
+                return-object v1
+                :none
+                const/4 v1, 0x0
+                goto :add
+            """,
+            static = false,
         )
         // The More button (#647): a static builder loading its view name and a paged card's instance
         // builder calling it with the scope, the card's index, the name it loads and two colors.
-        val moreParameters = listOf(scope, UFI, "Ljava/lang/Integer;", "Ljava/lang/String;", "Lkotlin/jvm/functions/Function1;", "J", "J", "Z", "Z")
-        val moreCall = "$UFI->A0H(${moreParameters.joinToString("")})$component"
+        val moreParameters = listOf(builderScope, UFI, "Ljava/lang/Integer;", "Ljava/lang/String;", function1, "J", "J", "Z", "Z")
+        val moreCall = "$UFI->A0G(${moreParameters.joinToString("")})$MORE"
         val more = if (leaveOut == MORE_BUTTON_NAME) emptyList() else listOf(
-            method(UFI, "A0H", moreParameters, component, 13, "const-string v0, \"$MORE_BUTTON_NAME\"\n$nothing",
+            method(UFI, "A0G", moreParameters, MORE, 13, "const-string v0, \"$MORE_BUTTON_NAME\"\n$nothing",
                 static = shape != "instance more"),
         )
         val pagedCall = if (shape == "paged more alone") nothing else "invoke-static/range { v0 .. v10 }, $moreCall\nmove-result-object v0\nreturn-object v0"
         val paged = if (leaveOut == PAGED_MORE) emptyList() else listOf(
-            method(UFI, "A0M", listOf(scope, "Ljava/lang/Integer;", "J", "J"), component, 20,
-                "const-string v3, \"$PAGED_MORE\"\n$pagedCall", static = false),
+            method(UFI, "A0H", listOf(builderScope, "Ljava/lang/Integer;", "J", "J"), MORE, 20,
+                "const-string v11, \"$PAGED_MORE\"\n$pagedCall", static = false),
         )
         return likes + button + counts + reposts + share + more + paged
     }
 
-    private fun check(type: String, marker: String, returns: String): ClassDef = ImmutableClassDef(
-        type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null, null,
-        listOf(
-            ImmutableMethod(
-                type, "A01", listOf("Lfixture/A;", "Lfixture/B;", "Lfixture/C;").map { ImmutableMethodParameter(it, null, null) },
-                returns, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, null, null,
-                ImmutableMethodImplementation(
-                    5,
-                    listOf(
-                        ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference("android_purge_26_q3_$marker")),
-                        ImmutableInstruction11n(Opcode.CONST_4, 0, 1),
-                        ImmutableInstruction11x(Opcode.RETURN, 0),
-                    ),
-                    null, null,
-                ),
-            ),
-        ),
+    /**
+     * The floating bubbles check shaped like 460's: a static method taking three objects and
+     * answering [returns], comparing its first with a constant of that first one's type.
+     */
+    private fun check(type: String, returns: String): ClassDef = classOf(
+        type, "Ljava/lang/Object;",
+        method(type, "A01", listOf("Lfixture/A;", "Lfixture/B;", "Lfixture/C;"), returns, 4, """
+            sget-object v0, Lfixture/A;->A00:Lfixture/A;
+            if-ne p0, v0, :other
+            const/4 v0, 0x1
+            return v0
+            :other
+            const/4 v0, 0x0
+            return v0
+        """),
     )
 
     private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
@@ -1631,7 +1635,20 @@ class CleanUpReelsHookTest {
     private companion object {
         const val UFI = "Lfixture/ClipsUfiComponent;"
         const val LIST = "Lfixture/ComponentList;"
+
+        /** What the clips UFI's counts answer (00eI on 386614099), and its More builders (07rI there). */
+        const val TEXT = "Lfixture/TextComponent;"
+        const val MORE = "Lfixture/MoreButton;"
+        const val LIKE_BUTTON_COMPONENT = "Lfixture/ClipsLikeButtonComponent;"
+        const val SAVE_BUTTON_COMPONENT = "Lfixture/ClipsSaveButtonComponent;"
         const val PAUSE = "Lfixture/PauseAndMuteComponent;"
+
+        /** What the pause component's builders answer (07iP on 386614099). */
+        const val ICON = "Lfixture/IconComponent;"
+
+        /** The fields the shopping CTA keeps, which the other component loading the dwell CTA's text outnumbers. */
+        const val SHOPPING_FIELDS = 4
+        const val INFO_CHECK = "ClipsInfoOverlayUseCase_shouldShowFloatingBubblesAboveUsername"
         const val BUBBLES = "Lfixture/FloatingBubblesUseCase;"
         const val BUBBLES_STATE = "Lfixture/BubblesState;"
         const val NO_BUBBLES = "Lfixture/NoBubbles;"
@@ -1639,6 +1656,10 @@ class CleanUpReelsHookTest {
         const val LINE = "Lfixture/SocialContext;"
         const val LINE_TYPE = "Lfixture/SocialContextType;"
         const val BAR = "Lfixture/ClipsViewerCommentBarController;"
+        const val ITEM = "Lfixture/Item;"
+
+        /** The static check the comment bar's show and unVanish both ask (0Tf8.A04 on 386614099). */
+        const val BAR_CHECK = "$BAR->A04($ITEM$BAR)Z"
         const val UNVANISH = "Lfixture/CommentBarLambda;"
         const val REPLY_BASE = "Lfixture/ClipsViewerReplyBarController;"
         const val REPLY = "Lfixture/ClipsViewerDirectReplyBarController;"

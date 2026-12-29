@@ -180,8 +180,7 @@ val cleanUpReelsPatch = patch(
  * [REEL_PARTS], [SAVE_PARTS], the clips UFI's builders in [ufiParts] and [PAUSE_PARTS], the reel
  * CTA's product button, asked about at instruction [productCtaAt] with a local free there in
  * [productCtaFree], the floating bubbles use case with its no-bubbles state [none], the read of
- * the social context line's type, the share count's add, and the two bars. [anchored] names the
- * markers whose part was found by its anchor, there being no method holding the marker.
+ * the social context line's type, the share count's add, and the two bars.
  */
 internal class ReelPartSites(
     val renders: Map<ReelPart, Method>,
@@ -197,12 +196,11 @@ internal class ReelPartSites(
     val shareCount: ShareCountAdd,
     val bar: CommentBar,
     val replyBar: DirectReplyBar,
-    val anchored: Set<String>,
 )
 
 /**
- * Finds the method behind each part, by its marker or, on a build that dropped the marker, by the
- * anchor [ReelPartFinder] keeps for it, and checks each has the shape its kind has.
+ * Finds the method behind each part, by the marker 460 still holds or, for a part whose marker it
+ * dropped, by the anchor [ReelPartFinder] keeps for it, and checks each has the shape its kind has.
  */
 internal fun findReelParts(): ReelPartSites {
     val finder = ReelPartFinder()
@@ -259,7 +257,7 @@ internal fun findReelParts(): ReelPartSites {
     if (replyBarMethods.toSet().size != replyBarMethods.size || replyBarMethods.any { it in written }) {
         throw PatchException("$PATCH: the direct reply bar's show or onViewCreated is a method another part changes: $replyBarMethods")
     }
-    return ReelPartSites(methods, saves, ufiParts, pauses, productCta, productCtaAt, productCtaFree, bubbles, none, line, shareCount, bar, replyBar, finder.anchored.toSet())
+    return ReelPartSites(methods, saves, ufiParts, pauses, productCta, productCtaAt, productCtaFree, bubbles, none, line, shareCount, bar, replyBar)
 }
 
 /**
@@ -531,17 +529,18 @@ internal class DirectReplyBar(
 
 /**
  * A read of the reply bar's hidden flag: instruction [at], into v[flag], off the controller in
- * v[controller]. When the read puts the flag over the controller, as 456's show shared with the
- * Spotlight reply bar does over the controller it cast, [kept] is that register, and the controller
- * is first copied into v[controller], a local nothing reads there.
+ * v[controller]. When the read puts the flag over the controller, as 460's show shared with the
+ * Spotlight reply bar does over the controller it cast (0UM3.A1R on 386614099, on all four builds),
+ * [kept] is that register, and the controller is first copied into v[controller], a local nothing
+ * reads there.
  */
 internal class FlagRead(val at: Int, val flag: Int, val controller: Int, val kept: Int? = null)
 
 /**
  * Checks the reply bar's controller before anything changes. Its onViewCreated names its class,
- * which holds the viewer's source in one field, an enum naming [CHAT_SOURCE]. Its show and hide
- * take nothing and sit in the controller or, merged with the Spotlight reply bar's, in a class it
- * extends. The show reads one boolean field of the controller, once: the flag Instagram sets to
+ * which holds the viewer's source in one public field, an enum naming [CHAT_SOURCE]. Its show and
+ * hide take nothing and, merged with the Spotlight reply bar's, sit in a class it extends, which the
+ * controller doesn't override. The show reads one boolean field of the controller, once: the flag Instagram sets to
  * keep the bar hidden, which the show turns into visible or gone. The onViewCreated reads the same
  * flag once and, when it's set, calls the hide on the controller it read it off, which is what
  * makes it the hidden flag. A hook right after either read only adds to the flag. It reads the
@@ -563,13 +562,16 @@ private fun directReplyBar(show: Method, hide: Method, created: Method): DirectR
         if (AccessFlags.STATIC.isSet(method.accessFlags) || method.parameterTypes.isNotEmpty() || method.returnType != "V" ||
             method.implementation == null
         ) throw PatchException("$what: ${method.definingClass}->${method.name} isn't an instance method taking nothing")
-        if (method.definingClass != type && method.definingClass !in extended) {
-            throw PatchException("$what: ${method.definingClass}->${method.name} is in neither the controller nor a class it extends")
+        if (method.definingClass !in extended) {
+            throw PatchException("$what: ${method.definingClass}->${method.name} isn't in a class it extends")
+        }
+        if (!resolvesTo(type, method, method)) {
+            throw PatchException("$what: it overrides ${method.definingClass}->${method.name}")
         }
     }
     val sources = controller.fields.filter { it.type == CLIPS_VIEWER_SOURCE && !AccessFlags.STATIC.isSet(it.accessFlags) }
     val source = sources.singleOrNull() ?: throw PatchException("$what: expected one field holding the viewer's source, found ${sources.size}")
-    if (show.definingClass != type && !AccessFlags.PUBLIC.isSet(source.accessFlags)) {
+    if (!AccessFlags.PUBLIC.isSet(source.accessFlags)) {
         throw PatchException("$what: its show, in ${show.definingClass}, can't read the viewer's source, which isn't public")
     }
     val named = classDefByOrNull(CLIPS_VIEWER_SOURCE)?.methods?.filter { it.name == "<clinit>" }.orEmpty().flatMap { initializer ->
@@ -591,13 +593,11 @@ private fun directReplyBar(show: Method, hide: Method, created: Method): DirectR
     val check = code.getOrNull(madeAt + 1)
     val call = code.getOrNull(madeAt + 2)
     val called = (call as? ReferenceInstruction)?.reference as? MethodReference
-    // The call may name the hide on a class the controller extends (on 451's 385713073 onViewCreated
-    // calls the abstract LX/0Fk2;->A0r, which LX/0P82, the controller, overrides with the hide): on the
-    // controller it reads the flag off, it has to reach the hide all the same.
+    // The call names the hide itself (0UM3.A1Q from 0UL9's onViewCreated on 386614099), which the
+    // controller was checked not to override, so on the controller it reads the flag off it runs the hide.
     val hides = check != null && check.opcode == Opcode.IF_EQZ && (check as OneRegisterInstruction).registerA == read.registerA &&
-        call != null && call.opcode == Opcode.INVOKE_VIRTUAL && called != null && called.name == hide.name &&
-        called.parameterTypes.isEmpty() && called.returnType == "V" &&
-        (called.definingClass == type || called.definingClass in extended) && resolvesTo(type, called, hide) &&
+        call != null && call.opcode == Opcode.INVOKE_VIRTUAL && called != null && called.definingClass == hide.definingClass &&
+        called.name == hide.name && called.parameterTypes.isEmpty() && called.returnType == "V" &&
         (call as FiveRegisterInstruction).let { it.registerCount == 1 && it.registerC == read.registerB }
     if (!hides) {
         throw PatchException("$what: onViewCreated doesn't call the hide on the controller right after finding the hidden flag $flag set")

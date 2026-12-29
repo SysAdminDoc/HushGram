@@ -34,10 +34,10 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 private const val PATCH = "Clean up Reels"
 
 /*
- * Instagram 456 keeps only a few of the purge markers the parts used to be found by. A part whose
- * marker is gone is found by what its method still loads or does instead, which no other method of
- * its kind shares on any 456 build: a name string or a resource id its render loads, or the place the
- * part's builder has in a class found that way. A marker still held always wins.
+ * Instagram 460 keeps only nine of the purge markers the parts used to be found by ([CLEANUP_MARKERS]).
+ * Every other part is found by what its method still loads or does instead, which no other method of
+ * its kind shares on any 460 build: a name string or a resource id its render loads, or the place the
+ * part's builder has in a class found that way.
  */
 
 /** Parts whose render is the one loading a string of its own, by marker. */
@@ -51,11 +51,11 @@ internal val RENDER_STRINGS = mapOf(
     "ProductTagCTAComponent_render" to "product_tag_cta_component",
     "RelatedAdsPivotCTAComponent_render" to "Shop with Muse",
     "ShopLensCtaComponent_render" to "ShopLensCta",
-    // 457 dropped the bar's render marker; its render still names the card it opens.
+    // The bar's render names the card it opens.
     "ShopLensBarCtaComponent_render" to "ShopNowCardCta",
     "ShopLensPausePillComponent_render" to "ShopLensPausePill",
     "ClipsFriendlyViewerComponent_render" to "clips_friendly_viewer_component",
-    // 457 dropped the comment preview's render marker; its render still names its text component.
+    // The comment preview's render names its text component.
     "ClipsInlineCommentSocialContextComponent_render" to "clips_inline_comment_text_component",
 )
 
@@ -80,7 +80,7 @@ internal const val AUTHOR_INFO = "clips_author_info_component"
 
 /**
  * The affiliate pill's icon, which the product tag's render loads too; only the affiliate's reads the affiliate info.
- * 460's drawable/instagram_shopping_bag_filled_24 (aapt2; 0x7f08141d on 459, 0x7f08141b on 458, 0x7f08131f on 457).
+ * 460's drawable/instagram_shopping_bag_filled_24 (aapt2; 0x7f08141d on 459, 0x7f08141b on 458).
  */
 internal const val AFFILIATE_ICON = 0x7f08147eL
 internal const val AFFILIATE_INFO = "Lcom/instagram/api/schemas/ProductAffiliateInformationDict;"
@@ -94,7 +94,7 @@ internal const val INFO_OVERLAY = "clips_info_overlay_component"
 
 /**
  * The clips UFI's render loads this id, right before it builds the share count (460's id/share_count, the same in
- * all three of its builds; 0x7f0b3b92 on 459, 0x7f0b3b9f on 458, 0x7f0b3b57 on 457).
+ * all four of its builds; 0x7f0b3b92 on 459, 0x7f0b3b9f on 458).
  */
 internal const val UFI_ID = 0x7f0b3b9aL
 internal const val LIKE_BUTTON = "like_button"
@@ -119,8 +119,9 @@ internal const val COMMENT_BAR_LAYOUT = "Failed to find inner layout for unified
 internal const val DIRECT_REPLY_BAR_NAME = "ReelsDirectReplyBar"
 
 /**
- * The reply bar controllers' shared show and hide keep the Spotlight reply bar's markers on 456,
- * where the direct reply bar's are gone; they sit in the class the direct one extends.
+ * The reply bar controllers' shared show and hide keep the Spotlight reply bar's markers on 460,
+ * where the direct reply bar's are gone; they sit in the class the direct one extends (0UM3.A1R and
+ * 0UM3.A1Q on 386614099).
  */
 internal const val SPOTLIGHT_REPLY_BAR_SHOW = "ClipsViewerSpotlightReplyBarController_showReplyBar"
 internal const val SPOTLIGHT_REPLY_BAR_HIDE = "ClipsViewerSpotlightReplyBarController_hideReplyBar"
@@ -133,16 +134,13 @@ internal val ANCHOR_STRINGS = RENDER_STRINGS.values.toSet() + setOf(
 internal val ANCHOR_LITERALS = RENDER_LITERALS.values.toSet() + setOf(AFFILIATE_ICON, UFI_ID)
 
 /**
- * Finds each part's method: the one holding its marker, or, with none holding it, the one its
- * anchor names. Holding a marker twice fails the patch, and so does an anchor naming no method or
- * more than one.
+ * Finds each part's method: the one holding its marker, for one of the [CLEANUP_MARKERS], or else the
+ * one its anchor names. A held marker in no method or in two fails the patch, and so does an anchor
+ * naming no method or more than one.
  */
 internal class ReelPartFinder {
     /** The methods holding each of [CLEANUP_MARKERS], by marker. */
     val found: Map<String, List<Method>>
-
-    /** The markers whose part was found by its anchor. */
-    val anchored = mutableSetOf<String>()
 
     init {
         val wanted = CLEANUP_MARKERS.toSet()
@@ -150,9 +148,7 @@ internal class ReelPartFinder {
         val marked = typesMarked(*CLEANUP_MARKERS.toTypedArray())
         classDefForEach { classDef ->
             if (classDef.type !in marked) return@classDefForEach
-            // A string pool loads the markers Redex shares, the social context's among them on 456, for
-            // the methods asking it; it holds no part.
-            classDef.methods.filter { !it.isStringPool() }.forEach { method ->
+            classDef.methods.forEach { method ->
                 method.markers().filter { it in wanted }.distinct().forEach { holders.getOrPut(it) { mutableListOf() } += method }
             }
         }
@@ -162,21 +158,21 @@ internal class ReelPartFinder {
     private val cache = mutableMapOf<String, Method>()
 
     fun holding(marker: String): Method = cache.getOrPut(marker) {
-        val holders = found[marker].orEmpty()
-        if (holders.size > 1) {
-            throw PatchException("$PATCH: expected one method holding the $marker marker, found ${holders.joinToString { it.at() }}")
-        }
-        holders.singleOrNull() ?: run {
-            val byAnchor = try {
-                anchor(marker)
-            } catch (failure: PatchException) {
-                throw PatchException("$PATCH: expected one method holding the $marker marker, found none, nor by its anchor: ${failure.message}")
-            }
-            byAnchor.singleOrNull()?.also { anchored += marker } ?: throw PatchException(
-                "$PATCH: expected one method holding the $marker marker, found none, and its anchor names " +
-                    if (byAnchor.isEmpty()) "none" else byAnchor.joinToString { it.at() },
+        if (marker in CLEANUP_MARKERS) {
+            val holders = found[marker].orEmpty()
+            return@getOrPut holders.singleOrNull() ?: throw PatchException(
+                "$PATCH: expected one method holding the $marker marker, found ${if (holders.isEmpty()) "none" else holders.joinToString { it.at() }}",
             )
         }
+        val byAnchor = try {
+            anchor(marker)
+        } catch (failure: PatchException) {
+            throw PatchException("$PATCH: the $marker part's anchor fails: ${failure.message}")
+        }
+        byAnchor.singleOrNull() ?: throw PatchException(
+            "$PATCH: expected one method for the $marker part, and its anchor names " +
+                if (byAnchor.isEmpty()) "none" else byAnchor.joinToString { it.at() },
+        )
     }
 
     /** The scope a render takes and the type it answers, read off the renders that still hold their markers. */
@@ -260,8 +256,10 @@ internal class ReelPartFinder {
             COMMENT_BAR_SHOW -> commentBarShow()
             COMMENT_BAR_HIDE -> commentBarHide()
             DIRECT_REPLY_BAR_CREATED -> methodsLoading(DIRECT_REPLY_BAR_NAME).filter { it.name == "onViewCreated" }
-            DIRECT_REPLY_BAR_SHOW -> directReplyBarOverride(found[SPOTLIGHT_REPLY_BAR_SHOW].orEmpty())
-            DIRECT_REPLY_BAR_HIDE -> directReplyBarOverride(found[SPOTLIGHT_REPLY_BAR_HIDE].orEmpty())
+            // The direct reply bar's show and hide are merged with the Spotlight reply bar's, which hold
+            // its markers; directReplyBar checks they sit above the direct controller.
+            DIRECT_REPLY_BAR_SHOW -> found[SPOTLIGHT_REPLY_BAR_SHOW].orEmpty()
+            DIRECT_REPLY_BAR_HIDE -> found[SPOTLIGHT_REPLY_BAR_HIDE].orEmpty()
             else -> throw PatchException("it has none")
         }
     }
@@ -289,31 +287,6 @@ internal class ReelPartFinder {
         val types = parameterTypes.map(Any::toString)
         val before = types.getOrNull(types.indexOf(BUBBLES_TAKES.last()) - 1) ?: return false
         return types.containsAll(BUBBLES_TAKES) && classDefByOrNull(before)?.superclass == "Ljava/lang/Enum;"
-    }
-
-    /**
-     * The direct reply bar's show or hide, when Redex purged its marker: the controller's own override
-     * of the Spotlight reply bar's [spotlight] method when it has one (456.1's armeabi-v7a build), or
-     * else the Spotlight's, which Redex merged with the direct one's into the class both extend. On
-     * 458 the merge went the other way: the class both extend holds the direct one's, cast to the
-     * direct controller, and the Spotlight controller overrides it with its own, marker and all. So
-     * the direct one's is the first body of that name and shape from the controller up, as long as
-     * the Spotlight's is that method or overrides it.
-     */
-    private fun directReplyBarOverride(spotlight: List<Method>): List<Method> {
-        val controller = holding(DIRECT_REPLY_BAR_CREATED).definingClass
-        fun chain(type: String) = generateSequence(classDefByOrNull(type)) { it.superclass?.let(::classDefByOrNull) }
-        return spotlight.map { merged ->
-            val own = chain(controller).firstNotNullOfOrNull { owner ->
-                owner.methods.firstOrNull {
-                    it.name == merged.name && it.returnType == merged.returnType && it.implementation != null &&
-                        !AccessFlags.STATIC.isSet(it.accessFlags) &&
-                        it.parameterTypes.map(Any::toString) == merged.parameterTypes.map(Any::toString)
-                }
-            }
-            own?.takeIf { found -> chain(merged.definingClass).any { it.type == found.definingClass } || found.definingClass == controller }
-                ?: merged
-        }
     }
 
     /** The UFI's instance builders other than its render. */
@@ -446,10 +419,6 @@ private const val PRODUCT_DETAILS = "Lcom/instagram/user/model/ProductDetailsPro
 private fun Method.at() = "$definingClass->$name"
 
 private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
-
-/** A static `(I)String` method: the shape of Redex's pools of shared strings. */
-internal fun Method.isStringPool() = AccessFlags.STATIC.isSet(accessFlags) && returnType == "Ljava/lang/String;" &&
-    parameterTypes.map(Any::toString) == listOf("I")
 
 internal val LITERAL_LOADS = setOf(
     Opcode.CONST, Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST_HIGH16,
