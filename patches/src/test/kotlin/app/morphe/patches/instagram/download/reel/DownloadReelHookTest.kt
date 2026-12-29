@@ -60,7 +60,8 @@ class DownloadReelHookTest {
     private val util = "Lfixture/DownloadUtil;"
     private val session = "Lcom/instagram/common/session/UserSession;"
     private val activity = "Landroidx/fragment/app/FragmentActivity;"
-    private val check = "$util->A08($session$MEDIA)Z"
+    private val tree = "Lfixture/MediaTree;"
+    private val check = "$util->A08($session$tree)Z"
     private val sheet = "Lfixture/Sheet;"
     private val rowState = "Lfixture/RowState;"
     private val musicMetadata = "Lfixture/MusicMetadata;"
@@ -156,7 +157,7 @@ class DownloadReelHookTest {
      */
     @Test
     fun theFilterForThePlayerRowIsHandedTheReel() {
-        val context = PatchContexts.of(classes(checkCall = "invoke-virtual { v2, v2, v3 }, $check"))
+        val context = PatchContexts.of(classes(checkCall = wrapped(media = 3)))
 
         offerDownloadOnEveryReel()
 
@@ -166,33 +167,37 @@ class DownloadReelHookTest {
     }
 
     /**
-     * 459's check takes a wrapper the builder makes in place from a part of the Media's tree
-     * (`LX/0CPD;->A0B(LX/0cmC;UserSession)` on 386513489): the filter for the player row is handed the
-     * Media the tree was asked of. When that register is written again before the check, nothing is
-     * handed over and the builder gets the plain filters.
+     * The check takes a wrapper the builder makes in place from a part of the Media's tree, as on
+     * every 460 build (`LX/0CPD;->A0B(LX/0cmC;UserSession)` on 459's 386513489): the filter for the
+     * player row is handed the Media the tree was asked of. When that register is written again
+     * before the check, nothing is handed over and the builder gets the plain filters.
      */
     @Test
     fun aWrapperMadeInPlaceFromTheMediasTreeHandsOverTheMedia() {
-        val tree = "Lfixture/MediaTree;"
-        val treeCheck = "$util->A08($session$tree)Z"
         for (spoiled in listOf(false, true)) {
-            val context = PatchContexts.of(classes(checkTakes = tree, checkCall = """
-                const/4 v6, 0x0
-                const v7, 0x1
-                invoke-virtual { v6, v7, v0 }, $MEDIA->AH5(ILjava/lang/String;)Lcom/facebook/graphql/modelutil/GraphQLData;
-                move-result-object v8
-                new-instance v9, $tree
-                invoke-direct { v9, v8 }, $tree-><init>(Lcom/facebook/graphql/modelutil/GraphQLData;)V
-                ${if (spoiled) "const/4 v6, 0x1" else "nop"}
-                invoke-virtual { v2, v2, v9 }, $treeCheck
-            """.trimIndent()))
+            val context = PatchContexts.of(classes(checkCall = wrapped(media = 6, spoiled = spoiled)))
 
             offerDownloadOnEveryReel()
 
             val redesign = context.method(controller, "A08").code()
-            if (spoiled) assertFiltered(redesign, treeCheck, OFFER) else assertFiltered(redesign, treeCheck, OFFER_ROW, media = 6)
+            if (spoiled) assertFiltered(redesign, check, OFFER) else assertFiltered(redesign, check, OFFER_ROW, media = 6)
         }
     }
+
+    /**
+     * The download check's call as 460 makes it: the Media in v[media] is asked for a part of its
+     * tree, which a wrapper made in place is built from and handed to the check. [spoiled] writes the
+     * Media's register again before the check.
+     */
+    private fun wrapped(media: Int, spoiled: Boolean = false) = """
+        const v7, 0x1
+        invoke-virtual { v$media, v7, v0 }, $MEDIA->AH5(ILjava/lang/String;)Lcom/facebook/graphql/modelutil/GraphQLData;
+        move-result-object v8
+        new-instance v9, $tree
+        invoke-direct { v9, v8 }, $tree-><init>(Lcom/facebook/graphql/modelutil/GraphQLData;)V
+        ${if (spoiled) "const/4 v$media, 0x1" else "nop"}
+        invoke-virtual { v2, v2, v9 }, $check
+    """.trimIndent()
 
     /**
      * The reduced menu's list goes through addTo() with Download where it returns. The return is
@@ -238,23 +243,25 @@ class DownloadReelHookTest {
         assertEquals(
             listOf(
                 Opcode.MOVE_OBJECT_FROM16, Opcode.SGET_OBJECT, Opcode.IF_EQ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT,
-                Opcode.IF_EQZ, Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.MOVE_OBJECT_FROM16,
-                Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID,
+                Opcode.IF_EQZ, Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.IGET_OBJECT,
+                Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID,
             ),
-            code.take(14).map { it.opcode },
+            code.take(15).map { it.opcode },
         )
         assertEquals(DOWNLOAD, code[1].referenceText())
         assertEquals(OURS, code[3].referenceText())
-        assertEquals("$helper->media:$MEDIA", code[7].referenceText())
-        assertEquals("$helper->activity:$activity", code[8].referenceText())
-        assertEquals(SAVE, code[10].referenceText())
-        val save = code[10] as Instruction35c
+        assertEquals("the reel, by the helper's getter", "$helper->A00($helper)$MEDIA", code[7].referenceText())
+        assertEquals("the getter is handed the helper", 0, (code[7] as Instruction35c).registerC)
+        assertEquals("the reel lands where save() takes it", 1, (code[8] as OneRegisterInstruction).registerA)
+        assertEquals("$helper->activity:$activity", code[9].referenceText())
+        assertEquals(SAVE, code[11].referenceText())
+        val save = code[11] as Instruction35c
         assertEquals("save()'s arguments", listOf(0, 1, 2), listOf(save.registerC, save.registerD, save.registerE))
         // p1 is v4 in a method of five registers taking two.
-        assertEquals("the option", 4, (code[9] as TwoRegisterInstruction).registerB)
-        assertEquals("the original code moved", Opcode.CONST_STRING, code[14].opcode)
+        assertEquals("the option", 4, (code[10] as TwoRegisterInstruction).registerB)
+        assertEquals("the original code moved", Opcode.CONST_STRING, code[15].opcode)
         assertEquals("Download's branch", 6, code.target(2))
-        for (branch in listOf(5, 12)) assertEquals("the branch at $branch", 14, code.target(branch))
+        for (branch in listOf(5, 13)) assertEquals("the branch at $branch", 15, code.target(branch))
     }
 
     /**
@@ -271,22 +278,23 @@ class DownloadReelHookTest {
         val code = context.method(helper, "A0Q").code()
         assertEquals(
             listOf(
-                Opcode.MOVE_OBJECT_FROM16, Opcode.SGET_OBJECT, Opcode.IF_NE, Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT,
-                Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC_RANGE,
-                Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID,
+                Opcode.MOVE_OBJECT_FROM16, Opcode.SGET_OBJECT, Opcode.IF_NE, Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC,
+                Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16,
+                Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID,
             ),
-            code.take(12).map { it.opcode },
+            code.take(13).map { it.opcode },
         )
         assertEquals(DOWNLOAD, code[1].referenceText())
-        assertEquals("$helper->media:$MEDIA", code[4].referenceText())
-        assertEquals(ROWS, code[8].referenceText())
-        val call = code[8] as RegisterRangeInstruction
+        assertEquals("the reel, by the helper's getter", "$helper->A00($helper)$MEDIA", code[4].referenceText())
+        assertEquals("the reel lands where rows() takes it", 1, (code[5] as OneRegisterInstruction).registerA)
+        assertEquals(ROWS, code[9].referenceText())
+        val call = code[9] as RegisterRangeInstruction
         assertEquals("rows()'s arguments", listOf(0, 5), listOf(call.startRegister, call.registerCount))
         // p0 is v5 in a method of 12 registers taking seven: the option p2, then the context p1, sheet p3, row state p4.
-        val moved = listOf(0, 3, 5, 6, 7).map { (code[it] as TwoRegisterInstruction).registerB }
+        val moved = listOf(0, 3, 6, 7, 8).map { (code[it] as TwoRegisterInstruction).registerB }
         assertEquals("what rows() is handed", listOf(7, 5, 6, 8, 9), moved)
-        assertEquals("the original code moved", Opcode.CONST_STRING, code[12].opcode)
-        for (branch in listOf(2, 10)) assertEquals("the branch at $branch", 12, code.target(branch))
+        assertEquals("the original code moved", Opcode.CONST_STRING, code[13].opcode)
+        for (branch in listOf(2, 11)) assertEquals("the branch at $branch", 13, code.target(branch))
     }
 
     /** A row adder that takes no label is one this patch can't hand a row's name to, and nothing changes. */
@@ -428,9 +436,10 @@ class DownloadReelHookTest {
     }
 
     @Test
-    fun aSecondMediaFieldFailsThePatch() {
+    fun aSecondReelGetterFailsThePatch() {
         val context = PatchContexts.of(classes(secondMedia = true))
-        assertThrows(PatchException::class.java) { offerDownloadOnEveryReel() }
+        val failure = assertThrows(PatchException::class.java) { offerDownloadOnEveryReel() }
+        assertTrue(failure.message!!, failure.message!!.contains("getter in $helper, the reel menu's class, found 2"))
         assertUntouched(context)
     }
 
@@ -499,13 +508,12 @@ class DownloadReelHookTest {
         val all = classes.flatMap { it.methods }
         val handler = loaderIn(classes, EDITING_TOOLS_QUERY)
         val menu = context.method(handler.definingClass, handler.name).code()
-        // 457 keeps the reel in the helper's clips item and reads it through the helper's static
-        // getter (LX/0Ckv;->A00 on 386314341), so the hook calls that before save().
+        // The helper keeps the reel in its clips item and reads it through its static getter
+        // (LX/0Ed2;->A00 on 386614098), so the hook calls that before save().
         val readsReel = menu.map { instruction ->
             val reference = (instruction as? ReferenceInstruction)?.reference
-            (instruction.opcode == Opcode.IGET_OBJECT && reference.toString().endsWith(":$MEDIA")) ||
-                (instruction.opcode == Opcode.INVOKE_STATIC && reference is MethodReference &&
-                    reference.definingClass == handler.definingClass && reference.returnType == MEDIA)
+            instruction.opcode == Opcode.INVOKE_STATIC && reference is MethodReference &&
+                reference.definingClass == handler.definingClass && reference.returnType == MEDIA
         }
         assertEquals("$label: the handler's calls", listOf(OURS, SAVE),
             menu.filterIndexed { index, it -> it.opcode == Opcode.INVOKE_STATIC && !readsReel[index] }.take(2).map { it.referenceText() })
@@ -553,38 +561,25 @@ class DownloadReelHookTest {
                 val (answer, reel) = hook.registerC to hook.registerD
                 assertEquals("$where: the filter's arguments", 2, hook.registerCount)
                 assertEquals("$where: the check's answer", (code[at - 1] as OneRegisterInstruction).registerA, answer)
-                val types = eligible.parameterTypes.map(Any::toString)
                 val arguments = when (call) {
                     is RegisterRangeInstruction -> (call.startRegister until call.startRegister + call.registerCount).toList()
                     else -> (call as Instruction35c).let { listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount) }
                 }
                 val receiver = if (AccessFlags.STATIC.isSet(eligible.accessFlags)) 0 else 1
-                // The last write of each argument before the check: a new-instance on 459.
-                val wrapperMade = if (MEDIA in types) -1 else arguments.drop(receiver).mapNotNull { argument ->
+                // The last write of each argument before the check: the wrapper's new-instance.
+                val wrapperMade = arguments.drop(receiver).mapNotNull { argument ->
                     (at - 3 downTo 0).firstOrNull { index ->
                         code[index].opcode.setsRegister() && (code[index] as? OneRegisterInstruction)?.registerA == argument
                     }
-                }.firstOrNull { code[it].opcode == Opcode.NEW_INSTANCE } ?: -1
-                val handed = if (MEDIA in types) {
-                    arguments[receiver + types.indexOf(MEDIA)]
-                } else if (wrapperMade >= 0) {
-                    // 459 makes the wrapper in place, its constructor handed what a Media method answered.
-                    val tree = (wrapperMade + 1 until at).map { code[it] }.first { it.opcode == Opcode.INVOKE_DIRECT }
-                        .let { (it as Instruction35c).registerD }
-                    val treeSet = (wrapperMade downTo 1).first { code[it].opcode == Opcode.MOVE_RESULT_OBJECT && (code[it] as OneRegisterInstruction).registerA == tree }
-                    val ask = code[treeSet - 1] as Instruction35c
-                    assertEquals("$where: the tree comes from the Media", MEDIA, (ask.reference as MethodReference).definingClass)
-                    ask.registerC
-                } else {
-                    // 451's check takes the post's wrapper, which a static (Media) call makes before it: the filter gets that Media.
-                    val made = (at - 3 downTo 1).first { index ->
-                        code[index].opcode == Opcode.MOVE_RESULT_OBJECT && (code[index] as OneRegisterInstruction).registerA in arguments &&
-                            ((code[index - 1] as? ReferenceInstruction)?.reference as? MethodReference)?.parameterTypes?.map(Any::toString) == listOf(MEDIA)
-                    }
-                    assertEquals("$where: the wrapper's maker", Opcode.INVOKE_STATIC, code[made - 1].opcode)
-                    (code[made - 1] as Instruction35c).registerC
-                }
-                assertEquals("$where: the reel handed to the filter", handed, reel)
+                }.firstOrNull { code[it].opcode == Opcode.NEW_INSTANCE }
+                assertTrue("$where: the check isn't handed a wrapper made in place", wrapperMade != null)
+                // Its constructor is handed what a Media method answered.
+                val tree = (wrapperMade!! + 1 until at).map { code[it] }.first { it.opcode == Opcode.INVOKE_DIRECT }
+                    .let { (it as Instruction35c).registerD }
+                val treeSet = (wrapperMade downTo 1).first { code[it].opcode == Opcode.MOVE_RESULT_OBJECT && (code[it] as OneRegisterInstruction).registerA == tree }
+                val ask = code[treeSet - 1] as Instruction35c
+                assertEquals("$where: the tree comes from the Media", MEDIA, (ask.reference as MethodReference).definingClass)
+                assertEquals("$where: the reel handed to the filter", ask.registerC, reel)
             }
         }
         assertTrue("$label: no builder read the flag", flags > 0)
@@ -677,7 +672,7 @@ class DownloadReelHookTest {
         return address.indexOf(address[index] + (this[index] as OffsetInstruction).codeOffset)
     }
 
-    // ---- stand-ins shaped like Instagram 449's -------------------------------------------------
+    // ---- stand-ins for Instagram's reel menu ------------------------------------------------------
 
     private fun classes(
         flagSkipsWhen: String = "if-nez",
@@ -688,27 +683,30 @@ class DownloadReelHookTest {
         leaveOutCandidates: Boolean = false,
         rowParameters: List<String> = rowTypes,
         handOff: String = toShorthand,
-        checkTakes: String = MEDIA,
-        checkCall: String = "invoke-virtual { v2, v2, v2 }, $check",
+        checkCall: String = wrapped(media = 2),
     ): List<ClassDef> {
-        val checkText = "$util->A08($session$checkTakes)Z"
-        val helperFields = listOfNotNull(
-            field(helper, "media", MEDIA),
-            field(helper, "activity", activity),
-            if (secondMedia) field(helper, "previous", MEDIA) else null,
-        )
+        // The helper keeps the reel in its clips item and answers it through a static getter, as
+        // every 460 build does (LX/0Ed2;->A00 on 386614098). [secondMedia] adds another getter.
+        val reelGetters = listOf("A00", "A01").take(if (secondMedia) 2 else 1).map { name ->
+            method(helper, name, listOf(helper), MEDIA, 2, static = true, body = """
+                const/4 v0, 0x0
+                return-object v0
+            """)
+        }
+        val helperFields = listOf(field(helper, "activity", activity))
         val helperClass = classDef(
             helper,
-            listOf(
+            reelGetters + listOf(
                 method(helper, "A0T", listOf(OPTION), "V", 5, static = false, body = """
                     const-string v0, "$handlerQuery"
                     return-void
                 """),
                 method(helper, "A06", listOf("Lfixture/Tree;", helper, "Ljava/util/List;", "I"), "V", 8, static = true, body = """
                     const-string v0, "android_purge_26_q3_ClipsDownloadUtil_shouldShowProducerDownloadControls"
-                    iget-object v1, p1, $helper->media:$MEDIA
+                    invoke-static { p1 }, $helper->A00($helper)$MEDIA
+                    move-result-object v1
                     const/4 v2, 0x0
-                    invoke-virtual { v2, v2, v1 }, $checkText
+                    invoke-virtual { v2, v2, v1 }, $check
                     move-result v1
                     if-eqz v1, :skip
                     sget-object v1, $DOWNLOAD
@@ -763,7 +761,7 @@ class DownloadReelHookTest {
                     iget-object v1, p0, $controller->helper:$helper
                     invoke-virtual { v1 }, $helper->A0S()V
                     const/4 v2, 0x0
-                    invoke-virtual { v2, v2, v2 }, $checkText
+                    invoke-virtual { v2, v2, v2 }, $check
                     move-result v3
                     if-eqz v3, :skip
                     invoke-static { v2 }, Lfixture/MobileConfig;->A1B(Ljava/lang/Object;)Z
@@ -801,19 +799,19 @@ class DownloadReelHookTest {
         )
         val feed = classDef(feedSheet, listOf(feedSheetMethod()))
         val eligible = classDef(util, listOf(
-            method(util, "A08", listOf(session, checkTakes), "Z", 4, static = false, body = """
+            method(util, "A08", listOf(session, tree), "Z", 4, static = false, body = """
                 const/4 v0, 0x0
                 return v0
             """),
             // Another check of the class's, which the download flow never asks.
-            method(util, "A07", listOf(session, checkTakes), "Z", 4, static = false, body = """
+            method(util, "A07", listOf(session, tree), "Z", 4, static = false, body = """
                 const/4 v0, 0x1
                 return v0
             """),
             // The download flow: it asks the check, then the server.
             method(util, "A00", emptyList(), "V", 3, static = false, body = """
                 const/4 v0, 0x0
-                invoke-virtual { p0, v0, v0 }, $checkText
+                invoke-virtual { p0, v0, v0 }, $check
                 move-result v1
                 const-string v0, "$ELIGIBILITY_PATH"
                 return-void

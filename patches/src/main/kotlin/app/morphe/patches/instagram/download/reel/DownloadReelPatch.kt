@@ -458,20 +458,17 @@ private fun instanceField(owner: String, type: String): String {
 }
 
 /**
- * The smali putting the reel the menu is about in v1, with the menu's helper in v0: its [MEDIA]
- * field, or, from 457, which keeps the reel in the helper's clips item, the helper's one static
- * getter of it (`LX/0Ckv;->A00` on 386314341), the read Instagram's own rows make.
+ * The smali putting the reel the menu is about in v1, with the menu's helper in v0. The helper keeps
+ * the reel in its clips item and has one static getter of it (`LX/0Ed2;->A00` on 386614098,
+ * `LX/0DUM;->A00` on 386614099, `LX/0Dei;->A00` on 386614100, `LX/0DTN;->A00` on 386614101), the read
+ * Instagram's own rows make.
  */
 private fun mediaRead(owner: String): String {
-    val helper = classDefBy(owner)
-    val fields = helper.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == MEDIA }
-    if (fields.size == 1) return "iget-object v1, v0, $owner->${fields.single().name}:$MEDIA"
-    val getters = helper.methods.filter {
+    val getters = classDefBy(owner).methods.filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == MEDIA && it.parameterTypes.map(Any::toString) == listOf(owner)
     }
     val getter = getters.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one $MEDIA field in $owner, the reel menu's class, or one static getter of it there, " +
-            "found ${fields.size} fields and ${getters.size} getters",
+        "$PATCH: expected one static $MEDIA getter in $owner, the reel menu's class, found ${getters.size}",
     )
     return "invoke-static { v0 }, $owner->${getter.name}($owner)$MEDIA\nmove-result-object v1"
 }
@@ -560,12 +557,11 @@ private fun handsToRows(builder: Method, adder: Method): Boolean {
 
 /**
  * The register holding the Media the call at [at] hands [eligible], the download check, or null. The
- * check takes the Media once, or, as on 451, takes no Media and is handed one wrapper that a static
- * (Media) call answering that parameter's type makes just before. 459 makes the wrapper in place:
- * a new instance of that type whose constructor takes what a method of the Media answered, a part of
- * its tree (`LX/06ym;->AH5` into `LX/0cmC;` on 386513489, `LX/08hd;->AMf` into `LX/0i10;` on
- * 386513438). The wrapper's Media is used only when nothing writes its register from that call to
- * the check's answer and no jump lands in between, so it still holds the post the check got.
+ * check takes no Media. It's handed a wrapper the builder makes in place, as every 460 build does: a
+ * new instance whose constructor takes what a method of the Media answered, a part of its tree
+ * (`LX/06ym;->AH5` into `LX/0cmC;` on 459's 386513489). The wrapper's Media is used only when nothing
+ * writes its register from that call to the check's answer and no jump lands in between, so it still
+ * holds the post the check got.
  */
 private fun Method.mediaArgument(code: List<Instruction>, at: Int, eligible: Method, media: String): Int? {
     val types = eligible.parameterTypes.map(Any::toString)
@@ -577,37 +573,20 @@ private fun Method.mediaArgument(code: List<Instruction>, at: Int, eligible: Met
         else -> null
     }
     fun slot(index: Int) = receiver + types.take(index).sumOf { if (it == "J" || it == "D") 2 else 1 }
-    if (types.count { it == media } == 1) return argument(slot(types.indexOf(media)))
-    if (media in types) return null
 
     val targets = jumpTargets()
     val made = types.indices.mapNotNull { index ->
         val register = argument(slot(index)) ?: return@mapNotNull null
         val write = (at - 1 downTo 0).firstOrNull { code[it].writes(register) } ?: return@mapNotNull null
-        if (code[write].opcode == Opcode.NEW_INSTANCE) {
-            return@mapNotNull treeWrapperMedia(code, write, at, register, types[index], media, targets)
-        }
-        val wrap = code.getOrNull(write - 1) ?: return@mapNotNull null
-        val made = (wrap as? ReferenceInstruction)?.reference as? MethodReference
-        if (code[write].opcode != Opcode.MOVE_RESULT_OBJECT || wrap.opcode !in STATIC_CALLS || made == null ||
-            made.returnType != types[index] || made.parameterTypes.map(Any::toString) != listOf(media)
-        ) {
-            return@mapNotNull null
-        }
-        val media = when (wrap) {
-            is FiveRegisterInstruction -> wrap.registerC.takeIf { wrap.registerCount == 1 }
-            is RegisterRangeInstruction -> wrap.startRegister.takeIf { wrap.registerCount == 1 }
-            else -> null
-        } ?: return@mapNotNull null
-        val span = write..minOf(at + 1, code.lastIndex)
-        media.takeIf { span.none { code[it].writes(media) } && span.none { it in targets } }
+        if (code[write].opcode != Opcode.NEW_INSTANCE) return@mapNotNull null
+        treeWrapperMedia(code, write, at, register, types[index], media, targets)
     }
     return made.singleOrNull()
 }
 
 /**
  * The Media register behind the wrapper the check at [at] is handed in [register], made in place by
- * the new-instance at [made] (459): its constructor, the first call after it on [register], takes the
+ * the new-instance at [made]: its constructor, the first call after it on [register], takes the
  * wrapper and one more object, which a method of [media] answered on the Media in a register. Null
  * unless that register is left alone, and no jump lands, from that call to the check's answer.
  */
@@ -675,7 +654,6 @@ private val BRANCHES = setOf(
     Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
 )
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
-private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 
 private fun Instruction.calls(method: Method): Boolean {
     val reference = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
