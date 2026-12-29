@@ -54,6 +54,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
@@ -873,7 +874,9 @@ public class ReelOriginTest {
         assertTrue(report, report.contains(ReelOrigin.FOUND + " 1"));
         assertFalse(report, report.contains(ReelOrigin.PASSED));
         assertFalse("pinned reels at the top are no sign",
-                ReelOrigin.outOfOrder(row("1000", "9000", "8999", "8998"), ReelOrigin.PINNED_MAX));
+                ReelOrigin.outOfOrder(row("1000", "9000", "8999", "8998"), Set.of("1000")));
+        assertTrue("an older reel above newer ones is",
+                ReelOrigin.outOfOrder(row("1000", "9000", "8999", "8998"), Set.of()));
     }
 
     /** A row of tiles named by [numbers], in that order. */
@@ -906,6 +909,30 @@ public class ReelOriginTest {
         assertEquals("back at the top", 0, grid.firstRow());
         assertEquals("That reel isn't on their profile. It might be a trial reel.", ShadowToast.getTextOfLatestToast());
         assertNull(ReelOrigin.heldForTests());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ReelOrigin.PASSED + " 1"));
+        assertFalse(report, report.contains(ReelOrigin.ENDED));
+    }
+
+    /**
+     * The first drag folds the profile's header away, so the grid moves only a little and its row of
+     * pinned reels stays on screen. Pinned reels older than the newest ones are no sign of a grid
+     * moved around, so a reel that isn't on the profile still ends the search once the grid passes
+     * its date, not at the grid's end (#1130).
+     */
+    @Test
+    public void pinnedReelsLeftOnScreenByTheHeaderStillLetTheDateEndTheSearch() {
+        List<String> reels = new ArrayList<>(List.of("1000_" + AUTHOR, "900_" + AUTHOR, "800_" + AUTHOR));
+        reels.addAll(reels(12, 9000));
+        reels.addAll(reels(30, 3000));
+        ReelOrigin.opening(new Reel(REEL), ON);
+        openProfile(reels, null);
+        grid.header = 600;
+        ReelOrigin.reelsTabResumed(new Tab(profile, grid, AUTHOR), ON);
+        idleSeconds(10);
+        assertTrue(shown.isEmpty());
+        assertTrue("stopped well before the grid's end: " + grid.drags, grid.drags.size() < 8);
+        assertEquals("That reel isn't on their profile. It might be a trial reel.", ShadowToast.getTextOfLatestToast());
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains(ReelOrigin.PASSED + " 1"));
         assertFalse(report, report.contains(ReelOrigin.ENDED));

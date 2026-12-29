@@ -57,6 +57,11 @@ public class RecyclerView extends LinearLayout {
      * a ViewPager2's list, as a Reels viewer's pager does.
      */
     public int scrollState;
+    /**
+     * How far a drag pulls before the grid itself moves, as a profile's header folds away first: set
+     * by the test, spent by the first drags (#1130).
+     */
+    public int header;
     /** Makes the view of a tile for a reel. */
     public Function<String, View> tiles;
     /**
@@ -149,7 +154,9 @@ public class RecyclerView extends LinearLayout {
                 int by = Math.round(lastY - event.getY());
                 lastY = event.getY();
                 pulled += by;
-                move(by);
+                int folded = Math.max(0, Math.min(header, by));
+                header -= folded;
+                move(by - folded);
                 break;
             case MotionEvent.ACTION_UP:
                 drags.add(pulled);

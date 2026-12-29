@@ -55,6 +55,7 @@ import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.ScreenColors;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
+import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -117,6 +118,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * a toast says the reel isn't on the profile, whether or not Find the reel was tapped yet. An
  * owner can move reels around their grid, though, so once a reel newer than one above it shows,
  * past the pinned places, the dates say nothing more and the search goes on to the grid's end (#1130).
+ * The pinned places are the first tiles seen at the grid's top, left out wherever they show later:
+ * the first drag folds the profile's header away and leaves the pinned row on screen as the grid
+ * starts to move, and an older pinned reel there read as a grid moved around.
  *
  * <p>Nothing is dragged and no end is waited for until the grid holds a tile Instagram named. A
  * profile can open straight on its Reels tab (451 does for some reels), and then the tab resumes
@@ -333,6 +337,7 @@ public final class ReelOrigin {
                 }
             }
             HookStatus.counted(FamilyNames.REEL_ORIGIN, REMEMBERED);
+            Logger.printDebug(() -> "Find the reel: holding " + id + (photo ? ", a photo reel" : "") + (feed ? ", from the feed" : ""));
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_ORIGIN, feed ? FEED : OPENING, failure);
             forget();
@@ -708,6 +713,14 @@ public final class ReelOrigin {
         private final Set<String> older = new HashSet<>();
         /** Whether the grid showed a reel newer than one above it, so its order isn't by date. */
         private boolean moved;
+        /**
+         * The numbers of the first few tiles seen while the grid sat at its top, where reels can be
+         * pinned, so they're left out of the grid's order wherever they show later (#1130).
+         */
+        private final Set<String> top = new HashSet<>();
+        /** The newest and the oldest tile numbers seen, for the log when the search ends. */
+        private String newest;
+        private String oldest;
 
         Look(Object tab, Method resumed, Field grid, String id, BooleanSupplier on, Activity screen, boolean going) {
             this.tab = new WeakReference<>(tab);
@@ -743,6 +756,8 @@ public final class ReelOrigin {
                 View tile = tile(list, id);
                 if (tile != null) {
                     show(tile);
+                    int drags = steps;
+                    Logger.printDebug(() -> "Find the reel: found " + id + " after " + drags + " drags");
                     HookStatus.counted(FamilyNames.REEL_ORIGIN, FOUND);
                     forget();
                     return;
@@ -899,11 +914,25 @@ public final class ReelOrigin {
         /**
          * Whether the grid has gone past where the reel would sit: every tile on screen is older than
          * it, and more older ones have been seen than could be pinned above it. Never on a grid whose
-         * owner moved reels around, where an older stretch can sit above the reel (#1130).
+         * owner moved reels around, where an older stretch can sit above the reel (#1130). The tiles
+         * at the grid's top are left out of its order wherever they show: as the first drag folds the
+         * profile's header away, the grid moves a little and its pinned row stays on screen, and an
+         * older pinned reel above the newest ones read as a grid moved around, so the search went on
+         * to the grid's end for a reel that isn't on the profile (#1130, S22 2026-12-29).
          */
         private boolean passed(ViewGroup list) {
+            List<String> numbers = new ArrayList<>();
+            numbersOf(list, numbers);
+            for (String own : numbers) {
+                if (newest == null || olderThan(newest, own)) newest = own;
+                if (oldest == null || olderThan(own, oldest)) oldest = own;
+            }
+            if (!list.canScrollVertically(-1)) top.addAll(numbers.subList(0, Math.min(PINNED_MAX, numbers.size())));
             if (number == null) return false;
-            if (!moved) moved = outOfOrder(list, list.canScrollVertically(-1) ? 0 : PINNED_MAX);
+            if (!moved && outOfOrder(list, top)) {
+                moved = true;
+                Logger.printDebug(() -> "Find the reel: the grid isn't newest first, so " + id + " is looked for to its end");
+            }
             if (moved) return false;
             int newer = sortTiles(list, number, older);
             return newer == 0 && older.size() > PINNED_MAX;
@@ -918,6 +947,11 @@ public final class ReelOrigin {
          * and the id is dropped.
          */
         private void giveUp(ViewGroup list, String why, String toast) throws ReflectiveOperationException {
+            int drags = steps;
+            String seen = newest == null ? "no numbered reels" : "reels from " + newest + " down to " + oldest;
+            boolean byDate = !moved;
+            Logger.printDebug(() -> "Find the reel: gave up on " + id + " (" + why + ") after " + drags + " drags, "
+                    + seen + ", " + (byDate ? "newest first" : "not newest first"));
             int back = started == 0 ? 0 : start - offset(list);
             if (back != 0) list.scrollBy(0, back);
             HookStatus.counted(FamilyNames.REEL_ORIGIN, NOT_FOUND);
@@ -1010,17 +1044,17 @@ public final class ReelOrigin {
 
     /**
      * Whether a tile under [view] is newer than a tile before it, in the grid's order, leaving the
-     * first [pinned] numbered tiles out as the earlier one: the grid isn't newest first, as when its
-     * owner moved reels around.
+     * tiles numbered in [pinned], those at the grid's top, out: the grid isn't newest first, as when
+     * its owner moved reels around.
      */
-    static boolean outOfOrder(View view, int pinned) {
+    static boolean outOfOrder(View view, Set<String> pinned) {
         List<String> numbers = new ArrayList<>();
         numbersOf(view, numbers);
         String oldest = null;
-        for (int at = 0; at < numbers.size(); at++) {
-            String own = numbers.get(at);
+        for (String own : numbers) {
+            if (pinned.contains(own)) continue;
             if (oldest != null && olderThan(oldest, own)) return true;
-            if (at >= pinned && (oldest == null || olderThan(own, oldest))) oldest = own;
+            if (oldest == null || olderThan(own, oldest)) oldest = own;
         }
         return false;
     }
