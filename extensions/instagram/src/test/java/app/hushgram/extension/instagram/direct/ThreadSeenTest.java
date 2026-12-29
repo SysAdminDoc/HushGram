@@ -1100,6 +1100,44 @@ public class ThreadSeenTest {
         assertEquals(List.of("a1:t1/m1/s1"), chats.sent);
     }
 
+    /**
+     * Instagram queues a chat's receipt once, and a chat already recorded seen here isn't queued again after it
+     * restarts, so a reply then let nothing go (#1287). The receipt held before is kept on file: the reply sends it,
+     * the hold lets that one through when it comes back, and nothing more goes.
+     */
+    @Test
+    public void aReplyAfterARestartSendsTheHeldReceiptOnceThroughTheHold() {
+        assertTrue(holdForReply(receipt("t1", "m1"), SESSION));
+        ThreadSeen.restartProcessForTests();
+        ThreadSeen.replied(SESSION, new Composer("t1"), true, ON, chats, clock);
+        assertEquals(List.of("a1:t1/m1/s1"), chats.sent);
+        assertTrue("with no key, the unread mark is left as it is", chats.cleared.isEmpty());
+        assertFalse("the receipt the reply queued goes through the hold", holdForReply(receipt("t1", "m1"), SESSION));
+        ThreadSeen.restartProcessForTests();
+        ThreadSeen.replied(SESSION, new Composer("t1"), true, ON, chats, clock);
+        ThreadSeen.sentFrom(SESSION, sent("t1"), true, ON, chats, clock);
+        assertEquals("a later reply sends nothing more", 1, chats.sent.size());
+        assertNothingReported();
+    }
+
+    /** Kept over a restart, a held receipt goes only with something sent into its chat, on its account (#1287). */
+    @Test
+    public void aReceiptKeptOverARestartGoesOnlyWithAReplyIntoItsChat() {
+        assertTrue(holdForReply(receipt("t1", "m1"), SESSION));
+        assertTrue(ThreadSeen.hold(receipt("t2", "m2"), SESSION, ON, () -> false, OFF, chats, clock));
+        ThreadSeen.restartProcessForTests();
+        ThreadSeen.replied(SESSION, new Composer("t2"), true, ON, chats, clock);
+        ThreadSeen.replied(OTHER, new Composer("t1"), true, ON, chats, clock);
+        ThreadSeen.replied(SESSION, new Composer("t1"), false, ON, chats, clock);
+        ThreadSeen.replied(SESSION, new Composer("t1"), true, OFF, chats, clock);
+        ThreadSeen.sentFrom(SESSION, new Object(), true, ON, chats, clock);
+        assertTrue("no reply into that chat sends nothing", chats.sent.isEmpty());
+        ThreadSeen.sentFrom(SESSION, sent("t1"), true, ON, chats, clock);
+        assertEquals(List.of("a1:t1/m1/s1"), chats.sent);
+        assertEquals("a sent message has its chat's key, so the unread mark comes off", 1, chats.cleared.size());
+        assertNothingReported();
+    }
+
     /** A GIF, a sticker, a photo, a voice message or the heart, queued for [threads] (#922). */
     private static Sent sent(String... threads) {
         List<Object> keys = new ArrayList<>();

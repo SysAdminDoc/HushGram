@@ -5,6 +5,7 @@
 package app.hushgram.extension.instagram.direct;
 
 import android.content.Context;
+import androidx.annotation.Nullable;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
@@ -254,6 +255,9 @@ public final class ThreadSeen {
     /** The chats given a seen choice of their own, read the first time they're needed. */
     private static SeenChoices choices;
 
+    /** The receipts a reply may still send, kept on file, read the first time they're needed. */
+    private static HeldReplies heldReplies;
+
     /** A chat's own Hold choice holds whatever the switch says. */
     private static final BooleanSupplier ALWAYS = () -> true;
 
@@ -335,8 +339,8 @@ public final class ThreadSeen {
      * object the composer keeps its chat in and whether Instagram took the message (non-zero). With
      * Mark a chat seen when you reply on, lets the receipt held for that chat through: marks its
      * message read, queues it through Instagram's own sender and takes the chat's unread mark off.
-     * Only a chat whose receipt this process held is touched, and anything that can't be read leaves
-     * the receipt held. Never throws.
+     * Only a chat whose receipt was held is touched, by this process or, kept on file, by one before
+     * it (#1287), and anything that can't be read leaves the receipt held. Never throws.
      */
     public static void replied(Object session, Object source, int sent) {
         replied(session, source, sent != 0, ThreadSeen::marksOnReply, INSTAGRAM, CLOCK);
@@ -351,7 +355,7 @@ public final class ThreadSeen {
             if (!on.getAsBoolean() && !anyHeld(own)) return;
             String account = chats.accountId(session);
             String thread = chats.composerThread(source);
-            if (!replyLetsGo(own, account, thread, session, on, chats, clock)) return;
+            if (!replyLetsGo(own, account, thread, null, session, on, chats, clock)) return;
             Logger.printDebug(() -> "Messages: a reply marked its chat seen");
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.THREAD_SEEN, REPLY, t);
@@ -365,8 +369,8 @@ public final class ThreadSeen {
      * message, the heart and a shared post or reel. With Mark a chat seen when you reply on, one of
      * them lets the receipt held for each chat it goes to through, as a typed reply does. Anything
      * else the queue takes, a reaction or a seen receipt among them, is left alone. Only a chat whose
-     * receipt this process held is touched, and anything that can't be read leaves the receipt held.
-     * Never throws.
+     * receipt was held is touched, as with a typed reply, and anything that can't be read leaves the
+     * receipt held. Never throws.
      */
     public static void sent(Object session, Object task, int taken) {
         sentFrom(session, task, taken != 0, ThreadSeen::marksOnReply, INSTAGRAM, CLOCK);
@@ -385,7 +389,7 @@ public final class ThreadSeen {
             if (isEmpty(account)) return;
             boolean went = false;
             for (Object key : keys.toArray()) {
-                if (replyLetsGo(own, account, chats.threadId(key), session, on, chats, clock)) went = true;
+                if (replyLetsGo(own, account, chats.threadId(key), key, session, on, chats, clock)) went = true;
             }
             if (went) Logger.printDebug(() -> "Messages: something sent marked its chat seen");
         } catch (Throwable t) {
@@ -396,20 +400,48 @@ public final class ThreadSeen {
     /**
      * Lets the receipt held for [thread] on [account] through, when a reply may: the chat follows Mark
      * a chat seen when you reply ([on]) or holds by its own choice with that setting on, and its
-     * receipt was held while the setting was on. True when the receipt went.
+     * receipt was held while the setting was on. [key] is the chat's key when the hook has it, for
+     * a receipt kept from before a restart. True when the receipt went.
      */
-    private static boolean replyLetsGo(SeenChoices own, String account, String thread, Object session,
-                                       BooleanSupplier on, Chats chats, LongSupplier clock) {
+    private static boolean replyLetsGo(SeenChoices own, String account, String thread, @Nullable Object key,
+                                       Object session, BooleanSupplier on, Chats chats, LongSupplier clock) {
         if (isEmpty(account) || isEmpty(thread)) return false;
         if (!forChat(own, account, thread, on, Settings.MARK_SEEN_ON_REPLY::get)) return false;
         String id = account + "\n" + thread;
         Pending held;
         synchronized (LOCK) {
             held = PENDING.get(id);
-            if (held == null || !held.reply) return false;
-            PENDING.remove(id);
+            if (held != null && !held.reply) return false;
+            if (held != null) PENDING.remove(id);
         }
+        // Instagram queues a chat's receipt once. Held before it restarted, it's only on file now (#1287).
+        if (held == null) held = keptForReply(account, thread, key, session, clock);
+        if (held == null) return false;
         return letGo(id, held, session, chats, clock, REPLY);
+    }
+
+    /**
+     * The receipt kept on file for [thread] on [account] while Mark a chat seen when you reply was on,
+     * as a held receipt with [key] and the replying [session], or null when there's none.
+     */
+    @Nullable
+    private static Pending keptForReply(String account, String thread, @Nullable Object key, Object session,
+                                        LongSupplier clock) {
+        HeldReplies kept = heldReplies();
+        HeldReplies.Held found = kept == null ? null : kept.find(account, thread, clock.getAsLong());
+        if (found == null) return null;
+        Logger.printDebug(() -> "Messages: a reply found its chat's receipt held before Instagram restarted");
+        return new Pending(account, thread, found.message, found.sender, key, session, true, found.at);
+    }
+
+    /** Forgets the receipt kept on file for [thread] on [account], only the one for [message] when given. */
+    private static void forgetKept(String account, String thread, @Nullable String message) {
+        try {
+            HeldReplies kept = heldReplies();
+            if (kept != null) kept.forget(account, thread, message);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.THREAD_SEEN, REPLY, t);
+        }
     }
 
     /**
@@ -465,6 +497,7 @@ public final class ThreadSeen {
             if (fresh) waiting = marks;
             chats.sendSeen(session, thread, item, sender);
             waiting = null;
+            forgetKept(account, thread, item);
             Logger.printDebug(() -> "Messages: a reaction marked its chat seen up to that message");
         } catch (Throwable t) {
             if (waiting != null) {
@@ -572,11 +605,15 @@ public final class ThreadSeen {
             restore(id, held);
             throw t;
         }
-        try {
-            chats.clearUnread(session, held.key);
-        } catch (Throwable t) {
-            HookStatus.threw(FamilyNames.THREAD_SEEN, step, t);
+        // A receipt kept from before a restart may come with no key: that chat already reads as seen here.
+        if (held.key != null) {
+            try {
+                chats.clearUnread(session, held.key);
+            } catch (Throwable t) {
+                HookStatus.threw(FamilyNames.THREAD_SEEN, step, t);
+            }
         }
+        forgetKept(held.account, held.thread, held.message);
         MarkReadButton.held();
         return true;
     }
@@ -599,11 +636,16 @@ public final class ThreadSeen {
             String sender = chats.receiptSender(receipt);
             if (isEmpty(account) || isEmpty(thread) || isEmpty(message) || isEmpty(sender)) return;
             String id = account + "\n" + thread;
+            long at = clock.getAsLong();
             synchronized (LOCK) {
                 // Taken out first, so the chat moves to the end, where the newest held receipt goes.
                 PENDING.remove(id);
-                PENDING.put(id, new Pending(account, thread, message, sender, key, session, reply, clock.getAsLong()));
+                PENDING.put(id, new Pending(account, thread, message, sender, key, session, reply, at));
             }
+            // On file too, for a reply after Instagram restarts, which never queues this receipt again (#1287).
+            HeldReplies kept = heldReplies();
+            if (kept != null && reply) kept.keep(account, thread, message, sender, at);
+            else if (kept != null) kept.forget(account, thread, null);
             MarkReadButton.held();
         } catch (Throwable t) {
             // Kept for the check mark alone, a chat that can't be read is the check mark's to report.
@@ -623,6 +665,7 @@ public final class ThreadSeen {
         synchronized (LOCK) {
             PENDING.remove(account + "\n" + thread);
         }
+        forgetKept(account, thread, null);
         MarkReadButton.held();
     }
 
@@ -1191,6 +1234,23 @@ public final class ThreadSeen {
     }
 
     /**
+     * The receipts a reply may still send, on file in Instagram's main process. Null in any other
+     * process, where held receipts stay in memory only, and before Instagram's context is set.
+     */
+    @Nullable
+    private static HeldReplies heldReplies() {
+        synchronized (LOCK) {
+            if (heldReplies == null) {
+                if (!Utils.settingsReady() || !Utils.isMainProcess()) return null;
+                Context context = Utils.getContext();
+                if (context == null) return null;
+                heldReplies = new HeldReplies(context.getSharedPreferences(HeldReplies.FILE, Context.MODE_PRIVATE));
+            }
+            return heldReplies;
+        }
+    }
+
+    /**
      * The chats' own choices, while Choose Seen in each chat is on and some chat has one. Null
      * otherwise, and when they can't be read, which is reported: every chat then follows the switch.
      */
@@ -1322,6 +1382,9 @@ public final class ThreadSeen {
             SeenChoices own = choices();
             if (own != null) own.clear();
             choices = null;
+            HeldReplies replies = heldReplies();
+            if (replies != null) replies.clear();
+            heldReplies = null;
         }
     }
 
@@ -1337,6 +1400,15 @@ public final class ThreadSeen {
             marks = null;
             opened = null;
             choices = null;
+            heldReplies = null;
+        }
+    }
+
+    /** {@link #restartForTests}, and the receipts held in memory go too, as Instagram restarting drops them. */
+    static void restartProcessForTests() {
+        synchronized (LOCK) {
+            restartForTests();
+            PENDING.clear();
         }
     }
 

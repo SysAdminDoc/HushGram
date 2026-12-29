@@ -148,6 +148,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* `Mark a chat seen when you reply` works after Instagram restarts. A chat you'd already opened stayed unseen when you replied later, since Instagram never asks to send its Seen twice. Reported in #1287.
 * Instagram no longer crashes or closes when you leave Activity with `Glass tab bar` and `Frosted edges on Activity` on. Reported in #1175 and #1215.
 * The Download and Save all menu on a Home post opens above the Download icon when there's no room between it and the tab bar, so it no longer covers Instagram's floating tab bar.
 * A long press at the top of Home opens HushGram settings on accounts whose header shows the feed's name, like Home or Following, in place of Instagram's logo. It used to open an empty menu there.
