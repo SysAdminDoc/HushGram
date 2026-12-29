@@ -104,12 +104,6 @@ class HideCommentAboutButtonTest {
         refuses("found 2", context(throughHelper = true, rows = 2))
     }
 
-    /** 458's data classes extend Object, so one of those is the explanation too. */
-    @Test
-    fun aDataClassExtendingObjectIsTheExplanationToo() {
-        assertEquals(explanation, context(superclass = "Ljava/lang/Object;").let { _ -> findCommentAbout() }.explanation)
-    }
-
     /** A row changed between the find and the hook refuses rather than hooking something else. */
     @Test
     fun aRowThatChangedRefusesTheHook() {
@@ -313,7 +307,7 @@ class HideCommentAboutButtonTest {
         }.instructions()
 
     /**
-     * Shaped like 457's CommentListViewModel.A07 around the row: a branch past it, the key, a
+     * Shaped like CommentListViewModel's list build around the row: a branch past it, the key, a
      * StringBuilder making the row's id from it, the row made and filled, a Redex store fence, then
      * the list's add of the row with its answer left alone, and a second add of something else.
      */
@@ -384,7 +378,7 @@ class HideCommentAboutButtonTest {
         mutableClassDefBy(plan.type).methods.single { it.name == plan.name && it.parameterTypes.map(Any::toString) == plan.parameters }.instructions()
 
     /**
-     * Shaped like 457's 0TQj.A0p: a flag first sends the row to a text of its own, else it reads what
+     * Shaped like the row's render: a flag first sends the row to a text of its own, else it reads what
      * its (i) explains (the branch lands on that read), loads the button role and skips the (i) on a
      * null. The view model makes the explanation, a data class of two strings, in a method of its own.
      */
@@ -392,7 +386,7 @@ class HideCommentAboutButtonTest {
         rows: Int = 1,
         buttonRole: Boolean = true,
         fields: Int = 2,
-        superclass: String = DATA_CLASS_SUPER,
+        superclass: String = "Ljava/lang/Object;",
         viewModel: Boolean = true,
         writeBetween: Boolean = false,
         jumpOntoTheHook: Boolean = false,

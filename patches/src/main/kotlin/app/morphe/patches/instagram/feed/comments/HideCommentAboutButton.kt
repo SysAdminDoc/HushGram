@@ -52,14 +52,11 @@ internal const val COMMENT_ABOUT_BUTTON_DISCLOSURE =
 /** The comment sheet's view model, a name Redex keeps. */
 internal const val COMMENT_LIST_VIEW_MODEL = "Lcom/instagram/comments/mvvm/viewmodel/CommentListViewModel;"
 
-/** What Meta's Kotlin data classes extended up to 457, a name Redex kept. 458's data classes extend Object. */
-internal const val DATA_CLASS_SUPER = "Lcom/facebook/kotlin/compilerplugins/dataclassgenerate/superclass/DataClassSuper;"
-
 private fun Method.text() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
 /** Whether [this] is shaped like one of Meta's Kotlin data classes: see [commentExplanationTypes]. */
 private fun ClassDef.isDataClass(): Boolean {
-    if (superclass != DATA_CLASS_SUPER && superclass != "Ljava/lang/Object;") return false
+    if (superclass != "Ljava/lang/Object;") return false
     val declared = methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }.toSet()
     return declared.containsAll(listOf("equals(Ljava/lang/Object;)Z", "hashCode()I", "toString()Ljava/lang/String;"))
 }
@@ -81,10 +78,9 @@ internal class CommentAboutPlan(
 
 /**
  * The types of what a comment sheet's (i) explains: a data class of two strings, its title and its
- * text, that [COMMENT_LIST_VIEW_MODEL] makes and answers from a method of its own. A data
- * class here extends [DATA_CLASS_SUPER] (up to 457) or Object
- * (458) and declares its own equals, hashCode and toString. Empty when the view model is missing or
- * makes no such thing.
+ * text, that [COMMENT_LIST_VIEW_MODEL] makes and answers from a method of its own. A data class
+ * here extends Object and declares its own equals, hashCode and toString. Empty when the view
+ * model is missing or makes no such thing.
  */
 internal fun commentExplanationTypes(): Set<String> {
     val model = classDefByOrNull(COMMENT_LIST_VIEW_MODEL) ?: return emptySet()
