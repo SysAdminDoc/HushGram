@@ -130,9 +130,9 @@ public final class BurnInGuard {
     /**
      * The ids of what dims, as Instagram 450 and 451 name them: a reel's overlay and its parts (the
      * button column, the author and caption), the Reels top bar and the tab bar, and outside the
-     * overlay the reel's seek bar ({@code scrubber}, 451; HushGram's time label fades with it, see
+     * overlay the reel's seek bar ({@code scrubber}; HushGram's time label fades with it, see
      * {@link ReelTimeLabel}) (#162), and the Add comment bar under a reel, in the footer below the
-     * overlay ({@code comment_composer_inner_layout}, 454, #648). The comment sheet's own box has other ids.
+     * overlay ({@code comment_composer_inner_layout}, #648). The comment sheet's own box has other ids.
      */
     static final String[] DIMMED_IDS = {
             "clips_item_overlay_component", "clips_ufi_component", "clips_media_info_component",

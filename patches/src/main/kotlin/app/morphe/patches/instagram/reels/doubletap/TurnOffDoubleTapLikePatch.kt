@@ -49,7 +49,7 @@ internal const val FEED_DOUBLE_TAP = "DefaultMediaHolderGestureDetectorDelegateI
 
 /**
  * How many kinds of post must hand a double tap to the feed's like: the single photo and at least
- * two more, as a carousel and a video do. 449 has seven.
+ * two more, as a carousel and a video do.
  */
 private const val MIN_LIKE_DELEGATES = 3
 
@@ -76,9 +76,7 @@ private const val MESSAGE_ID = "Lcom/instagram/model/direct/messageid/MessageIde
 
 /**
  * What the Reels viewer's double tap loads, the one gesture listener's onDoubleTap to load it: the
- * gesture it reports to the skip and forward actions it tries before the like. 456 dropped the
- * GestureActionHandler_handleDoubleTapMedia marker 451 to 455 found the double tap by, and the
- * GestureActionHandler_setOnLikeMediaAction one on the like action's setter.
+ * gesture it reports to the skip and forward actions it tries before the like.
  */
 internal const val REEL_DOUBLE_TAP = "double_tap"
 
@@ -190,8 +188,8 @@ internal fun findDoubleTaps(): DoubleTaps {
     if (like.localRegisterCount() < 1) refuse("the feed's double-tap like ${like.text()} has no local register")
 
     // The Reels viewer's double tap is the one gesture listener's onDoubleTap loading
-    // [REEL_DOUBLE_TAP], itself or from a pool of shared strings. 452 inlined the gesture handler's
-    // double tap into it, so the like action is the one field it reads off its actions holder, tests
+    // [REEL_DOUBLE_TAP], itself or from a pool of shared strings. The gesture handler's double tap
+    // is inlined into it, so the like action is the one field it reads off its actions holder, tests
     // for null and calls with four values.
     val reels = listeners.filter { loadsReelDoubleTap(it) }
     val reel = reels.singleOrNull()
@@ -214,7 +212,7 @@ internal fun findDoubleTaps(): DoubleTaps {
 
 /**
  * Whether [method] loads both [MESSAGE_TIP_COUNT] and [MESSAGE_DOUBLE_TAP], each itself or from a
- * pool of shared strings, as 452 asks a pool for the tip count. Only a method that loads one of them
+ * pool of shared strings, since Redex can ask a pool for the tip count. Only a method that loads one of them
  * itself or hands a message's id to an interface call is asked about its pooled strings.
  */
 internal fun isMessageDoubleTap(method: Method, code: List<Instruction> = method.code()): Boolean {
@@ -237,8 +235,7 @@ private fun loadsReelDoubleTap(method: Method): Boolean {
 
 /**
  * The Reels double tap's like action: the field [reel] reads, tests for null and then calls through
- * its interface with four values (the other actions it runs take one, two or five), the way 451's
- * handler hands the like on.
+ * its interface with four values (the other actions it runs take one, two or five).
  */
 private fun reelLikeAction(reel: Method): FieldReference {
     val code = reel.code()
@@ -380,9 +377,9 @@ private fun Method.isDoubleTapListener(): Boolean =
 
 /**
  * A comment row's double tap: a gesture listener's onDoubleTap that loads [FB_COMMENT_DOUBLE_TAP],
- * or both [LIKE_COMMENT] and [UNLIKE_COMMENT], itself or from a pool of shared strings. Redex asks
- * a pool for [LIKE_COMMENT] in 450's x86 build (385611439), where the others load it themselves
- * (#95), and that row went unguarded.
+ * or both [LIKE_COMMENT] and [UNLIKE_COMMENT], itself or from a pool of shared strings. Redex can
+ * ask a pool for [LIKE_COMMENT] in one ABI's build where the others load it themselves, and a row
+ * read only for its own load went unguarded (#95).
  */
 internal fun isCommentDoubleTap(method: Method): Boolean {
     val code = method.code()

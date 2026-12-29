@@ -496,13 +496,13 @@ internal fun findWideReelCheck(code: List<Instruction>): WideReelCheck? {
 /**
  * The story layout's pieces: the tall-screen check, the whole-screen layout, and the other static
  * (holder) layout it calls, which sizes the frame to the whole room again behind a second check
- * (#618), A0A on 454. Null when the story layout calls no other one. And the check the sized
+ * (#618). Null when the story layout calls no other one. And the check the sized
  * layout asks instead of the tall-screen one, given the width and height it lays out in.
  */
 internal data class StoryLayout(val tall: MethodReference, val full: MethodReference, val reset: MethodReference?, val sizedTall: MethodReference)
 
 /**
- * Finds the story layout (#436), 0BmY on 453 and 023G.A08 on 457. The method opening
+ * Finds the story layout (#436). The method opening
  * [STORY_ASPECT_RATIO] asks a static `(Context, item)Z` check whether this story gets a card, then
  * lays the card out with a static method taking its [ROUNDED_LAYOUT] (the picture 9:16 with
  * rounded corners, the reply bar below it). The check is the call whose answer the last if-eqz before

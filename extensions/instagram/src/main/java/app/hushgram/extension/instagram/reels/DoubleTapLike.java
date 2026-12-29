@@ -19,7 +19,7 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
 /**
  * What the Turn off double tap to like patch asks before a double tap likes a post or a reel.
  *
- * <p>Instagram 449 has two double-tap likes. Each kind of post in the feed (a photo, a carousel, a
+ * <p>Instagram has two double-tap likes. Each kind of post in the feed (a photo, a carousel, a
  * video and more) has its own gesture delegate, and each hands a double tap to one shared method
  * that plays the big heart and likes the post; the patch asks {@link #holdBackPost} first thing
  * there. The Reels viewer's gesture handler first offers a double
