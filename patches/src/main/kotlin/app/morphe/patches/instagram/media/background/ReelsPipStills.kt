@@ -141,8 +141,8 @@ internal fun findReelsPipStills(patch: String, builder: Method): ReelsPipStillSi
     val invoke = classDefBy(lambdaType).methods.singleOrNull {
         it.name == "invoke" && it.returnType == "Ljava/lang/Object;" && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;")
     } ?: refuse("$lambdaType has no invoke(Object)")
-    val arm = invoke.stillsCase(case) ?: refuse("$lambdaType has no case $case")
-    val armCode = invoke.stillsCode()
+    val (armMethod, arm) = invoke.stillsArm(case) ?: refuse("$lambdaType has no case $case")
+    val armCode = armMethod.stillsCode()
     val end = (arm until armCode.size).firstOrNull { armCode[it].opcode == Opcode.RETURN_OBJECT } ?: refuse("case $case doesn't return")
     val childAt = (arm until end).firstOrNull {
         armCode[it].opcode == Opcode.INVOKE_INTERFACE && armCode[it].stillsCall()?.let { call ->
@@ -150,7 +150,7 @@ internal fun findReelsPipStills(patch: String, builder: Method): ReelsPipStillSi
         } == true
     } ?: refuse("case $case reads no child of the model")
     val child = armCode[childAt].stillsCall()!!
-    val childKey = invoke.stillsConstantBefore(childAt, (armCode[childAt] as FiveRegisterInstruction).registerD)
+    val childKey = armMethod.stillsConstantBefore(childAt, (armCode[childAt] as FiveRegisterInstruction).registerD)
         ?: refuse("case $case reads its child by no constant")
     val wrapAt = (childAt + 1 until end).firstOrNull {
         armCode[it].opcode == Opcode.INVOKE_STATIC && armCode[it].stillsCall()?.parameterTypes?.map(Any::toString) == listOf(modelType)
@@ -446,19 +446,94 @@ private fun Method.stillsConstantBefore(at: Int, register: Int): Int? =
         ?.takeIf { it.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16) }
         ?.let { it as? NarrowLiteralInstruction }?.narrowLiteral
 
-/** The index of the instruction the method's first switch jumps to for [key], or null. */
-private fun Method.stillsCase(key: Int): Int? {
-    val code = stillsCode()
-    val addresses = ArrayList<Int>(code.size)
+private val STILLS_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
+private val STILLS_GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+private val STILLS_SWITCHES = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH)
+
+/** The shape of a Redex case helper: the lambda's argument and the case key in, the case's answer out. */
+private const val STILLS_CASE_HELPER = "(Ljava/lang/Object;I)Ljava/lang/Object;"
+
+/**
+ * Where a lambda's case [key] runs: the method holding it and the index of its first instruction. The
+ * invoke's first switch picks the case, or falls through to the next instruction for a key it doesn't
+ * list. Redex moves a long switch's later cases out into static helpers on the lambda's class taking
+ * the argument and the key, `(Object, int)Object`, which pick again with a switch or with if-eq against
+ * constants, so a case that starts by handing its key to one goes on in that helper (LX/07c5's A02,
+ * then A01, for case 70 on 460's x86_64 build 386614101), up to four helpers deep. Null when the
+ * invoke has no switch or the path runs off the code.
+ */
+private fun Method.stillsArm(key: Int): Pair<Method, Int>? {
+    var method = this
+    var code = stillsCode()
+    var addresses = code.stillsAddresses()
+    val switch = code.indexOfFirst { it.opcode in STILLS_SWITCHES }
+    if (switch < 0) return null
+    var keyRegister = (code[switch] as OneRegisterInstruction).registerA
+    var at = code.stillsSwitchTo(addresses, switch, key) ?: return null
+    var start = at
+    val constants = HashMap<Int, Int>()
+    var helpers = 0
+    repeat(256) {
+        val instruction = code.getOrNull(at) ?: return null
+        val call = instruction.stillsCall()
+        when {
+            instruction.opcode in STILLS_CONSTANTS -> {
+                constants[(instruction as OneRegisterInstruction).registerA] = (instruction as NarrowLiteralInstruction).narrowLiteral
+                at++
+            }
+            instruction.opcode in STILLS_GOTOS -> {
+                at = addresses.indexOf(addresses[at] + (instruction as OffsetInstruction).codeOffset).takeIf { it >= 0 } ?: return null
+                start = at
+            }
+            instruction.opcode in STILLS_SWITCHES && (instruction as OneRegisterInstruction).registerA == keyRegister -> {
+                at = code.stillsSwitchTo(addresses, at, key) ?: return null
+                start = at
+            }
+            (instruction.opcode == Opcode.IF_EQ || instruction.opcode == Opcode.IF_NE) && instruction is TwoRegisterInstruction &&
+                (instruction.registerA == keyRegister || instruction.registerB == keyRegister) -> {
+                val other = if (instruction.registerA == keyRegister) instruction.registerB else instruction.registerA
+                val constant = constants[other] ?: return method to start
+                val taken = (constant == key) == (instruction.opcode == Opcode.IF_EQ)
+                at = if (!taken) at + 1 else addresses.indexOf(addresses[at] + (instruction as OffsetInstruction).codeOffset).takeIf { it >= 0 } ?: return null
+                start = at
+            }
+            helpers < 4 && instruction.opcode == Opcode.INVOKE_STATIC && call != null && call.definingClass == method.definingClass &&
+                call.parameterTypes.joinToString("", "(", ")") + call.returnType == STILLS_CASE_HELPER &&
+                (instruction as FiveRegisterInstruction).registerD == keyRegister -> {
+                val helper = classDefBy(call.definingClass).methods.singleOrNull {
+                    it.name == call.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null &&
+                        it.parameterTypes.joinToString("", "(", ")") + it.returnType == STILLS_CASE_HELPER
+                } ?: return null
+                method = helper
+                code = helper.stillsCode()
+                addresses = code.stillsAddresses()
+                keyRegister = helper.implementation!!.registerCount - 1
+                constants.clear()
+                at = 0
+                start = 0
+                helpers++
+            }
+            else -> return method to start
+        }
+    }
+    return null
+}
+
+/** Each instruction's code address, by index. */
+private fun List<Instruction>.stillsAddresses(): List<Int> {
+    val addresses = ArrayList<Int>(size)
     var address = 0
-    for (instruction in code) {
+    for (instruction in this) {
         addresses += address
         address += instruction.codeUnits
     }
-    val at = code.indexOfFirst { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }
-    if (at < 0) return null
-    val payload = addresses.indexOf(addresses[at] + (code[at] as OffsetInstruction).codeOffset)
-        .takeIf { it >= 0 }?.let { code[it] as? SwitchPayload } ?: return null
-    val target = payload.switchElements.singleOrNull { it.key == key }?.offset ?: return null
+    return addresses
+}
+
+/** The index the switch at [at] sends [key] to: its case's, or the next instruction's for a key it doesn't list. */
+private fun List<Instruction>.stillsSwitchTo(addresses: List<Int>, at: Int, key: Int): Int? {
+    val payload = addresses.indexOf(addresses[at] + (this[at] as OffsetInstruction).codeOffset)
+        .takeIf { it >= 0 }?.let { this[it] as? SwitchPayload } ?: return null
+    val target = payload.switchElements.singleOrNull { it.key == key }?.offset ?: return at + 1
     return addresses.indexOf(addresses[at] + target).takeIf { it >= 0 }
 }

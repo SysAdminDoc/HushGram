@@ -231,7 +231,8 @@ class ReelsPipStillsTest {
 
     /**
      * The ClipsViewerPipUtil classes, the classes its methods make (the check's predicates among
-     * them) and the classes those predicates call, where the video question is.
+     * them) and the classes those predicates call, where the video question is, from their invoke
+     * and from the static (Object, int) helpers Redex moves a long switch's later cases into.
      */
     private fun slice(bundle: File): List<ClassDef> {
         val util = FixtureDex.classesLoading(bundle, PIP_UTIL_TAG)
@@ -242,7 +243,10 @@ class ReelsPipStillsTest {
             .filter { it !in have }.toSet()
         val lambdas = FixtureDex.classes(bundle, made).values
         have += lambdas.map { it.type }
-        val asked = lambdas.flatMap { it.methods }.filter { it.name == "invoke" }
+        val asked = lambdas.flatMap { it.methods }.filter { method ->
+            method.name == "invoke" || AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Ljava/lang/Object;" &&
+                method.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;", "I")
+        }
             .flatMap { it.implementation?.instructions?.toList() ?: emptyList() }
             .mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass }
             .filter { it !in have && it.startsWith("LX/") }.toSet()
