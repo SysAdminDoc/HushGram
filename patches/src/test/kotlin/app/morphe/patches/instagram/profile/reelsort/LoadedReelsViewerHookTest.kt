@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -38,8 +39,12 @@ import org.junit.Test
  * declared version, the viewer hands the extension the reels a grid's store holds right after reading
  * them to start from, and starts from what comes back. The fetchers' fetch asks the extension first
  * thing and returns when told to skip, and the store listener the viewer hands its fetcher asks it
- * with the grid's key before writing a page into the grid's store. Nothing else in those methods
- * changes, and the stub reading the viewer's fetcher reads the field its start hands the listener to.
+ * with the grid's key before writing a page into the grid's store. Past its drop of seen reels, the
+ * start hands the extension what's left and goes on with what comes back; the store's whole list
+ * write asks the extension with the key and the list first thing, and the viewer's list asks with the
+ * reels and its flag for more first thing, clearing the flag when told to. Nothing else in those
+ * methods changes, and the stub reading the viewer's fetcher reads the field its start hands the
+ * listener to.
  */
 class LoadedReelsViewerHookTest {
     @Test
@@ -47,7 +52,8 @@ class LoadedReelsViewerHookTest {
         val declared = ExtensionDex.classDef(LOADED_POSTS).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "$LOADED_POSTS->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(VIEWER_REELS, MAY_VIEWER_PAGE, MAY_GRID_SYNC, "$LOADED_POSTS->viewerPager(Ljava/lang/Object;)Ljava/lang/Object;")) {
+        for (hook in listOf(VIEWER_REELS, MAY_VIEWER_PAGE, MAY_GRID_SYNC, VIEWER_KEPT, VIEWER_MORE, MAY_GRID_WRITE,
+            "$LOADED_POSTS->viewerPager(Ljava/lang/Object;)Ljava/lang/Object;")) {
             assertTrue("$hook is not in the extension: $declared", hook in declared)
             assertFalse("a hook takes no boolean", "Z" in hook.substringAfter("(").substringBefore(")"))
         }
@@ -88,8 +94,11 @@ class LoadedReelsViewerHookTest {
         val seed = "in instance (Lkotlin/jvm/functions/Function0;Z)V pooled holding $VIEWER_SYNC"
         val fetch = "in instance (Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;ZZZZZZ)V pooled holding $VIEWER_FETCH"
         val sync = "in instance (L*;)V holding LX/*;->*(Ljava/lang/String;)LX/*; LX/*;->*(LX/*;LX/*;Ljava/lang/String;Ljava/util/List;ZZZ)V"
+        val write = "in instance (Ljava/lang/String;Ljava/util/List;ZZ)V holding itas-android LX/*;->*(LX/*;Ljava/util/List;ZZ)V"
+        val add = "in instance (Ljava/util/List;Z)V pooled holding $VIEWER_ADD"
         for (rule in listOf("once-call $VIEWER_REELS $seed", "start-call $MAY_VIEWER_PAGE $fetch", "once-call $MAY_VIEWER_PAGE $fetch",
-            "start-call $MAY_GRID_SYNC $sync", "once-call $MAY_GRID_SYNC $sync")) {
+            "start-call $MAY_GRID_SYNC $sync", "once-call $MAY_GRID_SYNC $sync", "once-call $VIEWER_KEPT $seed",
+            "start-call $MAY_GRID_WRITE $write", "once-call $MAY_GRID_WRITE $write", "start-call $VIEWER_MORE $add", "once-call $VIEWER_MORE $add")) {
             assertTrue("no rule: $rule", rule in lines)
         }
         assertEquals("a rule still holds a hook to ClipsViewerRepository, which a profile's viewer never makes", emptyList<String>(),
@@ -97,12 +106,16 @@ class LoadedReelsViewerHookTest {
     }
 
     private fun hooks(bundle: File, label: String) {
-        val loaded = FixtureDex.classesLoadingAny(bundle, setOf(VIEWER_SYNC, VIEWER_FETCH))
-        // The classes the viewer's start makes and the types of the fields it reads: the store listener and the fetcher's own class.
+        val loaded = FixtureDex.classesLoadingAny(bundle, setOf(VIEWER_SYNC, VIEWER_FETCH, VIEWER_ADD))
+        // The classes the viewer's start makes, the types of the fields it reads and the class of its (String, Z)List read:
+        // the store listener, the fetcher's own class and the grid's store.
         val named = loaded.flatMap { it.methods }.flatMap { it.code() }.mapNotNull { instruction ->
             when (val reference = (instruction as? ReferenceInstruction)?.reference) {
                 is TypeReference -> reference.type.takeIf { instruction.opcode == Opcode.NEW_INSTANCE }
                 is FieldReference -> reference.type.takeIf { instruction.opcode == Opcode.IGET_OBJECT }
+                is MethodReference -> reference.definingClass.takeIf {
+                    reference.returnType == "Ljava/util/List;" && reference.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Z")
+                }
                 else -> null
             }
         }.filter { it.startsWith("L") }.toSet() - loaded.map { it.type }.toSet()
@@ -111,9 +124,13 @@ class LoadedReelsViewerHookTest {
         val seedOf = { mutable(context, sites.seed) }
         val fetchOf = { mutable(context, sites.fetch) }
         val syncOf = { mutable(context, sites.sync) }
+        val writeOf = { mutable(context, sites.write) }
+        val addOf = { mutable(context, sites.add) }
         val seedBefore = NeutralNativePath(seedOf())
         val fetchBefore = NeutralNativePath(fetchOf())
         val syncBefore = NeutralNativePath(syncOf())
+        val writeBefore = NeutralNativePath(writeOf())
+        val addBefore = NeutralNativePath(addOf())
 
         // Read off the stock code apart from the finder: the start reads a list with the grid's key and a flag, and moves it.
         val stock = seedOf().code()
@@ -140,6 +157,21 @@ class LoadedReelsViewerHookTest {
         val pagerClass = context.classDefByOrNull(sites.pager.type) ?: throw AssertionError("$label: no ${sites.pager.type}")
         assertTrue("$label: the viewer's fetcher is one of the fetchers", pagerClass.type == sites.fetch.definingClass || pagerClass.superclass == sites.fetch.definingClass)
         assertEquals("$label: the fetcher field is the viewer's", sites.seed.definingClass, sites.pager.definingClass)
+        // Later, the start drops seen reels from a list it keeps, and writes what's left over the store with the store's whole write.
+        val trim = (stock[sites.trim] as ReferenceInstruction).reference as MethodReference
+        assertTrue("$label: the drop comes after the read", sites.trim > sites.read + 1)
+        assertEquals("$label: the drop takes a list and answers one", listOf("Ljava/lang/String;", "Ljava/util/List;", "I", "Z", "Z") to "Ljava/util/List;",
+            trim.parameterTypes.map(CharSequence::toString) to trim.returnType)
+        assertEquals("$label: what's left is moved right after", Opcode.MOVE_RESULT_OBJECT to sites.kept,
+            stock[sites.trim + 1].opcode to (stock[sites.trim + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$label: the store's whole write is the store's", read.definingClass, sites.write.definingClass)
+        assertTrue("$label: the start writes what's left over the store", stock.drop(sites.trim + 2).any {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { call ->
+                call.definingClass == sites.write.definingClass && call.name == sites.write.name &&
+                    call.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Ljava/util/List;", "Z", "Z")
+            } == true
+        })
+        assertEquals("$label: the viewer's list takes reels and a flag", listOf("Ljava/util/List;", "Z"), sites.add.parameterTypes.map(CharSequence::toString))
 
         PatchContexts.on(context) { applyReelsViewer(sites) }
 
@@ -151,8 +183,43 @@ class LoadedReelsViewerHookTest {
             (seedCode[at] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE).take(it.registerCount) })
         assertEquals("$label: and takes the list back into the same register", Opcode.MOVE_RESULT_OBJECT to sites.reels,
             seedCode[at + 1].opcode to (seedCode[at + 1] as OneRegisterInstruction).registerA)
-        seedBefore.assertPreserved("$label: ${sites.seed.definingClass}->${sites.seed.name}", seed, setOf(at, at + 1))
-        assertEquals("$label: the start calls the extension once", 1, seedCode.count { it.methodText()?.startsWith(LOADED_POSTS) == true })
+        // Past the two put in at the read.
+        val keptAt = sites.trim + 4
+        assertEquals("$label: right after the drop moves what's left", Opcode.MOVE_RESULT_OBJECT, seedCode[keptAt - 1].opcode)
+        assertEquals("$label: the viewer hands over what's left", VIEWER_KEPT, seedCode[keptAt].methodText())
+        assertEquals("$label: with itself", listOf(sites.self, sites.kept),
+            (seedCode[keptAt] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD).take(it.registerCount) })
+        assertEquals("$label: and takes the list back into the same register", Opcode.MOVE_RESULT_OBJECT to sites.kept,
+            seedCode[keptAt + 1].opcode to (seedCode[keptAt + 1] as OneRegisterInstruction).registerA)
+        seedBefore.assertPreserved("$label: ${sites.seed.definingClass}->${sites.seed.name}", seed, setOf(at, at + 1, keptAt, keptAt + 1))
+        assertEquals("$label: the start calls the extension twice", 2, seedCode.count { it.methodText()?.startsWith(LOADED_POSTS) == true })
+
+        val write = writeOf()
+        val writeCode = write.code()
+        val writeLocals = write.implementation!!.registerCount - 1 - write.parameterTypes.size
+        assertEquals("$label: the store's whole write asks first thing", MAY_GRID_WRITE, writeCode[0].methodText())
+        assertEquals("$label: with the key and the list", (writeLocals + 1) to 2, (writeCode[0] as RegisterRangeInstruction).let { it.startRegister to it.registerCount })
+        assertEquals("$label: the answer", Opcode.MOVE_RESULT to 0, writeCode[1].opcode to (writeCode[1] as OneRegisterInstruction).registerA)
+        assertEquals("$label: goes on to the stock write unless it's 0", Opcode.IF_NEZ, writeCode[2].opcode)
+        val writeAddresses = writeCode.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+        assertEquals("$label: which it jumps to", writeAddresses[4], writeAddresses[2] + (writeCode[2] as OffsetInstruction).codeOffset)
+        assertEquals("$label: else it leaves the store as it is", Opcode.RETURN_VOID, writeCode[3].opcode)
+        writeBefore.assertPreserved("$label: ${sites.write.definingClass}->${sites.write.name}", write, setOf(0, 1, 2, 3))
+        assertEquals("$label: the store's write calls the extension once", 1, writeCode.count { it.methodText()?.startsWith(LOADED_POSTS) == true })
+
+        val add = addOf()
+        val addCode = add.code()
+        val addLocals = add.implementation!!.registerCount - 1 - add.parameterTypes.size
+        assertEquals("$label: the viewer's list asks first thing", VIEWER_MORE, addCode[0].methodText())
+        assertEquals("$label: with the reels and the flag", (addLocals + 1) to 2, (addCode[0] as RegisterRangeInstruction).let { it.startRegister to it.registerCount })
+        assertEquals("$label: the answer", Opcode.MOVE_RESULT to 0, addCode[1].opcode to (addCode[1] as OneRegisterInstruction).registerA)
+        assertEquals("$label: keeps the flag unless it's 0", Opcode.IF_NEZ, addCode[2].opcode)
+        val addAddresses = addCode.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+        assertEquals("$label: by jumping to the stock start", addAddresses[4], addAddresses[2] + (addCode[2] as OffsetInstruction).codeOffset)
+        assertEquals("$label: else it clears the flag", Opcode.CONST_16 to (addLocals + 2), addCode[3].opcode to (addCode[3] as OneRegisterInstruction).registerA)
+        assertEquals("$label: to 0", 0, (addCode[3] as NarrowLiteralInstruction).narrowLiteral)
+        addBefore.assertPreserved("$label: ${sites.add.definingClass}->${sites.add.name}", add, setOf(0, 1, 2, 3))
+        assertEquals("$label: the viewer's list calls the extension once", 1, addCode.count { it.methodText()?.startsWith(LOADED_POSTS) == true })
 
         val fetch = fetchOf()
         val fetchCode = fetch.code()

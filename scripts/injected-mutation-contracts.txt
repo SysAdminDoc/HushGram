@@ -5659,6 +5659,21 @@ start-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->mayViewerPage
 once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->mayViewerPage(Ljava/lang/Object;)I in instance (Ljava/lang/Long;Ljava/lang/String;Ljava/util/List;ZZZZZZ)V pooled holding AbstractPaginatingClipsItemsFetcher.maybeFetchInternal
 start-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->mayGridSync(Ljava/lang/String;)I in instance (L*;)V holding LX/*;->*(Ljava/lang/String;)LX/*; LX/*;->*(LX/*;LX/*;Ljava/lang/String;Ljava/util/List;ZZZ)V
 once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->mayGridSync(Ljava/lang/String;)I in instance (L*;)V holding LX/*;->*(Ljava/lang/String;)LX/*; LX/*;->*(LX/*;LX/*;Ljava/lang/String;Ljava/util/List;ZZZ)V
+# Opened on the first reel, the same start drops every reel after it when a later one counts as seen
+# (the one (String, List, I, Z, Z)List call there, 0ARs.A01), writes what's left over the grid's store
+# with the store's one method logging itas-android in its (String, List, Z, Z)V shape (04jY.A0F, which
+# hands the whole list to each listener's (L*;List;ZZ)V), as the viewer does again as it closes, and
+# hands it to the viewer's list's one method logging ClipsViewerAdapter.addClipsItems (0CbZ.A0X), which
+# puts a loading reel after the last one while the server has more. The start hands what was kept to
+# LoadedPosts.viewerKept right after the drop and goes on with every reel it started from; the store's
+# write asks LoadedPosts.mayGridWrite first thing, which keeps a Most viewed grid's reels; the list asks
+# LoadedPosts.viewerMore first thing, which ends the held viewer's list at its last reel. Left out, the
+# viewer holds the tapped reel and a loading screen that never goes, and the grid keeps that one reel.
+once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->viewerKept(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in instance (Lkotlin/jvm/functions/Function0;Z)V pooled holding ClipsViewerFragmentController.syncWithGridStore
+start-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->mayGridWrite(Ljava/lang/String;Ljava/util/List;)I in instance (Ljava/lang/String;Ljava/util/List;ZZ)V holding itas-android LX/*;->*(LX/*;Ljava/util/List;ZZ)V
+once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->mayGridWrite(Ljava/lang/String;Ljava/util/List;)I in instance (Ljava/lang/String;Ljava/util/List;ZZ)V holding itas-android LX/*;->*(LX/*;Ljava/util/List;ZZ)V
+start-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->viewerMore(Ljava/util/List;I)I in instance (Ljava/util/List;Z)V pooled holding ClipsViewerAdapter.addClipsItems
+once-call Lapp/hushgram/extension/instagram/profile/LoadedPosts;->viewerMore(Ljava/util/List;I)I in instance (Ljava/util/List;Z)V pooled holding ClipsViewerAdapter.addClipsItems
 # Search loaded posts (#1095), a part of Sort reels on profiles, holds a profile's loads while a
 # search hides grid items, so a grid left short doesn't page on by itself. LoadedSearch.mayLoadMore
 # goes first in the profile's load more (UserDetailFragment.A1I on 460, the one method logging

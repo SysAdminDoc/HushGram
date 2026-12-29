@@ -305,7 +305,7 @@ Every HushGram release, newest first.
 * Floating buttons on a long press: where Instagram plays a reel at 2x wherever you hold it, a hold in the middle third of the screen opens the buttons again, and holding a side still plays 2x. Reported in #1267.
 * `Phone layout on big screens` keeps reels across a foldable's whole inner screen again, so `Fill the screen` fills them instead of leaving black bars at the sides on Instagram 460. Reported in #1266.
 * `Keep stories playing while zooming` now keeps a story playing when you spread two fingers slowly or start with them close together. A story you hold still before adding a second finger still stays paused. Reported in #1012.
-* After you swipe through full screen reels opened from a profile's Reels tab on Most viewed, the grid keeps every reel it had loaded instead of losing them to Latest ones. Reported in #1263.
+* Full screen reels opened from a profile's Reels tab on Most viewed now hold every loaded reel and end at the last one instead of hanging on a loading screen. The grid keeps its reels after Back. Reported in #1263.
 * In the light theme, opening Instagram straight into Reels, or switching to the light theme while Reels shows, no longer leaves dark clock and navigation icons on the black bars.
 * With `Accent color` on, the + on Your story at the start of Home's stories row takes the picked color in dark and light mode instead of staying Instagram's blue. Reported in #1238.
 * `Stories priority` puts your listed accounts first as soon as Home opens and when Instagram shows its saved copy of the row. Those first draws used to keep Instagram's order until the row was drawn again. Reported in #1271.

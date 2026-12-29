@@ -57,6 +57,14 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * The patch hands {@link #reelsSorted} the tab too, which tells the viewer by the key of the grid it
  * shows.
  *
+ * <p>Opened on the first reel, the viewer also drops every reel after it when a later one counts as
+ * seen, then writes what's left over the grid's store, as it does again as it closes, and with more
+ * to come on the server it puts a loading reel after the last one, which only a page takes away. So
+ * the viewer held one reel and a loading screen, and the grid kept that one reel. Now the viewer keeps
+ * every loaded reel past that drop ({@link #viewerKept}), its list ends at the last one
+ * ({@link #viewerMore}), and nothing writes a whole list over that grid's store
+ * ({@link #mayGridWrite}).
+ *
  * <p>With the choice on Instagram's order, HushGram paused, the settings not read yet or anything
  * thrown, the list is Instagram's own.
  */
@@ -79,8 +87,14 @@ public final class LoadedPosts {
     /** Counted when that viewer is kept from asking for more reels. */
     static final String VIEWER_HELD = "kept full screen reels to the loaded ones";
 
-    /** Counted when a page the full screen viewer got is kept out of a Most viewed tab's grid. */
+    /** Counted when a page the full screen viewer got, or a whole list, is kept out of a Most viewed tab's grid. */
     static final String GRID_KEPT = "kept a Most viewed grid's loaded reels";
+
+    /** Counted when that viewer keeps the loaded reels Instagram drops as seen. */
+    static final String VIEWER_KEPT = "kept every loaded reel in full screen";
+
+    /** Counted when that viewer's list ends at its last loaded reel, with no loading reel after it. */
+    static final String VIEWER_ENDED = "ended full screen reels at the last loaded one";
 
     /** The name of the Reels tab's sort that asks for the most viewed reels, kept in Instagram's builds. */
     static final String MOST_VIEWS = "SORT_BY_MOST_VIEWS";
@@ -162,6 +176,12 @@ public final class LoadedPosts {
 
     /** The fetchers of the full screen viewers started from a Most viewed tab's reels, kept to those, held weakly. */
     private static final Set<Object> HELD_PAGERS = weakSet();
+
+    /**
+     * For each viewer started from a Most viewed tab's reels, held weakly: the list it started from and
+     * the copy {@link #viewerKept} handed back, which its list is filled from.
+     */
+    private static final Map<Object, List<?>[]> STARTS = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** Each Reels grid class's own text fields, read for {@link #REELS_TAB}. */
     private static final Map<Class<?>, List<Field>> TEXT_FIELDS = new ConcurrentHashMap<>();
@@ -245,14 +265,16 @@ public final class LoadedPosts {
      * Injected where Instagram's full screen viewer takes the reels a grid's store holds to start from,
      * with the viewer, the grid's key and those reels. When the grid is a profile Reels tab's sorted by
      * Most viewed, while Sort reels on profiles is on and Instagram's order is picked, answers them in
-     * order of views, as the grid shows them, and keeps the viewer's fetcher from asking for more. Else
-     * answers [items] as they are, and the viewer asks as Instagram has it. Never throws.
+     * order of views, as the grid shows them, in a copy of its own, and keeps the viewer's fetcher from
+     * asking for more. Else answers [items] as they are, and the viewer asks as Instagram has it. Never
+     * throws.
      */
     public static List<?> viewerReels(Object viewer, String key, List<?> items) {
         try {
             boolean viewed = mostViewedNow(key);
             Object pager = viewer == null ? null : tabs.viewerPager(viewer);
             keep(HELD_PAGERS, pager, viewed);
+            if (viewer != null) STARTS.remove(viewer);
             if (!viewed) {
                 if (key != null && !MOST_VIEWED_TABS.isEmpty()) {
                     Logger.printDebug(() -> "Sort reels: full screen reels from grid " + key
@@ -267,10 +289,90 @@ public final class LoadedPosts {
             if (items == null) return null;
             List<?> ordered = byViews(items, tabs::clipMedia, views);
             if (ordered != items) HookStatus.counted(FamilyNames.PROFILE_REEL_SORT, VIEWER_BY_VIEWS);
-            return ordered;
+            // Never the store's own list: the viewer writes what it starts from over the store.
+            List<?> start = ordered == items ? new ArrayList<>(items) : ordered;
+            if (viewer != null) STARTS.put(viewer, new List<?>[] {start, null});
+            return start;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, VIEWER, failure);
             return items;
+        }
+    }
+
+    /**
+     * Injected where Instagram's full screen viewer has dropped the reels after the one tapped that
+     * count as seen, as it does when the tapped one is the first, with the viewer and the reels left.
+     * For a viewer {@link #viewerReels} started from a Most viewed tab's reels, while Sort reels on
+     * profiles is on, answers a copy of every reel it started from, in the grid's order, which the
+     * viewer then shows. Else answers [kept] as it is. Never throws.
+     */
+    public static List<?> viewerKept(Object viewer, List<?> kept) {
+        try {
+            List<?>[] start = viewer == null ? null : STARTS.get(viewer);
+            if (start == null || start[0] == null || !sortOn.getAsBoolean()) return kept;
+            List<?> all = new ArrayList<>(start[0]);
+            start[1] = all;
+            int dropped = all.size() - (kept == null ? 0 : kept.size());
+            if (dropped > 0) {
+                HookStatus.counted(FamilyNames.PROFILE_REEL_SORT, VIEWER_KEPT);
+                Logger.printDebug(() -> "Sort reels: kept all " + all.size() + " loaded reels in full screen, Instagram dropped "
+                        + dropped + " after the one tapped as seen");
+            }
+            return all;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, VIEWER, failure);
+            return kept;
+        }
+    }
+
+    /**
+     * Injected first thing where the full screen viewer's list takes reels to show, with the reels and
+     * whether more are to come, which puts a loading reel after the last one. Answers 0 to end the list
+     * at its last reel when the reels are the ones a viewer started from a Most viewed tab's reels
+     * shows, while Sort reels on profiles is on: that viewer's fetcher asks for no more, so nothing
+     * would take the loading reel away. Else 1, leaving the flag as it is. Never throws.
+     */
+    public static int viewerMore(List<?> items, int more) {
+        try {
+            if (more == 0 || items == null || !sortOn.getAsBoolean() || !started(items)) return 1;
+            HookStatus.counted(FamilyNames.PROFILE_REEL_SORT, VIEWER_ENDED);
+            Logger.printDebug(() -> "Sort reels: full screen reels end at the last of their " + items.size()
+                    + " loaded reels, with no loading reel after it");
+            return 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, VIEWER, failure);
+            return 1;
+        }
+    }
+
+    /** Whether [items] is the very list a viewer started from a Most viewed tab's reels shows. */
+    private static boolean started(List<?> items) {
+        synchronized (STARTS) {
+            for (List<?>[] start : STARTS.values()) {
+                if (start != null && (start[0] == items || start[1] == items)) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Injected first thing where a grid's store writes a whole list over the one it holds for a grid,
+     * with the grid's key and the list, as the full screen viewer does when it starts and as it closes.
+     * Answers 0 to leave the store as it is while that grid is a Most viewed tab's, Sort reels on
+     * profiles is on and Instagram's order is picked, so the grid keeps every reel it loaded. Else 1.
+     * Never throws.
+     */
+    public static int mayGridWrite(String key, List<?> items) {
+        try {
+            if (!mostViewedNow(key)) return 1;
+            HookStatus.counted(FamilyNames.PROFILE_REEL_SORT, GRID_KEPT);
+            int count = items == null ? 0 : items.size();
+            Logger.printDebug(() -> "Sort reels: kept the Most viewed grid " + key + "'s loaded reels, skipped writing "
+                    + count + " reels over them");
+            return 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_REEL_SORT, VIEWER, failure);
+            return 1;
         }
     }
 

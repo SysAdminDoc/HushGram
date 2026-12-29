@@ -11,6 +11,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -399,6 +400,54 @@ public class LoadedPostsTest {
         assertEquals("december old mid other", names(LoadedPosts.viewerReels(viewer, "views 5", mostViewed)));
         assertEquals("the viewer isn't a fetcher", 1, LoadedPosts.mayViewerPage(viewer));
         assertEquals(0, LoadedPosts.mayGridSync("views 5"));
+    }
+
+    @Test
+    public void theViewerFromAMostViewedTabKeepsEveryLoadedReelEndsAtTheLastAndLeavesTheGridsStore() {
+        LoadedPosts.sortOn = () -> true;
+        LoadedPosts.reelsSorted(null, new Tab("views 6"), Sort.SORT_BY_MOST_VIEWS);
+        Viewer viewer = new Viewer();
+        List<?> start = LoadedPosts.viewerReels(viewer, "views 6", mostViewed);
+        List<Item> trimmed = Collections.singletonList(mostViewed.get(2));
+        List<?> kept = LoadedPosts.viewerKept(viewer, trimmed);
+        assertEquals("every reel the viewer started from, in the grid's order", "december old mid other", names(kept));
+        assertNotSame("a copy, never the start's own list", start, kept);
+        assertEquals("the list ends at its last reel", 0, LoadedPosts.viewerMore(kept, 1));
+        assertEquals("from either list the viewer shows", 0, LoadedPosts.viewerMore(start, 1));
+        assertEquals("another list keeps its flag", 1, LoadedPosts.viewerMore(new ArrayList<>(kept), 1));
+        assertEquals("a list with no more to come is left alone", 1, LoadedPosts.viewerMore(kept, 0));
+        assertEquals("the grid's store keeps its reels", 0, LoadedPosts.mayGridWrite("views 6", kept));
+        assertEquals("another grid's store takes the write", 1, LoadedPosts.mayGridWrite("latest 6", kept));
+
+        List<Item> ordered = Arrays.asList(mostViewed.get(2), mostViewed.get(0));
+        assertNotSame("a list already in order still starts from a copy", ordered, LoadedPosts.viewerReels(viewer, "views 6", ordered));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(LoadedPosts.VIEWER_KEPT + " 1"));
+        assertTrue(report, report.contains(LoadedPosts.VIEWER_ENDED + " 2"));
+        assertTrue(report, report.contains(LoadedPosts.GRID_KEPT + " 1"));
+    }
+
+    @Test
+    public void theNewViewerHooksKeepInstagramsWaysWithTheSwitchOffOrLatestPicked() {
+        Tab tab = new Tab("views 7");
+        LoadedPosts.reelsSorted(null, tab, Sort.SORT_BY_MOST_VIEWS);
+        Viewer viewer = new Viewer();
+        List<Item> trimmed = Collections.singletonList(mostViewed.get(0));
+        assertSame("off", mostViewed, LoadedPosts.viewerReels(viewer, "views 7", mostViewed));
+        assertSame(trimmed, LoadedPosts.viewerKept(viewer, trimmed));
+        assertEquals(1, LoadedPosts.viewerMore(mostViewed, 1));
+        assertEquals(1, LoadedPosts.mayGridWrite("views 7", mostViewed));
+
+        LoadedPosts.sortOn = () -> true;
+        tab.key = "latest 7";
+        LoadedPosts.reelsSorted(null, tab, Sort.SORT_BY_LATEST);
+        assertSame("Latest", mostViewed, LoadedPosts.viewerReels(viewer, "latest 7", mostViewed));
+        assertSame(trimmed, LoadedPosts.viewerKept(viewer, trimmed));
+        assertEquals(1, LoadedPosts.viewerMore(mostViewed, 1));
+        assertEquals("the old key's clear as the sort switches goes through", 1, LoadedPosts.mayGridWrite("views 7", Collections.emptyList()));
+        assertEquals(1, LoadedPosts.mayGridWrite("latest 7", mostViewed));
+        assertSame("no viewer", trimmed, LoadedPosts.viewerKept(null, trimmed));
+        assertEquals("no reels", 1, LoadedPosts.viewerMore(null, 1));
     }
 
     @Test

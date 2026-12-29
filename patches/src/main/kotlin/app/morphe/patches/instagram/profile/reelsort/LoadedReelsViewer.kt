@@ -37,12 +37,18 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReferen
 internal const val VIEWER_REELS = "$LOADED_POSTS->viewerReels(Ljava/lang/Object;Ljava/lang/String;Ljava/util/List;)Ljava/util/List;"
 internal const val MAY_VIEWER_PAGE = "$LOADED_POSTS->mayViewerPage(Ljava/lang/Object;)I"
 internal const val MAY_GRID_SYNC = "$LOADED_POSTS->mayGridSync(Ljava/lang/String;)I"
+internal const val VIEWER_KEPT = "$LOADED_POSTS->viewerKept(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;"
+internal const val VIEWER_MORE = "$LOADED_POSTS->viewerMore(Ljava/util/List;I)I"
+internal const val MAY_GRID_WRITE = "$LOADED_POSTS->mayGridWrite(Ljava/lang/String;Ljava/util/List;)I"
 
 /** What Instagram's full screen viewer logs as it starts from a grid's reels, kept in Instagram's builds. */
 internal const val VIEWER_SYNC = "ClipsViewerFragmentController.syncWithGridStore"
 
 /** What the full screen viewer's fetcher logs as it fetches a page, kept in Instagram's builds. */
 internal const val VIEWER_FETCH = "AbstractPaginatingClipsItemsFetcher.maybeFetchInternal"
+
+/** What the full screen viewer's list logs as it takes reels to show, kept in Instagram's builds. */
+internal const val VIEWER_ADD = "ClipsViewerAdapter.addClipsItems"
 
 private const val OBJECT = "Ljava/lang/Object;"
 private const val STRING = "Ljava/lang/String;"
@@ -53,7 +59,9 @@ private const val LIST = "Ljava/util/List;"
  * reels to start from with the call at [read], the grid's key in register [key] and the reels moved
  * into [reels] right after it, the viewer's controller in [self]. The controller keeps its fetcher in
  * [pager], whose [fetch] every page goes through. [sync] writes each page the fetcher gets into the
- * grid's store under the key in [syncKey].
+ * grid's store under the key in [syncKey]. Later in [seed], the call at [trim] drops the reels after
+ * the one tapped that count as seen and the rest are moved into [kept]. The store writes a grid's
+ * whole list in [write], and the viewer's list takes the reels to show in [add].
  */
 internal class ReelsViewerSites(
     val seed: Method,
@@ -65,6 +73,10 @@ internal class ReelsViewerSites(
     val fetch: Method,
     val sync: Method,
     val syncKey: FieldReference,
+    val trim: Int,
+    val kept: Int,
+    val write: Method,
+    val add: Method,
 )
 
 private fun refuse(why: String): Nothing = throw PatchException("$LOADED_ORDER_PATCH: $why")
@@ -90,14 +102,22 @@ internal fun reelsViewerOrNull(): ReelsViewerSites? = try {
  * through its one method logging [VIEWER_FETCH] (0KBg.A0D), which every page goes through, and the
  * listener writes each page into the grid's store in its one method calling the store.
  *
- * The start's hook goes right after the reels are moved, in an invoke-static of the controller, the
+ * Further on, the start hands the reels to the one (String, List, I, Z, Z)List call there (0ARs.A01),
+ * which drops every reel after the tapped one when the tapped one is the list's first and a later
+ * one counts as seen, and moves what's left into a register. It writes that list back into the grid's
+ * store with the store's one (String, List, Z, Z)V method (04jY.A0F), which the viewer also calls as
+ * it closes, and hands it to the viewer's list with the store's flag for more to come. The list's one
+ * (List, Z)V method logging [VIEWER_ADD] (0CbZ.A0X) puts a loading reel after the last one when the
+ * flag is set, which only a page from the fetcher takes away.
+ *
+ * The start's hooks go right after the reels are moved, in an invoke-static of the controller, the
  * key and the reels, so all three must be in reach of a 4-bit register: the controller's own register
  * is the one the method copies its `this` to before anything can jump, which nothing else writes. The
- * fetch's and the listener's hooks go first thing, borrowing a local.
+ * fetch's, the listener's, the store's and the list's hooks go first thing, borrowing a local.
  */
 internal fun findReelsViewer(): ReelsViewerSites {
     val extension = classDefByOrNull(LOADED_POSTS) ?: refuse("the extension has no $LOADED_POSTS")
-    for (hook in listOf(VIEWER_REELS, MAY_VIEWER_PAGE, MAY_GRID_SYNC)) {
+    for (hook in listOf(VIEWER_REELS, MAY_VIEWER_PAGE, MAY_GRID_SYNC, VIEWER_KEPT, VIEWER_MORE, MAY_GRID_WRITE)) {
         if (extension.methods.none { it.signature() == hook && AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }) {
             refuse("the extension has no public static $hook")
         }
@@ -122,6 +142,30 @@ internal fun findReelsViewer(): ReelsViewerSites {
     if (reels > 15 || reels == key || reels == self || key == self) refuse("the viewer's controller, the grid's key or its reels are out of reach of the viewer's start hook")
     val targets = seed.jumpTargets()
     if (read + 2 >= code.size || read + 2 in targets) refuse("something in the viewer's start jumps to right past its read of a grid's reels")
+    val trims = code.indices.filter { at ->
+        val call = code[at].methodRef()
+        at > read + 1 && call != null && call.returnType == LIST &&
+            call.parameterTypes.map(Any::toString) == listOf(STRING, LIST, "I", "Z", "Z") && code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
+    }
+    val trim = trims.singleOrNull() ?: refuse("expected the viewer's start to drop seen reels with one (String, List, I, Z, Z)List call after its read, found ${trims.size}")
+    val kept = (code[trim + 1] as OneRegisterInstruction).registerA
+    if (kept > 15 || kept == self) refuse("the reels the viewer's start keeps past seen ones are out of reach of its hook")
+    if (trim + 2 >= code.size || trim + 2 in targets) refuse("something in the viewer's start jumps to right past its drop of seen reels")
+
+    val storeClass = classDefByOrNull(store) ?: refuse("this build has no $store")
+    val wholeWrites = storeClass.methods.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(STRING, LIST, "Z", "Z")
+    }
+    val write = wholeWrites.singleOrNull() ?: refuse("expected the grid's store $store to write a whole list in one (String, List, Z, Z) method, found ${wholeWrites.size}")
+    if (write.localRegisterCount() < 1) refuse("the grid's store write has no local register to borrow")
+    if (0 in write.jumpTargets()) refuse("something in the grid's store write jumps back to its start")
+
+    val adds = classesLoadingString(VIEWER_ADD).flatMap { it.methods }.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf(LIST, "Z") && loadsString(it, VIEWER_ADD)
+    }
+    val add = adds.singleOrNull() ?: refuse("expected one (List, Z) method logging $VIEWER_ADD, found ${adds.size}")
+    if (add.localRegisterCount() < 1) refuse("the viewer's list has no local register to borrow")
+    if (0 in add.jumpTargets()) refuse("something in the viewer's list jumps back to its start")
 
     val fetches = classesLoadingString(VIEWER_FETCH).flatMap { it.methods }
         .filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && loadsString(it, VIEWER_FETCH) }
@@ -147,7 +191,7 @@ internal fun findReelsViewer(): ReelsViewerSites {
     val syncLocals = sync.localRegisterCount()
     if (syncLocals < 1 || syncLocals > 15) refuse("the viewer's store listener has no local to borrow or its own register out of reach")
     if (0 in sync.jumpTargets()) refuse("something in the viewer's store listener jumps back to its start")
-    return ReelsViewerSites(seed, read, key, reels, self, pager, fetch, sync, ImmutableFieldReference.of(syncKey))
+    return ReelsViewerSites(seed, read, key, reels, self, pager, fetch, sync, ImmutableFieldReference.of(syncKey), trim, kept, write, add)
 }
 
 /**
@@ -215,15 +259,50 @@ private fun listenerAndPager(
  * back. The fetcher's fetch asks the extension first thing, with the fetcher, and returns at once
  * when it answers 0, as it does with nothing to fetch. The store listener asks the extension with
  * the grid's key before it writes a page into the grid's store, and leaves the store as it is when
- * it answers 0. The stub reads the controller's fetcher.
+ * it answers 0. Past the drop of seen reels, the start hands the extension its controller and what
+ * was kept, and goes on with the list that comes back. The store asks the extension with the key and
+ * the list before writing a grid's whole list, and leaves it as it is when it answers 0. The viewer's
+ * list asks with the reels and the flag for more to come first thing, and clears the flag when it
+ * answers 0, so no loading reel goes after the last one. The stub reads the controller's fetcher.
  */
 internal fun applyReelsViewer(sites: ReelsViewerSites) {
-    mutableOf(sites.seed).addInstructions(
+    val seed = mutableOf(sites.seed)
+    // The later insert first, so the earlier one doesn't move it.
+    seed.addInstructions(
+        sites.trim + 2,
+        """
+            invoke-static { v${sites.self}, v${sites.kept} }, $VIEWER_KEPT
+            move-result-object v${sites.kept}
+        """,
+    )
+    seed.addInstructions(
         sites.read + 2,
         """
             invoke-static { v${sites.self}, v${sites.key}, v${sites.reels} }, $VIEWER_REELS
             move-result-object v${sites.reels}
         """,
+    )
+    val write = mutableOf(sites.write)
+    write.addInstructions(
+        0,
+        """
+            invoke-static/range { p1 .. p2 }, $MAY_GRID_WRITE
+            move-result v0
+            if-nez v0, :write
+            return-void
+        """,
+        ExternalLabel("write", write.getInstruction(0)),
+    )
+    val add = mutableOf(sites.add)
+    add.addInstructions(
+        0,
+        """
+            invoke-static/range { p1 .. p2 }, $VIEWER_MORE
+            move-result v0
+            if-nez v0, :add
+            const/16 p2, 0x0
+        """,
+        ExternalLabel("add", add.getInstruction(0)),
     )
     val fetch = mutableOf(sites.fetch)
     fetch.addInstructions(
