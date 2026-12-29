@@ -456,7 +456,8 @@ class StoryFontsHookTest {
     /**
      * After the copy the stub clears both string ids and writes the name it's handed to both texts,
      * and those four fields can be written from the extension. The name is the stub's second
-     * parameter, whose register follows the copy's parameter count (v10 up to 457, v11 on 458).
+     * parameter, whose register follows the copy's parameter count (v10 with the stand-in's nine,
+     * v11 with the ten of 460's copy).
      */
     private fun assertNamesTheFile(context: BytecodePatchContext, stub: List<Instruction>, labels: List<String>, label: String) {
         val writes = stub.filter { it.opcode == Opcode.IPUT_OBJECT }

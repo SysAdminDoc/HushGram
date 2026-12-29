@@ -66,8 +66,8 @@ private const val VIEW = "Landroid/view/View;"
  * Puts a seek bar over the bottom of a video story (#355). See StorySeekBar in the extension. In the
  * default selection with its switch off.
  *
- * On 452 the story viewer, ReelViewerFragment, plays a story's video through the player in its
- * public [VIDEO_PLAYER_FIELD] field, an interface (0NhG) that answers the video's position and length
+ * The story viewer, ReelViewerFragment, plays a story's video through the player in its
+ * public [VIDEO_PLAYER_FIELD] field, an interface that answers the video's position and length
  * and seeks it, the calls Instagram's own tap to skip on a long video makes. The patch fills the
  * extension's stubs with those calls and the viewer's own pause (the method holding [PAUSE_STORY],
  * which pauses the video and the story's timer) and resume (the one handing [RESUME] to the method
@@ -141,9 +141,9 @@ internal class StorySeekSites(
  *   call the same class's seek by makes, and its length, the one other int getter the methods
  *   holding [SCRUBBER] read (Bvx, which loads -1, answers only for a live story);
  * - the viewer's public static (viewer, String) method holding [PAUSE_STORY], and its public
- *   instance no-argument method loading [RESUME] whose only call is the static (viewer, String, boolean)
- *   one holding [RESUME_STORY] (on 452 F8S; Grw makes the same call and then posts more of its own),
- *   an instance (String, boolean) method on 454;
+ *   instance no-argument method loading [RESUME] whose only call is the instance (String, boolean)
+ *   one holding [RESUME_STORY] (FBQ handing it to A21 on 386614099; H8Q makes the same call and then
+ *   posts more of its own);
  * - the viewer's own onResume and onPause, each with one call on to its superclass's, on `this`,
  *   whose next instruction nothing jumps to and where `this` is still the viewer;
  * - the viewer's callback for a story's video starting (#618), its one instance method taking a story
@@ -214,18 +214,15 @@ internal fun findStorySeek(): StorySeekSites {
     }
     val pause = pauses.singleOrNull() ?: refuse("expected one static pause on $REEL_VIEWER_FRAGMENT holding $PAUSE_STORY, found ${pauses.size}")
     if (!AccessFlags.PUBLIC.isSet(pause.accessFlags)) refuse("$REEL_VIEWER_FRAGMENT->${pause.name} isn't public")
-    // 454 made it an instance (String, boolean) method.
     val resumers = viewer.methods.filter {
         it.returnType == "V" && RESUME_STORY.all { value -> loadsString(it, value) } &&
-            it.parameters() == if (AccessFlags.STATIC.isSet(it.accessFlags)) listOf(viewer.type, STRING, "Z") else listOf(STRING, "Z")
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameters() == listOf(STRING, "Z")
     }
     val resumer = resumers.singleOrNull() ?: refuse("expected one resume on $REEL_VIEWER_FRAGMENT holding $RESUME_STORY, found ${resumers.size}")
     val resumes = viewer.methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && AccessFlags.PUBLIC.isSet(method.accessFlags) &&
             method.returnType == "V" && method.parameterTypes.isEmpty() && loadsString(method, RESUME) &&
-            // Some 453 builds ask Redex's string pool for it, a static (int)String call.
-            method.code().mapNotNull { it.method() }.filterNot { it.parameterTypes.map(Any::toString) == listOf("I") && it.returnType == STRING }
-                .map(Any::toString) == listOf(resumer.reference())
+            method.code().mapNotNull { it.method() }.map(Any::toString) == listOf(resumer.reference())
     }
     val resume = resumes.singleOrNull()
         ?: refuse("expected one public no-argument method on $REEL_VIEWER_FRAGMENT handing $RESUME to ${resumer.name} and calling nothing else, found ${resumes.size}")

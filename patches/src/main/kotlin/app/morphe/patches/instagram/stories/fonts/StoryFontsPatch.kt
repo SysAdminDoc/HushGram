@@ -174,7 +174,7 @@ internal fun addStoryFonts() {
 
     // The import's format takes Instagram's default font's name, so the copy gets the picked
     // file's name in its place: no string ids, and the name as both texts. v3 is still null here.
-    // The mask goes last: v8 up to 457, v9 where 458's copy takes an Integer more.
+    // The mask goes last: v9 on every 460 build, whose copy takes ten parameters (LX/03TW;->A01 on 386614099).
     val last = found.copy.parameterTypes.size - 1
     val nulls = (3 until last).joinToString("\n") { "const/4 v$it, 0x0" }
     replace(

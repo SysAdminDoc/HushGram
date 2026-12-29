@@ -47,10 +47,9 @@ class StorySeekBarHookTest {
     }
 
     /**
-     * On 452.1 the patch finds the player's seek to (Gww, not the seek by Gwj), its position (Bvv)
-     * and length (C4s, the one Instagram's scrubber clamps to, not the live-only Bvx), the viewer's
-     * pause (A0o) and resume (F8S), fills every stub and tells the extension right after onResume
-     * and onPause hand on to the superclass.
+     * On every declared build the patch finds the player's seek to, its position and length, the
+     * viewer's pause and resume, fills every stub and tells the extension right after onResume and
+     * onPause hand on to the superclass.
      */
     @Test
     fun eachDeclaredBuildFindsTheSeekAndHooksTheViewer() {
@@ -59,14 +58,9 @@ class StorySeekBarHookTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
                 val sites = builds(bundle, bundle.name)
-                if (version == "452.1.0.53.64") {
-                    assertEquals("${bundle.name}: the seek to", "Gww", sites.seekTo)
-                    assertEquals("${bundle.name}: the position", "Bvv", sites.position)
-                    assertEquals("${bundle.name}: the length", "C4s", sites.duration)
-                    assertEquals("${bundle.name}: the pause", "$REEL_VIEWER_FRAGMENT->A0o($REEL_VIEWER_FRAGMENT$STRING)V", sites.pause)
-                    assertEquals("${bundle.name}: the resume", "F8S", sites.resume)
-                }
                 if (version == "460.0.0.45.74") {
+                    // The one public no-argument method handing "resume" to the viewer's resume and nothing else, FBQ on 386614099.
+                    assertEquals("${bundle.name}: the resume", "FBQ", sites.resume)
                     // The viewer's one method taking a story first that sets the player's speed, Hb5(F)V on 386614099.
                     assertEquals("${bundle.name}: the callback for a story's video starting", "GiB", sites.started)
                 }
