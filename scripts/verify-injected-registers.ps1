@@ -125,7 +125,8 @@ function Get-SignerDigests {
 function Invoke-DexDiff {
     $ErrorActionPreference = 'Continue'
     $global:LASTEXITCODE = -1
-    $output = @(& $Java '-Xmx8g' '-cp' $DesktopJar (Join-Path $PSScriptRoot 'DexDiff.java') `
+    # 3 GB holds both sides of one declared 460 build (checked 2026-12-29 on all four builds).
+    $output = @(& $Java '-Xmx3g' '-cp' $DesktopJar (Join-Path $PSScriptRoot 'DexDiff.java') `
         $CleanMerged $PatchedApk $ReportPath `
         (Join-Path $PSScriptRoot 'injected-register-removal-allowlist.txt') `
         (Join-Path $PSScriptRoot 'injected-mutation-contracts.txt') $cleanBase 2>&1 | ForEach-Object { "$_" })

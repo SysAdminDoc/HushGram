@@ -438,7 +438,8 @@ function Get-MergedApk {
     try {
         $ErrorActionPreference = 'Continue'
         $global:LASTEXITCODE = -1
-        $output = @(& $Java '-Xmx6g' '-cp' $DesktopJar (Join-Path $PSScriptRoot 'MergeSplits.java') $Apk $Destination 2>&1 |
+        # 3 GB merges every declared 460 bundle (checked 2026-12-29 on all four builds).
+        $output = @(& $Java '-Xmx3g' '-cp' $DesktopJar (Join-Path $PSScriptRoot 'MergeSplits.java') $Apk $Destination 2>&1 |
             ForEach-Object { "$_" })
         $exitCode = $LASTEXITCODE
     } finally {
