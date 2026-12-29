@@ -1256,6 +1256,9 @@ class PureBlackTest {
 
     private val NOTE_CARD_TYPE = "Lfixture/NoteCard;"
 
+    /** The note card's trace key as smali writes it. */
+    private val NOTE_CARD_KEY = "0x" + NOTE_CARD_TRACE_KEY.toString(16)
+
     /**
      * The inbox's note card picks its fill on three paths: the color it's handed, the theme's, or
      * one made from the note's own theme. They meet where the hook goes, and both jumps into that
@@ -1265,8 +1268,8 @@ class PureBlackTest {
     fun aNoteCardTakesItsFillThroughTheHook() {
         val other = "Lfixture/NoteText;"
         val patch = PatchContexts.of(listOf(
-            noteCard(NOTE_CARD_TYPE, "${NOTE_CARD_TRACE}NotesTrayBubbleCard.kt:88)"),
-            noteCard(other, "com.instagram.direct.inbox.notes.tray.compose.bubble.NotesTrayBubbleText (NotesTrayBubbleText.kt:40)"),
+            noteCard(NOTE_CARD_TYPE, NOTE_CARD_KEY),
+            noteCard(other, "0x1d2c3b4a"),
         ))
 
         blackenNoteCards()
@@ -1287,51 +1290,20 @@ class PureBlackTest {
         assertTrue("another composable", patch.code(other).none { (it as? ReferenceInstruction)?.reference?.toString() == NOTE_CARD })
     }
 
-    /**
-     * 458's card moves each color into a second register right beside the fill. The hook goes after
-     * those copies, where the paths meet, and the copy takes the hooked fill again.
-     */
-    @Test
-    fun aNoteCardCopyingItsFillTakesTheHookedFillIntoTheCopy() {
-        val patch = PatchContexts.of(listOf(noteCard(NOTE_CARD_TYPE, "${NOTE_CARD_TRACE}NotesTrayBubbleCard.kt:88)", copy = 22)))
-
-        blackenNoteCards()
-
-        val code = patch.code(NOTE_CARD_TYPE)
-        val call = code[17] as Instruction3rc
-        assertEquals("the hook goes where the paths meet, after the copy", NOTE_CARD, call.reference.toString())
-        assertEquals("on the fill", 16, call.startRegister)
-        assertEquals(16, (code[18] as OneRegisterInstruction).registerA)
-        assertEquals("the copy takes the hooked fill", Opcode.MOVE_WIDE_16, code[19].opcode)
-        assertEquals(listOf(22, 16), (code[19] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
-        assertEquals("after the made color's copy", 22, (code[16] as OneRegisterInstruction).registerA)
-        assertEquals("the handed color jumps onto the hook", 17, (code[6] as BuilderOffsetInstruction).target.location.index)
-        assertEquals("so does the theme's", 17, (code[12] as BuilderOffsetInstruction).target.location.index)
-    }
-
-    /** A card copying its fill on some paths only leaves the copy without the fill where they meet, so the patch fails. */
-    @Test
-    fun aNoteCardCopyingItsFillOnOnePathFails() {
-        val patch = PatchContexts.of(listOf(noteCard(NOTE_CARD_TYPE, "${NOTE_CARD_TRACE}NotesTrayBubbleCard.kt:88)", copy = 22, copiedOnEveryPath = false)))
-
-        val failure = assertThrows(PatchException::class.java) { blackenNoteCards() }
-        assertTrue(failure.message!!, "one register" in failure.message!!)
-    }
-
     /** A card whose paths fill different registers doesn't say which is the fill, so the patch fails. */
     @Test
     fun aNoteCardWithoutOneFillFails() {
-        val patch = PatchContexts.of(listOf(noteCard(NOTE_CARD_TYPE, "${NOTE_CARD_TRACE}NotesTrayBubbleCard.kt:88)", themed = 18)))
+        val patch = PatchContexts.of(listOf(noteCard(NOTE_CARD_TYPE, NOTE_CARD_KEY, themed = 18)))
 
         val failure = assertThrows(PatchException::class.java) { blackenNoteCards() }
         assertTrue(failure.message!!, "one register" in failure.message!!)
     }
 
     /**
-     * 459's 32-bit ARM card reads each color straight into its fill below v16, with no move, and
-     * reads other colors over the register it took their object from on their way elsewhere. Those
-     * scratch reads land nowhere, so the fill is still the one register, and the hook goes where the
-     * paths meet after its last read.
+     * A card can read each color straight into its fill below v16 (v11 on some 460 builds), with no
+     * move, and read other colors over the register it took their object from on their way
+     * elsewhere. Those scratch reads land nowhere, so the fill is still the one register, and the
+     * hook goes where the paths meet after its last read.
      */
     @Test
     fun aNoteCardReadingItsFillStraightInTakesTheHookWhereThePathsMeet() {
@@ -1343,7 +1315,7 @@ class PureBlackTest {
             ),
         )
         mutable.addInstructions(0, """
-            const-string v0, "${NOTE_CARD_TRACE}NotesTrayBubbleCard.kt:88)"
+            const v0, $NOTE_CARD_KEY
             move-object/from16 v1, p0
             move-object v2, v5
             iget-wide v2, v2, $FAKE_THEME->text:J
@@ -1390,13 +1362,9 @@ class PureBlackTest {
     /**
      * A note card the way 454 builds one: the handed color and the theme's are read into v16 (the
      * theme's on the path where [themed] says), a text color goes to v30, and a note's own theme
-     * makes the color last, all meeting at :filled. With [copy], each color moved into the fill is
-     * moved into that register too, as 458 does (on every path but the handed color's unless
-     * [copiedOnEveryPath]).
+     * makes the color last, all meeting at :filled. The trace starts with [key].
      */
-    private fun noteCard(type: String, trace: String, themed: Int = 16, copy: Int? = null, copiedOnEveryPath: Boolean = true): ClassDef {
-        fun copyOf(source: Int, always: Boolean = true) =
-            if (copy != null && (always || copiedOnEveryPath)) "move-wide/from16 v$copy, v$source" else ""
+    private fun noteCard(type: String, key: String, themed: Int = 16): ClassDef {
         val mutable = MutableMethod(
             ImmutableMethod(
                 type, "A08", listOf(ImmutableMethodParameter(NOTE_CUSTOM_THEME, null, null)), "V",
@@ -1405,24 +1373,21 @@ class PureBlackTest {
             ),
         )
         mutable.addInstructions(0, """
-            const-string v0, "$trace"
+            const v0, $key
             move-object/from16 v1, p0
             if-eqz v1, :themed
             iget-wide v2, v1, $NOTE_CUSTOM_THEME->fill:J
             move-wide/from16 v16, v2
-            ${copyOf(2, always = false)}
             goto :filled
             :themed
             iget-wide v4, v5, $FAKE_THEME->notes:J
             move-wide/from16 v$themed, v4
-            ${copyOf(4)}
             iget-wide v6, v5, $FAKE_THEME->text:J
             move-wide/from16 v30, v6
             if-nez v0, :filled
-            invoke-static { v0 }, Lfixture/Compose;->parse(Ljava/lang/String;)J
+            invoke-static { v0 }, Lfixture/Compose;->parse(I)J
             move-result-wide v18
             move-wide/from16 v16, v18
-            ${copyOf(18)}
             :filled
             move-wide/from16 v20, v16
             invoke-static/range { v20 .. v21 }, Lfixture/Surface;->draw(J)V
@@ -1453,19 +1418,12 @@ class PureBlackTest {
         assertEquals("${label}: on the whole color", 2, call.registerCount)
         assertEquals("${label}: the fill comes back", Opcode.MOVE_RESULT_WIDE, code[at + 1].opcode)
         assertEquals("${label}: into the fill", fill, (code[at + 1] as OneRegisterInstruction).registerA)
-        // From 458 Redex copies each color into a second register beside the fill: those copies come
-        // between the fill's write and the hook, and take the hooked fill again after it.
-        val again = code.drop(at + 2).takeWhile { it.opcode == Opcode.MOVE_WIDE_16 && (it as TwoRegisterInstruction).registerB == fill }
-            .map { (it as OneRegisterInstruction).registerA }
-        val stockCopies = code.subList(at - again.size, at)
-        assertEquals("${label}: the copies beside the fill's write", again,
-            stockCopies.filter { it.opcode == Opcode.MOVE_WIDE_FROM16 || it.opcode == Opcode.MOVE_WIDE }.map { (it as OneRegisterInstruction).registerA })
-        assertEquals("${label}: right after the fill's last write", fill, (code[at - 1 - again.size] as OneRegisterInstruction).registerA)
+        assertEquals("${label}: right after the fill's last write", fill, (code[at - 1] as OneRegisterInstruction).registerA)
         assertTrue("${label}: the jumps there land on the hook",
             code.any { (it as? BuilderOffsetInstruction)?.target?.location?.index == at })
         assertTrue("${label}: the card reads the fill after the hook",
-            code.drop(at + 2 + again.size).any { (it as? TwoRegisterInstruction)?.registerB == fill && it.opcode != Opcode.IGET_WIDE })
-        assertEquals("${label}: the card keeps its own code", stock + 2 + again.size, code.count { it.opcode != Opcode.NOP })
+            code.drop(at + 2).any { (it as? TwoRegisterInstruction)?.registerB == fill && it.opcode != Opcode.IGET_WIDE })
+        assertEquals("${label}: the card keeps its own code", stock + 2, code.count { it.opcode != Opcode.NOP })
     }
 
     /** The theme class of these fake pages, its palette and [classes], in one patch context. */

@@ -17,24 +17,17 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal const val NOTE_BUBBLE = "$EXTENSION_PACKAGE/misc/NoteBubble;->color(I)I"
 
 internal const val NOTE_CARD = "$EXTENSION_PACKAGE/misc/NoteBubble;->card(J)J"
 
 /**
- * How the Compose trace of the card a note sits in on the notes row over the inbox starts. The
- * file's line number follows and changes from build to build.
- */
-internal const val NOTE_CARD_TRACE = "com.instagram.direct.inbox.notes.tray.compose.bubble.NotesTrayBubbleCard ("
-
-/**
- * The key the card's Compose trace starts with on 459, which logs the key without its label, as 457 and
- * 458 did (`LX/08av;->A01` in `LX/0OF4;->A0G` on 386513489). The key moves with the card's source, so it
- * holds for one version only: 457's and 458's was 0x4191fbaa, 456's 0xb2ebae6f.
+ * The key the Compose trace of the card a note sits in on the notes row over the inbox starts with.
+ * Every 460 build logs the key without its label (in `A0E` of `LX/0F2V;`, `LX/0EWI;`, `LX/0E85;` and
+ * `LX/0D2C;` across the four). The key moves with the card's source, so it holds for one version
+ * only: 457's and 458's was 0x4191fbaa, 456's 0xb2ebae6f.
  */
 internal const val NOTE_CARD_TRACE_KEY = 0x58ad4862
 
@@ -79,18 +72,13 @@ internal fun blackenNoteBubbles() {
     )
 }
 
-/** Whether [method] starts the Compose trace of the note card, by its label [NOTE_CARD_TRACE] or its key [NOTE_CARD_TRACE_KEY]. */
+/** Whether [method] starts the Compose trace of the note card, by its key [NOTE_CARD_TRACE_KEY]. */
 internal fun tracesNoteCard(method: Method): Boolean = method.implementation?.instructions?.any { instruction ->
-    (instruction.opcode == Opcode.CONST_STRING || instruction.opcode == Opcode.CONST_STRING_JUMBO) &&
-        ((instruction as ReferenceInstruction).reference as StringReference).string.startsWith(NOTE_CARD_TRACE) ||
-        instruction.opcode == Opcode.CONST && (instruction as NarrowLiteralInstruction).narrowLiteral == NOTE_CARD_TRACE_KEY
+    instruction.opcode == Opcode.CONST && (instruction as NarrowLiteralInstruction).narrowLiteral == NOTE_CARD_TRACE_KEY
 } == true
 
-/**
- * Where the note card's hook goes ([at]), the register holding its fill there on every path, and
- * the registers holding a copy of it there ([copies]).
- */
-internal class NoteCardFill(val at: Int, val fill: Int, val copies: List<Int>)
+/** Where the note card's hook goes ([at]), and the register holding its fill there on every path. */
+internal class NoteCardFill(val at: Int, val fill: Int)
 
 private fun Instruction.writesWide(register: Int) =
     (opcode in WIDE_MOVES || opcode == Opcode.MOVE_RESULT_WIDE || opcode == Opcode.IGET_WIDE) &&
@@ -106,11 +94,6 @@ private fun Instruction.writesWide(register: Int) =
  * register. 459's 32-bit ARM build (386513438) reads the fill straight into v11 where the others
  * move it into v50. A read over the register it took its object from, with no move after it, is a
  * scratch read on its way somewhere else, and lands nowhere.
- *
- * From 458 Redex moves each color into a second register right beside the fill (p10 beside p12 in
- * `LX/0BX4;->A0C` on 386421780), where 457 copied the fill over later. The hook goes after those
- * copies too, and they take the hooked fill again. A write of the fill without the same copies
- * returns null, since the copies wouldn't hold the fill where the paths meet.
  */
 internal fun noteCardFill(code: List<Instruction>): NoteCardFill? {
     val landed = code.indices.mapNotNull { at ->
@@ -129,25 +112,13 @@ internal fun noteCardFill(code: List<Instruction>): NoteCardFill? {
     val read = code.indexOfFirst { it.opcode in WIDE_MOVES && (it as TwoRegisterInstruction).registerB == fill }
     if (read < 0) return null
     val write = (0 until read).lastOrNull { code[it].writesWide(fill) } ?: return null
-    /** The registers the wide moves right after the fill's move at [at] copy that move's color into. */
-    fun copiesAfter(at: Int): List<Int> {
-        if (code[at].opcode !in WIDE_MOVES) return emptyList()
-        val source = (code[at] as TwoRegisterInstruction).registerB
-        return (at + 1 until code.size).asSequence().map { code[it] }
-            .takeWhile { it.opcode in WIDE_MOVES && (it as TwoRegisterInstruction).registerB == source }
-            .map { (it as OneRegisterInstruction).registerA }
-            .takeWhile { it !in fill - 1..fill + 1 && it !in source - 1..source + 1 }
-            .toList()
-    }
-    val copies = copiesAfter(write)
-    if (code.indices.filter { code[it].writesWide(fill) }.any { copiesAfter(it) != copies }) return null
-    return NoteCardFill(write + 1 + copies.size, fill, copies)
+    return NoteCardFill(write + 1, fill)
 }
 
 /**
  * Sends the fill of each note on the notes row over the inbox through the hook, so its dark gray
  * comes in black (#543). The row is Compose on 454 and never reaches the bubble view's setter. Its
- * card is the one composable taking a [NOTE_CUSTOM_THEME] that starts the [NOTE_CARD_TRACE] trace,
+ * card is the one composable taking a [NOTE_CUSTOM_THEME] that starts the [NOTE_CARD_TRACE_KEY] trace,
  * and the hook goes where every path has picked the fill, the branches into that spot included.
  * Anything else fails the patch.
  */
@@ -169,14 +140,11 @@ internal fun blackenNoteCards() {
             it.parameterTypes.map(Any::toString) == card.parameterTypes.map(Any::toString)
     }
     val fill = found.fill
-    // The copies Redex keeps beside the fill take the hooked fill again (458).
-    val copies = found.copies.joinToString("\n") { "move-wide/16 v$it, v$fill" }
     method.addInstructionsAtControlFlowLabel(
         found.at,
         """
             invoke-static/range { v$fill .. v${fill + 1} }, $NOTE_CARD
             move-result-wide v$fill
-            $copies
         """,
     )
 }

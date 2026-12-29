@@ -57,6 +57,7 @@ import java.io.File
  */
 class ReelFillHookTest {
     private val STICKER_KIND = "Lfixture/StickerKind;"
+    private val STICKERS_HELPER = "Lfixture/Stickers;"
     private val CLIPS_FIELD = ImmutableFieldReference(REEL_PRODUCT_TYPE, "A07", REEL_PRODUCT_TYPE)
 
     @Test
@@ -407,8 +408,8 @@ class ReelFillHookTest {
         val ancestry = ancestry(bundle, loading.flatMap { it.methods }
             .filter { method -> method.parameterTypes.any { it.toString() == STORY_REEL_ITEM } }
             .flatMap { method -> method.parameterTypes.map(Any::toString) }.filter { it.startsWith("LX/") }.toSet())
-        // From 459 the shared-reel check is a static method of another class taking the story, asking a
-        // static helper of a third for the stickers, so the slice carries both.
+        // The shared-reel check is a static method of another class taking the story, asking a static
+        // helper of a third for the stickers, so the slice carries both.
         val outlined = FixtureDex.methodsWhere(bundle, { dex -> dex.stringSection.any { it == STORY_REEL_ITEM } }) { method ->
             AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
                 method.parameterTypes.map(CharSequence::toString) == listOf(STORY_REEL_ITEM) &&
@@ -430,15 +431,10 @@ class ReelFillHookTest {
         val stickers = findSharedPostStickers()
         val listParameters = stickers.list.parameterTypes.map(CharSequence::toString)
         val storyAt = if (stickers.storyFirst) 0 else 1
-        if (stickers.static) {
-            assertEquals("$label: the kind and the story", 2, listParameters.size)
-            assertTrue("$label: the story is a ${listParameters[storyAt]}", isA(STORY_REEL_ITEM, listParameters[storyAt]))
-        } else {
-            assertEquals("$label: the story's own sticker list", STORY_REEL_ITEM, stickers.list.definingClass)
-            assertEquals("$label: of one kind", 1, listParameters.size)
-        }
+        assertEquals("$label: the kind and the story", 2, listParameters.size)
+        assertTrue("$label: the story is a ${listParameters[storyAt]}", isA(STORY_REEL_ITEM, listParameters[storyAt]))
         assertEquals("$label: a list", "Ljava/util/List;", stickers.list.returnType)
-        assertEquals("$label: of one kind", stickers.kind.type, listParameters[if (stickers.static) 1 - storyAt else 0])
+        assertEquals("$label: of one kind", stickers.kind.type, listParameters[1 - storyAt])
         assertEquals("$label: the kind is a constant of its own type", stickers.kind.type, stickers.kind.definingClass)
         fun MethodReference.same(method: Method) = method.name == name &&
             method.parameterTypes.map(CharSequence::toString) == parameterTypes.map(CharSequence::toString)
@@ -483,9 +479,9 @@ class ReelFillHookTest {
         assertEquals("$bind: the kind of sticker", Opcode.SGET_OBJECT, code[3].opcode)
         assertEquals("$bind: that shares a post", stickers.kind.toString(), code[3].referenceText())
         assertEquals("$bind: in the second local", 1, (code[3] as OneRegisterInstruction).registerA)
-        assertEquals("$bind: an invoke as the check makes it", if (stickers.static) Opcode.INVOKE_STATIC else Opcode.INVOKE_VIRTUAL, code[4].opcode)
+        assertEquals("$bind: an invoke-static as the check makes it", Opcode.INVOKE_STATIC, code[4].opcode)
         assertEquals("$bind: of the story's sticker list", stickers.list.toString(), code[4].referenceText())
-        assertEquals("$bind: on the story and the kind, in the list's order", if (stickers.static && !stickers.storyFirst) listOf(1, 0) else listOf(0, 1),
+        assertEquals("$bind: on the story and the kind, in the list's order", if (stickers.storyFirst) listOf(0, 1) else listOf(1, 0),
             (code[4] as FiveRegisterInstruction).arguments())
         assertEquals("$bind: the stickers", Opcode.MOVE_RESULT_OBJECT, code[5].opcode)
         assertEquals("$bind: in the second local", 1, (code[5] as OneRegisterInstruction).registerA)
@@ -550,10 +546,9 @@ class ReelFillHookTest {
      */
     @Test
     fun aSharedReelCheckWithoutOneStickerListFailsThePatch() {
-        val kind = ImmutableFieldReference(STICKER_KIND, "media", STICKER_KIND)
-        val list = ImmutableMethodReference(STORY_REEL_ITEM, "stickers", listOf(STICKER_KIND), "Ljava/util/List;")
+        val list = ImmutableMethodReference(STICKERS_HELPER, "of", listOf(STICKER_KIND, STORY_REEL_ITEM), "Ljava/util/List;")
         fun refused(why: String, vararg check: Instruction) {
-            val context = PatchContexts.of(storyModels(*check))
+            val context = PatchContexts.of(storyModels() + sharedReelCheck(*check))
             val refusal = assertThrows(PatchException::class.java) { findSharedPostStickers() }
             assertTrue(refusal.message, refusal.message!!.contains(why))
         }
@@ -561,31 +556,22 @@ class ReelFillHookTest {
             ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN, 0))
         refused("doesn't ask for the story's stickers of one kind",
             ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
-            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 2, 0, 0, 0, 0, list),
+            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, 0, 2, 0, 0, 0, list),
             ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
             ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, CLIPS_FIELD),
             ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN, 0))
-
-        val found = PatchContexts.of(storyModels(
-            ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, kind),
-            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 2, 0, 0, 0, 0, list),
-            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
-            ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, CLIPS_FIELD),
-            ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN, 0),
-        )).let { _ -> findSharedPostStickers() }
-        assertEquals("the list", list.toString(), found.list.toString())
-        assertEquals("of that kind", kind.toString(), found.kind.toString())
     }
 
     /**
-     * #618 from 459: the shared-reel check is a static method of another class taking the story, and
-     * it gets the stickers from a static helper taking the kind and then something the story is. The
-     * binder calls that helper the same way. A helper the binder can't call stops the patch.
+     * #618: the shared-reel check is a static method of another class taking the story, and it gets
+     * the stickers from a static helper taking the kind and then something the story is (05Jx.A0B on
+     * 386614099). The binder calls that helper the same way. A helper the binder can't call stops the
+     * patch.
      */
     @Test
     fun anOutlinedSharedReelCheckAsksAStaticHelper() = outlinedCheckAsksAStaticHelper(storyFirst = false)
 
-    /** 460's 32-bit helpers (06Oe.A0A on 386614098) take the story itself, ahead of the kind. */
+    /** The other three 460 builds' helpers (06Oe.A0A on 386614098) take the story itself, ahead of the kind. */
     @Test
     fun anOutlinedSharedReelCheckAsksAStaticHelperTakingTheStoryFirst() = outlinedCheckAsksAStaticHelper(storyFirst = true)
 
@@ -593,41 +579,45 @@ class ReelFillHookTest {
         val kind = ImmutableFieldReference(STICKER_KIND, "media", STICKER_KIND)
         val stickered = if (storyFirst) STORY_REEL_ITEM else "Lfixture/Stickered;"
         val takes = listOf(STICKER_KIND, stickered).let { if (storyFirst) it.reversed() else it }
-        val helperType = "Lfixture/Stickers;"
-        val list = ImmutableMethodReference(helperType, "of", takes, "Ljava/util/List;")
-        fun helper(access: Int) = ImmutableClassDef(helperType, access, "Ljava/lang/Object;", null, null, null, null,
-            listOf(ImmutableMethod(helperType, "of",
-                takes.map { ImmutableMethodParameter(it, null, null) },
-                "Ljava/util/List;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
-                ImmutableMethodImplementation(3, listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)), null, null))))
-        val checks = ImmutableClassDef("Lfixture/Checks;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;",
-            null, null, null, null, listOf(ImmutableMethod("Lfixture/Checks;", "A0C", listOf(ImmutableMethodParameter(STORY_REEL_ITEM, null, null)), "Z",
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, null, null,
-                ImmutableMethodImplementation(3, listOf(
-                    ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, kind),
-                    ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, if (storyFirst) 2 else 0, if (storyFirst) 0 else 2, 0, 0, 0, list),
-                    ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
-                    ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, CLIPS_FIELD),
-                    ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN, 0),
-                ), null, null))))
-        // The story's own boolean no longer reads CLIPS.
-        val story = storyModels(ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN, 0), interfaces = listOf(stickered).filter { !storyFirst })
+        val list = ImmutableMethodReference(STICKERS_HELPER, "of", takes, "Ljava/util/List;")
+        val checks = sharedReelCheck(
+            ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, kind),
+            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, if (storyFirst) 2 else 0, if (storyFirst) 0 else 2, 0, 0, 0, list),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
+            ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, CLIPS_FIELD),
+            ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN, 0),
+        )
+        val story = storyModels(interfaces = listOf(stickered).filter { !storyFirst })
 
-        val found = PatchContexts.of(story + checks + helper(AccessFlags.PUBLIC.value)).let { _ -> findSharedPostStickers() }
-        assertTrue("a static helper", found.static)
+        val found = PatchContexts.of(story + checks + stickersHelper(takes, AccessFlags.PUBLIC.value)).let { _ -> findSharedPostStickers() }
         assertEquals("the story first", storyFirst, found.storyFirst)
         assertEquals("called in its order", if (storyFirst) "{ v0, v1 }" else "{ v1, v0 }", found.called)
         assertEquals("the helper", list.toString(), found.list.toString())
         assertEquals("of that kind", kind.toString(), found.kind.toString())
 
         val refusal = assertThrows(PatchException::class.java) {
-            PatchContexts.of(story + checks + helper(AccessFlags.FINAL.value)).let { _ -> findSharedPostStickers() }
+            PatchContexts.of(story + checks + stickersHelper(takes, AccessFlags.FINAL.value)).let { _ -> findSharedPostStickers() }
         }
         assertTrue(refusal.message, refusal.message!!.contains("can't be called from the story binder"))
     }
 
-    /** ProductType naming CLIPS, and a story whose one no-argument check reads it with [check] on three registers. */
-    private fun storyModels(vararg check: Instruction, interfaces: List<String>? = null): List<ClassDef> {
+    /** The shared-reel check: a static boolean of another class taking the story, running [code] on three registers. */
+    private fun sharedReelCheck(vararg code: Instruction): ClassDef =
+        ImmutableClassDef("Lfixture/Checks;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;",
+            null, null, null, null, listOf(ImmutableMethod("Lfixture/Checks;", "A0C", listOf(ImmutableMethodParameter(STORY_REEL_ITEM, null, null)), "Z",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, null, null,
+                ImmutableMethodImplementation(3, code.toList(), null, null))))
+
+    /** The static helper answering a story's stickers of one kind, taking [takes], with [access] on its class. */
+    private fun stickersHelper(takes: List<String>, access: Int): ClassDef =
+        ImmutableClassDef(STICKERS_HELPER, access, "Ljava/lang/Object;", null, null, null, null,
+            listOf(ImmutableMethod(STICKERS_HELPER, "of",
+                takes.map { ImmutableMethodParameter(it, null, null) },
+                "Ljava/util/List;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
+                ImmutableMethodImplementation(3, listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)), null, null))))
+
+    /** ProductType naming CLIPS, and a story (implementing [interfaces]) whose own no-argument boolean doesn't read it. */
+    private fun storyModels(interfaces: List<String>? = null): List<ClassDef> {
         val productType = ImmutableClassDef(REEL_PRODUCT_TYPE, AccessFlags.PUBLIC.value, "Ljava/lang/Enum;", null, null, null, null,
             listOf(ImmutableMethod(REEL_PRODUCT_TYPE, "<clinit>", emptyList<ImmutableMethodParameter>(), "V",
                 AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value, null, null,
@@ -639,7 +629,7 @@ class ReelFillHookTest {
         val story = ImmutableClassDef(STORY_REEL_ITEM, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;",
             interfaces, null, null, null, listOf(ImmutableMethod(STORY_REEL_ITEM, "A0w", emptyList<ImmutableMethodParameter>(), "Z",
                 AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
-                ImmutableMethodImplementation(3, check.toList(), null, null))))
+                ImmutableMethodImplementation(3, listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN, 0)), null, null))))
         return listOf(productType, story)
     }
 

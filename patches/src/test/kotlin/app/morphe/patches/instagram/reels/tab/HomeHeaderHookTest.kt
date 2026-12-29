@@ -115,25 +115,13 @@ class HomeHeaderHookTest {
     }
 
     /**
-     * The end row is the field read into the register the heart's view is added to: through a static
-     * (ViewGroup, View) helper straight after the read (up to 458), or through ViewGroup.addView on a
-     * row read further up (459). An image button's view, or a row register written again since the
-     * read, doesn't count.
+     * The end row is the field read into the register the heart's view is added to, through
+     * ViewGroup.addView on a row read further up. An image button's view, or a row register written
+     * again since the read, doesn't count.
      */
     @Test
     fun theEndRowIsTheRowTheHeartsViewIsAddedTo() {
         val badge = TOASTING_BADGE
-        val helper = standCode(
-            """
-                check-cast v1, $badge
-                iget-object v0, p0, $MAIN_FEED_ACTION_BAR->A0H:Landroid/widget/LinearLayout;
-                invoke-static { v0, v1 }, LX/0abc;->A00(Landroid/view/ViewGroup;Landroid/view/View;)V
-                return-void
-            """,
-            registers = 3,
-        )
-        assertEquals(listOf("A0H"), endRows(helper).map { it.name })
-
         val addView = standCode(
             """
                 iget-object v0, p0, $MAIN_FEED_ACTION_BAR->A0G:Landroid/widget/LinearLayout;
@@ -169,7 +157,7 @@ class HomeHeaderHookTest {
         val failure = assertThrows(PatchException::class.java) { findHomeHeader() }
         assertTrue(failure.message, failure.message!!.contains("expected one method in $MAIN_FEED_ACTION_BAR drawing the header from a state, found 0"))
 
-        // Flags may follow the state (459 added a boolean), an object may not; two draws are refused.
+        // Flags may follow the state (460's draw takes a boolean), an object may not; two draws are refused.
         val session = "Lcom/instagram/common/session/UserSession;"
         val trailing = { name: String, last: String -> stand(name, listOf("LX/0hst;", session, "LX/0hsu;", last)) }
         val objectAfter = ImmutableClassDef(
@@ -191,7 +179,7 @@ class HomeHeaderHookTest {
     }
 
     /**
-     * In each of the seven 450 builds the header's state constructor is found, hands its list to the
+     * In each 460 build the header's state constructor is found, hands its list to the
      * extension first thing and keeps its own code after, the image button and the heart are two
      * different types, the stubs read the icon and ask for the heart, and the row and title stubs
      * read the end row, the start row and the title view the logo is centered with.

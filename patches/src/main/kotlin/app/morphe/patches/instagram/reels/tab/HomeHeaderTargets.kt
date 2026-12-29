@@ -95,21 +95,20 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  *  - the method that draws the header from a state takes the session and the state, and reads the
  *    state's list of buttons, which the state's constructor keeps from its first parameter;
  *  - the one private method taking an ImageView and a button wires an image button's click, so its
- *    second parameter is the image button type, whose constructor takes the kind (an Integer up to
- *    459, an enum constant in 460), the label and the icon, and stores that icon in an int field;
+ *    second parameter is the image button type, whose constructor takes the kind (an enum constant),
+ *    the label and the icon, and stores that icon in an int field;
  *  - the drawing method asks, by type, whether each button is the image button or the notifications
- *    heart, which is the only other type it asks about of the same kind: both extend one class up to
- *    459, and 460 made that class an interface both implement;
+ *    heart, which is the only other type it asks about that implements an interface the image button
+ *    implements;
  *  - the drawing method adds the heart's view, cast to [TOASTING_BADGE], to one of the header's
- *    LinearLayout fields (through a static (ViewGroup, View) helper up to 458, ViewGroup.addView in
- *    459), and that field is the end row;
+ *    LinearLayout fields through ViewGroup.addView, and that field is the end row;
  *  - where Instagram's newer header centers its logo, the drawing method gives two of the header's
  *    LinearLayout fields the same minimum width: the end row and the start row;
  *  - the header has one field of [TITLE_VIEW], the view between the two rows.
  */
 internal fun findHomeHeader(): HomeHeaderHook {
     val bar = classDefByOrNull(MAIN_FEED_ACTION_BAR) ?: refuse("this Instagram build has no $MAIN_FEED_ACTION_BAR")
-    // 459 added a trailing boolean (whether the floating header may take over), so flags may follow the state.
+    // 460's draw takes a trailing boolean (whether the floating header may take over), so flags may follow the state.
     val draws = bar.methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.size >= 3 &&
             method.parameterTypes[1].toString() == SESSION && method.parameterTypes[2].toString().startsWith("L") &&
@@ -151,19 +150,17 @@ internal fun findHomeHeader(): HomeHeaderHook {
         .mapNotNull { (it as ReferenceInstruction).reference as? TypeReference }.map { it.type }.toSet()
     if (image !in asked) refuse("the header doesn't ask whether a button is its image button $image, it asked about $asked")
     val imageClass = classDefByOrNull(image) ?: refuse("the image button type $image isn't in the app")
-    // The other kind of button extends the same class as the image button, or implements the same interface; the
-    // other types it asks about don't.
-    val base = imageClass.superclass.takeIf { it != OBJECT }
+    // The other kind of button implements the same interface as the image button; the other types it asks about don't.
     val siblings = (asked - image).filter { type ->
         val other = classDefByOrNull(type) ?: return@filter false
-        if (base != null) other.superclass == base else other.superclass == OBJECT && other.interfaces.any { it in imageClass.interfaces }
+        other.superclass == OBJECT && other.interfaces.any { it in imageClass.interfaces }
     }
     val badge = siblings.singleOrNull()
         ?: refuse("expected the header to ask about one button type besides $image, found $siblings among $asked")
     val builders = imageClass.methods.filter { method ->
         val parameters = method.parameterTypes.map(CharSequence::toString)
         method.name == "<init>" && parameters.size == 3 && parameters.drop(1) == listOf(INTEGER, "I") &&
-            (parameters[0] == INTEGER || classDefByOrNull(parameters[0])?.superclass == ENUM)
+            classDefByOrNull(parameters[0])?.superclass == ENUM
     }
     val builder = builders.singleOrNull() ?: refuse("expected one constructor of $image taking a kind, a label and an icon, found ${builders.size}")
     val iconRegister = builder.parameterRegisterNumber(2)
@@ -173,7 +170,7 @@ internal fun findHomeHeader(): HomeHeaderHook {
                 it.definingClass == image && it.type == "I"
         }
     }
-    // 450 stores the icon twice, in the field the button draws from and in the one that names the button; either reads it.
+    // 460 stores the icon twice, in the field the button draws from and in the one that names the button; either reads it.
     val icon = icons.firstOrNull() ?: refuse("expected $image's constructor to store its icon in an int field, found ${icons.size}")
     val field = imageClass.fields.singleOrNull { it.name == icon.name && it.type == "I" }
         ?: refuse("$image has no int field ${icon.name}")
@@ -253,21 +250,15 @@ internal fun widenedRows(code: List<Instruction>): List<FieldReference> = code.i
 
 /**
  * The header's LinearLayout fields the draw method adds the heart's view to: an add of a view the last
- * write to was a cast to [TOASTING_BADGE] to a register the last write to was a read of the field.
- * Up to 458 the add is a static (ViewGroup, View)V helper straight after the read; 459 calls
- * ViewGroup.addView(View) on a row it read at the top of the method. Image buttons go to the start or
+ * write to was a cast to [TOASTING_BADGE] to a register the last write to was a read of the field:
+ * ViewGroup.addView(View) on a row read at the top of the method. Image buttons go to the start or
  * the end row by a server flag; the heart always goes to the end row.
  */
 internal fun endRows(code: List<Instruction>): List<FieldReference> = code.indices.mapNotNull { index ->
     val add = code[index]
     val method = (add as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
-    val parameters = method.parameterTypes.map(CharSequence::toString)
-    val adds = when (add.opcode) {
-        Opcode.INVOKE_STATIC -> method.returnType == "V" && parameters == listOf(VIEW_GROUP, VIEW)
-        Opcode.INVOKE_VIRTUAL -> method.definingClass in setOf(VIEW_GROUP, LINEAR_LAYOUT) && method.name == "addView" &&
-            method.returnType == "V" && parameters == listOf(VIEW)
-        else -> false
-    }
+    val adds = add.opcode == Opcode.INVOKE_VIRTUAL && method.definingClass in setOf(VIEW_GROUP, LINEAR_LAYOUT) &&
+        method.name == "addView" && method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == listOf(VIEW)
     if (!adds) return@mapNotNull null
     val registers = add as FiveRegisterInstruction
     fun lastWrite(register: Int) =

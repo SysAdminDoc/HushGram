@@ -661,51 +661,44 @@ internal fun findStoryBinder(layout: StoryLayout): StoryBinder {
 }
 
 /**
- * How a story gets its stickers of one kind ([list]), and the kind ([kind]) of the stickers that
- * share a post or reel. [static] when [list] is a static helper taking both, as from 459, rather
- * than the story's own method taking the kind. The helper takes the kind and then the story, or the
- * story first ([storyFirst]) as on 460's 32-bit builds.
+ * How a story gets its stickers of one kind ([list]), a static helper taking the kind and the story,
+ * and the kind ([kind]) of the stickers that share a post or reel. The helper takes the story first
+ * ([storyFirst]) on 386614098, 386614100 and 386614101, and the kind first on 386614099.
  */
 internal data class SharedPostStickers(
     val kind: FieldReference,
     val list: MethodReference,
-    val static: Boolean = false,
     val storyFirst: Boolean = false,
 ) {
     /** The registers [list] is called on, with the story in v0 and the kind in v1. */
-    val called: String get() = if (static && !storyFirst) "{ v1, v0 }" else "{ v0, v1 }"
+    val called: String get() = if (storyFirst) "{ v0, v1 }" else "{ v1, v0 }"
 }
 
 /**
  * The stickers a story shares a post or reel with (#618), read the way Instagram's own shared-reel
- * check reads them. That check, ReelItem.A0w on 454, asks the story for its stickers of one kind
- * ([SharedPostStickers.list], DK9 with 01Mb.A0m on 454) and answers yes only when one of them is a
- * reel. From 459 the check is a static method taking the story (028F.A0C on 386513489), and it asks a
- * static helper for the stickers with the kind and the story (05Um.A0B there). 460's 32-bit helpers
- * take the story first (06Oe.A0A on 386614098, 05Me.A0A on 386614100), and its 64-bit one still the
- * kind (05Jx.A0B on 386614099). A reshared feed post comes in the same list, so the binder asks about
- * the list itself.
+ * check reads them. That check is a static method taking the story (in 0JrF on 386614099), and
+ * it asks a static helper for the stickers of one kind ([SharedPostStickers.list]) with the kind and
+ * the story, answering yes only when one of them is a reel. Three 460 builds' helpers take the story
+ * first (06Oe.A0A on 386614098, 05Me.A0A on 386614100, 05Ka.A0A on 386614101), and 386614099's the
+ * kind (05Jx.A0B). A reshared feed post comes in the same list, so the binder asks about the list
+ * itself.
  */
 internal fun findSharedPostStickers(): SharedPostStickers {
     val check = findSharedReelCheck()
     val code = check.implementation?.instructions?.toList().orEmpty()
     val calls = code.indices.filter { at ->
         val call = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
-        call != null && call.returnType == "Ljava/util/List;" && when (code[at].opcode) {
-            Opcode.INVOKE_VIRTUAL -> call.definingClass == STORY_REEL_ITEM && call.parameterTypes.size == 1
-            Opcode.INVOKE_STATIC -> call.parameterTypes.size == 2 && call.parameterTypes.count { isA(STORY_REEL_ITEM, it.toString()) } == 1
-            else -> false
-        }
+        call != null && call.returnType == "Ljava/util/List;" && code[at].opcode == Opcode.INVOKE_STATIC &&
+            call.parameterTypes.size == 2 && call.parameterTypes.count { isA(STORY_REEL_ITEM, it.toString()) } == 1
     }
     val at = calls.singleOrNull()
         ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: the shared-reel check reads ${calls.size} sticker lists, not one")
     val list = (code[at] as ReferenceInstruction).reference as MethodReference
     val call = code[at] as FiveRegisterInstruction
-    val static = code[at].opcode == Opcode.INVOKE_STATIC
-    // The story: `this` of the story's own check, the one parameter of the static one, the last register either way.
+    // The story: the check's one parameter, its last register.
     val story = check.implementation!!.registerCount - 1
-    val storyFirst = static && isA(STORY_REEL_ITEM, list.parameterTypes[0].toString())
-    val (storyArgument, kindArgument) = if (static && !storyFirst) call.registerD to call.registerC else call.registerC to call.registerD
+    val storyFirst = isA(STORY_REEL_ITEM, list.parameterTypes[0].toString())
+    val (storyArgument, kindArgument) = if (storyFirst) call.registerC to call.registerD else call.registerD to call.registerC
     val loaded = code.getOrNull(at - 1)
     val kind = (loaded as? ReferenceInstruction)?.reference as? FieldReference
     if (call.registerCount != 2 || storyArgument != story || loaded == null || kind == null ||
@@ -714,30 +707,26 @@ internal fun findSharedPostStickers(): SharedPostStickers {
     ) {
         throw PatchException("$FULL_SCREEN_BARS_PATCH: the shared-reel check doesn't ask for the story's stickers of one kind")
     }
-    if (static) {
-        val helper = classDefByOrNull(list.definingClass)
-        val method = helper?.methods?.singleOrNull {
-            it.name == list.name && it.returnType == list.returnType &&
-                it.parameterTypes.map(CharSequence::toString) == list.parameterTypes.map(CharSequence::toString)
-        }
-        if (helper == null || method == null || !AccessFlags.PUBLIC.isSet(helper.accessFlags) || !AccessFlags.PUBLIC.isSet(method.accessFlags)) {
-            throw PatchException("$FULL_SCREEN_BARS_PATCH: the story's sticker list $list can't be called from the story binder")
-        }
+    val helper = classDefByOrNull(list.definingClass)
+    val method = helper?.methods?.singleOrNull {
+        it.name == list.name && it.returnType == list.returnType &&
+            it.parameterTypes.map(CharSequence::toString) == list.parameterTypes.map(CharSequence::toString)
+    }
+    if (helper == null || method == null || !AccessFlags.PUBLIC.isSet(helper.accessFlags) || !AccessFlags.PUBLIC.isSet(method.accessFlags)) {
+        throw PatchException("$FULL_SCREEN_BARS_PATCH: the story's sticker list $list can't be called from the story binder")
     }
     return SharedPostStickers(
         ImmutableFieldReference(kind.definingClass, kind.name, kind.type),
         ImmutableMethodReference(list.definingClass, list.name, list.parameterTypes, list.returnType),
-        static,
         storyFirst,
     )
 }
 
 /**
- * Instagram's own check of whether a story shares a reel (#618), ReelItem.A0w on 454: the story's
- * one no-argument boolean that reads the ProductType a reel has, which it compares a media sticker's
- * product type with. From 459 Redex makes it a static method of another class taking just the story
- * (028F.A0C on 386513489), so the static booleans taking just a story that read that constant count
- * too. That constant is the field ProductType's static initializer stores right after naming [CLIPS].
+ * Instagram's own check of whether a story shares a reel (#618): the static boolean of a class other
+ * than the story, taking just the story, that reads the ProductType a reel has, which it compares a
+ * media sticker's product type with (in 0JrF on 386614099). That constant is the field ProductType's
+ * static initializer stores right after naming [CLIPS].
  */
 private fun findSharedReelCheck(): Method {
     val productType = classDefByOrNull(REEL_PRODUCT_TYPE)
@@ -750,20 +739,15 @@ private fun findSharedReelCheck(): Method {
             field?.takeIf { setup[next].opcode == Opcode.SPUT_OBJECT && it.definingClass == REEL_PRODUCT_TYPE && it.type == REEL_PRODUCT_TYPE }
         }
     }?.toString() ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: ProductType names $CLIPS ${named.size} times, or keeps it nowhere")
-    val item = classDefByOrNull(STORY_REEL_ITEM) ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: $STORY_REEL_ITEM isn't in this Instagram")
+    if (classDefByOrNull(STORY_REEL_ITEM) == null) throw PatchException("$FULL_SCREEN_BARS_PATCH: $STORY_REEL_ITEM isn't in this Instagram")
     fun Method.readsClips() = implementation?.instructions?.any {
         it.opcode == Opcode.SGET_OBJECT && (it as ReferenceInstruction).reference.toString() == clips
     } == true
-    val own = item.methods.filter { method ->
-        method.returnType == "Z" && method.parameterTypes.isEmpty() &&
-            !AccessFlags.STATIC.isSet(method.accessFlags) && !AccessFlags.PRIVATE.isSet(method.accessFlags) && method.readsClips()
-    }
-    val outlined = classesAccessing(REEL_PRODUCT_TYPE, clips.substringAfter("->").substringBefore(":"), Opcode.SGET_OBJECT)
+    val checks = classesAccessing(REEL_PRODUCT_TYPE, clips.substringAfter("->").substringBefore(":"), Opcode.SGET_OBJECT)
         .filter { it.type != STORY_REEL_ITEM }.flatMap { it.methods }.filter { method ->
             method.returnType == "Z" && method.parameterTypes.map(CharSequence::toString) == listOf(STORY_REEL_ITEM) &&
                 AccessFlags.STATIC.isSet(method.accessFlags) && method.readsClips()
         }
-    val checks = own + outlined
     return checks.singleOrNull()
         ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: $STORY_REEL_ITEM has ${checks.size} checks for a shared reel, not one")
 }
@@ -816,7 +800,7 @@ internal fun layStoriesOutAsTheyBind() {
             if-eqz v$item, :ask
             move-object/from16 v0, v$item
             sget-object v1, ${stickers.kind}
-            ${if (stickers.static) "invoke-static" else "invoke-virtual"} ${stickers.called}, ${stickers.list}
+            invoke-static ${stickers.called}, ${stickers.list}
             move-result-object v1
             invoke-static { v1 }, $SHARES_POST_HOOK
             move-result v1
