@@ -134,10 +134,11 @@ private fun askTheCamera(kept: FieldReference, hook: String, bar: String, patch:
     fun refuse(why: String): Nothing = throw PatchException("$patch: $why")
     classDefByOrNull(CAMERA_LAYOUT) ?: refuse("$CAMERA_LAYOUT isn't in the app")
     val holder = classDefByOrNull(kept.definingClass) ?: refuse("${kept.definingClass} isn't in the app")
-    // 456 moved the height getters to the holder's companion, the class one of its static fields holds.
-    val homes = listOf(holder) + holder.fields.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type != holder.type }
+    // The height getters are on the holder's companion, the class one of its static fields holds (on
+    // 386614099 LX/07vl;'s A01 and A02 read LX/07vn;'s A0A and A0B, and LX/07vn;->A0G holds it).
+    val companions = holder.fields.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type != holder.type }
         .map { it.type }.distinct().mapNotNull { classDefByOrNull(it) }
-    val getters = homes.flatMap { home -> home.methods }.filter { method ->
+    val getters = companions.flatMap { companion -> companion.methods }.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "I" && method.parameterTypes.isEmpty() &&
             method.implementation?.instructions?.any { it.opcode == Opcode.SGET && it.fieldIs(kept) } == true
     }.map { "${it.definingClass}->${it.name}" }.toSet()

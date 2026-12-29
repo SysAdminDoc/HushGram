@@ -266,7 +266,7 @@ class GlassTabBarHookTest {
 
     /**
      * The insets listener's classes, the class keeping the heights, the classes its static fields hold
-     * (456 reads the heights through its companion) and the camera's 9:16 layout.
+     * (every 460 build reads the heights through its companion) and the camera's 9:16 layout.
      */
     private fun cameraTypes(bundle: File): Set<String> {
         val types = FixtureDex.classesHolding(bundle, STATUS_BAR_CHANGED).map { it.type }.toSet()
