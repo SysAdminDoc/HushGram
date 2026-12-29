@@ -115,6 +115,41 @@ public class StoryPriorityTest {
         assertEquals(Arrays.<Object>asList(bob, x, ann, zed), order(tray, "zed", "ann", "bob"));
     }
 
+    /**
+     * #1271: 460 loads the row a page at a time, a dozen reels with the tray and the rest as the row
+     * is scrolled near its end. A listed account past the first page isn't in the first list; once its
+     * page comes in, the store hands the whole row back in Instagram's order, and the account goes
+     * first in the list's order, the accounts already first keeping theirs.
+     */
+    @Test
+    public void aListedAccountPastTheFirstPageGoesFirstOnceItsPageComesIn() {
+        Reel own = reel("me", StoryTrayOrder.OWN);
+        Reel bob = reel("bob", 0);
+        Reel ann = reel("ann", 0);
+        List<Object> firstPage = new ArrayList<>(Collections.<Object>singletonList(own));
+        for (int index = 1; index <= 11; index++) {
+            firstPage.add(index == 3 ? bob : index == 10 ? ann : reel("r" + index, 0));
+        }
+        String[] accounts = {"zed", "ann", "bob", "carl"};
+
+        List<Object> shown = order(firstPage, accounts);
+        assertEquals(Arrays.asList(own, ann, bob), shown.subList(0, 3));
+        assertEquals("; of the rest of the list, 0 watched and 2 not in the row yet",
+                StoryPriority.listedElsewhere(firstPage, Arrays.asList(accounts), READER));
+
+        Reel zed = reel("zed", 0);
+        Reel carl = reel("carl", 1);
+        List<Object> row = new ArrayList<>(firstPage);
+        row.addAll(Arrays.asList(reel("r12", 0), zed, carl, reel("r15", 0)));
+        List<Object> ordered = order(row, accounts);
+        assertEquals(Arrays.asList(own, zed, ann, bob), ordered.subList(0, 4));
+        assertEquals("a watched listed account keeps Instagram's place", 14, ordered.indexOf(carl));
+        List<Object> rest = new ArrayList<>(shown.subList(3, shown.size()));
+        assertEquals("everything else keeps the order it was shown in", rest, ordered.subList(4, 4 + rest.size()));
+        assertEquals("; of the rest of the list, 1 watched and 0 not in the row yet",
+                StoryPriority.listedElsewhere(row, Arrays.asList(accounts), READER));
+    }
+
     @Test
     public void yourStoryAndSpecialEntriesKeepTheirSlots() {
         Reel own = reel("me", StoryTrayOrder.OWN);
