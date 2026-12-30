@@ -292,11 +292,23 @@ private fun findCommentSurface(classes: Map<String, ClassDef>): CommentSurface {
     val code = renderer.code()
     if (code.any { it.call()?.toString() == COMMENT_HOOK }) refuse("renderer already carries the comment hook")
     // 460 copies the list to a low register first and reads it there (v24 into v14 on 386614099): a
-    // register whose every write before the read is a copy of the list holds it.
-    fun holdsList(register: Int, before: Int) = register == listRegister ||
-        code.take(before).filter { it.writes(register) }.let { writes ->
-            writes.isNotEmpty() && writes.all { it.opcode in LIST_COPIES && (it as TwoRegisterInstruction).registerB == listRegister }
+    // register whose every write before the read is a copy of the list holds it. 386614048 uses the
+    // register for something else first (v2 at 4, then the list at 10), so a last write that copies
+    // the list counts too when nothing before that copy jumps past it to the read.
+    fun copiesList(write: Instruction) = write.opcode in LIST_COPIES && (write as TwoRegisterInstruction).registerB == listRegister
+    fun holdsList(register: Int, before: Int): Boolean {
+        if (register == listRegister) return true
+        val writes = code.take(before).withIndex().filter { (_, it) -> it.writes(register) }
+        if (writes.isEmpty() || !copiesList(writes.last().value)) return false
+        if (writes.all { (_, it) -> copiesList(it) }) return true
+        val copy = writes.last().index
+        val flow = try { ControlFlow.of(renderer) } catch (failure: IllegalArgumentException) {
+            refuse("unsupported renderer control flow: ${failure.message}")
+        } catch (failure: ClassCastException) {
+            refuse("unsupported renderer control flow: ${failure.message}")
         }
+        return (0 until copy).none { from -> (flow.normal[from] + flow.exceptional[from]).any { it in copy + 1..before } }
+    }
     // The list boundary is where the renderer first reads its list after asking for its context: the
     // helper turning it into popup items, handed that context and the list.
     fun boundaryList(index: Int): Int? {
