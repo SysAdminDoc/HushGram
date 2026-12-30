@@ -133,8 +133,9 @@ class StopHeartbeatFixtureTest {
                 (patched[0] as ReferenceInstruction).reference.toString())
             assertEquals("$label: handing it the job service class", service, ask.startRegister)
             assertEquals(1, ask.registerCount)
-            // The service class is the next to last input: 458's scheduler takes one more ahead of it.
-            assertEquals("Ljava/lang/Class;", scheduler.parameterTypes[scheduler.parameterTypes.size - 2].toString())
+            // Every 460 build's scheduler takes four inputs, the service class next to last.
+            assertEquals("$label: the scheduler's inputs", 4, scheduler.parameterTypes.size)
+            assertEquals("Ljava/lang/Class;", scheduler.parameterTypes[2].toString())
             assertEquals(Opcode.MOVE_RESULT, patched[1].opcode)
             assertEquals(Opcode.IF_EQZ, patched[2].opcode)
             assertEquals(Opcode.RETURN_VOID, patched[3].opcode)
