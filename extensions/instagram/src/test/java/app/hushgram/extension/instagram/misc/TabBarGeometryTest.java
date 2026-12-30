@@ -6,15 +6,19 @@ package app.hushgram.extension.instagram.misc;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.graphics.Insets;
+import android.view.View;
 import android.view.WindowInsets;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 
 /**
  * The glass bar's layout model (#1024) on both of Instagram's tab bars, at 450 dpi: its older bar, 48 dp (135 px)
@@ -124,6 +128,102 @@ public class TabBarGeometryTest {
         bar.gave(bar.wantedHeight());
         bar.measure(68, 0, bar.wantedHeight(), 0, 79, TAB);
         assertEquals("our own height changes nothing", before, bar.wantedHeight());
+    }
+
+    /** Instagram 460's own enum for the bar's style, as MainTabUtil.applyTabBarStyle tags the bar with it. */
+    private enum BarStyle { FLOATING, FIXED, FIXED_IN_FLOATING_POSITION, SOMETHING_NEWER }
+
+    /**
+     * #1024: which bar this is comes from Instagram's own style tag where the bar has one, whatever the layout looked
+     * like: its floating bar and the same bar made solid in place are the newer one, FIXED the older. The first time
+     * the guess from the layout disagrees, both go in the log once, and the [TAB BAR] report names both.
+     */
+    @Test
+    public void theKindIsInstagramsTagWhereTheBarHasOne() {
+        int styleId = 0x7f0b0150;
+        GlassTabBar.idForTests(TabBarGeometry.STYLE_TAG, styleId);
+        TabBarGeometry.resetInsetsForTests();
+        ShadowLog.reset();
+        try {
+            View view = new View(RuntimeEnvironment.getApplication());
+            view.setTag(styleId, BarStyle.FLOATING);
+            TabBarGeometry older = geometry(GlassHeight.STANDARD);
+            older.measure(0, 0, OLD_BAR, 0, 0, TAB);
+            older.styled(TabBarGeometry.styleOf(view));
+            assertEquals("the tag over the layout", TabBarGeometry.Kind.NEWER, older.kind());
+            assertEquals(TabBarGeometry.Kind.OLDER, older.guessed());
+            assertEquals("its tag FLOATING, guessed older", older.kindSource());
+            String said = "Tab bar: guessed older but Instagram's tag says newer (FLOATING)";
+            assertEquals(1, logged(said));
+            older.measure(0, 0, OLD_BAR, 0, 0, TAB);
+            older.styled(TabBarGeometry.styleOf(view));
+            assertEquals("logged once a process", 1, logged(said));
+
+            view.setTag(styleId, BarStyle.FIXED);
+            TabBarGeometry newer = geometry(GlassHeight.STANDARD);
+            newer.measure(0, 0, NEW_BAR, 0, 0, TAB);
+            newer.styled(TabBarGeometry.styleOf(view));
+            assertEquals(TabBarGeometry.Kind.OLDER, newer.kind());
+            assertEquals("its tag FIXED, guessed newer", newer.kindSource());
+            assertEquals("not twice in a process", 0, logged("Instagram's tag says older"));
+
+            view.setTag(styleId, BarStyle.FIXED_IN_FLOATING_POSITION);
+            older.styled(TabBarGeometry.styleOf(view));
+            assertEquals("made solid for Reels, still the newer bar", TabBarGeometry.Kind.NEWER, older.kind());
+        } finally {
+            GlassTabBar.idForTests(TabBarGeometry.STYLE_TAG, null);
+            TabBarGeometry.resetInsetsForTests();
+        }
+    }
+
+    /** With no tag to read, one that isn't Instagram's enum, or a style this doesn't know, the layout's guess stands, unlogged. */
+    @Test
+    public void withoutATagTheKindIsGuessed() {
+        int styleId = 0x7f0b0151;
+        TabBarGeometry.resetInsetsForTests();
+        ShadowLog.reset();
+        try {
+            View view = new View(RuntimeEnvironment.getApplication());
+            GlassTabBar.idForTests(TabBarGeometry.STYLE_TAG, 0);
+            view.setTag(styleId, BarStyle.FIXED);
+            assertNull("no such tag in this Instagram", TabBarGeometry.styleOf(view));
+            GlassTabBar.idForTests(TabBarGeometry.STYLE_TAG, styleId);
+            view.setTag(styleId, "FIXED");
+            assertNull("not Instagram's enum", TabBarGeometry.styleOf(view));
+            view.setTag(styleId, null);
+            assertNull("not styled yet", TabBarGeometry.styleOf(view));
+            view.setTag(styleId, BarStyle.SOMETHING_NEWER);
+            for (int laidOut : new int[] {OLD_BAR, NEW_BAR}) {
+                TabBarGeometry bar = geometry(GlassHeight.STANDARD);
+                bar.measure(0, 0, laidOut, 0, 0, TAB);
+                for (String style : new String[] {null, TabBarGeometry.styleOf(view)}) {
+                    bar.styled(style);
+                    assertEquals(laidOut + " " + style, bar.guessed(), bar.kind());
+                    assertEquals("guessed, no tag", bar.kindSource());
+                }
+            }
+            assertEquals(TabBarGeometry.Kind.OLDER, kindAt(OLD_BAR));
+            assertEquals(TabBarGeometry.Kind.NEWER, kindAt(NEW_BAR));
+            assertEquals("nothing to disagree with", 0, logged("Tab bar: guessed"));
+        } finally {
+            GlassTabBar.idForTests(TabBarGeometry.STYLE_TAG, null);
+            TabBarGeometry.resetInsetsForTests();
+        }
+    }
+
+    private static TabBarGeometry.Kind kindAt(int laidOut) {
+        TabBarGeometry bar = geometry(GlassHeight.STANDARD);
+        bar.measure(0, 0, laidOut, 0, 0, TAB);
+        bar.styled(null);
+        return bar.kind();
+    }
+
+    private static int logged(String text) {
+        int count = 0;
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.contains(text)) count++;
+        }
+        return count;
     }
 
     /** A tab that fills the bar, or none with a height yet, leaves no room above the tabs. */

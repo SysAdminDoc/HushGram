@@ -2964,9 +2964,10 @@ public final class GlassTabBar {
                     + ScreenReport.number(compact) + ", side margin " + outer + " px (asked " + outerAsked + "), room under "
                     + geometry.room() + ", density " + ScreenReport.number(density));
             // Which height was picked and what it came to, so a report of a pill at the wrong height says why (#1062).
-            // And which of Instagram's bars it was taken for, so a pill laid out for the other one shows (#1024).
-            lines.add("height: " + height + ", Instagram's " + (geometry.kind() == TabBarGeometry.Kind.NEWER ? "newer" : "older")
-                    + " bar " + geometry.instagramHeight() + " px of which navigation bar " + geometry.navCounted()
+            // And which of Instagram's bars it is, by its tag and as the layout was guessed, so a pill laid out for the
+            // other one shows (#1024).
+            lines.add("height: " + height + ", Instagram's " + TabBarGeometry.word(geometry.kind()) + " bar ("
+                    + geometry.kindSource() + ") " + geometry.instagramHeight() + " px of which navigation bar " + geometry.navCounted()
                     + " px, given " + geometry.givenHeight() + " px");
             lines.add(TabBarGeometry.insetsLine());
             RectF bounds = new RectF();
@@ -3717,6 +3718,8 @@ public final class GlassTabBar {
             ViewGroup.LayoutParams params = bar.getLayoutParams();
             geometry.measure(navRoom(floating), TabBarGeometry.navGiven(), params == null ? 0 : params.height, originalTop,
                     originalBottom, tallestTab());
+            // Which bar it is by Instagram's own word, read off the bar the glass restyles (#1024).
+            geometry.styled(TabBarGeometry.styleOf(bar));
             keptLeft = keptSidePadding(originalLeft, true);
             keptRight = keptSidePadding(originalRight, false);
             outerAsked = outerPx(width, density, Settings.GLASS_TAB_BAR_SIDE_MARGIN.get());

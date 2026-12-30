@@ -10,6 +10,8 @@ import android.view.WindowInsets;
 
 import androidx.annotation.Nullable;
 
+import app.hushgram.extension.shared.Logger;
+
 /**
  * One glass bar's layout model (#1024): which of Instagram's two tab bars it is, how tall Instagram made it and how much
  * of that is the navigation bar, the room Instagram keeps above and under its tabs, and the room a floating pill keeps
@@ -18,7 +20,8 @@ import androidx.annotation.Nullable;
  *
  * <p>Instagram serves two bars since 2026-12-03. Its older one is 48 dp with the tabs filling it. Its newer one is
  * 64 dp (79 dp on 459) round 48 dp tabs set at its bottom: it pads itself for the navigation bar straight from the
- * window's insets, and grows by the navigation bar's height once it knows it.
+ * window's insets, and grows by the navigation bar's height once it knows it. Which one a bar is comes from the style
+ * tag Instagram keeps on it ({@link #STYLE_TAG}), and only without one from that layout.
  *
  * <p>The navigation bar's answer is the app's, not one bar's: what Instagram's insets listener was last told for it
  * ({@link GlassTabBar#navBarHeight}), which every bar, sheet and Reels viewer reads here. Main thread only.
@@ -28,13 +31,25 @@ import androidx.annotation.Nullable;
  * over one, so the window's bars are all the room it keeps.
  */
 public final class TabBarGeometry {
-    /** Which of Instagram's tab bars a bar is, as its layout shows it. */
+    /** Which of Instagram's tab bars a bar is, by Instagram's own tag on it or, without one, as its layout shows it. */
     enum Kind {
         /** The older bar: its tabs fill it and it keeps no room for the navigation bar of its own. */
         OLDER,
         /** The newer bar: room above its tabs, padding of its own for the navigation bar, or a height that counts it. */
         NEWER
     }
+
+    /**
+     * The key of the tag Instagram keeps its bar's style under, set on the bar itself each time it styles it
+     * (MainTabUtil.applyTabBarStyle on 460): an enum of FLOATING, FIXED and FIXED_IN_FLOATING_POSITION. The glass
+     * restyles that same view, so the tag stays readable under it.
+     */
+    static final String STYLE_TAG = "tab_bar_style";
+    /** The style of Instagram's floating bar, its newer one. */
+    static final String FLOATING = "FLOATING";
+
+    /** Whether a guess that Instagram's tag contradicted was logged in this process. */
+    private static boolean disagreementLogged;
 
     /**
      * The navigation bar's height Instagram would have padded its screens by when it was last answered 0 for a
@@ -85,6 +100,8 @@ public final class TabBarGeometry {
     private int room;
     /** Instagram's room above and under its tabs, which the pill leaves out, as of the last pass. */
     private int emptyAbove, emptyUnder;
+    /** The style Instagram's tag gave the bar as of the last pass, by its name, or null where the tag couldn't be read. */
+    @Nullable private String style;
 
     /** Instagram was given the navigation bar's [height] as it came: no floating pill in front took it. */
     static void navGivenThrough(int height) {
@@ -208,12 +225,38 @@ public final class TabBarGeometry {
         return bottom;
     }
 
-    /** Tests start with nothing taken from the navigation bar. */
+    /** Tests start with nothing taken from the navigation bar and no disagreement logged. */
     static void resetInsetsForTests() {
         keyboard = false;
         navTaken = 0;
         sheetRoom = 0;
         navGiven = 0;
+        disagreementLogged = false;
+    }
+
+    /** The name of the style Instagram's tag on [bar] holds ({@link #STYLE_TAG}), or null where there's no such tag. */
+    @Nullable
+    static String styleOf(View bar) {
+        int key = GlassTabBar.id(bar.getContext(), STYLE_TAG);
+        Object tag = key == 0 ? null : bar.getTag(key);
+        return tag instanceof Enum ? ((Enum<?>) tag).name() : null;
+    }
+
+    /**
+     * The bar a style of Instagram's names ([name], {@link #styleOf}): its floating bar, and the same bar made solid
+     * where it stays in place (FIXED_IN_FLOATING_POSITION, as on Reels from 459), are its newer one; FIXED is its older
+     * one. Null for no style or one this doesn't know.
+     */
+    @Nullable
+    static Kind kindOfStyle(@Nullable String name) {
+        if (FLOATING.equals(name) || "FIXED_IN_FLOATING_POSITION".equals(name)) return Kind.NEWER;
+        if ("FIXED".equals(name)) return Kind.OLDER;
+        return null;
+    }
+
+    /** The word the [TAB BAR] report and the log use for [kind]. */
+    static String word(Kind kind) {
+        return kind == Kind.NEWER ? "newer" : "older";
     }
 
     /** A bar of the [height] picked, its pill [lift] higher, with [gap] clear above and under the pill. */
@@ -279,9 +322,37 @@ public final class TabBarGeometry {
         givenHeight = wanted;
     }
 
-    /** Which bar this is, as the last pass showed it. */
+    /**
+     * Notes the style Instagram's tag gave the bar this pass, [name] as {@link #styleOf} read it, null where it couldn't.
+     * Called after {@link #measure}: the first time in the process that the tag names the other bar than the layout
+     * shows, both go in the log, as a pill laid out for the wrong bar would follow from that.
+     */
+    void styled(@Nullable String name) {
+        style = name;
+        Kind said = kindOfStyle(name);
+        Kind guess = guessed();
+        if (said == null || said == guess || disagreementLogged) return;
+        disagreementLogged = true;
+        Logger.printInfo(() -> "Tab bar: guessed " + word(guess) + " but Instagram's tag says " + word(said) + " (" + name + ")");
+    }
+
+    /**
+     * Which bar this is: the one Instagram's tag names ({@link #styled}), or where the tag can't be read, the one the
+     * last pass's layout showed ({@link #guessed}).
+     */
     Kind kind() {
+        Kind said = kindOfStyle(style);
+        return said != null ? said : guessed();
+    }
+
+    /** Which bar the last pass's layout showed: room above the tabs or a navigation bar of its own make it the newer one. */
+    Kind guessed() {
         return emptyAbove > 0 || ownNav > 0 || barNav > 0 ? Kind.NEWER : Kind.OLDER;
+    }
+
+    /** Where {@link #kind} came from, for the [TAB BAR] report: Instagram's tag and the guess, or the guess alone. */
+    String kindSource() {
+        return kindOfStyle(style) != null ? "its tag " + style + ", guessed " + word(guessed()) : "guessed, no tag";
     }
 
     /** The height Instagram gave the bar, or -1 before it had one. */

@@ -58,9 +58,8 @@ final class PlainReelRoom implements ViewTreeObserver.OnPreDrawListener, View.On
     static final String COUNT_KEPT = "Reels viewer kept above Instagram's own bar";
     /** Counted each time a bar starts having the reels run behind it (#1187). */
     static final String COUNT_BEHIND = "Reels run behind Instagram's floating bar";
-    /** The key of the tag Instagram keeps the bar's style under, and the floating style's name in its enum. */
-    static final String STYLE_TAG = "tab_bar_style";
-    static final String FLOATING = "FLOATING";
+    /** The key of the tag Instagram keeps the bar's style under ({@link TabBarGeometry#STYLE_TAG}). */
+    static final String STYLE_TAG = TabBarGeometry.STYLE_TAG;
 
     private static final Map<View, WeakReference<PlainReelRoom>> rooms = new WeakHashMap<>();
     private static final int[] AT = new int[2];
@@ -136,9 +135,7 @@ final class PlainReelRoom implements ViewTreeObserver.OnPreDrawListener, View.On
 
     /** Whether Instagram draws [bar] in its floating style, by the tag it keeps on it. */
     static boolean floats(View bar) {
-        int key = GlassTabBar.id(bar.getContext(), STYLE_TAG);
-        Object style = key == 0 ? null : bar.getTag(key);
-        return style instanceof Enum && FLOATING.equals(((Enum<?>) style).name());
+        return TabBarGeometry.FLOATING.equals(TabBarGeometry.styleOf(bar));
     }
 
     @Override public boolean onPreDraw() {
