@@ -392,21 +392,22 @@ internal const val STORY_LINK_INFO = "Lcom/instagram/api/schemas/StoryLinkInfoDi
 
 /**
  * The same for the links a story carries, for Links in the story menu: Media's `story_link_stickers`,
- * each sticker's link and that link's address. The sticker's type is the one the getter names with
- * a const-class, or on 460 the case of Media's refresh that fills the list does (LX/06xt;->A09 naming
- * LX/0UOP; on 386614099; Media keeps no getter of it on any 460 build), and it implements one
- * public interface with one getter answering [STORY_LINK_INFO], which both the tree-backed and the
- * parsed sticker answer. The link's `getUrl` keeps its name.
+ * each sticker's link and that link's address. No 460 build keeps a getter of the list: Media's
+ * refresh copies it into the holder, so this reads it through the getter [heldGetter] writes. The
+ * sticker's type is the one that refresh's case names with a const-class (LX/06xt;->A09 naming
+ * LX/0UOP; on 386614099, LX/0Mja; on 386614098, LX/0MUz; on 386614100, LX/0MfV; on 386614101), and
+ * it implements one public interface with one getter answering [STORY_LINK_INFO], which both the
+ * tree-backed and the parsed sticker answer. The link's `getUrl` keeps its name.
  */
 internal fun storyLinkBridges(patch: String): () -> Unit {
     val stickers = pandoGetter(patch, MEDIA, "story_link_stickers", "Ljava/util/List;")
     val held = heldField(MEDIA, "story_link_stickers")?.takeIf { stickers.name.startsWith(HELD_GETTER_PREFIX) }
-    val naming = held?.let { it.refresh.implementation!!.instructions.toList().subList(it.keyIndex, it.writeIndex) }
-        ?: stickers.implementation?.instructions?.toList().orEmpty()
-    val types = naming.filter { it.opcode == Opcode.CONST_CLASS }
+        ?: throw PatchException("$patch: expected $MEDIA to hold story_link_stickers, found the getter ${stickers.name}")
+    val types = held.refresh.implementation!!.instructions.toList().subList(held.keyIndex, held.writeIndex)
+        .filter { it.opcode == Opcode.CONST_CLASS }
         .map { ((it as ReferenceInstruction).reference as TypeReference).type }.distinct()
     val sticker = types.singleOrNull()
-        ?: throw PatchException("$patch: expected $MEDIA->${stickers.name} to name one type of link sticker, found ${types.size}")
+        ?: throw PatchException("$patch: expected $MEDIA's refresh to name one type of link sticker for story_link_stickers, found ${types.size}")
     val holders = classDefBy(sticker).interfaces.mapNotNull { name ->
         val declared = classDefByOrNull(name)?.takeIf { AccessFlags.INTERFACE.isSet(it.accessFlags) } ?: return@mapNotNull null
         declared.methods.filter {

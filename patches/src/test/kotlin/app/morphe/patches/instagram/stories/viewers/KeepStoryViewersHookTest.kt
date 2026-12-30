@@ -221,6 +221,7 @@ class KeepStoryViewersHookTest {
         const val VIEWER_PARSER = "Lfixture/ViewerParser;"
         const val VIEWER = "Lfixture/Viewer;"
         const val USER_HOLDER = "Lfixture/UserFields;"
+        const val MEDIA_HOLDER = "Lfixture/MediaFields;"
         val PUBLIC = AccessFlags.PUBLIC.value
         val PUBLIC_FINAL = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 
@@ -244,10 +245,13 @@ class KeepStoryViewersHookTest {
         val returnNull: List<ImmutableInstruction> = listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0))
 
         /**
-         * Shaped like 454's: the dashboard building the request and creating [callbacks] callbacks
+         * Shaped like 460's: the dashboard building the request and creating [callbacks] callbacks
          * whose success method casts the answer, reads [lists] lists of it and logs the count and
          * total; the answer's parser writing the total when [totals]; the viewer's parser creating
-         * [viewers] viewers with an account; and the account and story models with their getters.
+         * [viewers] viewers with an account; and the account and story models. On 386614099 those
+         * are ReelDashboardFragment's A0F, LX/0eqA's A0F, LX/0U5Y and LX/0U6Y (LX/0ac6's A0E, LX/0R88
+         * and LX/0R9r on 386614098, LX/0dJR, LX/0TS8 and LX/0TXW on 386614100, LX/0WuB, LX/0Q97
+         * and LX/0QE4 on 386614101).
          */
         fun standIns(
             callbacks: Int = 1,
@@ -331,10 +335,28 @@ class KeepStoryViewersHookTest {
             )
         }
 
-        /** The story: its kept id getter and a posted-time getter holding its key's hash. */
-        fun media(): ClassDef = ImmutableClassDef(MEDIA, PUBLIC_FINAL, OBJECT, null, null, null, null, listOf(
-            method(MEDIA, "getId", TEXT, 2, returnNull),
-            method(MEDIA, "A0Z", "Ljava/lang/Long;", 2, listOf(ImmutableInstruction31i(Opcode.CONST, 0, "taken_at".hashCode())) + returnNull),
-        ))
+        /**
+         * The story, shaped like 460's Media (LX/06xt on 386614099): its id getter, and its refresh A09 copying the
+         * posted time out of the tree into the holder A09's A6Y, with no getter of it.
+         */
+        fun media(): ClassDef {
+            val refresh = listOf(
+                read(Opcode.IGET_OBJECT, 0, 3, MEDIA, "A09", MEDIA_HOLDER),
+                read(Opcode.IGET_OBJECT, 1, 3, MEDIA, "A0A", LIVE_TREE),
+                ImmutableInstruction31i(Opcode.CONST, 2, "taken_at".hashCode()),
+                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 1, 2, 0, 0, 0,
+                    ImmutableMethodReference(LIVE_TREE, "getOptionalLongValueByHashCode", listOf("I"), "Ljava/lang/Long;")),
+                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
+                read(Opcode.IPUT_OBJECT, 1, 0, MEDIA_HOLDER, "A6Y", "Ljava/lang/Long;"),
+                ImmutableInstruction10x(Opcode.RETURN_VOID),
+            )
+            return ImmutableClassDef(MEDIA, PUBLIC_FINAL, OBJECT, null, null, null,
+                listOf(field(MEDIA, "A09", MEDIA_HOLDER), field(MEDIA, "A0A", LIVE_TREE)),
+                listOf(
+                    method(MEDIA, "getId", TEXT, 2, returnNull),
+                    method(MEDIA, "A09", "V", 5, refresh, listOf(MEDIA, "[I"), PUBLIC or AccessFlags.STATIC.value),
+                ),
+            )
+        }
     }
 }
