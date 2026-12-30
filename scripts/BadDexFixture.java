@@ -431,13 +431,16 @@ public class BadDexFixture {
     private static final String REELS_VIEWER = "Lfixture/ReelsViewer;";
     private static final String SAVED_REELS = "Lapp/hushgram/extension/fixture/reels/SavedReels;";
     private static final ImmutableMethodReference SAVED_REELS_OPENED = method(SAVED_REELS, "opened", OBJECT, OBJECT);
+    private static final String PADDING = "Lfixture/Padding;";
+    private static final String GLASS_TOP_BAR = "Lapp/hushgram/extension/fixture/feed/GlassTopBar;";
+    private static final ImmutableMethodReference COMPOSE_TOP_PADDING = method(GLASS_TOP_BAR, "composeTopPadding", "F", OBJECT, "F");
 
     /**
      * The rules the fixture's builds are held to, written beside the dex files as contracts.txt.
      * They're Hushfacebook's rules, which each kind was written for, under the fixture's extension
      * prefix, two shared-call rules for the link parsers, a class-holding start-call rule for
      * the story seen store's send, a once-call rule picking the home tab by the call it makes and
-     * one holding the Reels factory's hook to each of its returns.
+     * two holding a hook to each return: the Reels factory's object and a padding's float.
      * HushGram's own rules, in injected-mutation-contracts.txt, name
      * Instagram's classes and strings, which the fixture doesn't have, so
      * test-injected-registers.ps1 checks that file separately.
@@ -529,7 +532,8 @@ public class BadDexFixture {
             "once-call Lapp/hushgram/extension/fixture/feed/TabSwipe;->input(Landroid/view/View;I)Z in instance (Landroid/view/MotionEvent;)Z calling instance Lfixture/TabList;->onInterceptTouchEvent(Landroid/view/MotionEvent;)Z holding Lfixture/TabPager;->paging:Z",
             "once-call Lapp/hushgram/extension/fixture/feed/TabSwipe;->input(Landroid/view/View;I)Z in instance (Landroid/view/MotionEvent;)Z calling instance Lfixture/TabList;->onTouchEvent(Landroid/view/MotionEvent;)Z holding Lfixture/TabPager;->paging:Z",
             "shared-call Lapp/hushgram/extension/fixture/feed/HomeFeed;->filter(Ljava/lang/Object;)Ljava/lang/Object; in instance ([B)Ljava/lang/Object; sites 2 holding feed_store_items",
-            "once-call Lapp/hushgram/extension/fixture/reels/SavedReels;->opened(Ljava/lang/Object;)Ljava/lang/Object; in static (Ljava/lang/Object;I)Lfixture/*; sites returns holding fixture_saved_reels");
+            "once-call Lapp/hushgram/extension/fixture/reels/SavedReels;->opened(Ljava/lang/Object;)Ljava/lang/Object; in static (Ljava/lang/Object;I)Lfixture/*; sites returns holding fixture_saved_reels",
+            "once-call Lapp/hushgram/extension/fixture/feed/GlassTopBar;->composeTopPadding(Ljava/lang/Object;F)F in instance ()F sites returns holding Lfixture/Padding;->top:F");
 
     /**
      * One of the framework calls a patch sends to an extension stand-in (the settings patch's
@@ -1661,6 +1665,31 @@ public class BadDexFixture {
                 Collections.singletonList(define(SAVED_REELS, "opened", OBJECT, true, body(1, op(Opcode.RETURN_OBJECT, 0)), OBJECT)));
     }
 
+    /**
+     * A padding's top, the way GlassTopBar.composeTopPadding hooks Compose's PaddingValuesImpl under
+     * the inbox: the ()F reading its float field and returning it, and when [hooked], the extension
+     * handed the float first, its answer read back into the returned register. v0 the float, v1 a
+     * spare, v2 this. The fault "return-bare" reads the answer into the spare and returns the float
+     * as read, so the one return isn't right after the hook's answer.
+     */
+    private static ClassDef padding(boolean hooked, String fault) {
+        List<Instruction> code = new ArrayList<>();
+        code.add(new ImmutableInstruction22c(Opcode.IGET, 0, 2, new ImmutableFieldReference(PADDING, "top", "F")));
+        if (hooked) {
+            code.add(invoke(COMPOSE_TOP_PADDING, 2, 0));
+            code.add(op(Opcode.MOVE_RESULT, fault.equals("return-bare") ? 1 : 0));
+        }
+        code.add(op(Opcode.RETURN, 0));
+        return new ImmutableClassDef(PADDING, AccessFlags.PUBLIC.getValue(), OBJECT, null, null, null,
+                Collections.singletonList(new ImmutableField(PADDING, "top", "F", AccessFlags.PUBLIC.getValue(), null, null, null)),
+                Collections.singletonList(define(PADDING, "top", "F", false, body(3, code.toArray(new Instruction[0])))));
+    }
+
+    private static ClassDef glassTopBar() {
+        return new ImmutableClassDef(GLASS_TOP_BAR, AccessFlags.PUBLIC.getValue(), OBJECT, null, null, null, null,
+                Collections.singletonList(define(GLASS_TOP_BAR, "composeTopPadding", "F", true, body(2, op(Opcode.RETURN, 1)), OBJECT, "F")));
+    }
+
     private static ClassDef inboxFilter() {
         return new ImmutableClassDef(META_AI, AccessFlags.PUBLIC.getValue(), OBJECT, null, null, null, null,
                 Collections.singletonList(define(META_AI, "inboxRow", OBJECT, true, body(1, op(Opcode.RETURN_OBJECT, 0)), OBJECT)));
@@ -2715,7 +2744,8 @@ public class BadDexFixture {
                 inboxSections(true), inboxFilter(), familyProviders(1, true, false), trustedProvider(), instagramSignature(),
                 setupPresenter(true), setupOpeners(true), setupData(), analyticsSetup(), swipeMovement(1), swipeConfig(), swipeGate(), storyLoopViewer("", true), storyAdvance(),
                 navigationBinding(NAV_PLAIN, 1, false), navigationBinding(NAV_LITHO, 1, false), navigationFactory(1), navigationSettings(),
-                tabPager(1, 1, false), tabList(), tabSwipe(), feedStore(2), homeFeed(), reelsFactory(true, ""), savedReels());
+                tabPager(1, 1, false), tabList(), tabSwipe(), feedStore(2), homeFeed(), reelsFactory(true, ""), savedReels(),
+                padding(true, ""), glassTopBar());
     }
 
     /** The clean host, Facebook's classes as they ship, with the batcher's flush making [handOver]. */
@@ -2737,7 +2767,7 @@ public class BadDexFixture {
                 seenCache(Collections.<Instruction>emptyList(), false), tabBuilder(STATIC_CHECK, false, false), tokenHost(),
                 dmReceipts(0, false), inboxSections(false), familyProviders(0, false, false), trustedProvider(), setupPresenter(false), setupOpeners(false), setupData(), storyRetryQueue(0, false, false), swipeMovement(0), swipeConfig(), storyLoopViewer("", false),
                 navigationBinding(NAV_PLAIN, 0, false), navigationBinding(NAV_LITHO, 0, false), navigationFactory(0),
-                tabPager(0, 0, false), tabList(), feedStore(0), reelsFactory(false, ""));
+                tabPager(0, 0, false), tabList(), feedStore(0), reelsFactory(false, ""), padding(false, ""));
     }
 
     /**
@@ -3477,6 +3507,9 @@ public class BadDexFixture {
         for (String fault : List.of("cast-other", "answer-dropped", "second-return")) {
             dexes.put("bad-saved-reels-" + fault, replaced(good(), reelsFactory(true, fault)));
         }
+        // contract: a padding's top returning the float it read rather than the hook's answer, where
+        // its rule says sites returns, which counts a primitive's return as well.
+        dexes.put("bad-padding-return-bare", replaced(good(), padding(true, "return-bare")));
         dexes.put("bad-dm-visual-guard-twice", replaced(good(), dmReceipts(2, false)));
         dexes.put("metai-inbox-row-missing", replaced(good(), inboxSections(false)));
         dexes.put("bad-swipe-gate-missing", replaced(good(), swipeMovement(0)));

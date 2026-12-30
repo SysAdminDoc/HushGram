@@ -98,9 +98,11 @@
     The Reels factory hands each of its two viewers to Swipe through saved reels' hook right before
     the return, and returns the hook's answer, cast back to the viewer's class. Its once-call rule
     says sites returns, and the cast of another register, the answer never read, and the second
-    return left without the call are a build each, each failing only that rule. HushGram's file
-    may say sites returns only while the fixture's does, and sites with a count only while the
-    fixture's does.
+    return left without the call are a build each, each failing only that rule. A padding's top
+    hands the float it returns to GlassTopBar's hook and returns its answer, under a sites returns
+    rule too, and a build returning the float as read fails only that rule, so a primitive's return
+    counts. HushGram's file may say sites returns only while the fixture's does, and sites with a
+    count only while the fixture's does.
     The good build carries the joins, copies and reads ART accepts, a zero tested against
     an object among them, so a check made stricter still has to pass them. Each bad build has to
     fail with findings of its own category only, so a check that fires for the wrong reason fails
@@ -931,12 +933,16 @@ try {
     $savedHook = 'Lapp/hushgram/extension/fixture/reels/SavedReels;->opened(Ljava/lang/Object;)Ljava/lang/Object;'
     $savedOpen = 'Lfixture/ReelsFactory;->open(Ljava/lang/Object;I)Lfixture/ReelsViewer;'
     $savedRule = "once-call $savedHook in static (Ljava/lang/Object;I)Lfixture/*; sites returns holding fixture_saved_reels"
-    Assert-True ($onceCallRules.Count -eq 15 -and $onceCallRules[0] -ceq $swapRule -and $onceCallRules[1] -ceq $allowRule -and
+    # GlassTopBar's padding hook answers the float a padding's top returns, right before its one return.
+    $padHook = 'Lapp/hushgram/extension/fixture/feed/GlassTopBar;->composeTopPadding(Ljava/lang/Object;F)F'
+    $padTop = 'Lfixture/Padding;->top()F'
+    $padRule = "once-call $padHook in instance ()F sites returns holding Lfixture/Padding;->top:F"
+    Assert-True ($onceCallRules.Count -eq 16 -and $onceCallRules[0] -ceq $swapRule -and $onceCallRules[1] -ceq $allowRule -and
         $onceCallRules[2] -ceq $tabRule -and $onceCallRules[3] -ceq $dmRule -and $onceCallRules[4] -ceq $inboxRule -and
         $onceCallRules[5] -ceq $swipeRule -and $onceCallRules[6] -ceq $retryRule -and $onceCallRules[7] -ceq $tokenLiteralRule -and
         $onceCallRules[8] -ceq $tokenCallRule -and $onceCallRules[9] -ceq $tokenFieldRule -and $onceCallRules[10] -ceq $tokenLackRule -and
         $onceCallRules[11] -ceq $navBindRule -and $onceCallRules[12] -ceq $tabInterceptOnceRule -and $onceCallRules[13] -ceq $tabTouchOnceRule -and
-        $onceCallRules[14] -ceq $savedRule) `
+        $onceCallRules[14] -ceq $savedRule -and $onceCallRules[15] -ceq $padRule) `
         "The contract file has a once-call rule without exact negative coverage:`n$($onceCallRules -join "`n")"
     Assert-True (($good.Output -join "`n") -match [regex]::Escape("contract $swapRule`: once in $swapRun")) `
         "The good build's swap guard was not reported once in the swap runnable.`n$($good.Output -join "`n")"
@@ -952,6 +958,8 @@ try {
         "The good build's navigation factory was not reported once in its own return path."
     Assert-True (($good.Output -join "`n") -match [regex]::Escape("contract $savedRule`: before each of 2 returns in $savedOpen")) `
         "The good build's saved reels answer was not reported before each of the Reels factory's two returns.`n$($good.Output -join "`n")"
+    Assert-True (($good.Output -join "`n") -match [regex]::Escape("contract $padRule`: before each of 1 returns in $padTop")) `
+        "The good build's padding answer was not reported before the padding top's one float return.`n$($good.Output -join "`n")"
     # The link parsers, provider inline gate and direct setup presenter share hooks with other paths.
     # Every shared-call rule here has targeted bad fixtures, so an untested rule cannot pass on a
     # count nobody checks.
@@ -1285,6 +1293,7 @@ try {
         'bad-saved-reels-cast-other' = 'contract'
         'bad-saved-reels-answer-dropped' = 'contract'
         'bad-saved-reels-second-return' = 'contract'
+        'bad-padding-return-bare' = 'contract'
         'bad-dm-visual-guard-twice' = 'contract'
         'metai-inbox-row-missing' = 'contract'
         'bad-swipe-gate-missing' = 'contract'
@@ -1650,6 +1659,8 @@ try {
             'once right before each return: 1 of its 2 returns without the call right before, at [6]')
         'bad-saved-reels-second-return' = @("[diff] FAIL: contract: $savedHook has 1 call site in $savedOpen, and must be called " +
             'once right before each return: 1 of its 2 returns without the call right before, at [10]')
+        'bad-padding-return-bare' = @("[diff] FAIL: contract: $padHook has 1 call site in $padTop, and must be called " +
+            'once right before each return: 1 of its 1 returns without the call right before, at [3]')
     }
     foreach ($case in $siteFails.GetEnumerator()) {
         $fails = @((Get-Findings $badResults[$case.Key]).Fails)

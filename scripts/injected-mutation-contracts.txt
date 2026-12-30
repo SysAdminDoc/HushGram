@@ -29,7 +29,7 @@
 # a shape (and any run in the method's name). static counts an invoke-static alone, instance any
 # other invoke, and neither word any invoke. A once-call or shared-call rule's method calls the hook
 # once, or with sites <n> (2 or more) exactly n times, for a filter put on each of several reads in
-# one method, or with sites returns once right before each return-object (each return-void in a void method), however many it has. Where start-call and shared-call look for the hook in the other methods holding the
+# one method, or with sites returns once right before each return-object (each return-void in a void method, each return or return-wide in one answering a primitive), however many it has. Where start-call and shared-call look for the hook in the other methods holding the
 # strings, and once-call in every other method of Instagram's, they leave out a method another rule
 # for the same hook picks, so two rules told apart only by calling each hold their own method, and a
 # hook the patch puts in several methods gets a once-call for each.
@@ -4242,9 +4242,9 @@ once-call Lapp/hushgram/extension/instagram/feed/GlassTopBar;->ownBottomPadding(
 # the ()F that reads the first lambda (A01 on all four builds), turns it into the Density's (I)F and
 # returns it once; Glass in chats passes that through GlassTopBar.composeBottomPadding before the
 # return (#1283). Its top padding reads the second lambda (A02), so the field holds the rule to the
-# bottom. sites returns counts only return-object and return-void, and the method has one return, so
-# once-call holds it. Left out, the list ends halfway down the message bar.
-once-call Lapp/hushgram/extension/instagram/feed/GlassTopBar;->composeBottomPadding(F)F in instance ()F holding LX/*;->A01:Lkotlin/jvm/functions/Function0; Ljava/lang/Number;->intValue()I LX/*;->*(I)F
+# bottom. sites returns holds the hook right before each of its returns, so a build that grows a second
+# one gets caught without it. Left out, the list ends halfway down the message bar.
+once-call Lapp/hushgram/extension/instagram/feed/GlassTopBar;->composeBottomPadding(F)F in instance ()F sites returns holding LX/*;->A01:Lkotlin/jvm/functions/Function0; Ljava/lang/Number;->intValue()I LX/*;->*(I)F
 # The unread dot on the Messages folder chips (Primary, Requests) is Compose, a background whose color
 # the chip content (0F24.invoke on 386014758, 0YXX.invoke on 386014704) reads from a static palette
 # object, so no theme style reaches it. Accent color hands that one color to AccentTheme.composeBadge
@@ -6491,7 +6491,7 @@ once-call Lapp/hushgram/extension/instagram/misc/GlassTabBar;->solidBarForReels(
 # (A01 on all four builds), passes it through GlassTopBar.composeTopPadding before its one return. Left
 # out, the inbox's list stays below the bar and the bar has nothing to blur.
 once-call Lapp/hushgram/extension/instagram/feed/GlassTopBar;->inboxPadding(Ljava/lang/Object;)V pooled holding inbox_thread_list DirectInbox
-once-call Lapp/hushgram/extension/instagram/feed/GlassTopBar;->composeTopPadding(Ljava/lang/Object;F)F in instance ()F holding Landroidx/compose/foundation/layout/PaddingValuesImpl;->A01:F
+once-call Lapp/hushgram/extension/instagram/feed/GlassTopBar;->composeTopPadding(Ljava/lang/Object;F)F in instance ()F sites returns holding Landroidx/compose/foundation/layout/PaddingValuesImpl;->A01:F
 # Instagram's messages too (#1084), under Glass tab bar's Toasts above the tab bar: once every patch has
 # made its changes, every Toast.makeText call outside the extension goes to BarToast.makeText, which
 # keeps the toast's words, and every show() and cancel() on a toast to BarToast.offer and BarToast.cancel,
