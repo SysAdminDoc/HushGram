@@ -138,9 +138,9 @@ shared-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapShown(I)I in 
 # 460's x86 and x86_64 builds (386614100, 386614101) have both checks ask one static for the count
 # (0Y1g.A00 on 386614100, taking LX/02oo on 386614101), in the class that keeps the preference's
 # name, so the hook goes there once.
-except 386314340,386614100,386614101,386614043,386614051 once-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapIntroShown(I)I in instance (Lcom/instagram/common/session/UserSession;)Z holding friend_map_location_nux_shown_timestamp
-except 386314340,386614100,386614101,386614043,386614051 once-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapIntroShown(I)I in static (Lcom/instagram/common/session/UserSession;J)Z holding const:0x240c8400 LX/*;->*:[LX/*;
-on 386614100,386614101,386614043,386614051 once-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapIntroShown(I)I in static (LX/*;)I class-holding friendMapLocationNuxShownTimes
+except 386314340,386614100,386614101,386614043,386614050,386614051 once-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapIntroShown(I)I in instance (Lcom/instagram/common/session/UserSession;)Z holding friend_map_location_nux_shown_timestamp
+except 386314340,386614100,386614101,386614043,386614050,386614051 once-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapIntroShown(I)I in static (Lcom/instagram/common/session/UserSession;J)Z holding const:0x240c8400 LX/*;->*:[LX/*;
+on 386614100,386614101,386614043,386614050,386614051 once-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapIntroShown(I)I in static (LX/*;)I class-holding friendMapLocationNuxShownTimes
 on 386314340 once-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapIntroShown(I)I in static (Lcom/instagram/common/session/UserSession;J)Z holding LX/051J;->A00:LX/0Moc;
 on 386314340 once-call Lapp/hushgram/extension/instagram/direct/NotesRow;->mapIntroShown(I)I in instance (Lcom/instagram/common/session/UserSession;)Z holding LX/051J;->A00:LX/0Moc;
 # Hide the search bar in Messages asks at the same place, right after or right before NotesRow
@@ -1107,9 +1107,10 @@ shared-call Lapp/hushgram/extension/instagram/misc/SetupPopups;->skip(Ljava/lang
 # picked by its two eligibility queries (A02 on 453). The trigger holds its query's name, and it
 # answers null on a yes. Left out, the review keeps opening by itself with the switch on.
 except 386614098,386614048,386614049,386614050,386614051 once-call Lapp/hushgram/extension/instagram/misc/AdDataReminder;->skip(Ljava/lang/String;)Z in instance (Ljava/lang/Object;)V calling static L*;->*(Landroid/util/SparseArray;Landroidx/fragment/app/FragmentActivity;*)L*; pooled holding bloks_request_succeeded
-on 386614048,386614049,386614050 once-call Lapp/hushgram/extension/instagram/misc/AdDataReminder;->skip(Ljava/lang/String;)Z in instance (Ljava/lang/Object;)V calling static L*;->*(Landroidx/fragment/app/FragmentActivity;*)V pooled holding bloks_request_succeeded
-# 386614051's callback (09ol.A07) builds that Bloks elsewhere, and it's the one of its shape loading the log.
-on 386614051 once-call Lapp/hushgram/extension/instagram/misc/AdDataReminder;->skip(Ljava/lang/String;)Z in instance (Ljava/lang/Object;)V pooled holding bloks_request_succeeded
+on 386614048 once-call Lapp/hushgram/extension/instagram/misc/AdDataReminder;->skip(Ljava/lang/String;)Z in instance (Ljava/lang/Object;)V calling static L*;->*(Landroidx/fragment/app/FragmentActivity;*)V pooled holding bloks_request_succeeded
+# 386614051's callback (09ol.A07) builds that Bloks elsewhere, and so do 386614049's (0HQU.A06) and
+# 386614050's (0GWj.A08); each is the one of its shape loading the log.
+on 386614049,386614050,386614051 once-call Lapp/hushgram/extension/instagram/misc/AdDataReminder;->skip(Ljava/lang/String;)Z in instance (Ljava/lang/Object;)V pooled holding bloks_request_succeeded
 # 460's armeabi-v7a build (386614098) builds that Bloks through another helper (0HXA.A07), so there the log
 # alone picks the merged callback.
 on 386614098 once-call Lapp/hushgram/extension/instagram/misc/AdDataReminder;->skip(Ljava/lang/String;)Z in instance (Ljava/lang/Object;)V holding bloks_request_succeeded
@@ -1687,8 +1688,8 @@ on 386614048,386614049,386614050,386614051 once-call Lapp/hushgram/extension/ins
 on 386614098 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in static (Landroid/os/BaseBundle;Landroid/view/View;LX/*;LX/*;LX/*;LX/*;LX/*;Ljava/lang/Object;LX/*;LX/*;LX/*;)V holding ClipsViewerFragment.onViewCreated:refreshInflate
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in instance (ZZ)V holding refresh_not_allowed
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in (*)Ljava/lang/Object; holding LX/*;->receiver:Ljava/lang/Object; Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z Lcom/instagram/clips/intf/ClipsViewerConfig;->A3L:Z
-except 386614099,386614101,386614042,386614055,386614125,386614084,386614051 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in instance (Ljava/lang/Object;)Ljava/lang/Object; calling instance LX/*;->*(Z)V holding Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z Lcom/instagram/clips/intf/ClipsViewerConfig;->A3L:Z
-on 386614099,386614101,386614042,386614055,386614125,386614084,386614051 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in static (ILjava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; calling instance LX/*;->*(Z)V holding Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z Lcom/instagram/clips/intf/ClipsViewerConfig;->A3L:Z
+except 386614099,386614101,386614042,386614055,386614125,386614084,386614049,386614051 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in instance (Ljava/lang/Object;)Ljava/lang/Object; calling instance LX/*;->*(Z)V holding Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z Lcom/instagram/clips/intf/ClipsViewerConfig;->A3L:Z
+on 386614099,386614101,386614042,386614055,386614125,386614084,386614049,386614051 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in static (ILjava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; calling instance LX/*;->*(Z)V holding Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z Lcom/instagram/clips/intf/ClipsViewerConfig;->A3L:Z
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in instance ()Ljava/lang/Object; holding Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z Lcom/instagram/clips/intf/ClipsWatchAndBrowseData;->A0h:Z const:0x8108f4001f340b const:0x81114900036414
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in instance (Landroid/os/Bundle;)V sites 3 holding direct_search_thread_match_seed_grid Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->refresh(Ljava/lang/Object;)Z in static (Lcom/instagram/clips/intf/ClipsViewerConfig;Ljava/lang/String;)Lcom/instagram/clips/intf/ClipsViewerConfig; holding Lcom/instagram/clips/intf/ClipsViewerConfig;->A3J:Z
@@ -1735,7 +1736,10 @@ sole-call Lapp/hushgram/extension/instagram/misc/PlayFeatureDownloads;->applicat
 # that builds the same request and makes the browser check's Uri (0sn4.A01). Left out, a re-signed
 # build signs in to Spotify through a Spotify app that turns it away; twice or elsewhere, it isn't
 # the call the patch wrote.
-once-call Lapp/hushgram/extension/instagram/misc/SpotifyAppLogin;->spotifyInstalled(Landroid/content/pm/PackageManager;I)Z in instance (L*;L*;)Ljava/lang/Object; holding Lcom/spotify/sdk/android/auth/AuthorizationRequest;-><init>(Lcom/spotify/sdk/android/auth/PKCEInformation;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;[Ljava/lang/String;)V Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
+except 386614050 once-call Lapp/hushgram/extension/instagram/misc/SpotifyAppLogin;->spotifyInstalled(Landroid/content/pm/PackageManager;I)Z in instance (L*;L*;)Ljava/lang/Object; holding Lcom/spotify/sdk/android/auth/AuthorizationRequest;-><init>(Lcom/spotify/sdk/android/auth/PKCEInformation;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;[Ljava/lang/String;)V Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
+# 386614050's Notes music link (0dz1.Aqz) makes that Intent through a helper, so there the request alone
+# picks it.
+on 386614050 once-call Lapp/hushgram/extension/instagram/misc/SpotifyAppLogin;->spotifyInstalled(Landroid/content/pm/PackageManager;I)Z in instance (L*;L*;)Ljava/lang/Object; holding Lcom/spotify/sdk/android/auth/AuthorizationRequest;-><init>(Lcom/spotify/sdk/android/auth/PKCEInformation;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;[Ljava/lang/String;)V
 once-call Lapp/hushgram/extension/instagram/misc/SpotifyAppLogin;->spotifyInstalled(Landroid/content/pm/PackageManager;I)Z in instance (Landroidx/fragment/app/FragmentActivity;L*;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Z)V holding Lcom/spotify/sdk/android/auth/AuthorizationRequest;-><init>(Lcom/spotify/sdk/android/auth/PKCEInformation;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;[Ljava/lang/String;)V Landroid/net/Uri;->fromParts(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/net/Uri;
 # Run without Play services (#767) asks FirebaseRpc in place of the one PendingIntent.getBroadcast
 # call in Firebase Instance ID's token request sender, the static method taking the request's
@@ -2279,7 +2283,7 @@ shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in i
 # 386614100 and 386614101 write that whole builder into the title's tap handler too (0cei.onClick and
 # 0dkV.onClick), so the handler has a rule of its own there.
 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in static (Lcom/instagram/common/session/UserSession;Ljava/lang/String;ZZ)Ljava/lang/String; holding const:0x810d3000064bf0 LX/*;->*(Ljava/lang/String;)LX/*; LX/*;->*:Ljava/lang/String;
-on 386614100,386614101,386614043,386614051 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance (Landroid/view/View;)V holding const:0x810d3000064bf0 LX/*;->*(Ljava/lang/String;)LX/*; LX/*;->*:Ljava/lang/String;
+on 386614100,386614101,386614043,386614050,386614051 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance (Landroid/view/View;)V holding const:0x810d3000064bf0 LX/*;->*(Ljava/lang/String;)LX/*; LX/*;->*:Ljava/lang/String;
 on 386614099,386614098,386614100,386614101,386614042,386614055,386614125,386614043,386614084,386614048,386614049,386614050,386614051 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in instance (Z)V calling instance Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;->setInitialTitleLocked(Z)V holding const:0x810d3000004bea LX/*;->*(Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;Lcom/instagram/common/session/UserSession;LX/*;ZZ)V
 on 386614099,386614098,386614100,386614101,386614042,386614055,386614125,386614043,386614084,386614048,386614049,386614050,386614051 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in static (Linstagram/features/feed/mainfeed/actionbar/MainFeedActionBar;LX/*;LX/*;)V calling instance Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;->setInitialTitleLocked(Z)V sites 2 holding const:0x810d3000064bf0 const:0x810d3000004bea LX/*;->*(Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;Lcom/instagram/common/session/UserSession;LX/*;ZZ)V
 shared-call Lapp/hushgram/extension/instagram/feed/FollowingFeed;->flag(I)Z in (*)Ljava/lang/Object; holding FeedPickerStateManager feedPickerStateManager
@@ -2524,9 +2528,10 @@ once-call Lapp/hushgram/extension/instagram/download/ReelDownload;->rows(Ljava/l
 # and so does its x86_64 build (0oxq.A01 on 386614101).
 once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->asked(Ljava/lang/Object;)Z in instance (Lcom/instagram/feed/media/mediaoption/MediaOption$Option;*)V holding android_purge_26_q3_ClipsOrganicMoreOptionsHelper_handleEditingTools
 once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->row(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/feed/media/mediaoption/MediaOption$Option;LX/*;LX/*;Ljava/lang/Integer;Ljava/lang/String;)V holding not_interested
-except 386614098,386614101,386614048,386614049,386614050,386614051 once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->pick(Ljava/lang/Object;Ljava/lang/Object;)Z in instance (Landroid/app/Activity;LX/*;Lcom/instagram/api/schemas/FeedDemotionControlDictIntf;LX/*;LX/*;LX/*;LX/*;)V holding LX/*;->*(Lcom/instagram/api/schemas/FeedDemotionControlDictIntf;)V
-# The newer builds make the menu builder a static taking the activity first (0ZyR.A01 on 386614048) that reads the demotion data itself.
-on 386614048,386614049,386614050,386614051 once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->pick(Ljava/lang/Object;Ljava/lang/Object;)Z in static (Landroid/app/Activity;*)V holding dislike_author uncomfortable LX/*;->*:Lcom/instagram/api/schemas/FeedDemotionControlDictIntf;
+except 386614098,386614101,386614048,386614051 once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->pick(Ljava/lang/Object;Ljava/lang/Object;)Z in instance (Landroid/app/Activity;LX/*;Lcom/instagram/api/schemas/FeedDemotionControlDictIntf;LX/*;LX/*;LX/*;LX/*;)V holding LX/*;->*(Lcom/instagram/api/schemas/FeedDemotionControlDictIntf;)V
+# 386614048 and 386614051 make the menu builder a static taking the activity first (0ZyR.A01 on 386614048)
+# that reads the demotion data itself; 386614049 and 386614050 keep the instance (0ddE.A01, 0cpj.A01).
+on 386614048,386614051 once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->pick(Ljava/lang/Object;Ljava/lang/Object;)Z in static (Landroid/app/Activity;*)V holding dislike_author uncomfortable LX/*;->*:Lcom/instagram/api/schemas/FeedDemotionControlDictIntf;
 on 386614098,386614101 once-call Lapp/hushgram/extension/instagram/download/ReelDontSuggest;->pick(Ljava/lang/Object;Ljava/lang/Object;)Z in static (Landroid/app/Activity;LX/*;LX/*;LX/*;Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;)V holding itas-android uncomfortable dislike_author
 # The reduced reel menu, a short list of options that never had Download, hands its list to addTo()
 # where it returns. It returns once on 449, so one call, and addTo() is called nowhere else. 457 made
@@ -3568,8 +3573,8 @@ once-call Lapp/hushgram/extension/instagram/share/QuickSend;->labelId(I)I in ins
 # 460's arm64 and x86_64 builds fill the row in a method of their own (0ID5.A08 on 386614099, 0HyI.A04
 # on 386614101, still loading add_content_note), so there the fetch and the kept row are picked by the
 # flag their method reads (0QZt.A00 and 0Qf8.A00); 386614098 and 386614100 keep all three in one.
-except 386614099,386614101,386614042,386614055,386614125,386614084,386614051 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->keptRow(Landroid/widget/PopupWindow;)Landroid/widget/PopupWindow; in instance (*)V pooled holding add_content_note
-on 386614099,386614101,386614042,386614055,386614125,386614084,386614051 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->keptRow(Landroid/widget/PopupWindow;)Landroid/widget/PopupWindow; in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;Landroidx/fragment/app/FragmentActivity;*)V holding const:0x810e7a000052d2
+except 386614099,386614101,386614042,386614055,386614125,386614084,386614049,386614051 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->keptRow(Landroid/widget/PopupWindow;)Landroid/widget/PopupWindow; in instance (*)V pooled holding add_content_note
+on 386614099,386614101,386614042,386614055,386614125,386614084,386614049,386614051 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->keptRow(Landroid/widget/PopupWindow;)Landroid/widget/PopupWindow; in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;Landroidx/fragment/app/FragmentActivity;*)V holding const:0x810e7a000052d2
 # Diagnostics says how far a hold on Share got (#889): the long press on a post's Share button, the
 # (Rect, ViewParent, Media, int)V method loading the row test's id, hands its answer about Instagram's
 # update prompt to QuickSend.updateDialog and the feed's flag to QuickSend.pageAway, and the same
@@ -3579,8 +3584,8 @@ on 386614099,386614101,386614042,386614055,386614125,386614084,386614051 once-ca
 # each lands on every declared build.
 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->updateDialog(I)I in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;L*;I)V holding const:0x2081038900000e13
 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->pageAway(I)I in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;L*;I)V holding const:0x2081038900000e13
-except 386614099,386614101,386614042,386614055,386614125,386614084,386614051 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->fetched(I)Z in instance (*)V pooled holding add_content_note
-on 386614099,386614101,386614042,386614055,386614125,386614084,386614051 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->fetched(I)Z in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;Landroidx/fragment/app/FragmentActivity;*)V holding const:0x810e7a000052d2
+except 386614099,386614101,386614042,386614055,386614125,386614084,386614049,386614051 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->fetched(I)Z in instance (*)V pooled holding add_content_note
+on 386614099,386614101,386614042,386614055,386614125,386614084,386614049,386614051 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->fetched(I)Z in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;Landroidx/fragment/app/FragmentActivity;*)V holding const:0x810e7a000052d2
 # The row's constructor reads the same test for its layout, so it asks QuickSend.fetchedLayout right
 # after its own read: people in the apps' layout crashed Instagram on accounts whose test says no
 # (#889). It also places the row by QuickSend.startsAt before it returns, and the one method following
@@ -3760,8 +3765,8 @@ once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->hidden()Z in (LX
 # reads the row's static A0R (LX/0DF0;->A0R:LX/00eH;) instead, which no look-alike there reads.
 # HideCommentReplyTapTest checks what each rule picks.
 once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->iconHidden()Z in static (*)V pooled holding row_comment_textview_reply_button
-except 386614100,386614101,386614043,386614051 once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->tapLeftOut()I in instance ()V calling instance LX/*;->*(LX/*;Ljava/lang/String;Ljava/lang/String;)V holding LX/*;->A0R:Ljava/lang/String; LX/*;->A0U:Ljava/lang/String; LX/*;->A04:LX/*;
-on 386614100,386614101,386614043,386614051 once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->tapLeftOut()I in instance ()Ljava/lang/Object; calling instance LX/*;->*(LX/*;Ljava/lang/String;Ljava/lang/String;)V holding LX/*;->A0R:Ljava/lang/String; LX/*;->A0U:Ljava/lang/String; LX/*;->A04:LX/*; LX/*;->A0f:Z
+except 386614100,386614101,386614043,386614050,386614051 once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->tapLeftOut()I in instance ()V calling instance LX/*;->*(LX/*;Ljava/lang/String;Ljava/lang/String;)V holding LX/*;->A0R:Ljava/lang/String; LX/*;->A0U:Ljava/lang/String; LX/*;->A04:LX/*;
+on 386614100,386614101,386614043,386614050,386614051 once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->tapLeftOut()I in instance ()Ljava/lang/Object; calling instance LX/*;->*(LX/*;Ljava/lang/String;Ljava/lang/String;)V holding LX/*;->A0R:Ljava/lang/String; LX/*;->A0U:Ljava/lang/String; LX/*;->A04:LX/*; LX/*;->A0f:Z
 except 386614101,386614051 once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->tapLeftOut()I in instance (Ljava/lang/Object;)Ljava/lang/Object; calling instance LX/*;->*(LX/*;Ljava/lang/String;Ljava/lang/String;)V holding LX/*;->A0R:Ljava/lang/String; LX/*;->A0U:Ljava/lang/String; LX/*;->A04:LX/*; LX/*;->A0N:LX/*;
 on 386614101,386614051 once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->tapLeftOut()I in instance (Ljava/lang/Object;)Ljava/lang/Object; calling instance LX/*;->*(LX/*;Ljava/lang/String;Ljava/lang/String;)V holding LX/*;->A0R:Ljava/lang/String; LX/*;->A0U:Ljava/lang/String; LX/*;->A04:LX/*; LX/*;->A0R:LX/*;
 # Hide likes on comments (#762), under Hide comments: every method that makes a heart-and-count
@@ -3779,9 +3784,10 @@ on 386614101,386614051 once-call Lapp/hushgram/extension/instagram/feed/CommentR
 on 386614099,386614098,386614100,386614101,386614042,386614055,386614125,386614043,386614084,386614048,386614049,386614050,386614051 once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in (LX/*;)LX/*; pooled holding row_comment_textview_like_count commentCount
 once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in instance (LX/*;)LX/*; holding const:0x810ee3000a5550 const:0x820ee300091b34
 once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in (LX/*;)LX/*; pooled holding row_comment_container
-except 386614051 once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in (LX/*;)LX/*; holding itas-android const:0xd312d3b0
-# 386614051's row render (0YvI.A0r) loads no string, so its rule holds the row's ids alone.
-on 386614051 once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in (LX/*;)LX/*; holding const:0xd312d3b0 const:0xd312d3b1 const:0xd312d3b4
+except 386614049,386614051 once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in (LX/*;)LX/*; holding itas-android const:0xd312d3b0
+# 386614051's row render (0YvI.A0r) and 386614049's (0YrV.A0q) load no string, so their rule holds the row's
+# ids alone.
+on 386614049,386614051 once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in (LX/*;)LX/*; holding const:0xd312d3b0 const:0xd312d3b1 const:0xd312d3b4
 # 457 can draw the row with Compose (#850), where the heart, its count and the dislike button are one
 # static composable, the only method loading the dislike tag below (0EOL.A05 on 386314341, 0En8.A05
 # on 386314340). It asks first thing and returns on a yes, before opening its group.
@@ -5281,10 +5287,13 @@ once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in in
 # gets its NoWhenBranchMatchedException from an outlined helper again (0Ojc.A00 on 386421780).
 # On 460 the decider takes a real enum in place of the Integer and has no thrower left (0NkF.A00 on
 # 386614099, 0Nmh.A00 on 386614098, 0NgV.A00 on 386614100), so it's picked by the flag it reads.
-except 386614051 once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in static (Lcom/instagram/common/session/UserSession;LX/*;LX/*;)Z sites 2 holding const:0x810b2d00004011
-# 386614051 outlines both flag reads into (UserSession) boolean helpers (0NnY.A00 calls 0ODz.A00 and A01), so its rule holds the decider's own calls,
+except 386614049,386614050,386614051 once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in static (Lcom/instagram/common/session/UserSession;LX/*;LX/*;)Z sites 2 holding const:0x810b2d00004011
+# 386614051 outlines both flag reads into (UserSession) boolean helpers (0NnY.A00 calls 0ODz.A00 and A01), as
+# 386614049 (0NlZ.A00) and 386614050 (0NiI.A00) do, so their rule holds the decider's own calls,
 # less the boxing of an int that the like button's bigger check of that shape (0L1w.A00) makes.
-on 386614051 once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in static (Lcom/instagram/common/session/UserSession;LX/*;LX/*;)Z lacking static Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer; sites 2 holding Ljava/lang/Enum;->ordinal()I LX/*;->*()LX/*; LX/*;->*(Ljava/lang/Object;)V LX/*;->*(Lcom/instagram/common/session/UserSession;)Z
+on 386614049,386614051 once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in static (Lcom/instagram/common/session/UserSession;LX/*;LX/*;)Z lacking static Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer; sites 2 holding Ljava/lang/Enum;->ordinal()I LX/*;->*()LX/*; LX/*;->*(Ljava/lang/Object;)V LX/*;->*(Lcom/instagram/common/session/UserSession;)Z
+# 386614050's like button check of that shape (0LRV.A00) boxes no int, but it walks a list, which the decider doesn't.
+on 386614050 once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in static (Lcom/instagram/common/session/UserSession;LX/*;LX/*;)Z lacking Ljava/util/Iterator;->hasNext()Z sites 2 holding Ljava/lang/Enum;->ordinal()I LX/*;->*()LX/*; LX/*;->*(Ljava/lang/Object;)V LX/*;->*(Lcom/instagram/common/session/UserSession;)Z
 # A picture of yours in the heart's place (#937): the like factory (02j5.A00 on 457, the static method taking a
 # context and the animation that builds the heart and sizes it with setBounds) hands each heart it builds to
 # LikePicture.made right before each of its returns, so the picture covers those hearts and no other drawable of
@@ -5389,11 +5398,15 @@ once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljav
 # The reply approvals banner's row (0AOa.A02 on 386314341) is the one method loading the flag's key and
 # 0xc103b64e on every 457 build. Every declared 460 build reads the flag in the row itself, with no helper
 # answering a boolean in between. 386614051's row (038B.A02) compares the flag with an object its caller
-# hands it, through a shared (tree, Object, int) helper, which the patch can't tell is a yes, so it has no row.
-except 386614051 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V holding const:0xb26a368d const:0xc103b64e
+# hands it, through a shared (tree, Object, int) helper, which the patch can't tell is a yes, so it has no row,
+# and neither do 386614049's (037J.A02) and 386614050's (03G2.A02), which read it the same way.
+except 386614049,386614050,386614051 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V holding const:0xb26a368d const:0xc103b64e
 # 460's use case takes one more object first (0OAP.A00 on 386614099, 0dry.A00 on 386614098, 0NwL.A00 on
 # 386614100) and drops itas-android; the narrow constant beside the flag is its own.
-once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in static (LX/*;LX/*;Lcom/instagram/common/session/UserSession;)LX/*; holding const:0xb26a368d const:0x9568e10e
+except 386614049,386614050 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in static (LX/*;LX/*;Lcom/instagram/common/session/UserSession;)LX/*; holding const:0xb26a368d const:0x9568e10e
+# 386614049 and 386614050's facepile reader (0OPA.A00, 0NyF.A00) reads no 0x9568e10e flag, so there it's
+# picked by the flags it reads after the hidden one.
+on 386614049,386614050 once-call Lapp/hushgram/extension/instagram/feed/HiddenLikeCounts;->rowRead(Ljava/lang/Object;Ljava/lang/Object;)V in static (LX/*;LX/*;Lcom/instagram/common/session/UserSession;)LX/*; holding const:0xb26a368d const:0x3cab2562 const:0xb2d268a2
 # 460 folds the like buttons row into one bind that reads two posts, each handed on once (01Vx.HVn on
 # 386614099, 02g6.Hed on 386614098, 01Yf.HWo on 386614100). That row was the only caller of the
 # facepile's second reader, which went into it.
@@ -5629,8 +5642,8 @@ except 386614048,386614049,386614050,386614051 once-call Lapp/hushgram/extension
 # fixture.
 # 460's arm64 build (386614099) inlines the coin's tap into the merged lambda that runs it (0OBL.invoke),
 # the one () lambda loading the two names of your own expanded picture.
-except 386614099,386614042,386614055,386614125,386614084 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->coinSide(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in static (Landroid/content/Context;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;)V calling instance Lcom/instagram/avatars/coinflip/ProfileCoinFlipView;->*()V holding LX/*;->*:Lcom/instagram/ui/widget/gradientspinner/GradientSpinner;
-on 386614099,386614042,386614055,386614125,386614084 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->coinSide(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance ()Ljava/lang/Object; holding ig_self_profile self_expanded_profile_picture
+except 386614099,386614042,386614055,386614125,386614084,386614049 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->coinSide(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in static (Landroid/content/Context;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;)V calling instance Lcom/instagram/avatars/coinflip/ProfileCoinFlipView;->*()V holding LX/*;->*:Lcom/instagram/ui/widget/gradientspinner/GradientSpinner;
+on 386614099,386614042,386614055,386614125,386614084,386614049 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->coinSide(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance ()Ljava/lang/Object; holding ig_self_profile self_expanded_profile_picture
 # That tap holds the profile header from the profile's first draw (0BCy.A01 on 386614099 gives the
 # coin's controller a new tap only when the avatar it drew is the one to draw), so it read the ring
 # as it was before the profile loaded and opened the picture on either side (#823, a fifth time).
@@ -5639,8 +5652,8 @@ on 386614099,386614042,386614055,386614125,386614084 once-call Lapp/hushgram/ext
 # returns, and the tap hands ProfileRingTap.coinHeader the id and the header it holds right before
 # coinSide, reading the ring off the answer. Left out, the tap reads the first draw's ring.
 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->coinBound(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Lcom/instagram/avatars/coinflip/AvatarCoinFlipConfig;*ZZ)V holding LX/*;->*:Lcom/instagram/avatars/coinflip/AvatarCoinFlipConfig;
-except 386614099,386614042,386614055,386614125,386614084 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->coinHeader(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in static (Landroid/content/Context;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;)V calling instance Lcom/instagram/avatars/coinflip/ProfileCoinFlipView;->*()V holding LX/*;->*:Lcom/instagram/ui/widget/gradientspinner/GradientSpinner;
-on 386614099,386614042,386614055,386614125,386614084 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->coinHeader(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance ()Ljava/lang/Object; holding ig_self_profile self_expanded_profile_picture
+except 386614099,386614042,386614055,386614125,386614084,386614049 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->coinHeader(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in static (Landroid/content/Context;LX/*;LX/*;LX/*;LX/*;LX/*;LX/*;)V calling instance Lcom/instagram/avatars/coinflip/ProfileCoinFlipView;->*()V holding LX/*;->*:Lcom/instagram/ui/widget/gradientspinner/GradientSpinner;
+on 386614099,386614042,386614055,386614125,386614084,386614049 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->coinHeader(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance ()Ljava/lang/Object; holding ig_self_profile self_expanded_profile_picture
 # Profile extras button (#234) hands ProfileExtras.bound the profile bar and its right row first thing
 # in the bar's bind (ProfileActionBar.A00 on 452, the same one method Hide the Threads button reads the
 # list in). The bar empties both rows on every bind, so the extension puts its button in again behind
