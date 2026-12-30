@@ -77,8 +77,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * doesn't in a chat with disappearing messages on.
  *
  * <p>Instagram 460 can also split a chat's chain by who sent the tapped reel, behind a server test of its
- * own. {@link #chainDirection(long)} keeps the chain the whole chat's while the switch is on, so "Only
- * received reels" is what takes the reels you sent out (D#1253).
+ * own, and the viewer pages the chat's reels from the server by that split. {@link #chainDirection(long)}
+ * keeps the chain the whole chat's while the switch is on, and with "Only received reels" on too holds it
+ * to the reels you received, so the server's pages leave out the ones you sent (D#1253).
  */
 public final class ChatReels {
     /** The product type name Instagram gives a reel's media. */
@@ -105,6 +106,8 @@ public final class ChatReels {
     static final long CHAIN_BY_TAP = 2L;
     /** What a tap whose chain Instagram would have split by sender, kept whole, is counted as in the diagnostic report. */
     static final String SPLIT_KEPT_WHOLE = "chain split by sender kept whole";
+    /** What a tap whose chain holds only the reels you received, with "Only received reels" on, is counted as. */
+    static final String SPLIT_RECEIVED = "chain held to the reels you received";
 
     /** Instagram's last answer to its test of splitting a chat's chain by sender, for the debug log. */
     private static volatile long instagramSplits = CHAIN_WHOLE;
@@ -225,12 +228,18 @@ public final class ChatReels {
      * Instagram's test of splitting a chat's chain of reels by who sent the tapped reel, which the opener of a
      * reel shared in a chat reads as a number ([answer]): {@link #CHAIN_RECEIVED_ONLY} chains a reel you
      * received with the received ones only and opens a reel you sent alone, {@link #CHAIN_BY_TAP} chains a reel
-     * you sent with the sent ones only, anything else the whole chat. While the switch is on the chain is the
-     * whole chat's, {@link #CHAIN_WHOLE}, as the switch says, and "Only received reels" takes the reels you sent
-     * out of it, all but the one tapped. Split, a reel you sent opened alone or with only your own reels, which
-     * "Only received reels" then took out too, so the chat's received reels were out of reach, and which ones
-     * were depended on the reel tapped (D#1253). Instagram's answer while the switch is off, HushGram is paused,
-     * before the settings are ready, for the viewer a shared comment's tap opens and on any failure. Never throws.
+     * you sent with the sent ones only, anything else the whole chat. The opener puts whose reels to show in the
+     * viewer's chat data, and on 460 the viewer pages the chat's reels from the server with it (the request takes
+     * "all", "sent" or "received", LX/0Mzu;->BCk on 386614099), so those pages hold only the reels it names.
+     * <p>
+     * With "Only received reels" on ({@link #onlyReceived()}) the answer is {@link #CHAIN_RECEIVED_ONLY}: a reel
+     * you received opens on itself and swipes through the other person's reels alone, and a reel you sent opens
+     * by itself. Kept whole, the server's pages held the reels you sent too and nothing on 460 took them out, so
+     * a received reel swiped into your own and a sent one into nothing but your own (D#1253, S22 pass 7). With
+     * only Swipe through a chat's reels on the chain is the whole chat's, {@link #CHAIN_WHOLE}, as the switch
+     * says: split by the tapped reel, a reel you sent swiped through your own reels only. Instagram's answer
+     * while the switch is off, HushGram is paused, before the settings are ready, for the viewer a shared
+     * comment's tap opens and on any failure. Never throws.
      */
     public static long chainDirection(long answer) {
         try {
@@ -241,6 +250,11 @@ public final class ChatReels {
             HookStatus.invoked(FamilyNames.CHAT_REELS);
             if (!Utils.settingsReady() || HushgramPause.isPaused()) return answer;
             if (!Settings.SWIPE_CHAT_REELS.get() || onACommentsViewer()) return answer;
+            if (onlyReceived()) {
+                HookStatus.counted(FamilyNames.CHAT_REELS, SPLIT_RECEIVED);
+                Logger.printDebug(() -> "Chat reels: the chain holds only the reels you received, so a reel you sent opens by itself");
+                return CHAIN_RECEIVED_ONLY;
+            }
             if (answer == CHAIN_RECEIVED_ONLY || answer == CHAIN_BY_TAP) HookStatus.counted(FamilyNames.CHAT_REELS, SPLIT_KEPT_WHOLE);
             return CHAIN_WHOLE;
         } catch (Throwable failure) {

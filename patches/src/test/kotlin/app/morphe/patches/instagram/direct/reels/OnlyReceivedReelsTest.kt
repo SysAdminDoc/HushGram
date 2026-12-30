@@ -923,7 +923,7 @@ class OnlyReceivedReelsTest {
         })
 
         // Instagram's split of the chain by who sent the tapped reel goes to the extension right after
-        // the opener reads it, so the chain holds the whole chat and Only received does the leaving out (D#1253).
+        // the opener reads it, so the chain holds the whole chat, or only the received reels with Only received on (D#1253).
         assertEquals("$name: the split's read is the opener's", Opcode.MOVE_RESULT_WIDE, stock[split.moveResult].opcode)
         keepChainWhole(shut)
         val whole = shut.opener.implementation!!.instructions.toList()

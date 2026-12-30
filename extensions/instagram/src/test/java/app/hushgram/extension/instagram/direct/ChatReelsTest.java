@@ -136,19 +136,26 @@ public class ChatReelsTest {
     }
 
     /**
-     * D#1253: Instagram 460 can split a chat's chain by who sent the tapped reel. A reel you sent then opened
-     * alone or with your own reels only, which "Only received reels" took out too. With the switch on the chain
-     * stays the whole chat's, and the split is counted.
+     * D#1253: Instagram 460 can split a chat's chain by who sent the tapped reel, and its viewer pages the chat's
+     * reels from the server by that split. Swipe through a chat's reels alone keeps the chain the whole chat's
+     * and counts the split it undid. With Only received reels on too, the chain holds only the reels you received
+     * whatever Instagram answers, so a reel you sent opens by itself: kept whole, the server's pages held your own
+     * reels and nothing took them out (S22 pass 7).
      */
     @Test
-    public void onTheChainStaysTheWholeChatsWhoeverSentTheTappedReel() {
-        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+    public void theChainIsTheWholeChatsOrOnlyTheReceivedOnesWithOnlyReceivedReels() {
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(false);
         assertEquals("received only", ChatReels.CHAIN_WHOLE, ChatReels.chainDirection(ChatReels.CHAIN_RECEIVED_ONLY));
         assertEquals("by the tapped reel", ChatReels.CHAIN_WHOLE, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP));
         assertEquals("already whole", ChatReels.CHAIN_WHOLE, ChatReels.chainDirection(ChatReels.CHAIN_WHOLE));
         assertEquals(2, HookStatus.count(FamilyNames.CHAT_REELS, ChatReels.SPLIT_KEPT_WHOLE));
-        Settings.ONLY_RECEIVED_CHAT_REELS.save(false);
-        assertEquals("without Only received reels too", ChatReels.CHAIN_WHOLE, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP));
+
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        assertEquals("whole", ChatReels.CHAIN_RECEIVED_ONLY, ChatReels.chainDirection(ChatReels.CHAIN_WHOLE));
+        assertEquals("by the tapped reel", ChatReels.CHAIN_RECEIVED_ONLY, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP));
+        assertEquals("already received only", ChatReels.CHAIN_RECEIVED_ONLY, ChatReels.chainDirection(ChatReels.CHAIN_RECEIVED_ONLY));
+        assertEquals(3, HookStatus.count(FamilyNames.CHAT_REELS, ChatReels.SPLIT_RECEIVED));
+        assertEquals("nothing more kept whole", 2, HookStatus.count(FamilyNames.CHAT_REELS, ChatReels.SPLIT_KEPT_WHOLE));
         assertTrue(HookStatus.missing(FamilyNames.CHAT_REELS).toString(), HookStatus.missing(FamilyNames.CHAT_REELS).isEmpty());
     }
 
@@ -162,14 +169,17 @@ public class ChatReelsTest {
 
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
-        assertEquals("paused", ChatReels.CHAIN_RECEIVED_ONLY, ChatReels.chainDirection(ChatReels.CHAIN_RECEIVED_ONLY));
+        assertEquals("paused", ChatReels.CHAIN_BY_TAP, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP));
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
 
         SettingsContextRule.withoutContext(() ->
                 assertEquals("no context", ChatReels.CHAIN_BY_TAP, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP)));
         assertEquals("nothing counted", 0, HookStatus.count(FamilyNames.CHAT_REELS, ChatReels.SPLIT_KEPT_WHOLE));
-        assertEquals("back on", ChatReels.CHAIN_WHOLE, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP));
+        assertEquals("nothing held", 0, HookStatus.count(FamilyNames.CHAT_REELS, ChatReels.SPLIT_RECEIVED));
+        assertEquals("back on", ChatReels.CHAIN_RECEIVED_ONLY, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP));
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(false);
+        assertEquals("back on, every sender", ChatReels.CHAIN_WHOLE, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP));
     }
 
     /** The stop starts off, so the viewer goes on to Instagram's suggested reels (#390). */
@@ -556,9 +566,9 @@ public class ChatReelsTest {
     /**
      * D#1253: with Only received reels and Play only the reel you opened both on, Only received reels wins in
      * a chat. Play only the reel you opened leaves a chat's viewer to Swipe through a chat's reels, so it
-     * swipes and auto scrolls, Instagram's split by sender stays whole, and in a chat where both people
-     * shared reels the chain and the server's pages hold the other person's reels and the one tapped,
-     * whoever sent it.
+     * swipes and auto scrolls, Instagram's split by sender holds the chain to the reels you received, and in
+     * a chat where both people shared reels the chain and the server's pages hold the other person's reels
+     * and the one tapped, whoever sent it.
      */
     @Test
     @Config(shadows = Messages.class)
@@ -569,9 +579,9 @@ public class ChatReelsTest {
         assertEquals("the chat's viewer keeps its swipe", 1, ReelScrolling.pager(pager, Source.DIRECT, null));
         assertEquals("and gets it back when Instagram asks", 1, ReelScrolling.userInput(pager, 1));
         assertEquals("its auto scroll moves on", 1, ReelScrolling.autoScroll(Source.DIRECT, null));
-        assertEquals("a split to the received reels stays whole", ChatReels.CHAIN_WHOLE,
-                ChatReels.chainDirection(ChatReels.CHAIN_RECEIVED_ONLY));
-        assertEquals("a split by the tapped reel stays whole", ChatReels.CHAIN_WHOLE, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP));
+        assertEquals("a whole chain holds the received reels", ChatReels.CHAIN_RECEIVED_ONLY,
+                ChatReels.chainDirection(ChatReels.CHAIN_WHOLE));
+        assertEquals("a split by the tapped reel too", ChatReels.CHAIN_RECEIVED_ONLY, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP));
 
         Chain chain = new Chain("7");
         Message theirs = new Message("t1", "8", false, "3801");

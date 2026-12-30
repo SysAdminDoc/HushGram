@@ -685,9 +685,10 @@ internal fun findChainSplitOrWarn(opener: ChatReelOpener): ChainSplitRead? = try
 
 /**
  * Has the opener hand its read of [CHAIN_SPLIT_FLAG] to [CHAIN_DIRECTION] right after it, so while the switch
- * is on the chain holds the whole chat and "Only received reels" is what leaves the reels you sent out. Split,
- * a tap on a reel you sent opened it alone or with your own reels only, which that switch then took out too
- * (D#1253). Found again here, since the opener's other hooks went in first.
+ * is on the chain holds the whole chat, and with "Only received reels" on too only the reels you received. The
+ * opener puts that split in the viewer's chat data, and the viewer pages the chat's reels from the server by it
+ * ("all", "sent" or "received", LX/0Mzu;->BCk on 386614099), so held whole those pages brought your own reels
+ * back past the switch (D#1253). Found again here, since the opener's other hooks went in first.
  */
 internal fun keepChainWhole(opener: ChatReelOpener) {
     val method = opener.opener

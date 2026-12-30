@@ -283,7 +283,7 @@ Every HushGram release, newest first.
 * `Swipe through a chat's photos and posts`: tapping a post shared in a chat opens the walk at that post again, so you can swipe to the photos around it. Shared reels still open as Instagram has them. For #350.
 * Stories and reels stay at the playback quality you picked on a good connection. Instagram 460 loads the next videos only partly, and `Drop quality to keep playing` took that for a slow connection. Reported in #761.
 * Chat header buttons, `Glass in chats` and chat locks find both of Instagram's chat headers, the old one and the centered one, and the diagnostic report says which header the open chat has. Reported in #1214 and #1205.
-* `Swipe through a chat's reels` keeps all of a chat's reels in line when Instagram splits them by who sent the reel you tapped, so `Only received reels` works the same in every chat. Reported in discussion #1253.
+* `Swipe through a chat's reels` keeps every chat's reels in line, and with `Only received reels` on it goes through just the ones you received, starting with the one you tapped. A reel you sent opens alone. Reported in discussion #1253.
 * On Android 17, `Glass tab bar` blurs a reel's own video view, so HDR reels stay bright under the pill. `Ambient light`'s rows now say videos play without HDR while it's on. Reported in #1209.
 * On short screens, `Show the whole story` keeps it above the reply box, `Keep story buttons below the story` shrinks a short story to clear them, and `Move story controls off the story` keeps the buttons off it. Reported in #1076.
 * On Android 16 and later, Back on the story viewers page steps from a story to the viewers list, and Back brings a tab bar that slid away while scrolling into view before it goes back a screen.
