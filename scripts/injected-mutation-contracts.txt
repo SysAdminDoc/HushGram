@@ -6333,6 +6333,16 @@ shared-call Lapp/hushgram/extension/instagram/misc/CommentsSheet;->contentShown(
 once-call Lapp/hushgram/extension/instagram/comment/CommentSearch;->contentShown(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/view/View;Landroid/os/Bundle;)V pooled holding comment_sheet_prefix_
 once-call Lapp/hushgram/extension/instagram/comment/CommentSearch;->contentShown(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/view/View;Landroid/os/Bundle;)V holding reel_comments_sheet
 once-call Lapp/hushgram/extension/instagram/comment/CommentSearch;->contentShown(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/view/View;Landroid/os/Bundle;)V lacking instance Landroid/view/View;->findViewById(I)Landroid/view/View; sites 2 holding const:0x810fa0000d5a52
+# On 460 Instagram picks, per surface and account, whether a comments sheet is drawn in Compose, in
+# the static sheet maker taking the activity, the session, four functions and six booleans (A02 on
+# 386614099), the only method making CommentListBottomsheetComposeFragment: one if-eqz right before
+# it makes that screen jumps to the screen drawn with views. Search comments hands the register the
+# if-eqz tests to CommentSearch.composeSheet right before it and tests the answer, which is 0 while
+# Search comments, Keep your place in comments (#895) or Giveaway odds (#1053) needs the list of views.
+# Left out, a feed post's comments and a reel opened from a link open in Compose with no box, place or
+# odds line; twice or elsewhere, it isn't the hook the patch wrote. The call isn't first, so there's
+# no start-call. SearchCommentsHookTest checks the pick on every build.
+once-call Lapp/hushgram/extension/instagram/comment/CommentSearch;->composeSheet(I)I in static (Landroid/app/Activity;LX/*;LX/*;LX/*;Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZZZZZZ)V holding Lcom/instagram/comments/mvvm/view/fragment/CommentListBottomsheetComposeFragment;-><init>()V
 # The same patch's Sort comments by likes (#994) hands each comment to CommentSort.comment first thing
 # in the static method making its row, the one taking the session, the comment twice, three Strings and
 # five booleans that loads photo_comment_child_missing_overlay_info (0ClZ.A00 on 386614099), and the
