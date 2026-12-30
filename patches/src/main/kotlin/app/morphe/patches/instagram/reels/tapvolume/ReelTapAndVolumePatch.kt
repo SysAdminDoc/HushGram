@@ -560,7 +560,8 @@ private fun findPlayerAudio(toggle: Method, code: List<Instruction>, controller:
         if (answered < 6 || code[answered].opcode != Opcode.INVOKE_VIRTUAL || code[answered].methodReference()?.returnType != path.player) continue
         val resolver = playerResolverAt(flow, code, answered, controller, path.player) ?: continue
         val j = resolver.madeAt
-        if (j < 6) continue
+        // The inline chain takes six instructions before the factory's call, the outlined one four.
+        if (j < 4) continue
         val playerFor = code[j].methodReference() ?: continue
         val make = code[j] as? FiveRegisterInstruction ?: continue
         if (make.registerCount != 2 || playerFor.parameterTypes.size != 1) continue
@@ -571,7 +572,7 @@ private fun findPlayerAudio(toggle: Method, code: List<Instruction>, controller:
         ) continue
         if (code[j - 2].opcode != Opcode.IF_EQZ || code[j - 3].opcode != Opcode.MOVE_RESULT_OBJECT) continue
         if (make.registerD != (code[j - 3] as OneRegisterInstruction).registerA) continue
-        val chain = holderChain(code, j - 4, controller) ?: continue
+        val chain = holderChain(code, j - 4, controller) ?: outlinedHolderChain(code, j - 4, controller) ?: continue
         if (playerFor.parameterTypes[0] != chain.holderAt.returnType) continue
         found += PlayerAudio(
             chain.list, chain.indexOf, chain.holderAt, chain.listCast, factoryField, playerFor,
@@ -683,6 +684,30 @@ private fun holderChain(code: List<Instruction>, at: Int, controller: String): H
     val list = code.getOrNull(at - 5)?.methodReference() ?: return null
     if (code[at - 5].opcode != Opcode.INVOKE_VIRTUAL || list.definingClass != controller || list.parameterTypes.isNotEmpty()) return null
     return HolderChain(list, indexOf, holderAt, castTo)
+}
+
+/**
+ * 460's newer builds ask for the holder through a static handed the controller (`LX/0Chj;->A01(LX/0AWu;)`
+ * on 386614049) whose whole body is [holderChain]'s list, cast, position and holder, then the return of
+ * that holder. The chain is read from that body, and the hook repeats it as it does an inline one.
+ */
+private fun outlinedHolderChain(code: List<Instruction>, at: Int, controller: String): HolderChain? {
+    val call = code.getOrNull(at) as? FiveRegisterInstruction ?: return null
+    val helper = code[at].methodReference() ?: return null
+    if (code[at].opcode != Opcode.INVOKE_STATIC || call.registerCount != 1 || helper.parameterTypes.map(Any::toString) != listOf(controller)) {
+        return null
+    }
+    val method = classDefByOrNull(helper.definingClass)?.methods?.singleOrNull {
+        it.name == helper.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == helper.returnType &&
+            it.parameterTypes.map(Any::toString) == listOf(controller)
+    } ?: return null
+    val body = method.code()
+    val own = (method.implementation?.registerCount ?: return null) - 1
+    val answer = body.getOrNull(6) as? OneRegisterInstruction ?: return null
+    if (body.size != 8 || body[6].opcode != Opcode.MOVE_RESULT_OBJECT || body[7].opcode != Opcode.RETURN_OBJECT ||
+        (body[7] as OneRegisterInstruction).registerA != answer.registerA || (body[0] as? FiveRegisterInstruction)?.registerC != own
+    ) return null
+    return holderChain(body, 5, controller)?.takeIf { it.holderAt.returnType == helper.returnType }
 }
 
 /**
