@@ -140,7 +140,7 @@ class ViewLiveAnonymouslyHookTest {
     }
 
     private fun builds(bundle: File, label: String) {
-        // 457 asks a Redex string pool for live_with_eligibility, so the pool comes too. The role's enum is read for its superclass.
+        // 386614098 and 386614048 ask a Redex string pool for live_with_eligibility, so the pool comes too. The role's enum is read for its superclass.
         val loading = FixtureDex.classesLoading(bundle, LIVE_WITH_ELIGIBILITY)
         val asked = loading.flatMap { it.methods }.filter { it.returnType == OBJECT && it.parameterTypes.size == 4 }.mapTo(HashSet()) { it.parameterTypes[1].toString() }
         val classes = (loading + FixtureDex.classes(bundle, asked + LIVE_HEARTBEAT_MANAGER).values).distinctBy { it.type }
