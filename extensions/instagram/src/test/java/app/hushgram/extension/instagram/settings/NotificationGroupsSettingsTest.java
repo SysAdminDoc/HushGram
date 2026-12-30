@@ -233,7 +233,9 @@ public class NotificationGroupsSettingsTest {
                 page.getPreferenceScreen().findPreference(Settings.HIDE_NOTIFICATION_FEATURED.key));
         assertNotNull(section);
         assertEquals("Notifications", section.getTitle().toString());
-        assertEquals(7, section.getPreferenceCount());
+        // Its seven rows, then the Clear all button's switch (#1291), which rides on the same family.
+        assertEquals(8, section.getPreferenceCount());
+        assertEquals("Clear all comes last", Settings.CLEAR_NOTIFICATIONS.key, section.getPreference(7).getKey());
         assertEquals("Take suggestions and Featured off the Notifications page.",
                 ((HushgramPreferenceFragment.Heading) section).intro);
     }
