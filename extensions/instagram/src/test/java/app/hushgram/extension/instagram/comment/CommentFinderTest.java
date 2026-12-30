@@ -10,6 +10,12 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.text.Spannable;
+import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -619,6 +625,102 @@ public class CommentFinderTest {
             finder.find(-1);
             list.settle();
             assertEquals(25, list.foundIndex);
+            assertEquals(CommentFinder.CLEAR, list.last());
+        }
+    }
+
+    private static final char RIGHT_TO_LEFT_MARK = (char) 0x200F;
+    private static final char POP_DIRECTION = (char) 0x202C;
+    /** What a verified badge's picture stands on in the name's text. */
+    private static final char BADGE = (char) 0xFFFC;
+
+    /** A link on part of a text, as Instagram puts on a name, a mention or a hashtag. */
+    private static void link(Spannable text, int start, int end) {
+        text.setSpan(new ClickableSpan() {
+            @Override
+            public void onClick(View widget) {
+            }
+        }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    /**
+     * A comment row the way Instagram 460 (386614099) draws one, from "name|words" and its dex: the
+     * writer's picture, then a Litho host drawing how long ago ("12w") and the comment itself, with the
+     * name in an IgTextView of its own. That text is the name with a link on it alone, then a space, a
+     * verified badge after a space when [verified], and in a right-to-left language U+200F before and
+     * U+202C after. A comment opening with "@" links its mention. With accessibility on, IgTextView's
+     * setText copies the words into its description, the badge as "Verified". [described] gives the
+     * picture its "View name's story".
+     */
+    private static View row099(Context context, String spec, boolean described, boolean verified, boolean rtl) {
+        String[] parts = spec.split("\\|", 2);
+        String writer = parts[0];
+        String words = parts.length > 1 ? parts[1] : "";
+        LinearLayout row = new LinearLayout(context);
+        ImageView picture = new ImageView(context);
+        if (described) picture.setContentDescription("View " + writer + "'s story");
+        row.addView(picture);
+
+        SpannableString comment = new SpannableString(words);
+        if (words.startsWith("@")) link(comment, 0, words.indexOf(' ') < 0 ? words.length() : words.indexOf(' '));
+        DrawingHost drawn = new DrawingHost(context, "12w", comment);
+        SpannableStringBuilder name = new SpannableStringBuilder();
+        if (rtl) name.append(RIGHT_TO_LEFT_MARK);
+        name.append(writer);
+        link(name, 0, name.length());
+        if (verified) name.append(' ').append(BADGE);
+        name.append(' ');
+        if (rtl) name.append(POP_DIRECTION);
+        TextView nameView = new TextView(context);
+        nameView.setMovementMethod(LinkMovementMethod.getInstance());
+        nameView.setText(name);
+        nameView.setContentDescription(name.toString().replace(String.valueOf(BADGE), "Verified"));
+        drawn.addView(nameView);
+        drawn.addView(new DrawnText(context, "Reply", true));
+        row.addView(drawn);
+        return row;
+    }
+
+    /**
+     * On a phone with accessibility on, a Username or Exact name search passed the writer's row and
+     * ended with No more matches: Instagram copies the name's own text view's words into its
+     * description, so the name's line read as a description and was skipped, and the comment's first
+     * word was taken for the writer. The writer is read from the link on their name, so the walk lands
+     * on their rows: described or not, verified, in a right-to-left language, and never on a comment
+     * that opens by mentioning them.
+     */
+    @Test
+    public void aNameSearchReadsTheWriterFromTheLinkOnTheirName() {
+        Context context = RuntimeEnvironment.getApplication();
+        Map<Integer, String> rows = new HashMap<>();
+        rows.put(10, "lee|@jackie.lubbe is right");
+        rows.put(25, "jackie.lubbe|She is now with her son");
+        rows.put(33, "jackie.lubbe|Rest in peace");
+        rows.put(45, "jackie.lubbe|I miss her");
+        for (CommentQuery query : new CommentQuery[]{
+                CommentQuery.of("lubbe", false, true, false), CommentQuery.of("@Jackie.Lubbe", false, true, true)}) {
+            FakeList list = new FakeList(writers(60, rows), 20, 20, 2) {
+                @Override
+                View make(int index) {
+                    return row099(context, this.all.get(index), index != 45, index == 25, index == 33);
+                }
+            };
+            CommentFinder finder = new CommentFinder(list);
+            finder.search(query);
+            finder.find(1);
+            list.settle();
+            assertEquals(25, list.foundIndex);
+            assertEquals("no page loads past the match", 40, list.loaded);
+
+            finder.find(1);
+            list.settle();
+            assertEquals("a name between direction marks", 33, list.foundIndex);
+            finder.find(1);
+            list.settle();
+            assertEquals("a row whose picture has no description", 45, list.foundIndex);
+            finder.find(-1);
+            list.settle();
+            assertEquals(33, list.foundIndex);
             assertEquals(CommentFinder.CLEAR, list.last());
         }
     }

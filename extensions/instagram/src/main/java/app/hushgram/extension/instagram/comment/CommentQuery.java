@@ -90,8 +90,12 @@ final class CommentQuery {
         if (!byName) {
             return pattern != null ? find(pattern, plain(cut(words))) : CommentFinder.fold(words).contains(needle);
         }
-        String name = username(words, described);
-        if (name.isEmpty()) return false;
+        return matchesName(username(words, described));
+    }
+
+    /** Whether [name], the writer of a comment as {@link CommentFinder#writer} reads it, matches a name search. */
+    boolean matchesName(@Nullable String name) {
+        if (name == null || name.isEmpty() || empty() || invalid()) return false;
         if (pattern != null) {
             try {
                 Matcher matcher = pattern.matcher(name);
@@ -118,6 +122,25 @@ final class CommentQuery {
      * line's first word isn't one a username could be.
      */
     static String username(@Nullable String words, @Nullable String described) {
+        return read(words, described, false);
+    }
+
+    /** The name {@link #username(String, String)} reads only when a line's first word is one [described] names too, else empty. */
+    static String confirmed(@Nullable String words, @Nullable String described) {
+        return read(words, described, true);
+    }
+
+    /**
+     * The username [text] holds and nothing else, without invisible marks, case or the spaces around
+     * it, or empty when it holds anything a username can't: "@name" or "#tag" isn't one.
+     */
+    static String nameIn(@Nullable CharSequence text) {
+        if (text == null) return "";
+        String name = folded(text.toString());
+        return USERNAME.matcher(name).matches() ? name : "";
+    }
+
+    private static String read(@Nullable String words, @Nullable String described, boolean confirmedOnly) {
         if (words == null) return "";
         List<String> descriptions = new ArrayList<>();
         Set<String> named = new HashSet<>();
@@ -144,7 +167,7 @@ final class CommentQuery {
             if (shaped && named.contains(trimDots(name))) return name;
             if (fallback == null && !AGO.matcher(name).matches()) fallback = shaped ? name : "";
         }
-        return fallback == null ? "" : fallback;
+        return fallback == null || confirmedOnly ? "" : fallback;
     }
 
     /** [line] trimmed, folded and without invisible marks. */

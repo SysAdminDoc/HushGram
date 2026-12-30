@@ -4,7 +4,9 @@
  */
 package app.hushgram.extension.instagram.comment;
 
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.ClickableSpan;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -20,6 +22,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
+
+import app.hushgram.extension.shared.Logger;
 
 /**
  * Walks a comments list for the rows that hold a search, for {@link CommentSearch}. It reads only
@@ -88,8 +92,13 @@ final class CommentFinder {
     private static final Method NONE = Object.class.getMethods()[0];
     private static final Map<Class<?>, Method> TEXT_METHODS = new HashMap<>();
     private static final Map<Class<?>, Method> DRAWN_METHODS = new HashMap<>();
+    /** How many rows of each search Debug logging describes, and how much of a row's words it shows. */
+    private static final int NOTED = 3;
+    private static final int CLIP = 40;
 
     private final Host host;
+    /** The rows this search has described in Debug logging so far. */
+    private final List<View> noted = new ArrayList<>();
     private CommentQuery query = CommentQuery.NONE;
     @Nullable
     private View last;
@@ -113,6 +122,7 @@ final class CommentFinder {
     void search(CommentQuery next) {
         query = next;
         last = null;
+        noted.clear();
         walk++;
         host.status(next.invalid() ? INVALID : CLEAR);
     }
@@ -219,9 +229,138 @@ final class CommentFinder {
         return best;
     }
 
-    /** Whether [row] holds the search; a name search reads the writer against the row's descriptions too. */
+    /** Whether [row] holds the search; a name search asks who wrote it ({@link #writer}). */
     private boolean matches(View row) {
-        return query.matches(text(row), query.byName ? descriptions(row) : null);
+        if (!query.byName) {
+            boolean hit = query.matches(text(row));
+            note(row, null);
+            return hit;
+        }
+        Writer writer = writer(row);
+        note(row, writer);
+        return query.matchesName(writer.name);
+    }
+
+    /** Who wrote a comment, and what that was read from, which Debug logging tells. */
+    static final class Writer {
+        final String name;
+        final String from;
+
+        Writer(String name, String from) {
+            this.name = name;
+            this.from = from;
+        }
+    }
+
+    /**
+     * Who wrote [row]'s comment (#1292). First the name as the row draws it ({@link #linkedWriter}),
+     * which reads the same in every language. Without one, the first word of a line the row's
+     * descriptions name too, then the first line that isn't a time ({@link CommentQuery#username}).
+     */
+    static Writer writer(View row) {
+        String name = linkedWriter(row);
+        if (!name.isEmpty()) return new Writer(name, "its link");
+        String words = text(row);
+        String described = descriptions(row);
+        name = CommentQuery.confirmed(words, described);
+        if (!name.isEmpty()) return new Writer(name, "a line a description names");
+        return new Writer(CommentQuery.username(words, described), "its first line");
+    }
+
+    /**
+     * The writer's name as the row draws it, or empty. Instagram draws the name as a link at the very
+     * start of a text: 460 gives it a text view of its own over the comment, "name " with a verified
+     * badge after it and direction marks around it in a right-to-left language, the link on the name
+     * alone. The first such text in the row, children before what a host draws itself, is the
+     * writer's. A comment opening with a mention links "@name" and a hashtag "#tag", and neither can
+     * be a username, so neither is taken.
+     *
+     * <p>That text view's description can't stand in for it: while accessibility is on (a screen
+     * reader, an autofill or automation service), Instagram copies its words into its description,
+     * so the name reads as a description there too.
+     */
+    static String linkedWriter(View row) {
+        return linked(row, 0);
+    }
+
+    private static String linked(View view, int depth) {
+        if (depth > DEPTH || view.getVisibility() != View.VISIBLE) return "";
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                String name = linked(group.getChildAt(i), depth + 1);
+                if (!name.isEmpty()) return name;
+            }
+        }
+        for (CharSequence text : ownTexts(view)) {
+            String name = opening(text);
+            if (!name.isEmpty()) return name;
+        }
+        return "";
+    }
+
+    /** What [view] itself draws, spans kept: a text view's text, a drawn text view's, the texts a host draws. */
+    private static List<CharSequence> ownTexts(View view) {
+        List<CharSequence> out = new ArrayList<>();
+        if (view instanceof TextView) {
+            out.add(((TextView) view).getText());
+            return out;
+        }
+        Method own = method(view.getClass(), TEXT, CharSequence.class);
+        if (own != null) out.add(call(own, view));
+        Method texts = method(view.getClass(), DRAWN, List.class);
+        Object items = texts == null ? null : call(texts, view);
+        if (items instanceof List) {
+            for (Object item : (List<?>) items) {
+                if (item instanceof CharSequence) out.add((CharSequence) item);
+            }
+        }
+        return out;
+    }
+
+    /** The username a link covers from [text]'s first visible character on, or empty when no link starts there. */
+    static String opening(@Nullable CharSequence text) {
+        if (!(text instanceof Spanned)) return "";
+        Spanned spanned = (Spanned) text;
+        int at = 0;
+        int length = spanned.length();
+        while (at < length && (Character.isWhitespace(spanned.charAt(at))
+                || Character.getType(spanned.charAt(at)) == Character.FORMAT)) {
+            at++;
+        }
+        if (at == length) return "";
+        for (ClickableSpan link : spanned.getSpans(at, at + 1, ClickableSpan.class)) {
+            int start = spanned.getSpanStart(link);
+            int end = spanned.getSpanEnd(link);
+            if (start > at || end <= at) continue;
+            String name = CommentQuery.nameIn(spanned.subSequence(at, end));
+            if (!name.isEmpty()) return name;
+        }
+        return "";
+    }
+
+    /**
+     * With Debug logging on, says what the first {@link #NOTED} rows of a search were read as: the
+     * writer, where that came from, and the start of the row's words and descriptions, never more
+     * than {@link #CLIP} characters of either.
+     */
+    private void note(View row, @Nullable Writer read) {
+        if (noted.size() >= NOTED || noted.contains(row)) return;
+        noted.add(row);
+        final int number = noted.size();
+        Logger.printDebug(() -> {
+            Writer writer = read != null ? read : writer(row);
+            return "Search comments row " + number + ": writer \"" + writer.name + "\" from " + writer.from
+                    + ", words \"" + clip(text(row)) + "\", descriptions \"" + clip(descriptions(row)) + "\"";
+        });
+    }
+
+    /** [text] on one line, cut after {@link #CLIP} characters. */
+    static String clip(String text) {
+        String line = text.trim().replace('\n', '|');
+        if (line.length() <= CLIP) return line;
+        int end = Character.isHighSurrogate(line.charAt(CLIP - 1)) ? CLIP - 1 : CLIP;
+        return line.substring(0, end) + "...";
     }
 
     /** The row farthest along [dir] on screen, or null when there are none. */
@@ -251,6 +390,8 @@ final class CommentFinder {
     /**
      * The descriptions a row's views carry, one a line, pictures included: the writer's picture says
      * "View [name]'s story" or "Go to [name]'s profile", which tells the name from the row's other words.
+     * A text view's is left out: while accessibility is on Instagram copies a text view's words into
+     * its description, and the name's own line would then read as a description.
      */
     static String descriptions(View row) {
         StringBuilder out = new StringBuilder();
@@ -260,7 +401,7 @@ final class CommentFinder {
 
     private static void gatherDescriptions(View view, StringBuilder out, int depth) {
         if (depth > DEPTH || view.getVisibility() != View.VISIBLE) return;
-        append(out, view.getContentDescription());
+        if (!(view instanceof TextView)) append(out, view.getContentDescription());
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) gatherDescriptions(group.getChildAt(i), out, depth + 1);
