@@ -272,21 +272,17 @@ private fun setsWidth(call: MethodReference): Boolean {
 }
 
 /**
- * A post's own getter for one of its sizes: the one instance method on the post taking nothing and
- * answering an Integer that opens with the size's name, or where the post has none, as on every 460
- * build, the getter [heldGetter] gives it for the size its holder keeps. Instagram's binder reads the
- * post's shape through its clips model instead, which a post doesn't implement itself, so the hook
- * asks the post for both sizes and divides them. Fails naming [patch] when there isn't one.
+ * The getter [heldGetter] gives a post for one of its sizes, read from the holder that keeps it: no
+ * 460 build's Media has a getter of its own for either size (none taking nothing and answering an
+ * Integer loads the size's name on 386614042 to 386614101). Instagram's binder reads the post's shape
+ * through its clips model instead, which a post doesn't implement itself, so the hook asks the post
+ * for both sizes and divides them. Fails naming [patch] when the post doesn't hold the size.
  */
 internal fun findPostSize(size: String, patch: String = FULL_SCREEN_BARS_PATCH): MethodReference {
-    val post = classDefByOrNull(POST) ?: throw PatchException("$patch: no $POST")
-    val found = post.methods.filter { method ->
-        !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() &&
-            method.returnType == "Ljava/lang/Integer;" && loadsString(method, size)
-    }
-    val getter = found.singleOrNull() ?: (if (found.isEmpty()) heldGetter(POST, size, "Ljava/lang/Integer;") else null)
-    return getter?.let { ImmutableMethodReference(it.definingClass, it.name, it.parameterTypes, it.returnType) }
-        ?: throw PatchException("$patch: expected one getter on $POST naming \"$size\", found ${found.size}")
+    if (classDefByOrNull(POST) == null) throw PatchException("$patch: no $POST")
+    val getter = heldGetter(POST, size, "Ljava/lang/Integer;")
+        ?: throw PatchException("$patch: $POST holds no \"$size\" an Integer getter can read")
+    return ImmutableMethodReference(getter.definingClass, getter.name, getter.parameterTypes, getter.returnType)
 }
 
 /** The reel video binder, the one method opening [REEL_BIND_TRACE], as the class it's changed in holds it. */

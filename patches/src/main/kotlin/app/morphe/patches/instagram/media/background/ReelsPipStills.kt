@@ -383,7 +383,8 @@ internal fun findReelsPipBind(patch: String): ReelsPipBindSites {
 
 /**
  * Writes the extension's read of a reel's Media from the reel's one Media field, and of a Media's
- * original width and height from Media's own getters ([findPostSize]), and has the bind
+ * original width and height through the getters written for the holder that keeps them
+ * ([findPostSize]), and has the bind
  * hand [PIP_STILLS_BINDING] its own arguments, [PIP_STILLS_BOUND] the layout and the reel, whose
  * answer the bind goes on with, null being Instagram's own answer for no reel, and
  * [PIP_STILLS_PAGE] that reel, whose answer is the page the video source call reads. Right before

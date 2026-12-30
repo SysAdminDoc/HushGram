@@ -124,11 +124,12 @@ class ReelFillHookTest {
         assertEquals("$label: the video's width copied in", Opcode.MOVE_FROM16, before[copied].opcode)
         val width = (before[copied] as TwoRegisterInstruction).registerB
         // No 460 build's Media has a getter naming its sizes (its holder keeps them), so the patch writes Media one for each.
-        fun getter(size: String): String = posts.single().methods.singleOrNull {
-            !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Integer;" &&
-                it.code().firstOrNull()?.string() == size
-        }?.toReference()?.toString() ?: "$POST_TYPE->$HELD_GETTER_PREFIX$size()Ljava/lang/Integer;".also {
-            assertTrue("$label: Media names $size in a getter or holds it", heldFieldIn(posts.single(), size, FixtureDex.holders(bundle)) != null)
+        fun getter(size: String): String {
+            assertTrue("$label: Media holds $size", heldFieldIn(posts.single(), size, FixtureDex.holders(bundle)) != null)
+            assertTrue("$label: and has no getter of its own naming it", posts.single().methods.none {
+                it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Integer;" && loadsString(it, size)
+            })
+            return "$POST_TYPE->$HELD_GETTER_PREFIX$size()Ljava/lang/Integer;"
         }
         val postWidth = getter("original_width")
         val postHeight = getter("original_height")
@@ -753,9 +754,6 @@ class ReelFillHookTest {
     }
 
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
-
-    private fun Instruction.string(): String? =
-        ((this as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference)?.string
 
     private fun Instruction.referenceText(): String? = (this as? ReferenceInstruction)?.reference?.toString()
 

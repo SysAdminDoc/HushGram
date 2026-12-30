@@ -9,6 +9,9 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.media.taptoplay.PLAY_INTERNAL
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
+import app.morphe.patches.instagram.reels.fullscreen.POST_HEIGHT
+import app.morphe.patches.instagram.reels.fullscreen.POST_WIDTH
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -76,7 +79,8 @@ class ReelsPipStillsTest {
      * answers, cast back to the reel's class, and reads the page the extension answers. Right before
      * it hands its player, IgVideoPlayerImpl, the arguments made from the source, the extension gets
      * that player (#1129). The rest is stock, the extension's Media read is the reel's one Media
-     * field, and its width and height reads are Media's own original_width and original_height getters.
+     * field, and its width and height reads go through the getters the patch writes Media for the
+     * original_width and original_height its holder keeps (no 460 build's Media has its own).
      */
     @Test
     fun eachBuildHandsTheBindItsReel() {
@@ -150,7 +154,8 @@ class ReelsPipStillsTest {
                 assertEquals("$label: through its getter", getter.toString(), size[1].reference())
             }
             assertEquals("$label: the width getter is Media's", media, sites.width.definingClass)
-            assertTrue("$label: and differs from the height's", sites.width.name != sites.height.name)
+            assertEquals("$label: written for the width Media's holder keeps", "$HELD_GETTER_PREFIX$POST_WIDTH", sites.width.name)
+            assertEquals("$label: and for its height", "$HELD_GETTER_PREFIX$POST_HEIGHT", sites.height.name)
             checked++
         }
         assertEquals("every build is read", Fixtures.BUILDS, checked)
