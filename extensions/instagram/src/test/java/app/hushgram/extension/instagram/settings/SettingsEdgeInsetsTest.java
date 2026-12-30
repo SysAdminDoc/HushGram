@@ -44,8 +44,9 @@ import app.hushgram.extension.shared.ui.Dim;
 
 /**
  * The page's side edges, as the S25 showed them (2026-11-03): main-page rows drew a grey hairline
- * down both screen edges, Restart now sat 12dp in while the cards and the search field sit 18dp in,
- * and the viewing history's search sat 16dp in.
+ * down both screen edges, Restart now sat 12dp in while the cards and the search field sat 18dp in,
+ * and the viewing history's search sat 16dp in. The 2026-12-28 redesign moved the cards, and with
+ * them the search field and the bars, to 16dp.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37}, qualifiers = "w320dp-h640dp-xhdpi")
@@ -175,8 +176,9 @@ public class SettingsEdgeInsetsTest {
         try {
             ViewGroup.MarginLayoutParams space = (ViewGroup.MarginLayoutParams) history.search.getLayoutParams();
             // Dim keeps the density of whichever test loaded it first, so this reads Dim too.
-            assertEquals("the settings search's 18dp", Dim.dp(18), space.getMarginStart());
-            assertEquals(Dim.dp(18), space.getMarginEnd());
+            // The settings search follows the cards, 16dp in since the 2026-12-28 redesign; this field stayed at 18.
+            assertEquals("the settings search's 16dp", Dim.dp(16), space.getMarginStart());
+            assertEquals(Dim.dp(16), space.getMarginEnd());
         } finally {
             history.dialog.dismiss();
         }

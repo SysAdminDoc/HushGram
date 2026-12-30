@@ -159,9 +159,9 @@ final class ViewingHistoryPage {
         search.setCompoundDrawablePadding(Dim.dp(12));
         LinearLayout.LayoutParams searchSpace = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        // The settings search's 18dp side inset, so both fields sit in the same place.
-        searchSpace.setMarginStart(Dim.dp(18));
-        searchSpace.setMarginEnd(Dim.dp(18));
+        // The settings search's side inset, the cards', so both fields sit in the same place.
+        searchSpace.setMarginStart(Dim.dp(ScreenColors.CARD_SIDE_DP));
+        searchSpace.setMarginEnd(Dim.dp(ScreenColors.CARD_SIDE_DP));
         searchSpace.topMargin = Dim.dp(4);
         searchSpace.bottomMargin = Dim.dp(4);
         root.addView(search, searchSpace);
@@ -236,7 +236,7 @@ final class ViewingHistoryPage {
         // Undo after Clear, under the list as it is under the settings.
         LinearLayout.LayoutParams undoSpace = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        undoSpace.setMargins(Dim.dp(18), Dim.dp(8), Dim.dp(18), Dim.dp(8));
+        undoSpace.setMargins(Dim.dp(ScreenColors.CARD_SIDE_DP), Dim.dp(8), Dim.dp(ScreenColors.CARD_SIDE_DP), Dim.dp(8));
         root.addView(undo.view, undoSpace);
 
         search.addTextChangedListener(new TextWatcher() {

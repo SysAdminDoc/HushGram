@@ -221,7 +221,7 @@ public class ProfileHistorySettingsTest {
                     android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
                     page.dialog.getWindow().getAttributes().softInputMode & android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST);
             // Dim keeps the density of whichever test loaded it first, so this reads Dim too.
-            assertEquals("where the settings search sits", app.hushgram.extension.shared.ui.Dim.dp(18),
+            assertEquals("where the settings search sits, 16dp in", app.hushgram.extension.shared.ui.Dim.dp(16),
                     ((android.view.ViewGroup.MarginLayoutParams) page.search.getLayoutParams()).getMarginStart());
             assertEquals(2, page.list.getAdapter().getCount());
             assertEquals("the newest change first", "zed.real", ((ProfileHistory.Past) page.list.getAdapter().getItem(0)).username);

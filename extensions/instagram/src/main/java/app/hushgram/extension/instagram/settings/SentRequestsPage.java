@@ -120,8 +120,8 @@ public final class SentRequestsPage {
         LinearLayout.LayoutParams searchSpace = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         // Where the Saved profiles page's sits.
-        searchSpace.setMarginStart(Dim.dp(18));
-        searchSpace.setMarginEnd(Dim.dp(18));
+        searchSpace.setMarginStart(Dim.dp(ScreenColors.CARD_SIDE_DP));
+        searchSpace.setMarginEnd(Dim.dp(ScreenColors.CARD_SIDE_DP));
         searchSpace.topMargin = Dim.dp(4);
         searchSpace.bottomMargin = Dim.dp(4);
         root.addView(search, searchSpace);

@@ -155,6 +155,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* The search box and Undo bar on the history, saved, sent requests and story viewer pages now line up with the settings search and its cards, 16dp from the screen's edge. They'd kept the old 18dp after the settings redesign.
 * `Search comments` says "No more matches" once it reaches the end of a post's comments. It could sit on "Searching..." there with the list standing still, and the next search did the same.
 * `Search comments` now shows its box on a feed post's comments and on a reel opened from a link, not only on comments opened from the Reels tab. Instagram draws comments its newer way on some screens for some accounts, and there the box never came. With `Search comments`, `Keep your place in comments` or `Giveaway odds` on, those comments now open the usual way, so the box, the place and the odds line have a list to work with.
 * On a tablet with `Glass tab bar` or `Phone layout on big screens` on, a reel playing as Instagram's window grows now fills the new width. It used to stay boxed in with black bands down both sides.

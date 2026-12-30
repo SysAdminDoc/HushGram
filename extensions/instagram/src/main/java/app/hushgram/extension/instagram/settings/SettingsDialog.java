@@ -463,7 +463,7 @@ public final class SettingsDialog extends DialogFragment {
     private LinearLayout.LayoutParams restartBarSpace() {
         LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        // The cards' and the search field's 18dp side inset, so the bar lines up with them.
+        // The cards' and the search field's side inset, so the bar lines up with them.
         space.setMargins(dp(ScreenColors.CARD_SIDE_DP), dp(8), dp(ScreenColors.CARD_SIDE_DP), dp(8));
         return space;
     }
