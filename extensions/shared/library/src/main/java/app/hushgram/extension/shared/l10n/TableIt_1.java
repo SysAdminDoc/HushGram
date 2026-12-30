@@ -2800,8 +2800,8 @@ public final class TableIt_1 {
                 "Quanto il vetro sfoca ci\u00f2 che sta dietro la barra delle schede.");
         table.put("How much the glass rim bends what passes under its edge.",
                 "Quanto il bordo del vetro piega ci\u00f2 che passa sotto il suo margine.");
-        table.put("How quickly the glow follows the colors of a playing video.",
-                "Quanto velocemente il bagliore segue i colori di un video in riproduzione.");
+        table.put("How quickly the glow follows the colors of a playing video. Fast uses the most battery.",
+                "Quanto velocemente il bagliore segue i colori di un video in riproduzione. Veloce \u00e8 l'opzione che consuma pi\u00f9 batteria.");
         table.put("How round the rounded corners are.",
                 "Quanto sono arrotondati gli angoli arrotondati.");
         table.put("How round the tab bar's corners are.",

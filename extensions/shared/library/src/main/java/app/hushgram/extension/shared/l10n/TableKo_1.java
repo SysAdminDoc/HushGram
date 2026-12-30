@@ -2800,8 +2800,8 @@ public final class TableKo_1 {
                 "\uc720\ub9ac\uac00 \ud0ed \ubc14 \ub4a4\uc5d0 \uc788\ub294 \uac83\uc744 \ud750\ub9ac\uac8c \ud558\ub294 \uc815\ub3c4");
         table.put("How much the glass rim bends what passes under its edge.",
                 "\uc720\ub9ac \uac00\uc7a5\uc790\ub9ac\uac00 \uadf8 \uc544\ub798\ub97c \uc9c0\ub098\ub294 \uac83\uc744 \uad74\uc808\uc2dc\ud0a4\ub294 \uc815\ub3c4");
-        table.put("How quickly the glow follows the colors of a playing video.",
-                "\uc7ac\uc0dd \uc911\uc778 \ub3d9\uc601\uc0c1\uc758 \uc0c9\uc744 \ube5b\uc774 \ub530\ub77c\uac00\ub294 \uc18d\ub3c4");
+        table.put("How quickly the glow follows the colors of a playing video. Fast uses the most battery.",
+                "\uc7ac\uc0dd \uc911\uc778 \ub3d9\uc601\uc0c1\uc758 \uc0c9\uc744 \ube5b\uc774 \ub530\ub77c\uac00\ub294 \uc18d\ub3c4\uc785\ub2c8\ub2e4. \ube60\ub974\uac8c\ub294 \ubc30\ud130\ub9ac\ub97c \uac00\uc7a5 \ub9ce\uc774 \uc0ac\uc6a9\ud569\ub2c8\ub2e4.");
         table.put("How round the rounded corners are.",
                 "\ub465\uadfc \ubaa8\uc11c\ub9ac\uc758 \ub465\uadfc \uc815\ub3c4");
         table.put("How round the tab bar's corners are.",

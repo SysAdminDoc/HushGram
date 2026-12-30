@@ -21,6 +21,7 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.SurfaceTexture;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
@@ -51,6 +52,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.function.ToLongFunction;
 
 import app.hushgram.extension.instagram.media.PlayerSurfaces;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
@@ -113,6 +115,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * out into a ring, blurred and faded with distance, and the glow fades to them over
  * {@link AmbientSpeed#fadeMillis}. A copy that barely changed leaves the glow as it is. While Blur
  * the bars around Reels is on, reels are left to it.
+ *
+ * <p>Every speed's fade outlasts the wait between its copies, so a reel that keeps changing keeps its
+ * glow fading. That fade drew a frame of its own every {@link #FRAME} on top of the video's, the copy
+ * of a paused reel went on at full speed, and each view carrying the glow worked the fade out again
+ * in each frame (#1201). Now a playing video's fade steps in the frames the video draws anyway
+ * ({@link #VIDEO_GAP}), and only a still picture, a SurfaceView's video or one that stopped gets frames of
+ * its own. A video still on the frame it showed at its last copy isn't copied again, and the fade is
+ * worked out once a frame.
  *
  * <p>A resumed activity joins the shared view watcher while the switch is on: each layout looks
  * through the window for pictures and each frame moves the glow with them. With the switch off,
@@ -191,8 +201,18 @@ public final class AmbientLight {
     /** A reel picture at least this share of its stage both ways fills it, and leaves no room to glow. */
     static final float FILLS = 0.98f;
 
-    /** How often a fading glow is drawn again, in milliseconds. */
+    /** How often a fading glow is drawn again, in milliseconds, when nothing else draws the window. */
     static final long FRAME = 16;
+
+    /**
+     * How long after a video's last new frame it still counts as playing, in milliseconds. A playing
+     * video's fading glow takes each step in a frame the video draws anyway rather than one of its own
+     * (#1201), and waits this long for the next before it goes back to {@link #FRAME}.
+     */
+    static final long VIDEO_GAP = 100;
+
+    /** How close together, in milliseconds, two draws of one glow are one frame's: under a 120 Hz frame. */
+    static final long SAME_FRAME = 4;
 
     static final String HOOK = "ambient light";
     static final String COUNT_LIT = "pictures lit";
@@ -227,6 +247,8 @@ public final class AmbientLight {
     };
 
     private static Sampler sampler = SCREEN;
+    /** The stamp of the frame a picture's video shows now, 0 when it can't be told ({@link #frameOf}). Swapped in tests. */
+    private static ToLongFunction<View> videoFrames = AmbientLight::frameOf;
     /** Told a window's story glow went out, so its strips get their covers in the same frame. Swapped in tests. */
     private static Consumer<View> storyGlowOut = StoryBands::glowWentOut;
     /** The windows that lost a story's light since the strips were last told. Main thread only. */
@@ -1134,6 +1156,7 @@ public final class AmbientLight {
     static void follow() {
         boolean blurred = reelsBlurred();
         boolean feed = feedWanted(), stories = storiesWanted(), blend = blendWanted();
+        long now = SystemClock.uptimeMillis();
         for (Map.Entry<View, Light> entry : new ArrayList<>(lights.entrySet())) {
             View media = entry.getKey();
             Light light = entry.getValue();
@@ -1162,22 +1185,31 @@ public final class AmbientLight {
                     continue;
                 }
             }
-            Glow glow = glowOn(stage);
-            Glow bands = host == null ? null : glowOn(host);
+            glowOn(stage);
+            if (host != null) glowOn(host);
             dressBar(light, host);
             dressFooter(light, host);
             boolean wasLit = story && !light.hostLit.isEmpty();
             boolean moved = light.place(media, stage);
             if (wasLit && light.hostLit.isEmpty()) noteStoryGlowOut(light);
             if (story || light.kind == Kind.REEL) dressFronts(light);
-            if (moved) {
-                glow.invalidateSelf();
-                if (bands != null) bands.invalidateSelf();
-                redrawBar(light);
-                redrawFronts(light);
-            }
+            boolean freshFrame = light.sawFrame(videoFrames.applyAsLong(media), now);
+            // A playing video's fade takes its next step in this frame, which the video draws anyway (#1201).
+            if (moved || (freshFrame && light.fading)) redraw(light);
             light.dressEdges(media, stage, blend);
         }
+    }
+
+    /** Has every view carrying [light]'s glow draw it again: its stage, its host, the bars and the overlays. */
+    private static void redraw(Light light) {
+        View stage = light.stage.get();
+        Glow glow = stage == null ? null : glows.get(stage);
+        if (glow != null) glow.invalidateSelf();
+        View host = light.host();
+        Glow bands = host == null ? null : glows.get(host);
+        if (bands != null) bands.invalidateSelf();
+        redrawBar(light);
+        redrawFronts(light);
     }
 
     /** Has the tab bar, and an empty bar over the reel's foot, carrying [light]'s glow draw it again. */
@@ -1200,9 +1232,10 @@ public final class AmbientLight {
         try {
             if (!wanted() || lights.isEmpty()) return;
             // With Instagram in the background or every light behind another screen there is nothing to
-            // copy, and a tick that kept coming back woke the phone for nothing (#341). The next frame
-            // that shows a light starts it again (wakeTick).
-            if (!anyInFront()) return;
+            // copy, and a tick that kept coming back woke the phone for nothing (#341). Nor with every
+            // video paused on the frame it was copied at (#1201). The next frame that shows a light with
+            // something new starts it again (wakeTick).
+            if (!anyLive()) return;
             for (Light light : new ArrayList<>(lights.values())) sample(light);
             ticking = true;
             main.postDelayed(TICK, Settings.AMBIENT_LIGHT_SPEED.get().sampleMillis);
@@ -1213,16 +1246,43 @@ public final class AmbientLight {
 
     /** Starts the tick again after it rested, once a frame shows a light. Main thread only. */
     static void wakeTick() {
-        if (ticking || lights.isEmpty() || !anyInFront()) return;
+        if (ticking || lights.isEmpty() || !anyLive()) return;
         ticking = true;
         main.post(TICK);
     }
 
-    private static boolean anyInFront() {
-        for (View media : lights.keySet()) {
-            if (media != null && inFront(media)) return true;
+    /** Whether a light shows something its last copy may not have: in front, and not a video still on that copy's frame. */
+    private static boolean anyLive() {
+        for (Map.Entry<View, Light> entry : lights.entrySet()) {
+            View media = entry.getKey();
+            if (media != null && inFront(media) && !entry.getValue().stillOnCopy(videoFrames.applyAsLong(media))) return true;
         }
         return false;
+    }
+
+    /**
+     * The stamp of the frame [media]'s video shows now: its TextureView's, or the one in a post's media
+     * frame, or 0 with none, a SurfaceView, or no stamp to read. A video that stopped keeps its stamp.
+     */
+    static long frameOf(View media) {
+        TextureView video = textureIn(media, 3);
+        SurfaceTexture texture = video == null ? null : video.getSurfaceTexture();
+        if (texture == null || texture.isReleased()) return 0;
+        return texture.getTimestamp();
+    }
+
+    /** The TextureView showing at [view] or up to [depth] views under it, or null. */
+    @Nullable
+    private static TextureView textureIn(View view, int depth) {
+        if (view.getVisibility() != View.VISIBLE) return null;
+        if (view instanceof TextureView) return (TextureView) view;
+        if (depth <= 0 || !(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            TextureView found = textureIn(group.getChildAt(i), depth - 1);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     /**
@@ -1246,7 +1306,12 @@ public final class AmbientLight {
         // and a still photo rests between copies. A picture with no copy yet still gets its first,
         // also when it glows with the last story's colors for now.
         if (light.seen != null && (moved || SystemClock.uptimeMillis() < light.restUntil)) return;
+        // A video paused on the frame of its last copy has nothing new to show, and a TextureView's copy
+        // holds up Instagram's own drawing while it reads the frame back (#1201).
+        long frame = videoFrames.applyAsLong(media);
+        if (light.stillOnCopy(frame)) return;
         light.asking = true;
+        light.copiedFrame = frame;
         try {
             if (!light.inView.isEmpty()) {
                 // A letterboxed story or reel photo: copy the picture, not the black bands of its view.
@@ -1272,13 +1337,17 @@ public final class AmbientLight {
 
     /** Takes [light]'s fresh copy in: when it changed, the glow starts fading to its colors. */
     static void took(Light light) {
-        int[] pixels = new int[SAMPLE * SAMPLE];
+        // Two buffers take turns, the last copy kept and the one before refilled, so a copy allocates nothing.
+        int[] pixels = light.spare != null ? light.spare : new int[SAMPLE * SAMPLE];
+        light.spare = null;
         light.copy.getPixels(pixels, 0, SAMPLE, 0, 0, SAMPLE, SAMPLE);
         if (light.face != null && light.seen != null && close(light.seen, pixels)) {
+            light.spare = pixels;
             light.rest(SystemClock.uptimeMillis());
             return;
         }
         light.stir();
+        light.spare = light.seen;
         light.seen = pixels;
         light.taken++;
         int[] target = face(pixels);
@@ -1292,15 +1361,9 @@ public final class AmbientLight {
         light.fadeStart = SystemClock.uptimeMillis();
         light.fadeMillis = Settings.AMBIENT_LIGHT_SPEED.get().fadeMillis;
         light.fading = true;
+        light.blendedAt = Long.MIN_VALUE;
         light.blend(light.fadeStart);
-        View stage = light.stage.get();
-        Glow glow = stage == null ? null : glows.get(stage);
-        if (glow != null) glow.invalidateSelf();
-        View host = light.host();
-        Glow bands = host == null ? null : glows.get(host);
-        if (bands != null) bands.invalidateSelf();
-        redrawBar(light);
-        redrawFronts(light);
+        redraw(light);
     }
 
     /** Whether two copies are close enough that the glow stays as it is. */
@@ -1424,6 +1487,11 @@ public final class AmbientLight {
         sampler = stand == null ? SCREEN : stand;
     }
 
+    /** Stands in for the stamp of the frame a picture's video shows, as a test plays or pauses it. */
+    static void framesForTests(@Nullable ToLongFunction<View> stand) {
+        videoFrames = stand == null ? AmbientLight::frameOf : stand;
+    }
+
     static int litForTests() {
         return lights.size();
     }
@@ -1479,6 +1547,7 @@ public final class AmbientLight {
         cutCorners.clear();
         drawing.clear();
         sampler = SCREEN;
+        videoFrames = AmbientLight::frameOf;
         logged = false;
         ticks = 0;
         blurInBuildForTests = null;
@@ -1519,9 +1588,16 @@ public final class AmbientLight {
         /** What Blend post edges lays over the picture, or null with nothing there. */
         @Nullable Edges edges;
         final Bitmap copy = Bitmap.createBitmap(SAMPLE, SAMPLE, Bitmap.Config.ARGB_8888);
-        @Nullable int[] seen;
+        /** The last copy that changed the glow, and the buffer the next copy is read into. */
+        @Nullable int[] seen, spare;
         final int[] before = new int[SIDE * SIDE], shown = new int[SIDE * SIDE], current = new int[SIDE * SIDE];
         @Nullable Bitmap face;
+        /** The stamp of the video frame last seen ({@link #frameOf}), 0 with none, and when it came. */
+        long stamp, frameAt;
+        /** The stamp of the video frame the last copy was asked of, 0 with none. */
+        long copiedFrame;
+        /** When the face was last worked out, so the views drawing it in one frame do that once; MIN_VALUE for never. */
+        long blendedAt = Long.MIN_VALUE;
         long fadeStart;
         int fadeMillis;
         boolean fading, asking;
@@ -1630,6 +1706,24 @@ public final class AmbientLight {
             if (view == back() && backDraws()) return true;
             int index = coverIndex(view);
             return index >= 0 && !strips.get(index).isEmpty() && !hostLit.isEmpty();
+        }
+
+        /** Notes [stamp], the frame its video shows at [now]. True when that's a frame not seen before. */
+        boolean sawFrame(long stamp, long now) {
+            if (stamp == 0 || stamp == this.stamp) return false;
+            this.stamp = stamp;
+            frameAt = now;
+            return true;
+        }
+
+        /** Whether its video is playing at [now]: a new frame came within {@link #VIDEO_GAP}, so the next is due. */
+        boolean playing(long now) {
+            return stamp != 0 && now - frameAt < VIDEO_GAP;
+        }
+
+        /** Whether its video still shows [frame], the frame its last copy was asked of: paused, or stalled. */
+        boolean stillOnCopy(long frame) {
+            return seen != null && frame != 0 && frame == copiedFrame;
         }
 
         /** Something moved or changed, so the next copy comes at the usual time. */
@@ -1836,9 +1930,16 @@ public final class AmbientLight {
             return Math.max(Math.max(rect.left, rect.top), Math.max(view.getWidth() - rect.right, view.getHeight() - rect.bottom));
         }
 
-        /** Writes the face as it shows at [now], partway from before to shown. True while it is still fading. */
+        /**
+         * Writes the face as it shows at [now], partway from before to shown. True while it is still fading.
+         * The stage, the host and the bars each draw the glow in one frame, within {@link #SAME_FRAME} of
+         * each other, and it's worked out and handed to the face only the first time.
+         */
         boolean blend(long now) {
             if (!fading || face == null) return false;
+            long since = now - blendedAt;
+            if (blendedAt != Long.MIN_VALUE && since >= 0 && since < SAME_FRAME) return true;
+            blendedAt = now;
             float progress = fadeMillis <= 0 ? 1f : Math.min(1f, Math.max(0f, (now - fadeStart) / (float) fadeMillis));
             for (int i = 0; i < current.length; i++) current[i] = mix(before[i], shown[i], progress);
             face.setPixels(current, 0, SIDE, 0, 0, SIDE, SIDE);
@@ -1976,7 +2077,7 @@ public final class AmbientLight {
             if (original != null) original.draw(canvas);
             View on = stage.get();
             long now = SystemClock.uptimeMillis();
-            boolean fading = false;
+            int next = REST;
             for (Light light : lights) {
                 // On a host the glow fills the bands round the stage, which draws its own part.
                 boolean bands = on != null && light.stage.get() != on;
@@ -1984,7 +2085,7 @@ public final class AmbientLight {
                 if (light.face == null || lit.isEmpty()) continue;
                 View host = bands ? light.host() : null;
                 if (bands && host == null) continue;
-                fading |= light.blend(now);
+                next = Math.max(next, step(light, now));
                 int saved = bands ? canvas.save() : 0;
                 if (bands && host != on) {
                     // The tab bar over the host draws the host's glow where it covers it.
@@ -2004,10 +2105,25 @@ public final class AmbientLight {
                 pieces(canvas, light, lit, light.corner > 0 && (bands || !light.backDraws()));
                 if (bands) canvas.restoreToCount(saved);
             }
-            if (fading) {
-                unscheduleSelf(again);
-                scheduleSelf(again, now + FRAME);
-            }
+            comeBack(next, now);
+        }
+
+        /** What a glow drawn now needs next: nothing, the frame its playing video draws anyway, or a frame of its own. */
+        private static final int REST = 0, VIDEO = 1, OWN = 2;
+
+        /** Works [light]'s face out for [now], and answers what it needs next ({@link #REST} once its fade is done). */
+        private static int step(Light light, long now) {
+            if (!light.blend(now)) return REST;
+            return light.playing(now) ? VIDEO : OWN;
+        }
+
+        /**
+         * Draws the glow again after a {@link #FRAME} when a fade needs a frame of its own, and only after
+         * {@link #VIDEO_GAP} when each fade has a playing video to step with (follow), in case it stops.
+         */
+        private void comeBack(int next, long now) {
+            unscheduleSelf(again);
+            if (next != REST) scheduleSelf(again, now + (next == OWN ? FRAME : VIDEO_GAP));
         }
 
         /**
@@ -2019,7 +2135,7 @@ public final class AmbientLight {
             View on = stage.get();
             if (on == null) return;
             long now = SystemClock.uptimeMillis();
-            boolean fading = false;
+            int next = REST;
             for (Light light : lights) {
                 if (light.face == null) continue;
                 if (on == light.back() && light.backDraws()) {
@@ -2028,7 +2144,7 @@ public final class AmbientLight {
                     View source = bands ? light.host() : light.stage.get();
                     Rect lit = bands ? light.hostLit : light.lit;
                     if (source != null && !lit.isEmpty()) {
-                        fading |= light.blend(now);
+                        next = Math.max(next, step(light, now));
                         int saved = canvas.save();
                         canvas.clipRect(light.frameOnBack);
                         card.set(light.frameOnBack);
@@ -2043,7 +2159,7 @@ public final class AmbientLight {
                 int index = light.coverIndex(on);
                 ViewGroup host = light.host();
                 if (index >= 0 && host != null && !light.hostLit.isEmpty() && !light.strips.get(index).isEmpty()) {
-                    fading |= light.blend(now);
+                    next = Math.max(next, step(light, now));
                     int saved = canvas.save();
                     moveTo(canvas, host, on);
                     canvas.clipRect(light.strips.get(index));
@@ -2054,10 +2170,7 @@ public final class AmbientLight {
                     canvas.restoreToCount(saved);
                 }
             }
-            if (fading) {
-                unscheduleSelf(again);
-                scheduleSelf(again, now + FRAME);
-            }
+            comeBack(next, now);
         }
 
         /** Moves [canvas] from [on]'s coordinates to [source]'s, by where each is in the window. */

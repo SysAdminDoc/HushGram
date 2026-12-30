@@ -2800,8 +2800,8 @@ public final class TableTr_1 {
                 "Cam\u0131n sekme \u00e7ubu\u011funun arkas\u0131ndakileri ne kadar bulan\u0131kla\u015ft\u0131rd\u0131\u011f\u0131.");
         table.put("How much the glass rim bends what passes under its edge.",
                 "Cam kenar\u0131n\u0131n alt\u0131ndan ge\u00e7enleri ne kadar k\u0131rd\u0131\u011f\u0131.");
-        table.put("How quickly the glow follows the colors of a playing video.",
-                "I\u015f\u0131lt\u0131n\u0131n oynayan bir videonun renklerini ne kadar h\u0131zl\u0131 izledi\u011fi.");
+        table.put("How quickly the glow follows the colors of a playing video. Fast uses the most battery.",
+                "I\u015f\u0131lt\u0131n\u0131n oynayan bir videonun renklerini ne kadar h\u0131zl\u0131 izledi\u011fi. H\u0131zl\u0131 en \u00e7ok pili t\u00fcketir.");
         table.put("How round the rounded corners are.",
                 "Yuvarlak k\u00f6\u015felerin ne kadar yuvarlak oldu\u011fu.");
         table.put("How round the tab bar's corners are.",

@@ -2800,8 +2800,8 @@ public final class TablePt_rBR_1 {
                 "O quanto o vidro desfoca o que est\u00e1 atr\u00e1s da barra de abas.");
         table.put("How much the glass rim bends what passes under its edge.",
                 "O quanto a borda do vidro curva o que passa por baixo dela.");
-        table.put("How quickly the glow follows the colors of a playing video.",
-                "A rapidez com que o brilho acompanha as cores de um v\u00eddeo tocando.");
+        table.put("How quickly the glow follows the colors of a playing video. Fast uses the most battery.",
+                "A rapidez com que o brilho acompanha as cores de um v\u00eddeo tocando. R\u00e1pido \u00e9 o que mais gasta bateria.");
         table.put("How round the rounded corners are.",
                 "O quanto os cantos arredondados s\u00e3o arredondados.");
         table.put("How round the tab bar's corners are.",

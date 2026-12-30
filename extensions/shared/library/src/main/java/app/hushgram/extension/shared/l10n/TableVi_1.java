@@ -2800,8 +2800,8 @@ public final class TableVi_1 {
                 "M\u1ee9c k\u00ednh l\u00e0m m\u1edd nh\u1eefng g\u00ec ph\u00eda sau thanh tab.");
         table.put("How much the glass rim bends what passes under its edge.",
                 "M\u1ee9c vi\u1ec1n k\u00ednh b\u1ebb cong nh\u1eefng g\u00ec \u0111i qua b\u00ean d\u01b0\u1edbi.");
-        table.put("How quickly the glow follows the colors of a playing video.",
-                "\u00c1nh s\u00e1ng \u0111\u1ed5i theo m\u00e0u c\u1ee7a video \u0111ang ph\u00e1t nhanh \u0111\u1ebfn \u0111\u00e2u.");
+        table.put("How quickly the glow follows the colors of a playing video. Fast uses the most battery.",
+                "\u00c1nh s\u00e1ng \u0111\u1ed5i theo m\u00e0u c\u1ee7a video \u0111ang ph\u00e1t nhanh \u0111\u1ebfn \u0111\u00e2u. Nhanh t\u1ed1n pin nhi\u1ec1u nh\u1ea5t.");
         table.put("How round the rounded corners are.",
                 "\u0110\u1ed9 bo tr\u00f2n c\u1ee7a c\u00e1c g\u00f3c bo tr\u00f2n.");
         table.put("How round the tab bar's corners are.",

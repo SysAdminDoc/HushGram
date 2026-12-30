@@ -2800,8 +2800,8 @@ public final class TableDe_1 {
                 "Wie stark das Glas verwischt, was hinter der Tab-Leiste liegt.");
         table.put("How much the glass rim bends what passes under its edge.",
                 "Wie stark der Glasrand bricht, was unter seiner Kante vorbeizieht.");
-        table.put("How quickly the glow follows the colors of a playing video.",
-                "Wie schnell das Leuchten den Farben eines laufenden Videos folgt.");
+        table.put("How quickly the glow follows the colors of a playing video. Fast uses the most battery.",
+                "Wie schnell das Leuchten den Farben eines laufenden Videos folgt. Schnell braucht am meisten Akku.");
         table.put("How round the rounded corners are.",
                 "Wie rund die abgerundeten Ecken sind.");
         table.put("How round the tab bar's corners are.",

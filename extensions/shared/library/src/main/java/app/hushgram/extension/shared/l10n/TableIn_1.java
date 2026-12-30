@@ -2800,8 +2800,8 @@ public final class TableIn_1 {
                 "Seberapa kuat kaca memburamkan apa yang ada di balik bilah tab.");
         table.put("How much the glass rim bends what passes under its edge.",
                 "Seberapa kuat tepi kaca membelokkan apa yang lewat di bawahnya.");
-        table.put("How quickly the glow follows the colors of a playing video.",
-                "Seberapa cepat cahaya mengikuti warna video yang sedang diputar.");
+        table.put("How quickly the glow follows the colors of a playing video. Fast uses the most battery.",
+                "Seberapa cepat cahaya mengikuti warna video yang sedang diputar. Cepat paling boros baterai.");
         table.put("How round the rounded corners are.",
                 "Seberapa bulat sudut membulatnya.");
         table.put("How round the tab bar's corners are.",

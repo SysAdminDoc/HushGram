@@ -2800,8 +2800,8 @@ public final class TableFr_1 {
                 "\u00c0 quel point le verre floute ce qui se trouve derri\u00e8re la barre d'onglets.");
         table.put("How much the glass rim bends what passes under its edge.",
                 "\u00c0 quel point le bord du verre d\u00e9forme ce qui passe sous lui.");
-        table.put("How quickly the glow follows the colors of a playing video.",
-                "La vitesse \u00e0 laquelle le halo suit les couleurs d'une vid\u00e9o en lecture.");
+        table.put("How quickly the glow follows the colors of a playing video. Fast uses the most battery.",
+                "La vitesse \u00e0 laquelle le halo suit les couleurs d'une vid\u00e9o en lecture. Rapide est le r\u00e9glage qui consomme le plus de batterie.");
         table.put("How round the rounded corners are.",
                 "L'arrondi des coins arrondis.");
         table.put("How round the tab bar's corners are.",

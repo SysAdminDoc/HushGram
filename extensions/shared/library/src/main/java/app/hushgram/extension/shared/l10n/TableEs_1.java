@@ -2800,8 +2800,8 @@ public final class TableEs_1 {
                 "Cu\u00e1nto difumina el cristal lo que hay detr\u00e1s de la barra de pesta\u00f1as.");
         table.put("How much the glass rim bends what passes under its edge.",
                 "Cu\u00e1nto dobla el borde del cristal lo que pasa por debajo.");
-        table.put("How quickly the glow follows the colors of a playing video.",
-                "Qu\u00e9 tan r\u00e1pido sigue el brillo los colores de un video en reproducci\u00f3n.");
+        table.put("How quickly the glow follows the colors of a playing video. Fast uses the most battery.",
+                "Qu\u00e9 tan r\u00e1pido sigue el brillo los colores de un video en reproducci\u00f3n. R\u00e1pido es el que m\u00e1s bater\u00eda usa.");
         table.put("How round the rounded corners are.",
                 "Qu\u00e9 tan redondas son las esquinas redondeadas.");
         table.put("How round the tab bar's corners are.",

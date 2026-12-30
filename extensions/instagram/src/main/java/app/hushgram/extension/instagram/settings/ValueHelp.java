@@ -118,7 +118,7 @@ final class ValueHelp {
         t.put(Settings.HOLD_TIME.key, () -> L10n.t("How long your fingers stay down before the save starts."));
         t.put(Settings.ROUNDED_CORNER_SIZE.key, () -> L10n.t("How round the rounded corners are."));
         t.put(Settings.AMBIENT_LIGHT_SPREAD.key, () -> L10n.t("How far the glow reaches out from a post's photo or video."));
-        t.put(Settings.AMBIENT_LIGHT_SPEED.key, () -> L10n.t("How quickly the glow follows the colors of a playing video."));
+        t.put(Settings.AMBIENT_LIGHT_SPEED.key, () -> L10n.t("How quickly the glow follows the colors of a playing video. Fast uses the most battery."));
         t.put(Settings.STORY_BAR_THICKNESS.key, () -> L10n.t("How thick the progress bar along the top of a story is."));
         t.put(Settings.TRAY_BADGE.key, () -> L10n.t("Which accounts stay in the stories row at the top of Home, by Instagram's verified badge."));
         t.put(Settings.HOME_SWIPE_OPENS.key, () -> L10n.t("What a swipe right on Home opens."));

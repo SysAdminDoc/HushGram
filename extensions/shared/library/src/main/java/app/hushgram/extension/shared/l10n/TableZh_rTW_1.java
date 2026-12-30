@@ -2800,8 +2800,8 @@ public final class TableZh_rTW_1 {
                 "\u73bb\u7483\u628a\u5206\u9801\u5217\u5f8c\u65b9\u7684\u5167\u5bb9\u6a21\u7cca\u5230\u4ec0\u9ebc\u7a0b\u5ea6\u3002");
         table.put("How much the glass rim bends what passes under its edge.",
                 "\u73bb\u7483\u908a\u7de3\u8b93\u4e0b\u65b9\u7d93\u904e\u7684\u5167\u5bb9\u6298\u5c04\u591a\u5c11\u3002");
-        table.put("How quickly the glow follows the colors of a playing video.",
-                "\u5149\u6688\u8ddf\u4e0a\u64ad\u653e\u4e2d\u5f71\u7247\u984f\u8272\u7684\u901f\u5ea6\u6709\u591a\u5feb\u3002");
+        table.put("How quickly the glow follows the colors of a playing video. Fast uses the most battery.",
+                "\u5149\u6688\u8ddf\u4e0a\u64ad\u653e\u4e2d\u5f71\u7247\u984f\u8272\u7684\u901f\u5ea6\u6709\u591a\u5feb\u3002\u9078\u300c\u5feb\u300d\u6700\u8017\u96fb\u3002");
         table.put("How round the rounded corners are.",
                 "\u5713\u89d2\u6709\u591a\u5713\u3002");
         table.put("How round the tab bar's corners are.",

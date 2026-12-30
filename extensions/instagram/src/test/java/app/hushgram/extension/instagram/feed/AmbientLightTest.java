@@ -35,7 +35,10 @@ import android.widget.LinearLayout;
 import com.instagram.common.ui.widget.reboundviewpager.ReboundViewPager;
 import com.instagram.ui.widget.framelayout.MediaFrameLayout;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 import org.junit.After;
 import org.junit.Before;
@@ -73,7 +76,7 @@ public class AmbientLightTest {
     private Activity activity;
     private FrameLayout root;
     /** The list of posts: the header, the row holding the picture, the buttons. */
-    private LinearLayout list;
+    private Stage list;
     private FrameLayout row;
     private MediaFrameLayout media;
     private final ColorDrawable black = new ColorDrawable(Color.BLACK);
@@ -99,7 +102,7 @@ public class AmbientLightTest {
         });
 
         root = new FrameLayout(activity);
-        list = new LinearLayout(activity);
+        list = new Stage(activity);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setBackground(black);
         list.setPadding(0, 3, 0, 5);
@@ -138,6 +141,21 @@ public class AmbientLightTest {
         PauseForTests.resume();
         HookStatus.clear();
         controller.pause().stop().destroy();
+    }
+
+    /** The list, counting each time its glow asks it to draw again. */
+    static final class Stage extends LinearLayout {
+        int redraws;
+
+        Stage(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void invalidateDrawable(Drawable who) {
+            if (who instanceof AmbientLight.Glow) redraws++;
+            super.invalidateDrawable(who);
+        }
     }
 
     private void frame() {
@@ -294,6 +312,91 @@ public class AmbientLightTest {
             advance(AmbientSpeed.MEDIUM.sampleMillis);
             assertEquals("no rest for a video", first + i, asked);
         }
+    }
+
+    @Test
+    public void aCopyStillOnItsWayHoldsTheNextOneBack() {
+        List<Consumer<Boolean>> out = new ArrayList<>();
+        AmbientLight.samplerForTests((owner, source, inWindow, into, done) -> {
+            asked++;
+            out.add(done);
+        });
+        on();
+        assertEquals(1, asked);
+
+        advance(AmbientSpeed.MEDIUM.sampleMillis * 4);
+        assertEquals("nothing more is asked while the first copy is out", 1, asked);
+
+        out.get(0).accept(false);
+        advance(AmbientSpeed.MEDIUM.sampleMillis);
+        assertEquals("the next is asked once it's back", 2, asked);
+    }
+
+    /** A paused reel's copies came at full speed, and a TextureView's copy holds up Instagram's drawing (#1201). */
+    @Test
+    public void aPausedVideoIsntCopiedAgainUntilItPlays() {
+        long sample = AmbientSpeed.MEDIUM.sampleMillis;
+        media.addView(new TextureView(activity), match());
+        shadowOf(Looper.getMainLooper()).idle();
+        long[] shown = {1000};
+        AmbientLight.framesForTests(view -> shown[0]);
+        on();
+        shown[0] = 2000;
+        advance(sample);
+        assertEquals("a playing video is copied at its speed", 2, asked);
+
+        int ticks = AmbientLight.ticksForTests();
+        advance(sample * 10);
+        assertEquals("not again on the same frame", 2, asked);
+        assertTrue("and the tick rests: " + (AmbientLight.ticksForTests() - ticks), AmbientLight.ticksForTests() - ticks <= 1);
+
+        shown[0] = 3000;
+        frame();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("the frame after it plays again brings a copy", 3, asked);
+    }
+
+    /** The fade drew a frame of its own every 16 ms between a playing reel's frames (#1201). */
+    @Test
+    public void aPlayingVideosGlowFadesInTheVideosOwnFrames() {
+        media.addView(new TextureView(activity), match());
+        shadowOf(Looper.getMainLooper()).idle();
+        long[] shown = {1};
+        AmbientLight.framesForTests(view -> shown[0]);
+        on();
+        top = Color.GREEN;
+        shown[0]++;
+        frame();
+        advance(AmbientSpeed.MEDIUM.sampleMillis);
+        assertEquals("the new picture starts a fade", 2, AmbientLight.copiesTakenForTests(media));
+
+        Canvas canvas = new Canvas(Bitmap.createBitmap(list.getWidth(), list.getHeight(), Bitmap.Config.ARGB_8888));
+        for (int i = 0; i < 4; i++) {
+            shown[0]++;
+            int before = list.redraws;
+            frame();
+            assertEquals("each frame of the video takes the next step", before + 1, list.redraws);
+            list.draw(canvas);
+            advance(30);
+            assertEquals("and the glow draws none of its own before the next", before + 1, list.redraws);
+        }
+
+        int stopped = list.redraws;
+        for (long waited = 0; waited < AmbientSpeed.MEDIUM.fadeMillis; waited += AmbientLight.FRAME) {
+            list.draw(canvas);
+            advance(AmbientLight.FRAME);
+        }
+        list.draw(canvas);
+        assertTrue("once the video stops the glow takes frames of its own", list.redraws > stopped + 2);
+        int edge = AmbientLight.faceForTests(media, AmbientLight.SIDE / 2, AmbientLight.RING - 1);
+        assertEquals("and fades all the way: " + hex(edge), Color.GREEN & 0xFFFFFF, edge & 0xFFFFFF);
+
+        int done = list.redraws;
+        for (long waited = 0; waited < AmbientSpeed.MEDIUM.fadeMillis; waited += AmbientLight.FRAME) {
+            list.draw(canvas);
+            advance(AmbientLight.FRAME);
+        }
+        assertEquals("and none once the fade is done", done, list.redraws);
     }
 
     /** With Instagram in the background nothing was copied, but the tick still woke the app every few hundred ms (#341). */
