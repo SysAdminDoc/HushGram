@@ -433,8 +433,8 @@ public final class ChatReels {
 
     /**
      * The opener's read of whether the chat's chain was already rebuilt for a tap, [built] nonzero for
-     * yes. On 457 the opener reads it only when it opens a reel by itself from a notification, not on a
-     * tap in the chat. No when the tapped message is one left out of the chain, so Instagram rebuilds
+     * yes. On 460 the opener reads it only when it opens a reel by itself from a notification, not on a
+     * tap in the chat (LX/0Ei1;->A01 on 386614099, beside its notificationControl trace). No when the tapped message is one left out of the chain, so Instagram rebuilds
      * it as at a first open (#979). A tapped reel you sent no longer needs that: every message is in
      * the chat's list and the chain's filter lets the tapped one in ({@link #inChain(Object, Object)}).
      * [built] with the switch off, while HushGram is paused, before the settings are ready and on any
@@ -477,8 +477,9 @@ public final class ChatReels {
     /**
      * Remembers the reel of [message], one the viewer sent with item [id], held by [wrapper], or forgets
      * it when it's the one tapped: by the media the message shares and by the media of its wrapper's reel
-     * item. On 457 the wrapper answers no reel item for any message, so a reel you sent was never
-     * remembered and came back in the server's next page (#738).
+     * item. The shared media covers a message whose wrapper answers no reel item, which left a reel you
+     * sent unremembered, back in the server's next page (#738); 460's wrapper answers one from the
+     * message's media (LX/02Xu;->A0T on 386614099).
      */
     private static void remember(Object message, @Nullable Object wrapper, @Nullable String id) {
         try {
@@ -849,9 +850,10 @@ public final class ChatReels {
     /**
      * Whether the message just tapped is the one with item [id]: the chat's opener was last handed it
      * ({@link #opened(Object, Function)}), or one of the public text fields of the MessageIdentifier
-     * the tap was handed is [id]. 457's MessageIdentifier keeps the item id in one of its two id fields
-     * and has no text of its own, so reading its text never found the id and the reel you'd tapped was
-     * left out of the chain when you'd sent it (#979). Never throws.
+     * the tap was handed is [id]. 460's MessageIdentifier keeps the item id in one of its two id fields
+     * (public A00 and A01 on all four builds) and has no toString of its own, so reading its text never
+     * found the id and the reel you'd tapped was left out of the chain when you'd sent it (#979). Never
+     * throws.
      */
     static boolean isTapped(@Nullable String id) {
         if (id == null || id.isEmpty()) return false;

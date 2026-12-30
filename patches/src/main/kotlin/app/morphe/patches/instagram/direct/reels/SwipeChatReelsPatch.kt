@@ -428,8 +428,9 @@ internal fun checkAddTakesReels(placeholders: Placeholders, collector: ReelColle
  * `mediaId` from an item's [MEDIA]. The sent-by-you flag isn't set on every copy of a message, the one
  * Instagram makes for a message you've just sent included, so the extension also compares the sender
  * with the account, as Instagram does (#738). `sharedMediaId` reads the id of the media the message
- * shares, its original_media_igid, when the build's messages keep one: on 457 the wrapper answers no
- * reel item for any message, so that id is what the extension remembers a reel you sent by (#738).
+ * shares, its original_media_igid, when the build's messages keep one, so a reel you sent is still
+ * remembered when the wrapper answers no reel item for its message (#738). 460's wrapper answers one
+ * from the message's media (LX/02Xu;->A0T on 386614099).
  */
 internal fun skipSentReels(found: ReelCollector = findReelCollector()) {
     val collect = found.collect
@@ -599,8 +600,10 @@ internal fun findChainRebuild(opener: ChatReelOpener): FieldReference {
  * Has the opener hand its read of [flag], whether the chat's chain was already rebuilt for a tap, to
  * [REBUILT] before it tests it, so a tap on a reel you sent, left out of the chain while Only received
  * reels is on, rebuilds the chain as Instagram does at a chat's first tap and the viewer opens on that
- * reel, not the chain's first (#979). On 457 the opener reads it only when it opens a reel from a
- * notification; a tap in the chat finds its reel through the chain's filter ([keepSentReelsOutOfTheChain]).
+ * reel, not the chain's first (#979). On 460 the opener reads it only when it opens a reel from a
+ * notification (LX/0Ei1;->A01 on 386614099, beside its DirectInitialReshareChain.notificationControl
+ * trace, and likewise on the other three builds); a tap in the chat finds its reel through the chain's
+ * filter ([keepSentReelsOutOfTheChain]).
  * The hook goes right before the flag's `if-nez`, so the branch that rebuilds the collector when the
  * chain belongs to another screen still tests Instagram's own read.
  */

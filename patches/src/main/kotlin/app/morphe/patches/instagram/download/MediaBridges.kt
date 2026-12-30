@@ -393,7 +393,8 @@ internal const val STORY_LINK_INFO = "Lcom/instagram/api/schemas/StoryLinkInfoDi
 /**
  * The same for the links a story carries, for Links in the story menu: Media's `story_link_stickers`,
  * each sticker's link and that link's address. The sticker's type is the one the getter names with
- * a const-class (from 458, the case of Media's refresh that fills the list), and it implements one
+ * a const-class, or on 460 the case of Media's refresh that fills the list does (LX/06xt;->A09 naming
+ * LX/0UOP; on 386614099; Media keeps no getter of it on any 460 build), and it implements one
  * public interface with one getter answering [STORY_LINK_INFO], which both the tree-backed and the
  * parsed sticker answer. The link's `getUrl` keeps its name.
  */
