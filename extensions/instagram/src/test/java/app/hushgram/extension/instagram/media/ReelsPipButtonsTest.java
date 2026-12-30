@@ -132,6 +132,28 @@ public class ReelsPipButtonsTest {
         assertEquals("the window shows Pause", Collections.singletonList("Pause"), titles(window.last()));
     }
 
+    /** Both buttons go out as foreground broadcasts, so a tap never waits behind Instagram's background ones. */
+    @Test
+    public void buttonsSendForegroundBroadcasts() throws Exception {
+        players.start(video);
+        window.showing = true;
+        ReelsPipButtons.withActions(screen, 0);
+        RemoteAction pause = cast(ReelsPipButtons.actions(new ArrayList<>())).get(0);
+        assertEquals("Pause", pause.getTitle().toString());
+        assertForeground(pause);
+
+        tap(pause);
+        RemoteAction play = window.last().get(0);
+        assertEquals("Play", play.getTitle().toString());
+        assertForeground(play);
+    }
+
+    private static void assertForeground(RemoteAction button) {
+        Intent sent = org.robolectric.Shadows.shadowOf(button.getActionIntent()).getSavedIntent();
+        assertTrue(button.getTitle() + " is a foreground broadcast",
+                (sent.getFlags() & Intent.FLAG_RECEIVER_FOREGROUND) != 0);
+    }
+
     /** A video Instagram starts itself, the next reel, turns Play back into Pause. */
     @Test
     public void aVideoStartingTurnsPlayBackIntoPause() throws Exception {

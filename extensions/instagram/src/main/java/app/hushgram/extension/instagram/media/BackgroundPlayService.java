@@ -465,7 +465,9 @@ public final class BackgroundPlayService extends Service {
 
         @Override
         PendingIntent button(String action, int requestCode) {
-            Intent intent = new Intent(action).setPackage(context.getPackageName());
+            // Foreground, so a tap doesn't queue behind Instagram's own background broadcasts.
+            Intent intent = new Intent(action).setPackage(context.getPackageName())
+                    .addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
             return PendingIntent.getBroadcast(context, requestCode, intent, INTENT_FLAGS);
         }
 

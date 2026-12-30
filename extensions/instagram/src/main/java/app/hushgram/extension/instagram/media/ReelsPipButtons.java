@@ -269,7 +269,10 @@ public final class ReelsPipButtons {
 
     private static RemoteAction button(Activity activity, boolean play) {
         Context context = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
-        Intent intent = new Intent(play ? ACTION_PLAY : ACTION_PAUSE).setPackage(context.getPackageName());
+        // Foreground, or the tap waits seconds behind Instagram's own app-warming broadcasts,
+        // which arrive about once a second while the window shows.
+        Intent intent = new Intent(play ? ACTION_PLAY : ACTION_PAUSE).setPackage(context.getPackageName())
+                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
         PendingIntent tap = PendingIntent.getBroadcast(context, play ? PLAY_REQUEST : PAUSE_REQUEST, intent, INTENT_FLAGS);
         Icon icon = Icon.createWithResource(context, play ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause);
         String title = L10n.t(context, play ? "Play" : "Pause");

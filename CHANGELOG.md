@@ -328,6 +328,7 @@ Every HushGram release, newest first.
 * With `Glass buttons on Home's header` on, the glass disc behind the Menu button scrolls away with Home's header. It used to stay at the top right over your feed. Reported in #1286.
 * The comment box sits above the navigation bar while `See-through status bar` is on, or `Full screen` hides only the status bar. It used to slip under the bar, gestures or buttons alike. Reported in #1281.
 * With `Picture in picture for stories` on, the window shows the story you were watching instead of the last reel you played, and the reels window's buttons no longer sit on it doing nothing. Reported in #1129.
+* Pause and Play in the reels window, and the buttons on the background playback notification, respond as soon as you tap them. They could take three or four seconds while Instagram was busy in the background. Found while checking #1129.
 
 ### Improvements
 
