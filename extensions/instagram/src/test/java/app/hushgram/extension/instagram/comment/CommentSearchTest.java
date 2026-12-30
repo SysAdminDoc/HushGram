@@ -75,10 +75,11 @@ public class CommentSearchTest {
             }
             FrameLayout container = new FrameLayout(activity);
             container.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            ViewGroup bar = (ViewGroup) CommentSearch.box(activity, container);
+            ViewGroup box = (ViewGroup) CommentSearch.box(activity, container);
+            ViewGroup bar = (ViewGroup) box.getChildAt(0);
             LinearLayout column = new LinearLayout(activity);
             column.setOrientation(LinearLayout.VERTICAL);
-            column.addView(bar);
+            column.addView(box);
             column.addView(container, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             activity.setContentView(column);
             ShadowLooper.idleMainLooper();
@@ -117,6 +118,63 @@ public class CommentSearchTest {
             assertTrue("up goes back to the first bike", flashed(rows[1]));
             assertFalse(flashed(rows[3]));
             assertEquals(View.GONE, status.getVisibility());
+        }
+    }
+
+    /**
+     * The options under the field (#1292): Username finds the writer and not a comment naming them, a bad
+     * pattern with Regex on says so beside the field, and the next box opens with the options as left.
+     */
+    @Test
+    public void theOptionsSearchByNameSayWhenAPatternIsBadAndAreKept() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            activity.getSharedPreferences(CommentSearch.OPTIONS, Context.MODE_PRIVATE).edit().clear().commit();
+            Comments list = new Comments(activity);
+            String[] words = {"kim\nask bike_fan", "bike_fan\nnice view"};
+            View[] rows = new View[words.length];
+            for (int at = 0; at < words.length; at++) {
+                TextView row = new TextView(activity);
+                row.setText(words[at]);
+                rows[at] = row;
+                list.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 50));
+            }
+            FrameLayout container = new FrameLayout(activity);
+            container.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            ViewGroup box = (ViewGroup) CommentSearch.box(activity, container);
+            LinearLayout column = new LinearLayout(activity);
+            column.setOrientation(LinearLayout.VERTICAL);
+            column.addView(box);
+            column.addView(container, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            activity.setContentView(column);
+            lay(column, 320, 600);
+
+            ViewGroup bar = (ViewGroup) box.getChildAt(0);
+            ViewGroup chips = (ViewGroup) box.getChildAt(1);
+            EditText field = (EditText) bar.getChildAt(0);
+            TextView status = (TextView) bar.getChildAt(1);
+            View regex = chips.getChildAt(0);
+            View byName = chips.getChildAt(1);
+            View exact = chips.getChildAt(2);
+            assertFalse("Exact name waits for Username", exact.isEnabled());
+
+            byName.performClick();
+            assertTrue(byName.isSelected());
+            assertTrue(exact.isEnabled());
+            field.setText("@bike_fan");
+            field.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
+            assertTrue("the writer's comment, not the one naming them", flashed(rows[1]));
+            assertFalse(flashed(rows[0]));
+
+            regex.performClick();
+            field.setText("bike(");
+            assertEquals("Invalid pattern", String.valueOf(status.getText()));
+            assertEquals(View.VISIBLE, status.getVisibility());
+
+            ViewGroup again = (ViewGroup) ((ViewGroup) CommentSearch.box(activity, container)).getChildAt(1);
+            assertTrue("a new box keeps Regex", again.getChildAt(0).isSelected());
+            assertTrue("and Username", again.getChildAt(1).isSelected());
+            assertFalse(again.getChildAt(2).isSelected());
         }
     }
 

@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Search comments` has three toggles under its box. `Regex` reads what you type as a pattern, `Username` looks only at who wrote each comment, and `Exact name` matches that name whole. A broken pattern says so. Asked for in #1292.
 * All 17 Instagram 460.0.0.45.74 builds on APKMirror patch now, not just one per kind of phone, so the build Manager suggests works too. The README's build table lists them.
 * Settings got a calmer, denser look. Each page's name and a search button sit in the top bar, categories are plain tabs, and rows sit in borderless groups with larger text, so more fits on a screen. HushGram's pop-ups lost their outlines too, and a button that isn't the main one is plain text now.
 * A greyed-out switch says which switch to turn on first, and its own explanation moves behind its `?`. When several rest for the same reason, only the first says so, and the sliders and choices under it keep their value.

@@ -4069,3 +4069,7 @@ How big the name on a shared post's card is. At the standard setting it's the si
 # context: Liquid glass screens switch, the top bars on Explore, profiles and the Messages inbox turn to frosted glass (#1285)
 Glass top bars on Explore, profiles and Messages	أشرطة علوية زجاجية في استكشاف والملفات الشخصية والرسائل
 The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	تتحول الأشرطة العلوية في استكشاف والملفات الشخصية وصندوق الوارد في الرسائل إلى زجاج مصنفر مثل الشريط العلوي الشفاف في الرئيسية، ويظهر ما يمر تحتها عند التمرير ضبابيًا. يحتاج إلى Android 12 أو أحدث للتمويه.
+# context: Search comments, the box over a post's comments (#1292): three small toggles under the search field. Regex reads what's typed as a regular expression, Username (its own row) looks only at the name of who wrote each comment, Exact name makes that name match whole; Invalid pattern shows beside the field when the regular expression typed can't be used
+Regex	تعبير نمطي
+Exact name	الاسم بالضبط
+Invalid pattern	نمط غير صالح

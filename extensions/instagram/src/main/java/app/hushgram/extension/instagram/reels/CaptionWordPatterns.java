@@ -30,14 +30,15 @@ import app.hushgram.extension.shared.Logger;
  * than {@link #MOST_UNBOUNDED} that can repeat without end is never compiled. Neither is one Android
  * refuses. Each of those is matched as plain words instead, and {@link #notPatterns} names it, so the
  * list's row can say which. Only the first {@link #LONGEST_TEXT} characters of a caption go through a
- * pattern, and a matcher that runs out of stack counts as no match.
+ * pattern, and a matcher that runs out of stack counts as no match. Search comments (#1292) bounds the
+ * patterns typed in its box with {@link #compile} too.
  */
-final class CaptionWordPatterns {
+public final class CaptionWordPatterns {
     /** The longest entry read as a pattern. */
-    static final int LONGEST_PATTERN = 200;
+    public static final int LONGEST_PATTERN = 200;
 
     /** The most of a caption or comment a pattern reads. */
-    static final int LONGEST_TEXT = 1000;
+    public static final int LONGEST_TEXT = 1000;
 
     /** The most quantifiers one pattern may hold. */
     static final int MOST_QUANTIFIERS = 10;
@@ -153,7 +154,7 @@ final class CaptionWordPatterns {
     }
 
     /** [entry] compiled case-insensitively, or null when it's too long, could stall, or isn't a pattern Android takes. */
-    static Pattern compile(String entry) {
+    public static Pattern compile(String entry) {
         if (entry.length() > LONGEST_PATTERN || couldStall(entry)) return null;
         try {
             return Pattern.compile(icuSafe(entry), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);

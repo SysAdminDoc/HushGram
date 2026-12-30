@@ -58,13 +58,15 @@ final class CommentFinder {
         /** [row] is the match just scrolled to. */
         void found(View row);
 
-        /** One of {@link #CLEAR}, {@link #SEARCHING} or {@link #NO_MORE}. */
+        /** One of {@link #CLEAR}, {@link #SEARCHING}, {@link #NO_MORE} or {@link #INVALID}. */
         void status(int state);
     }
 
     static final int CLEAR = 0;
     static final int SEARCHING = 1;
     static final int NO_MORE = 2;
+    /** The pattern typed with Regex on can't be used (#1292), so there's nothing to look for. */
+    static final int INVALID = 3;
 
     /** The pause between a scroll and the next look, for the list to lay out the rows it brought in. */
     static final long STEP_MILLIS = 140;
@@ -88,7 +90,7 @@ final class CommentFinder {
     private static final Map<Class<?>, Method> DRAWN_METHODS = new HashMap<>();
 
     private final Host host;
-    private String needle = "";
+    private CommentQuery query = CommentQuery.NONE;
     @Nullable
     private View last;
     /** Where [last] was scrolled to: while it's still there, the list hasn't moved and it's the same comment. */
@@ -99,21 +101,29 @@ final class CommentFinder {
         this.host = host;
     }
 
-    /** The search was changed to [text]: any walk stops and the next find starts from the rows on screen. */
+    /** The search was changed to [text], matched as plain words in each comment's words. */
     void search(@Nullable CharSequence text) {
-        needle = fold(text);
+        search(CommentQuery.of(text, false, false, false));
+    }
+
+    /**
+     * The search was changed to [next]: any walk stops and the next find starts from the rows on screen.
+     * A pattern that can't be used says so in place of the results.
+     */
+    void search(CommentQuery next) {
+        query = next;
         last = null;
         walk++;
-        host.status(CLEAR);
+        host.status(next.invalid() ? INVALID : CLEAR);
     }
 
     boolean searching() {
-        return !needle.isEmpty();
+        return !query.empty() && !query.invalid();
     }
 
     /** Looks for the next row holding the search below the last match ([direction] 1) or above it (-1). */
     void find(int direction) {
-        if (needle.isEmpty()) return;
+        if (!searching()) return;
         int dir = direction < 0 ? -1 : 1;
         step(dir, ++walk, start(dir), unread(dir), 0, 0);
     }
@@ -127,7 +137,7 @@ final class CommentFinder {
         View previous = last;
         // A row's words can be half drawn, so it's known by staying put, or else by still holding the search.
         if (previous != null && previous.getParent() != null
-                && (previous.getTop() == lastTop || fold(text(previous)).contains(needle))) {
+                && (previous.getTop() == lastTop || query.matches(text(previous)))) {
             return previous.getTop();
         }
         return edge(dir);
@@ -202,7 +212,7 @@ final class CommentFinder {
             boolean unseen = dir > 0 ? row.getBottom() > seen : top < seen;
             if (!past || !unseen) continue;
             if (best != null && (dir > 0 ? top >= best.getTop() : top <= best.getTop())) continue;
-            if (fold(text(row)).contains(needle)) best = row;
+            if (query.matches(text(row))) best = row;
         }
         return best;
     }

@@ -28,6 +28,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import app.hushgram.extension.instagram.reels.CaptionWordPatterns;
+
 /** How Search comments walks a comments list (#560), against a list that scrolls and loads like Instagram's. */
 @RunWith(RobolectricTestRunner.class)
 public class CommentFinderTest {
@@ -453,6 +455,70 @@ public class CommentFinderTest {
         DrawingHost quiet = new DrawingHost(context);
         quiet.addView(new DrawnText(context, "a comment drawn on its own", false));
         assertTrue(CommentFinder.text(quiet).contains("drawn on its own"));
+    }
+
+    /**
+     * The box's options (#1292): plain words, a regular expression, the writer's name holding what's
+     * typed or matching all of it, and a pattern that can't be used, which finds nothing and never throws.
+     */
+    @Test
+    public void matchesPlainWordsPatternsAndNames() {
+        String alex = "alex_rides\nmy bike is red\n2h";
+        String sam = "sam.k\nAlex said nice bike\n5h";
+
+        assertTrue(CommentQuery.of("BIKE", false, false, false).matches(alex));
+        assertFalse(CommentQuery.of("bikes", false, false, false).matches(alex));
+
+        CommentQuery regex = CommentQuery.of("b[iy]ke\\s+is", true, false, false);
+        assertTrue(regex.matches(alex));
+        assertFalse(regex.matches(sam));
+        assertTrue("case and accents don't matter to a pattern", CommentQuery.of("J.SE", true, false, false).matches("kim\nJosé!"));
+
+        assertEquals("alex_rides", CommentQuery.username(alex));
+        assertEquals("a first word no username could be", "", CommentQuery.username("#tbt throwback\nkim"));
+        CommentQuery name = CommentQuery.of("@alex", false, true, false);
+        assertTrue("a name holding what's typed", name.matches(alex));
+        assertFalse("words in the comment aren't the name", name.matches(sam));
+        assertFalse("Exact name wants all of it", CommentQuery.of("alex", false, true, true).matches(alex));
+        assertTrue(CommentQuery.of("ALEX_RIDES", false, true, true).matches(alex));
+        assertTrue("a pattern can name the writer", CommentQuery.of("^sam\\.", true, true, false).matches(sam));
+        assertFalse("and must match all of the name with Exact name on", CommentQuery.of("sam", true, true, true).matches(sam));
+        assertTrue(CommentQuery.of("sam\\.[a-z]", true, true, true).matches(sam));
+
+        String tooLong = new String(new char[CaptionWordPatterns.LONGEST_PATTERN + 1]).replace('\0', 'a');
+        for (String bad : new String[]{"bike(", "(a+)+$", "(x)\\1", tooLong}) {
+            CommentQuery invalid = CommentQuery.of(bad, true, false, false);
+            assertTrue(bad, invalid.invalid());
+            assertFalse(invalid.matches("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab bike("));
+        }
+        assertFalse("plain words are never a pattern", CommentQuery.of("bike(", false, false, false).invalid());
+    }
+
+    /** A bad pattern says so in place of results and the walk doesn't start; a name search lands on that writer's comment. */
+    @Test
+    public void anInvalidPatternFindsNothingAndANameSearchFindsTheWriter() {
+        Map<Integer, String> rows = new HashMap<>();
+        rows.put(6, "bike_fan\nwhat a view");
+        rows.put(12, "lee\nbike_fan is right");
+        FakeList list = new FakeList(comments(20, rows), 20, 0, 0);
+        CommentFinder finder = new CommentFinder(list);
+
+        finder.search(CommentQuery.of("view(", true, false, false));
+        assertEquals(CommentFinder.INVALID, list.last());
+        assertFalse(finder.searching());
+        finder.find(1);
+        list.settle();
+        assertEquals(0, list.scrolls);
+        assertNull(list.found);
+
+        finder.search(CommentQuery.of("bike_fan", false, true, true));
+        assertEquals(CommentFinder.CLEAR, list.last());
+        finder.find(1);
+        list.settle();
+        assertEquals(6, list.foundIndex);
+        finder.find(1);
+        list.settle();
+        assertEquals("lee's comment only names bike_fan", CommentFinder.NO_MORE, list.last());
     }
 
     /** A drawn comment is found by the walk too, through the list's rows. */

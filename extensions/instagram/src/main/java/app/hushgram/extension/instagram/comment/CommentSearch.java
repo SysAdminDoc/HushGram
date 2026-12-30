@@ -5,10 +5,12 @@
 package app.hushgram.extension.instagram.comment;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.TypedArray;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -20,8 +22,10 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -42,7 +46,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * the next comment holding the words, or the name, typed in, and the up arrow to the one before.
  * {@link CommentFinder} does the looking, loading more comments as it scrolls the way a person
  * scrolling would, and the comment it lands on flashes. Only comments Instagram has put in the list
- * are searched, so replies still folded under View replies aren't.
+ * are searched, so replies still folded under View replies aren't. Under the field, Regex reads what's
+ * typed as a regular expression, Username looks only at who wrote each comment, and Exact name wants
+ * the whole name (#1292); {@link CommentQuery} does the matching.
  *
  * <p>The patch calls {@link #contentShown} as each comments sheet screen finishes making its view.
  * With the switch off, or paused, nothing is added. Giveaway odds (#1053) puts its line under the
@@ -204,11 +210,16 @@ public final class CommentSearch {
         }
     }
 
-    /** The bar: the field, then the status, then the up and down arrows. */
+    /**
+     * The box: the bar with the field, the status and the up and down arrows, and under it the options
+     * (#1292): Regex, Username and Exact name, each kept from one sheet to the next.
+     */
     static View box(Context context, View container) {
         int ink = ink(context);
+        LinearLayout box = new LinearLayout(context);
+        box.setTag(TAG);
+        box.setOrientation(LinearLayout.VERTICAL);
         LinearLayout bar = new LinearLayout(context);
-        bar.setTag(TAG);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(context, 16), dp(context, 4), dp(context, 8), dp(context, 4));
@@ -241,6 +252,14 @@ public final class CommentSearch {
         bar.addView(down);
 
         CommentFinder finder = new CommentFinder(new ListHost(container, status, ink));
+        Options options = Options.read(context);
+        Runnable again = () -> {
+            try {
+                finder.search(options.query(field.getText()));
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.COMMENT_SEARCH, HOOK, failure);
+            }
+        };
         field.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence text, int start, int count, int after) {
@@ -252,11 +271,7 @@ public final class CommentSearch {
 
             @Override
             public void afterTextChanged(Editable text) {
-                try {
-                    finder.search(text);
-                } catch (Throwable failure) {
-                    HookStatus.threw(FamilyNames.COMMENT_SEARCH, HOOK, failure);
-                }
+                again.run();
             }
         });
         field.setOnEditorActionListener((view, action, event) -> {
@@ -283,7 +298,137 @@ public final class CommentSearch {
                 finder.stop();
             }
         });
-        return bar;
+        box.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        box.addView(chips(context, ink, options, again),
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return box;
+    }
+
+    /** The file the box's options are kept in, apart from the settings: they're how the box was left, not a setting. */
+    static final String OPTIONS = "hushgram_comment_search";
+    static final String REGEX = "regex";
+    static final String BY_NAME = "username";
+    static final String WHOLE_NAME = "whole_name";
+
+    /** The box's three options, read once per box and written each time one is tapped. */
+    static final class Options {
+        @Nullable private final SharedPreferences store;
+        boolean regex;
+        boolean byName;
+        boolean wholeName;
+
+        private Options(@Nullable SharedPreferences store) {
+            this.store = store;
+            if (store == null) return;
+            regex = store.getBoolean(REGEX, false);
+            byName = store.getBoolean(BY_NAME, false);
+            wholeName = store.getBoolean(WHOLE_NAME, false);
+        }
+
+        static Options read(Context context) {
+            SharedPreferences store = null;
+            try {
+                store = context.getSharedPreferences(OPTIONS, Context.MODE_PRIVATE);
+            } catch (RuntimeException unreadable) {
+                // Starts with all three off, and nothing is kept.
+            }
+            return new Options(store);
+        }
+
+        void save() {
+            if (store != null) store.edit().putBoolean(REGEX, regex).putBoolean(BY_NAME, byName).putBoolean(WHOLE_NAME, wholeName).apply();
+        }
+
+        /** What [typed] looks for with the options as they are. Exact name only counts with Username on. */
+        CommentQuery query(@Nullable CharSequence typed) {
+            return CommentQuery.of(typed, regex, byName, byName && wholeName);
+        }
+    }
+
+    /**
+     * The row of options under the field: Regex, Username and Exact name, each a chip that's ticked or not.
+     * Exact name is greyed out while Username is off. A tap keeps the change and runs [again], the search
+     * with the options as they are now.
+     */
+    static LinearLayout chips(Context context, int ink, Options options, Runnable again) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPaddingRelative(dp(context, 16), 0, dp(context, 8), dp(context, 4));
+        TextView regex = chip(context, L10n.t("Regex"), ink);
+        TextView byName = chip(context, L10n.t("Username"), ink);
+        TextView wholeName = chip(context, L10n.t("Exact name"), ink);
+        Runnable paint = () -> {
+            tick(regex, options.regex, true, ink);
+            tick(byName, options.byName, true, ink);
+            tick(wholeName, options.wholeName, options.byName, ink);
+        };
+        paint.run();
+        regex.setOnClickListener(view -> {
+            options.regex = !options.regex;
+            changed(options, paint, again);
+        });
+        byName.setOnClickListener(view -> {
+            options.byName = !options.byName;
+            changed(options, paint, again);
+        });
+        wholeName.setOnClickListener(view -> {
+            if (!options.byName) return;
+            options.wholeName = !options.wholeName;
+            changed(options, paint, again);
+        });
+        for (TextView chip : new TextView[]{regex, byName, wholeName}) {
+            LinearLayout.LayoutParams where = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 30));
+            where.setMarginEnd(dp(context, 8));
+            row.addView(chip, where);
+        }
+        return row;
+    }
+
+    private static void changed(Options options, Runnable paint, Runnable again) {
+        try {
+            options.save();
+            paint.run();
+            again.run();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.COMMENT_SEARCH, HOOK, failure);
+        }
+    }
+
+    private static TextView chip(Context context, String label, int ink) {
+        TextView chip = new TextView(context);
+        chip.setText(label);
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        chip.setGravity(Gravity.CENTER);
+        chip.setSingleLine(true);
+        chip.setPadding(dp(context, 12), 0, dp(context, 12), 0);
+        chip.setClickable(true);
+        chip.setFocusable(true);
+        chip.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(CheckBox.class.getName());
+                info.setCheckable(true);
+                info.setChecked(host.isSelected());
+            }
+        });
+        return chip;
+    }
+
+    /** Draws [chip] ticked or not, and greyed out when it can't be tapped. */
+    static void tick(TextView chip, boolean ticked, boolean enabled, int ink) {
+        Context context = chip.getContext();
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(dp(context, 15));
+        shape.setStroke(Math.max(1, dp(context, 1)), withAlpha(ink, ticked ? 0x8C : 0x40));
+        shape.setColor(ticked ? withAlpha(ink, 0x26) : Color.TRANSPARENT);
+        chip.setBackground(shape);
+        chip.setTextColor(withAlpha(ink, ticked ? 0xFF : 0xA6));
+        chip.setTypeface(null, ticked ? Typeface.BOLD : Typeface.NORMAL);
+        chip.setSelected(ticked);
+        chip.setEnabled(enabled);
+        chip.setAlpha(enabled ? 1f : 0.4f);
     }
 
     /**
@@ -415,7 +560,8 @@ public final class CommentSearch {
         @Override
         public void status(int state) {
             String text = state == CommentFinder.SEARCHING ? L10n.t("Searching...")
-                    : state == CommentFinder.NO_MORE ? L10n.t("No more matches") : "";
+                    : state == CommentFinder.NO_MORE ? L10n.t("No more matches")
+                    : state == CommentFinder.INVALID ? L10n.t("Invalid pattern") : "";
             status.setText(text);
             status.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
         }
