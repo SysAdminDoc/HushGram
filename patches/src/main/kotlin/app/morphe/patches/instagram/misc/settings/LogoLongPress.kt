@@ -7,9 +7,11 @@ package app.morphe.patches.instagram.misc.settings
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patches.instagram.misc.extension.classesCallingInto
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -95,10 +97,18 @@ internal fun logoLongPressSitesIn(method: Method): List<LogoSite> {
 /**
  * Every place [LOGO_BAR] gives its title view, and so the Instagram logo in it, a long press. In
  * 450 that's one call, in the method that draws the header from a state (MainFeedActionBar.A08),
- * on the field holding the title view, in each of the seven builds.
+ * on the field holding the title view, in each of the seven builds. The newer 460 builds
+ * (386614048 to 386614051) move that draw into a static method of another class taking the bar
+ * first (05dE.A08 on 386614048), read only when the bar's own methods give none.
  */
 internal fun logoLongPressSites(): List<LogoSite> =
-    classDefByOrNull(LOGO_BAR)?.methods?.flatMap(::logoLongPressSitesIn).orEmpty()
+    classDefByOrNull(LOGO_BAR)?.methods?.flatMap(::logoLongPressSitesIn).orEmpty().ifEmpty {
+        classesCallingInto(LOGO_BAR).flatMap { owner ->
+            owner.methods.filter { method ->
+                AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.firstOrNull()?.toString() == LOGO_BAR
+            }.flatMap(::logoLongPressSitesIn)
+        }
+    }
 
 /**
  * Sends Instagram's call that gives Home's title view its long press to [LOGO_LONG_PRESS_STAND_IN],

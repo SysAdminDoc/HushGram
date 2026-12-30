@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.comment.replace
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesCallingInto
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.util.readOnly
@@ -114,7 +115,7 @@ internal fun findHomeHeader(): HomeHeaderHook {
             method.parameterTypes[1].toString() == SESSION && method.parameterTypes[2].toString().startsWith("L") &&
             !method.parameterTypes[2].toString().startsWith("Landroid/") &&
             method.parameterTypes.drop(3).all { it.toString().length == 1 }
-    }
+    }.ifEmpty { drawsOutsideTheHeader() }
     val draw = draws.singleOrNull() ?: refuse("expected one method in $MAIN_FEED_ACTION_BAR drawing the header from a state, found ${draws.size}")
     val stateType = draw.parameterTypes[2].toString()
     val state = classDefByOrNull(stateType) ?: refuse("the header's state $stateType isn't in the app")
@@ -143,9 +144,16 @@ internal fun findHomeHeader(): HomeHeaderHook {
     val wiring = bar.methods.filter { method ->
         method.returnType == "V" && method.parameterTypes.size == 2 && method.parameterTypes[0].toString() == IMAGE_VIEW &&
             method.parameterTypes[1].toString().startsWith("L")
+    }.ifEmpty {
+        // The newer 460 builds make it static, taking the header between the ImageView and the button (A02 on 386614048).
+        bar.methods.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.size == 3 &&
+                method.parameterTypes[0].toString() == IMAGE_VIEW && method.parameterTypes[1].toString() == MAIN_FEED_ACTION_BAR &&
+                method.parameterTypes[2].toString().startsWith("L")
+        }
     }
     val wire = wiring.singleOrNull() ?: refuse("expected one method in $MAIN_FEED_ACTION_BAR wiring an image button, found ${wiring.size}")
-    val image = wire.parameterTypes[1].toString()
+    val image = wire.parameterTypes.last().toString()
     val asked = draw.code().filter { it.opcode == Opcode.INSTANCE_OF }
         .mapNotNull { (it as ReferenceInstruction).reference as? TypeReference }.map { it.type }.toSet()
     if (image !in asked) refuse("the header doesn't ask whether a button is its image button $image, it asked about $asked")
@@ -223,6 +231,20 @@ internal fun findHomeHeader(): HomeHeaderHook {
         draw, constructor, list, image, "$image->${icon.name}:I", badge, "$MAIN_FEED_ACTION_BAR->${row.name}:$LINEAR_LAYOUT",
         "$MAIN_FEED_ACTION_BAR->${start.name}:$LINEAR_LAYOUT", "$MAIN_FEED_ACTION_BAR->${title.name}:$TITLE_VIEW",
     )
+}
+
+/**
+ * Where the newer 460 builds (386614048 to 386614051) move the draw out of the header: a static
+ * method of another class calling into it (05dE.A08 on 386614048), taking the header first and the
+ * state third, any flags after, with no session among them. The hook's p0 is still the header.
+ */
+private fun drawsOutsideTheHeader(): List<Method> = classesCallingInto(MAIN_FEED_ACTION_BAR).flatMap { owner ->
+    owner.methods.filter { method ->
+        val parameters = method.parameterTypes.map(CharSequence::toString)
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && parameters.size >= 3 &&
+            parameters[0] == MAIN_FEED_ACTION_BAR && parameters[2].startsWith("L") && !parameters[2].startsWith("Landroid/") &&
+            parameters[2] != MAIN_FEED_ACTION_BAR && parameters.drop(3).all { it.length == 1 }
+    }
 }
 
 /**
