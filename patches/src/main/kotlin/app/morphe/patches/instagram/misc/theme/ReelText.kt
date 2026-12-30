@@ -101,13 +101,16 @@ private fun Instruction.textColorArgument(): Int? {
 /**
  * For an int field write at [at] whose value is the color a static `(scope, int)int` resolves from
  * what a static `(Context, int)int` answered for a theme attribute, the instructions right before it,
- * the register the color is in; null otherwise.
+ * the register the color is in; null otherwise. The newer 460 builds (`LX/0112;->A06` on 386614048)
+ * outline the pair into one static `(Context, scope, int)int`, taken as well when that is all its body does.
  */
 private fun styleColor(code: List<Instruction>, at: Int): Int? {
-    if (at < 4 || code[at].opcode != Opcode.IPUT) return null
+    if (at < 2 || code[at].opcode != Opcode.IPUT) return null
     val color = (code[at] as TwoRegisterInstruction).registerA
     val taken = code[at - 1].takeIf { it.opcode == Opcode.MOVE_RESULT } as? OneRegisterInstruction ?: return null
     if (taken.registerA != color) return null
+    if (staticCall(code[at - 2])?.let(::isOutlinedThemeColor) == true) return color
+    if (at < 4) return null
     val resolve = code[at - 2] as? FiveRegisterInstruction ?: return null
     val resolved = staticCall(code[at - 2]) ?: return null
     if (resolved.returnType != "I" || resolved.parameterTypes.size != 2 || resolved.parameterTypes[1].toString() != "I") return null
@@ -116,6 +119,36 @@ private fun styleColor(code: List<Instruction>, at: Int): Int? {
     val read = staticCall(code[at - 4]) ?: return null
     if (read.returnType != "I" || read.parameterTypes.map(Any::toString) != listOf(CONTEXT, "I")) return null
     return color
+}
+
+/**
+ * Whether [called] is a static `(Context, scope, int)int` whose body only hands its Context and int to a
+ * static `(Context, int)int` and that answer with its scope to a static `(scope, int)int`, returning it.
+ */
+private fun isOutlinedThemeColor(called: MethodReference): Boolean {
+    val types = called.parameterTypes.map(Any::toString)
+    if (called.returnType != "I" || types.size != 3 || types[0] != CONTEXT || types[2] != "I") return false
+    if (!types[1].startsWith("L") || types[1].startsWith("Landroid/") || types[1].startsWith("Ljava/")) return false
+    val helper = classDefByOrNull(called.definingClass)?.methods?.firstOrNull {
+        it.name == called.name && it.returnType == "I" && it.parameterTypes.map(Any::toString) == types &&
+            AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: return false
+    val body = helper.code()
+    if (body.size != 5 || body[4].opcode != Opcode.RETURN) return false
+    val read = staticCall(body[0]) ?: return false
+    val resolve = staticCall(body[2]) ?: return false
+    if (read.returnType != "I" || read.parameterTypes.map(Any::toString) != listOf(CONTEXT, "I")) return false
+    if (resolve.returnType != "I" || resolve.parameterTypes.map(Any::toString) != listOf(types[1], "I")) return false
+    val attribute = body[1].takeIf { it.opcode == Opcode.MOVE_RESULT } as? OneRegisterInstruction ?: return false
+    val answer = body[3].takeIf { it.opcode == Opcode.MOVE_RESULT } as? OneRegisterInstruction ?: return false
+    val first = body[0] as FiveRegisterInstruction
+    val second = body[2] as FiveRegisterInstruction
+    val returned = (body[4] as OneRegisterInstruction).registerA
+    val registers = helper.implementation?.registerCount ?: return false
+    val context = registers - 3
+    return first.registerCount == 2 && first.registerC == context && first.registerD == context + 2 &&
+        second.registerCount == 2 && second.registerC == context + 1 && second.registerD == attribute.registerA &&
+        returned == answer.registerA
 }
 
 private fun staticCall(instruction: Instruction): MethodReference? =
