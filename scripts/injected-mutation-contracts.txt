@@ -3019,10 +3019,13 @@ once-call Lapp/hushgram/extension/instagram/media/ReelsPipStills;->window(ILjava
 # The window's bind, the Litho lambda's invoke loading clips_pip, hands its lambda and arguments to
 # binding, asks bound which reel to bind the player to (none for a picture) and page which carousel
 # page it plays, at its second check for a reel. Left out, a picture's reel goes to the player and
-# the window stays black; twice or elsewhere, it isn't the hook the patch wrote.
+# the window stays black; twice or elsewhere, it isn't the hook the patch wrote. Right before the
+# bind hands its player the source's arguments, bindsPlayer gets that player (#1129). Left out, a
+# photo's song is paused as soon as it starts.
 once-call Lapp/hushgram/extension/instagram/media/ReelsPipStills;->binding(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding clips_pip
 once-call Lapp/hushgram/extension/instagram/media/ReelsPipStills;->bound(Landroid/view/View;Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding clips_pip
 once-call Lapp/hushgram/extension/instagram/media/ReelsPipStills;->page(Ljava/lang/Object;)Ljava/lang/Integer; in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding clips_pip
+once-call Lapp/hushgram/extension/instagram/media/ReelsPipStills;->bindsPlayer(Ljava/lang/Object;)V in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding clips_pip
 # The receiver of the window's Previous and Next, the instance (Context, Intent, ...) method comparing
 # the action's hash with both, asks skip first, which turns a carousel's page and answers 1, or 0 to
 # leave the action to Instagram. Left out, Previous and Next go to another reel from any page; twice

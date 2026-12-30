@@ -70,6 +70,12 @@ public class ReelsPipStillsTest {
     private final Map<Object, String> pictureOf = new HashMap<>();
     private final Map<Object, Integer> widthOf = new HashMap<>();
     private final Map<Object, Integer> heightOf = new HashMap<>();
+    /** The Media that carry a song (#1129). */
+    private final List<Object> songs = new ArrayList<>();
+    /** The player the bind hands the reel's source, when it goes on with a reel. */
+    private Object windowPlayer;
+    /** Whether the window's pause reaches the players, for the tests of what it leaves playing. */
+    private boolean pausePlayers;
     private final List<String> events = new ArrayList<>();
     /** The shapes the window was set to, and the screen they were set on. */
     private final List<Rational> shapes = new ArrayList<>();
@@ -123,6 +129,11 @@ public class ReelsPipStillsTest {
             public Integer height(Object media) {
                 return heightOf.get(media);
             }
+
+            @Override
+            public boolean song(Object media) {
+                return songs.contains(media);
+            }
         };
         ReelsPipStills.windowForTests = new ReelsPipStills.Window() {
             @Override
@@ -134,6 +145,7 @@ public class ReelsPipStillsTest {
             @Override
             public void pause() {
                 events.add("pause");
+                if (pausePlayers) ReelsPipStills.pausePlayers();
             }
 
             @Override
@@ -577,6 +589,86 @@ public class ReelsPipStillsTest {
         }
     }
 
+    // ---- A photo's song (#1129) ----
+
+    /**
+     * A photo with a song binds the window's player to the post's own source, its song, as the Reels
+     * viewer does: that player plays on under the picture, the reel before's is paused once the bind
+     * is done and again when Instagram starts it, and Play in the window plays the song alone.
+     */
+    @Test
+    public void aPhotosSongPlaysWhileTheReelBeforesStops() {
+        SettingsPauseForTests.Players players = SettingsPauseForTests.install();
+        try {
+            inWindow = true;
+            pausePlayers = true;
+            Object before = new Object();
+            windowPlayer = new Object();
+            players.start(before);
+
+            Object reel = withSong(reel(1, "https://scontent.cdninstagram.com/photo.jpg"));
+            ReelsPipStills.binding(bindLambda, bindScope, layout);
+            assertSame("the bind goes on with the reel", reel, ReelsPipStills.bound(layout, reel));
+            assertNull("for the post's own source", ReelsPipStills.page(reel));
+            ReelsPipStills.bindsPlayer(windowPlayer);
+            assertNotNull("the picture shows over the player", slides().picture.getDrawable());
+            players.start(windowPlayer);
+            idle();
+            assertTrue("the song plays", players.isPlaying(windowPlayer));
+            assertFalse("the reel before's player stops", players.isPlaying(before));
+
+            players.start(before);
+            idle();
+            assertFalse("and stops again when Instagram starts it", players.isPlaying(before));
+            assertTrue(players.isPlaying(windowPlayer));
+            assertEquals(Arrays.asList(before, before), players.paused);
+            String report = String.join("\n", HookStatus.report());
+            assertTrue(report, report.contains(ReelsPipStills.COUNT_SONG + " 1"));
+
+            ReelsPipButtons.pauseTapped();
+            assertFalse(players.isPlaying(windowPlayer));
+            ReelsPipButtons.playTapped();
+            assertEquals("Play plays the song alone", Collections.singletonList(windowPlayer), players.played);
+        } finally {
+            SettingsPauseForTests.forget();
+            ReelsPipButtons.resetForTests();
+        }
+    }
+
+    /**
+     * A carousel's song plays on as Next turns to its next picture, with no bind. A photo without a
+     * song after it binds no player, and the song's player Instagram had is paused under it.
+     */
+    @Test
+    public void aPhotoWithoutASongStaysSilent() {
+        SettingsPauseForTests.Players players = SettingsPauseForTests.install();
+        try {
+            inWindow = true;
+            pausePlayers = true;
+            windowPlayer = new Object();
+            Object pages = withSong(carousel(page(1, "https://scontent.cdninstagram.com/1.jpg"), page(1, "https://scontent.cdninstagram.com/2.jpg")));
+            bindReel = pages;
+            assertSame(pages, instagramBindsReel(pages));
+            players.start(windowPlayer);
+            idle();
+            events.clear();
+            assertEquals(1, ReelsPipStills.skip(new Intent(ReelsPipStills.ACTION_NEXT)));
+            idle();
+            assertEquals("https://scontent.cdninstagram.com/2.jpg", slides().want);
+            assertFalse("no bind and no pause: " + events, events.contains("bind null") || events.contains("pause"));
+            assertTrue("the song plays on", players.isPlaying(windowPlayer));
+
+            Object silent = reel(1, "https://scontent.cdninstagram.com/photo.jpg");
+            assertNull("no song binds no player", instagramBindsReel(silent));
+            assertFalse("the song before stops", players.isPlaying(windowPlayer));
+            players.start(windowPlayer);
+            idle();
+            assertFalse("and stays quiet when Instagram starts it", players.isPlaying(windowPlayer));
+        } finally {
+            SettingsPauseForTests.forget();
+        }
+    }
+
     // ---- Helpers ----
 
     /** Gives a reel's Media a size. */
@@ -588,11 +680,16 @@ public class ReelsPipStillsTest {
     }
 
 
-    /** The way the patched bind runs: its arguments, then the reel, then the page. Answers the page. */
+    /**
+     * The way the patched bind runs: its arguments, then the reel, then the page, and with a reel,
+     * its player right before it gets the source. Answers the page.
+     */
     private Integer instagramBinds(Object reel) {
         ReelsPipStills.binding(bindLambda, bindScope, layout);
         Object answer = ReelsPipStills.bound(layout, reel);
-        return ReelsPipStills.page(answer);
+        Integer page = ReelsPipStills.page(answer);
+        if (answer != null && windowPlayer != null) ReelsPipStills.bindsPlayer(windowPlayer);
+        return page;
     }
 
     /** The same, answering the reel the bind goes on with. */
@@ -600,7 +697,14 @@ public class ReelsPipStillsTest {
         ReelsPipStills.binding(bindLambda, bindScope, layout);
         Object answer = ReelsPipStills.bound(layout, reel);
         ReelsPipStills.page(answer);
+        if (answer != null && windowPlayer != null) ReelsPipStills.bindsPlayer(windowPlayer);
         return answer;
+    }
+
+    /** Gives a reel's Media a song. */
+    private Object withSong(Object reel) {
+        songs.add(mediaOf.get(reel));
+        return reel;
     }
 
     private Object reel(int type, String picture) {

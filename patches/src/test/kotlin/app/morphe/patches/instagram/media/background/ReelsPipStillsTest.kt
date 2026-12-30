@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.media.taptoplay.PLAY_INTERNAL
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -47,7 +48,7 @@ class ReelsPipStillsTest {
             "ReelsPipStills declares no $PIP_STILLS_TYPE stub: $declared",
             "$REELS_PIP_STILLS->$PIP_STILLS_TYPE(Ljava/lang/Object;)Ljava/lang/Integer;" in declared,
         )
-        for (hook in listOf(PIP_STILLS_BINDING, PIP_STILLS_BOUND, PIP_STILLS_PAGE, PIP_STILLS_SKIP)) {
+        for (hook in listOf(PIP_STILLS_BINDING, PIP_STILLS_BOUND, PIP_STILLS_PAGE, PIP_STILLS_PLAYER, PIP_STILLS_SKIP)) {
             assertTrue("ReelsPipStills declares no $hook: $declared", hook in declared)
         }
         assertTrue(
@@ -72,9 +73,10 @@ class ReelsPipStillsTest {
     /**
      * In every build, the window's bind hands the extension its arguments, then its layout and reel
      * right where it asks a second time whether it has a reel, goes on with the reel the extension
-     * answers, cast back to the reel's class, and reads the page the extension answers. The rest is
-     * stock, the extension's Media read is the reel's one Media field, and its width and height
-     * reads are Media's own original_width and original_height getters.
+     * answers, cast back to the reel's class, and reads the page the extension answers. Right before
+     * it hands its player, IgVideoPlayerImpl, the arguments made from the source, the extension gets
+     * that player (#1129). The rest is stock, the extension's Media read is the reel's one Media
+     * field, and its width and height reads are Media's own original_width and original_height getters.
      */
     @Test
     fun eachBuildHandsTheBindItsReel() {
@@ -115,7 +117,22 @@ class ReelsPipStillsTest {
             assertEquals("$label: of the reel", sites.reel, (code[at + 4] as FiveRegisterInstruction).registerC)
             assertEquals("$label: into the page's register", sites.index, (code[at + 5] as OneRegisterInstruction).registerA)
             assertEquals("$label: before Instagram asks", Opcode.IF_EQZ, code[at + 6].opcode)
-            assertEquals("$label: the rest is stock", stock.kinds(), (code.take(at) + code.drop(at + 6)).kinds())
+
+            // #1129: the player the bind hands the source goes to the extension right before.
+            assertTrue("$label: the handoff comes after the source", sites.handoff > sites.source)
+            assertEquals("$label: the handoff names the player", sites.player, stock[sites.handoff].firstRegister())
+            assertEquals("$label: the player is IgVideoPlayerImpl", players(bundle), sites.playerType)
+            val handed = sites.handoff + 6
+            assertEquals("$label: the player goes to the extension", PIP_STILLS_PLAYER, code[handed].reference())
+            assertEquals("$label: that player alone", listOf(sites.player), (code[handed] as RegisterRangeInstruction).let {
+                (it.startRegister until it.startRegister + it.registerCount).toList()
+            })
+            assertEquals("$label: right before the handoff", stock[sites.handoff].reference(), code[handed + 1].reference())
+            assertEquals(
+                "$label: the rest is stock",
+                stock.kinds(),
+                (code.take(at) + code.subList(at + 6, handed) + code.drop(handed + 1)).kinds(),
+            )
 
             val read = context.mutableClassDefBy(REELS_PIP_STILLS).methods.single { it.name == PIP_STILLS_MEDIA }
                 .implementation!!.instructions.toList()
@@ -265,6 +282,12 @@ class ReelsPipStillsTest {
             .map { it.definingClass }.filter { it !in have && it.startsWith("LX/") }.toSet()
         return tagged + FixtureDex.classes(bundle, reels + FixtureDex.models(bundle).media).values
     }
+
+    /** IgVideoPlayerImpl: the one class loading playInternal's log line, whose starts the extension hears of. */
+    private fun players(bundle: File): String = FixtureDex.classesLoading(bundle, PLAY_INTERNAL).map { it.type }.distinct().single()
+
+    /** An invoke's first register: its object for an instance call. */
+    private fun Instruction.firstRegister(): Int = (this as? FiveRegisterInstruction)?.registerC ?: (this as RegisterRangeInstruction).startRegister
 
     /** The classes loading the hash of the window's Next action. */
     private fun classesSwitchingOnNext(bundle: File): List<ClassDef> {

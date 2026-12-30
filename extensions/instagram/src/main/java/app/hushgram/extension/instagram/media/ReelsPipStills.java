@@ -60,6 +60,13 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * starting is paused once its start is done ({@link #started}), and so is one still playing once the
  * photo's bind is done, and the window's Play plays nothing ({@link ReelsPipButtons}).
  *
+ * <p>A photo or a carousel with a song played nothing in the window (#1129). Instagram's Reels viewer
+ * plays that song on the reel's own player, under the picture: the reel's video source is the song
+ * when its Media isn't a video and has music. So the bind goes on with such a reel ({@link #bound}
+ * answers it, with no page, for the source of the whole post), hands the extension its player right
+ * before that player gets the source ({@link #bindsPlayer}), and that one player is left playing by
+ * the pauses above while its picture shows. A photo with no song stays silent.
+ *
  * <p>Instagram's Previous and Next in the window go a reel back or on. The patch has their receiver
  * ask {@link #skip} first, and on a carousel with a page that way, the window turns to it, binding
  * again for a video page, and the reel stays. Past the last page, or before the first, Instagram
@@ -76,6 +83,8 @@ public final class ReelsPipStills {
     static final String HOOK = "photos in the reels window";
     /** What a video kept quiet under a photo in the window is counted under (#1006). */
     static final String COUNT_QUIET = "videos paused under a photo in the window";
+    /** What a photo's song the window's player plays is counted under (#1129). */
+    static final String COUNT_SONG = "photo songs played in the window";
 
     /** Instagram's {@code media_type} for a photo, a video and a carousel. */
     static final int PHOTO = 1;
@@ -117,6 +126,11 @@ public final class ReelsPipStills {
         /** A Media's original height. */
         @Nullable
         Integer height(Object media);
+
+        /** Whether a Media carries a song: its music, from a reel's or a photo's metadata, and that music's track. */
+        default boolean song(Object media) {
+            return false;
+        }
     }
 
     /** What the window does besides drawing, for tests. */
@@ -166,6 +180,11 @@ public final class ReelsPipStills {
     /** The carousel page whose video the bind plays next. */
     @Nullable
     private static Integer playPage;
+    /** Whether the bind running now gives its player a photo's song, until it hands the player over (#1129). */
+    private static boolean songBinding;
+    /** The window's player the last bind gave a photo's song (#1129). */
+    @Nullable
+    private static WeakReference<Object> songPlayer;
 
     private static final class Shown {
         final WeakReference<View> layout;
@@ -173,6 +192,8 @@ public final class ReelsPipStills {
         final boolean carousel;
         int count;
         int at;
+        /** Whether the reel carries a song, which its player plays under its pictures (#1129). */
+        volatile boolean song;
         /** Whether a page's picture shows, not a video page. Read by player starts off the main thread. */
         volatile boolean picture;
 
@@ -228,12 +249,15 @@ public final class ReelsPipStills {
     /**
      * At the window's bind, right before it asks whether it has a reel, with its video [layout] and
      * the [reel]. Answers the reel to bind the player to: the reel itself, or null, Instagram's own
-     * answer for none, for a photo or a carousel's photo page, whose picture goes over the layout.
+     * answer for none, for a photo or a carousel's photo page, whose picture goes over the layout. A
+     * photo's reel with a song keeps the reel, whose source is then the song (#1129).
      */
     @Nullable
     public static Object bound(View layout, Object reel) {
         synchronized (LOCK) {
             playPage = null;
+            songBinding = false;
+            songPlayer = null;
         }
         if (reel == null) return null;
         try {
@@ -268,6 +292,7 @@ public final class ReelsPipStills {
                 now.count = count;
                 if (now.at >= count) now.at = count - 1;
             }
+            now.song = reels.song(media);
             Object page = carousel ? pages.get(now.at) : media;
             Integer pageType = carousel ? reels.type(page) : type;
             if (pageType != null && pageType == VIDEO) {
@@ -278,10 +303,20 @@ public final class ReelsPipStills {
                 return reel;
             }
             draw(layout, now, page, reels);
+            int at = now.at;
+            if (now.song) {
+                // The bind hands its player the post's own source, the song, as the Reels viewer plays it (#1129).
+                synchronized (LOCK) {
+                    songBinding = true;
+                }
+                // Once Instagram's bind is done: whatever else plays goes quiet under the picture (#1006).
+                Utils.runOnMainThread(ReelsPipStills::quietUnderPicture);
+                Logger.printDebug(() -> "ReelsPipStills: the window shows page " + at + " of " + count + " with its song");
+                return reel;
+            }
             pause();
             // Once Instagram's bind is done too: a player that was still getting going missed the pause (#1006).
             Utils.runOnMainThread(ReelsPipStills::quietUnderPicture);
-            int at = now.at;
             Logger.printDebug(() -> "ReelsPipStills: the window shows page " + at + " of " + count);
             return null;
         } catch (Throwable t) {
@@ -300,6 +335,27 @@ public final class ReelsPipStills {
             Integer page = playPage;
             playPage = null;
             return reel != null ? page : null;
+        }
+    }
+
+    /**
+     * In the window's bind, right before it hands [player], Instagram's IgVideoPlayerImpl, the
+     * source of the reel {@link #bound} answered. When that's a photo's song, the player is the one
+     * left playing while the picture shows (#1129).
+     */
+    public static void bindsPlayer(Object player) {
+        try {
+            boolean song;
+            synchronized (LOCK) {
+                song = songBinding && player != null;
+                songBinding = false;
+                songPlayer = song ? new WeakReference<>(player) : null;
+            }
+            if (!song) return;
+            HookStatus.counted(FamilyNames.BACKGROUND_PLAY, COUNT_SONG);
+            Logger.printInfo(() -> "ReelsPipStills: the window's player plays the photo's song");
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.BACKGROUND_PLAY, HOOK, t);
         }
     }
 
@@ -343,11 +399,12 @@ public final class ReelsPipStills {
     /**
      * From {@link BackgroundPlay#started}: a video starting while the window shows a photo's picture
      * is the reel before's player, which Instagram's window starts again after its bind, so its sound
-     * went on under the photo (#1006). It's paused once its start is done.
+     * went on under the photo (#1006). It's paused once its start is done. The player playing the
+     * photo's own song plays on (#1129).
      */
     static void started(Object player) {
         try {
-            if (player == null || !stillsOn() || !showsPicture()) return;
+            if (player == null || !stillsOn() || !showsPicture() || player == songPlayer()) return;
             Utils.runOnMainThread(() -> quiet(player));
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.BACKGROUND_PLAY, HOOK, t);
@@ -371,10 +428,25 @@ public final class ReelsPipStills {
         return window != null ? window.inWindow(screen) : screen.isInPictureInPictureMode();
     }
 
-    /** Pauses [player], when a picture still shows. */
+    /**
+     * The window's player while it plays a photo's song under the picture (#1129): the one the bind
+     * gave the song, while that reel's picture shows in the window. Null otherwise.
+     */
+    @Nullable
+    static Object songPlayer() {
+        Shown now;
+        Object player;
+        synchronized (LOCK) {
+            now = shown;
+            player = songPlayer != null ? songPlayer.get() : null;
+        }
+        return player != null && now != null && now.song && showsPicture() ? player : null;
+    }
+
+    /** Pauses [player], when a picture still shows and it isn't the picture's song. */
     private static void quiet(Object player) {
         try {
-            if (!stillsOn() || !showsPicture() || !BackgroundPlay.playingNow(player)) return;
+            if (!stillsOn() || !showsPicture() || player == songPlayer() || !BackgroundPlay.playingNow(player)) return;
             // Instagram's own pause, the one the window's Pause uses.
             BackgroundPlay.pauseUnderSettings(player);
             HookStatus.counted(FamilyNames.BACKGROUND_PLAY, COUNT_QUIET);
@@ -429,6 +501,8 @@ public final class ReelsPipStills {
             binder = null;
             bindScope = null;
             playPage = null;
+            songBinding = false;
+            songPlayer = null;
         }
         PICTURES.evictAll();
     }
@@ -486,7 +560,11 @@ public final class ReelsPipStills {
 
     // ---- Turning pages ----
 
-    /** Shows the carousel's page [now] is at: its picture, or its video through Instagram's bind. */
+    /**
+     * Shows the carousel's page [now] is at: its picture, or its video through Instagram's bind. A
+     * carousel's song plays on from one picture to the next, and starts again through the bind after
+     * a video page (#1129).
+     */
     private static void turn(Shown now, View layout, Object media) {
         try {
             Reels reels = reels();
@@ -494,7 +572,15 @@ public final class ReelsPipStills {
             if (pages == null || now.at >= pages.size()) return;
             Object page = pages.get(now.at);
             Integer type = reels.type(page);
-            if (type != null && type == VIDEO && bindAgain(layout)) return;
+            boolean video = type != null && type == VIDEO;
+            if (video && bindAgain(layout)) return;
+            if (!video && now.song) {
+                if (songPlayer() != null) {
+                    draw(layout, now, page, reels);
+                    return;
+                }
+                if (bindAgain(layout)) return;
+            }
             draw(layout, now, page, reels);
             pause();
         } catch (Throwable t) {
@@ -533,8 +619,14 @@ public final class ReelsPipStills {
             window.pause();
             return;
         }
+        pausePlayers();
+    }
+
+    /** Pauses each video playing but the picture's own song ({@link #songPlayer}, #1129). */
+    static void pausePlayers() {
+        Object song = songPlayer();
         for (Object player : BackgroundPlay.recentPlayers()) {
-            if (BackgroundPlay.playingNow(player)) BackgroundPlay.pauseUnderSettings(player);
+            if (player != song && BackgroundPlay.playingNow(player)) BackgroundPlay.pauseUnderSettings(player);
         }
     }
 
@@ -678,6 +770,21 @@ public final class ReelsPipStills {
         @Override
         public Integer height(Object media) {
             return mediaHeight(media);
+        }
+
+        /**
+         * The music Instagram makes a still's source from: its {@code clips_metadata}'s, or its
+         * {@code music_metadata}'s, with that music's {@code music_asset_info}.
+         */
+        @Override
+        public boolean song(Object media) {
+            Object clips = InstagramMedia.clipsMetadata(media);
+            Object music = clips != null ? InstagramMedia.clipsMusic(clips) : null;
+            if (music == null) {
+                Object metadata = InstagramMedia.musicMetadata(media);
+                music = metadata != null ? InstagramMedia.metadataMusic(metadata) : null;
+            }
+            return music != null && InstagramMedia.musicTrack(music) != null;
         }
     };
 

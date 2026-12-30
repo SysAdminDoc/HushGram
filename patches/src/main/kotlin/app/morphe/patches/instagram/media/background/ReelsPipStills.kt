@@ -33,6 +33,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -260,6 +261,9 @@ internal const val PIP_STILLS_BOUND = "$REELS_PIP_STILLS->bound(Landroid/view/Vi
 /** Asked right after which carousel page's video the bind plays. */
 internal const val PIP_STILLS_PAGE = "$REELS_PIP_STILLS->page(Ljava/lang/Object;)Ljava/lang/Integer;"
 
+/** Handed the window's player right before the bind hands it the reel's source, a photo's song too (#1129). */
+internal const val PIP_STILLS_PLAYER = "$REELS_PIP_STILLS->bindsPlayer(Ljava/lang/Object;)V"
+
 /** Asked first by the receiver of the window's Previous and Next. */
 internal const val PIP_STILLS_SKIP = "$REELS_PIP_STILLS->skip(Landroid/content/Intent;)I"
 
@@ -287,7 +291,8 @@ private const val STILLS_OBJECT = "Ljava/lang/Object;"
  * a reel, an if-eqz on [reel] that jumps past the player when it has none, [layout] holds the video
  * layout, and [index] the null page the player's video source call at [source] takes. [reelType] is
  * the reel's class, whose one Media field is [media]. [width] and [height] are Media's own getters
- * for its original size.
+ * for its original size. At [handoff] the bind hands the arguments it made from the source to the
+ * window's player, [player] holding it, an instance of [playerType].
  */
 internal class ReelsPipBindSites(
     val bind: Method,
@@ -300,6 +305,9 @@ internal class ReelsPipBindSites(
     val media: FieldReference,
     val width: MethodReference,
     val height: MethodReference,
+    val handoff: Int,
+    val player: Int,
+    val playerType: String,
 )
 
 /**
@@ -308,7 +316,9 @@ internal class ReelsPipBindSites(
  * the reel, with a register that took a const 0 for its page. The site is the last if-eqz on the
  * reel before that call, and the layout the last SimpleVideoLayout check-cast before the reel's read.
  * Nothing may write those three registers between the site and the call, nor `this` and the two
- * arguments before the site. Fails naming [patch] when any of it isn't that shape.
+ * arguments before the site. The handoff is the first virtual call after the constructor that takes
+ * the source, taking that constructor's class alone (the player's A0e on 386614099), and nothing may
+ * jump onto it. Fails naming [patch] when any of it isn't that shape.
  */
 internal fun findReelsPipBind(patch: String): ReelsPipBindSites {
     fun refuse(why: String): Nothing = throw PatchException("$patch: $why")
@@ -353,7 +363,22 @@ internal fun findReelsPipBind(patch: String): ReelsPipBindSites {
     val field = media.singleOrNull() ?: refuse("$reelType has ${media.size} Media fields, expected one")
     val width = findPostSize(POST_WIDTH, patch)
     val height = findPostSize(POST_HEIGHT, patch)
-    return ReelsPipBindSites(bind, site, source, layout, reel, index, reelType, field, width, height)
+
+    // The player gets the arguments made from the source: a photo's song, when the reel has one (#1129).
+    val sourceType = code[source].stillsCall()!!.returnType
+    val made = (source + 1 until code.size).firstOrNull {
+        code[it].opcode in STILLS_DIRECT_CALLS && code[it].stillsCall()?.let { call ->
+            call.name == "<init>" && call.parameterTypes.any { type -> type.toString() == sourceType }
+        } == true
+    } ?: refuse("the window bind makes nothing from its video source")
+    val arguments = code[made].stillsCall()!!.definingClass
+    val handoff = (made + 1 until code.size).firstOrNull {
+        code[it].opcode in STILLS_VIRTUAL_CALLS && code[it].stillsCall()?.parameterTypes?.map(Any::toString) == listOf(arguments)
+    } ?: refuse("the window bind hands its player no $arguments")
+    val player = (code[handoff] as? FiveRegisterInstruction)?.registerC ?: (code[handoff] as RegisterRangeInstruction).startRegister
+    if (handoff in bind.jumpTargets()) refuse("the window bind can jump onto its player's handoff")
+    val playerType = code[handoff].stillsCall()!!.definingClass
+    return ReelsPipBindSites(bind, site, source, layout, reel, index, reelType, field, width, height, handoff, player, playerType)
 }
 
 /**
@@ -361,7 +386,9 @@ internal fun findReelsPipBind(patch: String): ReelsPipBindSites {
  * original width and height from Media's own getters ([findPostSize]), and has the bind
  * hand [PIP_STILLS_BINDING] its own arguments, [PIP_STILLS_BOUND] the layout and the reel, whose
  * answer the bind goes on with, null being Instagram's own answer for no reel, and
- * [PIP_STILLS_PAGE] that reel, whose answer is the page the video source call reads.
+ * [PIP_STILLS_PAGE] that reel, whose answer is the page the video source call reads. Right before
+ * the handoff, [PIP_STILLS_PLAYER] gets the player, so the extension knows which one plays a photo's
+ * song (#1129).
  */
 internal fun addReelsPipBind(patch: String, sites: ReelsPipBindSites) {
     val stills = mutableClassDefBy(REELS_PIP_STILLS)
@@ -393,7 +420,10 @@ internal fun addReelsPipBind(patch: String, sites: ReelsPipBindSites) {
         )
     }
 
-    mutable(sites.bind).addInstructions(
+    val bind = mutable(sites.bind)
+    // The handoff comes after the site, so its index holds until the site's instructions go in.
+    bind.addInstructions(sites.handoff, "invoke-static/range { v${sites.player} .. v${sites.player} }, $PIP_STILLS_PLAYER")
+    bind.addInstructions(
         sites.site,
         """
             invoke-static/range { p0 .. p2 }, $PIP_STILLS_BINDING
@@ -504,6 +534,8 @@ private fun Method.stillsConstantBefore(at: Int, register: Int): Int? =
         ?.let { it as? NarrowLiteralInstruction }?.narrowLiteral
 
 private val STILLS_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
+private val STILLS_DIRECT_CALLS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
+private val STILLS_VIRTUAL_CALLS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
 private val STILLS_GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 private val STILLS_SWITCHES = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH)
 

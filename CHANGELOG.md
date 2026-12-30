@@ -219,6 +219,7 @@ Every HushGram release, newest first.
 * `Export a chat as text`, `Jump to the first message or a date` and Select messages find a chat's messages when Instagram keeps an empty list beside them. They sat at 0 older messages before. Reported in #1151.
 * Photos and carousels with a song no longer show black in Reels with `Hide the cover before a reel plays` on. Reported in #1028.
 * A reel's sound no longer carries on under a photo in the reels window with `Photos and carousels in the reels window` on. Reported in #1006.
+* A photo or carousel reel with a song now plays that song in the reels window, the way Reels plays it full screen. Before, the window stayed silent. Reported in #1129.
 * `Ambient light` now glows around photo reels with a song too. Reported in #1006.
 * `Keep the tab bar on a reel's profile` keeps the bar when Instagram puts a helper screen between the reel and the profile. Reported in #385.
 * With `Split the notes row` on, a tapped note opens the way Instagram opens it, and a friend's song keeps playing as you swipe. Reported in #998.
