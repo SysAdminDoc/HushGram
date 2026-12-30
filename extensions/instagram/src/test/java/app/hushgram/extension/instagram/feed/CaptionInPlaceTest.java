@@ -137,7 +137,6 @@ public class CaptionInPlaceTest {
         for (Surface surface : new Surface[]{Surface.MAIN_FEED, Surface.STORY_VIEWER, Surface.COMMENTS_VIEW, Surface.AD_PREVIEW}) {
             assertSame(surface.name(), delegate, CaptionInPlace.reelDelegate(surface, delegate));
         }
-        assertSame("no surface to read", delegate, CaptionInPlace.reelDelegate(null, delegate));
         assertNull("none stays none", CaptionInPlace.reelDelegate(Surface.MAIN_FEED, null));
         assertFalse("the feed's switch is apart", CaptionInPlace.inPlace(Surface.MAIN_FEED, 0));
 
@@ -152,5 +151,27 @@ public class CaptionInPlaceTest {
         }));
         String missing = HookStatus.missing(FamilyNames.EXPAND_CAPTIONS).toString();
         assertTrue(missing, missing.contains(CaptionInPlace.REEL_HOOK));
+    }
+
+    /**
+     * Discussion #1168, S22 pass 7: most of the Reels viewer's caption pieces hand the reel caption tap no
+     * surface, so "more" on a reel still opened the comments sheet with the switch on. Only reels reach
+     * that method, so a missing surface counts as a reel's and loses the sheet's delegate too.
+     */
+    @Test
+    public void aReelCaptionWithNoSurfaceStaysOnTheReel() {
+        Object delegate = new Object();
+        assertSame("off to start", delegate, CaptionInPlace.reelDelegate(null, delegate));
+
+        Settings.REEL_CAPTION_IN_PLACE.save(true);
+        assertNull("no surface is a reel's", CaptionInPlace.reelDelegate(null, delegate));
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(CaptionInPlace.COUNT_REEL));
+        assertSame("another surface keeps the sheet", delegate, CaptionInPlace.reelDelegate(Surface.MAIN_FEED, delegate));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertSame("paused", delegate, CaptionInPlace.reelDelegate(null, delegate));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
     }
 }

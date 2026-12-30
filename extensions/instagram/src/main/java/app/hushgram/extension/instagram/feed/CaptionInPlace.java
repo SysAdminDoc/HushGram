@@ -37,7 +37,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * caption when it's whole already, with a delegate the caption's controller asks to open it. A reel's
  * delegate opens the caption and comments sheet. With no delegate the controller opens and shortens
  * the caption in place with its own, as it does on the feeds, so the patch hands the delegate to
- * {@link #reelDelegate} first thing in that method and the reels ({@link CaptionLength#REELS}) get none.
+ * {@link #reelDelegate} first thing in that method and the reels ({@link CaptionLength#REELS}, or no
+ * surface at all, which only the Reels viewer's caption pieces hand it) get none.
  */
 public final class CaptionInPlace {
     static final String HOOK = "caption in place";
@@ -84,6 +85,11 @@ public final class CaptionInPlace {
      * the [delegate] Instagram hands the caption's controller. Answers null for a reel's caption with
      * Open captions on the reel on, so the controller opens or shortens it in place, and [delegate]
      * otherwise: with the switch off, HushGram paused, another surface or anything thrown. Never throws.
+     * <p>
+     * Only the Reels viewer's caption pieces call that method, and most of them hand it no surface at all
+     * (the caption's own tap on the Reels tab, its subtitles and its author line, LX/0R67, LX/0kpD,
+     * LX/0SE2 and LX/0F35 on 386614099). A missing surface is a reel's, then: read as another surface,
+     * "more" on a reel kept opening the comments sheet with the switch on (discussion #1168, S22 pass 7).
      */
     @Nullable
     public static Object reelDelegate(@Nullable Object surface, @Nullable Object delegate) {
@@ -96,9 +102,11 @@ public final class CaptionInPlace {
         if (delegate == null) return null;
         try {
             HookStatus.invoked(FamilyNames.EXPAND_CAPTIONS);
-            if (!(surface instanceof Enum)) return delegate;
-            String name = ((Enum<?>) surface).name();
-            if (!CaptionLength.REELS.contains(name) || !on.getAsBoolean()) return delegate;
+            String name;
+            if (surface == null) name = "a reel";
+            else if (surface instanceof Enum && CaptionLength.REELS.contains(((Enum<?>) surface).name())) name = ((Enum<?>) surface).name();
+            else return delegate;
+            if (!on.getAsBoolean()) return delegate;
             HookStatus.counted(FamilyNames.EXPAND_CAPTIONS, COUNT_REEL);
             Logger.printDebug(() -> "Caption tap on " + name + " stays on the reel instead of opening the comments");
             return null;
