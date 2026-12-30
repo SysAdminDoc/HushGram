@@ -21,6 +21,7 @@ import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.preference.Preference;
+import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
 import android.view.View;
 import android.view.Window;
@@ -260,10 +261,17 @@ public class InstagramSettingsPageTest {
         assertSame(ScreenColors.BLACK, ScreenColors.current());
     }
 
-    @Test public void rowsSitFlatOnThePageWithInstagramsSwitch() {
-        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+    @Test public void rowsSitFlatOnThePageWithInstagramsSwitch() throws Exception {
+        open();
+        Activity activity = controller.get();
         SwitchPreference preference = new SwitchPreference(activity);
         preference.setIcon(new ColorDrawable(Color.RED));
+        // Since the 2026-12-28 redesign only the home page's rows lead with a glyph; a category's
+        // rows go by their names alone. A row straight under the screen is a home page row.
+        PreferenceScreen home = page.getPreferenceManager().createPreferenceScreen(activity);
+        Preference homeRow = new Preference(activity);
+        homeRow.setIcon(new ColorDrawable(Color.RED));
+        home.addPreference(homeRow);
         for (ScreenColors look : new ScreenColors[]{ScreenColors.INSTAGRAM_LIGHT, ScreenColors.INSTAGRAM_DARK}) {
             Row row = new Row(activity);
             look.paintRow(row.view, preference);
@@ -291,7 +299,11 @@ public class InstagramSettingsPageTest {
             assertEquals(look.switchOff, state(row.toggle.getTrackTintList(), false));
             assertEquals(look.background, state(row.toggle.getThumbTintList(), true));
             assertEquals("a white handle when off", Color.WHITE, state(row.toggle.getThumbTintList(), false));
-            assertEquals("icons in the text's colour", look.title, row.icon.getImageTintList().getDefaultColor());
+            assertEquals("a category's row starts with its name, no icon", View.GONE, row.icon.getVisibility());
+            Row glyphed = new Row(activity);
+            look.paintRow(glyphed.view, homeRow);
+            assertEquals("a home page row keeps its glyph", View.VISIBLE, glyphed.icon.getVisibility());
+            assertEquals("its glyph in the text's colour", look.title, glyphed.icon.getImageTintList().getDefaultColor());
         }
         Row card = new Row(activity);
         ScreenColors.BLACK.paintRow(card.view, preference);
@@ -369,7 +381,9 @@ public class InstagramSettingsPageTest {
         }
         Row heading = new Row(activity);
         ScreenColors.BLACK.paintHeading(heading.view);
-        assertTrue("the black look keeps its capitals", heading.title.isAllCaps());
+        // The 2026-12-28 redesign gave every look this quiet label; the black look's capitals went with it.
+        assertFalse("the black look's section names are in sentence case too", heading.title.isAllCaps());
+        assertEquals("in the black look's own grey", ScreenColors.BLACK.summary, heading.title.getCurrentTextColor());
     }
 
     @Test public void theRealScreenOpensInInstagramsLightLook() throws Exception {
