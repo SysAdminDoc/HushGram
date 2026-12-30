@@ -188,59 +188,45 @@ class StartOnFollowingHookTest {
     }
 
     /**
-     * #952 on 458: the request's source is settled in a method of its own, which answers the source
-     * it was handed unless there's none and the flag lets the saved feed set it. The extension is
-     * asked in front of the null test, where the branch around the request's own source lands too,
-     * and the saved feed's source goes in only when it has one.
+     * #952: the request's source is settled in a method of its own (LX/03ch;->A00 on 386614099),
+     * which answers the source it was handed unless there's none and the flag lets the saved feed
+     * set it. The extension is asked in front of the null test, which sits at the end, where the
+     * branch around the request's own source lands too, and the saved feed's source goes in only
+     * when it has one. For some accounts the source is dropped and the method goes on past its null
+     * test; it goes to the hook instead, so the extension hears about that request too, and the
+     * test, the kind tests and the flag come after it as they did.
      */
     @Test
     fun theSavedFeedsSourceTakesTheSourcesPlace() {
-        val stock = homeSource().methods.single().implementation!!.instructions.toList()
+        val stock = homeSource().methods.single { it.name == "A00" }.implementation!!.instructions.toList()
         val context = PatchContexts.of(listOf(homeSource()))
 
         val check = findHomeSourceCheck()
         keepSavedFeedSource(check)
 
         assertEquals(HOME_SOURCE, check.type)
-        val hooked = context.mutableClassDefBy(HOME_SOURCE).methods.single()
-        assertSourceKept("stand-in", hooked)
-        val code = hooked.implementation!!.instructions.toList()
-        // The two kind tests copied, then six asking the extension; one null test and two reads around the saved source.
-        assertEquals("eight instructions in front of the test, three around the saved feed's source", stock.size + 11, code.size)
-        assertEquals("the branch around the request's own source lands on the hook", HOME_SOURCE_TEST, ControlFlow.of(hooked).normal[0].first())
-        assertEquals("the hook starts with the request's kind", Opcode.IF_NEZ, code[HOME_SOURCE_TEST].opcode)
-        assertEquals("the paging flag", 5, (code[HOME_SOURCE_TEST] as OneRegisterInstruction).registerA)
-    }
-
-    /**
-     * 460 drops the source for some accounts and goes on past its null test, which sits at the end.
-     * It goes to the hook in front of that test instead, so the extension hears about that request
-     * too, and the test, the kind tests and the flag come after it as they did.
-     */
-    @Test
-    fun aSourceDroppedPastTheNullTestReachesTheHookToo() {
-        val stock = droppedSource().methods.first().implementation!!.instructions.toList()
-        val context = PatchContexts.of(listOf(droppedSource()))
-
-        keepSavedFeedSource(findHomeSourceCheck())
-
         val hooked = context.mutableClassDefBy(HOME_SOURCE).methods.single { it.name == "A00" }
         assertSourceKept("stand-in", hooked)
-        // The eleven of the shape before it, and the jump to the hook.
-        assertEquals("instructions added", stock.size + 12, hooked.implementation!!.instructions.toList().size)
+        val code = hooked.implementation!!.instructions.toList()
+        // The two kind tests copied, then six asking the extension; three around the saved source; the dropped source's jump.
+        assertEquals("instructions added", stock.size + 12, code.size)
+        val hook = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == SAVED_FEED_WINS } - 5
+        assertEquals("the branch around the request's own source lands on the hook", hook, ControlFlow.of(hooked).normal[1].first())
+        assertEquals("the hook starts with the request's kind", Opcode.IF_NEZ, code[hook].opcode)
+        assertEquals("the paging flag", 6, (code[hook] as OneRegisterInstruction).registerA)
     }
 
     /** Nothing but a dropped source may go around the null test. */
     @Test
     fun aSourceKeptPastTheNullTestFailsThePatch() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(droppedSource("move-object p1, p1"))).let { _ -> findHomeSourceCheck() } }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(homeSource(drop = "move-object p1, p1"))).let { _ -> findHomeSourceCheck() } }
         assertTrue(failure.message, failure.message!!.contains("goes around its source test 1 times"))
     }
 
     /** The method is the source's only when the one sending it asks it. */
     @Test
     fun aSourceNothingSendsFailsThePatch() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(droppedSource(sent = false))).let { _ -> findHomeSourceCheck() } }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(homeSource(sent = false))).let { _ -> findHomeSourceCheck() } }
         assertTrue(failure.message, failure.message!!.contains("expected one method settling $SOURCE_PARAM"))
     }
 
@@ -261,8 +247,8 @@ class StartOnFollowingHookTest {
 
     /**
      * In each declared build every read of both flags and the saved feed's getter are found, and
-     * after the patch each answer and the saved name go through the extension. On 449 that's twelve
-     * reads of the remembered feed flag, three of the For you one, and LX/00lX.
+     * after the patch each answer and the saved name go through the extension. On 386614099 that's
+     * thirteen reads of the remembered feed flag, three of the For you one, and LX/02sY.
      */
     @Test
     fun eachDeclaredBuildStartsHomeOnFollowing() {
@@ -374,9 +360,9 @@ class StartOnFollowingHookTest {
         val scratch = call.registerD
         val returned = code.filter { it.opcode == Opcode.RETURN_OBJECT }.map { (it as OneRegisterInstruction).registerA }.toSet()
         assertTrue("$what: the source handed is what the method answers", source in returned)
-        // 460 answers a null of its own without a saved feed: a register set to it once, at the start.
+        // It answers a null of its own without a saved feed: a register set to it once, at the start.
         val nothing = (returned - source).singleOrNull()
-        assertTrue("$what: it answers nothing else but a null", returned.size == 1 || nothing != null && code.indices.none {
+        assertTrue("$what: it answers nothing else but a null", nothing != null && code.indices.none {
             it > 0 && code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == nothing
         } && code[0].opcode == Opcode.CONST_4 && register(0) == nothing && (code[0] as NarrowLiteralInstruction).narrowLiteral == 0)
 
@@ -422,6 +408,7 @@ class StartOnFollowingHookTest {
         val (drops, moves) = code.indices
             .filter { code[it].opcode == Opcode.MOVE_OBJECT && (code[it] as TwoRegisterInstruction).registerA == source }
             .partition { (code[it] as TwoRegisterInstruction).registerB == nothing }
+        assertEquals("$what: one dropped source", 1, drops.size)
         for (drop in drops) {
             assertEquals("$what: a dropped source jumps", Opcode.GOTO, code[drop + 1].opcode)
             assertEquals("$what: to the hook's first line", copies.first(), target(drop + 1))
@@ -534,30 +521,46 @@ class StartOnFollowingHookTest {
         const val SESSION = "Lfixture/Session;"
         const val FEED = "Lfixture/Feed;"
 
-        /** Where [homeSource] tests the source for null. */
-        const val HOME_SOURCE_TEST = 7
+        /**
+         * A02 beside the source check, as LX/03ch.A02 on 386614099: it loads pagination_source and,
+         * unless [sent] is false, sends what A00 answers.
+         */
+        fun sendsSource(sent: Boolean = true): Method = ImmutableMethod.of(
+            MutableMethod(
+                ImmutableMethod(
+                    HOME_SOURCE, "A02", listOf(SESSION, STRING_TYPE, "Z", "Z").map { ImmutableMethodParameter(it, null, null) }, "V",
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, null, null,
+                    ImmutableMethodImplementation(6, emptyList(), null, null),
+                ),
+            ).apply {
+                addInstructions(0, listOfNotNull(
+                    if (sent) "invoke-static {p0, p1, p2, p3}, $HOME_SOURCE->A00(${SESSION}${STRING_TYPE}ZZ)$STRING_TYPE" else null,
+                    if (sent) "move-result-object v1" else null,
+                    "const-string v0, " + '"' + "$SOURCE_PARAM" + '"',
+                    "return-void",
+                ).joinToString("\n"))
+            },
+        )
 
         /**
-         * Shaped like 458's LX/03ca.A00: a static taking the session, the request's source, whether
-         * it pages on and whether it's for the top of Home. A request that doesn't page on gets a
-         * source of Instagram's own; then, with no source, for the top of Home and with the flag on,
-         * the saved feed's source is answered, or null without a saved feed. [shape] names what a
-         * case changes.
+         * Shaped like 460's LX/03ch: A00, a static taking the session, the request's source, whether
+         * it pages on and whether it's for the top of Home, holds a null from the start. A request
+         * that doesn't page on loses its source in some accounts, by [drop], and goes on past the null
+         * test at the end. Then, with no source, for the top of Home and with the flag on, the saved
+         * feed's source is answered, or the null without a saved feed. A02 beside it sends what A00
+         * answers, unless [sent] is false ([sendsSource]). [shape] names what a case changes.
          */
-        fun homeSource(shape: String = ""): ClassDef {
+        fun homeSource(shape: String = "", drop: String = "move-object p1, v3", sent: Boolean = true): ClassDef {
             val flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value
             val body = listOfNotNull(
+                "const/4 v3, 0x0",
                 if (shape == "tests twice") "if-nez p1, :exit" else null,
                 "if-nez p2, :settled",
-                "new-instance v2, Ljava/util/LinkedHashMap;",
-                "invoke-direct {v2}, Ljava/util/LinkedHashMap;-><init>()V",
-                "const-string v1, " + '"' + "$SOURCE_PARAM" + '"',
-                "invoke-virtual {v2, v1}, Ljava/util/AbstractMap;->get(Ljava/lang/Object;)Ljava/lang/Object;",
-                "move-result-object p1",
-                "check-cast p1, $STRING_TYPE",
-                ":settled",
-                "if-nez p1, :exit",
-                "if-nez p2, :exit",
+                "invoke-static {p0}, $FEED->mixed($SESSION)Z",
+                "move-result v0",
+                "if-nez v0, :settled",
+                drop,
+                ":top",
                 "if-eqz p3, :exit",
             ) + (if (shape == "flag far off") List(SOURCE_CHECK_REACH) { "const/4 v0, 0x0" } else emptyList()) + listOf(
                 "const/4 v0, 0x0",
@@ -569,62 +572,8 @@ class StartOnFollowingHookTest {
                 "if-eqz v0, :exit",
                 "invoke-static {p0}, $FEED->saved($SESSION)$FEED",
                 "move-result-object v0",
+                // "no null answer" leaves the null's return there, with nothing reaching it.
                 if (shape == "no null answer") "if-eqz v0, :exit" else "if-eqz v0, :none",
-                "iget-object p1, v0, $FEED->A05:$STRING_TYPE",
-                ":exit",
-                "return-object p1",
-            ) + when (shape) {
-                "no null answer" -> emptyList()
-                "answers another" -> listOf(":none", "const/4 v0, 0x0", "return-object v0")
-                else -> listOf(":none", "const/4 p1, 0x0", "return-object p1")
-            }
-            val method = MutableMethod(
-                ImmutableMethod(
-                    HOME_SOURCE, "A00", listOf(SESSION, STRING_TYPE, "Z", "Z").map { ImmutableMethodParameter(it, null, null) }, STRING_TYPE,
-                    flags, null, null, ImmutableMethodImplementation(7, emptyList(), null, null),
-                ),
-            ).apply { addInstructions(0, body.joinToString("\n")) }
-            return ImmutableClassDef(
-                HOME_SOURCE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null, null,
-                listOf(ImmutableMethod.of(method)),
-            )
-        }
-
-        /**
-         * Shaped like 460's LX/03ch: A00 takes the same as [homeSource]'s and holds a null from the
-         * start. A request that doesn't page on loses its source in some accounts, by [drop], and
-         * goes on past the null test at the end. A02 beside it sends what A00 answers, unless [sent]
-         * is false.
-         */
-        fun droppedSource(drop: String = "move-object p1, v3", sent: Boolean = true): ClassDef {
-            val flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value
-            fun method(name: String, parameters: List<String>, returns: String, registers: Int, body: List<String>) = ImmutableMethod.of(
-                MutableMethod(
-                    ImmutableMethod(
-                        HOME_SOURCE, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns,
-                        flags, null, null, ImmutableMethodImplementation(registers, emptyList(), null, null),
-                    ),
-                ).apply { addInstructions(0, body.joinToString("\n")) },
-            )
-            val settles = method("A00", listOf(SESSION, STRING_TYPE, "Z", "Z"), STRING_TYPE, 8, listOf(
-                "const/4 v3, 0x0",
-                "if-nez p2, :settled",
-                "invoke-static {p0}, $FEED->mixed($SESSION)Z",
-                "move-result v0",
-                "if-nez v0, :settled",
-                drop,
-                ":top",
-                "if-eqz p3, :exit",
-                "const/4 v0, 0x0",
-                "invoke-static {p0, v0}, $CONFIG->of(${SESSION}Z)$CONFIG",
-                "move-result-object v2",
-                "const-wide v0, 0x${REMEMBERED_FEED_FLAG.toString(16)}L",
-                "invoke-interface {v2, v0, v1}, $CONFIG->Bae(J)Z",
-                "move-result v0",
-                "if-eqz v0, :exit",
-                "invoke-static {p0}, $FEED->saved($SESSION)$FEED",
-                "move-result-object v0",
-                "if-eqz v0, :none",
                 "iget-object p1, v0, $FEED->A05:$STRING_TYPE",
                 ":exit",
                 "return-object p1",
@@ -633,21 +582,20 @@ class StartOnFollowingHookTest {
                 "if-nez p2, :exit",
                 "goto :top",
                 ":none",
-                "return-object v3",
-            ))
-            val sends = method("A02", listOf(SESSION, STRING_TYPE, "Z", "Z"), "V", 6, listOfNotNull(
-                if (sent) "invoke-static {p0, p1, p2, p3}, $HOME_SOURCE->A00(${SESSION}${STRING_TYPE}ZZ)$STRING_TYPE" else null,
-                if (sent) "move-result-object v1" else null,
-                "const-string v0, " + '"' + "$SOURCE_PARAM" + '"',
-                "return-void",
-            ))
+            ) + if (shape == "answers another") listOf("const/4 v0, 0x0", "return-object v0") else listOf("return-object v3")
+            val settles = MutableMethod(
+                ImmutableMethod(
+                    HOME_SOURCE, "A00", listOf(SESSION, STRING_TYPE, "Z", "Z").map { ImmutableMethodParameter(it, null, null) }, STRING_TYPE,
+                    flags, null, null, ImmutableMethodImplementation(8, emptyList(), null, null),
+                ),
+            ).apply { addInstructions(0, body.joinToString("\n")) }
             return ImmutableClassDef(
                 HOME_SOURCE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null, null,
-                listOf(settles, sends),
+                listOf(ImmutableMethod.of(settles), sendsSource(sent)),
             )
         }
 
-        /** Shaped like 452's LX/02sV: an enum whose static initializer names its constants, For you among them. */
+        /** Shaped like 460's LX/03bp: an enum whose static initializer names its constants, For you among them. */
         fun feedType(): ClassDef {
             val static = AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value
             val code = listOf<Instruction>(
@@ -661,7 +609,10 @@ class StartOnFollowingHookTest {
             )
         }
 
-        /** Shaped like 452's LX/02tL.A00: an instance method taking [parameter] that reads the remembered feed flag. */
+        /**
+         * Shaped like 460's LX/05dB.A01 and LX/05dE.A00 (taking the feed type LX/03bp;): an instance
+         * method taking [parameter] that reads the remembered feed flag.
+         */
         fun feedSwitch(type: String, parameter: String): ClassDef {
             val instance = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
             val code = listOf<Instruction>(
@@ -683,7 +634,7 @@ class StartOnFollowingHookTest {
         }
 
         /**
-         * Shaped like 449's LX/00lX: a constructor naming the preference, and a getter that asks
+         * Shaped like 460's LX/02sY: a constructor naming the preference, and a getter that asks
          * the flag, then returns the stored name cast to a String, or null without the flag.
          */
         fun savedFeed(
@@ -730,7 +681,7 @@ class StartOnFollowingHookTest {
         }
 
         /**
-         * Shaped like the picker's case in 449's LX/08rS.A0D: it names its trace, fills a list,
+         * Shaped like the picker's case in 460's LX/08eX.A0C: it names its trace, fills a list,
          * branches to where it freezes the list, then reads the saved feed.
          *
          *     0 const-string v0, trace
@@ -780,7 +731,7 @@ class StartOnFollowingHookTest {
             )
         }
 
-        /** Shaped like 449's title setup: the For you flag's read, and a return when it's off. */
+        /** A read of the For you flag, one of the three 460 has (LX/04kV;->A0B on 386614099). */
         fun pickerGate(): ClassDef {
             val instance = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
             val code = listOf<Instruction>(
