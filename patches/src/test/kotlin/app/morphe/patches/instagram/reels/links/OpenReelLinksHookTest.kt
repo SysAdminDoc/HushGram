@@ -246,11 +246,11 @@ class OpenReelLinksHookTest {
                     code.subList(at - 1, at + 1).map { it.opcode })
                 val tell = code[at] as RegisterRangeInstruction
                 assertEquals("$what: told with what the comment was on", listOf(site.type, 1), listOf(tell.startRegister, tell.registerCount))
-                // 459 compares it with "glimmer" first, keeping the answer in another register.
+                // Every 460 build compares it with "glimmer" first, keeping the answer in another register.
                 val reel = (at + 1 until code.size).first {
                     code[it].opcode in setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO) && code[it].referenceText() == COMMENT_ON_REEL
                 }
-                assertTrue("$what: compared with a reel's type within two other comparisons", reel - (at + 1) in setOf(0, 3, 6))
+                assertEquals("$what: compared with a reel's type right after the one with \"glimmer\"", 3, reel - (at + 1))
                 val compare = code[reel + 1] as FiveRegisterInstruction
                 assertEquals("$what: the comparison", "Ljava/lang/String;->equals(Ljava/lang/Object;)Z", code[reel + 1].referenceText())
                 assertEquals("$what: of what the comment was on", site.type, compare.registerD)
@@ -448,24 +448,23 @@ class OpenReelLinksHookTest {
     }
 
     /**
-     * The shared comment's tap on a fixture: 458 compared what the comment was on with "clips" right
-     * after reading it, 459 with "glimmer" first, keeping that answer in another register. Both are
-     * found right after the read. A tap writing over the type, or calling anything else, before its
-     * comparison with "clips" isn't, and the patch fails naming what it looked for.
+     * The shared comment's tap on a fixture: as on every 460 build (0jeW.E9r on 386614099), it
+     * compares what the comment was on with "glimmer" first, keeping that answer in another
+     * register, then with "clips", and is found right after the read. A tap writing over the type,
+     * or calling anything else, before its comparison with "clips" isn't, and the patch fails naming
+     * what it looked for.
      */
     @Test
-    fun theSharedCommentTapIsFoundWithOrWithoutAnotherComparisonFirst() {
+    fun theSharedCommentTapIsFoundPastItsComparisonWithGlimmer() {
         val glimmerFirst = listOf("const-string v0, \"glimmer\"", "invoke-virtual {v0, v2}, $EQUALS", "move-result v3")
-        for ((what, before) in listOf("458" to emptyList(), "459" to glimmerFirst)) {
-            val site = PatchContexts.of(listOf(commentTap(before))).let { _ -> findSharedCommentSite() }
-            assertEquals("$what: the tap", "onTap", site.method.name)
-            assertEquals("$what: right after the read", 6, site.index)
-            assertEquals("$what: the type's register", 2, site.type)
-        }
+        val site = PatchContexts.of(listOf(commentTap(glimmerFirst))).let { _ -> findSharedCommentSite() }
+        assertEquals("the tap", "onTap", site.method.name)
+        assertEquals("right after the read", 6, site.index)
+        assertEquals("the type's register", 2, site.type)
         for ((what, before) in listOf(
-            "the type written over" to listOf("const-string v2, \"other\""),
+            "the type written over" to glimmerFirst + "const-string v2, \"other\"",
             "an answer in the type's register" to listOf("const-string v0, \"glimmer\"", "invoke-virtual {v0, v2}, $EQUALS", "move-result v2"),
-            "a call in between" to listOf("invoke-static {}, Lfixture/Other;->call()V"),
+            "a call in between" to glimmerFirst + "invoke-static {}, Lfixture/Other;->call()V",
         )) {
             val failure = assertThrows(what, PatchException::class.java) {
                 PatchContexts.of(listOf(commentTap(before))).let { _ -> findSharedCommentSite() }

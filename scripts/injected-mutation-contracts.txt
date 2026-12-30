@@ -3393,8 +3393,8 @@ on 386314286 once-call Lapp/hushgram/extension/instagram/reels/ReelHoldSlide;->b
 #
 # Open reel links on that reel (#606) asks the extension with the viewer's source and config right before the
 # config's check that skips the Reels viewer's kept-reels controller, in the one method building it,
-# which reads the sync flow's flag (0x81032800080bcf on 460, 0x81032f00080c20 before) a few
-# instructions before that check (07NO.A1K on 456's 386214574). Left out, a reel link opens on a reel Instagram kept; twice or elsewhere, it
+# which reads the sync flow's flag (0x81032800080bcf) a few instructions before that check
+# (0Acy.A1i on 386614099). Left out, a reel link opens on a reel Instagram kept; twice or elsewhere, it
 # isn't the hook the patch wrote. OpenReelLinksHookTest checks where it lands on every declared build.
 once-call Lapp/hushgram/extension/instagram/reels/ReelLinks;->skipsCachedReels(Ljava/lang/Object;Ljava/lang/Object;)I in instance (LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V holding const:0x81032800080bcf
 #

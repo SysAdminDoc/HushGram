@@ -38,8 +38,8 @@ private const val HEIGHT_ACTIVITY = "Landroid/app/Activity;"
  * What Hide people until you search needs to fit the share sheet to the search bar and the buttons
  * while it hides the people (#1074). Instagram's sheet container asks the sheet for its heights
  * through [face], an interface of the sheet's: [view], the sheet's view, whose height the container
- * takes as the whole, and three methods each answering a share of that height (on 458 the height it
- * opens at, the height it stretches to and one more), [shares], the sheet's own answers. [expand] is
+ * takes as the whole, and three methods each answering a share of that height (on 386614099 EFu, the
+ * height it opens at, EuF, the height it stretches to, and Exl), [shares], the sheet's own answers. [expand] is
  * the sheet's static method that sends it to the height it stretches to, which the sheet itself
  * calls when its search bar takes focus, and [settle] what sends it to the height it opens at.
  */
@@ -55,8 +55,8 @@ internal class SheetHeights(
  * How the sheet sends itself to the height it opens at, as it does when its top is tapped while it's
  * stretched: [activity] answers the sheet's activity, [container] is the static method answering
  * the sheet container for it, and the container's [settle] takes [reason], the constant [expand]
- * hands the container too, and true for a slide. On 458 Fragment.getActivity, 03rH.A00, 03rH.A0o
- * and 0Tt6.A0F, INTERACTION_TAP. Each is a full reference.
+ * hands the container too, and true for a slide. On 386614099 Fragment.getActivity, 05pv.A00,
+ * 05pv.A0s and 0UWf.A0F, INTERACTION_TAP. Each is a full reference.
  */
 internal class SheetSettle(val activity: String, val container: String, val reason: String, val settle: String)
 
@@ -202,8 +202,8 @@ private fun checkShare(method: Method) {
 /**
  * The sheet's one public static `(sheet)V` method that hands an activity to a static method
  * answering a class, then calls a method of that class with one constant read from a static field
- * and nothing else: on 458 A0S, sending the sheet to the height it stretches to, which the sheet's
- * search bar calls when it takes focus.
+ * and nothing else: A0S on 386614099, sending the sheet to the height it stretches to, which the
+ * sheet's search bar calls when it takes focus.
  */
 private fun findExpand(sheet: ClassDef): Method {
     val found = sheet.methods.filter { method ->
@@ -218,8 +218,9 @@ private fun findExpand(sheet: ClassDef): Method {
  * Reads [SheetSettle] off [expand] and the rest of the sheet: the one call [expand] makes before it
  * finds the container, which must ask the sheet itself for its activity and take nothing else; the
  * container's finder and the constant [expand] hands the container; and the one method of that
- * container the sheet calls with the constant's type and a boolean, answering nothing (on 458 A0o,
- * which the sheet calls when its top is tapped while it's stretched). Fails otherwise.
+ * container the sheet calls with the constant's type and a boolean, answering nothing (05pv.A0s on
+ * 386614099, which the sheet's static A0M calls when its top is tapped while it's stretched). Fails
+ * otherwise.
  */
 private fun findSettle(sheet: ClassDef, expand: Method): SheetSettle {
     val implementation = expand.implementation!!

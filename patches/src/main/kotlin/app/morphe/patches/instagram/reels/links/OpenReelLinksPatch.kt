@@ -83,10 +83,9 @@ private const val QUERY_PARAMETER = "Landroid/net/Uri;->getQueryParameter(Ljava/
 /**
  * The MobileConfig flag Instagram's Reels viewer reads as it builds the controller playing reels it
  * kept on the phone, whether the kept reels are off for the sync flow, a few instructions before the
- * config's check for turning the controller off (07NO.A1K on 456's 386214574). 456 dropped the
- * controller's getUiState trace the check was found by, and the method loads no string at all.
+ * config's check for turning the controller off (0Acy.A1i on 386614099, 0BLk.A1i on 386614098,
+ * 0Ak2.A1j on 386614100, 0Acx.A1j on 386614101). The patch finds that method by this flag.
  */
-// 460 moved it from 459's 0x81032f00080c20.
 internal const val FLASH_SYNC_FLAG = 0x81032800080bcfL
 
 /** How far before the config's flag read the sync flow's flag is loaded: its load, a cast, the read, its result and check. */
@@ -100,8 +99,8 @@ internal const val CHUNK_ADDED = "Add to UI"
 
 /**
  * The name the viewer's adapter logs as it inserts reels at a position, which is how a link's viewer
- * puts the linked reel in (08YO.A0S on 456's 386214574). 456 dropped the insertClipsItemsAtPosition
- * trace it was found by.
+ * puts the linked reel in (0CbZ.A0V on 386614099, 0Dci.A0V on 386614098, 0Chy.A0V on 386614100,
+ * 0CbV.A0W on 386614101).
  */
 internal const val ITEMS_INSERTED = "insertItems()"
 
@@ -330,7 +329,8 @@ internal class SharedCommentSite(val method: Method, val index: Int, val type: I
 
 /**
  * How many other types the tap may compare what the comment was on with before [COMMENT_ON_REEL]:
- * 459 compares it with "glimmer" first, keeping the answer for later, where 458 went straight to it.
+ * every 460 build compares it with "glimmer" first, keeping the answer for later (0jeW.E9r on
+ * 386614099, 0elA.EI7 on 386614098, 0fBI.EAJ on 386614100, 0aCt.E9t on 386614101).
  */
 private const val OTHER_COMMENT_TYPES = 2
 

@@ -61,34 +61,41 @@ class ShareSheetHeightHookTest {
     }
 
     /**
-     * Shaped like 458's sheet: each return of its three answers hands the answer and the sheet to the
-     * extension and returns what it says, a branch onto a return landing on the hook, and the bridges
-     * read the view through the interface, call the static method that stretches the sheet, and send
-     * it to its opening height the way a tap on its top does.
+     * Shaped like 460's sheet: each return of its three answers hands the answer and the sheet to the
+     * extension and returns what it says, and the bridges read the view through the interface, call
+     * the static method that stretches the sheet, and send it to its opening height the way a tap on
+     * its top does.
      */
     @Test
     fun eachAnswerGoesThroughTheExtension() {
         val context = PatchContexts.of(classes())
         val heights = findSheetHeights()
         assertEquals(FACE, heights.face)
-        assertEquals("Dez", heights.view)
-        assertEquals(setOf("EGn", "EuU", "Exw"), heights.shares.map { it.name }.toSet())
+        assertEquals("DfX", heights.view)
+        assertEquals(setOf("EFu", "EuF", "Exl"), heights.shares.map { it.name }.toSet())
         assertEquals("A0S", heights.expand)
         assertEquals("$FRAGMENT->getActivity()$FRAGMENT_ACTIVITY", heights.settle.activity)
         assertEquals("$CONTAINER->A00($ACTIVITY)$CONTAINER", heights.settle.container)
         assertEquals("$REASON->A0F:$REASON", heights.settle.reason)
-        assertEquals("$CONTAINER->A0o(${REASON}Z)V", heights.settle.settle)
+        assertEquals("$CONTAINER->A0s(${REASON}Z)V", heights.settle.settle)
         val stock = classes().single { it.type == SHARE_SHEET }.methods.associate { it.name to it.visible() }
 
         hookSheetHeights(heights)
 
         for (share in heights.shares) assertHooked("fixture ${share.name}", context.sheetMethod(share.name), stock.getValue(share.name))
-        val opening = context.sheetMethod("EGn")
-        val code = opening.implementation!!.instructions.toList()
-        val branch = code.indexOfFirst { it.opcode == Opcode.IF_EQZ }
-        val hook = code.indexOfFirst { it.names(SHEET_SHARE) }
-        assertEquals("the branch onto the return lands on the hook", hook, (code[branch] as BuilderOffsetInstruction).target.location.index)
         assertBridges("fixture", context, heights)
+    }
+
+    /** A branch onto a return lands on the hook in front of it, so what that return answers goes through the extension too. */
+    @Test
+    fun aBranchOntoAReturnLandsOnTheHook() {
+        val context = PatchContexts.of(classes(branchOntoReturn = true))
+        hookSheetHeights(findSheetHeights())
+        val code = context.sheetMethod("EFu").implementation!!.instructions.toList()
+        val branch = code.indexOfFirst { it.opcode == Opcode.IF_EQZ }
+        val target = (code[branch] as BuilderOffsetInstruction).target.location.index
+        assertTrue("the branch onto the return lands on the hook", code[target].names(SHEET_SHARE))
+        assertEquals("the return it went to", Opcode.RETURN, code[target + 2].opcode)
     }
 
     /** A second interface asking the same leaves the sheet's height alone and the rest goes in. */
@@ -128,8 +135,7 @@ class ShareSheetHeightHookTest {
      * On each declared build the sheet's height questions are found and each answer hooked. On 460.0.0.45.74's
      * 386614099 that's LX/0lnd;, the view DfX and the answers EFu, EuF and Exl, the stretch is A0S,
      * which the search bar's focus calls, and the settle is the container 05pv's A0s with
-     * INTERACTION_TAP (0UWf.A0F), which a tap on the sheet's top calls. (459's 386513489 had 0nbv, DZg,
-     * E9o, Enf, Er7, A0R and 05qC.A0q.)
+     * INTERACTION_TAP (0UWf.A0F), which a tap on the sheet's top (FR9) calls through the static A0M.
      */
     @Test
     fun eachDeclaredBuildFitsTheSheet() {
@@ -280,6 +286,7 @@ class ShareSheetHeightHookTest {
         const val CONTEXT = "Lfixture/Context;"
         const val CONTAINER = "Lfixture/Container;"
         const val REASON = "Lfixture/Reason;"
+        const val APPEARANCE = "Lfixture/Appearance;"
         const val FRAGMENT = "Landroidx/fragment/app/Fragment;"
         const val FRAGMENT_ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
         const val ACTIVITY = "Landroid/app/Activity;"
@@ -300,22 +307,20 @@ class ShareSheetHeightHookTest {
         }
 
         /**
-         * Shaped like 458's FQA, the tap on the sheet's top: a stretched sheet goes back to its
-         * opening height through the container's [settle], anything else asks for the stretch.
+         * Shaped like 460's FR9 on 386614099, the tap on the sheet's top: a stretched sheet goes back
+         * to its opening height through the static [settler], anything else asks for the stretch.
          */
-        fun tapped(settle: String) = """
+        fun tapped(settler: String) = """
             invoke-virtual {p0}, $FRAGMENT->getActivity()$FRAGMENT_ACTIVITY
             move-result-object v0
             if-eqz v0, :done
             invoke-static {v0}, $CONTAINER->A00($ACTIVITY)$CONTAINER
-            move-result-object v2
-            if-eqz v2, :done
-            invoke-virtual {v2}, $CONTAINER->A10()Z
+            move-result-object v0
+            if-eqz v0, :done
+            invoke-virtual {v0}, $CONTAINER->A14()Z
             move-result v0
             if-eqz v0, :stretch
-            const/4 v1, 0x1
-            sget-object v0, $REASON->A0F:$REASON
-            invoke-virtual {v2, v0, v1}, $CONTAINER->$settle(${REASON}Z)V
+            invoke-static {p0}, $SHARE_SHEET->$settler($SHARE_SHEET)V
             :done
             return-void
             :stretch
@@ -323,25 +328,44 @@ class ShareSheetHeightHookTest {
             return-void
         """
 
-        /** An interface asking for a view and three shares of a height, with two questions of other shapes. */
+        /**
+         * Shaped like 460's A0M on 386614099, the static the tap sends a stretched sheet back with:
+         * the activity's container's [settle], handed INTERACTION_TAP and true for a slide.
+         */
+        fun settled(settle: String) = """
+            invoke-virtual {p0}, $FRAGMENT->getActivity()$FRAGMENT_ACTIVITY
+            move-result-object v0
+            if-eqz v0, :done
+            invoke-static {v0}, $CONTAINER->A00($ACTIVITY)$CONTAINER
+            move-result-object p0
+            if-eqz p0, :done
+            const/4 v1, 0x1
+            sget-object v0, $REASON->A0F:$REASON
+            invoke-virtual {p0, v0, v1}, $CONTAINER->$settle(${REASON}Z)V
+            :done
+            return-void
+        """
+
+        /** An interface asking for a view and three shares of a height, with two questions of other shapes (LX/0lnd; on 386614099). */
         fun face(type: String) = ImmutableClassDef(
             type, INTERFACE, "Ljava/lang/Object;", null, null, null, null,
             listOf(
-                ImmutableMethod(type, "Dez", null, VIEW, ASKED, null, null, null),
-                ImmutableMethod(type, "EGn", parameters(CONTEXT), "F", ASKED, null, null, null),
-                ImmutableMethod(type, "EuU", parameters(CONTEXT), "F", ASKED, null, null, null),
-                ImmutableMethod(type, "Exw", parameters(CONTEXT), "F", ASKED, null, null, null),
-                ImmutableMethod(type, "Hk2", parameters(CONTEXT), "Z", ASKED, null, null, null),
-                ImmutableMethod(type, "AW2", parameters("I"), "I", ASKED, null, null, null),
+                ImmutableMethod(type, "DfX", null, VIEW, ASKED, null, null, null),
+                ImmutableMethod(type, "EFu", parameters(CONTEXT), "F", ASKED, null, null, null),
+                ImmutableMethod(type, "EuF", parameters(CONTEXT), "F", ASKED, null, null, null),
+                ImmutableMethod(type, "Exl", parameters(CONTEXT), "F", ASKED, null, null, null),
+                ImmutableMethod(type, "Hod", parameters(CONTEXT), "Z", ASKED, null, null, null),
+                ImmutableMethod(type, "AXj", parameters("I"), "I", ASKED, null, null, null),
             ),
         )
 
         /**
-         * Shaped like 458's share sheet: the view, the height it opens at (zero without a session, a
-         * branch onto its return), the height it stretches to, a third answer asked of a helper, the
-         * static method stretching it through the activity's container, another static method
-         * reaching the container without a constant, and the tap on its top, which sends a stretched
-         * sheet back to its opening height. Each variant breaks one thing.
+         * Shaped like 460's share sheet on 386614099: the view, the height it opens at (zero without
+         * a session, the appearance's own height when it has one, else one worked out), the height
+         * it stretches to, a third answer asked of a helper, the static method stretching it through
+         * the activity's container, the static sending it back to its opening height, and the tap on
+         * its top calling one or the other. Each variant breaks one thing, but [branchOntoReturn],
+         * which has the opening height branch onto its return for no session.
          */
         fun classes(
             secondFace: Boolean = false,
@@ -350,6 +374,7 @@ class ShareSheetHeightHookTest {
             stretches: Int = 1,
             settles: Int = 1,
             asksOther: Boolean = false,
+            branchOntoReturn: Boolean = false,
         ): List<ClassDef> {
             val stretched = """
                 invoke-virtual {${if (asksOther) "v0" else "p0"}}, $FRAGMENT->getActivity()$FRAGMENT_ACTIVITY
@@ -359,22 +384,32 @@ class ShareSheetHeightHookTest {
                 move-result-object p0
                 if-eqz p0, :done
                 sget-object v0, $REASON->A0F:$REASON
-                invoke-virtual {p0, v0}, $CONTAINER->A0n($REASON)V
+                invoke-virtual {p0, v0}, $CONTAINER->A0r($REASON)V
                 :done
                 return-void
             """
+            val appearance = """
+                iget-object v0, p0, $SHARE_SHEET->A0K:$APPEARANCE
+                if-eqz v0, :computed
+                iget v1, v0, $APPEARANCE->A00:F
+                cmpl-float v0, v1, v5
+                if-lez v0, :computed
+                return v1
+                :computed
+                const v3, 0x3f28f5c3
+                add-float v1, v5, v3
+                return v1
+            """.trimIndent()
             val opening = method(
-                "EGn", parameters(CONTEXT), "F", 8,
-                """
-                    const/4 v5, 0x0
-                    if-eqz p1, :none
-                    const v5, 0x3f28f5c3
-                    :none
-                    return v5
-                """,
+                "EFu", parameters(CONTEXT), "F", 8,
+                if (branchOntoReturn) {
+                    "const/4 v5, 0x0\nif-eqz p1, :none\n$appearance\n:none\nreturn v5"
+                } else {
+                    "const/4 v5, 0x0\nif-nez p1, :session\nreturn v5\n:session\n$appearance"
+                },
             )
             val stretchedTo = method(
-                "EuU", parameters(CONTEXT), "F", 3,
+                "EuF", parameters(CONTEXT), "F", 3,
                 if (writesThis) {
                     """
                         const/4 p0, 0x0
@@ -389,7 +424,7 @@ class ShareSheetHeightHookTest {
                 },
             )
             val third = method(
-                "Exw", parameters(CONTEXT), "F", 3,
+                "Exl", parameters(CONTEXT), "F", 3,
                 """
                     invoke-static {p1, p0}, Lfixture/Shares;->A00($CONTEXT$FACE)F
                     move-result v0
@@ -408,24 +443,13 @@ class ShareSheetHeightHookTest {
                 }
             }
             val methods = listOf(
-                method("Dez", emptyList(), VIEW, 2, "iget-object v0, p0, $FRAGMENT->mView:$VIEW\nreturn-object v0"),
+                method("DfX", emptyList(), VIEW, 2, "iget-object v0, p0, $FRAGMENT->mView:$VIEW\nreturn-object v0"),
                 opening,
                 stretchedTo,
                 third,
-                method(
-                    "A0T", parameters(SHARE_SHEET), "V", 2,
-                    """
-                        invoke-virtual {p0}, $FRAGMENT->getActivity()Landroidx/fragment/app/FragmentActivity;
-                        move-result-object v0
-                        invoke-static {v0}, $CONTAINER->A00(Landroid/app/Activity;)$CONTAINER
-                        move-result-object v0
-                        invoke-virtual {v0}, $CONTAINER->A10()Z
-                        return-void
-                    """,
-                    STATIC,
-                ),
+                method("FR9", emptyList(), "V", 4, tapped("A0M")),
             ) + (0 until stretches).map { method(if (it == 0) "A0S" else "A0R", parameters(SHARE_SHEET), "V", 2, stretched, STATIC) } +
-                (0 until settles).map { method(if (it == 0) "FQA" else "FQB", emptyList(), "V", 4, tapped(if (it == 0) "A0o" else "A0p")) }
+                (0 until settles).map { method(if (it == 0) "A0M" else "A0L", parameters(SHARE_SHEET), "V", 3, settled(if (it == 0) "A0s" else "A0t"), STATIC) }
             val faces = listOfNotNull(FACE, OTHER_FACE.takeIf { secondFace })
             return listOf(
                 ImmutableClassDef(SHARE_SHEET, INSTANCE, "Ljava/lang/Object;", faces, null, null, null, methods),
