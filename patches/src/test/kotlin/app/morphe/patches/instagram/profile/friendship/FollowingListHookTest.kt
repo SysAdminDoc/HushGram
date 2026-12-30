@@ -85,13 +85,14 @@ class FollowingListHookTest {
     }
 
     /**
-     * A filler that writes no line itself is followed into the static of its class it hands the
-     * holder and the user, with the row state too (as 460's hands it on beside the user's tree,
-     * `LX/0dl1;->A01` to `A02` on 386614099) or without it.
+     * The filler writes no line itself, as on 460: it hands on the tree it asks the user for, not the
+     * user (`LX/0dl1;->A01` handing `A02` what `LX/02ha;->AK0` answers on 386614099), with the row
+     * state too or without it, and the static it hands it to reads the name off the tree by its key's
+     * hash. It's followed there.
      */
     @Test
-    fun aFillerHandingTheRowOnIsFollowed() {
-        for (takes in listOf(listOf(USER, ROW_STATE, HOLDER), listOf(USER, HOLDER))) {
+    fun aFillerHandingOnTheUsersTreeIsFollowed() {
+        for (takes in listOf(listOf(TREE, ROW_STATE, HOLDER), listOf(TREE, HOLDER))) {
             val context = PatchContexts.of(standIns(handsOn = takes))
             val found = findFollowRow()
             assertEquals("$takes", "$HOLDER->name:$TEXT_VIEW", found.subtitle.toString())
@@ -101,26 +102,13 @@ class FollowingListHookTest {
     }
 
     /**
-     * 460's filler hands on the tree it asks the user for, not the user (`LX/0dl1;->A01` to `A02`
-     * on 386614099), and the static it hands it to reads the name off the tree by its key's hash.
-     */
-    @Test
-    fun aFillerHandingOnTheUsersTreeIsFollowed() {
-        val context = PatchContexts.of(standIns(treeFrom = USER))
-        val found = findFollowRow()
-        assertEquals("$HOLDER->name:$TEXT_VIEW", found.subtitle.toString())
-        markFollowRow(found)
-        assertHooked("tree", context.mutableClassDefBy(BINDER).methods.single { it.name == "bindView" })
-    }
-
-    /**
      * 460's binder fills the checkbox row in straight through the static the plain row's filler
      * hands the user's tree to (`LX/0ZeN;->bindView` calling `LX/0dl1;->A02` on 386614099), which
      * takes the tree and no user, so a hook goes after that call too.
      */
     @Test
     fun aCheckboxRowFilledThroughTheHandedOnStaticIsHookedToo() {
-        val context = PatchContexts.of(standIns(treeFrom = USER, checkbox = CHECKBOX_APART))
+        val context = PatchContexts.of(standIns(checkbox = CHECKBOX_APART))
         val found = findFollowRow()
         assertEquals("a hook for each way through", 2, found.at.size)
         assertEquals("$HOLDER->name:$TEXT_VIEW", found.subtitle.toString())
@@ -131,7 +119,7 @@ class FollowingListHookTest {
     /** A static taking the row state and the holder that no filler hands the user on to fills no row in. */
     @Test
     fun aStaticNoFillerHandsTheUserToIsNotHooked() {
-        val context = PatchContexts.of(standIns(treeFrom = USER, checkbox = CHECKBOX_ELSEWHERE))
+        val context = PatchContexts.of(standIns(checkbox = CHECKBOX_ELSEWHERE))
         val found = findFollowRow()
         assertEquals("only the plain row's filler", 1, found.at.size)
         markFollowRow(found)
@@ -141,12 +129,16 @@ class FollowingListHookTest {
     /** The checkbox row's static on the way to the plain row's filler would mark one row twice. */
     @Test
     fun aCheckboxFillOnTheWayToThePlainOneFailsThePatch() =
-        assertRefused(standIns(treeFrom = USER, checkbox = CHECKBOX_THROUGH), "fills a row in twice")
+        assertRefused(standIns(checkbox = CHECKBOX_THROUGH), "fills a row in twice")
 
-    /** A static handed the holder but not the user, or a tree asked of something else, isn't taken for the row's name line. */
+    /**
+     * A static handed the holder but not the user's tree (the user itself included, which no 460
+     * build's filler hands on), or a tree asked of something else, isn't taken for the row's name line.
+     */
     @Test
-    fun aFillerHandingTheRowOnWithoutTheUserFailsThePatch() {
+    fun aFillerHandingTheRowOnWithoutTheUsersTreeFailsThePatch() {
         assertRefused(standIns(handsOn = listOf(ROW_STATE, HOLDER)), "TextView a user's name, found 0")
+        assertRefused(standIns(handsOn = listOf(USER, HOLDER)), "TextView a user's name, found 0")
         assertRefused(standIns(treeFrom = ROW_STATE), "TextView a user's name, found 0")
     }
 
@@ -500,7 +492,7 @@ class FollowingListHookTest {
         }
         val first = FixtureDex.classes(bundle, wanted)
         // The list's data holds the list kind, and the config's methods call Instagram's check of whose list it is.
-        // A row filler can ask another class's static for the name (460's ask the tree straight).
+        // A row filler can ask another class's static for the name (460's do it beside asking the tree straight).
         val callees = binders.flatMap { it.methods }.flatMap { it.staticCalls() }.map { it.definingClass }.toSet()
         val nameHelpers = first.values.filter { it.type in callees }.flatMap { it.methods }.flatMap { it.staticCalls() }
             .filter { it.returnType == "Ljava/lang/String;" }.map { it.definingClass }
@@ -574,15 +566,11 @@ class FollowingListHookTest {
     }
 
     /**
-     * The hook [count] times, once per call filling a row in: a range call on `this` and the next
-     * three registers, the binder's own `this`, position, view and item, right after a static call
-     * that fills the row in with a user ([user], the build's own type for one). No branch lands on
-     * one, so every row the binder fills in runs one.
-     */
-    /**
-     * [count] hooks in [method], each right after a static call filling a row in with a [user], or
-     * with what such a call hands the row on to (460's checkbox row, `LX/0dl1;->A02` on 386614099),
-     * which [context] has the bodies of.
+     * The hook [count] times in [method], once per call filling a row in: a range call on `this` and
+     * the next three registers, the binder's own `this`, position, view and item, right after a
+     * static call that fills the row in with a user ([user], the build's own type for one), or with
+     * what such a call hands the row on to (460's checkbox row, `LX/0dl1;->A02` on 386614099), which
+     * [context] has the bodies of. No branch lands on one, so every row the binder fills in runs one.
      */
     private fun assertHooked(what: String, method: Method, count: Int = 1, user: String = USER, context: BytecodePatchContext? = null) {
         val code = method.implementation!!.instructions.toList()
@@ -744,7 +732,8 @@ class FollowingListHookTest {
         /**
          * The classes the patch reads, as the row binder keeps them (an instance `bindView(int, View, Object,
          * Object)`, as on 460) that loads [rowState], casts the item to a user and the row's tag to the holder,
-         * and hands both to a static call that gives the holder's name line the user's name.
+         * and hands both to a static call that hands the user's tree on to one giving the holder's name
+         * line the user's name.
          */
         fun standIns(
             rowState: String = FOLLOW_ROW_STATE,
@@ -772,15 +761,16 @@ class FollowingListHookTest {
             orderLocals: Int = 5,
             pagerParts: Boolean = true,
             listAsObject: Boolean = false,
-            handsOn: List<String>? = null,
-            treeFrom: String? = null,
-            /** [CHECKBOX_APART], [CHECKBOX_THROUGH] or [CHECKBOX_ELSEWHERE], with [treeFrom]. */
+            /** What the plain row's filler hands on: its [TREE] (the one it asks [treeFrom] for), the row state, the holder. */
+            handsOn: List<String> = listOf(TREE, HOLDER),
+            treeFrom: String = USER,
+            /** [CHECKBOX_APART], [CHECKBOX_THROUGH] or [CHECKBOX_ELSEWHERE]. */
             checkbox: String? = null,
         ): List<ClassDef> {
             // As on 460 (LX/0dl1;->A02 on 386614099), the static the filler hands the tree to takes the
             // row state too, and the binder fills a checkbox row in through it straight, with a tree
             // it asks the user for, on a way of its own unless [CHECKBOX_THROUGH].
-            val namedTakes = if (checkbox != null) listOf(TREE, ROW_STATE, HOLDER) else listOf(TREE, HOLDER)
+            val namedTakes = if (checkbox != null) listOf(TREE, ROW_STATE, HOLDER) else handsOn
             val checkboxFill = when (checkbox) {
                 null -> ""
                 else -> """
@@ -818,63 +808,34 @@ class FollowingListHookTest {
                 """,
                 static = false,
             )
-            // The lines filled from the user in [user] and the holder in [holder].
-            fun lines(user: String, holder: String) = """
-                invoke-virtual { $user }, $USER->handle()$STRING
-                move-result-object v0
-                iget-object v1, $holder, $HOLDER->username:$TEXT_VIEW
-                invoke-virtual { v1, v0 }, $TEXT_VIEW->setText(Ljava/lang/CharSequence;)V
-                invoke-virtual { $user }, $USER->fullName()$STRING
-                move-result-object v0
-                iget-object v1, $holder, $HOLDER->name:$TEXT_VIEW
-                invoke-virtual { v1, v0 }, $TEXT_VIEW->setText(Ljava/lang/CharSequence;)V
-                return-void
-            """
+            // As on 460 (LX/0dl1;->A01 handing A02 the tree LX/02ha;->AK0 answers, on 386614099): the
+            // filler writes no line itself, it asks the user (or [treeFrom]) for its tree and hands that
+            // on to another static of its class, which reads the name off the tree by the Java hash of
+            // [nameKey], and the username line off it by the hash of username. Handed no tree, that static
+            // asks one from nowhere.
             val filled = listOf(USER, ROW_STATE, HOLDER)
             val fill = method(
                 FILLER, "fill", filled, "V", 5,
-                when {
-                    treeFrom != null -> """
-                        invoke-virtual { p${filled.indexOf(treeFrom)} }, $treeFrom->tree()$TREE
-                        move-result-object v0
-                        invoke-static { ${if (checkbox != null) "v0, p1, p2" else "v0, p2"} }, $FILLER->named(${namedTakes.joinToString("")})V
-                        return-void
-                    """
-                    handsOn != null -> """
-                        invoke-static { ${handsOn.joinToString { "p${filled.indexOf(it)}" }} }, $FILLER->named(${handsOn.joinToString("")})V
-                        return-void
-                    """
-                    else -> lines("p0", "p2")
-                },
+                """
+                    invoke-virtual { p${filled.indexOf(treeFrom)} }, $treeFrom->tree()$TREE
+                    move-result-object v0
+                    invoke-static { ${namedTakes.joinToString { if (it == TREE) "v0" else "p${filled.indexOf(it)}" }} }, $FILLER->named(${namedTakes.joinToString("")})V
+                    return-void
+                """,
             )
-            // As on 458 (LX/0bmQ;->A01 handing its row to A02 on 386421780): the filler hands the row
-            // on to another static of its class, which fills the lines in. Handed no user, it reads
-            // one from nowhere. With [treeFrom], as on 460 (LX/0dl1;->A01 to A02 on 386614099), it
-            // hands on a tree asked of the user (or of the row state), and the static reads the name
-            // off the tree by the Java hash of its key.
-            val named = when {
-                treeFrom != null -> method(
-                    FILLER, "named", namedTakes, "V", 2 + namedTakes.size,
-                    """
-                        const v0, 0x${"extra_display_name".hashCode().toString(16)}
-                        invoke-interface { p0, v0 }, $TREE->name(I)$STRING
-                        move-result-object v0
-                        iget-object v1, p${namedTakes.indexOf(HOLDER)}, $HOLDER->name:$TEXT_VIEW
-                        invoke-virtual { v1, v0 }, $TEXT_VIEW->setText(Ljava/lang/CharSequence;)V
-                        return-void
-                    """,
-                )
-                handsOn != null -> {
-                    val user = if (USER in handsOn) "p${handsOn.indexOf(USER)}" else "v0"
-                    method(
-                        FILLER, "named", handsOn, "V", 2 + handsOn.size,
-                        (if (USER in handsOn) "" else "const/4 v0, 0x0\n") + lines(user, "p${handsOn.indexOf(HOLDER)}").trimIndent(),
-                    )
-                }
-                else -> null
-            }
-            val handle = getter(USER, "handle", "username")
-            val fullName = getter(USER, "fullName", nameKey)
+            val tree = if (TREE in namedTakes) "p${namedTakes.indexOf(TREE)}" else "v2"
+            fun line(key: String, view: String) = """
+                const v0, ${key.hashCode()}
+                invoke-interface { $tree, v0 }, $TREE->name(I)$STRING
+                move-result-object v0
+                iget-object v1, p${namedTakes.indexOf(HOLDER)}, $HOLDER->$view:$TEXT_VIEW
+                invoke-virtual { v1, v0 }, $TEXT_VIEW->setText(Ljava/lang/CharSequence;)V
+            """.trimIndent()
+            val named = method(
+                FILLER, "named", namedTakes, "V", 3 + namedTakes.size,
+                listOf(if (TREE in namedTakes) "" else "const/4 v2, 0x0", line("username", "username"), line(nameKey, "name"), "return-void")
+                    .joinToString("\n"),
+            )
             val own = method(
                 CONFIG, "own", emptyList(), "Z", 3,
                 """
@@ -1060,7 +1021,7 @@ class FollowingListHookTest {
                 classOf(STATUS_FIELDS, emptyList(), listOf(parseField)),
                 classOf(STATUS, listOf(field(STATUS, "followedBy", "Ljava/lang/Boolean;"), field(STATUS, "following", "Z")), emptyList()),
                 classOf(BINDER, listOf(field(BINDER, "config", CONFIG), field(BINDER, "session", USER_SESSION), field(BINDER, "position", "I")), listOf(bind)),
-                classOf(FILLER, emptyList(), listOfNotNull(fill, named)),
+                classOf(FILLER, emptyList(), listOf(fill, named)),
                 classOf(HOLDER, listOf(field(HOLDER, "username", TEXT_VIEW), field(HOLDER, "name", TEXT_VIEW)), emptyList(), public = holderPublic),
                 classOf(ROW_STATE, emptyList(), emptyList()),
                 classOf(CONFIG, listOf(field(CONFIG, "data", FOLLOW_LIST_DATA), field(CONFIG, "session", USER_SESSION)), listOf(own)),
@@ -1078,7 +1039,7 @@ class FollowingListHookTest {
                 classOf(
                     USER, FriendshipStatusHookTest.heldUserFields(),
                     listOf(
-                        handle, fullName, keyed("count", FOLLOWER_COUNT, "Ljava/lang/Integer;"), keyed("login", USERNAME, STRING),
+                        keyed("count", FOLLOWER_COUNT, "Ljava/lang/Integer;"), keyed("login", USERNAME, STRING),
                         keyed("following", FOLLOWING_COUNT, "Ljava/lang/Integer;"), keyed("locked", IS_PRIVATE, "Ljava/lang/Boolean;"),
                         FriendshipStatusHookTest.heldUserRefresh(),
                     ),
@@ -1097,16 +1058,6 @@ class FollowingListHookTest {
             classDef.methods.map {
                 ImmutableMethod(type, it.name, it.parameters, it.returnType, it.accessFlags, null, null, it.implementation)
             },
-        )
-
-        private fun getter(type: String, name: String, key: String) = method(
-            type, name, emptyList(), STRING, 2,
-            """
-                const-string v0, "$key"
-                const/4 v0, 0x0
-                return-object v0
-            """,
-            static = false,
         )
 
         private fun method(

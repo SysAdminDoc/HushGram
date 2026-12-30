@@ -66,7 +66,8 @@ internal class ReelOwnerType(val reelClass: String, val owner: MethodReference, 
  * field: the response's writer reads that field right before it writes the [REEL_MUTED_KEY] key.
  * The response answers it through one getter whose whole body reads the field, and the reel takes
  * it in a static method handed the response's interface: the first boolean of the reel written
- * after the first call of that getter is the reel's muted flag (457's 04ot.A1v, set from Cnh).
+ * after the first call of that getter is the reel's muted flag (LX/04sp;->A22 on 386614099, set in
+ * A06 from Cga; LX/05aI on 386614098, LX/04tu on 386614100).
  */
 internal fun findReelMuted(tray: StoryTrayTargets): ReelMuted {
     val writers = classesLoadingString(REEL_MUTED_KEY).flatMap { classDef ->

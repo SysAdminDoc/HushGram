@@ -98,7 +98,7 @@ internal class FollowRow(
  *   460's binder (`LX/0ZeN;` on 386614099) fills a row with a checkbox and a plain one on two ways
  *   through, each with a call of its own. Its checkbox row takes the user's tree instead of the
  *   user, so a static call taking the row state and the holder also fills a row in when it calls the
- *   method one of those hands the user on to ([handedOn]): `LX/0dl1;->A02`, which the binder calls
+ *   method one of those hands the user's tree on to ([handedOn]): `LX/0dl1;->A02`, which the binder calls
  *   straight and `A01` hands the user's tree, on 386614099 (and the like on the other three). A hook
  *   goes right after each, where no jump lands, and no way through the binder passes two of them;
  * - one cast of the third parameter to [USER], so the hook's account is a user.
@@ -261,9 +261,10 @@ private fun nameLine(called: MethodReference, holder: String): FieldReference {
 
 /**
  * The static calls of its own class that [called], a filler taking a [USER], hands [holder] and
- * that user, or what a call on that user answered: 460's plain row filler hands on to the checkbox
- * row's the tree it asks the user for (`LX/0dl1;->A01` to `A02` on 386614099). Empty when [called]
- * isn't in this build or takes no single user.
+ * what a call on that user answered: 460's plain row filler hands on to the checkbox row's the tree
+ * it asks the user for, and never the user itself (`LX/0dl1;->A01` handing `A02` what `LX/02ha;->AK0`
+ * answers on 386614099, and the like on the other three). Empty when [called] isn't in this build
+ * or takes no single user.
  */
 private fun handedOn(called: MethodReference, holder: String): List<MethodReference> {
     val method = builtMethod(called) ?: return emptyList()
@@ -280,11 +281,10 @@ private fun handedOn(called: MethodReference, holder: String): List<MethodRefere
 }
 
 /**
- * Whether [register] holds, at [at], the user parameter in register [user], or what a call on that
- * user answered (460's `LX/02ha;->AK0` tree on 386614099).
+ * Whether [register] holds, at [at], what a call on the user parameter in register [user] answered
+ * (460's `LX/02ha;->AK0` tree on 386614099).
  */
 private fun Method.handsUser(code: List<Instruction>, at: Int, register: Int, user: Int): Boolean {
-    if (holdsParameter(code, at, register, user)) return true
     val writes = reachingWrites(this, code, register, at)
     return writes.isNotEmpty() && writes.all { write ->
         val asked = code.getOrNull(write - 1)
@@ -303,10 +303,6 @@ private val INSTANCE_CALLS = setOf(
  */
 private fun nameLines(method: Method, holder: String): List<FieldReference> {
     val code = method.implementation?.instructions?.toList() ?: return emptyList()
-    val userClass = classDefByOrNull(USER) ?: refuse("$USER isn't in this build")
-    val nameGetters = userClass.methods.filter { getter ->
-        getter.parameterTypes.isEmpty() && getter.returnType == STRING && NAME_KEYS.any { getter.holdsString(it) }
-    }.map { it.name }.toSet()
     return code.indices.mapNotNull { at ->
         val read = code[at].fieldReference()
         if (code[at].opcode != Opcode.IGET_OBJECT || read?.definingClass != holder || read.type != TEXT_VIEW) return@mapNotNull null
@@ -316,24 +312,23 @@ private fun nameLines(method: Method, holder: String): List<FieldReference> {
         val (target, text) = code[at + 1].namedRegisters().takeIf { it.size == 2 } ?: return@mapNotNull null
         if (target != line) return@mapNotNull null
         val written = reachingWrites(method, code, text, at + 1)
-        if (written.isNotEmpty() && written.all { readsName(method, code, it, nameGetters) }) read else null
+        if (written.isNotEmpty() && written.all { readsName(method, code, it) }) read else null
     }.distinctBy { it.toString() }
 }
 
 /**
- * Whether the write at [write] keeps a user's name: the answer of a [USER] getter loading one of
- * [NAME_KEYS], as up to 457, or of a tree's `(I)String` handed the Java hash of one of them, asked
- * straight as every 460 build does (`LX/0dl1;->A02` asking `LX/08mW;->CnG` on 386614099) or through
- * a static helper that takes the tree and only does that (`LX/0222;->A0l` on 386421780).
+ * Whether the write at [write] keeps a user's name: the answer of a tree's `(I)String` handed the
+ * Java hash of one of [NAME_KEYS], asked straight or through a static helper that takes the tree and
+ * only does that. Every 460 build fills the name line both ways: `LX/0dl1;->A02` asks
+ * `LX/08mW;->CnG` itself and through `LX/0123;->A0P` on 386614099 (`LX/0129;->A0d` on 386614098,
+ * `LX/0030;->A0O` on 386614100, `LX/0123;->A0P` on 386614101).
  */
-private fun readsName(method: Method, code: List<Instruction>, write: Int, nameGetters: Set<String>): Boolean {
+private fun readsName(method: Method, code: List<Instruction>, write: Int): Boolean {
     if (code[write].opcode != Opcode.MOVE_RESULT_OBJECT || write == 0) return false
+    if (asksNameByHash(method, code, write - 1)) return true
     val call = code[write - 1]
     val got = call.methodReference() ?: return false
-    if (got.returnType != STRING) return false
-    if (got.definingClass == USER && got.parameterTypes.isEmpty() && got.name in nameGetters) return true
-    if (asksNameByHash(method, code, write - 1)) return true
-    if (call.opcode != Opcode.INVOKE_STATIC || got.parameterTypes.size != 1) return false
+    if (call.opcode != Opcode.INVOKE_STATIC || got.returnType != STRING || got.parameterTypes.size != 1) return false
     val helper = builtMethod(got) ?: return false
     val body = helper.implementation?.instructions?.toList() ?: return false
     val ask = body.indices.singleOrNull { body[it].methodReference() != null } ?: return false
@@ -411,8 +406,9 @@ private fun ownerCheckedAt(code: List<Instruction>, index: Int): FieldReference?
 /**
  * Whether [register] holds the parameter in register [parameter] at [at]: it's that register and
  * nothing wrote it on a way there, or every write of it that reaches [at] moved the parameter in
- * while it still held what the method was handed. 458's binder branches between the moves and the
- * reads, so the last write in the code's order says nothing.
+ * while it still held what the method was handed. 460's binder writes the register it moved the view
+ * into again on ways that never reach its second getTag (`LX/0ZeN;->bindView`'s v7 at 103 and 142,
+ * before the getTag at 206, on 386614099), so the last write in the code's order says nothing.
  */
 private fun Method.holdsParameter(code: List<Instruction>, at: Int, register: Int, parameter: Int): Boolean {
     if (register == parameter) return holdsAt(parameter, null, at)

@@ -129,8 +129,9 @@ class TrayAccountsHookTest {
     }
 
     /**
-     * A User without its account_type getter leaves Hide stories from business and creator accounts out, and changes nothing.
-     * 458 has no getter and keeps the field in a holder its refresh fills, so there the refresh asks for another key instead.
+     * A User without account_type leaves Hide stories from business and creator accounts out, and changes nothing. 460's
+     * User keeps no getter of it, holding the field in a holder its refresh fills (LX/02ha;->A06 on 386614099), so here
+     * the refresh asks for another key instead.
      */
     @Test
     fun anOwnerWithoutItsAccountTypeLeavesThatSwitchOut() {
