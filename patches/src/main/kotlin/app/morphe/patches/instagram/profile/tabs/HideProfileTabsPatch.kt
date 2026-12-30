@@ -63,9 +63,9 @@ internal val PROFILE_TAB_KEYS = listOf(
  * method returns it, with the builder (which keeps the signed-in session) and the profile's user,
  * so a tab is dropped by its key and not by where it sits, and the extension can tell your own
  * profile by comparing the two accounts' IDs. The grid is never offered. With a single tab left
- * Instagram draws no strip, as it does for an account that only has a grid. From 459 the builder
- * takes a profile model Instagram makes from the user, so the maker tells the extension which user
- * each one came from.
+ * Instagram draws no strip, as it does for an account that only has a grid. The builder takes a
+ * profile model Instagram makes from the user (`LX/0Ake;->A01` takes a `LX/0ANb;` on 386614099), so
+ * the maker tells the extension which user each one came from.
  */
 @Suppress("unused")
 val hideProfileTabsPatch = patch(
@@ -104,8 +104,8 @@ internal class TabListSite(
     val scratch: List<Int>,
     val session: String,
     val userId: String,
-    /** Where the builder takes a profile model made from the user (459 on), the maker of it; else null. */
-    val maker: ProfileMakerSite? = null,
+    /** The maker of the profile model the builder takes, made from the user. */
+    val maker: ProfileMakerSite,
 )
 
 /**
@@ -121,15 +121,14 @@ internal class ProfileMakerSite(
 )
 
 /**
- * Finds the builder of a profile's tab keys: the one method taking a user, or a model of the profile
- * (459 on), and answering a list that names all four of [PROFILE_TAB_KEYS]. It has to be the only
- * one, and return in one place, with nothing jumping onto that return, since a jump keeps its
- * target on the original instruction and would skip the hook. The builder and what it takes have to
- * be in their own registers there, the builder's class has to keep one signed-in session, and the
- * user's ID has to come from the one getter its hashCode() asks. When the builder takes a profile
- * model, the code asking it for the tabs has to make that model from a user with one static method
- * ([findProfileMaker]). Fails before anything changes when any of that isn't so, since that's an
- * update this patch hasn't seen.
+ * Finds the builder of a profile's tab keys: the one method taking a model of the profile and
+ * answering a list that names all four of [PROFILE_TAB_KEYS]. It has to be the only one, and return
+ * in one place, with nothing jumping onto that return, since a jump keeps its target on the original
+ * instruction and would skip the hook. The builder and what it takes have to be in their own
+ * registers there, the builder's class has to keep one signed-in session, and the user's ID has to
+ * come from the one getter its hashCode() asks. The code asking it for the tabs has to make the model
+ * from a user with one static method ([findProfileMaker]). Fails before anything changes when any of
+ * that isn't so, since that's an update this patch hasn't seen.
  */
 internal fun findTabList(): TabListSite {
     val found = classesLoadingString(PROFILE_TAB_KEYS.last()).flatMap { holder ->
@@ -141,7 +140,7 @@ internal fun findTabList(): TabListSite {
     val (holder, builder) = found.singleOrNull()
         ?: refuse("expected one builder of a profile's tab keys, found ${found.size}")
     val profile = builder.parameterTypes.single().toString()
-    val maker = if (profile == USER) null else findProfileMaker(builder, profile)
+    val maker = findProfileMaker(builder, profile)
     val where = "${builder.definingClass}->${builder.name}"
     val code = builder.implementation?.instructions?.toList().orEmpty()
     val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
@@ -155,8 +154,9 @@ internal fun findTabList(): TabListSite {
     builder.requireParameterIntact(PATCH, 0, listOf(at))
     val self = builder.localRegisterCount()
     val user = builder.parameterRegisterNumber(0)
-    // 458's builder keeps nineteen registers, which puts this and the user past v15, where a call
-    // can't name them. Each one up there is copied to a local nothing reads at the return.
+    // A builder keeping more than sixteen registers puts this and the model past v15, where a call
+    // can't name them, so each one up there is copied to a local nothing reads at the return. 460's
+    // keeps fifteen (`LX/0Ake;->A01` on 386614099, the same on the other three), so none is.
     val read = listOf(self, user, register)
     val scratch = builder.freeLocalsAt(PATCH, at, read.count { it > 15 }, except = read)
 
@@ -241,20 +241,19 @@ internal fun hideProfileTabs(site: TabListSite) {
     val profileId = stub("profileId")
     val viewerId = stub("viewerId")
     val made = PROFILE_MADE.substringAfter("->")
-    if (site.maker != null && extension.methods.none {
+    if (extension.methods.none {
             "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == made && AccessFlags.STATIC.isSet(it.accessFlags)
         }
     ) {
         refuse("$PROFILE_TABS has no static $made")
     }
 
-    site.maker?.let { maker ->
-        val method = mutableClassDefBy(maker.type).methods.single {
-            it.name == maker.name && it.parameterTypes.map(CharSequence::toString) == maker.parameters
-        }
-        for ((at, answer) in maker.returns.sortedByDescending { it.first }) {
-            method.addInstructions(at, "invoke-static { v${maker.user}, v$answer }, $PROFILE_MADE")
-        }
+    val maker = site.maker
+    val making = mutableClassDefBy(maker.type).methods.single {
+        it.name == maker.name && it.parameterTypes.map(CharSequence::toString) == maker.parameters
+    }
+    for ((at, answer) in maker.returns.sortedByDescending { it.first }) {
+        making.addInstructions(at, "invoke-static { v${maker.user}, v$answer }, $PROFILE_MADE")
     }
     val builder = mutableClassDefBy(site.type).methods.single {
         it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters

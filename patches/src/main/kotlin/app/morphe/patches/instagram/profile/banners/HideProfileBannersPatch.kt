@@ -85,9 +85,7 @@ internal class BannerKind(val base: String, val field: String) {
 /**
  * Where the row of banners under a profile's bio is wrapped for the header: the method, the index
  * right after the header's data is made, where the filter goes in, and the registers holding the
- * list, the profile's user ID, and the object whose [session] field is the signed-in session.
- * [sessionKept] is the register still holding the session there when the method has put something
- * else in [holder] since, or null when the hook reads the session again.
+ * list, the profile's user ID, and the signed-in session the method read before.
  */
 internal class BannerRow(
     val type: String,
@@ -97,9 +95,7 @@ internal class BannerRow(
     val at: Int,
     val list: Int,
     val profileId: Int,
-    val holder: Int,
-    val session: FieldReference,
-    val sessionKept: Int? = null,
+    val session: Int,
 )
 
 /**
@@ -251,23 +247,23 @@ private fun fieldTaking(owner: String, parameters: List<String>, index: Int, dep
 /**
  * The profile header's row of banners comes from one static method that also adds the Muse banner
  * through [findMuseBannerBuilder], and that answers its one result by wrapping the list in a new
- * object whose constructor takes the header's data and the list: `new-instance`, then
- * `<init>(header, List)`, then `return-object`. The header's data is made before that, and its
+ * object whose constructor takes the header's data, the list and a boolean: `new-instance`, then
+ * `<init>(header, List, Z)`, then `return-object`. The header's data is made before that, and its
  * constructor takes one string, the profile's user ID. Of the methods calling the Muse builder, only
  * the row's builder has that ending (the other ordering of the list answers a bare ArrayList, and
  * Edit featured answers nothing).
  *
- * Up to 457 the wrapping came right after the header's data. 458 hands the wrapper a third argument,
- * a boolean it works out in between (`LX/0Cjg;-><init>(LX/0Cjf;Ljava/util/List;Z)V` in 0CjA.A02 on
- * 386421780), reusing the register of the profile's user ID on the way. So the filter goes in right
- * after the header's data is made, where every build still holds the ID, and nothing between there
- * and the wrapping may replace the list or be reached from elsewhere.
+ * The boolean is worked out between the header's data and the wrapping, reusing the register of the
+ * profile's user ID on the way (`LX/0BOL;->A02` on 386614099 makes its `LX/0BPP;` with
+ * `<init>(LX/0BP1;Ljava/util/List;Z)V`, and reads the ID's register again at 542; the same on the
+ * other three builds). So the filter goes in right after the header's data is made, where the ID is
+ * still there, and nothing between there and the wrapping may replace the list or be reached from
+ * elsewhere.
  *
  * The signed-in session is the last [BANNER_SESSION] the method reads from a field before that
- * place, read again there from the object it came from when nothing replaces that on the way. 459's
- * armeabi-v7a and x86 builds read it off `this` moved into a local and then make the header's data in
- * that local (0Go5.A02 on 386513438), so the hook takes the register the session was read into
- * instead, as long as nothing replaces that one either.
+ * place, and the hook takes the register it was read into, which nothing may replace on the way.
+ * Every 460 build makes the header's data in the register of the object it read the session from
+ * (v3, read into v5 at 534 in `LX/0BOL;->A02` on 386614099), so the session can't be read again there.
  *
  * Fails unless exactly one such method exists and its registers fit the hook, since that's an
  * update this patch hasn't seen.
@@ -287,14 +283,9 @@ internal fun findBannerRow(muse: MuseBannerBuilder): BannerRow {
         code[index].opcode == Opcode.IGET_OBJECT && code[index].fieldReference()?.type == BANNER_SESSION
     }
     val read = reads.lastOrNull() ?: refuse("${method.definingClass}->${method.name} reads no $BANNER_SESSION before the row")
-    val holder = (code[read] as TwoRegisterInstruction).registerB
     val session = (code[read] as TwoRegisterInstruction).registerA
-    // A read into the holder's own register replaces the holder too.
-    val holderKept = holder != session && (read + 1 until at).none { code[it].writes(holder) }
-    val sessionKept = when {
-        holderKept -> null
-        (read + 1 until at).none { code[it].writes(session) } -> session
-        else -> refuse("${method.definingClass}->${method.name} replaces v$holder and v$session between reading the session and the row")
+    if ((read + 1 until at).any { code[it].writes(session) }) {
+        refuse("${method.definingClass}->${method.name} replaces v$session between reading the session and the row")
     }
     if (method.jumpTargets().any { it in read + 1..at }) {
         refuse("${method.definingClass}->${method.name} jumps in between reading the session and the row")
@@ -307,8 +298,7 @@ internal fun findBannerRow(muse: MuseBannerBuilder): BannerRow {
     if (around.isNotEmpty()) {
         refuse("${method.definingClass}->${method.name} reaches the row's wrapping from instruction(s) ${around.joinToString()}, around the place the header's data is made")
     }
-    val carried = if (sessionKept == null) "session holder" to holder else "session" to sessionKept
-    for ((what, register) in listOf("list" to list, "profile ID" to profileId, carried)) {
+    for ((what, register) in listOf("list" to list, "profile ID" to profileId, "session" to session)) {
         if (register > 15) refuse("${method.definingClass}->${method.name} keeps the row's $what in v$register, past v15")
     }
     if (classDefByOrNull(BANNER_SESSION)?.methods?.none {
@@ -320,15 +310,15 @@ internal fun findBannerRow(muse: MuseBannerBuilder): BannerRow {
     }
     return BannerRow(
         method.definingClass, method.name, method.parameterTypes.map(CharSequence::toString), method.returnType,
-        at, list, profileId, holder, code[read].fieldReference()!!, sessionKept,
+        at, list, profileId, session,
     )
 }
 
 /**
  * The index right after the header's data is made and the registers of the list and the profile's
  * user ID, when [method] ends as the row's builder does, or null. The wrapper takes the header's
- * data and the list, and from 458 a boolean after them; nothing between making the header's data and
- * the wrapping writes the list's register or the header's.
+ * data, the list and a boolean; nothing between making the header's data and the wrapping writes the
+ * list's register or the header's.
  */
 private fun rowEnding(method: Method): Triple<Int, Int, Int>? {
     if (!method.returnType.startsWith("L") || method.returnType.startsWith("Ljava/")) return null
@@ -339,8 +329,8 @@ private fun rowEnding(method: Method): Triple<Int, Int, Int>? {
     val wrapper = wrap.methodReference() ?: return null
     val takes = wrapper.parameterTypes.map(CharSequence::toString)
     if (wrap.opcode != Opcode.INVOKE_DIRECT || wrapper.name != INIT || wrapper.definingClass != method.returnType) return null
-    if (takes.size !in 2..3 || takes[1] != LIST || !takes[0].startsWith("L") || takes.getOrElse(2) { "Z" } != "Z") return null
-    val (row, header, list) = wrap.arguments().takeIf { it.size == takes.size + 1 } ?: return null
+    if (takes.size != 3 || takes[1] != LIST || !takes[0].startsWith("L") || takes[2] != "Z") return null
+    val (row, header, list) = wrap.arguments().takeIf { it.size == 4 } ?: return null
     if ((code[returned] as OneRegisterInstruction).registerA != row) return null
     val made = code[returned - 2]
     if (made.opcode != Opcode.NEW_INSTANCE || (made as OneRegisterInstruction).registerA != row ||
@@ -365,9 +355,8 @@ private fun rowEnding(method: Method): Triple<Int, Int, Int>? {
 /**
  * Fills the extension's two stubs, the banner's kind from [kind] and the user ID from the session,
  * and hands the row's list to [FILTER_BANNERS] right after the header's data is made, with the profile's user ID
- * and the session read again from where the method read it, or taken from the register it was read
- * into when the method has put something else where it came from. The list the extension answers is
- * the one wrapped. One free local below v16 carries a session read again.
+ * and the session from the register the method read it into. The list the extension answers is the
+ * one wrapped.
  */
 internal fun hideProfileBanners(kind: BannerKind, row: BannerRow) {
     stub(BANNER_TYPE_STUB).addInstructions(
@@ -391,23 +380,10 @@ internal fun hideProfileBanners(kind: BannerKind, row: BannerRow) {
     val method = mutableClassDefBy(row.type).methods.single {
         it.name == row.name && it.returnType == row.returnType && it.parameterTypes.map(CharSequence::toString) == row.parameters
     }
-    row.sessionKept?.let { kept ->
-        method.addInstructions(
-            row.at,
-            """
-                invoke-static { v${row.list}, v${row.profileId}, v$kept }, $FILTER_BANNERS
-                move-result-object v${row.list}
-            """,
-        )
-        return
-    }
-    val session = method.freeLocalsAt(PATCH, row.at, 1, except = listOf(row.list, row.profileId, row.holder)).single()
-    val field = row.session
     method.addInstructions(
         row.at,
         """
-            iget-object v$session, v${row.holder}, ${field.definingClass}->${field.name}:${field.type}
-            invoke-static { v${row.list}, v${row.profileId}, v$session }, $FILTER_BANNERS
+            invoke-static { v${row.list}, v${row.profileId}, v${row.session} }, $FILTER_BANNERS
             move-result-object v${row.list}
         """,
     )
@@ -517,11 +493,11 @@ private fun profileLinksAt(method: Method, at: Int, field: FieldReference): Prof
     }
     val (index, headerClass, kept) = headers.singleOrNull()
         ?: refuse("expected one parameter of $where keeping a $VIEW_MODEL and a $BANNER_SESSION, found ${headers.size}")
-    // The header's own register, or a copy of it when the method has put something else there (459's
-    // 0Chf.A00 on 386513489 moves the header from v22 into v27 first, then reuses v22).
-    val own = method.parameterRegisterNumber(index)
+    // A register still holding the header there. Every 460 build copies it out of its own register
+    // and puts something else there before the question (`LX/0BdY;->A00` on 386614099 moves the
+    // header from v22 into v27 at 28 and reuses v22 at 210, before asking at 222).
     val holding = registersHoldingParameter(method, index, at)
-    val header = if (own in holding) own else holding.minOrNull() ?: run {
+    val header = holding.minOrNull() ?: run {
         method.requireParameterIntact(PATCH, index, listOf(at))
         refuse("$where never reaches the question about the profile's links with its header")
     }
@@ -692,7 +668,9 @@ private fun lastWrite(code: List<Instruction>, before: Int, register: Int): Int?
 
 /**
  * Like [lastWrite], looking past any check-cast of [register] itself to the write that put the value
- * there. Some 454 builds cast the links before the binder asks about them.
+ * there. 460's arm64 and x86_64 builds cast the links before the binder asks about them
+ * (`LX/0Ag4;->A03` on 386614099 casts v10 at 1170 and asks at 1197, `LX/0Age;->A03` on 386614101
+ * at 1169); the other two ask about what they read straight.
  */
 private fun uncastWrite(code: List<Instruction>, before: Int, register: Int): Int? {
     var at = lastWrite(code, before, register) ?: return null

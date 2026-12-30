@@ -110,9 +110,9 @@ class HideProfileBannersHookTest {
     }
 
     /**
-     * 459's arm64 build moves the header out of its parameter's register first and puts other values
-     * there before asking about the links (0Chf.A00 on 386513489, v22 into v27), so the hook reads the
-     * copy.
+     * Every 460 build moves the header out of its parameter's register first and puts other values
+     * there before asking about the links (`LX/0BdY;->A00` on 386614099, v22 into v27), so the hook
+     * reads the copy.
      */
     @Test
     fun aHeaderMovedOutOfItsParameterIsReadFromTheCopy() {
@@ -162,7 +162,11 @@ class HideProfileBannersHookTest {
 
     /**
      * The kind is the enum name the Muse banner's builder hands its banner's constructor, followed up
-     * to the common class's field, and the list is filtered right before the new-instance that wraps it.
+     * to the common class's field. The row's builder is shaped like 460's (`LX/0BOL;->A02` on
+     * 386614099): it makes the header's data in the register it read the session from, and works the
+     * wrapper's boolean out in the profile ID's register before wrapping. So the list is filtered
+     * right after the header's data is made, where the ID is still there, with the session from the
+     * register it was read into.
      */
     @Test
     fun theRowGoesThroughTheExtensionBeforeItsWrapped() {
@@ -175,59 +179,19 @@ class HideProfileBannersHookTest {
         val wrapped = findBannerRow(found)
         assertEquals(header, wrapped.type)
         assertEquals("row", wrapped.name)
+        assertEquals("the profile's ID", 3, wrapped.profileId)
+        assertEquals("the register the session was read into", 1, wrapped.session)
         val before = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
-        assertEquals(Opcode.NEW_INSTANCE, before[wrapped.at].opcode)
+        assertEquals("$rowHeader-><init>($OBJECT_TYPE$string)V", before[wrapped.at - 1].referenceText())
+        assertEquals("the flag's first step comes next", Opcode.CONST_4, before[wrapped.at].opcode)
 
         hideProfileBanners(kind, wrapped)
 
         val after = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
         assertFiltered("synthetic", wrapped, before, after)
-        assertEquals("the session comes from the holder's field", "session", wrapped.session.name)
+        assertEquals("the session is read once", 1, after.count { it.opcode == Opcode.IGET_OBJECT })
         assertStubsFilled(patch, kind)
         assertEquals("Edit featured's ordering is left alone", 5, patch.mutableClassDefBy(header).methods.single { it.name == "featured" }.code().size)
-    }
-
-    /**
-     * 458's wrapper takes a boolean after the list, worked out between making the header's data and
-     * the wrapping, in the register that held the profile's user ID. The filter goes in right after
-     * the header's data is made, where the ID is still there.
-     */
-    @Test
-    fun aRowWrappedWithAFlagIsFilteredRightAfterItsHeader() {
-        val patch = PatchContexts.of(classes(flagged = true))
-        val found = findMuseBannerBuilder()
-        val kind = findBannerKind(found)
-        val wrapped = findBannerRow(found)
-        val before = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
-        assertEquals("$rowHeader-><init>($OBJECT_TYPE$string)V", before[wrapped.at - 1].referenceText())
-        assertEquals("the flag's first step comes next", Opcode.CONST_4, before[wrapped.at].opcode)
-        assertEquals("the profile's ID", 3, wrapped.profileId)
-
-        hideProfileBanners(kind, wrapped)
-
-        val after = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
-        assertFiltered("with a flag", wrapped, before, after)
-    }
-
-    /**
-     * 459's armeabi-v7a and x86 builds make the header's data in the register the session was read
-     * from (0Go5.A02 on 386513438), so the filter takes the session from the register it was read
-     * into. A session lost as well is refused in [anUnfamiliarRowFailsThePatch].
-     */
-    @Test
-    fun aSessionWhoseHolderIsReusedIsHandedOverFromItsOwnRegister() {
-        val patch = PatchContexts.of(classes(holderReused = true))
-        val found = findMuseBannerBuilder()
-        val kind = findBannerKind(found)
-        val wrapped = findBannerRow(found)
-        assertEquals("the register the session was read into", 1, wrapped.sessionKept)
-        val before = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
-
-        hideProfileBanners(kind, wrapped)
-
-        val after = patch.mutableClassDefBy(header).methods.single { it.name == "row" }.code()
-        assertFiltered("holder reused", wrapped, before, after)
-        assertEquals("a session kept on is read once", 1, after.count { it.opcode == Opcode.IGET_OBJECT })
     }
 
     /** A builder that calls the common class's constructor itself is followed straight to the field. */
@@ -245,9 +209,10 @@ class HideProfileBannersHookTest {
             "no enum kind" to classes(kindFromEnum = false),
             "private banners" to classes(publicBase = false),
             "no session" to classes(session = false),
-            "the list replaced before the wrapping" to classes(flagged = true, listReplaced = true),
-            "a way to the wrapping around the header" to classes(flagged = true, jumpAround = true),
-            "the session and its holder replaced" to classes(holderReused = true, sessionLost = true),
+            "a wrapper without the boolean" to classes(flag = false),
+            "the list replaced before the wrapping" to classes(listReplaced = true),
+            "a way to the wrapping around the header" to classes(jumpAround = true),
+            "the session replaced" to classes(sessionLost = true),
         )
         for ((case, classes) in refusals) {
             val patch = PatchContexts.of(classes)
@@ -433,32 +398,20 @@ class HideProfileBannersHookTest {
         }
     }
 
-    /**
-     * The session read again (or, kept on, its own register), the filter over the list, its answer
-     * back in the list's register, then the stock code.
-     */
+    /** The filter over the list with the session's register, its answer back in the list's register, then the stock code. */
     private fun assertFiltered(what: String, wrapped: BannerRow, before: List<Instruction>, after: List<Instruction>) {
         val at = wrapped.at
-        val kept = wrapped.sessionKept
-        val added = if (kept == null) 3 else 2
-        val session = kept ?: run {
-            val read = after[at]
-            assertEquals("$what: session read", Opcode.IGET_OBJECT, read.opcode)
-            assertEquals("$what: from the holder", wrapped.holder, (read as TwoRegisterInstruction).registerB)
-            assertEquals("$what: the session field", wrapped.session.toString(), (read as ReferenceInstruction).reference.toString())
-            (read as OneRegisterInstruction).registerA
-        }
-        val call = after[at + added - 2]
+        val call = after[at]
         assertEquals("$what: the filter", FILTER_BANNERS, call.referenceText())
         val arguments = (call as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE).take(it.registerCount) }
-        assertEquals("$what: list, profile ID, session", listOf(wrapped.list, wrapped.profileId, session), arguments)
-        assertEquals("$what: answer", Opcode.MOVE_RESULT_OBJECT, after[at + added - 1].opcode)
-        assertEquals("$what: into the list's register", wrapped.list, (after[at + added - 1] as OneRegisterInstruction).registerA)
+        assertEquals("$what: list, profile ID, session", listOf(wrapped.list, wrapped.profileId, wrapped.session), arguments)
+        assertEquals("$what: answer", Opcode.MOVE_RESULT_OBJECT, after[at + 1].opcode)
+        assertEquals("$what: into the list's register", wrapped.list, (after[at + 1] as OneRegisterInstruction).registerA)
         assertEquals("$what: after the header's data is made", Opcode.INVOKE_DIRECT, after[at - 1].opcode)
-        assertEquals("$what: then Instagram's own code", before[at].opcode, after[at + added].opcode)
+        assertEquals("$what: then Instagram's own code", before[at].opcode, after[at + 2].opcode)
         assertEquals("$what: one filter", 1, after.count { it.referenceText() == FILTER_BANNERS })
         val stock = before.filter { it.opcode != Opcode.NOP }.map { it.kind() }
-        val patched = (after.take(at) + after.drop(at + added)).filter { it.opcode != Opcode.NOP }.map { it.kind() }
+        val patched = (after.take(at) + after.drop(at + 2)).filter { it.opcode != Opcode.NOP }.map { it.kind() }
         assertEquals("$what: the rest is as it was", stock, patched)
     }
 
@@ -493,10 +446,9 @@ class HideProfileBannersHookTest {
         registers: Int = 8,
         session: Boolean = true,
         direct: Boolean = false,
-        flagged: Boolean = false,
+        flag: Boolean = true,
         listReplaced: Boolean = false,
         jumpAround: Boolean = false,
-        holderReused: Boolean = false,
         sessionLost: Boolean = false,
     ): List<ClassDef> {
         val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
@@ -521,33 +473,32 @@ class HideProfileBannersHookTest {
             invoke-direct { v2, v0, v1 }, $made-><init>($string$string)V
             return-object v2
         """
-        // Reused, the holder's register takes something else once the session is read, as in 459's
-        // 0Go5.A02 on 386513438; lost, the session's own register does too.
+        // Lost, the session's register takes something else before the header's data is made.
         val sessionRead = if (session) {
             """
                 iget-object v1, p1, $holder->session:$BANNER_SESSION
-                ${if (holderReused) "const/4 p1, 0x0" else ""}
                 ${if (sessionLost) "const/4 v1, 0x0" else ""}
             """
         } else {
             "const/4 v1, 0x0"
         }
-        val ending = if (flagged) {
-            // Shaped like 458's 0CjA.A02 on 386421780: the flag is worked out where the profile's ID was.
+        // As in 460's LX/0BOL;->A02 on 386614099, the header's data is made where the session's holder
+        // was (p1 here), and the wrapper's boolean is worked out where the profile's ID was (v3).
+        val ending = if (wrapped && flag) {
             """
                 const/4 v3, 0x0
                 ${if (listReplaced) "move-object p2, v0" else "nop"}
-                if-eqz p1, :wrap
+                if-eqz p2, :wrap
                 const/4 v3, 0x1
                 :wrap
                 new-instance v1, $row
-                invoke-direct { v1, v2, p2, v3 }, $row-><init>($rowHeader${list}Z)V
+                invoke-direct { v1, p1, p2, v3 }, $row-><init>($rowHeader${list}Z)V
                 return-object v1
             """
         } else if (wrapped) {
             """
                 new-instance v1, $row
-                invoke-direct { v1, v2, p2 }, $row-><init>($rowHeader$list)V
+                invoke-direct { v1, p1, p2 }, $row-><init>($rowHeader$list)V
                 return-object v1
             """
         } else {
@@ -563,8 +514,8 @@ class HideProfileBannersHookTest {
             ${if (jumpAround) "if-eqz p2, :wrap" else "nop"}
             $sessionRead
             const-string v3, "2002"
-            new-instance v2, $rowHeader
-            invoke-direct { v2, v1, v3 }, $rowHeader-><init>($OBJECT_TYPE$string)V
+            new-instance p1, $rowHeader
+            invoke-direct { p1, v1, v3 }, $rowHeader-><init>($OBJECT_TYPE$string)V
             $ending
         """
         val rowParameters = listOf(context, holder, list)
@@ -635,7 +586,7 @@ class HideProfileBannersHookTest {
             return-void
         """, static)))
         // v0 asks, v1 holds the links, v2 the cast links; p0 is the data, p1 a flag, p2 (v5) the header.
-        // Copied, v3 keeps the header and p2 (v6) takes something else, as in 459's 0Chf.A00 on 386513489.
+        // Copied, v3 keeps the header and p2 (v6) takes something else, as in 460's LX/0BdY;->A00 on 386614099.
         val copy = when {
             copiedOnOneWay -> """
                 const/4 v3, 0x0
