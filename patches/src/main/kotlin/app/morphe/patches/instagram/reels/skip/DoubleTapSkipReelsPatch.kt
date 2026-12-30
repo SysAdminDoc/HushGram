@@ -32,7 +32,9 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 private const val PATCH = "Double tap to skip on Reels"
 internal const val REEL_SKIP = "$EXTENSION_PACKAGE/reels/ReelSkip;"
 internal const val SKIP = "$REEL_SKIP->skip(I)Z"
+internal const val SECONDS = "$REEL_SKIP->seconds(F)F"
 internal const val SECONDS_DOUBLE = "$REEL_SKIP->secondsDouble(D)D"
+internal const val EDGE = "$REEL_SKIP->edge(F)F"
 internal const val EDGE_DOUBLE = "$REEL_SKIP->edgeDouble(D)D"
 
 /**
@@ -44,14 +46,20 @@ internal const val SKIP_FLAG = 0x81114900016413L
 
 /**
  * How far a double tap skips, in seconds: read where the gesture navigator works out a double tap
- * and again by the use case, as a double on every 460 build.
+ * and again by the use case.
  */
 // 460 moved it from 459's 0x84118500020455.
 internal const val SECONDS_FLAG = 0x84114900020457L
 
-/** How wide the strip along each edge is, as a share of the reel's width, read as a double by the navigator alone. */
+/** How wide the strip along each edge is, as a share of the reel's width. Read by the navigator alone. */
 // 460 moved it from 459's 0x84118500000454.
 internal const val EDGE_FLAG = 0x84114900000456L
+
+/**
+ * What a fraction is read as: a double on 460's 386614098 to 386614101, and in the navigator a float
+ * on its 386614048 to 386614051 (0Rr4.invoke on 386614049, which multiplies the seconds by 1000f).
+ */
+private val FRACTION = setOf("F", "D")
 
 /** Told the way each double tap skip went, so the arrows can show it (#691). */
 internal const val SKIPPED = "$REEL_SKIP->skipped(Ljava/lang/Object;)V"
@@ -254,8 +262,8 @@ internal fun skipShortReels(turns: SkipTurns) {
  */
 internal fun findReelSkip(): List<Pair<FlagLoad, String>> {
     val skips = findFlagLoads(PATCH, SKIP_FLAG, "Z")
-    val seconds = findFlagLoads(PATCH, SECONDS_FLAG, "D")
-    val edges = findFlagLoads(PATCH, EDGE_FLAG, "D")
+    val seconds = findFlagLoads(PATCH, SECONDS_FLAG, FRACTION)
+    val edges = findFlagLoads(PATCH, EDGE_FLAG, FRACTION)
     for ((loads, flag) in listOf(skips to SKIP_FLAG, seconds to SECONDS_FLAG, edges to EDGE_FLAG)) {
         if (loads.isEmpty()) refuse("nothing reads ${flag.toString(16)}")
     }
@@ -266,5 +274,7 @@ internal fun findReelSkip(): List<Pair<FlagLoad, String>> {
             refuse("${edge.type}->${edge.name} reads ${EDGE_FLAG.toString(16)} without ${SECONDS_FLAG.toString(16)}")
         }
     }
-    return skips.map { it to SKIP } + seconds.map { it to SECONDS_DOUBLE } + edges.map { it to EDGE_DOUBLE }
+    return skips.map { it to SKIP } +
+        seconds.map { it to if (it.answer == "D") SECONDS_DOUBLE else SECONDS } +
+        edges.map { it to if (it.answer == "D") EDGE_DOUBLE else EDGE }
 }

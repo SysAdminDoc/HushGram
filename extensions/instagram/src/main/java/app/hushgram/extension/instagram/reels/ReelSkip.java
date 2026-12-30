@@ -24,8 +24,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * each reel: a double tap in the strip along the left edge goes back and one along the right edge
  * goes ahead. Two more server numbers say how far, in seconds, and how wide each strip is, as a
  * share of the reel's width. A double tap between the strips is Instagram's like. The patch answers
- * the yes or no through {@link #skip(int)}, the seconds through {@link #secondsDouble(double)} and the
- * strips through {@link #edgeDouble(double)}, both read as doubles on 460. Instagram likes a reel no longer than the skip wherever it's double tapped,
+ * the yes or no through {@link #skip(int)}, the seconds through {@link #seconds(float)} and the
+ * strips through {@link #edge(float)}, with a double version of each number for the reads that
+ * take them as doubles (460's newer builds read them as floats where a double tap is worked out,
+ * the others as doubles). Instagram likes a reel no longer than the skip wherever it's double tapped,
  * so the patch also answers whether a reel is longer through {@link #longer(int)}.
  *
  * <p>Instagram shows nothing when it skips. Right after a skip the gesture navigator hands the way it
@@ -109,6 +111,17 @@ public final class ReelSkip {
      * How many seconds a double tap skips: Skip length's (#645, 10 to start, #554 asked for 10) while the
      * switch is on, otherwise Instagram's. Never throws.
      */
+    public static float seconds(float answer) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DOUBLE_TAP_SKIP);
+            return on() ? chosen() : answer;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DOUBLE_TAP_SKIP, HOOK, failure);
+            return answer;
+        }
+    }
+
+    /** {@link #seconds(float)} for a build that reads the number as a double. */
     public static double secondsDouble(double answer) {
         try {
             HookStatus.invoked(FamilyNames.REEL_DOUBLE_TAP_SKIP);
@@ -124,6 +137,19 @@ public final class ReelSkip {
      * own number when it leaves a middle for the like (above 0 and under a half), otherwise
      * {@link #EDGE}. Off, Instagram's. Never throws.
      */
+    public static float edge(float answer) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DOUBLE_TAP_SKIP);
+            if (!on()) return answer;
+            Logger.printDebug(() -> "Reel double tap skip: Instagram's strip is " + answer);
+            return answer > 0f && answer < 0.5f ? answer : EDGE;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DOUBLE_TAP_SKIP, HOOK, failure);
+            return answer;
+        }
+    }
+
+    /** {@link #edge(float)} for a build that reads the number as a double. */
     public static double edgeDouble(double answer) {
         try {
             HookStatus.invoked(FamilyNames.REEL_DOUBLE_TAP_SKIP);

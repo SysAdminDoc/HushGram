@@ -142,7 +142,7 @@ internal class FlagLoad(
     val name: String,
     val parameters: List<String>,
     val returnType: String,
-    /** "Z" for a yes or no, "J" for a whole number, "D" for a fraction. */
+    /** "Z" for a yes or no, "J" for a whole number, "F" or "D" for a fraction. */
     val answer: String,
     val loadAt: Int,
     /** The check-cast on the way to the call, or null. */
@@ -156,22 +156,28 @@ internal class FlagLoad(
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 private val MOVE_WIDES = setOf(Opcode.MOVE_WIDE, Opcode.MOVE_WIDE_FROM16, Opcode.MOVE_WIDE_16)
 
-/**
- * What a flag's read can answer, and which of those take two registers. Every 460 build reads the
- * fractions these patches answer as doubles.
- */
-private val READ_AS = setOf("Z", "J", "D")
+/** What a flag's read can answer, and which of those take two registers. */
+private val READ_AS = setOf("Z", "J", "F", "D")
 private val WIDE = setOf("J", "D")
 
 /**
  * Every place outside the extension that loads [flag], and the read it feeds: the load
  * (`const-wide`), then at most [READ_WITHIN] gotos and one cast, a call taking the id last and
- * answering [answer] (`Z`, `J` or `D`), and its move-result. Fails, in [patch]'s name, when a
+ * answering [answer] (`Z`, `J`, `F` or `D`), and its move-result. Fails, in [patch]'s name, when a
  * load feeds no such read, since that's an update the patch hasn't seen. An empty answer is the
  * caller's to refuse, with the count it expected.
  */
-internal fun findFlagLoads(patch: String, flag: Long, answer: String): List<FlagLoad> {
-    require(answer in READ_AS) { "a flag is read as one of $READ_AS, not $answer" }
+internal fun findFlagLoads(patch: String, flag: Long, answer: String): List<FlagLoad> =
+    findFlagLoads(patch, flag, setOf(answer))
+
+/**
+ * [findFlagLoads] for a flag read as any of [answers], for a fraction a build can read as a float or
+ * as a double. Each load says which in its [FlagLoad.answer]. 460's 386614098 to 386614101 read the
+ * double tap skip's seconds and edge as doubles, and its 386614048 to 386614051 as floats where a
+ * double tap is worked out.
+ */
+internal fun findFlagLoads(patch: String, flag: Long, answers: Set<String>): List<FlagLoad> {
+    require(answers.isNotEmpty() && answers.all { it in READ_AS }) { "a flag is read as one of $READ_AS, not $answers" }
     val loads = mutableListOf<FlagLoad>()
     val loading = classesLoading(flag).mapTo(HashSet()) { it.type }
     classDefForEach { classDef ->
@@ -188,7 +194,7 @@ internal fun findFlagLoads(patch: String, flag: Long, answer: String): List<Flag
                 (flow.normal[from] + flow.exceptional[from]).forEach { to -> predecessors[to] += from }
             }
             at.forEach { loadAt ->
-                loads += followLoad(patch, flag, answer, classDef.type, method, code, flow, predecessors, loadAt)
+                loads += followLoad(patch, flag, answers, classDef.type, method, code, flow, predecessors, loadAt)
             }
         }
     }
@@ -198,7 +204,7 @@ internal fun findFlagLoads(patch: String, flag: Long, answer: String): List<Flag
 private fun followLoad(
     patch: String,
     flag: Long,
-    wanted: String,
+    answers: Set<String>,
     type: String,
     method: Method,
     code: List<Instruction>,
@@ -228,7 +234,9 @@ private fun followLoad(
         refuse(patch, "$where and then calls ${call.definingClass}->${call.name} without it last")
     }
     val answer = call.returnType
-    if (answer != wanted) refuse(patch, "$where for ${call.definingClass}->${call.name}, which answers $answer, not $wanted")
+    if (answer !in answers) {
+        refuse(patch, "$where for ${call.definingClass}->${call.name}, which answers $answer, not ${answers.joinToString(" or ")}")
+    }
     val resultAt = at + 1
     val moveResult = if (answer in WIDE) Opcode.MOVE_RESULT_WIDE else Opcode.MOVE_RESULT
     if (code.getOrNull(resultAt)?.opcode != moveResult) refuse(patch, "$where and drops the answer")
@@ -245,8 +253,8 @@ private fun followLoad(
 }
 
 /**
- * Passes [load]'s answer through [hook], an `(I)Z` method for a yes or no and a `(J)J` or `(D)D`
- * one for a number, so only this flag's answer changes:
+ * Passes [load]'s answer through [hook], an `(I)Z` method for a yes or no and a `(J)J`, `(F)F` or
+ * `(D)D` one for a number, so only this flag's answer changes:
  * - A read of the load's own gets the hook right after its move-result.
  * - A shared read stays as it is for the other loads. This load gets a read of its own, a copy of
  *   the cast and the call put straight after the load, answered through the hook, which then jumps

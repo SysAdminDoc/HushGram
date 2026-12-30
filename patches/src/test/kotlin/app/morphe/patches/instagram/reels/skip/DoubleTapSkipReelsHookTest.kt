@@ -39,7 +39,7 @@ class DoubleTapSkipReelsHookTest {
     private val navigator = "Lfixture/SkipNavigator;"
     private val turner = "Lfixture/SkipTurner;"
     private val way = "Lfixture/SkipWay;"
-    private val hooks = listOf(SKIP, SECONDS_DOUBLE, EDGE_DOUBLE)
+    private val hooks = listOf(SKIP, SECONDS, SECONDS_DOUBLE, EDGE, EDGE_DOUBLE)
     private val flags = setOf(SKIP_FLAG, SECONDS_FLAG, EDGE_FLAG)
 
     /** Every hook the patch writes is in the ReelSkip the bundle ships, public and static. */
@@ -65,7 +65,7 @@ class DoubleTapSkipReelsHookTest {
         showSkipTurns(turns)
         skipShortReels(turns)
 
-        assertEquals(listOf(EDGE_DOUBLE, SECONDS_DOUBLE), context.hooksIn(turner, "turn"))
+        assertEquals(listOf(EDGE, SECONDS), context.hooksIn(turner, "turn"))
         assertEquals(setOf("$way->A02:$way", "$way->A03:$way"), assertHandsTheWays("synthetic", context.method(turner, "turn")))
         assertAnswersTheLength("synthetic", context.method(turner, "turn"))
         val code = context.method(turner, "turn").code()
@@ -138,16 +138,28 @@ class DoubleTapSkipReelsHookTest {
         }
     }
 
-    /** The numbers are read as doubles, and get the double hooks, two registers each. */
+    /** A build reading the navigator's numbers as floats gets the float hooks there, and the use case its own. */
+    @Test
+    fun floatReadsGetTheFloatHooks() {
+        val context = PatchContexts.of(classes(fraction = "F"))
+
+        skipReels()
+
+        assertEquals(listOf(SKIP, SECONDS_DOUBLE), context.hooksIn(useCase, "state"))
+        assertEquals(listOf(EDGE, SECONDS), context.hooksIn(navigator, "go"))
+        assertAnswered("use case", context.method(useCase, "state"))
+        assertAnswered("navigator", context.method(navigator, "go"))
+    }
+
+    /** A build reading them as doubles gets the double hooks, two registers each. */
     @Test
     fun doubleReadsGetTheDoubleHooks() {
-        val context = PatchContexts.of(classes())
+        val context = PatchContexts.of(classes(fraction = "D"))
 
         skipReels()
 
         assertEquals(listOf(SKIP, SECONDS_DOUBLE), context.hooksIn(useCase, "state"))
         assertEquals(listOf(EDGE_DOUBLE, SECONDS_DOUBLE), context.hooksIn(navigator, "go"))
-        assertAnswered("use case", context.method(useCase, "state"))
         assertAnswered("navigator", context.method(navigator, "go"))
     }
 
@@ -162,7 +174,7 @@ class DoubleTapSkipReelsHookTest {
             classes(edgeRead = false) to "nothing reads $edge",
             classes(navigatorSeconds = false) to "$navigator->go reads $edge without $seconds",
             classes(navigatorSeconds = false, useCaseSeconds = false) to "nothing reads $seconds",
-            classes(fraction = "J") to "which answers J, not D",
+            classes(fraction = "J") to "which answers J, not F or D",
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
@@ -228,8 +240,8 @@ class DoubleTapSkipReelsHookTest {
         )
 
         assertEquals("$label: gate reads", 1, reads.count { it.second == SKIP })
-        assertEquals("$label: edge reads", 1, reads.count { it.second == EDGE_DOUBLE })
-        assertEquals("$label: seconds reads", 2, reads.count { it.second == SECONDS_DOUBLE })
+        assertEquals("$label: edge reads", 1, reads.count { it.second in setOf(EDGE, EDGE_DOUBLE) })
+        assertEquals("$label: seconds reads", 2, reads.count { it.second in setOf(SECONDS, SECONDS_DOUBLE) })
         val methods = reads.map { (load, _) -> Triple(load.type, load.name, load.parameters) }.distinct()
         assertEquals("$label: methods reading", 2, methods.size)
         for ((type, name, parameters) in methods) {
@@ -272,11 +284,11 @@ class DoubleTapSkipReelsHookTest {
 
     /**
      * A use case shaped like 460's 0Blu.A0R on 386614099, which reads the gate and the seconds through
-     * a cast config, and a navigator shaped like 0Rs8.invoke there, which reads the edge and the
-     * seconds through a static helper as doubles ([fraction]) and casts them down.
+     * a cast config, and a navigator shaped like 0Rr4.invoke on 386614049 (floats) or 0Rs8.invoke on
+     * 386614099 (doubles, then cast down), which reads the edge and the seconds through a static helper.
      */
     private fun classes(
-        fraction: String = "D",
+        fraction: String = "F",
         skipRead: Boolean = true,
         useCaseSeconds: Boolean = true,
         edgeRead: Boolean = true,
@@ -304,12 +316,15 @@ class DoubleTapSkipReelsHookTest {
             :none
             return-object v4
         """
-        fun read(flag: Long, into: Int): String = """
-            const-wide v0, 0x${flag.toString(16)}L
-            invoke-static {p0, v0, v1}, Lfixture/Mc;->A00(Ljava/lang/Object;J)$fraction
-            move-result-wide v$into
-            ${if (fraction == "D") "double-to-float v$into, v$into" else ""}
-        """
+        fun read(flag: Long, into: Int): String {
+            val wide = fraction != "F"
+            return """
+                const-wide v0, 0x${flag.toString(16)}L
+                invoke-static {p0, v0, v1}, Lfixture/Mc;->A00(Ljava/lang/Object;J)$fraction
+                ${if (wide) "move-result-wide v$into" else "move-result v$into"}
+                ${if (fraction == "D") "double-to-float v$into, v$into" else ""}
+            """
+        }
         val navigatorBody = listOfNotNull(
             if (edgeRead) read(EDGE_FLAG, 2) else null,
             if (navigatorSeconds) read(SECONDS_FLAG, 4) else null,
@@ -344,8 +359,8 @@ class DoubleTapSkipReelsHookTest {
 
     /**
      * An enum of the ways a skip goes, [way], and a navigator, [turner], shaped like 460's
-     * 0Rs8.invoke on 386614099: a merged lambda whose double tap case reads the strip ([EDGE_FLAG], or another
-     * flag when not [edge]) and the seconds as doubles, seeks back or ahead and answers BACKWARD (A02) or
+     * 0Rr4.invoke on 386614049: a merged lambda whose double tap case reads the strip ([EDGE_FLAG], or another
+     * flag when not [edge]) and the seconds, seeks back or ahead and answers BACKWARD (A02) or
      * FORWARD (A03). Before that it compares the reel's length with the skip ([lengthChecks] times)
      * and answers null, which Instagram takes as a like, for a reel no longer. Another case, which the
      * strip's read doesn't reach, answers FORWARD too.
@@ -372,13 +387,11 @@ class DoubleTapSkipReelsHookTest {
         val body = """
             if-eqz p0, :other
             const-wide v0, 0x${(if (edge) EDGE_FLAG else EDGE_FLAG + 1).toString(16)}L
-            invoke-static {p0, v0, v1}, Lfixture/Mc;->A00(Ljava/lang/Object;J)D
-            move-result-wide v0
-            double-to-float v2, v0
+            invoke-static {p0, v0, v1}, Lfixture/Mc;->A00(Ljava/lang/Object;J)F
+            move-result v2
             const-wide v0, 0x${SECONDS_FLAG.toString(16)}L
-            invoke-static {p0, v0, v1}, Lfixture/Mc;->A00(Ljava/lang/Object;J)D
-            move-result-wide v0
-            double-to-float v4, v0
+            invoke-static {p0, v0, v1}, Lfixture/Mc;->A00(Ljava/lang/Object;J)F
+            move-result v4
             ${length.repeat(lengthChecks)}
             cmpg-float v5, v2, v4
             ${if (jumpedOnto) "if-eqz v5, :back" else ""}
