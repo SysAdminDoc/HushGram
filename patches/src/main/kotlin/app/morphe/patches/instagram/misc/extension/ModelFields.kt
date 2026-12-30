@@ -32,7 +32,7 @@ private val INSTANCE_WRITES = setOf(
 )
 
 /**
- * Where a model keeps one field from 458 on: [holder] is the model's own field holding the object
+ * Where a model keeps one field: [holder] is the model's own field holding the object
  * the values sit in, [value] that object's field for this one, [keyIndex] the step of [refresh]
  * that loads the field's hash (or, where the hash was loaded for a compare first, the case's first
  * step after it) and [writeIndex] the one that writes it, a store or a call of the holder's own setter.
@@ -153,8 +153,8 @@ internal fun filterHeldWrite(type: String, field: String, call: String): Boolean
 
 /**
  * Whether [method] asks the model for what [getter] answers: it calls [getter], or, where [getter]
- * is one [heldGetter] wrote for a 458 held field, it reads that field off the holder straight, as
- * Instagram's own code does there (06Wz.A0L reads 05uN.A09's A8I, the carousel's pages, on 386421780).
+ * is one [heldGetter] wrote for a held field, it reads that field off the holder straight, as
+ * Instagram's own code does there (09bt.A08 reads 06xt.A09's A8I, the carousel's pages, on 386614099).
  */
 internal fun asksModelField(method: Method, getter: Method): Boolean {
     val code = method.implementation?.instructions ?: return false

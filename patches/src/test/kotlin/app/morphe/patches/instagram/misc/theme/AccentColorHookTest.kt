@@ -273,8 +273,8 @@ class AccentColorHookTest {
 
     /**
      * [count] returns, each right after the list hook on its own register, no jump past the hook,
-     * and no hook inside a try range. On 453 the loader returns from inside its synchronized
-     * block's catch-all, and a hook there made ART fail the method's lock verification.
+     * and no hook inside a try range. On 386614099 the loader (`LX/00Pd;->A01`) returns from inside its
+     * synchronized block's catch-all, and a hook there fails ART's lock verification for the method.
      */
     private fun assertListsSwapped(what: String, method: MutableMethod, count: Int) {
         val code = method.code()

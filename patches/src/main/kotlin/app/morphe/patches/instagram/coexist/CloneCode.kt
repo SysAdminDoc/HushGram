@@ -293,9 +293,8 @@ private class Sorter(private val pools: Pools, private val authorities: Collecti
 
     /**
      * Whether [method] only tells if the package name its caller hands it, in register [value], is the
-     * running app's release or debug name. Up to 459 the shared helper looked the name up in a list of the
-     * two (LX/08m3;->A0e on 386513489). 460 compares it with each in turn (LX/08Tk;->A0g on 386614099), and
-     * with com.instagram.app when the caller asks for that one too, for the same callers. A method that
+     * running app's release or debug name. 460's shared helper compares it with each in turn (LX/08Tk;->A0g
+     * on 386614099), and with com.instagram.app when the caller asks for that one too. A method that
      * compares the name with any other app's, or does anything else with it, isn't that check.
      */
     private fun tellsReleaseOrDebug(method: Method, code: List<Instruction>, value: Int): Boolean {
