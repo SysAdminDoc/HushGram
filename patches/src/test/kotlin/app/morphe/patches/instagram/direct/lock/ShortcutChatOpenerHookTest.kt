@@ -58,16 +58,9 @@ class ShortcutChatOpenerHookTest {
         assertEquals("$name: the launcher is made over an activity, with the screen's module, a session and an entry point",
             listOf(ACTIVITY, found.module.type, USER_SESSION, STRING), found.launcher.parameterTypes.map(Any::toString))
         assertEquals("$name: the module is the link screen's own", DIRECT_URL_HANDLER, found.module.definingClass)
-        val call = found.thread.call
         val target = found.thread.target
-        val factory = found.thread.factory
-        if (call != null) {
-            assertEquals("$name: the chat's id goes to the launcher", listOf(found.launcher.returnType, STRING),
-                call.parameterTypes.map(Any::toString))
-        } else {
-            assertEquals("$name: the chat's target is made from its id", listOf(STRING), (factory ?: target)!!.parameterTypes.map(Any::toString))
-            assertEquals("$name: and stored on the launcher", found.launcher.returnType, found.thread.field!!.definingClass)
-        }
+        assertEquals("$name: the chat's target is made from its id", listOf(STRING), target.parameterTypes.map(Any::toString))
+        assertEquals("$name: and stored on the launcher", found.launcher.returnType, found.thread.field.definingClass)
         assertTrue("$name: the start takes nothing", found.start.parameterTypes.isEmpty())
 
         val before = context.stub().visualCode()
@@ -86,37 +79,22 @@ class ShortcutChatOpenerHookTest {
 
         val calls = code.indices.filter { code[it].visualReference() is MethodReference }
         assertEquals("$name: the entry point, the launcher, the chat's id, the start",
-            listOfNotNull(found.entry.decoder?.signature(), found.launcher.signature(), (call ?: factory ?: target)!!.signature(), found.start.signature()),
+            listOfNotNull(found.entry.decoder?.signature(), found.launcher.signature(), target.signature(), found.start.signature()),
             calls.map { (code[it].visualReference() as MethodReference).signature() })
         val (launch, thread, start) = calls.takeLast(3)
         // p0 is v2, p1 v3 and p2 v4: activity, module, session, entry point; then the launcher and the chat's id.
         assertEquals(listOf(2, 0, 3, 1), registers(code[launch]))
         assertEquals(Opcode.MOVE_RESULT_OBJECT, code[launch + 1].opcode)
-        if (call != null) {
-            assertEquals(listOf(0, 4), registers(code[thread]))
-            assertEquals(thread + 1, start)
-        } else if (factory != null) {
-            // The factory makes the target from the chat's id into v1, which the entry point no longer needs, stored on the launcher.
-            assertEquals(Opcode.INVOKE_STATIC, code[thread].opcode)
-            assertEquals(listOf(4), registers(code[thread]))
-            assertEquals(Opcode.MOVE_RESULT_OBJECT, code[thread + 1].opcode)
-            assertEquals(1, (code[thread + 1] as OneRegisterInstruction).registerA)
-            assertEquals(Opcode.IPUT_OBJECT, code[thread + 2].opcode)
-            assertEquals(found.thread.field!!.signature(), (code[thread + 2].visualReference() as FieldReference).signature())
-            assertEquals(listOf(1, 0), (code[thread + 2] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
-            assertEquals(thread + 3, start)
-        } else {
-            // The target is made in v1, which the entry point no longer needs, handed the chat's id and stored on the launcher.
-            assertEquals(Opcode.NEW_INSTANCE, code[thread - 1].opcode)
-            assertEquals(target!!.definingClass, (code[thread - 1].visualReference() as TypeReference).type)
-            assertEquals(1, (code[thread - 1] as OneRegisterInstruction).registerA)
-            assertEquals(Opcode.INVOKE_DIRECT, code[thread].opcode)
-            assertEquals(listOf(1, 4), registers(code[thread]))
-            assertEquals(Opcode.IPUT_OBJECT, code[thread + 1].opcode)
-            assertEquals(found.thread.field!!.signature(), (code[thread + 1].visualReference() as FieldReference).signature())
-            assertEquals(listOf(1, 0), (code[thread + 1] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
-            assertEquals(thread + 2, start)
-        }
+        // The target is made in v1, which the entry point no longer needs, handed the chat's id and stored on the launcher.
+        assertEquals(Opcode.NEW_INSTANCE, code[thread - 1].opcode)
+        assertEquals(target.definingClass, (code[thread - 1].visualReference() as TypeReference).type)
+        assertEquals(1, (code[thread - 1] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.INVOKE_DIRECT, code[thread].opcode)
+        assertEquals(listOf(1, 4), registers(code[thread]))
+        assertEquals(Opcode.IPUT_OBJECT, code[thread + 1].opcode)
+        assertEquals(found.thread.field.signature(), (code[thread + 1].visualReference() as FieldReference).signature())
+        assertEquals(listOf(1, 0), (code[thread + 1] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+        assertEquals(thread + 2, start)
         assertEquals(Opcode.INVOKE_VIRTUAL, code[start].opcode)
         assertEquals(listOf(0), registers(code[start]))
         assertEquals(Opcode.CONST_4, code[start + 1].opcode)

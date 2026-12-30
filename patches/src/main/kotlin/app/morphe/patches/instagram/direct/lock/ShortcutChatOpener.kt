@@ -53,34 +53,24 @@ internal class EntryPoint(val text: String?, val decoder: MethodReference?, val 
 }
 
 /**
- * How the link screen hands the launcher the chat's id: a static (launcher, String) call, or, on a
- * build where Redex inlined that call, the chat's target made from the id and stored on the launcher,
- * either with new-instance and its constructor or through a static (String) factory answering the
- * target (459's armeabi-v7a build, 0248.A0h on 386513438).
+ * How the link screen hands the launcher the chat's id: the chat's target made from the id with
+ * new-instance and its constructor, then stored on the launcher (`LX/02B7;` stored in
+ * `LX/02Bh;->A0I` on 386614099; every 460 build makes it this way).
  */
 internal class ThreadHandOff(
-    /** The static (launcher, String) call, or null where it was inlined. */
-    val call: MethodReference?,
-    /** The inlined form's target constructor, taking the chat's id, or null where a factory makes it. */
-    val target: MethodReference?,
-    /** The launcher's field the inlined form stores the target in. */
-    val field: FieldReference?,
-    /** The static (String) factory making the target, where the inlined form calls one. */
-    val factory: MethodReference? = null,
+    /** The target's constructor, taking the chat's id. */
+    val target: MethodReference,
+    /** The launcher's field the target is stored in. */
+    val field: FieldReference,
 ) {
-    /** Smali handing the launcher in [launcher] the chat's id in [thread]; the inlined form makes its target in [scratch]. */
-    fun smali(launcher: String, thread: String, scratch: String): String = when {
-        call != null -> "invoke-static { $launcher, $thread }, ${call.signature()}"
-        factory != null -> "invoke-static { $thread }, ${factory.signature()}\n" +
-            "move-result-object $scratch\n" +
-            "iput-object $scratch, $launcher, ${field!!.signature()}"
-        else -> "new-instance $scratch, ${target!!.definingClass}\n" +
+    /** Smali handing the launcher in [launcher] the chat's id in [thread], the target made in [scratch]. */
+    fun smali(launcher: String, thread: String, scratch: String): String =
+        "new-instance $scratch, ${target.definingClass}\n" +
             "invoke-direct { $scratch, $thread }, ${target.signature()}\n" +
-            "iput-object $scratch, $launcher, ${field!!.signature()}"
-    }
+            "iput-object $scratch, $launcher, ${field.signature()}"
 
     /** One string per hand-off, to tell two apart. */
-    fun key(): String = call?.signature() ?: "${(factory ?: target)!!.signature()} ${field!!.signature()}"
+    fun key(): String = "${target.signature()} ${field.signature()}"
 }
 
 /**
@@ -123,10 +113,8 @@ internal fun findShortcutChatOpener(): ShortcutChatOpenerTargets {
 
     requirePublic(opener.module.definingClass, opener.module)
     requirePublic(opener.launcher.definingClass, opener.launcher)
-    opener.thread.call?.let { requirePublic(it.definingClass, it) }
-    opener.thread.target?.let { requirePublic(it.definingClass, it) }
-    opener.thread.factory?.let { requirePublic(it.definingClass, it) }
-    opener.thread.field?.let { requirePublic(it.definingClass, it) }
+    requirePublic(opener.thread.target.definingClass, opener.thread.target)
+    requirePublic(opener.thread.field.definingClass, opener.thread.field)
     requirePublic(opener.start.definingClass, opener.start)
     opener.entry.decoder?.let { requirePublic(it.definingClass, it) }
 
@@ -141,9 +129,8 @@ internal fun findShortcutChatOpener(): ShortcutChatOpenerTargets {
 
 /**
  * The chat open at [code]'s instruction [at], or null: a static call taking (Activity, module,
- * UserSession, String) and answering the launcher, whose answer gets the chat's id straight after,
- * through a static call taking (launcher, String) or, where Redex inlined that call, as a target made
- * from a String and stored in one of the launcher's fields. Where Redex moved the call and the hand-off
+ * UserSession, String) and answering the launcher, whose answer gets the chat's id straight after, as
+ * a target made from a String and stored in one of the launcher's fields. Where Redex moved the call and the hand-off
  * into one helper, the call takes the chat's id as a fifth argument and [outlinedOpen] reads both from
  * its body. The module is read from a static field
  * and the entry point is a string the screen makes, both just before the call. The launcher's start
@@ -162,9 +149,8 @@ private fun threadOpenAt(code: List<Instruction>, at: Int): ShortcutChatOpenerTa
 
     // The chat's id goes in straight after, or inside the helper Redex made of the two.
     val (launcher, thread) = if (parameters.size == 5) outlinedOpen(called) ?: return null else {
-        called to ((at + 2 until minOf(code.size, at + 8)).firstNotNullOfOrNull { next ->
-            threadCallAt(code, next, built, held) ?: threadTargetAt(code, next, built, held) ?: threadFactoryAt(code, next, built, held)
-        } ?: return null)
+        called to ((at + 2 until minOf(code.size, at + 8)).firstNotNullOfOrNull { next -> threadTargetAt(code, next, built, held) }
+            ?: return null)
     }
 
     val arguments = make.registerList()
@@ -208,25 +194,14 @@ private fun outlinedOpen(helper: MethodReference): Pair<MethodReference, ThreadH
     val back = code.last()
     if (back.opcode != Opcode.RETURN_OBJECT || (back as OneRegisterInstruction).registerA != held) return null
     val built = helper.returnType
-    val thread = threadCallAt(code, 2, built, held) ?: threadTargetAt(code, 2, built, held) ?: threadFactoryAt(code, 2, built, held)
-        ?: return null
+    val thread = threadTargetAt(code, 2, built, held) ?: return null
     // The hand-off takes the helper's last argument, the chat's id.
     if (code.subList(2, code.size - 1).none { first + 4 in it.registerList() }) return null
     return launcher to thread
 }
 
-/** The static (launcher, String) call at [next] handing the launcher in [held] the chat's id, or null. */
-private fun threadCallAt(code: List<Instruction>, next: Int, built: String, held: Int): ThreadHandOff? {
-    val instruction = code[next]
-    if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return null
-    val call = instruction.visualReference() as? MethodReference ?: return null
-    if (call.returnType != "V" || call.parameterTypes.map(CharSequence::toString) != listOf(built, TEXT)) return null
-    if (instruction.registerList().firstOrNull() != held) return null
-    return ThreadHandOff(call, null, null)
-}
-
 /**
- * The inlined hand-off starting at [next], or null: a new instance made with a constructor taking a
+ * The hand-off starting at [next], or null: a new instance made with a constructor taking a
  * String, then stored straight away in a field of the launcher's class on the launcher in [held].
  */
 private fun threadTargetAt(code: List<Instruction>, next: Int, built: String, held: Int): ThreadHandOff? {
@@ -245,27 +220,7 @@ private fun threadTargetAt(code: List<Instruction>, next: Int, built: String, he
     val registers = store as? TwoRegisterInstruction ?: return null
     if (registers.registerA != instance || registers.registerB != held) return null
     val field = (store.visualReference() as? FieldReference)?.takeIf { it.definingClass == built } ?: return null
-    return ThreadHandOff(null, target, field)
-}
-
-/**
- * The inlined hand-off at [next] made through a factory, or null: a static call taking a String and
- * answering an object, its answer stored straight away in a field of the launcher's class on the
- * launcher in [held].
- */
-private fun threadFactoryAt(code: List<Instruction>, next: Int, built: String, held: Int): ThreadHandOff? {
-    val make = code[next]
-    if (make.opcode != Opcode.INVOKE_STATIC && make.opcode != Opcode.INVOKE_STATIC_RANGE) return null
-    val factory = (make.visualReference() as? MethodReference)?.takeIf {
-        it.parameterTypes.map(CharSequence::toString) == listOf(TEXT) && it.returnType.startsWith("L") && !it.returnType.startsWith("Ljava/")
-    } ?: return null
-    val result = code.getOrNull(next + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } ?: return null
-    val made = (result as OneRegisterInstruction).registerA
-    val store = code.getOrNull(next + 2)?.takeIf { it.opcode == Opcode.IPUT_OBJECT } ?: return null
-    val registers = store as? TwoRegisterInstruction ?: return null
-    if (registers.registerA != made || registers.registerB != held) return null
-    val field = (store.visualReference() as? FieldReference)?.takeIf { it.definingClass == built } ?: return null
-    return ThreadHandOff(null, null, field, factory)
+    return ThreadHandOff(target, field)
 }
 
 /** The static field of [type] that the last write of [register] before [at] reads, or null. */

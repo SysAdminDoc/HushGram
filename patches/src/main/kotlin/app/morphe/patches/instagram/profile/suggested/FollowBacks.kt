@@ -17,7 +17,6 @@ import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.namedRegisters
 import app.morphe.util.readsAfter
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -79,20 +78,16 @@ internal class FollowBacksSite(
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /**
- * Finds where the notifications' parser (`LX/081e` on 385611438) keeps the accounts it reads under
+ * Finds where the notifications' parser (`LX/0Ilw` on 386614099) keeps the accounts it reads under
  * [FOLLOW_BACKS_KEY]: the one [PARSE] answering an object that loads the key, and after the key the
  * new ArrayList it fills and the iput-object writing that list into a [LIST] field, before the next
- * key loads. 459's armeabi-v7a 386513438 and x86 386513440 read each key in a static of the parser's
- * own class answering whether it took the key (`LX/03V9;->A01(LX/0Fnr;LX/0Mns;Ljava/lang/String;)I`,
- * called from the class's dispatcher), so a static answering an int and taking the key's name last,
- * in a class with its [PARSE], counts the same. Nothing after the write may read the list's register,
+ * key loads. Nothing after the write may read the list's register,
  * since the hook can swap what it holds. Fails before anything changes when there isn't exactly one
  * such write, since that's an update this patch hasn't seen.
  */
 internal fun findFollowBacks(): FollowBacksSite {
     val loads = classesLoadingString(FOLLOW_BACKS_KEY).flatMap { classDef ->
-        val parses = classDef.methods.any { it.name == PARSE && it.returnType == OBJECT && it.parameterTypes.size == 1 }
-        classDef.methods.filter { (it.name == PARSE && it.returnType == OBJECT && it.parameterTypes.size == 1) || (parses && it.readsAKey()) }
+        classDef.methods.filter { it.name == PARSE && it.returnType == OBJECT && it.parameterTypes.size == 1 }
             .flatMap { method ->
                 val code = method.implementation?.instructions?.toList().orEmpty()
                 code.indices.filter { stringLoadedAt(code, it) == FOLLOW_BACKS_KEY }.map { method to it }
@@ -127,10 +122,6 @@ internal fun findFollowBacks(): FollowBacksSite {
         "${field.definingClass}->${field.name}:${field.type}",
     )
 }
-
-/** A static of the parser's class reading one key on its own: it answers an int and takes the key's name last. */
-private fun Method.readsAKey(): Boolean =
-    AccessFlags.STATIC.isSet(accessFlags) && returnType == "I" && parameterTypes.lastOrNull()?.toString() == STRING
 
 /**
  * Hands the list to [FOLLOW_BACKS] right before the parser keeps it, on the write's own label, since

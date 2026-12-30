@@ -81,7 +81,7 @@ private val GET_COLOR = listOf(listOf("I"), listOf("I", THEME))
  * Every other color goes through untouched.
  *
  * Colors an XML style takes from a theme attribute never pass those reads (the framework reads them
- * through TypedArray), which left 451's bio links and the Activity tab's Follow buttons blue (#8). So
+ * through TypedArray), which left the bio links and the Activity tab's Follow buttons blue (#8). So
  * the patch also adds theme styles for each color ([accentThemePatch]), and once Instagram has laid
  * its Prism overrides over an activity's theme, or its theme util over a context of its own making
  * such as the tab bar's, the extension lays on the picked color's (see [applyAccentTheme]). Instagram's own resources and color table stay as they are. Its Compose
@@ -194,8 +194,8 @@ val accentColorPatch = patch(
 private fun refuse(why: String): Nothing = throw PatchException("$PATCH: $why")
 
 /**
- * ResourcesCompat's color state list loader, the two statics that read a theme attribute's color,
- * the two that read it with a fallback color, and the one that reads the value an attribute
+ * ResourcesCompat's color state list loader, the static that reads a theme attribute's color, the
+ * two that read it with a fallback color, and the one that reads the value an attribute
  * resolves to.
  */
 internal class AccentReads(
@@ -208,33 +208,28 @@ internal class AccentReads(
 /**
  * Finds every method the patch changes and checks the extension before anything changes.
  *
- * The loader is the one static `(Context, int)ColorStateList` loading [INFLATE_FAILED], or on 454
- * the one static `(Theme, Resources, int)ColorStateList` loading it, which the Context form now
- * calls (`LX/00Pr;->A01` on 386014758). The color
- * reads are the statics taking a Context and an attribute that end by calling an attribute
- * resolver (a static of that shape calling Theme.resolveAttribute and reading TypedValue's
- * resourceId, with no getColor of its own) on their own two parameters, calling getColor on the
- * Context with its answer and returning that. A const and a static check may come first. 450 and
- * 451 have two of them in every build, one beside the resolver and one elsewhere. Some 454 builds
- * inline the one beside the resolver into its callers (453's `LX/00nY;->A0a` on 385914557 has no
- * counterpart on 386014758), so there the read elsewhere is all that's left (`LX/0129;->A06` on
- * 386014758), while others keep both (386014704). Any other count, or a lone read beside the
- * resolver, means a build this wasn't written for.
+ * The loader is the one static `(Theme, Resources, int)ColorStateList` loading [INFLATE_FAILED]
+ * (`LX/00Pd;->A01` on 386614099). The color read is the one static taking a Context and an attribute
+ * that ends by calling an attribute resolver (a static of that shape calling Theme.resolveAttribute
+ * and reading TypedValue's resourceId, with no getColor of its own) on its own two parameters,
+ * calling getColor on the Context with its answer and returning that. A const and a static check may
+ * come first. Every 460 build has one, outside the resolver's class (`LX/0123;->A04` on 386614099);
+ * any other count, or a lone read beside the resolver, means a build this wasn't written for.
  *
- * Both reads ask one resolver, and its class holds the other two kinds. The fallback resolver is
- * its one static `(Context, int, int)int` calling the resolver, or holding it inlined, and asking
- * for no color, and the
- * fallback reads are the statics of that shape ending the way the color reads do with it, two in
- * every 451 build: one beside the fallback resolver and one elsewhere, which 459's 386513438 keeps
- * two identical copies of (three in all there). The value read is its one static `(Context, int)int` that resolves its own
- * attribute against the theme and returns TypedValue.data straight from the TypedValue it filled.
+ * The resolver's class holds the other two kinds. The fallback resolver is its one static
+ * `(Context, int, int)int` holding the resolver inlined and asking for no color (`LX/00WR;->A0Z` on
+ * 386614099), and the fallback reads are the statics of that shape ending the way the color read
+ * does with it, two in every 460 build: one beside the fallback resolver and one elsewhere
+ * (`LX/00WR;->A0Y` and `LX/0BXH;->A05` on 386614099). The value read is its one static
+ * `(Context, int)int` that resolves its own attribute against the theme and returns TypedValue.data
+ * straight from the TypedValue it filled.
  */
 internal fun findAccentReads(): AccentReads {
     val loaders = classesLoadingString(INFLATE_FAILED).flatMap { classDef ->
         classDef.methods.filter { it.isColorStateListLoader() && loadsString(it, INFLATE_FAILED) }
     }
     val loader = loaders.singleOrNull()
-        ?: refuse("expected one static (Context, int) or (Theme, Resources, int) ColorStateList loading \"$INFLATE_FAILED\", found ${loaders.size}")
+        ?: refuse("expected one static (Theme, Resources, int) ColorStateList loading \"$INFLATE_FAILED\", found ${loaders.size}")
     if (loader.code().none { it.opcode == Opcode.RETURN_OBJECT }) refuse("${loader.where()} returns no object")
 
     val resolvers = classesCalling(THEME, "resolveAttribute").flatMap { classDef ->
@@ -246,32 +241,27 @@ internal fun findAccentReads(): AccentReads {
             classDef.methods.filter { it.readsColorThrough(resolver) }
         }
     }.distinctBy { it.where() }
-    if (reads.size !in 1..2) {
-        refuse("expected two statics reading a theme attribute's color, found ${reads.size}: ${reads.joinToString { it.where() }}")
-    }
-    val resolver = reads.map { it.resolverCalled() }.distinct().singleOrNull()
-        ?.let { called -> resolvers.single { it.definingClass == called.first && it.name == called.second } }
-        ?: refuse("the two color reads ask different resolvers: ${reads.joinToString { it.where() }}")
-    if (reads.size == 1 && reads.single().definingClass == resolver.definingClass) {
-        refuse("expected two statics reading a theme attribute's color, or one outside ${resolver.definingClass}, found ${reads.single().where()}")
+    val colorRead = reads.singleOrNull()
+        ?: refuse("expected one static reading a theme attribute's color, found ${reads.size}: ${reads.joinToString { it.where() }}")
+    val called = colorRead.resolverCalled()
+    val resolver = resolvers.single { it.definingClass == called.first && it.name == called.second }
+    if (colorRead.definingClass == resolver.definingClass) {
+        refuse("expected the static reading a theme attribute's color outside ${resolver.definingClass}, found ${colorRead.where()}")
     }
     val resolverClass = classDefByOrNull(resolver.definingClass) ?: refuse("no class ${resolver.definingClass}")
 
-    val fallbackResolvers = resolverClass.methods.filter { it.resolvesWithFallback(resolver) }
+    val fallbackResolvers = resolverClass.methods.filter { it.resolvesWithFallback() }
     val fallbackResolver = fallbackResolvers.singleOrNull()
-        ?: refuse("expected one static (Context, int, int) int in ${resolver.definingClass} asking ${resolver.name}, found ${fallbackResolvers.size}")
+        ?: refuse("expected one static (Context, int, int) int in ${resolver.definingClass} resolving with a fallback, found ${fallbackResolvers.size}")
     val fallbackReads = classesCalling(fallbackResolver.definingClass, fallbackResolver.name).flatMap { classDef ->
         classDef.methods.filter { it.readsColorThrough(fallbackResolver) }
     }.distinctBy { it.where() }
-    // One beside the fallback resolver and one elsewhere. 459's 386513438 keeps two copies of the one
-    // elsewhere, the same code in two classes Redex didn't merge (0C1b.A0B and 0AtC.A00), and both are read.
     val besideFallback = fallbackReads.filter { it.definingClass == fallbackResolver.definingClass }
     val elsewhere = fallbackReads.filter { it.definingClass != fallbackResolver.definingClass }
-    val copies = elsewhere.map { read -> read.code().map { "${it.opcode} ${(it as? ReferenceInstruction)?.reference}" } }.distinct()
-    if (besideFallback.size != 1 || elsewhere.size !in 1..2 || copies.size != 1) {
+    if (besideFallback.size != 1 || elsewhere.size != 1) {
         refuse(
             "expected two statics reading a theme color with a fallback, one beside ${fallbackResolver.definingClass} and one " +
-                "elsewhere or two copies of it, found ${fallbackReads.size}: ${fallbackReads.joinToString { it.where() }}",
+                "elsewhere, found ${fallbackReads.size}: ${fallbackReads.joinToString { it.where() }}",
         )
     }
 
@@ -436,7 +426,7 @@ private fun Method.callsOwnConstructor(): Boolean = code().any { instruction ->
 /**
  * Instagram's own Resources classes override getColor and getColorStateList (the one its Contexts
  * hand out is a subclass of one, holding Meta's string overrides). A color taken straight from a
- * resource comes back through them and never meets the theme reads, the way 451's bio links take
+ * resource comes back through them and never meets the theme reads, the way the bio links take
  * the dark theme's link blue by its resource id. Each class directly extending Resources that
  * overrides both getColor forms has them and its getColorStateList forms passed through the
  * extension too. A color AccentColor already swapped comes back as it is, so a read that passes
@@ -488,9 +478,9 @@ private fun mutable(method: Method): MutableMethod =
             it.returnType == method.returnType
     }
 
-/** ResourcesCompat's loader: a static ColorStateList taking a Context and an id, or a theme, its resources and an id. */
+/** ResourcesCompat's loader: a static ColorStateList taking a theme, its resources and an id. */
 private fun Method.isColorStateListLoader(): Boolean =
-    isStaticContextAnd(COLOR_STATE_LIST) || AccessFlags.STATIC.isSet(accessFlags) && returnType == COLOR_STATE_LIST &&
+    AccessFlags.STATIC.isSet(accessFlags) && returnType == COLOR_STATE_LIST &&
         parameterTypes.map(Any::toString) == listOf(THEME, RESOURCES, "I") && implementation != null
 
 private fun Method.isStaticContextAnd(returns: String): Boolean =
@@ -511,17 +501,15 @@ private fun Method.resolvesAttribute(): Boolean {
 }
 
 /**
- * A static (Context, int, int) int in the resolver's class asking for no color, that either calls the
- * resolver or holds the resolver inlined. Inlined, it resolves its own attribute against the theme,
- * reads TypedValue.resourceId and returns its own fallback, both parameters never written
- * (`LX/02Xz;->A0e` on 386014758, where 453's `LX/00nY;->A0f` called the resolver).
+ * A static (Context, int, int) int in the resolver's class asking for no color and holding the
+ * resolver inlined: it resolves its own attribute against the theme, reads TypedValue.resourceId and
+ * returns its own fallback, both parameters never written (`LX/00WR;->A0Z` on 386614099).
  */
-private fun Method.resolvesWithFallback(resolver: Method): Boolean {
+private fun Method.resolvesWithFallback(): Boolean {
     if (!AccessFlags.STATIC.isSet(accessFlags) || returnType != "I" || implementation == null) return false
     if (parameterTypes.map(Any::toString) != listOf(CONTEXT, "I", "I")) return false
     val code = code()
     if (code.any { it.calls(CONTEXT, "getColor") }) return false
-    if (code.any { it.opcode == Opcode.INVOKE_STATIC && it.calls(resolver.definingClass, resolver.name) }) return true
     val attribute = parameterRegisterNumber(1)
     val fallback = parameterRegisterNumber(2)
     val untouched = { register: Int ->

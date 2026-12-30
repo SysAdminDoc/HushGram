@@ -26,38 +26,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A model's held fields found through the cases of its refresh parts, as 459's armeabi-v7a build lays
- * some of them out: the part loads a field's hash to compare it with the one it was handed, then reads
- * the holder and the tree and asks the tree with the register it compared (08hd.A0F's is_ayf_media on
- * 386513438, past an if-ne, and its 0xa4184cb4 case, where an if-eq jumps to it).
+ * A model's held fields found through the cases of its refresh: each case reads the holder and the
+ * tree, loads a field's hash right before it asks the tree with it, and writes the answer into the holder.
  */
 class HeldFieldTest {
-    @Test
-    fun aCaseAskingWithTheHashItComparedPastAnIfNeIsFound() {
-        assertHeld(classes(Layout.FALLS_THROUGH))
-    }
-
-    @Test
-    fun aCaseAnIfEqJumpsToWithTheHashItComparedIsFound() {
-        assertHeld(classes(Layout.JUMPED_TO))
-    }
-
-    /** The usual case, the holder and the tree read before the hash is loaded right before the ask, still reads as before. */
+    /** The holder and the tree read before the hash is loaded right before the ask. */
     @Test
     fun aCaseLoadingTheHashRightBeforeItsAskIsStillFound() {
         assertHeld(classes(Layout.LOADED_BEFORE_ASK))
-    }
-
-    /** A compared register written again before the ask no longer holds the hash, so the case isn't this field's. */
-    @Test
-    fun aComparedHashOverwrittenBeforeTheAskIsNotTheField() {
-        assertNull(classes(Layout.OVERWRITTEN).held())
-    }
-
-    /** A compare whose register isn't the loaded hash says nothing about where the case is. */
-    @Test
-    fun aCompareOfAnotherRegisterIsNotTheField() {
-        assertNull(classes(Layout.OTHER_COMPARE).held())
     }
 
     /**
@@ -71,10 +47,10 @@ class HeldFieldTest {
 
         val context = PatchContexts.of(classes)
         assertTrue(filterHeldWrite(MODEL, FIELD, FILTER))
-        val part = context.mutableClassDefBy(MODEL).methods.single { it.name == "part" }.implementation!!.instructions.toList()
-        val calls = part.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.map { "${it.definingClass}->${it.name}" }
+        val refresh = context.mutableClassDefBy(MODEL).methods.single { it.name == "refresh" }.implementation!!.instructions.toList()
+        val calls = refresh.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.map { "${it.definingClass}->${it.name}" }
         assertEquals(listOf("$LIVE_TREE->getOptionalBooleanValueByHashCode", FILTER.substringBefore("("), "$VALUES->set"), calls)
-        val filter = part.single { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "filter" } as RegisterRangeInstruction
+        val filter = refresh.single { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "filter" } as RegisterRangeInstruction
         assertEquals("the value the setter takes", 0, filter.startRegister)
     }
 
@@ -92,7 +68,7 @@ class HeldFieldTest {
         val held = requireNotNull(classes.held()) { "the held field wasn't found" }
         assertEquals("$MODEL->values:$VALUES", held.holder.text())
         assertEquals("$VALUES->ayf:$BOOLEAN", held.value.text())
-        assertEquals("part", held.refresh.name)
+        assertEquals("refresh", held.refresh.name)
 
         val context = PatchContexts.of(classes)
         val getter = heldGetter(MODEL, FIELD, BOOLEAN)
@@ -105,7 +81,7 @@ class HeldFieldTest {
 
     private fun FieldReference.text() = "$definingClass->$name:$type"
 
-    private enum class Layout { FALLS_THROUGH, JUMPED_TO, LOADED_BEFORE_ASK, OVERWRITTEN, OTHER_COMPARE, THROUGH_SETTER, SETTER_DOES_MORE }
+    private enum class Layout { LOADED_BEFORE_ASK, THROUGH_SETTER, SETTER_DOES_MORE }
 
     private companion object {
         const val MODEL = "Lcom/example/held/Model;"
@@ -128,21 +104,15 @@ class HeldFieldTest {
         fun classes(layout: Layout): List<ClassDef> {
             val hash = "const v0, ${FIELD.hashCode()}"
             val body = when (layout) {
-                Layout.FALLS_THROUGH -> listOf(hash, "if-ne p1, v0, :other") + READS + ASK + listOf(":other", "return-void")
-                Layout.JUMPED_TO -> listOf(hash, "if-eq p1, v0, :case", "return-void", ":case") + READS + ASK
                 Layout.LOADED_BEFORE_ASK -> READS + hash + ASK
-                Layout.OVERWRITTEN -> listOf(READS[1], hash, "if-ne p1, v0, :other", READS[0], "const/4 v0, 0x0") + ASK +
-                    listOf(":other", "return-void")
-                Layout.OTHER_COMPARE -> listOf(hash, "if-ne p1, v3, :other") + READS + ASK + listOf(":other", "return-void")
                 Layout.THROUGH_SETTER, Layout.SETTER_DOES_MORE ->
                     READS + hash + ASK.map { if (it.startsWith("iput-object")) "invoke-virtual {v2, v0}, $VALUES->set($BOOLEAN)V" else it }
             }
-            val refresh = method("refresh", listOf(MODEL, "[I"), 1, listOf("const/4 v0, 0x0", "aget v0, p1, v0", "invoke-static {p0, v0}, $MODEL->part(${MODEL}I)V", "return-void"))
-            val part = method("part", listOf(MODEL, "I"), 4, body)
+            val refresh = method("refresh", listOf(MODEL, "[I"), 4, body)
             val model = ImmutableClassDef(
                 MODEL, final, "Ljava/lang/Object;", emptyList(), null, null,
                 listOf(ImmutableField(MODEL, "values", VALUES, final, null, null, null), ImmutableField(MODEL, "tree", LIVE_TREE, final, null, null, null)),
-                listOf(refresh, part),
+                listOf(refresh),
             )
             val setter = MutableMethod(
                 ImmutableMethod(

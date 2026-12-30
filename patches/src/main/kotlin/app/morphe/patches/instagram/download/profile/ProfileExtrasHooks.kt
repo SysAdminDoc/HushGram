@@ -90,11 +90,10 @@ private fun refuse(why: String): Nothing = throw PatchException("$PROFILE_PICTUR
 /**
  * Finds the places the profile extras button needs, before anything changes. In [PROFILE_ACTION_BAR]
  * one method fills the two rows of buttons through a static call taking the activity, a context, the
- * session, two [BAR_GROUP]s, a state, a list and, up to 459, a callback it never used (460's
- * `LX/0Avz;->A03` goes without); its fifth argument is the right row, a
- * field of the bar. The bind is called from the profile screen, [USER_DETAIL], which keeps the bar
- * in a field of its own, and each call is found by the bar read off that field right before it, or by
- * the bar a static of the screen is handed read that way ([handedScreen]). The
+ * session, two [BAR_GROUP]s, a state and a list (`LX/0Avz;->A03` on 386614099); its fifth argument
+ * is the right row, a field of the bar. The bind is called from the profile screen, [USER_DETAIL],
+ * which keeps the bar in a field of its own, and each call is found by the bar read off that field
+ * right before it. The
  * screen's account is reached through its one [USER_DETAIL_MODEL] field, and the model's account is
  * read the way Show if a profile follows you reads it.
  */
@@ -159,12 +158,10 @@ private fun tieAt(method: Method, steps: List<Instruction>, call: Int, barField:
     val read = (call - 1 downTo 0).firstOrNull { steps[it].writes(bar) }
         ?: refuse("$where doesn't read the bar before binding it")
     val field = steps[read].field()
-    val screen = if (steps[read].opcode == Opcode.IGET_OBJECT && field != null && field.definingClass == USER_DETAIL && field.name == barField) {
-        (steps[read] as TwoRegisterInstruction).registerB
-    } else {
-        handedScreen(method, steps, read, barField)
-            ?: refuse("$where's bar isn't read off the profile screen's $barField right before binding")
+    if (steps[read].opcode != Opcode.IGET_OBJECT || field == null || field.definingClass != USER_DETAIL || field.name != barField) {
+        refuse("$where's bar isn't read off the profile screen's $barField right before binding")
     }
+    val screen = (steps[read] as TwoRegisterInstruction).registerB
     if ((read + 1 until call).any { steps[it].writes(screen) }) refuse("$where overwrites the profile screen before binding the bar")
     if (bar > 15 || screen > 15) refuse("$where holds the bar or the profile screen past v15")
     if (call + 1 >= steps.size) refuse("$where ends at the bind")
@@ -172,55 +169,6 @@ private fun tieAt(method: Method, steps: List<Instruction>, call: Int, barField:
         method.definingClass, method.name, method.parameterTypes.map { it.toString() }, method.returnType,
         call, bar, screen,
     )
-}
-
-/**
- * The screen's register when [method] binds a bar it's handed: 459's armeabi-v7a 386513438 and x86
- * 386513440 bind it in a static of the profile screen taking the bar and the screen first
- * (`UserDetailFragment;->A0e(ProfileActionBar;UserDetailFragment;Integer;)V` on 386513438), with the
- * bar copied out of its first parameter at [read]. The screen is the second parameter, and every call
- * of the static hands it the bar read off [barField] of the screen it hands with it, right before.
- * Null when [read] isn't such a copy; fails when a call hands it anything else.
- */
-private fun handedScreen(method: Method, steps: List<Instruction>, read: Int, barField: String): Int? {
-    val copy = steps[read]
-    if (copy.opcode != Opcode.MOVE_OBJECT && copy.opcode != Opcode.MOVE_OBJECT_FROM16 && copy.opcode != Opcode.MOVE_OBJECT_16) return null
-    val parameters = method.parameterTypes.map { it.toString() }
-    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.definingClass != USER_DETAIL || parameters.take(2) != listOf(PROFILE_ACTION_BAR, USER_DETAIL)) {
-        return null
-    }
-    val words = parameters.sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt()
-    val first = (method.implementation?.registerCount ?: 0) - words
-    if ((copy as TwoRegisterInstruction).registerB != first || (0 until read).any { steps[it].writes(first) }) return null
-    val where = "${method.definingClass}->${method.name}"
-    val screen = first + 1
-    if ((0 until read).any { steps[it].writes(screen) }) refuse("$where writes over the profile screen it's handed before binding the bar")
-
-    val calls = classesCalling(USER_DETAIL, method.name, parameters, method.returnType).flatMap { owner ->
-        owner.methods.flatMap { caller ->
-            val code = caller.instructions()
-            code.indices.filter { at ->
-                val called = code[at].call()
-                (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) && called != null &&
-                    called.definingClass == USER_DETAIL && called.name == method.name &&
-                    called.parameterTypes.map { it.toString() } == parameters && called.returnType == method.returnType
-            }.map { at -> Triple(caller, code, at) }
-        }
-    }
-    if (calls.isEmpty()) refuse("nothing hands $where the bar it binds")
-    for ((caller, code, at) in calls) {
-        val (handedBar, handedScreen) = code[at].arguments()
-        val barAt = (at - 1 downTo 0).firstOrNull { code[it].writes(handedBar) }
-        val readOff = barAt?.let { code[it].field() }
-        val readOffScreen = barAt != null && code[barAt].opcode == Opcode.IGET_OBJECT && readOff != null &&
-            readOff.definingClass == USER_DETAIL && readOff.name == barField &&
-            (code[barAt] as TwoRegisterInstruction).registerB == handedScreen &&
-            (barAt + 1 until at).none { code[it].writes(handedScreen) }
-        if (!readOffScreen) {
-            refuse("${caller.definingClass}->${caller.name} doesn't hand $where the bar read off $barField of the screen it hands with it")
-        }
-    }
-    return screen
 }
 
 /** The field a row's register was read off, following plain moves back to the read. */
@@ -245,7 +193,7 @@ private fun Instruction.isRowFiller(): Boolean {
     if (opcode != Opcode.INVOKE_STATIC && opcode != Opcode.INVOKE_STATIC_RANGE) return false
     val call = call() ?: return false
     val p = call.parameterTypes.map { it.toString() }
-    return call.returnType == "V" && p.size in 7..8 && p[0] == ACTIVITY && p[1] == CONTEXT && p[2] == USER_SESSION &&
+    return call.returnType == "V" && p.size == 7 && p[0] == ACTIVITY && p[1] == CONTEXT && p[2] == USER_SESSION &&
         p[3] == BAR_GROUP && p[4] == BAR_GROUP && p[6] == LIST
 }
 

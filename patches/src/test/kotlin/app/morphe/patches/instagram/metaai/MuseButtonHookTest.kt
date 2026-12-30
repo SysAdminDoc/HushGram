@@ -67,37 +67,6 @@ class MuseButtonHookTest {
         assertEquals("v0 is free there: the head writes it before reading it", 0, answer)
     }
 
-    /**
-     * 459's 32-bit builds (LX/0GKy;->A03 on 386513438) outline the Muse item's whole branch into a
-     * static making the view itself, handed a copy of the item as its supertype.
-     */
-    @Test
-    fun aMuseBranchOutlinedIntoAStaticMakingTheViewIsFoundAsInstagram459Has() {
-        val patch = PatchContexts.of(classes(outlined = true))
-        val found = findMuseButtonTest()
-        assertEquals(MUSE_ITEM, found.item)
-        val before = classes(outlined = true).single { it.type == FILLER }.methods.single { it.name == "fill" }.code()
-        holdMuseButton(found)
-        assertAsked("outlined", found, before, patch.filler(found))
-    }
-
-    /** 460's filler (LX/0Avz;->A03 on 386614099) no longer takes the callback 459's took last. */
-    @Test
-    fun aFillerWithoutTheCallbackIsFoundAsInstagram460Has() {
-        val patch = PatchContexts.of(classes(callback = false))
-        val found = findMuseButtonTest()
-        assertEquals(MUSE_ITEM, found.item)
-        assertEquals(BAR.dropLast(1), found.parameters)
-        val before = classes(callback = false).single { it.type == FILLER }.methods.single { it.name == "fill" }.code()
-        holdMuseButton(found)
-        assertAsked("no callback", found, before, patch.filler(found))
-    }
-
-    @Test
-    fun anOutlinedMuseBranchHandedSomethingElseFailsThePatch() {
-        assertRefused(classes(outlined = true, handsItem = false), "for 0 kinds of item, not one")
-    }
-
     @Test
     fun aBuildWithoutTheProfileBarFailsThePatch() {
         val refusal = assertThrows(PatchException::class.java) {
@@ -168,10 +137,10 @@ class MuseButtonHookTest {
     private fun builds(bundle: File, label: String) {
         val bar = FixtureDex.classes(bundle, setOf(PROFILE_ACTION_BAR)).values.single()
         val fillers = bar.methods.flatMap { it.code() }.mapNotNull { it.staticCall() }
-            .filter { it.parameterTypes.size in 7..8 && it.parameterTypes[6].toString() == "Ljava/util/List;" }
+            .filter { it.parameterTypes.size == 7 && it.parameterTypes[6].toString() == "Ljava/util/List;" }
             .mapTo(HashSet()) { it.definingClass }
         val filler = FixtureDex.classes(bundle, fillers).values.toList()
-        // 455 loads the view's name through a string pool (LX/0W6E on 386113969), so a plain holding check misses it.
+        // 386614101 loads the view's name through a string pool in four of its five loaders, so a plain holding check misses them.
         val views = FixtureDex.classesLoading(bundle, MUSE_BUTTON_VIEW)
         val seed = (listOf(bar) + filler + FixtureDex.withStringPools(bundle, views)).distinctBy { it.type }
         val patch = PatchContexts.of(seed)
@@ -189,17 +158,8 @@ class MuseButtonHookTest {
         val muse = views.map { it.type }.toSet()
         val calls = after.code().mapNotNull { it.staticCall() }
         val builders = calls.filter { it.returnType in muse }
-        // 459's 32-bit builds outline the whole branch into a static making the view (LX/0GKy;->A00 on 386513438).
-        val makers = calls.filter { call ->
-            call.returnType !in muse && filler.any { owner -> owner.type == call.definingClass && owner.methods.any { method ->
-                method.name == call.name && method.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString) &&
-                    method.code().any { it.opcode == Opcode.NEW_INSTANCE && it.referenceText() in muse }
-            } }
-        }
-        assertEquals("$label: one Muse view builder taking the item, or one static making the view", 1, builders.size + makers.size)
-        builders.singleOrNull()?.let { builder ->
-            assertTrue("$label: the builder takes ${found.item}", builder.parameterTypes.any { it.toString() == found.item })
-        }
+        assertEquals("$label: one Muse view builder taking the item", 1, builders.size)
+        assertTrue("$label: the builder takes ${found.item}", builders.single().parameterTypes.any { it.toString() == found.item })
     }
 
     /**
@@ -243,11 +203,8 @@ class MuseButtonHookTest {
         gap: Boolean = false,
         tested: String = "v2",
         jumpIn: Boolean = false,
-        outlined: Boolean = false,
-        handsItem: Boolean = true,
-        callback: Boolean = true,
     ): List<ClassDef> {
-        val taken = if (callback) BAR else BAR.dropLast(1)
+        val taken = BAR
         val flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
         val calls = (0 until fillers).joinToString("\n") { copy -> "invoke-static/range { v0 .. v${taken.lastIndex} }, ${fill(FILLER.withCopy(copy), taken)}" }
         val bar = classDef(PROFILE_ACTION_BAR, listOf(method(PROFILE_ACTION_BAR, "bind", BAR, 8, "$calls\nreturn-void", flags)))
@@ -273,32 +230,17 @@ class MuseButtonHookTest {
             "const/4 v4, 0x0".takeIf { gap },
             "if-eqz v0, :loop",
             ":muse",
-        ).plus(if (outlined) listOf(
-            if (handsItem) "move-object v3, v2" else "move-object v3, v1",
-            "invoke-static { v7, v10, v3 }, $FILLER->museBranch(Landroid/content/Context;Landroid/view/ViewGroup;Ljava/lang/Object;)I",
-            "move-result v4",
-        ) else listOf(
             "check-cast v2, $MUSE_ITEM",
             "invoke-static { v7, v2 }, $FILLER->muse(Landroid/content/Context;$MUSE_ITEM)$MUSE_VIEW",
             "move-result-object v3",
             "invoke-virtual { v10, v3 }, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V",
-        )).plus(listOf(
             "goto :loop",
             ":done",
             "return-void",
-        )).joinToString("\n")
-        // The outlined branch makes the view itself, adds it and answers whether it did.
-        val branch = listOf(
-            "new-instance v0, $MUSE_VIEW",
-            "invoke-virtual { p1, v0 }, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V",
-            "const/4 v0, 0x1",
-            "return v0",
         ).joinToString("\n")
         val filling = (0 until fillers).map { copy ->
             val type = FILLER.withCopy(copy)
-            classDef(type, listOfNotNull(method(type, "fill", taken, 6 + taken.size, body, flags),
-                method(type, "museBranch", listOf("Landroid/content/Context;", "Landroid/view/ViewGroup;", "Ljava/lang/Object;"), "I", 4, branch, flags)
-                    .takeIf { outlined }))
+            classDef(type, listOf(method(type, "fill", taken, 6 + taken.size, body, flags)))
         }
         val tag = if (museView) "const-string v0, \"$MUSE_BUTTON_VIEW\"" else "const-string v0, \"MuseView\""
         val view = classDef(MUSE_VIEW, listOf(method(MUSE_VIEW, "tag", emptyList(), "Ljava/lang/String;", 1, "$tag\nreturn-object v0", flags)))
@@ -352,7 +294,7 @@ class MuseButtonHookTest {
         val BAR = listOf(
             "Landroid/app/Activity;", "Landroid/content/Context;", "Lcom/instagram/common/session/UserSession;",
             "Lcom/instagram/common/ui/base/IgLinearLayout;", "Lcom/instagram/common/ui/base/IgLinearLayout;",
-            "Lfixture/BarLogger;", "Ljava/util/List;", "Lkotlin/jvm/functions/Function1;",
+            "Lfixture/BarLogger;", "Ljava/util/List;",
         )
     }
 }

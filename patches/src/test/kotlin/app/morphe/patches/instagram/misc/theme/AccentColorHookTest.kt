@@ -39,7 +39,7 @@ import org.junit.Test
 
 /**
  * Accent color: every list AndroidX's color state list loader returns goes through
- * AccentColor.list, the color each of the two theme color reads returns goes through
+ * AccentColor.list, the color each theme color read returns goes through
  * AccentColor.color, and anything the patch can't find exactly fails it before a change.
  */
 class AccentColorHookTest {
@@ -61,13 +61,12 @@ class AccentColorHookTest {
 
         val found = findAccentReads()
         assertEquals("$LOADER->A01", "${found.loader.definingClass}->${found.loader.name}")
-        assertEquals(setOf("$THEMES->A0Y", "$COLORS->A03"), found.colorReads.map { "${it.definingClass}->${it.name}" }.toSet())
+        assertEquals(listOf("$COLORS->A03"), found.colorReads.map { "${it.definingClass}->${it.name}" })
         assertEquals(setOf("$THEMES->A0c", "$FALLBACK->A05"), found.fallbackReads.map { "${it.definingClass}->${it.name}" }.toSet())
         assertEquals("$THEMES->A0Z", "${found.valueRead.definingClass}->${found.valueRead.name}")
         swapAccentColors()
 
         assertListsSwapped("stand-in", context.loaderMethod(), 2)
-        assertColorSwapped("stand-in with a check first", context.method(THEMES, "A0Y"))
         assertColorSwapped("stand-in", context.method(COLORS, "A03"))
         assertColorSwapped("fallback stand-in with a check first", context.method(THEMES, "A0c", FALLBACK_SHAPE))
         assertColorSwapped("fallback stand-in", context.method(FALLBACK, "A05", FALLBACK_SHAPE))
@@ -76,50 +75,6 @@ class AccentColorHookTest {
         assertEquals("the fallback resolver itself is left alone", 0, context.method(THEMES, "A0d", FALLBACK_SHAPE).hooks(SWAP_COLOR).size)
         assertResourcesSwapped("stand-in", context, RESOURCES_STAND_IN, lists = true)
         assertResourcesSwapped("stand-in without lists", context, OTHER_RESOURCES, lists = false)
-    }
-
-    /** 454's loader takes a theme and its resources in place of a Context, and its lists are swapped the same way. */
-    @Test
-    fun aLoaderTakingTheThemeIsFound() {
-        val context = PatchContexts.of(listOf(loader(themed = true), themes(), colors(), fallback(), resources(), extension()))
-
-        val found = findAccentReads()
-        assertEquals("$LOADER->A01", "${found.loader.definingClass}->${found.loader.name}")
-        swapAccentColors()
-
-        assertListsSwapped("themed stand-in", context.method(LOADER, "A01", THEMED_LOADER_SHAPE), 2)
-    }
-
-    /**
-     * 454 inlines the read beside the resolver into its callers, so the read elsewhere is the one
-     * left (`LX/0129;->A06` on 386014758), and it's swapped the same way.
-     */
-    @Test
-    fun aLoneReadOutsideTheResolversClassIsFound() {
-        val context = PatchContexts.of(listOf(loader(), themes(inClassRead = false), colors(), fallback(), resources(), extension()))
-
-        val found = findAccentReads()
-        assertEquals(listOf("$COLORS->A03"), found.colorReads.map { "${it.definingClass}->${it.name}" })
-        swapAccentColors()
-
-        assertColorSwapped("lone read", context.method(COLORS, "A03"))
-    }
-
-    /**
-     * 454 inlines the resolver into the fallback resolver, which then resolves its own attribute and
-     * returns its fallback (`LX/02Xz;->A0e` on 386014758). Its two reads are found and swapped the same way.
-     */
-    @Test
-    fun anInlinedFallbackResolverIsFound() {
-        val context = PatchContexts.of(listOf(loader(), themes(inlinedFallback = true), colors(), fallback(), resources(), extension()))
-
-        val found = findAccentReads()
-        assertEquals(setOf("$THEMES->A0c", "$FALLBACK->A05"), found.fallbackReads.map { "${it.definingClass}->${it.name}" }.toSet())
-        swapAccentColors()
-
-        assertColorSwapped("fallback stand-in with a check first", context.method(THEMES, "A0c", FALLBACK_SHAPE))
-        assertColorSwapped("fallback stand-in", context.method(FALLBACK, "A05", FALLBACK_SHAPE))
-        assertEquals("the fallback resolver itself is left alone", 0, context.method(THEMES, "A0d", FALLBACK_SHAPE).hooks(SWAP_COLOR).size)
     }
 
     /** A color read straight from a resource can't be reached without Instagram's own Resources, so it refuses. */
@@ -135,22 +90,21 @@ class AccentColorHookTest {
         for ((case, classes) in listOf(
             "no loader" to listOf(themes(), colors(), fallback(), extension()),
             "two loaders" to listOf(loader(), loader(type = "Lfixture/OtherCompat;"), themes(), colors(), fallback(), extension()),
-            "a loader of each form" to listOf(loader(), loader(type = "Lfixture/OtherCompat;", themed = true), themes(), colors(), fallback(), extension()),
+            "a loader taking a Context" to listOf(loader(contextForm = true), themes(), colors(), fallback(), extension()),
             "a loader that only throws" to listOf(loader(throws = true), themes(), colors(), fallback(), extension()),
             "no attribute resolver" to listOf(loader(), themes(resolver = false), colors(), fallback(), extension()),
-            "one color read, beside the resolver" to listOf(loader(), themes(), fallback(), extension()),
-            "no color read" to listOf(loader(), themes(inClassRead = false), fallback(), extension()),
-            "three color reads" to listOf(loader(), themes(), colors(), colors(type = "Lfixture/MoreColors;"), fallback(), extension()),
+            "one color read, beside the resolver" to listOf(loader(), themes(inClassRead = true), fallback(), extension()),
+            "no color read" to listOf(loader(), themes(), fallback(), extension()),
+            "a color read beside the resolver and one elsewhere" to listOf(loader(), themes(inClassRead = true), colors(), fallback(), extension()),
+            "two color reads elsewhere" to listOf(loader(), themes(), colors(), colors(type = "Lfixture/MoreColors;"), fallback(), extension()),
             "a read asking about another attribute" to listOf(loader(), themes(), colors(attribute = "v0"), fallback(), extension()),
             "a read answering the resource, not its color" to listOf(loader(), themes(), colors(getColor = false), fallback(), extension()),
             "no fallback resolver" to listOf(loader(), themes(fallbackResolver = false), colors(), fallback(), extension()),
-            "an inlined fallback resolver resolving its fallback" to listOf(loader(), themes(inlinedFallback = true, inlinedAttribute = "p2"), colors(), fallback(), extension()),
-            "an inlined fallback resolver answering no fallback" to listOf(loader(), themes(inlinedFallback = true, inlinedReturn = "v0"), colors(), fallback(), extension()),
+            "a fallback resolver calling the resolver" to listOf(loader(), themes(inlinedFallback = false), colors(), fallback(), extension()),
+            "an inlined fallback resolver resolving its fallback" to listOf(loader(), themes(inlinedAttribute = "p2"), colors(), fallback(), extension()),
+            "an inlined fallback resolver answering no fallback" to listOf(loader(), themes(inlinedReturn = "v0"), colors(), fallback(), extension()),
             "one fallback read" to listOf(loader(), themes(), colors(), extension()),
-            "three fallback reads elsewhere" to listOf(loader(), themes(), colors(), fallback(), fallback(type = "Lfixture/MoreFallback;"),
-                fallback(type = "Lfixture/EvenMoreFallback;"), extension()),
-            "two fallback reads elsewhere that aren't copies" to listOf(loader(), themes(), colors(), fallback(),
-                fallback(type = "Lfixture/MoreFallback;", constFirst = true), extension()),
+            "two fallback reads elsewhere" to listOf(loader(), themes(), colors(), fallback(), fallback(type = "Lfixture/MoreFallback;"), extension()),
             "a fallback read passing another fallback" to listOf(loader(), themes(), colors(), fallback(fallbackColor = "v0"), extension()),
             "no value read" to listOf(loader(), themes(valueRead = false), colors(), fallback(), extension()),
             "a value read answering another field" to listOf(loader(), themes(valueField = "resourceId"), colors(), fallback(), extension()),
@@ -160,22 +114,6 @@ class AccentColorHookTest {
             val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findAccentReads() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Accent color:"))
         }
-    }
-
-    /**
-     * 459's 386513438 keeps two copies of the fallback read outside the fallback resolver's class, the
-     * same code in two classes (0C1b.A0B and 0AtC.A00): both are swapped with the one beside it.
-     */
-    @Test
-    fun twoCopiesOfTheFallbackReadElsewhereAreBothSwapped() {
-        val more = "Lfixture/MoreFallback;"
-        val context = PatchContexts.of(listOf(loader(), themes(), colors(), fallback(), fallback(type = more), resources(), extension()))
-        val found = findAccentReads()
-        assertEquals(setOf("$THEMES->A0c", "$FALLBACK->A05", "$more->A05"), found.fallbackReads.map { "${it.definingClass}->${it.name}" }.toSet())
-        swapAccentColors()
-        assertColorSwapped("fallback stand-in with a check first", context.method(THEMES, "A0c", FALLBACK_SHAPE))
-        assertColorSwapped("fallback stand-in", context.method(FALLBACK, "A05", FALLBACK_SHAPE))
-        assertColorSwapped("its copy", context.method(more, "A05", FALLBACK_SHAPE))
     }
 
     /** A refusal comes before any change: the loader keeps every instruction it had. */
@@ -188,7 +126,7 @@ class AccentColorHookTest {
         assertEquals(before, context.classDefBy(LOADER).methods.single().code().map { it.opcode })
     }
 
-    /** The declared build: the loader's three returns and both color reads go through the extension. */
+    /** The declared build: the loader's three returns and every color read go through the extension. */
     @Test
     fun theDeclaredBuildSwapsAtEveryRead() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
@@ -203,7 +141,7 @@ class AccentColorHookTest {
     }
 
     /**
-     * The same in the other builds of 452 (#77, #95). The loader, the two reads and the
+     * The same in the other builds of 460 (#77, #95). The loader, the reads and the
      * resolver they call move class and name from build to build, and each is found by its shape.
      */
     @Test
@@ -239,16 +177,14 @@ class AccentColorHookTest {
         assertEquals("$label: the loader's returns", 3, returns)
         swapAccentColors()
 
-        // 454's loader takes the theme and its resources (`LX/00Pr;->A01` on 386014758), 453's a Context.
+        // Every 460 build's loader takes the theme and its resources (`LX/00Pd;->A01` on 386614099).
         val loaderShape = found.loader.parameterTypes.map(Any::toString)
         assertListsSwapped("$label ${loader.first}->${loader.second}", context.method(loader.first, loader.second, loaderShape), returns)
-        // Some 454 builds inline the read beside the resolver into its callers, leaving the other one
-        // (386014758), and others keep both (386014704).
-        assertTrue("$label: the color reads, $colorReads", colorReads.size in 1..2)
+        // One color read, outside the resolver's class (`LX/0123;->A04` on 386614099).
+        assertEquals("$label: the color reads, $colorReads", 1, colorReads.size)
         for ((type, name) in colorReads) assertColorSwapped("$label $type->$name", context.method(type, name))
         assertReadsShareTheResolver(label, context, colorReads)
-        // One beside the fallback resolver and one elsewhere; 459's 386513438 kept two copies of the one
-        // elsewhere (0C1b.A0B and 0AtC.A00 beside 00vP.A0W; 386513489 has 00TQ.A0V and 0C2D.A02).
+        // One beside the fallback resolver and one elsewhere (`LX/00WR;->A0Y` and `LX/0BXH;->A05` on 386614099).
         assertEquals("$label: the fallback reads, $fallbackReads", 2, fallbackReads.size)
         for ((type, name) in fallbackReads) assertColorSwapped("$label $type->$name", context.method(type, name, FALLBACK_SHAPE))
         assertValueSwapped("$label ${valueRead.first}->${valueRead.second}", context.method(valueRead.first, valueRead.second))
@@ -637,7 +573,7 @@ class AccentColorHookTest {
         ),
     )
 
-    private fun BytecodePatchContext.loaderMethod(): MutableMethod = method(LOADER, "A01")
+    private fun BytecodePatchContext.loaderMethod(): MutableMethod = method(LOADER, "A01", THEMED_LOADER_SHAPE)
 
     private fun BytecodePatchContext.method(type: String, name: String, shape: List<String> = listOf(CONTEXT, "I")): MutableMethod =
         mutableClassDefBy(type).methods.single { it.name == name && it.parameterTypes.map(Any::toString) == shape }
@@ -740,29 +676,28 @@ class AccentColorHookTest {
             )
 
         /**
-         * A static (Context, int)ColorStateList shaped like ResourcesCompat's loader: it holds the
-         * log line, and its second return is where a branch lands, as the third is on 450.
+         * A static (Theme, Resources, int)ColorStateList shaped like ResourcesCompat's loader: it
+         * holds the log line, and its second return is where a branch lands. With [contextForm] it
+         * takes a Context and an id instead, which no 460 build's loader does.
          */
-        fun loader(type: String = LOADER, throws: Boolean = false, themed: Boolean = false): ClassDef = classOf(
+        fun loader(type: String = LOADER, throws: Boolean = false, contextForm: Boolean = false): ClassDef = classOf(
             type,
-            if (themed) {
-                // 454's loader takes the theme and its resources, and the Context form calls it.
+            if (contextForm) {
                 static(
-                    type, "A01", LIST, 5,
+                    type, "A01", LIST, 4,
                     """
                         const-string v0, "$INFLATE_FAILED"
                         const/4 v1, 0x0
-                        if-eqz p2, :none
-                        invoke-virtual { p1, p2, p0 }, $RESOURCES->getColorStateList(I$THEME)$LIST
+                        if-eqz p1, :none
+                        invoke-virtual { p0, p1 }, $CONTEXT->getColorStateList(I)$LIST
                         move-result-object v1
                         return-object v1
                         :none
                         return-object v1
                     """,
-                    THEMED_LOADER_SHAPE,
                 )
             } else static(
-                type, "A01", LIST, 4,
+                type, "A01", LIST, 5,
                 if (throws) {
                     """
                         const-string v0, "$INFLATE_FAILED"
@@ -774,22 +709,24 @@ class AccentColorHookTest {
                     """
                         const-string v0, "$INFLATE_FAILED"
                         const/4 v1, 0x0
-                        if-eqz p1, :none
-                        invoke-virtual { p0, p1 }, $CONTEXT->getColorStateList(I)$LIST
+                        if-eqz p2, :none
+                        invoke-virtual { p1, p2, p0 }, $RESOURCES->getColorStateList(I$THEME)$LIST
                         move-result-object v1
                         return-object v1
                         :none
                         return-object v1
                     """
                 },
+                THEMED_LOADER_SHAPE,
             ),
         )
 
         /**
-         * The resolver, shaped like 450's and 451's: it resolves the attribute against the Context's
-         * theme and answers the resource id. With it, the read that runs a check first and then calls
-         * it, the fallback resolver that asks it and answers its fallback for no resource, the
-         * fallback read that runs the same check, and the value read answering TypedValue.data.
+         * The resolver: it resolves the attribute against the Context's theme and answers the
+         * resource id. With it, the fallback resolver holding it inlined and answering its fallback
+         * for no resource (one asking it unless [inlinedFallback]), the fallback read that runs a
+         * check first and then calls that, the value read answering TypedValue.data, and with
+         * [inClassRead] a color read beside it that runs the same check.
          */
         fun themes(
             resolver: Boolean = true,
@@ -797,8 +734,8 @@ class AccentColorHookTest {
             valueRead: Boolean = true,
             valueField: String = "data",
             secondValueRead: Boolean = false,
-            inClassRead: Boolean = true,
-            inlinedFallback: Boolean = false,
+            inClassRead: Boolean = false,
+            inlinedFallback: Boolean = true,
             inlinedAttribute: String = "p1",
             inlinedReturn: String = "p2",
         ): ClassDef = classOf(
@@ -821,7 +758,7 @@ class AccentColorHookTest {
                     null
                 },
                 if (fallbackResolver && inlinedFallback) {
-                    // 454's fallback resolver holds the resolver inlined (`LX/02Xz;->A0e` on 386014758).
+                    // Every 460 build's fallback resolver holds the resolver inlined (`LX/00WR;->A0Z` on 386614099).
                     static(
                         THEMES, "A0d", "I", 6,
                         """
@@ -902,7 +839,7 @@ class AccentColorHookTest {
             ),
         )
 
-        /** A value read like 451's: the attribute resolved against the theme and [field] of the TypedValue answered. */
+        /** A value read: the attribute resolved against the theme and [field] of the TypedValue answered. */
         fun valueRead(name: String, field: String): Method = static(
             THEMES, name, "I", 5,
             """
@@ -918,12 +855,11 @@ class AccentColorHookTest {
         )
 
         /** The fallback read with nothing before its call, or one passing [fallbackColor] in place of its own. */
-        fun fallback(type: String = FALLBACK, fallbackColor: String = "p2", constFirst: Boolean = false): ClassDef = classOf(
+        fun fallback(type: String = FALLBACK, fallbackColor: String = "p2"): ClassDef = classOf(
             type,
             static(
                 type, "A05", "I", 4,
                 """
-                    ${if (constFirst) "const/4 v0, 0x0" else ""}
                     invoke-static { p0, p1, $fallbackColor }, $THEMES->A0d(${CONTEXT}II)I
                     move-result v0
                     invoke-virtual { p0, v0 }, $CONTEXT->getColor(I)I

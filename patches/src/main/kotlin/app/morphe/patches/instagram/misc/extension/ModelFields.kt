@@ -16,7 +16,6 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -75,66 +74,31 @@ internal fun heldField(type: String, field: String): HeldField? =
  * [classOf] answers the holder's class, whose setters say which field they store.
  */
 internal fun heldFieldIn(model: ClassDef, field: String, classOf: (String) -> ClassDef?): HeldField? =
-    refreshMethods(model.type, model.methods).flatMap { heldCases(model.type, field, it, classOf) }.singleOrNull()
+    model.methods.filter { it.isRefresh(model.type) }.flatMap { heldCases(model.type, field, it, classOf) }.singleOrNull()
 
 private fun Method.isRefresh(type: String) = AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" &&
     parameterTypes.map(CharSequence::toString) == listOf(type, "[I")
 
-private fun Method.isRefreshPart(type: String) = AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" &&
-    parameterTypes.map(CharSequence::toString) == listOf(type, "I")
-
 /**
- * The model's refresh and the parts it hands cases to. 459's arm64 build keeps every case in the
- * refresh itself (06ym.A05 on 386513489), while its armeabi-v7a and x86 builds split the switch:
- * the refresh (08hd.A0O on 386513438, 06zq.A0M on 386513440) hands the cases it doesn't hold to a
- * static part taking the model and the field's hash (08hd.A0F), which passes what it doesn't hold
- * on to the next (A0G, A0H, A0I). Only the parts the refresh reaches that way count, in the order
- * they're reached.
- */
-private fun <M : Method> refreshMethods(type: String, methods: Iterable<M>): List<M> {
-    val parts = methods.filter { it.isRefreshPart(type) }.associateBy { it.name }
-    val found = methods.filter { it.isRefresh(type) }.toMutableList()
-    var at = 0
-    while (at < found.size) {
-        found[at++].implementation?.instructions?.forEach { step ->
-            val call = step.methodRef() ?: return@forEach
-            if (step.opcode != Opcode.INVOKE_STATIC && step.opcode != Opcode.INVOKE_STATIC_RANGE) return@forEach
-            if (call.definingClass != type || call.returnType != "V") return@forEach
-            if (call.parameterTypes.map(CharSequence::toString) != listOf(type, "I")) return@forEach
-            val part = parts[call.name] ?: return@forEach
-            if (found.none { it.name == part.name }) found += part
-        }
-    }
-    return found
-}
-
-/**
- * Every case of [refresh] that asks the tree for [field]'s hash and writes the answer into the holder.
- * Most cases read the holder and the tree, load the hash and ask with it. 459's armeabi-v7a parts also
- * load a hash once to compare it with the one they were handed and then ask the tree with that same
- * register, past an if-ne leaving the case (08hd.A0F's is_ayf_media on 386513438) or where an if-eq
- * jumps to it (its 0xa4184cb4 case), reading the holder in between: [comparedCase] finds those.
+ * Every case of [refresh] that asks the tree for [field]'s hash and writes the answer into the holder:
+ * each reads the holder and the tree, loads the hash and asks with it.
  */
 private fun heldCases(type: String, field: String, refresh: Method, classOf: (String) -> ClassDef?): List<HeldField> {
     val key = field.hashCode()
     val code = refresh.implementation?.instructions?.toList() ?: return emptyList()
-    val addresses = code.runningFold(0) { address, step -> address + step.codeUnits }
     return code.indices.filter { code[it].literal() == key }.mapNotNull { at ->
         val keyRegister = (code[at] as OneRegisterInstruction).registerA
-        val compared = comparedCase(code, addresses, at, keyRegister)
-        val start = compared ?: (at + 1)
+        val start = at + 1
         val ask = (start..minOf(start + 2, code.lastIndex)).firstOrNull { index ->
             code[index].asksTree() && (code[index] as? FiveRegisterInstruction)?.registerD == keyRegister
         } ?: return@mapNotNull null
-        if (compared != null && (start until ask).any { code[it].writesRegister(keyRegister) }) return@mapNotNull null
-        val holderSteps = if (compared != null) start until ask else maxOf(0, at - 4) until at
-        val holder = holderSteps.map { code[it] }.lastOrNull { step ->
+        val holder = (maxOf(0, at - 4) until at).map { code[it] }.lastOrNull { step ->
             step.opcode == Opcode.IGET_OBJECT && step.fieldRef()?.let { it.definingClass == type && it.type != LIVE_TREE } == true
         }?.fieldRef() ?: return@mapNotNull null
         val (write, value) = (ask + 1..code.lastIndex).asSequence().takeWhile { !code[it].asksTree() }
             .firstNotNullOfOrNull { index -> code[index].fieldStoredIn(holder.type, classOf)?.let { index to it } }
             ?: return@mapNotNull null
-        HeldField(holder, value, refresh, compared ?: at, write)
+        HeldField(holder, value, refresh, at, write)
     }.distinctBy { it.writeIndex }
 }
 
@@ -169,26 +133,6 @@ private fun Instruction.objectWritten(): Int? {
 }
 
 /**
- * Where the case reading the hash loaded at [at] into [key] starts when the step right after the load
- * compares [key] with another register: the step after an if-ne, or an if-eq's target. Null when that
- * step isn't such a compare, so the case is read the usual way.
- */
-private fun comparedCase(code: List<Instruction>, addresses: List<Int>, at: Int, key: Int): Int? {
-    val compare = code.getOrNull(at + 1) as? TwoRegisterInstruction ?: return null
-    if (compare.opcode != Opcode.IF_NE && compare.opcode != Opcode.IF_EQ) return null
-    if (compare.registerA != key && compare.registerB != key) return null
-    if (compare.opcode == Opcode.IF_NE) return (at + 2).takeIf { it <= code.lastIndex }
-    val target = addresses[at + 1] + (compare as OffsetInstruction).codeOffset
-    return addresses.indexOf(target).takeIf { it in code.indices }
-}
-
-/** Whether this step writes [register], or the wide pair starting one below it. */
-private fun Instruction.writesRegister(register: Int): Boolean {
-    val written = (this as? OneRegisterInstruction)?.registerA ?: return false
-    return (opcode.setsRegister() && written == register) || (opcode.setsWideRegister() && written + 1 == register)
-}
-
-/**
  * Passes the value the refresh writes into the held [field] of [type] through [call], a static
  * method taking the field's object type and answering it, so everything that reads the holder
  * reads what [call] answers. The case is found again in the method as it is now, since other
@@ -196,7 +140,7 @@ private fun Instruction.writesRegister(register: Int): Boolean {
  * exactly one such case or its write isn't of an object.
  */
 internal fun filterHeldWrite(type: String, field: String, call: String): Boolean {
-    val refresh = refreshMethods(type, mutableClassDefBy(type).methods)
+    val refresh = mutableClassDefBy(type).methods.filter { it.isRefresh(type) }
     val cases = refresh.flatMap { method -> heldCases(type, field, method, ::classDefByOrNull).map { method to it } }
     val (method, held) = cases.singleOrNull() ?: return false
     val value = method.implementation!!.instructions.elementAt(held.writeIndex).objectWritten() ?: return false
