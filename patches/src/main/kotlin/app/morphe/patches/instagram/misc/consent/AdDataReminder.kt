@@ -75,19 +75,28 @@ private fun showCalls(code: List<Instruction>) = code.indices.filter { at ->
  * Whether [call] takes the activity first and starts by loading a null and handing it, the activity
  * and the rest to the static that builds Bloks over an activity. 460's v7a build drops the array the
  * callback always gave as null from the static between them (0PCV.A00 on 386614098, which hands
- * 03xE.A03 the null).
+ * 03xE.A03 the null). Void statics checking arguments may sit between the null and that call.
+ * 460's newer builds (386614048, 386614050 and 386614051) go one static further: the callback's
+ * (0OWS.A00 on 386614048) first hands the activity to one (03xD.A06) that hands over the null.
  */
-private fun handsOverNullArray(call: MethodReference): Boolean {
+private fun handsOverNullArray(call: MethodReference, depth: Int = 0): Boolean {
     val takes = call.parameterTypes.map(Any::toString)
     if (takes.firstOrNull() != SHOW_OVER_ACTIVITY.last()) return false
     val method = classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.name == call.name && it.returnType == call.returnType && it.parameterTypes.map(Any::toString) == takes
     } ?: return false
     val code = method.implementation?.instructions?.toList().orEmpty()
-    val none = code.getOrNull(0) as? NarrowLiteralInstruction ?: return false
-    val build = code.getOrNull(1) ?: return false
+    val activity = method.localRegisterCount()
+    val first = code.firstOrNull() ?: return false
+    if (depth == 0 && first.staticCall() != null && first.namedRegisters().firstOrNull() == activity) {
+        return handsOverNullArray(first.staticCall()!!, depth + 1)
+    }
+    val none = first as? NarrowLiteralInstruction ?: return false
+    val build = code.drop(1).firstOrNull { step ->
+        step.staticCall()?.let { it.returnType == "V" && !it.takesActivityAfterArray() } != true
+    } ?: return false
     return none.narrowLiteral == 0 && build.staticCall()?.takesActivityAfterArray() == true &&
-        build.namedRegisters().take(2) == listOf((none as OneRegisterInstruction).registerA, method.localRegisterCount())
+        build.namedRegisters().take(2) == listOf((none as OneRegisterInstruction).registerA, activity)
 }
 
 /**
