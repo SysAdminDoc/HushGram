@@ -5,7 +5,6 @@
  */
 package app.morphe
 
-import app.morphe.patcher.patch.SupportedAbi
 import app.morphe.patches.shared.compat.AppCompatibilities
 import java.io.File
 import org.junit.Assert.fail
@@ -32,11 +31,11 @@ internal object Fixtures {
     const val BUILDS = 4
 
     /**
-     * The builds besides the arm64 one each target's bundle fixture holds. Every ABI's build is
-     * declared to Manager (#346), but only the arm64 build is kept as a bundle; the rest are read
-     * from their folders. Zero while APKMirror lists only the declared version's arm64 build.
+     * The builds besides the arm64 one the declared version's bundle fixture holds. Only that
+     * build ([AppCompatibilities.INSTAGRAM_TARGET_VERSION_CODE]) is kept as a bundle; the other
+     * ABIs' fixture builds are read from their folders.
      */
-    val OTHER_BUILDS = BUILDS - AppCompatibilities.instagram().flatMap { it.targets }.count { it.versionCodes.orEmpty().containsKey(SupportedAbi.ARM64_V8A) }
+    val OTHER_BUILDS = BUILDS - 1
 
     /** The declared version, for assertion messages. */
     val VERSION: String = AppCompatibilities.INSTAGRAM_TARGET_VERSION
@@ -97,11 +96,10 @@ internal object Fixtures {
      */
     private fun buildFolders(directory: File): List<Pair<File, Boolean>> {
         val folders = directory.listFiles()?.filter { it.isDirectory }.orEmpty()
-        return AppCompatibilities.instagram().flatMap { it.targets }.flatMap { target ->
-            val version = target.version ?: return@flatMap emptyList()
-            val bundled = target.versionCodes.orEmpty()[SupportedAbi.ARM64_V8A]?.let { "instagram-$version-$it" }
-            folders.filter { it.name.startsWith("instagram-$version-") }.map { it to (it.name == bundled) }
-        }.sortedBy { it.first.name }
+        val version = AppCompatibilities.INSTAGRAM_TARGET_VERSION
+        val bundled = "instagram-$version-${AppCompatibilities.INSTAGRAM_TARGET_VERSION_CODE}"
+        return folders.filter { it.name.startsWith("instagram-$version-") }.map { it to (it.name == bundled) }
+            .sortedBy { it.first.name }
     }
 
     /**

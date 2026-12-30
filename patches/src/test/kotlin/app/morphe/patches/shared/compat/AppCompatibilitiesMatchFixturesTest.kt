@@ -19,10 +19,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The signing certificates and version code the bundle declares have to be the ones on Instagram's
- * own builds. Morphe Manager warns about a picked APK whose certificate differs and treats a
- * version code it was not told about as unsupported, so a wrong value here would warn every user
- * who downloaded the genuine release.
+ * The signing certificates the bundle declares and the builds it records have to be the ones on
+ * Instagram's own builds. Morphe Manager warns about a picked APK whose certificate differs, and
+ * the patch-time check refuses a version code that isn't recorded, so a wrong value here would
+ * warn or refuse every user who downloaded the genuine release.
  */
 class AppCompatibilitiesMatchFixturesTest {
 
@@ -58,7 +58,7 @@ class AppCompatibilitiesMatchFixturesTest {
     }
 
     @Test
-    fun `every declared target carries the version code and floor of its vendor build`() {
+    fun `every declared target's bundled fixture carries the recorded code and the declared floor`() {
         val targets = AppCompatibilities.instagram().single().targets
         assertEquals(
             "declared versions, newest first",
@@ -68,7 +68,6 @@ class AppCompatibilitiesMatchFixturesTest {
         var checked = 0
         for (target in targets) {
             val version = checkNotNull(target.version)
-            val codes = checkNotNull(target.versionCodes) { "the $version target declares no version codes" }
             val fixtures = Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }
             for (fixture in fixtures) {
                 ZipFile(fixture).use { zip ->
@@ -82,7 +81,7 @@ class AppCompatibilitiesMatchFixturesTest {
                         }
                         assertEquals(
                             "${fixture.name} version code",
-                            codes[SupportedAbi.ARM64_V8A],
+                            AppCompatibilities.INSTAGRAM_TARGET_VERSION_CODE,
                             ApkUtils.getVersionCodeFromBinaryAndroidManifest(manifest.duplicate()),
                         )
                         assertEquals(
@@ -101,50 +100,43 @@ class AppCompatibilitiesMatchFixturesTest {
     }
 
     @Test
-    fun `every ABI is declared with the version code of its own vendor build`() {
-        // A 32-bit phone told only about the arm64 build gets an APK with no library it can load
-        // and fails with INSTALL_FAILED_NO_MATCHING_ABIS (#346), so each ABI Instagram ships needs
-        // its own code, and each code has to be the one on that ABI's genuine build. Meta doesn't
-        // publish every ABI of every version (457.0.0.55.73 has no x86 build), so the ABIs
-        // declared are the ones the version's fixture builds hold, arm64 always among them.
+    fun `every fixture build is recorded with the ABI of its own native libraries`() {
+        // A 32-bit phone handed the arm64 build gets an APK with no library it can load and fails
+        // with INSTALL_FAILED_NO_MATCHING_ABIS (#346), so each recorded code has to carry the ABI
+        // its genuine build ships. The patch-time check and the codes Manager is told both read it.
         val libraryFolders = mapOf(
             SupportedAbi.ARM64_V8A to "arm64-v8a",
             SupportedAbi.ARMEABI_V7A to "armeabi-v7a",
             SupportedAbi.X86 to "x86",
             SupportedAbi.X86_64 to "x86_64",
         )
-        for (target in AppCompatibilities.instagram().single().targets) {
-            val version = checkNotNull(target.version)
-            val codes = target.versionCodes.orEmpty()
-            val shipped = Fixtures.folder().listFiles().orEmpty()
-                .filter { it.isDirectory && it.name.startsWith("instagram-$version-") }
-                .map { File(it, "base.apk") }.filter { it.isFile }
-                .flatMap { base ->
-                    ZipFile(base).use { zip ->
-                        zip.entries().asSequence().map { it.name }.filter { it.startsWith("lib/") }
-                            .map { it.split('/')[1] }.toSet()
-                    }
-                }.toSet()
-            assertTrue("no fixture build of $version holds arm64-v8a libraries", "arm64-v8a" in shipped)
-            assertEquals(
-                "ABIs declared for $version",
-                libraryFolders.filterValues { it in shipped }.keys,
-                codes.keys,
-            )
-            for ((abi, code) in codes) {
-                val base = File(Fixtures.folder(), "instagram-$version-$code/base.apk")
-                assertTrue("no fixture build for $abi at $base", base.isFile)
-                val manifest = RandomAccessFile(base, "r").use { file ->
-                    ApkUtils.getAndroidManifest(DataSources.asDataSource(file))
-                }
-                assertEquals("$abi build version code", code, ApkUtils.getVersionCodeFromBinaryAndroidManifest(manifest))
-                val libraries = ZipFile(base).use { zip ->
-                    zip.entries().asSequence().map { it.name }.filter { it.startsWith("lib/") }
-                        .map { it.split('/')[1] }.toSet()
-                }
-                assertEquals("$abi build native library folders", setOf(libraryFolders.getValue(abi)), libraries)
+        val version = AppCompatibilities.INSTAGRAM_TARGET_VERSION
+        val recorded = AppCompatibilities.VERSIONS.getValue(version)
+        val bases = Fixtures.folder().listFiles().orEmpty()
+            .filter { it.isDirectory && it.name.startsWith("instagram-$version-") }
+            .map { File(it, "base.apk") }.filter { it.isFile }
+        assertEquals("fixture builds of $version", Fixtures.BUILDS, bases.size)
+        val abis = bases.map { base ->
+            val manifest = RandomAccessFile(base, "r").use { file ->
+                ApkUtils.getAndroidManifest(DataSources.asDataSource(file))
             }
+            val code = ApkUtils.getVersionCodeFromBinaryAndroidManifest(manifest)
+            assertEquals("${base.parentFile.name} version code", "instagram-$version-$code", base.parentFile.name)
+            assertTrue("${base.parentFile.name} is not a recorded build of $version", code in recorded)
+            val abi = checkNotNull(AppCompatibilities.INSTAGRAM_BUILD_ABIS[code]) { "build $code has no recorded ABI" }
+            val libraries = ZipFile(base).use { zip ->
+                zip.entries().asSequence().map { it.name }.filter { it.startsWith("lib/") }
+                    .map { it.split('/')[1] }.toSet()
+            }
+            assertEquals("$code native library folders", setOf(libraryFolders.getValue(abi)), libraries)
+            abi
         }
+        assertEquals("one fixture build per ABI", libraryFolders.keys, abis.toSet())
+        assertEquals(
+            "the bundled arm64 fixture build",
+            SupportedAbi.ARM64_V8A,
+            AppCompatibilities.INSTAGRAM_BUILD_ABIS[AppCompatibilities.INSTAGRAM_TARGET_VERSION_CODE],
+        )
     }
 
     /** Every APK a fixture holds: itself, or each split inside an .apks or .xapk, copied out to a temp file. */

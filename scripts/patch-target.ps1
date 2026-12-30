@@ -24,6 +24,8 @@ function Get-PatchTarget {
     $targets = @{}
     # The version codes the first patch to name each package pins its builds to, by version name.
     $targetCodes = @{}
+    # Of those, each ABI's first: the build the fixture tests read for it.
+    $targetFixtureCodes = @{}
     # The first patch to name each package, and the builds it declared. Every other patch has to
     # declare the same ones: a build only some patches support is one the bundle can't fully patch,
     # and a union of them would hand the release scripts that build as a declared target.
@@ -55,19 +57,29 @@ function Get-PatchTarget {
             # alone doesn't say which of them the patches were proved on. A patch that pins none is
             # read by the name, as before.
             $codes = @{}
+            $fixtureCodes = @{}
             $compatibility = $patch.PSObject.Properties['compatibility']
             foreach ($entry in @(if ($null -ne $compatibility) { $compatibility.Value })) {
                 if ($null -eq $entry -or [string]$entry.packageName -ne $property.Name) { continue }
                 foreach ($appTarget in @($entry.targets)) {
-                    if ($null -eq $appTarget -or $null -eq $appTarget.versionCodes) { continue }
+                    if ($null -eq $appTarget) { continue }
+                    # A version with several builds of one ABI is declared to Manager with no code
+                    # and its checked builds listed by ABI beside it, each ABI's fixture build
+                    # first; the patches refuse any other build of it as they start.
+                    $listed = $appTarget.versionCodes
+                    $checked = $appTarget.PSObject.Properties['checkedVersionCodes']
+                    if ($null -eq $listed -and $null -ne $checked) { $listed = $checked.Value }
+                    if ($null -eq $listed) { continue }
                     $version = [string]$appTarget.version
                     # The arm64 build first: it's the one Manager downloads, the fixtures hold as a
                     # bundle and the bug form names, so callers reading [0] get it whatever the
                     # other ABIs' codes sort like (#346 declared armeabi-v7a 385914556 below it).
-                    $byAbi = @($appTarget.versionCodes.PSObject.Properties |
+                    $byAbi = @($listed.PSObject.Properties |
                         Sort-Object { if ($_.Name -ceq 'ARM64_V8A') { 0 } else { 1 } }, Name)
-                    $pinned = @($byAbi | ForEach-Object { [string]$_.Value })
+                    $pinned = @($byAbi | ForEach-Object { @($_.Value) | ForEach-Object { [string]$_ } })
                     $codes[$version] = @(@($codes[$version]) + $pinned | Where-Object { $_ } | Select-Object -Unique)
+                    $firsts = @($byAbi | ForEach-Object { [string]@($_.Value)[0] })
+                    $fixtureCodes[$version] = @(@($fixtureCodes[$version]) + $firsts | Where-Object { $_ } | Select-Object -Unique)
                 }
             }
             $declared = @(foreach ($version in @($versions | Sort-Object -Unique)) {
@@ -76,6 +88,7 @@ function Get-PatchTarget {
             if (-not $targets.ContainsKey($property.Name)) {
                 $targets[$property.Name] = $versions
                 $targetCodes[$property.Name] = $codes
+                $targetFixtureCodes[$property.Name] = $fixtureCodes
                 $declaredBy[$property.Name] = @($patchName, $declared)
             } elseif ($declaredBy[$property.Name][1] -ne $declared) {
                 throw ("Every patch has to declare the same $($property.Name) builds: " +
@@ -114,14 +127,19 @@ function Get-PatchTarget {
     $versions = @($declared | Sort-Object -Descending -Property $keys)
     # Every declared version has an entry, empty when the catalog pins it to no code.
     $versionCodes = @{}
+    $fixtureVersionCodes = @{}
     foreach ($version in $versions) {
         $versionCodes[$version] = [string[]]@($targetCodes[$packageName][$version] | Where-Object { $_ })
+        $fixtureVersionCodes[$version] = [string[]]@($targetFixtureCodes[$packageName][$version] | Where-Object { $_ })
     }
     return [pscustomobject]@{
         PackageName = $packageName
         PackageVersion = $versions[0]
         PackageVersions = [string[]]$versions
         PackageVersionCodes = $versionCodes
+        # One build per ABI, the ones the fixture tests read; the same as PackageVersionCodes
+        # while each ABI has one declared build.
+        PackageFixtureCodes = $fixtureVersionCodes
     }
 }
 

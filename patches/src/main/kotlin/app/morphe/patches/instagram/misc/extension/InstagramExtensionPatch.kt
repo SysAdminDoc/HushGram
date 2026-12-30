@@ -10,6 +10,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.shared.misc.extension.EXTENSION_CLASS_DESCRIPTOR
@@ -58,7 +59,26 @@ val instagramExtensionPatch = patch {
 
     execute {
         handTheExtensionItsContext()
+        refuseUnrecordedBuild(packageMetadata.versionCode)
         handTheExtensionInstagramsUserAgent()
+    }
+}
+
+/**
+ * Refuses a build of a declared version that the patches were never checked against. Manager is
+ * told no version code for 460.0.0.45.74 (it holds one per ABI, and 460 has several), so it takes
+ * any APK of that name, and this is where an unrecorded one stops. Every patch depends on this one
+ * and Manager shows whichever dependent failed first, so the message opens with the build. It runs
+ * after the already-patched check, whose message fits a patched APK better whatever its code.
+ */
+internal fun refuseUnrecordedBuild(versionCode: String?, versions: Map<String, List<Int>> = AppCompatibilities.VERSIONS) {
+    val code = versionCode?.trim()?.toIntOrNull()
+    if (versions.values.none { code in it }) {
+        throw PatchException(
+            "This Instagram build (version code ${versionCode ?: "missing"}) isn't supported yet, so nothing was " +
+                "patched. Use an unmodified Instagram ${AppCompatibilities.supportedApks(versions)}. APKMirror lists " +
+                "the version code of every download.",
+        )
     }
 }
 

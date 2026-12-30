@@ -34,7 +34,7 @@ This project has no connection to Meta or to the Morphe project. Neither endorse
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.13.0 or newer.
 2. Add HushGram as a patch source by opening [this link](https://morphe.software/add-source?github=SysAdminDoc%2FHushGram) on your phone. Or in Manager open **Sources**, tap **+**, choose **Remote** and enter `github.com/SysAdminDoc/HushGram`. Use HushGram as your only Instagram source, since mixing in another one can stop patching.
-3. Get Instagram 460.0.0.45.74 from APKMirror. Take [the bundle labelled (arm64-v8a) (320-640dpi) (Android 9.0+), build 386614099](https://www.apkmirror.com/apk/instagram/instagram-instagram/instagram-460-0-0-45-74-release/). Older 32-bit phones take the armeabi-v7a bundle, build 386614098. Emulators and x86 Chromebooks take the x86_64 one, build 386614101, or the x86 one, build 386614100 (see [Supported Instagram builds](#supported-instagram-builds)).
+3. Get Instagram 460.0.0.45.74 from APKMirror. Take [the bundle labelled (arm64-v8a) (320-640dpi) (Android 9.0+), build 386614099](https://www.apkmirror.com/apk/instagram/instagram-instagram/instagram-460-0-0-45-74-release/). Older 32-bit phones take the armeabi-v7a bundle, build 386614098. Emulators and x86 Chromebooks take the x86_64 one, build 386614101, or the x86 one, build 386614100. The other builds [Supported Instagram builds](#supported-instagram-builds) lists patch too, the ones Manager suggests among them.
 4. Uninstall the Instagram you got from the Play Store. The patched app is signed with your own key, so Android won't install it over Meta's. Uninstalling signs you out, so have your password and two-factor codes ready. On a rooted phone, Manager's Root Mount can lay HushGram over the Play Store app instead, and you stay signed in.
 5. In Morphe Manager, pick the Instagram file, keep the default patch selection or change it, and patch.
 6. Open HushGram settings and turn on what you want. It's at the top of Instagram's Settings and activity. A long press on the Instagram logo at the top of your feed (or the feed's name, when that shows there) opens it too.
@@ -360,7 +360,7 @@ If Instagram crashes within a minute of starting three times in a row, HushGram 
 - **Switches do nothing.** Refreshing a source only downloads patches. The switches live inside the patched app, so patch and install again. Some switches need Instagram restarted, and their description says so.
 - **Sign-in fails on the patched app but works in the official one.** Instagram says Password incorrect for the right password, or Something went wrong right after a code, and sends you back to the sign-in screen. HushGram doesn't touch sign-in. The likely cause, not a proven one, is Instagram's own sign-in check: it asks Android to vouch for the app through Play Integrity and Keystore attestation, and a re-signed build carries your signing key, not Meta's. HushGram doesn't get around that check, since faking it is the kind of thing that gets accounts banned. On a rooted phone, Root Mount lays HushGram over the Play Store app and keeps the sign-in you already have there. Without root, the official app is the way in for now.
 - **Package conflict or App not installed.** Android won't replace an app with one signed by a different key. Update with the key the installed build used, or uninstall the differently signed app first. That deletes its data, so make sure you can sign in again.
-- **Unsupported Version.** Manager is told one 460.0.0.45.74 build per kind of phone (the codes in [Supported Instagram builds](#supported-instagram-builds)), so it says this for a build meant for another kind of phone or any other version. Anything else may work, but nobody has checked it.
+- **Unsupported Version.** Manager says this for any Instagram version other than 460.0.0.45.74. A 460.0.0.45.74 build missing from [Supported Instagram builds](#supported-instagram-builds) gets through Manager but stops as patching starts, with a message listing the build numbers that work.
 - **Patching stops on one patch.** Check that you're patching a supported build, and if several patch sources are enabled, try HushGram alone. If it still stops, open an issue naming the patch, your Manager version and the error.
 - **Patching runs out of memory.** Turn on **Use embedded VM** in Manager's settings and patch again. Instagram's DEX index and resource table can exceed a 256 MB heap before HushGram's patches run. Desktop 1.19.1 passed with a 512 MB heap. That desktop result hasn't been verified on Android.
 - **Instagram won't stay open long enough to reach settings.** Create an empty file named `hushgram-safe-mode` in `Android/data/com.instagram.android/files` (a computer or a file manager can reach it). HushGram starts paused until you delete it.
@@ -389,14 +389,14 @@ For something that's broken, use the [bug form](https://github.com/SysAdminDoc/H
 | --- | --- |
 | Package | `com.instagram.android` |
 | Version | `460.0.0.45.74` |
-| arm64-v8a build | `386614099` (320-640dpi), for most phones |
-| armeabi-v7a build | `386614098`, for older 32-bit phones |
-| x86 build | `386614100`, for x86 emulators |
-| x86_64 build | `386614101`, for x86_64 emulators and Chromebooks |
+| arm64-v8a builds | `386614099` (320-640dpi) for most phones, `386614042`, `386614055`, `386614125` |
+| armeabi-v7a builds | `386614098`, `386614048`, `386614054`, `386614108`, for older 32-bit phones |
+| x86 builds | `386614100`, `386614043`, `386614056`, `386614085`, for x86 emulators |
+| x86_64 builds | `386614101`, `386614051`, for x86_64 emulators and Chromebooks |
 | Minimum Android version | Android 9 (API 28) |
 | Where to get it | [APKMirror](https://www.apkmirror.com/apk/instagram/instagram-instagram/) |
 
-Other Instagram versions haven't been checked. Meta can publish different APKs under one version name, so go by the build number too.
+Other Instagram versions haven't been checked. Meta publishes several APKs under one version name, so go by the build number too. APKMirror lists 17 builds of 460.0.0.45.74, and three of them (386614049, 386614050 and 386614084) haven't been checked yet. Patching one of those stops with a message saying so.
 
 Patching raises the minimum to Android 9 for the armeabi-v7a and x86 builds, which Instagram ships with an Android 8 minimum. HushGram's settings use Android 9 APIs.
 

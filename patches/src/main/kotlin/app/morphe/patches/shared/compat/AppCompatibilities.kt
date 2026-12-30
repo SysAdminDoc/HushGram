@@ -40,31 +40,65 @@ internal object AppCompatibilities {
 
     /**
      * The version code of the arm64-v8a build of [INSTAGRAM_TARGET_VERSION]: APKMirror's
-     * (arm64-v8a) (320-640dpi) (Android 9.0+) bundle of that release, the highest arm64 code and
-     * the one the fixtures hold.
+     * (arm64-v8a) (320-640dpi) (Android 9.0+) bundle of that release, the one the fixtures hold as
+     * a bundle and the README points most phones at.
      */
     const val INSTAGRAM_TARGET_VERSION_CODE = 386614099
 
     /**
-     * Each declared ABI's build of [INSTAGRAM_TARGET_VERSION], with its own version code. Manager
-     * is told about every one, so a 32-bit phone is pointed at the armeabi-v7a build rather than
-     * the arm64 one, which it can't install (#346).
-     *
-     * APKMirror lists 17 builds of 460.0.0.45.74. These four are one series: armeabi-v7a 386614098,
-     * arm64-v8a 386614099, x86 386614100 and x86_64 386614101, the build emulators and x86
-     * Chromebooks install (the 32-bit two list Android 8.0 as their floor, which HushGram's own
-     * Android 9 floor overrides). The fixture tests read all four.
+     * The other ABIs' builds the fixture tests read beside [INSTAGRAM_TARGET_VERSION_CODE], one
+     * series with it: armeabi-v7a 386614098, x86 386614100 and x86_64 386614101, the build
+     * emulators and x86 Chromebooks install (the 32-bit two list Android 8.0 as their floor, which
+     * HushGram's own Android 9 floor overrides).
      */
     const val INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A = 386614098
     const val INSTAGRAM_TARGET_VERSION_CODE_X86 = 386614100
     const val INSTAGRAM_TARGET_VERSION_CODE_X86_64 = 386614101
 
-    val INSTAGRAM_TARGET_VERSION_CODES = mapOf(
-        SupportedAbi.ARM64_V8A to INSTAGRAM_TARGET_VERSION_CODE,
-        SupportedAbi.ARMEABI_V7A to INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A,
-        SupportedAbi.X86 to INSTAGRAM_TARGET_VERSION_CODE_X86,
-        SupportedAbi.X86_64 to INSTAGRAM_TARGET_VERSION_CODE_X86_64,
-    )
+    /**
+     * The ABI of every build of [INSTAGRAM_TARGET_VERSION] the patches were checked against.
+     *
+     * APKMirror lists 17 builds of 460.0.0.45.74, and they hold 11 sets of code: within a set only
+     * the version code in the manifest and classes.dex differs. Besides the fixture series above,
+     * Morphe's API suggests the lowest code of each ABI once Manager is told no code, so those
+     * four were patched whole and passed the register check (arm64-v8a 386614042, armeabi-v7a
+     * 386614048, x86 386614043, x86_64 386614051). The rest share the code of one of them:
+     * 386614055 and 386614125 are 386614042's, 386614054 and 386614108 are 386614098's, and
+     * 386614056 and 386614085 are 386614100's.
+     */
+    val INSTAGRAM_BUILD_ABIS: Map<Int, SupportedAbi> = listOf(
+        INSTAGRAM_TARGET_VERSION_CODE, 386614042, 386614055, 386614125,
+    ).associateWith { SupportedAbi.ARM64_V8A } + listOf(
+        INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A, 386614048, 386614054, 386614108,
+    ).associateWith { SupportedAbi.ARMEABI_V7A } + listOf(
+        INSTAGRAM_TARGET_VERSION_CODE_X86, 386614043, 386614056, 386614085,
+    ).associateWith { SupportedAbi.X86 } + listOf(
+        INSTAGRAM_TARGET_VERSION_CODE_X86_64, 386614051,
+    ).associateWith { SupportedAbi.X86_64 }
+
+    /** Each supported version name and the version codes of its checked builds, by ABI, arm64 and the fixture build first. */
+    val VERSIONS: Map<String, List<Int>> = mapOf(INSTAGRAM_TARGET_VERSION to INSTAGRAM_BUILD_ABIS.keys.toList())
+
+    /**
+     * The build codes Manager is told for one version name: one per ABI, which it hands its APK
+     * download helper and checks a picked APK against (#346). Null when a build's ABI isn't
+     * recorded or an ABI has more than one build, since Manager holds one code per ABI and no code
+     * means any build of that version. 460's several builds per ABI land here, so Manager takes
+     * any 460.0.0.45.74 APK and the patch-time check refuses one that isn't recorded.
+     */
+    fun exactCodes(codes: List<Int>, abis: Map<Int, SupportedAbi> = INSTAGRAM_BUILD_ABIS): Map<SupportedAbi, Int>? {
+        val byAbi = codes.groupBy { abis[it] ?: return null }
+        if (byAbi.values.any { it.size != 1 }) return null
+        return byAbi.mapValues { it.value.single() }
+    }
+
+    /** "460.0.0.45.74 APK (version code 386614099, 386614042 or 386614051)", joined with " or " across version names. */
+    fun supportedApks(versions: Map<String, List<Int>> = VERSIONS): String =
+        versions.entries.joinToString(" or ") { (name, codes) ->
+            val listed = if (codes.size == 1) "${codes.single()}"
+                else "${codes.dropLast(1).joinToString(", ")} or ${codes.last()}"
+            "$name APK (version code $listed)"
+        }
 
     /** Instagram's own floor, Android 9. */
     const val INSTAGRAM_TARGET_MIN_SDK = 28
@@ -79,13 +113,13 @@ internal object AppCompatibilities {
             apkFileType = ApkFileType.APK,
             appIconColor = INSTAGRAM_COLOR,
             signatures = setOf(INSTAGRAM_SIGNER_SHA256, META_ROTATED_SIGNER_SHA256),
-            targets = listOf(
+            targets = VERSIONS.map { (name, codes) ->
                 AppTarget(
-                    version = INSTAGRAM_TARGET_VERSION,
-                    versionCodes = INSTAGRAM_TARGET_VERSION_CODES,
+                    version = name,
+                    versionCodes = exactCodes(codes),
                     minSdk = INSTAGRAM_TARGET_MIN_SDK,
-                ),
-            ),
+                )
+            },
         ),
     )
 }

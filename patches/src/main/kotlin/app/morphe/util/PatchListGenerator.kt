@@ -42,6 +42,7 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.loadPatchesFromJar
+import app.morphe.patches.shared.compat.AppCompatibilities
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
@@ -182,13 +183,20 @@ private fun Compatibility.toJsonCompatibility() = JsonCompatibility(
     // writes these and the per-target version codes; this one used to drop both, so the catalog
     // said nothing about what Manager actually checks.
     signatures = signatures?.sorted(),
-    targets = targets?.map { t -> t.toJsonAppTarget() },
+    targets = targets?.map { t -> t.toJsonAppTarget(packageName) },
 )
 
-private fun AppTarget.toJsonAppTarget() = JsonAppTarget(
+private fun AppTarget.toJsonAppTarget(packageName: String?) = JsonAppTarget(
     version = version ?: "",
     experimental = isExperimental,
     versionCodes = versionCodes?.entries?.sortedBy { it.key.name }?.associate { it.key.name to it.value },
+    // Manager holds one code per ABI, so a version with several builds of one ABI is declared with
+    // none and the patch-time check refuses a build that wasn't checked. The catalog still lists
+    // those builds, by ABI, each ABI's fixture build first, so the release scripts know them.
+    checkedVersionCodes = version?.takeIf { versionCodes == null && packageName == AppCompatibilities.INSTAGRAM_PACKAGE }
+        ?.let { AppCompatibilities.VERSIONS[it] }
+        ?.groupBy { AppCompatibilities.INSTAGRAM_BUILD_ABIS.getValue(it) }
+        ?.entries?.sortedBy { it.key.name }?.associate { it.key.name to it.value },
 )
 
 @Suppress("unused")
@@ -206,6 +214,7 @@ private class JsonAppTarget(
     val version: String,
     val experimental: Boolean = false,
     val versionCodes: Map<String, Int>? = null,
+    val checkedVersionCodes: Map<String, List<Int>>? = null,
 )
 
 @Suppress("unused")

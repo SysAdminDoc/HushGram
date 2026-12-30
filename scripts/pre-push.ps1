@@ -188,8 +188,8 @@ function Get-DeclaredFixtures([string]$CatalogText, [string]$Folder) {
         [pscustomobject]@{ Version = $version; Apk = $apk }
     }
 }
-# Every other code the catalog pins each declared version to, beside the one Get-DeclaredFixtures
-# picks: one bundle ships for every ABI, and Redex lays out each ABI's dex its own way, so a contract
+# Every other ABI's fixture build of each declared version (one code per ABI the catalog pins or
+# lists), beside the one Get-DeclaredFixtures picks: one bundle ships for every ABI, and Redex lays out each ABI's dex its own way, so a contract
 # that holds on one build can fail on another (454's x86 and x86_64 builds failed seven rules that
 # both arm builds kept). Each is the instagram-<version>-<code> APK, bundle or split bundle in
 # -Folder, else that name's folder holding base.apk. Apk is $null for a code with neither there.
@@ -200,7 +200,7 @@ function Get-OtherDeclaredBuilds([string]$CatalogText, [string]$Folder, [object[
         $prefix = "instagram-$version-"
         [string[]]$pickedCodes = @($Picked | Where-Object { $_.Version -ceq $version -and $_.Apk } |
             ForEach-Object { [regex]::Match($_.Apk.Name.Substring($prefix.Length), '^\d+').Value })
-        foreach ($code in @($target.PackageVersionCodes[$version] | Where-Object { $_ })) {
+        foreach ($code in @($target.PackageFixtureCodes[$version] | Where-Object { $_ })) {
             if ($pickedCodes -ccontains $code) { continue }
             $apk = @($files | Where-Object {
                 $_.Name -like "$prefix$code*" -and $_.Extension -in '.apk', '.apks', '.apkm', '.xapk' -and
