@@ -50,8 +50,9 @@ internal const val HOLD_SPEED_TOUCHED = "$HOLD_SPEED->touched(F)V"
 internal const val HOLD_SPEED_STATUS = "storyHoldSpeed"
 
 /**
- * The reason the story viewer's hold handler pauses a story with. Redex keeps the text on most
- * builds, and 459's 386513489 asks a static string pool for it (LX/0005;->A00, number 0x8d).
+ * The reason the story viewer's hold handler pauses a story with. 460's 386614099 asks a static
+ * string pool for it (LX/0005;->A00, number 0xdf), as its 386614042 and 386614049 code sets do; the
+ * other builds load the text.
  */
 internal const val HOLD_PAUSE_REASON = "long_pressed"
 
@@ -71,13 +72,13 @@ private fun refuseHold(detail: String): Nothing = throw PatchException("$HOLD_PA
  * Hold for 2x on video stories (#967): the story viewer's hold handler [press] and its finger-up
  * method [release], both on the story's item delegate; the story's item kind field [typeField],
  * which the check it asks before it sets up its scrubber compares with a constant (ReelItem.A1E on
- * 460's 386614099; 459's handler compared it in place), and [mediaType], the
- * story's own method that turns that kind into a MediaType (ReelItem.A0J on 457), which the reader
- * tells a video by: on 457 the kind the scrubber is set up for is a live one (MediaType LIVE), and
- * every posted story, a video or a reel shared to a story included, is kind 1, whose MediaType comes
- * from its media (#967). [guard] names the viewer's check the handler asks before its pause, null on
- * a build without one. [resume] is the viewer's own resume ([findViewerPlayback]), which a hold
- * played at 2x plays the story again with.
+ * 460's 386614099), and [mediaType], the story's own method that turns that kind into a MediaType
+ * (ReelItem.A0I there), which the reader tells a video by: the kind the scrubber is set up for is an
+ * archived live one (BROADCAST_ARCHIVE, whose MediaType is LIVE), and every posted story, a video or
+ * a reel shared to a story included, is kind MEDIA, whose MediaType comes from its media (#967).
+ * [guard] names the viewer's check the handler asks before its pause (ReelViewerFragment.A1n there).
+ * [resume] is the viewer's own resume ([findViewerPlayback]), which a hold played at 2x plays the
+ * story again with.
  */
 internal class HoldSpeedSites(
     val pressClass: String,
@@ -86,16 +87,16 @@ internal class HoldSpeedSites(
     val release: String,
     val typeField: FieldReference,
     val mediaType: Method,
-    val guard: String?,
+    val guard: String,
     val resume: Method,
 )
 
 /**
  * Where in the hold handler the hooks go: [hold], the viewer's pause for [HOLD_PAUSE_REASON] with the
- * viewer in [viewer]; [ask], where the hooks ask, with the viewer in [askViewer]: the call of the
- * viewer's check [guard] when the handler skips its pause on that check's answer, else the pause;
- * [typeRead], the answer of the story's check on its kind, with the story in [item] and the answer
- * put in [type]; [skip], where the handler goes when the story isn't of that kind.
+ * viewer in [viewer]; [ask], where the hooks ask, the call of the viewer's check [guard] the handler
+ * skips its pause on, with the viewer in [askViewer]; [typeRead], the answer of the story's check on
+ * its kind, with the story in [item] and the answer put in [type]; [skip], where the handler goes
+ * when the story isn't of that kind.
  */
 private class HoldSpots(
     val hold: Int,
@@ -103,7 +104,7 @@ private class HoldSpots(
     val call: MethodReference,
     val ask: Int,
     val askViewer: Int,
-    val guard: MethodReference?,
+    val guard: MethodReference,
     val typeRead: Int,
     val item: Int,
     val type: Int,
@@ -117,12 +118,13 @@ private const val GUARD_REACH = 5
 /**
  * The viewer's check the hold handler asks before its pause (#967): a conditional branch within
  * [GUARD_REACH] instructions before the pause at [hold] that jumps right past it, on the answer a
- * `move-result` right before took from a `()Z` method of the viewer or a static one taking the viewer
- * alone. On 457 it's ReelViewerFragment.A1Y, which compares the viewer's pager page with its
- * controller's, and it answered no on every hold the S22 made, so the pause and the hooks in front
- * of it never ran; the finger going down had paused the story already. 459's 386513489 asks A1T, its
- * branch five instructions before the pause since the reason comes from a string pool. The index of the call and
- * the register the viewer is in, or null when no branch jumps past the pause from there.
+ * `move-result` right before took from a static method of the viewer taking the viewer alone. On
+ * 460's 386614099 it's ReelViewerFragment.A1n, which compares the viewer's pager page with its
+ * controller's; on every hold the S22 made it answered no (#967), so the pause and hooks in front of
+ * it never ran, the finger going down having paused the story already. Its branch is five
+ * instructions before the pause where the reason comes from a string pool (386614099), three where
+ * the text is loaded (386614098). The index of the call and the register the viewer is in, or null
+ * when no branch jumps past the pause from there.
  */
 private fun holdGuard(method: Method, code: List<Instruction>, hold: Int): Triple<Int, Int, MethodReference>? {
     val flow = ControlFlow.of(method)
@@ -133,10 +135,8 @@ private fun holdGuard(method: Method, code: List<Instruction>, hold: Int): Tripl
     if (code[branch - 1].opcode != Opcode.MOVE_RESULT || (code[branch - 1] as OneRegisterInstruction).registerA != tested) return null
     val check = code[branch - 2].holdCall() ?: return null
     val static = code[branch - 2].opcode == Opcode.INVOKE_STATIC || code[branch - 2].opcode == Opcode.INVOKE_STATIC_RANGE
-    val virtual = code[branch - 2].opcode == Opcode.INVOKE_VIRTUAL || code[branch - 2].opcode == Opcode.INVOKE_VIRTUAL_RANGE
-    val takes = check.parameterTypes.map(Any::toString)
-    val shaped = check.definingClass == REEL_VIEWER_FRAGMENT && check.returnType == "Z" &&
-        (static && takes == listOf(REEL_VIEWER_FRAGMENT) || virtual && takes.isEmpty())
+    val shaped = static && check.definingClass == REEL_VIEWER_FRAGMENT && check.returnType == "Z" &&
+        check.parameterTypes.map(Any::toString) == listOf(REEL_VIEWER_FRAGMENT)
     if (!shaped) return null
     return Triple(branch - 2, code[branch - 2].holdFirstRegister(), check)
 }
@@ -144,10 +144,9 @@ private fun holdGuard(method: Method, code: List<Instruction>, hold: Int): Tripl
 /**
  * The hold handler's pause and its media type read: an invoke-virtual of one of the viewer's
  * (String)V methods, its reason [HOLD_PAUSE_REASON] written right before, by a const-string or, as
- * on 459's 386513489, by the move-result of a string pool's call, then within [TYPE_READ_REACH]
- * instructions the story's own check on its kind ([holdKind]), whose no an if-eqz takes past the
- * scrubber. The viewer's check in front of the pause ([holdGuard]) when there is one. Null when the
- * method has no such pair.
+ * on 460's 386614099, by the move-result of a string pool's call, behind the viewer's check that can
+ * skip it ([holdGuard]), then within [TYPE_READ_REACH] instructions the story's own check on its kind
+ * ([holdKind]), whose no an if-eqz takes past the scrubber. Null when the method has no such pause.
  */
 private fun holdSpots(method: Method): HoldSpots? {
     val code = method.holdCode()
@@ -170,11 +169,8 @@ private fun holdSpots(method: Method): HoldSpots? {
         val answer = (code[read] as OneRegisterInstruction).registerA
         if ((code[read + 1] as OneRegisterInstruction).registerA != answer) continue
         val skip = ControlFlow.of(method).normal[read + 1].first()
-        val guard = holdGuard(method, code, at)
-        return HoldSpots(
-            at, invoke.registerC, call, guard?.first ?: at, guard?.second ?: invoke.registerC, guard?.third,
-            read, code[check].holdFirstRegister(), answer, kind, skip,
-        )
+        val (ask, askViewer, guard) = holdGuard(method, code, at) ?: continue
+        return HoldSpots(at, invoke.registerC, call, ask, askViewer, guard, read, code[check].holdFirstRegister(), answer, kind, skip)
     }
     return null
 }
@@ -222,7 +218,7 @@ internal fun findHoldSpeed(): HoldSpeedSites {
         }
     }
     val press = presses.singleOrNull()?.readOnly()
-        ?: refuseHold("expected one method that pauses a held story for \"$HOLD_PAUSE_REASON\" and then reads its media type, found ${presses.size}")
+        ?: refuseHold("expected one method that pauses a held story for \"$HOLD_PAUSE_REASON\" behind the viewer's check and then reads its media type, found ${presses.size}")
     val where = "${press.definingClass}->${press.name}"
     val spots = holdSpots(press)!!
     val code = press.holdCode()
@@ -239,13 +235,12 @@ internal fun findHoldSpeed(): HoldSpeedSites {
     }
 
     val targets = press.jumpTargets()
-    // The handler may branch past its pause onto the instruction after it (457 does on its viewer's
-    // pager check), where a yes goes too. The hooks ask in
-    // front of that branch's check, and anything jumping there from anywhere else would skip them
-    // (#967). A jump onto where they ask lands on them; one between there and the media type check
-    // would skip a hook or bring another story.
+    // The handler branches past its pause onto the instruction after it on its viewer's pager check,
+    // where a yes goes too. The hooks ask in front of that branch's check, and anything jumping
+    // there from anywhere else would skip them (#967). A jump onto where they ask lands on them; one
+    // between there and the media type check would skip a hook or bring another story.
     val flow = ControlFlow.of(press)
-    val guardBranch = if (spots.guard != null) spots.ask + 2 else -1
+    val guardBranch = spots.ask + 2
     val past = code.indices.filter { it != spots.hold && it != guardBranch && spots.hold + 1 in flow.normal[it] }
     if (past.isNotEmpty()) refuseHold("$where jumps past its pause from instruction(s) ${past.joinToString()}, ahead of where the hold is asked")
     val landed = (spots.ask + 1..spots.typeRead + 1).filter { it in targets && it != spots.hold + 1 }
@@ -307,7 +302,7 @@ internal fun findHoldSpeed(): HoldSpeedSites {
 
     return HoldSpeedSites(
         press.definingClass, press.name, press.parameterTypes.map(Any::toString), release.name, spots.typeField, mediaType,
-        spots.guard?.name, resume,
+        spots.guard.name, resume,
     )
 }
 
@@ -324,8 +319,8 @@ internal fun findHoldSpeedOrWarn(): HoldSpeedSites? = try {
 
 /**
  * Fills the reader's stubs, then hands the story and the viewer to the extension right before the
- * hold handler's viewer check that can skip its pause, or before the pause on a build without one;
- * a yes skips both. Hands the answer on the story's kind to the extension right after the handler asks for it,
+ * hold handler's viewer check that can skip its pause; a yes skips both. Hands the answer on the
+ * story's kind to the extension right after the handler asks for it,
  * so a hold playing fast sets up no scrubber, hands the finger's place to the extension first thing
  * in the handler, before anything can reuse its parameter's register, and tells the extension first
  * thing in the finger-up method. The ask goes in at the check's own place, so the handler's jumps
@@ -384,8 +379,8 @@ internal fun hookHoldSpeed(found: HoldSpeedSites) {
             move-result v${spots.type}
         """,
     )
-    // In front of the viewer's check (#967), taking its label: 457 jumps onto that check from two
-    // places, and a hook after them would be skipped as the old one in front of the pause was.
+    // In front of the viewer's check (#967), taking its label: every 460 build jumps onto that check
+    // from two places, and a hook after them would be skipped as the old one in front of the pause was.
     press.addInstructionsAtControlFlowLabel(
         spots.ask,
         """

@@ -67,8 +67,8 @@ class StoryHoldSpeedHookTest {
      * On 460.0.0.45.74 (386614099) the hold handler is 02OV.Fq1, pausing the viewer for long_pressed,
      * which it asks a string pool for, only when the viewer's A1n says so, and asking the story's
      * check on its kind (ReelItem.A1E on A1F) before its scrubber, and its finger-up is 02OV.Gdz. The
-     * story's MediaType is ReelItem.A0I, a switch on A1F: a posted story (kind 1) answers its media's
-     * type (#967). 459 named them 04V1.FiG, A1T, A1I, GUw and A0I, and compared the kind in place.
+     * story's MediaType is ReelItem.A0I, a switch on A1F: a posted story (kind MEDIA) answers its
+     * media's type (#967).
      */
     @Test
     fun theDeclaredBuildFindsTheHoldAndTheFingerUp() {
@@ -178,8 +178,8 @@ class StoryHoldSpeedHookTest {
         assertEquals("$label: p1, the first float", firstParameter, touched.startRegister)
         assertEquals("$label: alone", 1, touched.registerCount)
 
-        // Before the viewer's check that can skip the pause (A1Y on 457), or before the pause on a build
-        // without one: the story, then the viewer's ask, its answer, and a yes past the pause (#967).
+        // Before the viewer's check that can skip the pause (A1n on 386614099): the story, then the
+        // viewer's ask, its answer, and a yes past the pause (#967).
         val story = code.indexOfFirst { it.reference() == HOLD_SPEED_STORY }
         assertEquals("$label: the ask follows", HOLD_SPEED_SPEEDS, code[story + 1].reference())
         assertEquals("$label: its answer", Opcode.MOVE_RESULT, code[story + 2].opcode)
@@ -191,29 +191,25 @@ class StoryHoldSpeedHookTest {
             code[index].opcode == Opcode.INVOKE_VIRTUAL && call?.definingClass == REEL_VIEWER_FRAGMENT &&
                 call.returnType == "V" && call.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;")
         }
-        val pause = code[at] as FiveRegisterInstruction
         val asked = code[story + 4]
         val askedViewer = (code[story + 1] as RegisterRangeInstruction).startRegister
-        if (sites.guard == null) {
-            assertEquals("$label: the pause comes next", story + 4, at)
-            assertEquals("$label: the ask gets the viewer the pause is called on", pause.registerC, askedViewer)
-        } else {
-            val check = (asked as ReferenceInstruction).reference as MethodReference
-            assertEquals("$label: the viewer's check comes next", sites.guard, check.name)
-            assertEquals("$label: of the viewer", REEL_VIEWER_FRAGMENT, check.definingClass)
-            assertEquals("$label: answering yes or no", "Z", check.returnType)
-            assertEquals("$label: the ask gets the viewer the check is called with", asked.firstRegister(), askedViewer)
-            assertEquals("$label: the check's answer is kept", Opcode.MOVE_RESULT, code[story + 5].opcode)
-            val skip = code[story + 6]
-            assertTrue("$label: and skips the pause", skip.opcode == Opcode.IF_EQZ || skip.opcode == Opcode.IF_NEZ)
-            assertEquals("$label: right past it", at + 1, (skip as BuilderOffsetInstruction).target.location.index)
-            // Five on 459's 386513489, whose reason comes from a string pool's call.
-            assertTrue("$label: the pause is close behind", at - (story + 6) <= 5)
-        }
+        val check = (asked as ReferenceInstruction).reference as MethodReference
+        assertEquals("$label: the viewer's check comes next", sites.guard, check.name)
+        assertTrue("$label: static", asked.opcode == Opcode.INVOKE_STATIC || asked.opcode == Opcode.INVOKE_STATIC_RANGE)
+        assertEquals("$label: of the viewer, taking the viewer", "$REEL_VIEWER_FRAGMENT [$REEL_VIEWER_FRAGMENT]",
+            "${check.definingClass} ${check.parameterTypes.map(Any::toString)}")
+        assertEquals("$label: answering yes or no", "Z", check.returnType)
+        assertEquals("$label: the ask gets the viewer the check is called with", asked.firstRegister(), askedViewer)
+        assertEquals("$label: the check's answer is kept", Opcode.MOVE_RESULT, code[story + 5].opcode)
+        val skip = code[story + 6]
+        assertTrue("$label: and skips the pause", skip.opcode == Opcode.IF_EQZ || skip.opcode == Opcode.IF_NEZ)
+        assertEquals("$label: right past it", at + 1, (skip as BuilderOffsetInstruction).target.location.index)
+        // Five on 386614099, whose reason comes from a string pool's call, three on 386614098.
+        assertTrue("$label: the pause is close behind", at - (story + 6) <= 5)
         assertEquals("$label: a yes lands right after the pause", at + 1, (code[story + 3] as BuilderOffsetInstruction).target.location.index)
         // A no goes on through the check to the pause, so the answer's register may only be one that
-        // way writes before it reads (457 puts the check's answer and the pause's reason in the
-        // registers it's free to take); a build with no check reaches the pause right away.
+        // way writes before it reads (the check's answer and the pause's reason go in the registers
+        // it's free to take).
         val firstUse = (story + 4..at).firstOrNull { answer in code[it].registers() }
         assertTrue("$label: the answer's register is written before the check or the pause reads it",
             firstUse == null || code[firstUse].writesOnly(answer))
@@ -230,9 +226,8 @@ class StoryHoldSpeedHookTest {
             stockCode[index] is OffsetInstruction && stockCode[index].opcode !in TABLES && stockFlow.normal[index].first() == story - 1
         }
         assertEquals("$label: every jump onto that instruction lands on the hooks", stockOnAsk, branches.count { it.second == story })
-        if (label.contains("-457.0.0.55.73-")) {
-            assertTrue("$label: Instagram jumps onto the viewer's check, so onto the hooks", stockOnAsk > 0)
-        }
+        // Every 460 build jumps onto the viewer's check from two places.
+        assertTrue("$label: Instagram jumps onto the viewer's check, so onto the hooks", stockOnAsk > 0)
 
         // The story's check on its kind: its answer goes to the extension at once, then skips the scrubber as before.
         val scrub = code.indexOfFirst { it.reference() == HOLD_SPEED_SCRUBBER }
