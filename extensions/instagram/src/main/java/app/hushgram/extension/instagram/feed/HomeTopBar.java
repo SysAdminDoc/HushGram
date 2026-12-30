@@ -51,11 +51,13 @@ public final class HomeTopBar {
     /**
      * Injected at the top of the controller's slide step, with the list it slides and how far to
      * move. While that list is {@link #KEPT} the answer moves it back past the top, which the step
-     * clamps to zero, so nothing slides or fades. Any other list moves as Instagram asked. Never
-     * throws.
+     * clamps to zero, so nothing slides or fades. The same controller slides Search's bar over
+     * Explore and your own profile's, and one of those with Glass top bars on Explore, profiles and
+     * Messages showing its glass is held at the top the same way ({@link GlassTopBar#pinned}, #1285).
+     * Any other list moves as Instagram asked. Never throws.
      */
     public static float slideBy(List<?> sliding, float delta) {
-        return sliding == KEPT ? -Float.MAX_VALUE : delta;
+        return sliding == KEPT || GlassTopBar.pinned(sliding) ? -Float.MAX_VALUE : delta;
     }
 
     /** Injected right before Home hands its header to the scroll controller. Never throws. */

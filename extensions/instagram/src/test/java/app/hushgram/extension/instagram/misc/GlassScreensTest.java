@@ -38,11 +38,13 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowLooper;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
 import app.hushgram.extension.instagram.direct.GlassChat;
 import app.hushgram.extension.instagram.feed.GlassTopBar;
+import app.hushgram.extension.instagram.feed.HomeTopBar;
 import app.hushgram.extension.instagram.settings.PatchFamily;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -71,6 +73,7 @@ public class GlassScreensTest {
     private static final int FEED_TAB_ID = 0x7f0c000c;
     private static final int INBOX_FRAME_ID = 0x7f0c000d;
     private static final int INBOX_HOLDER_ID = 0x7f0c000e;
+    private static final int PROFILE_TABS_ID = 0x7f0c000f;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     /** The switches, built per call: a static field of Settings would poison the sandbox if Settings failed to load. */
     private static BooleanSetting[] switches() {
@@ -615,6 +618,156 @@ public class GlassScreensTest {
         layout();
         assertFalse(GlassTopBar.showing(inboxBar));
         assertEquals("off, back below the bar", 0, inbox[2].getTop());
+    }
+
+    /**
+     * #1285 on the S22: Instagram slides your profile's bar and Search's bar away as the screen scrolls, by the slide
+     * step Keep Home's top bar's hook runs, and their glass went with them. A glazed bar, or the header holding it that
+     * Instagram slides instead, is held at the top while its glass shows; the profile's only until its tabs, which
+     * Instagram keeps at the top, reach under it. Any other view slides as Instagram asks, and with the switch off both
+     * bars slide again.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void aGlazedBarStaysWhereItIsWhileItsScreenScrolls() {
+        GlassTabBar.idForTests(GlassScreens.PROFILE_TABS, PROFILE_TABS_ID);
+        try {
+            FrameLayout profile = new FrameLayout(activity);
+            View profileContent = new View(activity);
+            View tabs = new View(activity);
+            tabs.setId(PROFILE_TABS_ID);
+            FrameLayout profileBar = new FrameLayout(activity);
+            profileBar.setId(PROFILE_BAR_ID);
+            profileBar.setBackgroundColor(Color.BLACK);
+            profile.addView(profileContent, new FrameLayout.LayoutParams(MATCH, MATCH));
+            FrameLayout.LayoutParams belowHeader = new FrameLayout.LayoutParams(MATCH, 100);
+            belowHeader.topMargin = 600;
+            profile.addView(tabs, belowHeader);
+            profile.addView(profileBar, new FrameLayout.LayoutParams(MATCH, 160));
+            FrameLayout explore = new FrameLayout(activity);
+            View grid = new View(activity);
+            FrameLayout header = new FrameLayout(activity);
+            FrameLayout exploreBar = new FrameLayout(activity);
+            exploreBar.setId(EXPLORE_BAR_ID);
+            header.addView(exploreBar, new FrameLayout.LayoutParams(MATCH, 150));
+            explore.addView(grid, new FrameLayout.LayoutParams(MATCH, MATCH));
+            explore.addView(header, new FrameLayout.LayoutParams(MATCH, 150));
+            LinearLayout pages = new LinearLayout(activity);
+            pages.setOrientation(LinearLayout.VERTICAL);
+            pages.addView(profile, new LinearLayout.LayoutParams(MATCH, 1000));
+            pages.addView(explore, new LinearLayout.LayoutParams(MATCH, 1000));
+            root.addView(pages, new FrameLayout.LayoutParams(MATCH, MATCH));
+            layout();
+            Settings.GLASS_SCREEN_TOP_BARS.save(true);
+            GlassScreens.check(decor());
+            profileBar.getViewTreeObserver().dispatchOnPreDraw();
+            assertTrue(GlassTopBar.showing(profileBar));
+            assertTrue(GlassTopBar.showing(exploreBar));
+
+            assertEquals("the profile's bar held at the top", -Float.MAX_VALUE,
+                    HomeTopBar.slideBy(Collections.singletonList(profileBar), 30f), 0f);
+            assertEquals("Search's, slid by the header holding it", -Float.MAX_VALUE,
+                    HomeTopBar.slideBy(Collections.singletonList(header), 30f), 0f);
+            assertEquals("anything else slides", 30f, HomeTopBar.slideBy(Collections.singletonList(grid), 30f), 0f);
+            assertEquals(30f, HomeTopBar.slideBy(Collections.emptyList(), 30f), 0f);
+
+            tabs.offsetTopAndBottom(-500);
+            assertEquals("the tabs under the bar, it slides", 30f,
+                    HomeTopBar.slideBy(Collections.singletonList(profileBar), 30f), 0f);
+            assertEquals("Search's still held", -Float.MAX_VALUE,
+                    HomeTopBar.slideBy(Collections.singletonList(header), 30f), 0f);
+            tabs.offsetTopAndBottom(500);
+            assertEquals("the tabs below it again", -Float.MAX_VALUE,
+                    HomeTopBar.slideBy(Collections.singletonList(profileBar), 30f), 0f);
+            String report = HookStatus.report().toString();
+            assertTrue(report, report.contains(GlassTopBar.COUNT_PINNED + " 2"));
+
+            Settings.GLASS_SCREEN_TOP_BARS.save(false);
+            profileBar.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals("off, it slides", 30f, HomeTopBar.slideBy(Collections.singletonList(profileBar), 30f), 0f);
+            assertEquals(30f, HomeTopBar.slideBy(Collections.singletonList(header), 30f), 0f);
+        } finally {
+            GlassTabBar.idForTests(GlassScreens.PROFILE_TABS, null);
+        }
+    }
+
+    /**
+     * #1285 on the S22: there the inbox's frame of chats wasn't after its bar, and the bar was left with nothing under
+     * it. With Instagram's floating inbox bar the frame comes first and runs up under the bar itself: the bar is glazed
+     * as it is, with no padding hook needed, and nothing moves. With the frame first but laid out below the bar, its
+     * chats are pulled up under the bar and the frame isn't kept inside its bounds, as the bar draws over it.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void theInboxsFrameBeforeItsBarRunsItsChatsUnderIt() {
+        GlassTabBar.idForTests(GlassScreens.INBOX_FRAME, INBOX_FRAME_ID);
+        GlassTabBar.idForTests(GlassScreens.INBOX_HOLDER, INBOX_HOLDER_ID);
+        View[] floating = inboxFrameFirst(0);
+        Settings.GLASS_SCREEN_TOP_BARS.save(true);
+        GlassScreens.check(decor());
+        floating[0].getViewTreeObserver().dispatchOnPreDraw();
+        layout();
+        floating[0].getViewTreeObserver().dispatchOnPreDraw();
+        assertTrue("glazed without the padding hook", GlassTopBar.showing(floating[0]));
+        assertEquals("nothing moved", 0, floating[2].getTop());
+        assertEquals(0, floating[1].getTop());
+        assertNull(floating[1].getForeground());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(GlassTopBar.COUNT_INBOX_THEIRS + " 1"));
+        assertFalse(report, report.contains("no padding hook"));
+        Settings.GLASS_SCREEN_TOP_BARS.save(false);
+        floating[0].getViewTreeObserver().dispatchOnPreDraw();
+        root.removeAllViews();
+        GlassScreens.resetForTests();
+        HookStatus.clear();
+
+        View[] below = inboxFrameFirst(160);
+        Object padding = new Object();
+        GlassTopBar.inboxPadding(padding);
+        Settings.GLASS_SCREEN_TOP_BARS.save(true);
+        GlassScreens.check(decor());
+        below[0].getViewTreeObserver().dispatchOnPreDraw();
+        layout();
+        below[0].getViewTreeObserver().dispatchOnPreDraw();
+        assertTrue(GlassTopBar.showing(below[0]));
+        assertEquals("the frame where it was", 160, below[1].getTop());
+        assertEquals("the chats up to the bar's top", -160, below[2].getTop());
+        assertNull("drawn under the bar, not kept below it", below[1].getClipBounds());
+        assertNotNull("the soft edge", below[1].getForeground());
+        assertEquals("the bar's height on the inbox's padding", 8f + 160f, GlassTopBar.composeTopPadding(padding, 8f), 0.001f);
+
+        Settings.GLASS_SCREEN_TOP_BARS.save(false);
+        below[0].getViewTreeObserver().dispatchOnPreDraw();
+        layout();
+        assertEquals("off, back below the bar", 0, below[2].getTop());
+        assertNull(below[1].getForeground());
+        assertEquals(8f, GlassTopBar.composeTopPadding(padding, 8f), 0f);
+    }
+
+    /**
+     * The inbox with its frame of chats first and its bar after it, over it: the frame laid out [down] below the
+     * parent's top. Answers the bar, the frame and the list.
+     */
+    private View[] inboxFrameFirst(int down) {
+        FrameLayout inbox = new FrameLayout(activity);
+        FrameLayout inboxBar = new FrameLayout(activity);
+        inboxBar.setId(INBOX_BAR_ID);
+        inboxBar.setBackgroundColor(Color.BLACK);
+        FrameLayout frame = new FrameLayout(activity);
+        frame.setId(INBOX_FRAME_ID);
+        FrameLayout refreshing = new FrameLayout(activity);
+        refreshing.setId(INBOX_HOLDER_ID);
+        FrameLayout chats = new FrameLayout(activity);
+        chats.addView(new View(activity), new FrameLayout.LayoutParams(MATCH, 400));
+        refreshing.addView(chats, new FrameLayout.LayoutParams(MATCH, MATCH));
+        frame.addView(refreshing, new FrameLayout.LayoutParams(MATCH, MATCH));
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(MATCH, MATCH);
+        at.topMargin = down;
+        inbox.addView(frame, at);
+        inbox.addView(inboxBar, new FrameLayout.LayoutParams(MATCH, 160));
+        root.addView(inbox, new FrameLayout.LayoutParams(MATCH, MATCH));
+        layout();
+        return new View[] {inboxBar, frame, chats};
     }
 
     /**

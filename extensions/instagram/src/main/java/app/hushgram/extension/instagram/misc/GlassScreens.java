@@ -87,10 +87,13 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *   <li>Glass top bars on Explore, profiles and Messages (#1285): Search's bar over Explore and a profile's top bar
  *       take the glass of Home's see-through top bar ({@link GlassTopBar#glazeBar}), each where its screen draws
  *       something under it, so what scrolls up under the bar shows blurred in it. Nothing is moved there, so nothing
- *       gets covered. The Messages inbox's bar sits above its Compose list of chats on 460, so the list is pulled up
- *       under it and its content padded by the bar's height ({@link GlassTopBar#glazeInbox}): the search row and the
- *       first chat still show whole below the bar and scroll up under it blurred. Without the patch's hook on that
- *       list's padding the inbox's bar is left as Instagram draws it.</li>
+ *       gets covered. Instagram slides those two bars away as the screen scrolls, so a glazed one is kept in place
+ *       while its glass shows ({@link GlassTopBar#pinned}), a profile's until its tabs reach under it. The Messages
+ *       inbox's bar sits above its Compose list of chats on 460, so the list is pulled up under it and its content
+ *       padded by the bar's height ({@link GlassTopBar#glazeInbox}): the search row and the first chat still show whole
+ *       below the bar and scroll up under it blurred. Where Instagram already lays the chats out under its floating
+ *       inbox bar, the bar is glazed as it is. Without the patch's hook on that list's padding the inbox's bar is
+ *       left as Instagram draws it.</li>
  *   <li>Glass sheets: while a bottom sheet such as comments or share is up, its background turns see-through
  *       and the screen under it, a playing reel included, blurs live behind it on Android 12 and newer. A screen
  *       holding a SurfaceView, such as a feed video, isn't blurred, since a blurred layer hides the video's hole
@@ -160,7 +163,12 @@ public final class GlassScreens {
      */
     static final String[] GLASS_BARS = {EXPLORE_BAR, PROFILE_BAR, INBOX_BAR};
     static final String COUNT_BAR_LEFT = "top bars left as they were, nothing drawn under them";
-    /** The frame after the inbox's top bar holding its list of chats, and the refresh layout in it the list fills. */
+    /**
+     * A profile's tabs, which Instagram keeps at the top as the profile scrolls: a glazed profile bar stays in place
+     * until they reach under it, then slides away as Instagram slides it (#1285).
+     */
+    static final String PROFILE_TABS = "profile_tabs_container";
+    /** The frame beside the inbox's top bar holding its list of chats, and the refresh layout in it the list fills. */
     static final String INBOX_FRAME = "list_container";
     static final String INBOX_HOLDER = "refreshable_container";
 
@@ -1378,7 +1386,8 @@ public final class GlassScreens {
                         GlassTabBar.id(bar.getContext(), INBOX_FRAME), GlassTabBar.id(bar.getContext(), INBOX_HOLDER))) {
                     continue;
                 }
-                if (GlassTopBar.glazeBar(bar, GlassScreens::screenTopBarsOn, FamilyNames.GLASS_TAB_BAR)) continue;
+                int stop = PROFILE_BAR.equals(name) ? GlassTabBar.id(bar.getContext(), PROFILE_TABS) : 0;
+                if (GlassTopBar.glazeBar(bar, GlassScreens::screenTopBarsOn, FamilyNames.GLASS_TAB_BAR, stop)) continue;
                 if (bar.getHeight() <= 0 || BARS_LEFT.put(bar, Boolean.TRUE) != null) continue;
                 HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_BAR_LEFT);
                 Logger.printDebug(() -> "Glass screens: nothing drawn under " + name + ", left as it was, in "

@@ -153,6 +153,11 @@ final class ChatReach {
     /** Whether Instagram ran the list on up under the header itself, so its margin and padding are its own (#1249). */
     private boolean theirs;
     /**
+     * Whether the view holding the messages comes before the header in their parent, drawn under it, so it isn't kept
+     * inside its own bounds: the Messages inbox's frame on some accounts (#1285).
+     */
+    private boolean before;
+    /**
      * Whether the list is the Compose one (#1210), which is pulled up and taken down but never padded: padding a
      * ComposeView shrinks what it draws in, so the messages would still stop at the header. The room below goes into
      * its content's padding instead ({@link #room}, #1283).
@@ -490,7 +495,13 @@ final class ChatReach {
         if (failed) return 0;
         if (index < 0 || !header.isShown()) return notUnder("header hidden", () -> "at " + index);
         View content = messagesIn(source, index);
-        if (content == null) return notUnder("no messages after the header", () -> GlassReach.parents(header));
+        if (content == null) {
+            return notUnder("no messages after the header", () -> (inbox ? "beside it " + beside(source, index) + "in " : "")
+                    + GlassReach.parents(header));
+        }
+        View holder = GlassTopBar.childIn(source, content);
+        // Before the header, the chats are drawn under it: the header covers them, so nothing keeps them below it (#1285).
+        boolean under = holder != null && source.indexOfChild(holder) < index;
         View found = listIn(content);
         if (found == null || !found.isShown()) {
             return notUnder("no message list", () -> found == null ? "found" : "showing, " + GlassReach.parents(found));
@@ -524,7 +535,8 @@ final class ChatReach {
         int up = instagrams ? 0 : contentTop - (top != null ? 0 : headerTop);
         String cut = described ? "" : cuts(found, content);
         if (!instagrams) {
-            unclipBetween(pull, content);
+            // Drawn under the header, every view up to the one beside it lets the chats run on up past its top.
+            unclipBetween(pull, under ? holder : content);
             if (top != null) unclipBetween(header, top);
             ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) pull.getLayoutParams();
             pulledMargin = params.topMargin;
@@ -556,7 +568,8 @@ final class ChatReach {
             listBottomPadding = found.getPaddingBottom();
             reachDown(stretch, found, content);
         }
-        clipToBounds(content, beneath);
+        before = under;
+        if (!under) clipToBounds(content, beneath);
         if (!described) {
             described = true;
             HookStatus.counted(family(), inbox ? INBOX_UNDER : UNDER);
@@ -676,7 +689,7 @@ final class ChatReach {
             reachDown(stretch, found, content);
             if (!checkedDown && !stretch.isLayoutRequested() && !found.isLayoutRequested()) checkDown(stretch);
         }
-        clipToBounds(content, beneath);
+        if (!before) clipToBounds(content, beneath);
         // Checked once, on the first layout since the pull: an animation moving the list later isn't the parent.
         if (theirs || checked || pull.isLayoutRequested() || found.isLayoutRequested()) return true;
         ViewParent parent = pull.getParent();
@@ -737,10 +750,15 @@ final class ChatReach {
         by = 0;
         gap = 0;
         theirs = false;
+        before = false;
         lazy = false;
     }
 
-    /** The view after [index] in [source] with the messages' id, showing, or null. */
+    /**
+     * The view after [index] in [source] with the messages' id, showing, or null. The Messages inbox's frame can sit
+     * elsewhere beside its bar too (#1285): inside a view after the bar, or before the bar, drawn under it, directly in
+     * [source] or inside a view there.
+     */
     @Nullable
     private View messagesIn(ViewGroup source, int index) {
         if (messagesId == 0 || (listId == 0 && lazyListId == 0)) return null;
@@ -748,7 +766,35 @@ final class ChatReach {
             View child = source.getChildAt(i);
             if (child.getId() == messagesId && child.isShown()) return child;
         }
+        if (!inbox) return null;
+        for (int i = index + 1, n = source.getChildCount(); i < n; i++) {
+            View found = shownIn(source.getChildAt(i));
+            if (found != null) return found;
+        }
+        for (int i = index - 1; i >= 0; i--) {
+            View found = shownIn(source.getChildAt(i));
+            if (found != null) return found;
+        }
         return null;
+    }
+
+    /** The view with the messages' id in [view], [view] itself included, showing, or null. */
+    @Nullable
+    private View shownIn(View view) {
+        View found = view.findViewById(messagesId);
+        return found != null && found.isShown() ? found : null;
+    }
+
+    /** Each view directly in [source] but its [index]th, its class and where it starts and ends, for the debug log. */
+    static String beside(ViewGroup source, int index) {
+        StringBuilder found = new StringBuilder();
+        for (int i = 0, n = source.getChildCount(); i < n; i++) {
+            if (i == index) continue;
+            View child = source.getChildAt(i);
+            found.append(i).append(' ').append(child.getClass().getSimpleName()).append(' ').append(child.getTop())
+                    .append(" to ").append(child.getBottom()).append(child.isShown() ? "" : " hidden").append(", ");
+        }
+        return found.length() == 0 ? "nothing" : found.toString();
     }
 
     /**
