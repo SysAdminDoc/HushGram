@@ -350,9 +350,21 @@ public final class TabBarGeometry {
         return emptyAbove > 0 || ownNav > 0 || barNav > 0 ? Kind.NEWER : Kind.OLDER;
     }
 
-    /** Where {@link #kind} came from, for the [TAB BAR] report: Instagram's tag and the guess, or the guess alone. */
-    String kindSource() {
-        return kindOfStyle(style) != null ? "its tag " + style + ", guessed " + word(guessed()) : "guessed, no tag";
+    /** This bar's kind line in the [TAB BAR] report ({@link #kindLine(String, Kind)}), from the last pass. */
+    String kindLine() {
+        return kindLine(style, guessed());
+    }
+
+    /**
+     * The [TAB BAR] report's kind line (#1024), with the glass on or off: the bar Instagram's tag names ([style] as
+     * {@link #styleOf} read it, null for none) and the one the layout was [guess]ed as, always both, so a report shows
+     * a pill laid out for the other bar. {@link #kind} takes the tag's where it names a bar, else the guess.
+     */
+    static String kindLine(@Nullable String style, Kind guess) {
+        Kind said = kindOfStyle(style);
+        String tag = said != null ? "Instagram's tag says " + word(said) + " (" + style + ")"
+                : style != null ? "Instagram's tag says no bar known here (" + style + ")" : "Instagram's tag not on the bar";
+        return "kind: " + tag + ", guessed " + word(guess);
     }
 
     /** The height Instagram gave the bar, or -1 before it had one. */

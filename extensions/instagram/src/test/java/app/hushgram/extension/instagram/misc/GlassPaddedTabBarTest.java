@@ -41,6 +41,7 @@ import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.util.ReflectionHelpers;
 
@@ -181,6 +182,58 @@ public class GlassPaddedTabBarTest {
             }
             GlassTabBar.resetForTests();
         }
+    }
+
+    /** Instagram 460's own enum for the bar's style, as MainTabUtil.applyTabBarStyle tags the bar with it. */
+    private enum BarStyle { FLOATING, FIXED }
+
+    /**
+     * #1024: the [TAB BAR] report names the bar Instagram's tag says and the one the layout was guessed as, with the glass
+     * on and with it off (a report with the glass off printed no kind at all), and a tag that disagrees goes in the log
+     * once. Instagram's older bar, unpadded, guesses older, here tagged FLOATING.
+     */
+    @Test
+    public void theReportNamesTheTagsKindAndTheGuessWithTheGlassOnAndOff() {
+        int styleId = 0x7f0b03f0;
+        String said = "Tab bar: guessed older but Instagram's tag says newer (FLOATING)";
+        try {
+            for (boolean on : new boolean[]{true, false}) {
+                if (on) glass(true, false);
+                else Settings.GLASS_TAB_BAR.save(false);
+                try (Bar host = new Bar(1080, OLD_BAR, false, THREE_BUTTON, 0, 24, TABS)) {
+                    GlassTabBar.idForTests(TabBarGeometry.STYLE_TAG, styleId);
+                    TabBarGeometry.resetInsetsForTests();
+                    host.bar.setTag(styleId, BarStyle.FLOATING);
+                    ShadowLog.reset();
+                    host.apply();
+                    List<String> lines = GlassTabBar.tabBarReport(host.activity);
+                    String text = String.join("\n", lines);
+                    assertEquals(text, "kind: Instagram's tag says newer (FLOATING), guessed older", lines.get(1));
+                    assertEquals(text, on, !lines.get(2).equals("glass: not on this bar"));
+                    GlassTabBar.tabBarReport(host.activity);
+                    assertEquals((on ? "glass on: " : "glass off: ") + text, 1, logged(said));
+
+                    host.bar.setTag(styleId, BarStyle.FIXED);
+                    lines = GlassTabBar.tabBarReport(host.activity);
+                    assertEquals("kind: Instagram's tag says older (FIXED), guessed older", lines.get(1));
+                    host.bar.setTag(styleId, null);
+                    lines = GlassTabBar.tabBarReport(host.activity);
+                    assertEquals("kind: Instagram's tag not on the bar, guessed older", lines.get(1));
+                }
+                GlassTabBar.resetForTests();
+            }
+        } finally {
+            GlassTabBar.idForTests(TabBarGeometry.STYLE_TAG, null);
+            TabBarGeometry.resetInsetsForTests();
+        }
+    }
+
+    private static int logged(String text) {
+        int count = 0;
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.contains(text)) count++;
+        }
+        return count;
     }
 
     /** #997: Instagram's older bar, 48 dp under a floating pill, keeps its tabs where they were. */

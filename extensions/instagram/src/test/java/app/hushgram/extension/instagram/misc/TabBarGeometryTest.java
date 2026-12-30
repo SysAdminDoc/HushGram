@@ -152,7 +152,7 @@ public class TabBarGeometryTest {
             older.styled(TabBarGeometry.styleOf(view));
             assertEquals("the tag over the layout", TabBarGeometry.Kind.NEWER, older.kind());
             assertEquals(TabBarGeometry.Kind.OLDER, older.guessed());
-            assertEquals("its tag FLOATING, guessed older", older.kindSource());
+            assertEquals("kind: Instagram's tag says newer (FLOATING), guessed older", older.kindLine());
             String said = "Tab bar: guessed older but Instagram's tag says newer (FLOATING)";
             assertEquals(1, logged(said));
             older.measure(0, 0, OLD_BAR, 0, 0, TAB);
@@ -164,7 +164,7 @@ public class TabBarGeometryTest {
             newer.measure(0, 0, NEW_BAR, 0, 0, TAB);
             newer.styled(TabBarGeometry.styleOf(view));
             assertEquals(TabBarGeometry.Kind.OLDER, newer.kind());
-            assertEquals("its tag FIXED, guessed newer", newer.kindSource());
+            assertEquals("kind: Instagram's tag says older (FIXED), guessed newer", newer.kindLine());
             assertEquals("not twice in a process", 0, logged("Instagram's tag says older"));
 
             view.setTag(styleId, BarStyle.FIXED_IN_FLOATING_POSITION);
@@ -199,7 +199,9 @@ public class TabBarGeometryTest {
                 for (String style : new String[] {null, TabBarGeometry.styleOf(view)}) {
                     bar.styled(style);
                     assertEquals(laidOut + " " + style, bar.guessed(), bar.kind());
-                    assertEquals("guessed, no tag", bar.kindSource());
+                    assertEquals("kind: Instagram's tag " + (style == null ? "not on the bar"
+                            : "says no bar known here (SOMETHING_NEWER)") + ", guessed "
+                            + TabBarGeometry.word(bar.guessed()), bar.kindLine());
                 }
             }
             assertEquals(TabBarGeometry.Kind.OLDER, kindAt(OLD_BAR));

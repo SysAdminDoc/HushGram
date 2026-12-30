@@ -2463,6 +2463,7 @@ public final class GlassTabBar {
         lines.add(line.toString());
         WeakReference<Glass> held = applied.get(bar);
         Glass glass = held == null ? null : held.get();
+        lines.add(kindLine(bar, glass));
         if (glass != null) glass.report(lines);
         else lines.add("glass: not on this bar");
         if (!(bar instanceof ViewGroup)) return;
@@ -2470,6 +2471,48 @@ public final class GlassTabBar {
         int[] icons = iconIds(bar.getContext());
         for (int i = 0; i < group.getChildCount() && i < 16; i++) lines.add(childLine(i, group.getChildAt(i), icons));
         if (group.getChildCount() > 16) lines.add("and " + (group.getChildCount() - 16) + " more children");
+    }
+
+    /**
+     * [bar]'s kind line for the [TAB BAR] report (#1024): Instagram's tag read off the bar now, and the guess from the
+     * [glass]'s last pass, or with no glass on the bar, from Instagram's own layout of it. A tag that names the other
+     * bar than the guess goes in the log once a process, glass or not.
+     */
+    static String kindLine(View bar, @Nullable Glass glass) {
+        TabBarGeometry geometry;
+        if (glass != null) {
+            geometry = glass.geometry;
+        } else {
+            float density = bar.getResources().getDisplayMetrics().density;
+            geometry = new TabBarGeometry(Settings.GLASS_TAB_BAR_HEIGHT.get(), 0, Math.round(FIT_GAP_DP * density), density);
+            ViewGroup.LayoutParams params = bar.getLayoutParams();
+            geometry.measure(0, TabBarGeometry.navGiven(), params == null ? 0 : params.height, bar.getPaddingTop(),
+                    bar.getPaddingBottom(), bar instanceof ViewGroup ? tallestTabOf((ViewGroup) bar) : 0);
+        }
+        geometry.styled(TabBarGeometry.styleOf(bar));
+        return geometry.kindLine();
+    }
+
+    /**
+     * The tallest of [bar]'s tabs of a set height, margins included, for the room Instagram's newer bar keeps above
+     * them ({@link TabBarGeometry#roomAboveTabs}). 0 when a tab fills the bar, as they did before Instagram's newer
+     * bar, or none has a height yet.
+     */
+    static int tallestTabOf(ViewGroup bar) {
+        int tallest = 0;
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View tab = bar.getChildAt(i);
+            if (tab.getVisibility() == View.GONE) continue;
+            ViewGroup.LayoutParams params = tab.getLayoutParams();
+            if (params == null || params.height == ViewGroup.LayoutParams.MATCH_PARENT) return 0;
+            int tall = params.height > 0 ? params.height : tab.getMeasuredHeight();
+            if (params instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+                tall += margins.topMargin + margins.bottomMargin;
+            }
+            tallest = Math.max(tallest, tall);
+        }
+        return tallest;
     }
 
     /** One child of the bar for the [TAB BAR] report (#997). */
@@ -2963,11 +3006,10 @@ public final class GlassTabBar {
                     + (apart ? "yes" : "no") + (searchInPill ? " (kept in the pill)" : "") + ", compact "
                     + ScreenReport.number(compact) + ", side margin " + outer + " px (asked " + outerAsked + "), room under "
                     + geometry.room() + ", density " + ScreenReport.number(density));
-            // Which height was picked and what it came to, so a report of a pill at the wrong height says why (#1062).
-            // And which of Instagram's bars it is, by its tag and as the layout was guessed, so a pill laid out for the
-            // other one shows (#1024).
-            lines.add("height: " + height + ", Instagram's " + TabBarGeometry.word(geometry.kind()) + " bar ("
-                    + geometry.kindSource() + ") " + geometry.instagramHeight() + " px of which navigation bar " + geometry.navCounted()
+            // Which height was picked and what it came to, so a report of a pill at the wrong height says why (#1062),
+            // for the bar it was taken for; the kind line above says why it was taken for that one (#1024).
+            lines.add("height: " + height + ", Instagram's " + TabBarGeometry.word(geometry.kind()) + " bar "
+                    + geometry.instagramHeight() + " px of which navigation bar " + geometry.navCounted()
                     + " px, given " + geometry.givenHeight() + " px");
             lines.add(TabBarGeometry.insetsLine());
             RectF bounds = new RectF();
@@ -3541,28 +3583,6 @@ public final class GlassTabBar {
         }
 
         /**
-         * The tallest of the bar's tabs of a set height, margins included, for the room Instagram's newer bar keeps
-         * above them ({@link TabBarGeometry#roomAboveTabs}). 0 when a tab fills the bar, as they did before Instagram's
-         * newer bar, or none has a height yet.
-         */
-        private int tallestTab() {
-            int tallest = 0;
-            for (int i = 0; i < bar.getChildCount(); i++) {
-                View tab = bar.getChildAt(i);
-                if (tab.getVisibility() == View.GONE) continue;
-                ViewGroup.LayoutParams params = tab.getLayoutParams();
-                if (params == null || params.height == ViewGroup.LayoutParams.MATCH_PARENT) return 0;
-                int tall = params.height > 0 ? params.height : tab.getMeasuredHeight();
-                if (params instanceof ViewGroup.MarginLayoutParams) {
-                    ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
-                    tall += margins.topMargin + margins.bottomMargin;
-                }
-                tallest = Math.max(tallest, tall);
-            }
-            return tallest;
-        }
-
-        /**
          * How much of Instagram's side padding ([padding], on the left or the right) the tabs keep: only what clears
          * the system bars and the display cutout, never more than Instagram's own. Its newer floating bar pads each
          * side by 24 dp for its own pill, and added to the Side margin that left the tabs bunched in the middle of
@@ -3717,7 +3737,7 @@ public final class GlassTabBar {
             // Which bar this is, its heights and the room round the pill, from what Instagram gave it (#1024).
             ViewGroup.LayoutParams params = bar.getLayoutParams();
             geometry.measure(navRoom(floating), TabBarGeometry.navGiven(), params == null ? 0 : params.height, originalTop,
-                    originalBottom, tallestTab());
+                    originalBottom, tallestTabOf(bar));
             // Which bar it is by Instagram's own word, read off the bar the glass restyles (#1024).
             geometry.styled(TabBarGeometry.styleOf(bar));
             keptLeft = keptSidePadding(originalLeft, true);
