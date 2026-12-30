@@ -250,8 +250,13 @@ private fun storeRead(methods: List<Method>, byType: Map<String, ClassDef>): Sto
             }
         }.one("full list of a chat's messages in the chat store")
     }
-    val getter = methods.filter { it.static() && it.parameters() == listOf(USER_SESSION) && it.returnType == face.type }
-        .distinctBy { it.key() }.one("getter of the account's chat store")
+    val getters = methods.filter { it.static() && it.parameters() == listOf(USER_SESSION) && it.returnType == face.type }
+        .distinctBy { it.key() }
+    // 460's 386614048 to 386614051 also wrap the getter in statics that null-check around a call to it
+    // (0004.A0P and 0002.A0K around 00HC.A00 on 386614049), so a getter calling another one is left out.
+    val getter = getters.filter { getter ->
+        getters.none { other -> other !== getter && getter.code().any { it.call()?.key() == other.key() } }
+    }.one("getter of the account's chat store")
     return StoreRead(getter, list)
 }
 
