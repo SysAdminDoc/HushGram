@@ -2113,11 +2113,9 @@ once-call Lapp/hushgram/extension/instagram/explore/SearchSuggestions;->items(Lj
 # the static builder taking one list. Left out, the You may also like block stays under the results;
 # later or twice, the builder has already read the list. HideSearchRecommendationsHookTest checks both
 # on the declared builds.
-# The lambda casts the units to a list before it reads them, and the filter goes right before each
-# cast. 458 merges two more bodies into it behind a test of its kind, two of the three with a cast
-# (0Vtj.invoke on 386421780). 460 casts them once, up front (0XTT.invoke on 386614099, 0RZZ.invoke on
-# 386614098, 0SDB.invoke on 386614100).
-on 386421780 once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; sites 2 pooled holding ig_top_serp_upsell_unit
+# The lambda casts the units to a list before it reads them, and the filter goes right before the
+# cast. 460 casts them once, up front (0XTT.invoke on 386614099, 0RZZ.invoke on 386614098, 0SDB.invoke
+# on 386614100).
 on 386614099,386614098,386614100,386614101,386614042,386614055,386614125,386614043,386614084,386614048,386614049,386614050,386614051 once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding ig_top_serp_upsell_unit
 start-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in static (*Ljava/util/List;*)L*; pooled holding ig_top_serp_upsell_unit
 once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->units(Ljava/lang/Object;)Ljava/lang/Object; in static (*Ljava/util/List;*)L*; pooled holding ig_top_serp_upsell_unit
@@ -2462,8 +2460,8 @@ once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->musicCard(I)Z 
 # methods holding "invalid_ad_or_netego_reel_response_item" (the tray list's (Collection)List and the
 # response parse's (UserSession, Object, byte[]) callback), never call the reader themselves on 460:
 # only the check's own class does (06xR.A07 on 386614099, 07on.A07 on 386614098, 06yL.A07 on
-# 386614100), and 458 had the same one check (05vA.A07 on 386421780).
-on 386421780,386614099,386614098,386614100,386614101,386614042,386614055,386614125,386614043,386614084,386614048,386614049,386614050,386614051 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->netego(Ljava/lang/String;)Z in static (Lcom/instagram/common/session/UserSession;Lcom/instagram/model/reels/ReelResponseItemIntf;)Z holding LX/*;->*(Lcom/instagram/model/reels/ReelResponseItemIntf;)Ljava/lang/Integer;
+# 386614100).
+on 386614099,386614098,386614100,386614101,386614042,386614055,386614125,386614043,386614084,386614048,386614049,386614050,386614051 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->netego(Ljava/lang/String;)Z in static (Lcom/instagram/common/session/UserSession;Lcom/instagram/model/reels/ReelResponseItemIntf;)Z holding LX/*;->*(Lcom/instagram/model/reels/ReelResponseItemIntf;)Ljava/lang/Integer;
 #
 # Download any reel lets the Download row into each builder of the reel's more menu: the download
 # check's answer goes through offer() in the legacy builder and both redesigned ones, and the flag
@@ -3202,13 +3200,10 @@ start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in
 once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;L*;Landroidx/loader/app/LoaderManager;L*;Lcom/instagram/common/session/UserSession;L*;Lcom/instagram/model/reels/ReelItem;L*;Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZ)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
 start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;Landroidx/loader/app/LoaderManager;Lcom/instagram/common/session/UserSession;L*;L*;L*;L*;)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
 once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;Landroidx/loader/app/LoaderManager;Lcom/instagram/common/session/UserSession;L*;L*;L*;L*;)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
-# On 458 (CommentListViewModel.FK4 on 386421780) the post takes the activity and one object, with no Boolean.
-# 459 keeps that (FDZ on 386513489, FJI on 386513438, FDn on 386513440), so the rules for the
-# other builds hold the same shape.
-except 386421780 start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;LX/*;)V pooled class-holding comment_create
-except 386421780 once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;LX/*;)V pooled class-holding comment_create
-on 386421780 start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;LX/*;)V pooled class-holding comment_create
-on 386421780 once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;LX/*;)V pooled class-holding comment_create
+# On 460 the post takes the activity and one object, with no Boolean (CommentListViewModel.FKv on
+# 386614099, FTN on 386614098, FLa on 386614100, FL0 on 386614101).
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;LX/*;)V pooled class-holding comment_create
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;LX/*;)V pooled class-holding comment_create
 start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;Lcom/instagram/api/schemas/CommentGiphyMediaInfoIntf;)V pooled class-holding comment_create
 once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;Lcom/instagram/api/schemas/CommentGiphyMediaInfoIntf;)V pooled class-holding comment_create
 start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;L*;JZ)V pooled class-holding comment_create
@@ -3950,12 +3945,9 @@ once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->rendercoreText(Lja
 # (05h3.A03 and 05h3.A01, 05h9 on the x86_64 build, and 02oK.A0E on 457) hand the text to
 # EmojiFonts.layoutText right before the constructor and build the layout from the answer (#946). Left
 # out, that caption or comment row keeps the phone's emoji; twice or elsewhere, it isn't the hook the
-# patch wrote. EmojiStyleHookTest checks all three on every fixture build. 458 has two of them (02f5.A01
-# and 03hD.A0G on 386421780), the instance one merged away, so its rule skips that build. So has 459
-# (06vz.A01 and 01fE.A0H on 386513489, 08Ma.A03 and 02eB.A0K on 386513438, 06x1.A03 and 01gM.A0K on 386513440).
-# 460 has all three again, the instance one 06Zt.A03 on 386614099, 07dX.A03 on 386614098 and 06eD.A03
-# on 386614100.
-except 386421780,386513489,386513438,386513440 once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->layoutText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;L*;*)Landroid/text/StaticLayout; calling Landroid/text/StaticLayout;-><init>(Ljava/lang/CharSequence;Landroid/text/TextPaint;ILandroid/text/Layout$Alignment;FFZ)V holding LX/*;->*:Landroid/text/TextPaint;
+# patch wrote. EmojiStyleHookTest checks all three on every fixture build. 460 has all three, the
+# instance one 06Zt.A03 on 386614099, 07dX.A03 on 386614098 and 06eD.A03 on 386614100.
+once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->layoutText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;L*;*)Landroid/text/StaticLayout; calling Landroid/text/StaticLayout;-><init>(Ljava/lang/CharSequence;Landroid/text/TextPaint;ILandroid/text/Layout$Alignment;FFZ)V holding LX/*;->*:Landroid/text/TextPaint;
 once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->layoutText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in static (Landroid/content/Context;LX/*;Lcom/instagram/common/session/UserSession;LX/*;L*;*)Landroid/text/StaticLayout; calling Landroid/text/StaticLayout;-><init>(Ljava/lang/CharSequence;Landroid/text/TextPaint;ILandroid/text/Layout$Alignment;FFZ)V holding LX/*;->*:Landroid/text/TextPaint;
 once-call Lapp/hushgram/extension/instagram/misc/EmojiFonts;->layoutText(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (Landroid/content/Context;L*;LX/*;Ljava/lang/String;I)Landroid/text/Layout; calling Landroid/text/StaticLayout;-><init>(Ljava/lang/CharSequence;Landroid/text/TextPaint;ILandroid/text/Layout$Alignment;FFZ)V holding LX/*;->*:Landroid/text/TextPaint;
 # Accent color hands each color state list AndroidX ResourcesCompat's loader returns to AccentColor.list
@@ -4080,13 +4072,12 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelText(I)I in (
 # string, so the rules name the colors' numbers (0x7f06038b and 0x7f06038d on 457), which move every
 # update. Left out, the buttons keep Instagram's gray with the backgrounds in the accent color (#187).
 # SecondaryButtonsTest checks every build. On 457 (03sg on 386314341) the ColorStateList answer loads
-# the filled color itself too, so it gets the hook as well. On 458 (03mc.A0E on 386421780) it builds
-# the list from the int answer again and loads neither. 459 moves the pair back to 457's numbers,
-# 0x7f06038b and 0x7f06038d, and its ColorStateList answer loads the filled color itself again, as
+# the filled color itself too, so it gets the hook as well. 459 and 460 use 457's numbers again,
+# 0x7f06038b and 0x7f06038d, and their ColorStateList answer loads the filled color itself, as
 # 457's did (03ym.A0B, A03 and A0D on 386513489, 04eA.A0A, A03 and A0C on 386513438).
 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in static (Landroid/content/Context;LX/*;)I holding const:0x7f06038d
 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in instance (Landroid/content/Context;LX/*;)I holding const:0x7f06038b
-except 386421780 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in instance (Landroid/content/Context;)Landroid/content/res/ColorStateList; holding const:0x7f06038b
+shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in instance (Landroid/content/Context;)Landroid/content/res/ColorStateList; holding const:0x7f06038b
 # Bloks screens (the profile's dashboard card among them) get each color from Instagram's server as a
 # hex color for a light screen under '$' and one for a dark screen under '#', and read it through one
 # static resolver (04W1.A00 on 386314286) that parses the one its theme asks for and logs "Error parsing
@@ -4202,10 +4193,10 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->replyBarIcons(I)I
 # filter laid straight on an image view with AccentTheme.barIconFilter instead. Left out, a chat's
 # header icons stay white or black with Icons in the accent color on (#187). BarIconsTest checks every build.
 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->barIconFilter(I)Landroid/graphics/ColorFilter; in instance (LX/*;)V holding const:0x14d400c4
-# From 458 on (06Yw.A04 on 386421780) the button builder takes a second int, and the (View, row, int)
+# On 460 the button builder takes a second int, and the (View, row, int)
 # method left in the class binds the pill and makes no filter (04Wa.A05 and A04 on 386614099, 05Ev.A05
 # and A04 on 386614098, 04We.A04 and A03 on 386614100).
-on 386421780,386614099,386614098,386614100,386614101,386614042,386614055,386614125,386614043,386614084,386614048,386614049,386614050,386614051 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->barIconFilter(I)Landroid/graphics/ColorFilter; in instance (Landroid/view/View;LX/*;II)V class-holding const:0x14d400c4
+on 386614099,386614098,386614100,386614101,386614042,386614055,386614125,386614043,386614084,386614048,386614049,386614050,386614051 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->barIconFilter(I)Landroid/graphics/ColorFilter; in instance (Landroid/view/View;LX/*;II)V class-holding const:0x14d400c4
 # A chat's composer hands its voice, gallery, sticker and + buttons the icon colors of the chat's theme
 # through the tab icon view's setNormalColor and setActiveColor, which keep their names and box the
 # color into the view's A05 and A04 on every 457 build. Accent color hands the view and the color to
