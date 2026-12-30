@@ -1116,6 +1116,73 @@ public class GlassTabBarTest {
         }
     }
 
+    /**
+     * #1024: a docked Tall pill on Instagram's older bar, to Reels and back. Instagram gives its bar and the screens'
+     * container a new height on Reels, then puts its bar back on Home. The container stops at the bar's top all the
+     * way: on Reels it is measured against Instagram's latest height, as the screens in it are, not the first one, and
+     * back on Home the margin the glass gave it follows the bar down, so no band is left over the pill.
+     */
+    @Test
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void aDockedBarsScreensFollowItToReelsAndBack() {
+        GlassTabBar.resetForTests();
+        int contentId = 0x7f0b0131;
+        Map<String, Integer> ids = ReflectionHelpers.getStaticField(GlassTabBar.class, "IDS");
+        Integer previous;
+        synchronized (ids) { previous = ids.put(GlassTabBar.CONTENT, contentId); }
+        try (GlassHost host = new GlassHost(Color.BLACK, false, GlassHeight.TALL, false, false)) {
+            int home = host.dp(52);
+            int reels = host.dp(64);
+            FrameLayout content = new FrameLayout(host.activity);
+            content.setId(contentId);
+            FrameLayout.LayoutParams laid = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT);
+            laid.bottomMargin = home;
+            host.root.addView(content, 0, laid);
+            host.controller.pause().resume();
+            host.frame();
+            host.frame();
+            int tallOnHome = GlassTabBar.barHeightPx(GlassHeight.TALL, home, host.density);
+            assertEquals("Home: the Tall bar", tallOnHome, host.bar.getLayoutParams().height);
+            assertEquals("Home: the screens stop at its top", tallOnHome, margin(content));
+
+            // Reels: Instagram lays its bar and the screens out again for a taller bar.
+            setHeight(host.bar, reels);
+            content.setLayoutParams(withBottom(content, reels));
+            host.frame();
+            host.frame();
+            int tallOnReels = GlassTabBar.barHeightPx(GlassHeight.TALL, reels, host.density);
+            assertEquals("Reels: the Tall bar over Instagram's", tallOnReels, host.bar.getLayoutParams().height);
+            assertEquals("Reels: the screens stop at its top, not under it", tallOnReels, margin(content));
+
+            // Home again: Instagram puts its bar back and leaves the screens as they were.
+            setHeight(host.bar, home);
+            host.frame();
+            host.frame();
+            assertEquals("Home again: the bar as it was", tallOnHome, host.bar.getLayoutParams().height);
+            assertEquals("Home again: no band between the screens and the bar", tallOnHome, margin(content));
+        } finally {
+            synchronized (ids) {
+                if (previous == null) ids.remove(GlassTabBar.CONTENT);
+                else ids.put(GlassTabBar.CONTENT, previous);
+            }
+        }
+    }
+
+    /** Gives [bar] a height of [px], as Instagram does laying it out again. */
+    private static void setHeight(View bar, int px) {
+        ViewGroup.LayoutParams params = bar.getLayoutParams();
+        params.height = px;
+        bar.setLayoutParams(params);
+    }
+
+    /** [view]'s layout params with a bottom margin of [px]. */
+    private static ViewGroup.MarginLayoutParams withBottom(View view, int px) {
+        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
+        params.bottomMargin = px;
+        return params;
+    }
+
     /** FullScreenBars starts and ends with nothing offered, taken or kept, telling the patch's listeners. */
     private static void resetFullScreenHeights() throws Exception {
         Class<?> teller = Class.forName("app.hushgram.extension.instagram.reels.FullScreenBars$Teller");

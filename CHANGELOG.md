@@ -150,6 +150,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* A docked glass pill on Instagram's older tab bar keeps the screen above it after a trip to Reels and back. The screen used to stop under the bar on Reels or leave a band over the pill on Home.
 * The diagnostic report's tab bar section names the bar Instagram says it gave your account, floating or full width, instead of guessing from its size, and the log says when the guess and Instagram disagree.
 * `Mark a chat seen when you reply` works after Instagram restarts. A chat you'd already opened stayed unseen when you replied later, since Instagram never asks to send its Seen twice. Reported in #1287.
 * Instagram no longer crashes or closes when you leave Activity with `Glass tab bar` and `Frosted edges on Activity` on. Reported in #1175 and #1215.

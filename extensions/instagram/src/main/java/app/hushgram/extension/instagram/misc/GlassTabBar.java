@@ -2749,8 +2749,8 @@ public final class GlassTabBar {
         private int outer;
         /** The room left of the pill and right of it, [outer] each in the middle, as Pill position has it (#1133). */
         private int outerLeft, outerRight;
-        /** The bottom margin Instagram gave the content, as first seen, to tell its changes from ours. */
-        private int contentMargin = -1;
+        /** The bottom margin a docked bar last gave the content, to tell its own from Instagram's, or -1 before one. */
+        private int contentGiven = -1;
         /** The tab that was selected as of the last frame, to notice a change the bar's own drawing can't see. */
         @Nullable private WeakReference<View> lastSelected;
         /** The line above the bar and the screens' container, found once: looking them up costs a walk of the whole screen. */
@@ -3793,17 +3793,13 @@ public final class GlassTabBar {
                 }
                 if (content != null && content.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
                     ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) content.getLayoutParams();
-                    if (contentMargin < 0) contentMargin = margins.bottomMargin;
                     if (floating) {
                         if (margins.bottomMargin != 0) {
                             margins.bottomMargin = 0;
                             content.setLayoutParams(margins);
                             screensMoved = true;
                         }
-                    } else if (params != null && params.height > contentMargin && contentMargin > 0
-                            && margins.bottomMargin == contentMargin) {
-                        // The bar is taller than the one Instagram laid the content out for; stop the content at its top.
-                        margins.bottomMargin = params.height;
+                    } else if (params != null && contentAboveTheBar(margins, params.height)) {
                         content.setLayoutParams(margins);
                         screensMoved = true;
                     }
@@ -3905,6 +3901,26 @@ public final class GlassTabBar {
                     FullScreenBars.systemStripTop(holder), reelsRect)) {
                 HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_STRIP_KEPT);
             }
+        }
+
+        /**
+         * Stops the screens' container at the top of a docked bar [barHeight] tall, taller than the one Instagram laid
+         * it out for, in [margins]. Instagram's margin is its bar's latest height, the same one each screen in it is
+         * measured against ({@link #keepScreensAboveTheBar}). Checked against the first margin Instagram gave it, the
+         * container stopped being raised once Instagram's height changed, as on Reels, and one raised before kept
+         * that height after the bar's changed, as back on Home: it stood under the bar, or above it with a band over
+         * a docked pill on the older bar (#1024). A margin given here before follows the bar's height. Says whether
+         * [margins] changed.
+         */
+        private boolean contentAboveTheBar(ViewGroup.MarginLayoutParams margins, int barHeight) {
+            int instagrams = geometry.instagramHeight();
+            int margin = margins.bottomMargin;
+            boolean theirs = instagrams > 0 && margin == instagrams && barHeight > instagrams;
+            boolean ours = contentGiven > 0 && margin == contentGiven;
+            if (barHeight <= 0 || margin == barHeight || !(theirs || ours)) return false;
+            margins.bottomMargin = barHeight;
+            contentGiven = barHeight;
+            return true;
         }
 
         /**
