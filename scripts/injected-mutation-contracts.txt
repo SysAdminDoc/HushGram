@@ -707,6 +707,18 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideSocialCont
 # Hide promotion buttons on reels also asks hideAttribution(Object) with each attribution's type in the
 # render of the row under a reel's caption (#1046), right after it casts the attribution, its only caller.
 once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideAttribution(Ljava/lang/Object;)Z in instance (LX/*;)LX/*; pooled holding OrganicAttributionComponent
+# The method that lines up every attribution type a reel can show (0B5M.A02 on 386614099, the same
+# shape on all four 460 builds) hands its list to leaveOutPromotedAttributions(Object) right after it
+# adds the enum's types to it, before it keeps the ones the reel has (#1046). It loads itas-android on
+# every build and calls Arrays.asList for that list; genai_transparency_label_impression, its third
+# string on 386614099, is pooled on the other three. Left out, the Ray-Ban Meta glasses label stays
+# in the line under a reel's author.
+once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->leaveOutPromotedAttributions(Ljava/lang/Object;)V in instance (Landroid/content/Context;LX/*;Lcom/instagram/common/session/UserSession;LX/*;Ljava/util/List;ZZZ)Ljava/util/List; pooled holding itas-android Ljava/util/Arrays;->asList([Ljava/lang/Object;)Ljava/util/List;
+# The comment bar controller's static show of its Try it button (0Tf8.A03 on 386614099, the class's
+# one static (controller, state, boolean) method) passes the answer it worked out through
+# showCommentBarCta(I) right before it compares it with 1, so a no takes Instagram's own gone (#1046).
+# The controller is the class whose onViewCreated logs the unified bottom bar warning.
+once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->showCommentBarCta(I)Z in static (LX/*;LX/*;Z)V pooled class-holding Failed\sto\sfind\sinner\slayout\sfor\sunified\sbottom\sbar\smargin\sadjustment
 # 456's comment bar controller is held by the layout warning its onViewCreated logs, and its show by
 # the controller's static check it asks, which its unVanish asks too.
 start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentBar(Ljava/lang/Object;)Z in instance ()V calling static LX/*;->*(LX/*;LX/*;)Z class-holding Failed\sto\sfind\sinner\slayout\sfor\sunified\sbottom\sbar\smargin\sadjustment
