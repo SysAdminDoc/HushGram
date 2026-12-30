@@ -29,6 +29,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -76,7 +78,9 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 /**
  * A method opening the profile's own screen: [hookAt] is the launcher's new-instance, whose register
  * [answer] holds nothing yet. [resumeAt] is the instruction after the launch, and the other four are
- * the registers holding what the profile is built from at [hookAt].
+ * the registers holding what the profile is built from at [hookAt]. When the route loads something
+ * else into one of those before the launcher, [keepAt] is where that one is copied from [kept] into
+ * [answer], which then stands for it.
  */
 internal class ProfileRoute(
     val method: Method,
@@ -88,6 +92,8 @@ internal class ProfileRoute(
     val session: Int,
     val config: Int,
     val factoryType: String,
+    val keepAt: Int? = null,
+    val kept: Int = -1,
 )
 
 /** How Instagram puts a profile on the current tab: [build] makes the screen, the [steps] of a [navigator] show it. */
@@ -152,12 +158,25 @@ internal fun findProfileRoute(route: String): ProfileRoute {
     val (factory, session, config) = arguments
     val activity = code[launch].registers()[1]
     val answer = (code[hookAt] as OneRegisterInstruction).registerA
-    for (register in arguments) {
-        if ((bundle + 1 until hookAt).any { code[it].writes(register) }) refuse("$route overwrites v$register before the launcher")
+    // 460's newer builds load the activity into the config's register before the launcher (v3 in
+    // LX/0HbZ;->A02 on 386614049). Nothing touches the launcher's register until the launcher is
+    // made, so the config waits there from right after the arguments are built.
+    val lost = arguments.filter { register -> (bundle + 1 until hookAt).any { code[it].writes(register) } }
+    val keepAt = (bundle + 2).takeIf { lost.isNotEmpty() }
+    if (keepAt != null) {
+        val kept = lost.first()
+        if (lost.size != 1 || answer in arguments || code[bundle + 1].opcode != Opcode.MOVE_RESULT_OBJECT || code[bundle + 1].writes(kept) ||
+            (bundle + 1 until hookAt).any { code[it].mentions(answer) } || (keepAt..hookAt).any { it in method.jumpTargets() }
+        ) refuse("$route overwrites v$kept before the launcher")
     }
+    val kept = lost.singleOrNull() ?: -1
+    fun held(register: Int) = if (register == kept) answer else register
     if ((hookAt until launch).any { code[it].writes(activity) }) refuse("$route overwrites the activity after the launcher")
-    if (listOf(activity, factory, session, config).any { it > 15 }) refuse("a register in $route is out of the hook's reach")
-    return ProfileRoute(method, hookAt, launch + 1, answer, activity, factory, session, config, code[bundle].called()!!.definingClass)
+    if (listOf(activity, held(factory), held(session), held(config)).any { it > 15 }) refuse("a register in $route is out of the hook's reach")
+    return ProfileRoute(
+        method, hookAt, launch + 1, answer, activity, held(factory), held(session), held(config), code[bundle].called()!!.definingClass,
+        keepAt, kept,
+    )
 }
 
 /**
@@ -291,6 +310,7 @@ internal fun keepProfileOnTab(route: ProfileRoute) {
         """.trimIndent(),
         ExternalLabel("opened", method.getInstruction(route.resumeAt)),
     )
+    route.keepAt?.let { method.addInstructions(it, "move-object/from16 v${route.answer}, v${route.kept}") }
 }
 
 /** Writes the stub the extension pushes the profile through. Its four parameters are the only registers it has. */
@@ -367,6 +387,16 @@ private fun Instruction.writes(register: Int): Boolean {
     if (!opcode.setsRegister()) return false
     val written = (this as OneRegisterInstruction).registerA
     return written == register || (opcode.setsWideRegister() && written + 1 == register)
+}
+
+/** Whether this reads or writes [register] (a wide value's upper half included). */
+private fun Instruction.mentions(register: Int): Boolean {
+    val named = registers() + listOfNotNull(
+        (this as? OneRegisterInstruction)?.registerA,
+        (this as? TwoRegisterInstruction)?.registerB,
+        (this as? ThreeRegisterInstruction)?.registerC,
+    )
+    return named.any { it == register || it + 1 == register }
 }
 
 /**
