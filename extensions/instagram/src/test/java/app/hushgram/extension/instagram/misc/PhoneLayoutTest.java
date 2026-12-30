@@ -9,6 +9,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.view.View;
+import android.widget.FrameLayout;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -44,12 +47,14 @@ public class PhoneLayoutTest {
         PauseForTests.resume();
         Settings.PHONE_LAYOUT.save(true);
         PhoneLayout.forgetHingeForTests();
+        PhoneLayout.forgetNarrowedForTests();
         HookStatus.clear();
     }
 
     @After
     public void restore() {
         PhoneLayout.forgetHingeForTests();
+        PhoneLayout.forgetNarrowedForTests();
         Settings.PHONE_LAYOUT.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -230,5 +235,91 @@ public class PhoneLayoutTest {
         assertFalse(PhoneLayout.rotates(0));
         assertTrue(HookStatus.missing(FamilyNames.PHONE_LAYOUT).toString(),
                 HookStatus.missing(FamilyNames.PHONE_LAYOUT).isEmpty());
+    }
+
+    /**
+     * A tablet whose window grew from a phone's size to its own while a reel played. Instagram's Reels viewer lays
+     * every reel out again at the new size when its big screen check says yes, and on no lays out again only the
+     * reel on screen, from the size it saved for that reel. The phone layout keeps that check at no, so the reel kept
+     * its phone-size box in the wider window; through {@link PhoneLayout#resized} it fills the new width.
+     */
+    @Test
+    @Config(qualifiers = "w800dp-h1280dp")
+    public void aReelPlayingAsTheWindowGrowsFillsTheNewWidth() {
+        FrameLayout viewer = new FrameLayout(RuntimeEnvironment.getApplication());
+        View reel = new View(RuntimeEnvironment.getApplication());
+        viewer.addView(reel, new FrameLayout.LayoutParams(0, 0));
+        viewer.addOnLayoutChangeListener(new ReelsViewer(reel));
+
+        layOut(viewer, 1080, 2117);
+        assertEquals("a phone's window", 1080, reel.getWidth());
+        assertEquals(2117, reel.getHeight());
+
+        layOut(viewer, 1600, 2253);
+        assertEquals("the playing reel fills the grown window", 1600, reel.getWidth());
+        assertEquals("and its height", 2253, reel.getHeight());
+        assertEquals(1, HookStatus.count(FamilyNames.PHONE_LAYOUT, PhoneLayout.COUNT_RESIZED));
+
+        layOut(viewer, 1080, 2117);
+        assertEquals("shrunk back, it fits the phone's window again", 1080, reel.getWidth());
+    }
+
+    /** Instagram's own answer while the switch is off, nothing was ever wider than a phone, or a read throws. */
+    @Test
+    public void aResizeIsLeftToInstagramWithoutTheSwitchOrABigWindow() {
+        assertTrue(PhoneLayout.resized(1, OFF, ON));
+        assertFalse(PhoneLayout.resized(0, OFF, ON));
+        assertFalse(PhoneLayout.resized(0, ON, OFF));
+        assertTrue(PhoneLayout.resized(0, ON, ON));
+        assertFalse(PhoneLayout.resized(0, THROWS, ON));
+        assertFalse("Robolectric's phone screen, no window sorted yet", PhoneLayout.resized(0));
+        PhoneLayout.width(800);
+        assertTrue("a window wider than a phone sorted as one", PhoneLayout.resized(0));
+        Settings.PHONE_LAYOUT.resetToDefault();
+        assertFalse(PhoneLayout.resized(0));
+    }
+
+    /** Two layout passes, the second taking the reel's size the listener set in the first, as the next frame would. */
+    private static void layOut(FrameLayout viewer, int width, int height) {
+        for (int pass = 0; pass < 2; pass++) {
+            viewer.forceLayout();
+            viewer.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+            viewer.layout(0, 0, width, height);
+        }
+    }
+
+    /**
+     * Instagram's Reels viewer size listener as 460 has it (0Edj.onLayoutChange on 386614099): it records the viewer's
+     * size (0Ceq.A01 and A00), lets a change of two pixels or less go, and asks its big screen check (08xo.A0K), which
+     * the phone layout keeps at no, with the answer handed to {@link PhoneLayout#resized} as the patch hands it. Yes
+     * evicts the saved reel layouts (0Cew's LruCache) and lays every reel out at the new size; no lays out again
+     * only the reel on screen, from its saved layout.
+     */
+    private static final class ReelsViewer implements View.OnLayoutChangeListener {
+        private final View reel;
+        private int width;
+        private int height;
+        private int[] saved;
+
+        ReelsViewer(View reel) {
+            this.reel = reel;
+        }
+
+        @Override
+        public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                int oldLeft, int oldTop, int oldRight, int oldBottom) {
+            int w = right - left;
+            int h = bottom - top;
+            if (w <= 0 || h <= 0) return;
+            if (Math.abs(w - width) <= 2 && Math.abs(h - height) <= 2) return;
+            if (saved == null || PhoneLayout.resized(0)) saved = new int[] {w, h};
+            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) reel.getLayoutParams();
+            params.width = saved[0];
+            params.height = saved[1];
+            reel.setLayoutParams(params);
+            width = w;
+            height = h;
+        }
     }
 }

@@ -3909,6 +3909,12 @@ once-call Lapp/hushgram/extension/instagram/misc/PhoneLayout;->foldable(I)Z in i
 # at the sides of every reel; twice or elsewhere, it isn't the hook the patch wrote.
 start-call Lapp/hushgram/extension/instagram/misc/PhoneLayout;->widthPixels(FI)I in static (FII)Z holding const:0x258 const:0x348
 once-call Lapp/hushgram/extension/instagram/misc/PhoneLayout;->widthPixels(FI)I in static (FII)Z holding const:0x258 const:0x348
+# The Reels viewer's size listener (0Edj.onLayoutChange on 386614099, the one onLayoutChange evicting an
+# LruCache) hands the big screen answer it asks as the viewer changes size (08xo.A0K) to PhoneLayout.resized
+# right after it's moved out: yes evicts the saved reel layouts and lays every reel out again, no lays out
+# again only the reel on screen. Left out, a reel playing as a tablet's window grew under the phone layout
+# stayed in a 9:16 box with black bands at its sides; twice or elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/misc/PhoneLayout;->resized(I)Z in instance (Landroid/view/View;IIIIIIII)V holding Landroid/util/LruCache;->evictAll()V
 # Emoji style hands the replace strategy EmojiCompat's process was given to EmojiStyle.replaceStrategy
 # first thing in process (00Zx.A04 on 450, the one method holding both strings below) and keeps the
 # answer. Left out, every emoji Instagram's config leaves to the phone stays the phone's; anywhere

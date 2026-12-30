@@ -35,6 +35,7 @@ internal const val PHONE_WIDTH = "$EXTENSION_PACKAGE/misc/PhoneLayout;->width(I)
 internal const val NOT_FOLDABLE = "$EXTENSION_PACKAGE/misc/PhoneLayout;->foldable(I)Z"
 internal const val ROTATES = "$EXTENSION_PACKAGE/misc/PhoneLayout;->rotates(I)Z"
 internal const val PHONE_WIDTH_PIXELS = "$EXTENSION_PACKAGE/misc/PhoneLayout;->widthPixels(FI)I"
+internal const val REELS_RESIZED = "$EXTENSION_PACKAGE/misc/PhoneLayout;->resized(I)Z"
 
 /** The names of Instagram's window width classes, the enum its big screen layout is decided by. */
 internal const val COMPACT = "COMPACT"
@@ -67,6 +68,8 @@ private const val PACKAGE_MANAGER = "Landroid/content/pm/PackageManager;"
  * rail (#515). A build that kept the check as a call to the factory needs only the factory's hook.
  * 460 also copies the comparisons into the helper's sorting of a whole window's size, which marks the
  * screen as big for the reel item layout's 9:16 column, so that sorting gets the width hook too (#1266).
+ * The Reels viewer's size listener asks the big screen answer as well, to choose between laying every reel
+ * out again and only the one on screen, so its answer goes to the extension ([findReelsResize]).
  */
 @Suppress("unused")
 val phoneLayoutPatch = patch(
@@ -86,8 +89,10 @@ val phoneLayoutPatch = patch(
         val widthCheck = findWidthCheck(width, hinge)
         val sizes = findSizeSorting(hinge)
         val turning = findOrientationSites(findScreenCheck(hinge))
+        val resize = findReelsResize()
         keepPhoneLayout(width, widthCheck, hinge, sizes)
         letBigScreensTurn(turning)
+        layReelsOutAgain(resize)
         enableStatus("phoneLayout")
     }
 }
@@ -389,6 +394,70 @@ internal fun letBigScreensTurn(sites: List<OrientationSite>) {
             """,
         )
     }
+}
+
+private const val LAYOUT_LISTENER = "Landroid/view/View\$OnLayoutChangeListener;"
+private const val LRU_CACHE = "Landroid/util/LruCache;"
+private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
+private val LAYOUT_CHANGE = listOf("Landroid/view/View;") + List(8) { "I" }
+
+/** The Reels viewer's size listener, and where it moves out its big screen answer, at [at] into [register]. */
+internal class ReelsResize(val type: String, val at: Int, val register: Int)
+
+/**
+ * Finds the one onLayoutChange outside the extension that evicts an LruCache: the Reels viewer's size listener
+ * (0Edj on 386614099). When the viewer's size changes it asks a static (UserSession) check whether the screen is
+ * big (08xo.A0K, which reads the big screen flag the phone layout keeps off) and, on yes, evicts its saved reel
+ * layouts and lays every reel out again; on no it lays out again only the reel on screen. The answer is the one
+ * such check moved out right before the if-eqz that skips the eviction. Fails when there isn't exactly one
+ * listener or one check, or something jumps onto the if-eqz.
+ */
+internal fun findReelsResize(): ReelsResize {
+    val listeners = classesCalling(LRU_CACHE, "evictAll").filter { LAYOUT_LISTENER in it.interfaces }.flatMap { classDef ->
+        classDef.methods.filter { method ->
+            method.name == "onLayoutChange" && method.returnType == "V" &&
+                method.parameterTypes.map(CharSequence::toString) == LAYOUT_CHANGE && method.instructions().any { it.calls(LRU_CACHE, "evictAll") }
+        }
+    }
+    val listener = listeners.singleOrNull()
+        ?: refuse("expected one layout listener evicting an LruCache for the Reels viewer, found ${listeners.size}")
+    val where = "${listener.definingClass}->onLayoutChange"
+    val code = listener.instructions()
+    val eviction = code.indexOfFirst { it.calls(LRU_CACHE, "evictAll") }
+    val checks = (0 until eviction).filter { at ->
+        val called = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+        code[at].opcode == Opcode.INVOKE_STATIC && called != null && called.returnType == "Z" &&
+            called.parameterTypes.map(CharSequence::toString) == listOf(USER_SESSION) &&
+            code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT && code.getOrNull(at + 2)?.opcode == Opcode.IF_EQZ &&
+            (code[at + 2] as OneRegisterInstruction).registerA == (code[at + 1] as OneRegisterInstruction).registerA
+    }
+    val check = checks.singleOrNull() ?: refuse("expected one big screen check before the eviction in $where, found ${checks.size}")
+    if (check + 2 in listener.jumpTargets()) refuse("something in $where jumps onto the test of its big screen check")
+    return ReelsResize(listener.definingClass, check + 1, (code[check + 1] as OneRegisterInstruction).registerA)
+}
+
+/**
+ * Hands the Reels viewer's big screen answer to [REELS_RESIZED] right after it's moved out, so a window resized
+ * under the phone layout on a big screen lays every reel out again at its new size. Range call, so the register
+ * may be any.
+ */
+internal fun layReelsOutAgain(resize: ReelsResize) {
+    val listener = mutableClassDefBy(resize.type).methods.single {
+        it.name == "onLayoutChange" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == LAYOUT_CHANGE
+    }
+    val register = "v${resize.register}"
+    listener.addInstructions(
+        resize.at + 1,
+        """
+            invoke-static/range { $register .. $register }, $REELS_RESIZED
+            move-result $register
+        """,
+    )
+}
+
+private fun Instruction.calls(type: String, name: String): Boolean {
+    val called = (this as? ReferenceInstruction)?.reference as? MethodReference
+    return called != null && called.definingClass == type && called.name == name
 }
 
 private fun Method.instructions(): List<Instruction> = readOnly().implementation?.instructions?.toList() ?: emptyList()

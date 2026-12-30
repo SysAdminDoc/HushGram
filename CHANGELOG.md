@@ -155,6 +155,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* On a tablet with `Glass tab bar` or `Phone layout on big screens` on, a reel that was playing when Instagram's window grew (split screen, a foldable opening, a free-form window) now fills the new width like the next reel does. It used to stay in a narrow box with black bands down both sides.
 * The PIN lock's box and other HushGram dialogs now fit the screen after it changes size, on tablets, foldables and split screen. They used to keep their old width and run off the edge.
 * `Hide profile tabs` could treat your own profile as someone else's after you'd looked at a few other profiles, so the wrong pick applied. It now reads whose profile it is the way Instagram does.
 * A docked glass pill on Instagram's older tab bar keeps the screen above it after a trip to Reels and back. The screen used to stop under the bar on Reels or leave a band over the pill on Home.

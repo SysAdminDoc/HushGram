@@ -35,6 +35,10 @@ import java.util.function.BooleanSupplier;
  * (#700, #714), so where the sorting picks an orientation its answer goes to {@link #rotates}, which
  * gives back what the screen's own size sorts as.
  *
+ * <p>The Reels viewer's own size check takes a window that changes size the phone's way too, so with the
+ * phone layout on a big screen its answer goes to {@link #resized}, which has every reel laid out again at
+ * the new size the way Instagram does on a big screen.
+ *
  * <p>Every hook fails open: with the switch off, HushGram paused, the settings not read yet or
  * anything thrown, Instagram's own answer stands.
  */
@@ -51,6 +55,9 @@ public final class PhoneLayout {
     /** The step a failed read of the screen's size is reported under. */
     static final String SCREEN = "screen read";
 
+    /** What a Reels viewer size change that laid every reel out again is counted under. */
+    static final String COUNT_RESIZED = "reels laid out again after a window resize";
+
     /** The feature Instagram checks for to decide the phone is a foldable. */
     static final String HINGE_FEATURE = "android.hardware.sensor.hinge_angle";
 
@@ -62,6 +69,7 @@ public final class PhoneLayout {
 
     private static volatile boolean loggedWidth;
     private static volatile boolean loggedFoldable;
+    private static volatile boolean loggedResized;
 
     private PhoneLayout() {
     }
@@ -161,6 +169,38 @@ public final class PhoneLayout {
             HookStatus.invoked(FamilyNames.PHONE_LAYOUT);
             if (read || !on.getAsBoolean()) return read;
             return big.getAsBoolean();
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.PHONE_LAYOUT, SCREEN, t);
+            return read;
+        }
+    }
+
+    /**
+     * Asked as the Reels viewer's size changes, with whether Instagram sorts the screen as big there (non-zero for
+     * yes), which picks how it takes the change. A big screen drops every reel's saved layout and lays each one out
+     * again at the new size. A phone lays out again only the reel on screen, from the layout it saved for that reel,
+     * and keeps the rest. With a tablet kept on the phone layout, a window that grew while a reel played (split
+     * screen, a foldable opening, a free-form window, wm size) left the playing reel in a 9:16 box with black bands
+     * at its sides while the next one filled the new width. So while the switch is on and the screen or a window
+     * has been wider than a phone, the answer is yes and every reel is laid out again, as it is without the switch.
+     * Instagram's own answer while the switch is off, HushGram is paused, the settings aren't ready or nothing was
+     * ever wider than a phone. Never throws.
+     */
+    public static boolean resized(int instagram) {
+        return resized(instagram, PhoneLayout::switchedOn, () -> narrowed() || screenIsBig());
+    }
+
+    static boolean resized(int instagram, BooleanSupplier on, BooleanSupplier wide) {
+        boolean read = instagram != 0;
+        try {
+            HookStatus.invoked(FamilyNames.PHONE_LAYOUT);
+            if (read || !on.getAsBoolean() || !wide.getAsBoolean()) return read;
+            HookStatus.counted(FamilyNames.PHONE_LAYOUT, COUNT_RESIZED);
+            if (!loggedResized) {
+                loggedResized = true;
+                Logger.printDebug(() -> "Phone layout: the Reels viewer changed size, every reel laid out again");
+            }
+            return true;
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.PHONE_LAYOUT, SCREEN, t);
             return read;

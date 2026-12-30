@@ -63,7 +63,9 @@ class PhoneLayoutHookTest {
         assertEquals("Z", rotates.returnType)
         val pixels = phone.methods.single { it.name == "widthPixels" && it.parameterTypes.map(CharSequence::toString) == listOf("F", "I") }
         assertEquals("I", pixels.returnType)
-        for (method in listOf(width, foldable, rotates, pixels)) {
+        val resized = phone.methods.single { it.name == "resized" && it.parameterTypes.map(CharSequence::toString) == listOf("I") }
+        assertEquals("Z", resized.returnType)
+        for (method in listOf(width, foldable, rotates, pixels, resized)) {
             assertTrue(method.name, AccessFlags.PUBLIC.isSet(method.accessFlags) && AccessFlags.STATIC.isSet(method.accessFlags))
         }
     }
@@ -218,6 +220,42 @@ class PhoneLayoutHookTest {
             // The contract rule for the size sorting's hook holds on every build of the version (#1266).
             assertTrue("${base.parentFile.name}: the helper's size sorting has its own width comparisons",
                 builds(base, base.parentFile.name).second)
+        }
+    }
+
+    /**
+     * On every build, declared and other: the Reels viewer's size listener hands its big screen answer to the
+     * extension right after it's moved out, the test skipping the eviction comes right after the hook, and the rest
+     * stays as it was.
+     */
+    @Test
+    fun eachBuildHandsTheReelsResizeOn() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
+            Fixtures.otherBuilds()
+        assertTrue("no fixture of a declared build", bundles.isNotEmpty())
+        val evict = "Landroid/util/LruCache;->evictAll()V"
+        for (bundle in bundles) {
+            val label = if (bundle.name == "base.apk") bundle.parentFile.name else bundle.name
+            val types = FixtureDex.methodsWhere(bundle, { dex -> dex.methodSection.any { it.toString() == evict } }) { method ->
+                method.name == "onLayoutChange" && method.implementation?.instructions?.any { it.referenceText() == evict } == true
+            }.mapTo(HashSet()) { it.definingClass }
+            val context = PatchContexts.of(FixtureDex.classes(bundle, types).values.toList())
+            val resize = findReelsResize()
+            val before = context.method(resize.type, "onLayoutChange").code().map(::text)
+
+            layReelsOutAgain(resize)
+
+            val after = context.method(resize.type, "onLayoutChange").code()
+            val hook = after[resize.at + 1]
+            assertEquals("$label: the hook right after the big screen answer", REELS_RESIZED, hook.referenceText())
+            assertEquals("$label: the hook takes the answer", resize.register to 1,
+                (hook as RegisterRangeInstruction).startRegister to hook.registerCount)
+            assertEquals("$label: the answer goes back", Opcode.MOVE_RESULT, after[resize.at + 2].opcode)
+            assertEquals("$label: into the same register", resize.register, (after[resize.at + 2] as OneRegisterInstruction).registerA)
+            assertEquals("$label: the test right after", Opcode.IF_EQZ, after[resize.at + 3].opcode)
+            assertEquals("$label: the rest stays", before,
+                after.filterIndexed { at, _ -> at != resize.at + 1 && at != resize.at + 2 }.map(::text))
         }
     }
 
