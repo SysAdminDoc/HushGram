@@ -2626,6 +2626,17 @@ start-call Lapp/hushgram/extension/instagram/download/StorySongSave;->saving(Lja
 once-call Lapp/hushgram/extension/instagram/download/StorySongSave;->saving(Ljava/lang/Object;)V in instance (Landroid/graphics/Bitmap;*)V pooled holding PhotoViewController#getMediaScreenshot_mediaScreen_is_null
 start-call Lapp/hushgram/extension/instagram/download/StorySongSave;->saved(Ljava/lang/String;)V in instance (Ljava/lang/String;)V class-holding photo_to_video_conversion_failed const:0x1212289
 once-call Lapp/hushgram/extension/instagram/download/StorySongSave;->saved(Ljava/lang/String;)V in instance (Ljava/lang/String;)V class-holding photo_to_video_conversion_failed const:0x1212289
+# A photo story with nothing on it that moves is saved as a still, and the render reports it to one
+# of the gallery save's two still callbacks instead, each handing whether it saved and the still's
+# path to stillSaved first thing in its one (boolean, String) method: the photo's, the class loading
+# save_to_gallery_failed and the marker between its methods (LX/0Nf1;->GDT on 386614099; the other
+# class loading the string, a table of names, doesn't load the marker), and a photo with a camera
+# effect's, the one class loading save_screenshot_failed (LX/0NfU;->GIP). Each once in its method.
+# Left out, a photo story saved with its song stays a silent still.
+start-call Lapp/hushgram/extension/instagram/download/StorySongSave;->stillSaved(ILjava/lang/String;)V in instance (ZLjava/lang/String;)V class-holding save_to_gallery_failed const:0x1212289
+once-call Lapp/hushgram/extension/instagram/download/StorySongSave;->stillSaved(ILjava/lang/String;)V in instance (ZLjava/lang/String;)V class-holding save_to_gallery_failed const:0x1212289
+start-call Lapp/hushgram/extension/instagram/download/StorySongSave;->stillSaved(ILjava/lang/String;)V in instance (ZLjava/lang/String;)V class-holding save_screenshot_failed const:0x1212289
+once-call Lapp/hushgram/extension/instagram/download/StorySongSave;->stillSaved(ILjava/lang/String;)V in instance (ZLjava/lang/String;)V class-holding save_screenshot_failed const:0x1212289
 # Your own highlights' menus are built as a list (#339): the builder holding story_highlight_action_sheet
 # and itas-android, and the class's one static taking the menu alone and answering a list, picked by
 # the label key only the menu's class loads. Each tells the extension which menu it's building first

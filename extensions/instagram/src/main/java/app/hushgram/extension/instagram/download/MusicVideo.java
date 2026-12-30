@@ -180,7 +180,7 @@ final class MusicVideo {
             if (progress.cancelled()) return cancelled();
             progress.joining();
             video = File.createTempFile("video", ".mp4", folder);
-            Downloader.Result built = build(pictureFile, soundFile, music, video, progress);
+            Downloader.Result built = build(FamilyNames.REEL_DOWNLOAD, pictureFile, soundFile, music, video, progress);
             if (!built.ok()) return built;
             // Both are in the video now. Kept, they'd sit beside it and the gallery's copy of it.
             pictureFile = DashSave.discard(pictureFile);
@@ -220,10 +220,11 @@ final class MusicVideo {
 
     /**
      * Builds the video into [out] from the picture in [pictureFile] and the track in [soundFile].
-     * A failure is counted as the music that couldn't be read or the video that couldn't be
-     * encoded, whichever step it came in.
+     * A failure is counted under [family] as the music that couldn't be read or the video that
+     * couldn't be encoded, whichever step it came in. Save stories with their song makes a video of
+     * a story saved as a still with this too ({@link StorySongSave}).
      */
-    private static Downloader.Result build(File pictureFile, File soundFile, Music music, File out,
+    static Downloader.Result build(String family, File pictureFile, File soundFile, Music music, File out,
             Downloader.Progress progress) {
         String[] step = { AUDIO_UNREADABLE };
         try {
@@ -233,7 +234,7 @@ final class MusicVideo {
             if (progress.cancelled()) return cancelled();
             final String label = step[0];
             final String what = AUDIO_UNREADABLE.equals(label) ? "the music could not be read" : "the video could not be built";
-            HookStatus.counted(FamilyNames.REEL_DOWNLOAD, label);
+            HookStatus.counted(family, label);
             Logger.diagnosticError(DiagnosticCategory.DOWNLOADS, SOURCE, () -> what, t);
             return Downloader.Result.fail(Downloader.Status.BUILD_ERROR, what);
         }

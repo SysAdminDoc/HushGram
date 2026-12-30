@@ -38,19 +38,22 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Save stories with their song (#1112): a photo story with a music sticker, saved from the story
  * editor before it's posted, comes out as a video with the song's clip as its sound.
  *
- * <p>Instagram's editor saves such a story as a video, a render of the photo and its stickers, but
- * with no sound. The patch calls {@link #saving} with the editor's composition as the save starts,
- * and {@link #saved} with the rendered file once the gallery save finishes. The composition holds
- * the story's stickers, and a music sticker carries the song: its progressive address, where the
- * clip starts and how long it plays. {@link #saving} reads those, and {@link #saved} fetches the
- * song through the same checks as every other save (one media request, the kind Download any reel
- * makes for a photo post with music, #71), copies the clip's AAC frames into a copy of Instagram's
- * file beside its video, untouched, and saves that copy the way any HushGram save is saved.
+ * <p>Instagram 460's editor saves such a story as a still picture, with no sound. Only a story
+ * with something on it that moves, a moving camera effect or an animated sticker, is rendered to
+ * a video instead, still silent. The patch calls {@link #saving} with the editor's composition as
+ * the save starts, then {@link #stillSaved} with the still once the gallery save writes it, or
+ * {@link #saved} with the video once the render to video does. The composition holds the story's
+ * stickers, and a music sticker carries the song: its progressive address, where the clip starts
+ * and how long it plays. {@link #saving} reads those, and either end fetches the song through the
+ * same checks as every other save (one media request, the kind Download any reel makes for a photo
+ * post with music, #71). A still becomes a video the way that photo post does, held for the clip
+ * with the clip as its sound; a video gets the clip's AAC frames copied into a copy of it beside
+ * its picture, untouched. Either is saved the way any HushGram save is saved.
  *
  * <p>Nothing Instagram posts or sends changes: the editor's own save runs as it always did, and its
  * silent copy stays in the gallery. Whatever goes wrong here only leaves that copy and a line under
  * {@link #SOURCE}. A send from the editor goes through the same render, but only the gallery save's
- * end is hooked, so a send never reaches {@link #saved}.
+ * callbacks are hooked, so a send never reaches {@link #stillSaved} or {@link #saved}.
  */
 public final class StorySongSave {
     private StorySongSave() {
@@ -139,12 +142,11 @@ public final class StorySongSave {
     }
 
     /**
-     * Called with the [path] of the file Instagram saved, at the top of the gallery save's success
-     * callback. Opens that file now, so the copy is safe whatever Instagram does with it later,
-     * and hands the rest to a worker. Never throws.
+     * Called with the [path] of the video Instagram saved, at the top of the success callback of
+     * the gallery save's render to video, which a photo story with something on it that moves
+     * gets. Hands the file and the song to a worker. Never throws.
      */
     public static void saved(String path) {
-        InputStream rendered = null;
         try {
             Pending pending = PENDING.getAndSet(null);
             String refusal = refusal(on(), pending, path, System.currentTimeMillis());
@@ -153,6 +155,19 @@ public final class StorySongSave {
                 if (pending != null) log(() -> refusal);
                 return;
             }
+            hand(path, pending.music, false);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story song save", t);
+        }
+    }
+
+    /**
+     * Opens the file Instagram saved at [path] now, so the copy is safe whatever Instagram does
+     * with it later, and hands it, a [still] picture or a video, and [music] to a worker. Never throws.
+     */
+    private static void hand(String path, MusicVideo.Music music, boolean still) {
+        InputStream saved = null;
+        try {
             Context application = Utils.getContext();
             if (application == null) {
                 log(() -> "no context to save with, so the save stays Instagram's");
@@ -160,10 +175,9 @@ public final class StorySongSave {
             }
             final Context app = application.getApplicationContext() != null ? application.getApplicationContext() : application;
             final InputStream source = open(app, path);
-            rendered = source;
-            final MusicVideo.Music music = pending.music;
-            if (worker.test(() -> finish(app, source, music))) {
-                rendered = null;
+            saved = source;
+            if (worker.test(() -> finish(app, source, music, still))) {
+                saved = null;
             } else {
                 log(() -> "the worker queue is full, so the save stays Instagram's");
             }
@@ -171,8 +185,66 @@ public final class StorySongSave {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story song save", t);
             log(() -> "the save stays Instagram's: " + t.getClass().getSimpleName());
         } finally {
-            close(rendered);
+            close(saved);
         }
+    }
+
+    /**
+     * Called with whether the gallery save of a still worked, non-zero for yes, and the still's
+     * [path], at the top of the two callbacks the editor's gallery save hands a still render: the
+     * photo's, and the one for a photo with a camera effect. A photo story with nothing on it that
+     * moves is saved as a still, so this, not {@link #saved}, is where its song goes in: the still
+     * is opened now, and a worker makes a video of it that plays the sticker's clip. Never throws.
+     */
+    public static void stillSaved(int saved, String path) {
+        try {
+            Pending pending = PENDING.getAndSet(null);
+            boolean on = on();
+            long now = System.currentTimeMillis();
+            StillJoin join = stillJoin(on, pending, saved != 0, path, now);
+            if (join == null) {
+                // Without a song there's nothing to say: a plain photo saved with the switch on.
+                if (pending != null) {
+                    String why = saved == 0 ? "Instagram couldn't save the picture, so there's nothing to add the song to"
+                        : refusal(on, pending, path, now);
+                    log(() -> why);
+                }
+                return;
+            }
+            hand(join.path, join.music, true);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story song save", t);
+        }
+    }
+
+    /** A clip that gives no length plays this long on a still: Instagram's default for a story's song. */
+    static final long STILL_DEFAULT_MS = 15_000L;
+
+    /** The longest video a still makes, as long as a story runs. */
+    static final long STILL_MAX_MS = 60_000L;
+
+    /** A still Instagram saved, and the clip of the song the video made of it plays. */
+    static final class StillJoin {
+        final String path;
+        final MusicVideo.Music music;
+
+        StillJoin(String path, MusicVideo.Music music) {
+            this.path = path;
+            this.music = music;
+        }
+    }
+
+    /**
+     * What a still Instagram [saved] at [path] becomes, or null when it stays Instagram's alone:
+     * the switch is [on], [pending] is the song the save's start found, and it's [nowMs] now. The
+     * video plays the sticker's clip from where it starts for as long as it plays, Instagram's
+     * default when it gives no length, and no longer than a story.
+     */
+    static StillJoin stillJoin(boolean on, Pending pending, boolean saved, String path, long nowMs) {
+        if (!saved || refusal(on, pending, path, nowMs) != null) return null;
+        MusicVideo.Music music = pending.music;
+        long length = music.lengthMs > 0 ? Math.min(music.lengthMs, STILL_MAX_MS) : STILL_DEFAULT_MS;
+        return new StillJoin(path, length == music.lengthMs ? music : new MusicVideo.Music(music.url, music.startMs, length));
     }
 
     /**
@@ -303,13 +375,13 @@ public final class StorySongSave {
     // ---------------------------------------------------------------- the save
 
     /**
-     * Builds the video with sound from [rendered], Instagram's file, and [music], then saves it.
-     * Runs on a worker, and never throws.
+     * Builds the video with sound from [rendered], Instagram's file, a [still] picture or a video,
+     * and [music], then saves it. Runs on a worker, and never throws.
      */
-    private static void finish(Context application, InputStream rendered, MusicVideo.Music music) {
+    private static void finish(Context application, InputStream rendered, MusicVideo.Music music, boolean still) {
         File out = null;
         try {
-            out = build(application, rendered, music);
+            out = build(application, rendered, music, still);
             final File file = out;
             MediaSave.start(application, true, (writer, progress) -> {
                 try {
@@ -339,32 +411,46 @@ public final class StorySongSave {
     }
 
     /**
-     * The video with sound, a work file the caller discards: a copy of [rendered] with [music]'s
-     * clip beside its picture. Throws {@link Refused} with the reason, or whatever failed.
+     * The video with sound, a work file the caller discards: from a copy of [rendered], a [still]
+     * picture held for [music]'s clip or a video with that clip beside its picture. Throws
+     * {@link Refused} with the reason, or whatever failed.
      */
-    static File build(Context application, InputStream rendered, MusicVideo.Music music) throws IOException {
+    static File build(Context application, InputStream rendered, MusicVideo.Music music, boolean still) throws IOException {
         File folder = DashSave.workFolder(application);
         if (folder == null) throw new Refused("there's no cache folder to work in");
-        File video = File.createTempFile("story", ".mp4", folder);
+        File saved = File.createTempFile("story", still ? ".part" : ".mp4", folder);
         File sound = null;
         File out = null;
         boolean done = false;
         try {
-            copy(rendered, video, MediaSave.cap());
+            copy(rendered, saved, MediaSave.cap());
             sound = File.createTempFile("song", ".mp4", folder);
             Downloader.Result fetched = DashSave.fetchWork(music.url, Downloader.Kind.AUDIO, sound,
                 MediaSave.policyFor(application), MediaSave.cap(), Downloader.SILENT);
             if (!fetched.ok()) throw new Refused("the song could not be fetched: " + fetched);
             out = File.createTempFile("story-song", ".mp4", folder);
-            String joined = join(video, sound, music, out);
+            String joined = still ? picture(saved, sound, music, out) : join(saved, sound, music, out);
             log(() -> "joined " + joined);
             done = true;
             return out;
         } finally {
-            DashSave.discard(video);
+            DashSave.discard(saved);
             DashSave.discard(sound);
             if (!done) DashSave.discard(out);
         }
+    }
+
+    /**
+     * Writes [out] from the still in [pictureFile], held for as long as [music]'s clip of the AAC
+     * track in [soundFile] plays, with that clip as its sound, the way a photo post with music is
+     * saved (#71): the picture encoded as H.264 at about a frame a second, the clip's frames copied
+     * in as they are. Answers what went in, or throws.
+     */
+    static String picture(File pictureFile, File soundFile, MusicVideo.Music music, File out) throws IOException {
+        Downloader.Result built = MusicVideo.build(FamilyNames.STORY_DOWNLOAD, pictureFile, soundFile, music, out,
+            Downloader.SILENT);
+        if (!built.ok()) throw new Refused("the picture could not be made a video: " + built);
+        return "the picture to " + music + ", " + DashSave.savedFormat(out);
     }
 
     /** Copies [from] into the work file [into], refusing a file over [cap] or the room there is. */
@@ -491,5 +577,10 @@ public final class StorySongSave {
     /** The song the running save found, or null, for a test. */
     static Pending pendingForTests() {
         return PENDING.get();
+    }
+
+    /** Keeps [pending] as the song a save found, for a test, which has no music sticker class to read one from. */
+    static void holdForTests(Pending pending) {
+        PENDING.set(pending);
     }
 }

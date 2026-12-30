@@ -14,8 +14,10 @@ import static org.junit.Assert.fail;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.util.ArrayList;
+import java.io.FileOutputStream;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Predicate;
 
 import org.junit.After;
 import org.junit.Rule;
@@ -65,8 +67,11 @@ public class StorySongSaveTest {
         StickerState A05 = new StickerState();
     }
 
+    private final Predicate<Runnable> realWorker = StorySongSave.worker;
+
     @After
     public void tearDown() {
+        StorySongSave.worker = realWorker;
         StorySongSave.musicForTests = null;
         StorySongSave.clearForTests();
         Settings.STORY_SONG_SAVE.resetToDefault();
@@ -136,6 +141,79 @@ public class StorySongSaveTest {
         assertNull(StorySongSave.pendingForTests());
     }
 
+    /**
+     * On 460 a photo story's Save writes a still picture, not a video. A still saved with the switch on and the
+     * sticker's song found as the save started is joined to the sticker's clip, from where it starts for as long as
+     * it plays. A clip that gives no length plays Instagram's default 15 seconds and a longer one than a story holds
+     * stops at 60, and a failed save, a switch that's off, no song or no file leaves Instagram's still alone.
+     */
+    @Test
+    public void aSavedStillWithItsSongIsJoinedToTheStickersClip() {
+        String still = "/storage/emulated/0/Pictures/Instagram/IMG_20261230_110753_326.webp";
+        StorySongSave.Pending found = new StorySongSave.Pending(
+                new MusicVideo.Music("https://scontent.cdninstagram.com/song.mp4", 89_000, 20_000), 1_000L);
+        StorySongSave.StillJoin join = StorySongSave.stillJoin(true, found, true, still, 2_000L);
+        assertNotNull("a saved still with its song is joined", join);
+        assertEquals(still, join.path);
+        assertEquals("https://scontent.cdninstagram.com/song.mp4", join.music.url);
+        assertEquals("from where the sticker's clip starts", 89_000, join.music.startMs);
+        assertEquals("for as long as it plays", 20_000, join.music.lengthMs);
+
+        StorySongSave.StillJoin unsaid = StorySongSave.stillJoin(true, new StorySongSave.Pending(
+                new MusicVideo.Music("https://x", 89_000, -1), 1_000L), true, still, 2_000L);
+        assertEquals("a clip with no length plays Instagram's default", StorySongSave.STILL_DEFAULT_MS, unsaid.music.lengthMs);
+        assertEquals(89_000, unsaid.music.startMs);
+        StorySongSave.StillJoin longer = StorySongSave.stillJoin(true, new StorySongSave.Pending(
+                new MusicVideo.Music("https://x", 0, 90_000), 1_000L), true, still, 2_000L);
+        assertEquals("no longer than a story", StorySongSave.STILL_MAX_MS, longer.music.lengthMs);
+
+        assertNull("a save that failed", StorySongSave.stillJoin(true, found, false, still, 2_000L));
+        assertNull("the switch off", StorySongSave.stillJoin(false, found, true, still, 2_000L));
+        assertNull("no song", StorySongSave.stillJoin(true, null, true, still, 2_000L));
+        assertNull("no file", StorySongSave.stillJoin(true, found, true, null, 2_000L));
+        assertNull("a song found too long before", StorySongSave.stillJoin(true, found, true, still,
+                1_000L + StorySongSave.STALE_MS + 1));
+    }
+
+    /**
+     * The still's hook, with the switch on, after a save that found a song: one join goes to the worker and the song
+     * is used up, and the join, given a song it can't fetch, leaves Instagram's still and no work file behind.
+     */
+    @Test
+    public void theStillsHookHandsOneJoinToTheWorker() throws Exception {
+        Settings.STORY_SONG_SAVE.save(true);
+        // What saving() keeps when the composition's music sticker names its song, a clip it can't fetch.
+        MusicVideo.Music song = new MusicVideo.Music("http://scontent.cdninstagram.com/song.mp4", 89_000, 20_000);
+        List<Runnable> queued = new ArrayList<>();
+        StorySongSave.worker = job -> queued.add(job);
+        File folder = DashSave.workFolder(RuntimeEnvironment.getApplication());
+        assertNotNull(folder);
+        File still = File.createTempFile("still", ".webp", RuntimeEnvironment.getApplication().getCacheDir());
+        try (FileOutputStream out = new FileOutputStream(still)) {
+            out.write(new byte[] { 'R', 'I', 'F', 'F' });
+        }
+        int before = count(folder);
+        try {
+            StorySongSave.stillSaved(1, still.getPath());
+            assertTrue("no song found, nothing to do", queued.isEmpty());
+
+            StorySongSave.holdForTests(new StorySongSave.Pending(song, System.currentTimeMillis()));
+            StorySongSave.stillSaved(0, still.getPath());
+            assertTrue("a save that failed has nothing to join", queued.isEmpty());
+            assertNull("and uses the song up", StorySongSave.pendingForTests());
+
+            StorySongSave.holdForTests(new StorySongSave.Pending(song, System.currentTimeMillis()));
+            StorySongSave.stillSaved(1, still.getPath());
+            assertEquals("one join for the worker", 1, queued.size());
+            assertNull("the song is used once", StorySongSave.pendingForTests());
+            queued.get(0).run();
+            assertTrue("Instagram's still stays", still.isFile());
+            assertEquals("no work file left", before, count(folder));
+        } finally {
+            assertTrue(still.delete());
+        }
+    }
+
     /** A song that can't be fetched leaves Instagram's save alone and says why, with no work file left behind. */
     @Test
     public void aSongThatCantBeFetchedLeavesInstagramsSave() throws Exception {
@@ -144,7 +222,7 @@ public class StorySongSaveTest {
         int before = count(folder);
         try {
             StorySongSave.build(RuntimeEnvironment.getApplication(), new ByteArrayInputStream(new byte[] { 0, 0, 0, 24 }),
-                    new MusicVideo.Music("http://scontent.cdninstagram.com/song.mp4", 0, 15_000));
+                    new MusicVideo.Music("http://scontent.cdninstagram.com/song.mp4", 0, 15_000), false);
             fail("a song that can't be fetched builds nothing");
         } catch (StorySongSave.Refused refused) {
             assertTrue(refused.getMessage(), refused.getMessage().startsWith("the song could not be fetched"));

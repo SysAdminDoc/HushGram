@@ -31,6 +31,7 @@ private const val STORY_SONG_PATCH = "Download any story"
 internal const val STORY_SONG_SAVE = "$EXTENSION_PACKAGE/download/StorySongSave;"
 internal const val SONG_SAVING = "$STORY_SONG_SAVE->saving(Ljava/lang/Object;)V"
 internal const val SONG_SAVED = "$STORY_SONG_SAVE->saved(Ljava/lang/String;)V"
+internal const val STILL_SAVED = "$STORY_SONG_SAVE->stillSaved(ILjava/lang/String;)V"
 
 /** The story editor's photo screen, by the name Redex keeps in it, and a string it loads. */
 internal const val PHOTO_EDITOR_NAME = "PhotoViewController"
@@ -41,6 +42,9 @@ internal const val EDITOR_SEND_STRING = "required_photo_overlay_failed"
 
 private const val BITMAP_TYPE = "Landroid/graphics/Bitmap;"
 private const val SAVED_PATH = "Ljava/lang/String;"
+
+/** What a still save's callback takes: whether the still was saved, and its path. */
+private val STILL_SAVED_PARAMETERS = listOf("Z", SAVED_PATH)
 
 /**
  * The editor's composition of a story, the one class holding the photo's crop, its place on the canvas and its
@@ -54,9 +58,10 @@ private val COMPOSITION_FIELDS = setOf(
 
 /**
  * Where Save stories with their song goes: the editor's [save], which renders the story for a save or a send,
- * the index of its [composition] parameter, and the gallery save's [saved] callback, `onSuccess(String)`.
+ * the index of its [composition] parameter, the gallery save's [saved] callback for a render to video,
+ * `onSuccess(String)`, and its two callbacks for a still render, each one's `(boolean, String)` method in [stills].
  */
-internal class StorySongSites(val save: Method, val composition: Int, val saved: Method)
+internal class StorySongSites(val save: Method, val composition: Int, val saved: Method, val stills: List<Method>)
 
 /**
  * Finds what Save stories with their song needs (#1112), before anything changes:
@@ -67,7 +72,11 @@ internal class StorySongSites(val save: Method, val composition: Int, val saved:
  *   nothing jumping to its first instruction;
  * - the one method calling it that doesn't load [EDITOR_SEND_STRING], the gallery save (042P.A08; the send,
  *   042P.A09, loads it), and the one class it creates that implements the callback, whose `onSuccess(String)`
- *   gets the saved file's path (LX/0NNq), again with nothing jumping to its first instruction.
+ *   gets the saved file's path (LX/0NNq), again with nothing jumping to its first instruction;
+ * - the two other classes the gallery save creates that implement a type the render takes, its callbacks for a
+ *   still: the render saves a photo story as a still picture unless something on it moves, and reports it to the
+ *   photo's (LX/0Nf1, by GDT) or, for a photo with a camera effect, the effect's (LX/0NfU, by GIP), each by its one
+ *   `(boolean, String)` method, with whether it saved and the still's path, nothing jumping to its first instruction.
  */
 internal fun findStorySongSites(): StorySongSites {
     fun refuse(why: String): Nothing = throw PatchException("$STORY_SONG_PATCH: $why")
@@ -104,7 +113,23 @@ internal fun findStorySongSites(): StorySongSites {
     }
     val saved = successes.singleOrNull() ?: refuse("${callbackClass.type} has no onSuccess(String) of its own")
     if (0 in saved.jumpTargets()) refuse("something in ${callbackClass.type}->onSuccess jumps to its first instruction")
-    return StorySongSites(save, composition, saved)
+
+    val renderTypes = parameters.toSet()
+    val stillClasses = created.mapNotNull { classDefByOrNull(it) }
+        .filter { it.type != callbackClass.type && it.interfaces.any(renderTypes::contains) }
+    if (stillClasses.size != 2) {
+        refuse("expected two still callbacks the gallery save ${editor.type}->${saver.name} creates, found ${stillClasses.size}")
+    }
+    val stills = stillClasses.map { still ->
+        val shaped = still.methods.filter {
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.implementation != null &&
+                it.parameterTypes.map(Any::toString) == STILL_SAVED_PARAMETERS
+        }
+        val method = shaped.singleOrNull() ?: refuse("${still.type} has no one (boolean, String) method of its own")
+        if (0 in method.jumpTargets()) refuse("something in ${still.type}->${method.name} jumps to its first instruction")
+        method
+    }
+    return StorySongSites(save, composition, saved, stills)
 }
 
 /**
@@ -129,8 +154,10 @@ internal fun findStorySongSave(): (() -> Unit)? {
 
 /**
  * First thing in the editor's render, hands the composition to [SONG_SAVING], which reads a music sticker's song
- * before the body can reuse the register; and first thing in the gallery save's onSuccess, hands the saved file's
- * path to [SONG_SAVED]. The send's callback isn't touched, so only a gallery save ends with the song.
+ * before the body can reuse the register; first thing in the gallery save's onSuccess, hands the saved video's
+ * path to [SONG_SAVED]; and first thing in each still callback, hands whether the still was saved and its path to
+ * [STILL_SAVED], which takes the boolean as an int. The send's callbacks aren't touched, so only a gallery save
+ * ends with the song.
  */
 internal fun saveStoriesWithTheirSong(sites: StorySongSites) {
     val save = sites.save.mutable()
@@ -140,6 +167,13 @@ internal fun saveStoriesWithTheirSong(sites: StorySongSites) {
     val saved = sites.saved.mutable()
     val path = saved.parameterRegister(0)
     saved.addInstructions(0, "invoke-static/range { $path .. $path }, $SONG_SAVED")
+    for (still in sites.stills) {
+        val callback = still.mutable()
+        // The two parameters sit side by side, a boolean taking one register.
+        val first = callback.parameterRegister(0)
+        val last = callback.parameterRegister(1)
+        callback.addInstructions(0, "invoke-static/range { $first .. $last }, $STILL_SAVED")
+    }
 }
 
 private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.calls(method: Method): Boolean {
