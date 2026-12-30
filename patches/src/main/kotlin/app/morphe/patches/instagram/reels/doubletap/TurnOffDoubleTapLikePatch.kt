@@ -15,7 +15,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesHolding
-import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
@@ -68,7 +67,7 @@ private const val GESTURE_LISTENER = "Landroid/view/GestureDetector\$SimpleOnGes
 
 /**
  * What a chat's double tap on a message loads: the count of double-tap tips it has shown, then the
- * reaction's source. The chat's gesture listeners and its Compose message list both call it.
+ * reaction's source. Three methods call it on 386614099 (08Or.A01, 0E8C.A00 and 06Qe.FSZ).
  */
 internal const val MESSAGE_TIP_COUNT = "should_show_like_direct_message_count"
 internal const val MESSAGE_DOUBLE_TAP = "double_tap"
@@ -161,8 +160,7 @@ internal fun findDoubleTaps(): DoubleTaps {
     // keeps: those in the classes the patcher's indexes name for the chat's double tap, the gesture
     // listeners' double taps (the Reels viewer's and the comment rows'), and the methods handed what
     // the like takes. Reading every method's code here was a measured share of patching (#173).
-    val chats = classesLoadingString(MESSAGE_TIP_COUNT).mapTo(HashSet()) { it.type }
-        .apply { retainAll(classesLoadingString(MESSAGE_DOUBLE_TAP).mapTo(HashSet()) { it.type }) }
+    val chats = classesHolding(MESSAGE_TIP_COUNT, MESSAGE_DOUBLE_TAP).mapTo(HashSet()) { it.type }
     val listeners = mutableListOf<Method>()
     val messages = mutableListOf<Method>()
     val carriers = mutableListOf<Method>()
@@ -211,20 +209,13 @@ internal fun findDoubleTaps(): DoubleTaps {
 }
 
 /**
- * Whether [method] loads both [MESSAGE_TIP_COUNT] and [MESSAGE_DOUBLE_TAP], each itself or from a
- * pool of shared strings, since Redex can ask a pool for the tip count. Only a method that loads one of them
- * itself or hands a message's id to an interface call is asked about its pooled strings.
+ * Whether [method] loads both [MESSAGE_TIP_COUNT] and [MESSAGE_DOUBLE_TAP] itself, as every 460
+ * build's message double tap does (08Or.A00 on 386614099); none asks a pool of shared strings for
+ * either.
  */
 internal fun isMessageDoubleTap(method: Method, code: List<Instruction> = method.code()): Boolean {
     val raw = code.mapNotNullTo(HashSet()) { it.stringLoaded() }
-    val reacts = code.any { instruction ->
-        (instruction.opcode == Opcode.INVOKE_INTERFACE || instruction.opcode == Opcode.INVOKE_INTERFACE_RANGE) &&
-            ((instruction as ReferenceInstruction).reference as? MethodReference)?.parameterTypes?.any { it.toString() == MESSAGE_ID } == true
-    }
-    if (MESSAGE_TIP_COUNT in raw && MESSAGE_DOUBLE_TAP in raw) return true
-    if (!reacts && MESSAGE_TIP_COUNT !in raw && MESSAGE_DOUBLE_TAP !in raw) return false
-    val strings = code.indices.mapNotNullTo(HashSet()) { stringLoadedAt(code, it) }
-    return MESSAGE_TIP_COUNT in strings && MESSAGE_DOUBLE_TAP in strings
+    return MESSAGE_TIP_COUNT in raw && MESSAGE_DOUBLE_TAP in raw
 }
 
 /** Whether [method] loads [REEL_DOUBLE_TAP], itself or from a pool of shared strings. */

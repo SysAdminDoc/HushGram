@@ -29,7 +29,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
-import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction31t
@@ -113,7 +113,10 @@ class DoubleTapLikeHookTest {
         assertAskedAfterRead("the Reels double tap", reel, "$actions->likeAction:$action")
     }
 
-    /** 450's x86 build (385611439) asks a pool of shared strings for like_comment in its comment row (#95). */
+    /**
+     * 386614099, 386614101 and the 042 and 049 code sets ask a pool of shared strings for
+     * like_comment in their comment row (#95).
+     */
     @Test
     fun aCommentRowAskingAPoolForItsLikeIsGuarded() {
         val context = PatchContexts.of(classes(pooledLike = true) + pool())
@@ -156,24 +159,10 @@ class DoubleTapLikeHookTest {
         )
     }
 
-    /** 452 asks a pool of shared strings for the chat's tip count, and its double tap is still the one guarded. */
-    @Test
-    fun aMessageDoubleTapAskingAPoolForItsTipCountIsGuarded() {
-        val context = PatchContexts.of(classes(pooledTip = true) + pool(answer = MESSAGE_TIP_COUNT))
-
-        turnOffDoubleTapLikes()
-
-        assertGuardFirst("the message double tap", context.mutableClassDefBy(messageTap).methods.single().code(), HOLD_BACK_MESSAGE)
-        assertTrue(
-            "the tip's own read of its count was touched",
-            context.mutableClassDefBy(messageTip).methods.single().code().none { it.referenceText() == HOLD_BACK_MESSAGE },
-        )
-    }
-
     /**
      * Every build's three comment rows, two filing fb_comment_double_tap and one filing like_comment
-     * or unlike_comment, are found, wherever Redex left their names: 385611439 asks a pool for
-     * like_comment (#95), and 453's 385914510 asks one for both, so its row holds neither.
+     * or unlike_comment, are found, wherever Redex left their names: 386614099 and 386614101 ask a
+     * pool for like_comment (#95), so their row holds only unlike_comment.
      */
     @Test
     fun eachBuildFindsItsThreeCommentRows() {
@@ -214,7 +203,6 @@ class DoubleTapLikeHookTest {
             classes(commentRows = false) to "no comment row's double tap",
             classes(messages = 0) to "\"$MESSAGE_DOUBLE_TAP\", found 0",
             classes(messages = 2) to "\"$MESSAGE_DOUBLE_TAP\", found 2",
-            classes(pooledTip = true) to "\"$MESSAGE_DOUBLE_TAP\", found 0",
             classes(messageAnswers = true) to "doesn't return nothing",
             classes(messageReactions = 0) to "to 0 reactions",
             classes(messageReactions = 2) to "to 2 reactions",
@@ -248,8 +236,8 @@ class DoubleTapLikeHookTest {
                 val post = posts.flatMap { it.methods }.single { method -> method.code().any { it.string() == FEED_DOUBLE_TAP } }
                 val media = FixtureDex.models(bundle).media
                 val like = post.code().mapNotNull { it.likeShapedCall(media) }.map { it.text() }.distinct().single()
-                // 452 asks a pool for the tip count, so the holders are the classes that load it either way.
-                val messageHolders = FixtureDex.classesLoading(bundle, MESSAGE_TIP_COUNT)
+                // Every 460 build's message double tap holds the tip count itself.
+                val messageHolders = FixtureDex.classesHolding(bundle, MESSAGE_TIP_COUNT)
                 val messageContext = PatchContexts.of(FixtureDex.withStringPools(bundle, messageHolders))
                 val messageTaps = messageHolders.flatMap { it.methods }.filter { method ->
                     isMessageDoubleTap(method)
@@ -273,9 +261,10 @@ class DoubleTapLikeHookTest {
                         if (calling.isNotEmpty() || classDef.type == like.substringBefore("->")) likeClasses += ImmutableClassDef.of(classDef)
                     }
                 }
-                // 450 has two: the helper the chat's gesture listeners share, and the Compose message list's double tap.
+                // Three on 386614099: 08Or.A01, 0E8C.A00 and 06Qe.FSZ.
                 assertTrue("${bundle.name}: callers of $messageTap: $messageCallers", messageCallers.size >= 2)
-                // 449 has eight: the single photo, the carousel and five more kinds of post, and a lambda.
+                // Eight on 386614099: the single photo's delegate (0GwM.FSk), six more kinds of post's, and
+                // a lambda (08hD.A07).
                 assertTrue("${bundle.name}: callers of $like: $callers", callers.size >= 7)
 
                 val commentRows = FixtureDex.classesHolding(bundle, FB_COMMENT_DOUBLE_TAP) +
@@ -303,7 +292,8 @@ class DoubleTapLikeHookTest {
                 val read = reel.code()[asked - 1]
                 assertEquals("${bundle.name}: what comes before the ask", Opcode.IGET_OBJECT, read.opcode)
                 assertAskedAfterRead("${bundle.name}: the Reels double tap", reel.code(), read.referenceText()!!)
-                // 450 has three: two rows that file fb_comment_double_tap, and one that files like_comment.
+                // Every 460 build has three: two rows that file fb_comment_double_tap, and one that files
+                // like_comment or unlike_comment.
                 val comments = holders.map { it.type }.distinct().flatMap { context.mutableClassDefBy(it).methods }
                     .filter { method -> method.code().any { it.referenceText() == HOLD_BACK_COMMENT } }
                 assertEquals("${bundle.name}: comment double taps", 3, comments.size)
@@ -359,7 +349,7 @@ class DoubleTapLikeHookTest {
         assertEquals("$what: the null check's register", register, (code[read + 4] as OneRegisterInstruction).registerA)
     }
 
-    // ---- stand-ins shaped like Instagram 449's -------------------------------------------------
+    // ---- stand-ins shaped like Instagram 460's -------------------------------------------------
 
     /**
      * The single photo's gesture delegate, whose onDoubleTapMedia files its report without an
@@ -390,7 +380,6 @@ class DoubleTapLikeHookTest {
         messageAnswers: Boolean = false,
         messageReactions: Int = 1,
         messageLocals: Int = 2,
-        pooledTip: Boolean = false,
     ): List<ClassDef> {
         val invoke = if (likeStatic) "invoke-static { v0, v0, p1, v2 }" else "invoke-virtual { v0, v0, v0, p1, v2 }"
         val likeCall = listOf("like", "likeAgain").take(likeCalls).joinToString("\n") { "$invoke, $liker->$it$likeShape" }
@@ -442,9 +431,10 @@ class DoubleTapLikeHookTest {
             liker,
             listOf("like", "likeAgain").map { name -> method(liker, name, likeParameters, "V", likeRegisters, "return-void", likeFlags) },
         )
-        // The Reels viewer's gesture listener, which 452 inlines the gesture handler's double tap
-        // into: its double tap loads double_tap, reads the like action off the actions holder, tests
-        // it for null and calls it with four values. With [pooledReel] it asks [pool] for double_tap.
+        // The Reels viewer's gesture listener, which 460 inlines the gesture handler's double tap
+        // into (0Jrs on 386614099): its double tap loads double_tap, reads the like action off the
+        // actions holder, tests it for null and calls it with four values. With [pooledReel] it asks
+        // [pool] for double_tap, as 386614098 does.
         val likeField = "$actions->likeAction:$action"
         val loadReel = if (pooledReel) {
             "const/16 v0, 0x$POOLED\ninvoke-static { v0 }, $POOL->A00(I)Ljava/lang/String;\nmove-result-object v0"
@@ -474,7 +464,7 @@ class DoubleTapLikeHookTest {
             listenerDef(type, method(type, "onDoubleTap", listOf("Landroid/view/MotionEvent;"), "Z", 4,
                 strings.joinToString("\n") { "const-string v1, \"$it\"" } + "\nconst/4 v0, 0x1\nreturn v0"))
         }
-        // With [pooledLike] the second row asks [pool] for like_comment, as 450's 385611439 does.
+        // With [pooledLike] the second row asks [pool] for like_comment, as 386614099 does.
         val askedLike = listOf(
             "const/16 v1, 0x$POOLED",
             "invoke-static { v1 }, $POOL->A00(I)Ljava/lang/String;",
@@ -489,13 +479,8 @@ class DoubleTapLikeHookTest {
             else rowOf(commentRow, listOf(LIKE_COMMENT, UNLIKE_COMMENT)),
         ) else emptyList()
         // The chat's double tap on a message loads the tip count and its source, then hands the
-        // message's id to a reaction. The tip's own read of the count loads no source. With
-        // [pooledTip] the double tap asks [pool] for the tip count, as 452 does.
-        val tipCount = if (pooledTip) {
-            "const/16 v0, 0x$POOLED\ninvoke-static { v0 }, $POOL->A00(I)Ljava/lang/String;\nmove-result-object v0"
-        } else {
-            "const-string v0, \"$MESSAGE_TIP_COUNT\""
-        }
+        // message's id to a reaction. The tip's own read of the count loads no source.
+        val tipCount = "const-string v0, \"$MESSAGE_TIP_COUNT\""
         val react = "invoke-interface { v1, v1, v1 }, Lfixture/Reactions;->react(Ljava/lang/Object;$messageId)V"
         val messageParameters = listOf("Lfixture/Reactions;", "Ljava/util/List;")
         val messageFlags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value
@@ -553,21 +538,23 @@ class DoubleTapLikeHookTest {
     }
 
     /**
-     * A pool of shared strings as 450's Redex writes it: a static (int)String switch answering
-     * [answer] for [POOLED]. p0 is v1.
+     * A pool of shared strings as 460's Redex writes it (LX/0000;->A00 on 386614099): a static
+     * (int)String switch on p0, its only register, answering [answer] for [POOLED], whose default
+     * falls into another case's string.
      */
     private fun pool(answer: String = LIKE_COMMENT): ClassDef = ImmutableClassDef(
         POOL, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null, null,
         listOf(ImmutableMethod(
             POOL, "A00", listOf(ImmutableMethodParameter("I", null, null)), "Ljava/lang/String;",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
-            ImmutableMethodImplementation(2, listOf(
-                ImmutableInstruction31t(Opcode.PACKED_SWITCH, 1, 8),
-                ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+            ImmutableMethodImplementation(1, listOf(
+                ImmutableInstruction31t(Opcode.PACKED_SWITCH, 0, 10),
+                ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference("y_session_id")),
                 ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
                 ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(answer)),
                 ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
-                ImmutablePackedSwitchPayload(listOf(ImmutableSwitchElement(POOLED, 5))),
+                ImmutableInstruction10x(Opcode.NOP),
+                ImmutablePackedSwitchPayload(listOf(ImmutableSwitchElement(POOLED, 6))),
             ), null, null),
         )),
     )
