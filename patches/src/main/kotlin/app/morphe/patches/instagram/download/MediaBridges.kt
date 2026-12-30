@@ -61,8 +61,9 @@ internal const val INSTAGRAM_MEDIA = "$EXTENSION_PACKAGE/download/InstagramMedia
  * Instagram's getter on [type] for the model field [field]: the one method taking nothing and
  * answering [returns] that loads the field's key. Instagram's models read a field from the tree
  * the server sent by the Java hash of its name, so a getter holds that hash as a constant however
- * the release shortened the getter's own name. 458 dropped the getters and keeps the fields in a
- * holder object, so there [heldGetter] writes one. None, or two, stop the patch naming [patch].
+ * the release shortened the getter's own name. 460's Media and User keep their fields in a holder
+ * object with no such getter (on 386614099 LX/06xt loads caption's hash and LX/02ha is_verified's
+ * only to fill and set them), so there [heldGetter] writes one. None, or two, stop the patch naming [patch].
  */
 internal fun pandoGetter(patch: String, type: String, field: String, returns: String): Method {
     val key = field.hashCode()
@@ -303,7 +304,7 @@ internal fun captionBridges(
         method.parameterTypes.isEmpty() && method.returnType.startsWith("L") && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             method.implementation?.instructions?.any { it.loadsLiteral(key) } == true
     }
-    // 458 keeps the caption in Media's holder (heldField), with no getter holding the key's hash.
+    // 460 keeps the caption in Media's holder (heldField), with no getter holding the key's hash (LX/06xt on 386614099).
     val caption = captions.singleOrNull() ?: heldGetter(MEDIA, "caption").takeIf { captions.isEmpty() } ?: throw PatchException(
         "$patch: expected one getter on $MEDIA for caption, found " +
             if (captions.isEmpty()) "none" else captions.joinToString { it.name },
@@ -663,7 +664,7 @@ private fun holder(patch: String, field: String, returns: String): Pair<Method, 
         method.parameterTypes.isEmpty() && method.returnType.startsWith("L") && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             method.implementation?.instructions?.any { it.loadsLiteral(key) } == true
     }
-    // 458 keeps the metadata in Media's holder object (heldGetter writes the getter there).
+    // 460 keeps the metadata in Media's holder object (heldGetter writes the getter there), as it does caption on LX/06xt (386614099).
     val getter = getters.singleOrNull() ?: heldGetter(MEDIA, field).takeIf { getters.isEmpty() } ?: throw PatchException(
         "$patch: expected one getter on $MEDIA answering an object for $field, found " +
             if (getters.isEmpty()) "none" else getters.joinToString { it.name },
