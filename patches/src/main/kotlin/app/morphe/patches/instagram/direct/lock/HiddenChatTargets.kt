@@ -39,7 +39,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -179,14 +178,15 @@ internal class SummaryList(val method: MutableMethod, val returnAt: Int, val reg
 /** A list on its way somewhere: the method, the instruction the filter goes in front of, and the register holding the list. */
 internal class ListSite(val method: MutableMethod, val at: Int, val register: Int)
 
-/** One write of the inbox's list of chats: [site], the register holding the list, and the register holding the holder it goes to. */
-internal class RowsWrite(val site: ListSite, val holder: Int, val reason: String? = null)
+/** One write of the inbox's list of chats: [site], the register holding the holder it goes to, and the reason its starter is handed. */
+internal class RowsWrite(val site: ListSite, val holder: Int, val reason: String?)
 
 /**
- * Every write of the inbox's list of chats, the holder's list field, and the holder's own starter
- * of the row factory, which Instagram calls on the holder right after each write.
+ * Every write of the inbox's list of chats, the holder's list field, the holder's own starter of
+ * the row factory, which Instagram calls on the holder after each write, and the reason the redraw
+ * bridge hands it.
  */
-internal class InboxRows(val writes: List<RowsWrite>, val list: FieldReference, val starter: Method, val reason: String?)
+internal class InboxRows(val writes: List<RowsWrite>, val list: FieldReference, val starter: Method, val reason: String)
 
 /**
  * What hiding chats from the inbox needs from Instagram, proved before anything changes: each write
@@ -274,8 +274,7 @@ internal fun findHiddenChatTargets(): HiddenChatTargets {
     }.one("extension's inbox redraw bridge")
     requireFilter()
     return HiddenChatTargets(
-        rows.writes, ListSite(view, after, register), folders, bridge, bridgeBody, redraw, redrawBody(rows),
-        if (rows.reason == null) 2 else 4, extension,
+        rows.writes, ListSite(view, after, register), folders, bridge, bridgeBody, redraw, redrawBody(rows), 4, extension,
     )
 }
 
@@ -285,27 +284,19 @@ private const val HIDDEN_REDRAW_NAME = "redraw"
  * The redraw bridge's body: the two steps Instagram's subscriber takes when the inbox's state hands
  * the holder a list, the write of the holder's list and the call of its starter on the holder. The
  * starter does nothing while the inbox is paused and the inbox calls it again when it resumes, so a
- * list handed over while you're in HushGram settings is drawn when you're back. 454's starter also
- * takes the reason it logs and a callback, which the bridge hands as the subscriber does: the
- * subscriber's own reason and no callback.
+ * list handed over while you're in HushGram settings is drawn when you're back. The starter also
+ * takes the reason it logs and a callback that only feeds that log (07HY.A02 on 386614099 writes
+ * both into a "thread_rows_update_" line), so the bridge hands it the reason one of the writes
+ * hands it and no callback, as the filter-change write (07HY.A0B) does.
  */
-private fun redrawBody(rows: InboxRows) = if (rows.reason == null) {
-    """
-        check-cast p0, ${rows.list.definingClass}
-        iput-object p1, p0, ${rows.list.signature()}
-        invoke-static { p0 }, ${rows.starter.signature()}
-        return-void
-    """.trimIndent()
-} else {
-    """
-        check-cast p0, ${rows.list.definingClass}
-        iput-object p1, p0, ${rows.list.signature()}
-        const-string v0, "${rows.reason}"
-        const/4 v1, 0x0
-        invoke-static { p0, v0, v1 }, ${rows.starter.signature()}
-        return-void
-    """.trimIndent()
-}
+private fun redrawBody(rows: InboxRows) = """
+    check-cast p0, ${rows.list.definingClass}
+    iput-object p1, p0, ${rows.list.signature()}
+    const-string v0, "${rows.reason}"
+    const/4 v1, 0x0
+    invoke-static { p0, v0, v1 }, ${rows.starter.signature()}
+    return-void
+""".trimIndent()
 
 /** The no-argument, non-static calls of [type] that answer a chat key. */
 private fun keyGetters(type: ClassDef): List<Method> = type.methods.filter {
@@ -315,32 +306,31 @@ private fun keyGetters(type: ClassDef): List<Method> = type.methods.filter {
 /**
  * The inbox's one list of chats, by what reads it. Every list Instagram hands the inbox screen (the
  * one read from the phone at start, a fresh page from the server, a pull to refresh, a switch of
- * folder tab) ends up in one field of one holder (07HZ.A03 on 450). One of the field's readers
+ * folder tab) ends up in one field of one holder (07HY.A07 on 386614099). One of the field's readers
  * starts the row factory on it, a runnable logging [INBOX_ROWS] that turns each chat into a row.
- * Reading back from the factory: the one method making it (07HZ.A01) loads the list from its own
- * class's one List field, and that field has one write in the whole app, the holder's subscriber
- * to the inbox's state (a case of 09kY.accept). The filter goes right in front of that write.
+ * Reading back from the factory: the one method making it (07HY.A01) loads the list from its own
+ * class's one List field.
  *
- * 452's 385810270 keeps the list Instagram hands over in a second field (06XM.A09) and writes the
- * drawn list (06XM.A0A) from it twice: in the subscriber (0Ayk.A00) and when the inbox's own filter
- * changes (06XM.A05), each time as the selected filter allows, then starts the factory. Each write
- * gets the filter, and each has to be followed by the starter on the holder, as on 450. Both are
- * jumped to from the branch that picks the list, so the filter takes the write's place as the
- * jumps' target and every way to the write passes through it.
+ * The holder keeps the list Instagram hands over in a second field (07HY.A06) and writes the drawn
+ * list from it twice: in its subscriber to the inbox's state (a case of 07VG.accept) and when the
+ * inbox's own filter changes (07HY.A0B), each time as the selected filter allows, then starts the
+ * factory. Each write gets the filter, and each has to be followed by the starter on the holder.
+ * Both are jumped to from the branch that picks the list, so the filter takes the write's place as
+ * the jumps' target and every way to the write passes through it.
  *
- * The starter isn't the field's only reader. On 450 six others read it too: 07HZ.A05, 07Ml.A05,
- * 04BN.A06 (onPause), 04BN.onAppBackgrounded, 09iQ.invoke and 09wL.FOY. Each reads the field
- * itself, so each gets the same filtered list the rows are drawn from and none of them sees a
- * hidden chat. 04BN sets 08CL.A00 from the unread count of that list, so a hidden chat's unread
- * messages don't count there either. The inbox's state, its pagination and Instagram's save to the
- * phone keep every chat. The write's value must be read nowhere after it, so handing the field the
- * filter's answer changes nothing else the method does.
+ * The starter isn't the field's only reader. On 386614099 nine others read it too: 07HY.A06, A0C
+ * and A0E, 07Bo.A08 and onAppBackgrounded, 07CM.A0A, 07Mt.A04, 0E7G.invoke and the starter's log
+ * callback (07UL.invoke). Each reads the field itself, so each gets the same filtered list the rows
+ * are drawn from and none of them sees a hidden chat. The inbox's state, its pagination and
+ * Instagram's save to the phone keep every chat. The write's value must be read nowhere after it,
+ * so handing the field the filter's answer changes nothing else the method does.
  *
  * The filter is handed the holder too, from the write's own register, so the extension can hand it
  * a list again when the hidden chats change. It does that the way the subscriber does, by writing
  * the list and calling the starter on the holder, so the starter has to be a public static call
- * taking the holder (07HZ.A01) and the list a public field. The starter checks a flag of its holder
- * that the inbox's onPause turns off and its resume turns back on, starting the factory again.
+ * taking the holder, a reason and a callback (07HY.A01) and the list a public field. The starter
+ * checks a flag of its holder that the inbox's onPause turns off and its resume turns back on,
+ * starting the factory again.
  */
 internal fun findInboxRows(): InboxRows {
     val factory = uniqueMethod(LOCK_PATCH, "inbox row factory", InboxRowsFingerprint)
@@ -368,13 +358,11 @@ internal fun findInboxRows(): InboxRows {
     }
     if (writes.isEmpty()) refuse("expected one write of the inbox's list of chats ${list.signature()}, found none")
     if (!AccessFlags.STATIC.isSet(starter.accessFlags) || starter.returnType != "V" ||
-        starter.parameters() != listOf(list.definingClass) && starter.parameters() != listOf(list.definingClass, STRING, FUNCTION0)
-    ) refuse("the inbox row factory's starter ${starter.signature()} isn't a static call taking its holder")
+        starter.parameters() != listOf(list.definingClass, STRING, FUNCTION0)
+    ) refuse("the inbox row factory's starter ${starter.signature()} isn't a static call taking its holder, a reason and a callback")
     val sites = writes.map { (native, at) -> rowsWrite(native, at, starter) }
-    val reason = if (starter.parameters().size == 1) null else {
-        sites.firstNotNullOfOrNull { it.reason } ?: refuse("no write of the inbox's list of chats hands its starter a reason")
-    }
-    if (reason != null && reason.any { it == '"' || it == '\\' }) refuse("the inbox's starter is handed a reason the bridge can't repeat")
+    val reason = sites.firstNotNullOfOrNull { it.reason } ?: refuse("no write of the inbox's list of chats hands its starter a reason")
+    if (reason.any { it == '"' || it == '\\' }) refuse("the inbox's starter is handed a reason the bridge can't repeat")
     requirePublic(list.definingClass, list)
     requirePublic(list.definingClass, starter)
     return InboxRows(sites, list, starter, reason)
@@ -382,17 +370,15 @@ internal fun findInboxRows(): InboxRows {
 
 private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 
-/** A string load either way: 459's 386513438 loads the starter's reason "thread_list" with const-string/jumbo (LX/0Igp;->accept). */
+/** A string load either way: 386614098 loads the starter's reason "thread_list" with const-string/jumbo (LX/0Gjj;->accept). */
 private val STRING_LOADS = setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO)
 
 /**
  * The write of the inbox's list at [at] in [native]: its value must not be read after it, both
- * registers must fit the filter's call, and the next instruction must start the row factory on the
- * holder written to, so the write is one the inbox draws. On 454 the starter also takes the reason
- * it logs, loaded in between, and a callback. The subscriber builds that callback right after the
- * write, before the reason: a lambda the starter's log asks for a summary of the old list and the
- * new one (0G5W case 13 on 386014758, 0Pj0 on 386014704). It only feeds that log, so the redraw
- * bridge hands the starter none.
+ * registers must fit the filter's call, and the starter must follow on the holder written to, so
+ * the write is one the inbox draws. The filter-change write starts it next, with the reason it logs
+ * loaded in between (07HY.A0B on 386614099 hands "mode" and no callback); the subscriber starts it
+ * further down ([laterStartReason]).
  */
 private fun rowsWrite(native: Method, at: Int, starter: Method): RowsWrite {
     val writer = mutableClassDefBy(native.definingClass).methods.single {
@@ -405,78 +391,27 @@ private fun rowsWrite(native: Method, at: Int, starter: Method): RowsWrite {
     val where = "${writer.definingClass}->${writer.name}"
     if (value == holder) refuse("the write of the inbox's list of chats in $where stores v$value into itself")
     if (value > 15 || holder > 15) refuse("the write of the inbox's list of chats in $where uses v$value and v$holder, past v15")
-    if (value in writer.liveAcrossInjection(at + 1) && !onlyInspectedAfter(writer, code, at, value, starter.definingClass)) {
-        refuse("$where reads the inbox's list of chats again after it writes it")
-    }
-    val takesReason = starter.parameters().size == 3
-    val resumed = unchangedListGuard(writer, code, at + 1, holder, starter.definingClass) ?: (at + 1)
-    val callback = if (takesReason) startCallback(code, resumed, holder) else null
-    val reasonAt = callback?.let { it.second + 1 } ?: resumed
-    val loaded = code.getOrNull(reasonAt)?.takeIf {
-        takesReason && it.opcode in STRING_LOADS && (it as OneRegisterInstruction).registerA != holder
-    }
+    if (value in writer.liveAcrossInjection(at + 1)) refuse("$where reads the inbox's list of chats again after it writes it")
+    val loaded = code.getOrNull(at + 1)?.takeIf { it.opcode in STRING_LOADS && (it as OneRegisterInstruction).registerA != holder }
     val reason = (loaded?.visualReference() as? StringReference)?.string
-    val next = code.getOrNull(reasonAt + if (loaded == null) 0 else 1)
+    val next = code.getOrNull(at + if (loaded == null) 1 else 2)
     val call = next?.visualReference() as? MethodReference
     val starts = next?.opcode == Opcode.INVOKE_STATIC && call != null && call.definingClass == starter.definingClass &&
         call.name == starter.name && call.parameterTypes.map(CharSequence::toString) == starter.parameters() &&
         (next as FiveRegisterInstruction).registerCount == starter.parameters().size && next.registerC == holder &&
-        (loaded == null || next.registerD == (loaded as OneRegisterInstruction).registerA) &&
-        (callback == null || next.registerE == callback.first)
+        (loaded == null || next.registerD == (loaded as OneRegisterInstruction).registerA)
     if (starts) return RowsWrite(ListSite(writer, at, value), holder, reason)
-    val later = (if (takesReason) laterStartReason(writer, code, at, holder, starter) else null)
+    val later = laterStartReason(writer, code, at, holder, starter)
         ?: refuse("$where doesn't start the inbox row factory on its holder right after it writes the list of chats")
     return RowsWrite(ListSite(writer, at, value), holder, later)
 }
 
 /**
- * Whether every read of [value] after the write at [at] in [method], up to where it's written again,
- * only looks at the list to decide whether to draw it again: its size, or a static yes or no of the
- * holder's class [holderClass] (458's subscriber, 09Ep.accept on 386421780, compares the new drawn
- * list with the last one drawn, 01ZF.A07(List, List)Z, and with the store's size before it starts
- * the row factory). With the filter in front of the write, those see the filtered list the holder
- * keeps.
- */
-private fun onlyInspectedAfter(method: Method, code: List<Instruction>, at: Int, value: Int, holderClass: String): Boolean {
-    val flow = ControlFlow.of(method)
-    val seen = BooleanArray(code.size)
-    val queue = ArrayDeque(flow.normal[at] + flow.exceptional[at])
-    while (queue.isNotEmpty()) {
-        val index = queue.removeFirst()
-        if (index !in code.indices || seen[index]) continue
-        seen[index] = true
-        val step = code[index]
-        val call = step.visualReference() as? MethodReference
-        // A range call reads its registers too.
-        val registers = when (step) {
-            is FiveRegisterInstruction -> listOf(step.registerC, step.registerD, step.registerE, step.registerF, step.registerG).take(step.registerCount)
-            is RegisterRangeInstruction -> (step.startRegister until step.startRegister + step.registerCount).toList()
-            is TwoRegisterInstruction -> listOf(step.registerA, step.registerB)
-            is OneRegisterInstruction -> listOf(step.registerA)
-            else -> emptyList()
-        }
-        val writes = step.opcode.setsRegister() && (step as? OneRegisterInstruction)?.registerA == value
-        if (value in registers && !writes) {
-            val inspects = call != null && (
-                (call.name == "size" && call.parameterTypes.isEmpty() && call.returnType == "I" && registers.size == 1) ||
-                    (step.opcode == Opcode.INVOKE_STATIC && call.definingClass == holderClass && call.returnType == "Z" &&
-                        call.parameterTypes.all { it.toString() == LIST })
-                )
-            if (!inspects) return false
-        }
-        if (writes) continue
-        queue += flow.normal[index]
-        queue += flow.exceptional[index]
-    }
-    return true
-}
-
-/**
- * The reason 458's subscriber starts the row factory with, further down than right after the write
+ * The reason the subscriber starts the row factory with, further down than right after the write
  * at [at]: every call of [starter] reached from the write on [holder], before anything writes it
- * again, loads its reason with a `const-string` just before (09Ep.accept on 386421780 checks the
- * drawn list first and then starts it with "thread_list" and a log callback). Null when none is
- * reached, or they differ.
+ * again, loads its reason with a `const-string` just before (07VG.accept's case on 386614099 keeps
+ * a summary of the new list on the holder, checks the drawn list and then starts it with
+ * "thread_list" and a log callback). Null when none is reached, or they differ.
  */
 private fun laterStartReason(method: Method, code: List<Instruction>, at: Int, holder: Int, starter: Method): String? {
     val flow = ControlFlow.of(method)
@@ -502,49 +437,6 @@ private fun laterStartReason(method: Method, code: List<Instruction>, at: Int, h
         queue += flow.normal[index]
     }
     return reasons.singleOrNull()
-}
-
-/**
- * The callback a 454 subscriber builds for its starter at [from], right after the list's write: an
- * optional constant (the lambda's case), a new instance and its constructor, none of them writing
- * [holder]. Its register and the index of the constructor call, or null when [from] builds none.
- */
-private fun startCallback(code: List<Instruction>, from: Int, holder: Int): Pair<Int, Int>? {
-    val consts = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
-    val madeAt = if (code.getOrNull(from)?.opcode in consts) from + 1 else from
-    val made = code.getOrNull(madeAt)?.takeIf { it.opcode == Opcode.NEW_INSTANCE } ?: return null
-    val type = (made.visualReference() as? TypeReference)?.type ?: return null
-    val register = (made as OneRegisterInstruction).registerA
-    val init = code.getOrNull(madeAt + 1)?.takeIf { it.opcode == Opcode.INVOKE_DIRECT } as? FiveRegisterInstruction ?: return null
-    val called = init.visualReference() as? MethodReference ?: return null
-    if (called.definingClass != type || called.name != "<init>" || init.registerC != register) return null
-    if (register == holder || (from until madeAt).any { (code[it] as OneRegisterInstruction).registerA == holder }) return null
-    return register to madeAt + 1
-}
-
-/**
- * 456's subscriber skips the redraw when the list it was handed is the one it already had and a
- * static check of the holder says so (09Rd.accept on 386214574): right after the write, an
- * `if-eqz` and a call of a static `Z` method of the holder's class taking only the holder, whose
- * answer an `if-eqz` tests, both jumping past a `return-void` to where the starter's arguments are
- * built: right after the return on 386214574, a block laid out further down on 386214575. The
- * index of that jump target, or null when [from] holds no such guard. The guard's registers must
- * leave [holder] alone.
- */
-private fun unchangedListGuard(method: Method, code: List<Instruction>, from: Int, holder: Int, holderClass: String): Int? {
-    val test = code.getOrNull(from)?.takeIf { it.opcode == Opcode.IF_EQZ } ?: return null
-    val check = code.getOrNull(from + 1)?.takeIf { it.opcode == Opcode.INVOKE_STATIC } as? FiveRegisterInstruction ?: return null
-    val called = check.visualReference() as? MethodReference ?: return null
-    if (called.definingClass != holderClass || called.returnType != "Z" || called.parameterTypes.map { it.toString() } != listOf(holderClass)) return null
-    if (check.registerCount != 1 || check.registerC != holder) return null
-    val answer = code.getOrNull(from + 2)?.takeIf { it.opcode == Opcode.MOVE_RESULT } as? OneRegisterInstruction ?: return null
-    val tested = code.getOrNull(from + 3)?.takeIf { it.opcode == Opcode.IF_EQZ } as? OneRegisterInstruction ?: return null
-    if (answer.registerA == holder || tested.registerA != answer.registerA || (test as OneRegisterInstruction).registerA == holder) return null
-    if (code.getOrNull(from + 4)?.opcode != Opcode.RETURN_VOID) return null
-    val flow = ControlFlow.of(method)
-    val resumed = flow.normal[from].singleOrNull { it != from + 1 } ?: return null
-    if (flow.normal[from].toSet() != setOf(from + 1, resumed) || flow.normal[from + 3].toSet() != setOf(from + 4, resumed)) return null
-    return resumed
 }
 
 /** The inbox's row factory: a runnable logging [INBOX_ROWS]. */
@@ -662,15 +554,14 @@ internal const val SEE_ALL_SCREEN = "Linstagram/features/direct/inbox/fragment/D
 /**
  * The inbox search's row builder: the one instance call that takes the typed text, a second text,
  * the list of results and the list of sections, and names the chats' context lines in the same
- * method. 455 moves the second text to the end (`LX/0OrO;->A03(String, List, List, String)V` on
- * 386113969); the results are still the first list. Redex pools the context lines' name on some
- * 456 builds (386214562 and 386214575 ask `LX/0000;->A00(I)` for it), so the builder is found by
- * the string's loaders, pooled or not.
+ * method (`LX/0PJD;->A05(String, String, List, List)V` on 386614099). Redex pools the context
+ * lines' name on some builds (386614098 and 386614048 ask `LX/0000;->A00(I)` for it), so the
+ * builder is found by the string's loaders, pooled or not.
  */
 private fun searchRowBuilder(): MutableMethod {
     val found = classesLoadingString(SEARCH_CONTEXT_LINES).flatMap { owner ->
         owner.methods.filter { method ->
-            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameters() in SEARCH_ROWS_SHAPES &&
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameters() == SEARCH_ROWS_SHAPE &&
                 loadsString(method, SEARCH_CONTEXT_LINES)
         }
     }
@@ -683,11 +574,11 @@ private fun searchRowBuilder(): MutableMethod {
 
 private const val SEARCH_CONTEXT_LINES = "ibc_chats_context_lines"
 
-private val SEARCH_ROWS_SHAPES = listOf(listOf(STRING, STRING, LIST, LIST), listOf(STRING, LIST, LIST, STRING))
+private val SEARCH_ROWS_SHAPE = listOf(STRING, STRING, LIST, LIST)
 
 /**
  * The See all screen's reader of the same results: it loads them from the search state and casts
- * them to a list, itself (451) or through the state's own static helper (452).
+ * them to a list itself (0PIX.G8x on 386614099).
  */
 internal object SeeAllRowsFingerprint : Fingerprint(
     returnType = "V",
@@ -714,9 +605,8 @@ internal fun Method.buildsMessageHits(): Boolean {
 
 /**
  * Where the See all screen reads the search state's results: the instruction that casts them to a
- * list, straight after the call that answers them and before the screen itself is cast, or on 452
- * the move-result keeping what the state's helper answers. Null for a method without that shape,
- * or with more than one such read.
+ * list, straight after the call that answers them and before the screen itself is cast. Null for a
+ * method without that shape, or with more than one such read.
  */
 internal fun Method.seeAllListAt(): Int? {
     val code = implementation?.instructions?.toList() ?: return null
@@ -729,55 +619,8 @@ internal fun Method.seeAllListAt(): Int? {
             code[index + 2].opcode == Opcode.CHECK_CAST && (code[index + 2].visualReference() as? TypeReference)?.type == LIST &&
             code[index + 3].opcode == Opcode.IGET_OBJECT &&
             code[index + 4].opcode == Opcode.CHECK_CAST && (code[index + 4].visualReference() as? TypeReference)?.type == SEE_ALL_SCREEN
-    }.map { it + 2 } + seeAllHelperReads(code)
+    }.map { it + 2 }
     return at.singleOrNull()
-}
-
-/**
- * 452's form of the same read (`0Sa5.G0L` on 385810270): the search state's own static helper
- * (`0Wpm.A00`, checked by [requireSeeAllListHelper]) loads the results and casts them, and the
- * reader keeps what it answers, then casts the screen. The index of the move-result holding the
- * list, for each place that reads it so.
- */
-private fun Method.seeAllHelperReads(code: List<Instruction>): List<Int> = code.indices.filter { index ->
-    val call = code[index].visualReference() as? MethodReference
-    index + 3 < code.size && code[index].opcode == Opcode.INVOKE_STATIC && call != null && call.isSeeAllListHelperOf(this) &&
-        code[index + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
-        code[index + 2].opcode == Opcode.IGET_OBJECT &&
-        code[index + 3].opcode == Opcode.CHECK_CAST && (code[index + 3].visualReference() as? TypeReference)?.type == SEE_ALL_SCREEN
-}.map { it + 1 }
-
-/** A static call on the search state the reader is handed first, taking that state and answering a list. */
-private fun MethodReference.isSeeAllListHelperOf(reader: Method): Boolean {
-    val state = reader.parameterTypes.firstOrNull()?.toString() ?: return false
-    return definingClass == state && parameterTypes.map(CharSequence::toString) == listOf(state) && returnType == LIST
-}
-
-/**
- * The 452 helper the See all reader calls at [listAt]'s invoke, which must be nothing but the
- * state's own read of its results and their cast to a list, so the list it answers is the one the
- * older reader cast itself. Refuses otherwise.
- */
-private fun requireSeeAllListHelper(reader: Method, listAt: Int) {
-    val call = reader.visualCode()[listAt - 1].visualReference() as MethodReference
-    val helper = classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
-        it.name == call.name && it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString) &&
-            it.returnType == call.returnType
-    } ?: refuse("the See all search reader's list helper ${call.definingClass}->${call.name} is missing")
-    val code = helper.visualCode()
-    val read = code.getOrNull(0)
-    val readCall = read?.visualReference() as? MethodReference
-    val state = helper.implementation!!.registerCount - 1
-    val shaped = AccessFlags.STATIC.isSet(helper.accessFlags) && code.size == 4 &&
-        read?.opcode == Opcode.INVOKE_INTERFACE && readCall != null && readCall.definingClass == call.definingClass &&
-        readCall.parameterTypes.isEmpty() && readCall.returnType == "Ljava/lang/Object;" &&
-        (read as FiveRegisterInstruction).registerCount == 1 && read.registerC == state &&
-        code[1].opcode == Opcode.MOVE_RESULT_OBJECT &&
-        code[2].opcode == Opcode.CHECK_CAST && (code[2].visualReference() as? TypeReference)?.type == LIST &&
-        code[3].opcode == Opcode.RETURN_OBJECT &&
-        setOf((code[1] as OneRegisterInstruction).registerA, (code[2] as OneRegisterInstruction).registerA,
-            (code[3] as OneRegisterInstruction).registerA).size == 1
-    if (!shaped) refuse("the See all search reader's list helper ${call.definingClass}->${call.name} doesn't just read and cast the results")
 }
 
 /** A place that hands the search's results to the extension: the method, where, and the register the list is in. */
@@ -807,7 +650,6 @@ internal fun findSearchTargets(): SearchTargets {
     if (0 in rows.jumpTargets()) refuse("something jumps back to the inbox search row builder's first instruction")
     val seeAll = uniqueMethod(LOCK_PATCH, "See all search reader", SeeAllRowsFingerprint)
     val cast = seeAll.seeAllListAt() ?: refuse("the See all search reader lost its shape")
-    if (seeAll.visualCode()[cast].opcode == Opcode.MOVE_RESULT_OBJECT) requireSeeAllListHelper(seeAll, cast)
     if (cast + 1 in seeAll.jumpTargets()) refuse("something jumps into the See all search reader after it reads its results")
     val listRegister = (seeAll.visualCode()[cast] as OneRegisterInstruction).registerA
     if (listRegister > 255) refuse("the See all search reader keeps its results in v$listRegister, past v255")
