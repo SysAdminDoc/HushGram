@@ -8,6 +8,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.reel.rewriteStub
@@ -55,6 +56,7 @@ internal val MEDIA_TYPE_KEY = "media_type".hashCode()
 private const val STILLS_SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val STILLS_FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 private const val STILLS_BOOLEAN_VALUE = "Ljava/lang/Boolean;->booleanValue()Z"
+private const val STILLS_BOOLEAN_BOX = "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;"
 private const val STILLS_INTEGER = "Ljava/lang/Integer;"
 
 /**
@@ -104,14 +106,20 @@ internal fun findReelsPipStills(patch: String, builder: Method): ReelsPipStillSi
     } ?: refuse("the window check ${check.name} isn't on $owner")
     val code = gate.stillsCode()
 
-    val read = code.indexOfFirst { it.opcode == Opcode.INVOKE_VIRTUAL && it.stillsCall()?.toString() == STILLS_BOOLEAN_VALUE }
-    if (read < 3) refuse("the window check reads no Boolean after a predicate")
-    val predicate = code[read - 3] as? FiveRegisterInstruction
+    // 460's newer builds (386614048) ask the predicate and read its Boolean in a static of their own
+    // ([asksPredicate], 0030.A1G there), so the check calls that and compares what it answers.
+    val unboxed = code.indexOfFirst { it.opcode == Opcode.INVOKE_VIRTUAL && it.stillsCall()?.toString() == STILLS_BOOLEAN_VALUE }
+    val helperRead = code.indexOfFirst { it.opcode == Opcode.INVOKE_STATIC && it.stillsCall()?.let(::asksPredicate) == true }
+    val outlined = helperRead >= 0 && (unboxed < 0 || helperRead < unboxed)
+    val read = if (outlined) helperRead else unboxed
+    if (!outlined && read < 3) refuse("the window check reads no Boolean after a predicate")
+    val at = if (outlined) read else read - 3
+    val predicate = code[at] as? FiveRegisterInstruction
     val predicateCall = predicate?.stillsCall()
     val predicateParameters = predicateCall?.parameterTypes?.map(Any::toString) ?: emptyList()
-    if (predicate?.opcode != Opcode.INVOKE_STATIC || predicateCall?.returnType != "Ljava/lang/Object;" ||
+    if (!outlined && (predicate?.opcode != Opcode.INVOKE_STATIC || predicateCall?.returnType != "Ljava/lang/Object;" ||
         predicateParameters.size != 2 || predicateParameters[1] != STILLS_FUNCTION1 ||
-        code[read - 2].opcode != Opcode.MOVE_RESULT_OBJECT || code[read - 1].opcode != Opcode.CHECK_CAST
+        code[read - 2].opcode != Opcode.MOVE_RESULT_OBJECT || code[read - 1].opcode != Opcode.CHECK_CAST)
     ) refuse("the window check's first Boolean isn't a predicate's answer")
     val modelType = predicateParameters[0]
     val model = predicate!!.registerC
@@ -123,16 +131,16 @@ internal fun findReelsPipStills(patch: String, builder: Method): ReelsPipStillSi
     ) refuse("the window check doesn't compare its video answer right away")
     val answerRegister = result.registerA
     val yes = compare.registerB
-    if (code.subList(read - 2, read + 2).any { it.stillsWrites(model) }) refuse("the window check reuses the model's register")
+    if (code.subList(at + 1, read + 2).any { it.stillsWrites(model) }) refuse("the window check reuses the model's register")
     if (gate.stillsConstantBefore(read + 2, yes) != 1) refuse("the window check's video answer isn't compared with 1")
     if (maxOf(answerRegister, model, yes) > 15) refuse("the window check's registers are past v15")
     if (read + 2 in gate.jumpTargets()) refuse("the window check can jump onto its video comparison")
 
     // The predicate is a lambda class's case, picked by the int its constructor takes.
-    val made = code.subList(0, read - 3).indexOfLast { it.stillsWrites(lambda) }
+    val made = code.subList(0, at).indexOfLast { it.stillsWrites(lambda) }
     val lambdaType = ((code.getOrNull(made) as? ReferenceInstruction)?.reference as? TypeReference)?.type
     if (code.getOrNull(made)?.opcode != Opcode.NEW_INSTANCE || lambdaType == null) refuse("the video predicate isn't made in the check")
-    val init = (made + 1 until read - 3).firstOrNull {
+    val init = (made + 1 until at).firstOrNull {
         code[it].opcode == Opcode.INVOKE_DIRECT && code[it].stillsCall()?.definingClass == lambdaType &&
             (code[it] as FiveRegisterInstruction).registerC == lambda
     } ?: refuse("the video predicate isn't constructed")
@@ -141,9 +149,11 @@ internal fun findReelsPipStills(patch: String, builder: Method): ReelsPipStillSi
     val invoke = classDefBy(lambdaType).methods.singleOrNull {
         it.name == "invoke" && it.returnType == "Ljava/lang/Object;" && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;")
     } ?: refuse("$lambdaType has no invoke(Object)")
-    val (armMethod, arm) = invoke.stillsArm(case) ?: refuse("$lambdaType has no case $case")
+    val (armMethod, arm) = invoke.stillsArm(case)?.let { (method, at) -> stillsOutlinedArm(method, at) ?: (method to at) }
+        ?: refuse("$lambdaType has no case $case")
     val armCode = armMethod.stillsCode()
-    val end = (arm until armCode.size).firstOrNull { armCode[it].opcode == Opcode.RETURN_OBJECT } ?: refuse("case $case doesn't return")
+    val end = (arm until armCode.size).firstOrNull { armCode[it].opcode == Opcode.RETURN_OBJECT || armCode[it].opcode == Opcode.RETURN }
+        ?: refuse("case $case doesn't return")
     val childAt = (arm until end).firstOrNull {
         armCode[it].opcode == Opcode.INVOKE_INTERFACE && armCode[it].stillsCall()?.let { call ->
             call.returnType == modelType && call.parameterTypes.map(Any::toString) == listOf("I")
@@ -435,6 +445,53 @@ internal fun addReelsPipTurns(patch: String, receiver: Method) {
 private fun Method.stillsCode(): List<Instruction> = readOnly().implementation?.instructions?.toList() ?: emptyList()
 
 private fun Instruction.stillsCall(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+/**
+ * Whether [call] is a static `(model, Function1)Z` that hands both on to a predicate answering an
+ * Object, casts that to Boolean and answers its value, and does nothing else (0030.A1G on 386614048).
+ */
+private fun asksPredicate(call: MethodReference): Boolean {
+    val types = call.parameterTypes.map(Any::toString)
+    if (call.returnType != "Z" || types.size != 2 || !types[0].startsWith("L") || types[1] != STILLS_FUNCTION1) return false
+    val helper = classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
+        it.name == call.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
+            it.parameterTypes.map(Any::toString) == types
+    } ?: return false
+    val code = helper.stillsCode()
+    val first = helper.implementation!!.registerCount - 2
+    val handed = code.firstOrNull() as? FiveRegisterInstruction
+    val inner = code.firstOrNull()?.stillsCall()
+    return code.map { it.opcode } == PREDICATE_READ && handed?.registerCount == 2 &&
+        handed.registerC == first && handed.registerD == first + 1 && inner?.returnType == "Ljava/lang/Object;" &&
+        inner.parameterTypes.map(Any::toString) == types && code[3].stillsCall()?.toString() == STILLS_BOOLEAN_VALUE
+}
+
+/**
+ * The static a lambda case at [at] in [method] hands its argument to and returns the answer of, the
+ * whole case moved out (0QH0.A0U for case 59 on 386614049), from its start; null for an inline case.
+ * A static answering a boolean has it boxed before the return (01UG.A15 for case 70 on 386614051).
+ */
+private fun stillsOutlinedArm(method: Method, at: Int): Pair<Method, Int>? {
+    val code = method.stillsCode()
+    val call = code.getOrNull(at)?.takeIf { it.opcode == Opcode.INVOKE_STATIC }?.stillsCall() ?: return null
+    val returned = if (call.returnType == "Z") {
+        code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT && code.getOrNull(at + 2)?.stillsCall()?.toString() == STILLS_BOOLEAN_BOX &&
+            code.getOrNull(at + 3)?.opcode == Opcode.MOVE_RESULT_OBJECT && code.getOrNull(at + 4)?.opcode == Opcode.RETURN_OBJECT
+    } else {
+        call.returnType.startsWith("L") && code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+            code.getOrNull(at + 2)?.opcode == Opcode.RETURN_OBJECT
+    }
+    if (call.parameterTypes.map(Any::toString) != listOf("Ljava/lang/Object;") || !returned) return null
+    val helper = classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
+        it.name == call.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null &&
+            it.returnType == call.returnType && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;")
+    } ?: return null
+    return helper to 0
+}
+
+private val PREDICATE_READ = listOf(
+    Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.RETURN,
+)
 
 /** Whether the instruction writes [register], as its first register, a wide pair's second included. */
 private fun Instruction.stillsWrites(register: Int): Boolean = opcode.setsRegister() &&
