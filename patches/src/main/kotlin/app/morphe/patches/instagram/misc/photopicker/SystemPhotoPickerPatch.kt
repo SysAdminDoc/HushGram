@@ -68,6 +68,14 @@ internal const val SHEET_PICK = "$SYSTEM_PHOTO_PICKER->sheetPick(II)Z"
 internal const val CAMERA_SHEET = "$SYSTEM_PHOTO_PICKER->cameraSheet(Ljava/lang/Object;)V"
 internal const val ARM_CAMERA_SHEET = "$SYSTEM_PHOTO_PICKER->armCameraSheet(Ljava/lang/Object;I)V"
 internal const val POST_TAB_SHEET = "$SYSTEM_PHOTO_PICKER->postTabSheet(Ljava/lang/Object;I)V"
+internal const val POST_TAB_RESULT = "$SYSTEM_PHOTO_PICKER->postTabResult(Ljava/lang/Object;IILandroid/content/Intent;)V"
+
+/**
+ * The request code the camera's POST tab starts the picker with, so the pick comes back to the tab
+ * itself. Instagram's handlers on the tab and its base fragment take only codes of their own
+ * (9, 0x2573 and 0x2712 on 386614099), so this one passes through them untouched.
+ */
+internal const val POST_TAB_REQUEST = 0x4847
 internal const val SYSTEM_PHOTO_PICKER_STATUS = "systemPhotoPicker"
 
 /** The package Instagram's outside gallery entry looks for, loaded by the factory that builds the entry. */
@@ -138,9 +146,11 @@ private const val CASE_REACH = 40
  * The camera's POST tab under the shutter is another fragment, a child of the camera's, and a tap on
  * its album name opens the sheet from that fragment's own tap handler (the same handler as in the old
  * MediaCaptureActivity). Its own import of an outside pick needs a file it made first and an activity
- * the camera isn't, so first thing in that handler it's handed to the extension with the camera's
- * request code, and the sheet is armed with its parent fragment, the camera's, whose result handler
- * imports a pick under that code. Without a parent fragment, the sheet keeps Instagram's rows.
+ * the camera isn't, and the camera's handler takes a pick into the story gallery, which the POST tab
+ * never shows. So first thing in that tap handler the tab is handed to the extension with a request
+ * code of the patch's own, and the sheet is armed with the tab itself under it. First thing in the
+ * tab's result handler the result goes to the extension too, which hands a pick under that code to
+ * Instagram's post flow. Without a parent fragment, the sheet keeps Instagram's rows.
  */
 @Suppress("unused")
 val systemPhotoPickerPatch = patch(
@@ -745,11 +755,13 @@ internal fun hookCameraSheetSites(sites: CameraSheetSites) {
 
 /**
  * Where the album name's tap on a capture screen's POST tab opens the album sheet: [methods], each an
- * instance tap handler taking the tapped view, which opens the sheet itself. The sheet is armed with
- * the camera's [request] code, the one its own outside gallery launch starts with.
+ * instance tap handler taking the tapped view, which opens the sheet itself, and [results], the
+ * result handler (onActivityResult) of each one's class, in the same order. The sheet is armed with
+ * the tab and [request], the patch's own code, so the pick comes back to that result handler.
  */
 internal class PostTabSheetSites(
     val methods: List<Method>,
+    val results: List<Method>,
     val request: Int,
 )
 
@@ -777,18 +789,31 @@ internal fun findPostTabSheetSites(sites: PickerSites, camera: CameraSheetSites)
         if (method.localRegisterCount() < 1) refuse("${method.text()} has no local for the request code")
         if (method.firstParameterRegister() > 15) refuse("${method.text()} keeps its fragment past v15")
     }
-    // The extension reads the tap handler's parent fragment by name.
-    val fragment = classDefByOrNull(FRAGMENT) ?: refuse("this build has no $FRAGMENT")
-    if (fragment.methods.none { it.name == "getParentFragment" && it.parameterTypes.isEmpty() && it.returnType == FRAGMENT &&
-            AccessFlags.PUBLIC.isSet(it.accessFlags) }) {
-        refuse("$FRAGMENT has no public getParentFragment()")
+    // The pick comes back to the tab's own result handler, the class's one onActivityResult; its
+    // hook goes in first thing too, where nothing may jump.
+    val results = methods.map { method ->
+        val handler = classDefByOrNull(method.definingClass)?.methods?.singleOrNull {
+            it.name == "onActivityResult" && it.returnType == "V" && !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.parameterTypes.map(Any::toString) == listOf("I", "I", INTENT) && it.implementation != null
+        } ?: refuse("${method.definingClass} has no result handler for the picker's pick")
+        if (0 in handler.jumpTargets()) refuse("something in ${handler.text()} jumps to its start")
+        handler
     }
-    return PostTabSheetSites(methods, camera.request)
+    // The extension reads the tap handler's parent fragment and the tab's activity by name.
+    val fragment = classDefByOrNull(FRAGMENT) ?: refuse("this build has no $FRAGMENT")
+    for (getter in listOf("getParentFragment" to FRAGMENT, "getActivity" to "Landroidx/fragment/app/FragmentActivity;")) {
+        if (fragment.methods.none { it.name == getter.first && it.parameterTypes.isEmpty() && it.returnType == getter.second &&
+                AccessFlags.PUBLIC.isSet(it.accessFlags) }) {
+            refuse("$FRAGMENT has no public ${getter.first}()")
+        }
+    }
+    return PostTabSheetSites(methods, results, POST_TAB_REQUEST)
 }
 
 /**
- * Hands each POST tab's tap handler, first thing, to the extension with the camera's request code,
- * so the album sheet the tap opens is armed with the handler's parent fragment, the camera's.
+ * Hands each POST tab's tap handler, first thing, to the extension with the patch's request code,
+ * so the album sheet the tap opens is armed with the tab itself, and each tab's result handler, first
+ * thing, with the result, so a pick under that code goes on to the post flow.
  */
 internal fun hookPostTabSheetSites(sites: PostTabSheetSites) {
     for (method in sites.methods) {
@@ -799,6 +824,9 @@ internal fun hookPostTabSheetSites(sites: PostTabSheetSites) {
                 invoke-static { p0, v0 }, $POST_TAB_SHEET
             """,
         )
+    }
+    for (handler in sites.results) {
+        mutable(handler).addInstructions(0, "invoke-static/range { p0 .. p3 }, $POST_TAB_RESULT")
     }
 }
 

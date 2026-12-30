@@ -12,6 +12,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -29,9 +30,11 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.util.ReflectionHelpers;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -44,6 +47,9 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 @Config(sdk = 33)
 public class SystemPhotoPickerTest {
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
+
+    /** The request code the patch hands the POST tab's tap handler. */
+    private static final int POST_TAB = 0x4847;
 
     /**
      * No resolvable picker activity is seeded: on Android 13 and later the picker is the media
@@ -304,40 +310,83 @@ public class SystemPhotoPickerTest {
     /**
      * Pass 7's POST tab: + on Home, POST under the shutter, then the album name, which showed only
      * From Meta apps. The tab's tap handler hands over its own fragment first thing, and the sheet the
-     * tap opens is armed with the tab's parent, the camera's fragment, whose row starts the picker from
-     * there under the camera's request code. A tab with no parent, as on the older capture screen,
-     * leaves the sheet as Instagram's, and so does the switch off.
+     * tap opens lists the picker. Pass 8: started from the camera's fragment under the camera's code,
+     * the pick went into the story gallery the POST tab never shows, so the row now starts the picker
+     * from the tab itself under the patch's code. A tab with no parent, as on the older capture
+     * screen, leaves the sheet as Instagram's, and so does the switch off.
      */
     @Test
-    public void theCamerasPostTabArmsItsSheetWithTheCamerasFragment() {
+    public void theCamerasPostTabArmsItsSheetWithTheTabItself() {
         Host camera = new Host();
         Tab tab = new Tab(camera);
         Bundle off = new Bundle();
-        SystemPhotoPicker.postTabSheet(tab, 0x1339);
+        SystemPhotoPicker.postTabSheet(tab, POST_TAB);
         SystemPhotoPicker.sheetConfig(off);
         assertFalse("off, the sheet is Instagram's", SystemPhotoPicker.sheetEntry(off, 0, new Object()));
 
         Settings.SYSTEM_PHOTO_PICKER.save(true);
         Bundle arguments = new Bundle();
         Object model = new Object();
-        SystemPhotoPicker.postTabSheet(tab, 0x1339);
+        SystemPhotoPicker.postTabSheet(tab, POST_TAB);
         SystemPhotoPicker.sheetConfig(arguments);
         assertTrue("the POST tab's sheet lists the picker", SystemPhotoPicker.sheetEntry(arguments, 0, model));
         assertFalse("with no albums it goes on", SystemPhotoPicker.sheetEmpty(1, model));
         assertEquals("Photo picker", SystemPhotoPicker.sheetLabel("Google Photos", model));
         assertTrue("the row opens the picker and closes the sheet", SystemPhotoPicker.sheetPick(-11, -11));
-        assertNull("not from the tab, whose own import needs a file first", tab.started);
-        assertEquals("from the camera under its request code", 0x1339, camera.request);
-        assertTrue(camera.started.getBooleanExtra(SystemPhotoPicker.MARKER, false));
+        assertNull("not from the camera, whose handler takes it into the story gallery", camera.started);
+        assertEquals("from the tab under the patch's code", POST_TAB, tab.request);
+        assertTrue(tab.started.getBooleanExtra(SystemPhotoPicker.MARKER, false));
 
         Bundle older = new Bundle();
-        SystemPhotoPicker.postTabSheet(new Tab(null), 0x1339);
+        SystemPhotoPicker.postTabSheet(new Tab(null), POST_TAB);
         SystemPhotoPicker.sheetConfig(older);
         assertFalse("a tab with no camera behind it keeps Instagram's rows", SystemPhotoPicker.sheetEntry(older, 0, new Object()));
         Bundle nothing = new Bundle();
-        SystemPhotoPicker.postTabSheet(new Object(), 0x1339);
+        SystemPhotoPicker.postTabSheet(new Object(), POST_TAB);
         SystemPhotoPicker.sheetConfig(nothing);
         assertFalse("nor does something that isn't a fragment", SystemPhotoPicker.sheetEntry(nothing, 0, new Object()));
+    }
+
+    /**
+     * Pass 8: after the pick and Done, Instagram stayed on New post with an empty grid. The pick that
+     * comes back to the POST tab under the patch's code goes on to Instagram's post flow, as a photo
+     * shared to the Feed does, with its type read off the media provider. Other codes, a closed
+     * picker, no item and a tab off its screen start nothing.
+     */
+    @Test
+    public void aPickOnThePostTabGoesOnToThePostFlow() {
+        Robolectric.setupContentProvider(Types.class, "media");
+        Uri item = Uri.parse("content://media/picker/0/com.android.providers.media.photopicker/media/1000000034");
+        Intent picked = new Intent().setData(item);
+        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        Tab tab = new Tab(new Host());
+        tab.activity = screen;
+
+        SystemPhotoPicker.postTabResult(tab, POST_TAB, Activity.RESULT_OK, picked);
+        assertNull("before the tab armed its sheet, the result is Instagram's", Shadows.shadowOf(screen).getNextStartedActivity());
+
+        Settings.SYSTEM_PHOTO_PICKER.save(true);
+        SystemPhotoPicker.postTabSheet(tab, POST_TAB);
+        SystemPhotoPicker.postTabResult(tab, 0x1339, Activity.RESULT_OK, picked);
+        SystemPhotoPicker.postTabResult(tab, POST_TAB, Activity.RESULT_CANCELED, null);
+        SystemPhotoPicker.postTabResult(tab, POST_TAB, Activity.RESULT_OK, new Intent());
+        assertNull("another code, a closed picker or no item start nothing", Shadows.shadowOf(screen).getNextStartedActivity());
+
+        SystemPhotoPicker.postTabResult(tab, POST_TAB, Activity.RESULT_OK, picked);
+        Intent post = Shadows.shadowOf(screen).getNextStartedActivity();
+        assertNotNull("the pick goes on to the post flow", post);
+        assertEquals(Intent.ACTION_SEND, post.getAction());
+        assertEquals(SystemPhotoPicker.FEED_SHARE, post.getComponent().getClassName());
+        assertEquals("image/jpeg", post.getType());
+        assertEquals(item, post.getParcelableExtra(Intent.EXTRA_STREAM));
+        assertEquals(item, post.getClipData().getItemAt(0).getUri());
+        assertTrue((post.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
+        assertEquals(1, HookStatus.count(FamilyNames.SYSTEM_PHOTO_PICKER, SystemPhotoPicker.HANDED));
+
+        Tab gone = new Tab(new Host());
+        SystemPhotoPicker.postTabResult(gone, POST_TAB, Activity.RESULT_OK, picked);
+        assertNull("a tab off its screen starts nothing", Shadows.shadowOf(screen).getNextStartedActivity());
+        assertEquals(1, HookStatus.count(FamilyNames.SYSTEM_PHOTO_PICKER, SystemPhotoPicker.HANDED));
     }
 
     /** Stands in for the gallery fragment: its startActivityForResult, by the name the extension calls. */
@@ -351,10 +400,15 @@ public class SystemPhotoPickerTest {
         }
     }
 
-    /** Stands in for the POST tab's fragment, a child of [parent]: getParentFragment, by the name the extension asks for. */
+    /**
+     * Stands in for the POST tab's fragment, a child of [parent] on [activity]: getParentFragment and
+     * getActivity, by the names the extension asks for.
+     */
     public static final class Tab {
         final Object parent;
+        Object activity;
         Intent started;
+        int request = -1;
 
         Tab(Object parent) {
             this.parent = parent;
@@ -364,8 +418,13 @@ public class SystemPhotoPickerTest {
             return parent;
         }
 
+        public Object getActivity() {
+            return activity;
+        }
+
         public void startActivityForResult(Intent intent, int request) {
             started = intent;
+            this.request = request;
         }
     }
 

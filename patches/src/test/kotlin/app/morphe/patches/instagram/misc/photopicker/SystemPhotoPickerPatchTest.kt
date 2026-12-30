@@ -72,6 +72,7 @@ class SystemPhotoPickerPatchTest {
             val stockPick = context.code(sheet.pick)
             val stockCamera = context.code(camera.method)
             val stockTaps = postTab.methods.map { context.code(it) }
+            val stockResults = postTab.results.map { context.code(it) }
             hookPickerSites(sites)
             hookSheetSites(sheet)
             hookCameraSheetSites(camera)
@@ -79,15 +80,15 @@ class SystemPhotoPickerPatchTest {
 
             // Pass 7: the album name on the camera's POST tab opens the sheet from the tab's own tap
             // handler, the same handler as the older capture screen's. First thing in each, the
-            // handler goes to the extension with the camera's request code, before the sheet is built.
+            // handler goes to the extension with the patch's request code, before the sheet is built.
             assertEquals("$name: the camera's POST tab and the older capture screen", 2, postTab.methods.size)
             assertTrue("$name: the older capture screen's is MediaCaptureFragment's",
                 postTab.methods.any { it.definingClass.endsWith("/MediaCaptureFragment;") })
-            assertEquals("$name: armed with the camera's request code", 0x1339, postTab.request)
+            assertEquals("$name: armed with the patch's request code", POST_TAB_REQUEST, postTab.request)
             for ((method, stockTap) in postTab.methods.zip(stockTaps)) {
                 val tap = context.code(method)
                 val where = "$name: ${method.definingClass}"
-                assertEquals("$where: the request code first", 0x1339, (tap[0] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals("$where: the request code first", POST_TAB_REQUEST, (tap[0] as NarrowLiteralInstruction).narrowLiteral)
                 assertEquals("$where: into a local", 0, (tap[0] as OneRegisterInstruction).registerA)
                 assertEquals("$where: then the handover", POST_TAB_SHEET, tap[1].referenceText())
                 assertEquals("$where: handed the tap handler and the code",
@@ -98,6 +99,22 @@ class SystemPhotoPickerPatchTest {
                     tap.count { it.opcode != Opcode.NOP })
                 assertEquals("$where: once", 1, tap.count { it.referenceText() == POST_TAB_SHEET })
                 assertTrue("$where: and it still opens the sheet", tap.drop(2).any { it.referenceText() == sheetCall })
+            }
+
+            // Pass 8: the pick comes back to the tab itself under that code. First thing in each
+            // tab's result handler, the tab and the whole result go to the extension.
+            assertEquals("$name: a result handler per tab", postTab.methods.map { it.definingClass }, postTab.results.map { it.definingClass })
+            for ((handler, stockResult) in postTab.results.zip(stockResults)) {
+                val result = context.code(handler)
+                val where = "$name: ${handler.definingClass} result"
+                assertEquals("$where: the handover first", POST_TAB_RESULT, result[0].referenceText())
+                val first = handler.implementation!!.registerCount - 4
+                assertEquals("$where: handed the tab and the result", (first until first + 4).toList(), result[0].registers())
+                assertEquals("$where: then the handler goes on as it was", stockResult[0].opcode, result[1].opcode)
+                assertEquals("$where: with what it held", stockResult[0].referenceText(), result[1].referenceText())
+                assertEquals("$where: one instruction added", stockResult.count { it.opcode != Opcode.NOP } + 1,
+                    result.count { it.opcode != Opcode.NOP })
+                assertEquals("$where: once", 1, result.count { it.referenceText() == POST_TAB_RESULT })
             }
 
             // The camera's gallery tray opens the same sheet from a case of a lambda: its gallery goes
@@ -235,7 +252,7 @@ class SystemPhotoPickerPatchTest {
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         for (hook in listOf(SHOW_ENTRY, POST_MENU, GET_PICKER_INTENT, PICKER_ICON, PICKER_LABEL, ENTRY_ICON, LAUNCH, RESULT_TYPE,
                 ARM_SHEET, SHEET_CONFIG, SHEET_ENTRY, SHEET_EMPTY, SHEET_HAS_ENTRY, SHEET_LABEL, SHEET_ICON, SHEET_PICK,
-                CAMERA_SHEET, ARM_CAMERA_SHEET, POST_TAB_SHEET)) {
+                CAMERA_SHEET, ARM_CAMERA_SHEET, POST_TAB_SHEET, POST_TAB_RESULT)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         }
     }
