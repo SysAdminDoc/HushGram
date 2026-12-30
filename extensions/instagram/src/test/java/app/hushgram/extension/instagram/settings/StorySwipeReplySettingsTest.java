@@ -70,9 +70,12 @@ public class StorySwipeReplySettingsTest {
         PreferenceGroup stories = row.getParent();
         String[] keys = new String[stories.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = stories.getPreference(i).getKey();
-        // After Start stories with sound and its Even on silent row (#907).
-        assertEquals(Arrays.toString(keys), Settings.START_STORIES_ON_SILENT.key,
-                keys[Arrays.asList(keys).indexOf(Settings.STOP_STORY_SWIPE_REPLY.key) - 1]);
+        // After the sound rows: Start stories with sound, its Even on silent row (#907), and the
+        // Sound button on stories switch that joined them (discussion #1278).
+        int at = Arrays.asList(keys).indexOf(Settings.STOP_STORY_SWIPE_REPLY.key);
+        assertEquals(Arrays.toString(keys), Arrays.asList(Settings.START_STORIES_WITH_SOUND.key,
+                        Settings.START_STORIES_ON_SILENT.key, Settings.SOUND_BUTTON_ON_STORIES.key),
+                Arrays.asList(keys).subList(at - 3, at));
         assertEquals("Stop swipe up to reply", PatchFamily.STORY_SWIPE_REPLY.patchName);
         assertEquals(Arrays.asList(Settings.STOP_STORY_SWIPE_REPLY, Settings.STOP_STORY_SIDE_TAPS, Settings.STORY_MIDDLE_TAP_PAUSE,
                 Settings.STORY_REEL_SHARE_PAUSE, Settings.STORY_DOUBLE_TAP_SKIP, Settings.STORY_MOVE_BUTTONS,
