@@ -41,11 +41,13 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * <p>From 460 Instagram loads the row a page at a time: about a dozen reels come with the tray, and
  * the rest only as the row is scrolled near the end of what's loaded. A listed account further
  * along isn't in any list until its page comes in. Then the store hands the whole row back through
- * the same hooks, so the account goes first as soon as its page arrives (#1271). The log line says
- * how many listed accounts were left watched, only on tiles that keep their slot, or not in the row
- * yet ({@link #listedElsewhere}). A highlight rewind tile, the far-down one with a heart badge, is a
- * reel of its own that replays old highlights, not a new story; it keeps its slot like the other
- * special entries.
+ * the same hooks, so the account goes first as soon as its page arrives (#1271). Past a divider far
+ * down the row come the stories the server adds to it and the highlight rewinds. An added story can
+ * come without a kind, and it moves like any other once its id is its account's. A highlight rewind
+ * tile (often with a heart badge) is a reel of its own that replays old highlights, not a new story;
+ * it keeps its slot like the other special entries. The log line says how many listed accounts were
+ * left watched, only on rewinds, only on other tiles that keep their slot, or not in the row yet
+ * ({@link #listedElsewhere}), and only when those counts change, not on every redraw.
  *
  * <p>The patch hands the lists the reel store gives out for the tray to {@link #order}, the same
  * lists {@link StoryTrayOrder} sorts, after it. Off, paused, an empty list, settings that aren't
@@ -75,7 +77,18 @@ public final class StoryPriority {
 
         /** The username of the reel's account, or null. */
         String username(Object reel);
+
+        /** The reel's id (highlightRewind:&lt;pk&gt; for a highlight rewind), or null. Read only for the log line. */
+        default String reelId(Object reel) {
+            return null;
+        }
     }
+
+    /** The id prefix of a highlight rewind tile, which keeps its slot. */
+    static final String REWIND_PREFIX = "highlightRewind:";
+
+    /** The last line logged: a redraw of the row with the same counts logs nothing again (#1271). */
+    private static volatile String lastLine;
 
     private StoryPriority() {
     }
@@ -94,6 +107,11 @@ public final class StoryPriority {
             @Override
             public String username(Object reel) {
                 return StoryPriority.username(reel);
+            }
+
+            @Override
+            public String reelId(Object reel) {
+                return StoryPriority.reelId(reel);
             }
         });
     }
@@ -142,8 +160,11 @@ public final class StoryPriority {
             List<Object> ordered = new ArrayList<>(reels);
             for (int index = 0; index < count; index++) ordered.set(slots[index], sequence.get(index));
             for (int index = 0; index < first.size(); index++) HookStatus.counted(FamilyNames.STORY_PRIORITY, MOVED);
-            int moved = first.size();
-            Logger.printDebug(() -> "Story priority: " + moved + " stories put first" + listedElsewhere(reels, wanted, reader));
+            String line = "Story priority: " + first.size() + " stories put first" + listedElsewhere(reels, wanted, reader);
+            if (!line.equals(lastLine)) {
+                lastLine = line;
+                Logger.printDebug(() -> line);
+            }
             return ordered;
         } catch (Throwable failure) {
             try {
@@ -157,28 +178,50 @@ public final class StoryPriority {
 
     /**
      * What became of the listed accounts not put first, for the log line (#1271): how many have only
-     * watched stories in [reels], how many are in it only as a tile that keeps its slot (a highlight
-     * rewind tile, the one with a heart, is its own reel that never moves), and how many aren't in it
-     * yet, such as an account past the pages of the row Instagram has loaded. Read only while debug
-     * logging is on.
+     * watched stories in [reels], how many are in it only as a highlight rewind (the tile replaying
+     * old highlights, its id highlightRewind:&lt;pk&gt;, a reel of its own that never moves), how many
+     * only as another tile that keeps its slot, and how many aren't in it yet, such as an account past
+     * the pages of the row Instagram has loaded. An ordinary story moves wherever it sits, the
+     * stories the server adds past the row's divider included.
      */
     static String listedElsewhere(List<Object> reels, List<String> wanted, Reader reader) {
         Set<String> unseen = new HashSet<>();
         Set<String> watched = new HashSet<>();
+        Set<String> rewinds = new HashSet<>();
         Set<String> kept = new HashSet<>();
         for (Object reel : reels) {
             if (reel == null) continue;
             int state = reader.seen(reel);
             String name = normalize(reader.username(reel));
             if (name == null || !wanted.contains(name)) continue;
-            (state == 0 ? unseen : state == 1 ? watched : kept).add(name);
+            if (state == 0) {
+                unseen.add(name);
+            } else if (state == 1) {
+                watched.add(name);
+            } else {
+                String id = reader.reelId(reel);
+                (id != null && id.startsWith(REWIND_PREFIX) ? rewinds : kept).add(name);
+            }
         }
         watched.removeAll(unseen);
         kept.removeAll(unseen);
         kept.removeAll(watched);
-        int missing = wanted.size() - unseen.size() - watched.size() - kept.size();
-        return "; of the rest of the list, " + watched.size() + " watched, " + kept.size()
-                + " only on tiles that keep their place and " + missing + " not in the row yet";
+        rewinds.removeAll(unseen);
+        rewinds.removeAll(watched);
+        rewinds.removeAll(kept);
+        int missing = wanted.size() - unseen.size() - watched.size() - rewinds.size() - kept.size();
+        return "; of the rest of the list, " + watched.size() + " watched, " + rewinds.size() + " only on highlight rewinds, "
+                + kept.size() + " only on other tiles that keep their place and " + missing + " not in the row yet";
+    }
+
+    /** Forgets the last line logged, for tests. */
+    static void resetForTests() {
+        lastLine = null;
+    }
+
+    /** The last line logged, for tests. */
+    static String lastLine() {
+        return lastLine;
     }
 
     /** The list while the switch is on, read only once the settings are; empty while off or paused. */
@@ -414,6 +457,11 @@ public final class StoryPriority {
 
     /** Filled by the patch: the username of the account a reel belongs to, or null. */
     static String username(Object reel) {
+        return null;
+    }
+
+    /** Filled by the patch: a reel's id, or null. */
+    static String reelId(Object reel) {
         return null;
     }
 }

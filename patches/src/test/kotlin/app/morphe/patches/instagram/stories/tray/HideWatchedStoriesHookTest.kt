@@ -123,7 +123,7 @@ class HideWatchedStoriesHookTest {
         assertEquals("$label: the reel's seen check is asked once", 1, stub.count { it.referenceText() == stub.getOrNull(nativeSeen)?.referenceText() })
         val identity = found.tray.identity
         for (read in listOf(found.broadcast.toString(), identity.kind.toString(), identity.owner.toString(), identity.userId.toString(),
-                identity.sessionId.toString(), identity.reelId.toString(), "USER_REEL", "add_to_story", "highlightRewind:")) {
+                identity.sessionId.toString(), identity.reelId.toString(), "USER_REEL", "UNRECOGNIZED", "add_to_story", "highlightRewind:")) {
             val at = stub.indexOfFirst { it.referenceText() == read }
             assertTrue("$label: the seen stub reads $read before the seen check", at in 0 until nativeSeen)
         }

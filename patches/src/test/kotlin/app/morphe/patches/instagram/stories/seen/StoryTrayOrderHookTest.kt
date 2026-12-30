@@ -196,6 +196,23 @@ class StoryTrayOrderHookTest {
                 assertEquals("${bundle.name}: a rewind is left in its slot like the other special tiles",
                         branchTarget(stub, specialAt + 3, specialBranch), branchTarget(stub, rewindPrefix + 3, rewindBranch))
 
+                // #1271: a story the server adds past the row's divider can come with no kind, or one
+                // Instagram doesn't know. It counts as an ordinary story when its id is its account's.
+                assertTrue("${bundle.name}: an unknown kind is told apart", "UNRECOGNIZED" in references)
+                val kindAt = stub.indexOfFirst { it.referenceText() == found.identity.kind.toString() }
+                val noKind = (kindAt + 1 until stub.size).first { stub[it].opcode == Opcode.IF_EQZ }
+                val reelIdAt = stub.indexOfFirst { it.referenceText() == found.identity.reelId.toString() }
+                assertEquals("${bundle.name}: a reel with no kind goes on to its id, not to its slot",
+                    stub.take(reelIdAt).sumOf { it.codeUnits }, branchTarget(stub, noKind, stub[noKind] as OffsetInstruction))
+                val userIdAt = stub.indexOfFirst { it.referenceText() == found.identity.userId.toString() }
+                val idRegister = (stub[reelIdAt + 1] as OneRegisterInstruction).registerA
+                val userIdRegister = (stub[userIdAt + 1] as OneRegisterInstruction).registerA
+                assertTrue("${bundle.name}: such a reel's id is held to its account's user ID before native seen",
+                    (userIdAt until nativeSeen).any { at ->
+                        stub[at].referenceText() == "Ljava/lang/String;->equals(Ljava/lang/Object;)Z" &&
+                            (stub[at] as FiveRegisterInstruction).registers() == listOf(userIdRegister, idRegister)
+                    })
+
                 checked += version
                 builds++
             }

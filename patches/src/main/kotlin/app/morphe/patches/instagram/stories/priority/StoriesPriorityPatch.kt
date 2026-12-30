@@ -62,8 +62,10 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 /** The body of the extension's username stub, written once the getters it calls are found. */
 internal fun findPriorityUsername(tray: StoryTrayTargets): String {
     val extension = classDefByOrNull(STORY_PRIORITY) ?: refuse("the extension has no $STORY_PRIORITY")
-    if (extension.methods.none { it.isStaticStub("username", listOf(OBJECT), STRING) }) {
-        refuse("the extension has no static username(Object)String to fill")
+    for (stub in listOf("username", "reelId")) {
+        if (extension.methods.none { it.isStaticStub(stub, listOf(OBJECT), STRING) }) {
+            refuse("the extension has no static $stub(Object)String to fill")
+        }
     }
     val getter = pandoGetter(PATCH, USER, "username", STRING)
     if (!AccessFlags.PUBLIC.isSet((classDefByOrNull(USER) ?: refuse("$USER isn't in this build")).accessFlags)) {
@@ -86,8 +88,25 @@ internal fun findPriorityUsername(tray: StoryTrayTargets): String {
     """
 }
 
-/** Fills the username stub, then hands each tray list to [PRIORITY_ORDER] just before it returns. */
+/**
+ * Fills the username stub and the reel id one (the log line tells a highlight rewind apart by it,
+ * #1271), then hands each tray list to [PRIORITY_ORDER] just before it returns.
+ */
 internal fun prioritizeStories(tray: StoryTrayTargets, username: String) {
     fillStub(STORY_PRIORITY, "username", STRING, 2, username)
+    fillStub(
+        STORY_PRIORITY, "reelId", STRING, 2,
+        """
+            instance-of v0, p0, ${tray.reelClass}
+            if-eqz v0, :none
+            check-cast p0, ${tray.reelClass}
+            invoke-virtual { p0 }, ${tray.identity.reelId}
+            move-result-object v0
+            return-object v0
+            :none
+            const/4 v0, 0x0
+            return-object v0
+        """,
+    )
     orderStoryTray(tray)
 }

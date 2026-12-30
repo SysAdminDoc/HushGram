@@ -136,6 +136,63 @@ internal class TrayIdentity(
     val reelId: MethodReference,
 )
 
+/**
+ * The part of a seen stub that tells an ordinary story from the row's other tiles, for a reel already
+ * cast to its class in p1, with v0 to v2 free. An ordinary story is a USER_REEL, or a reel with no
+ * kind or one Instagram doesn't know (UNRECOGNIZED) whose id is its account's user ID: a story the
+ * server injects into the row past its divider can come that way (#1271). A highlight rewind
+ * (highlightRewind:<pk>), the add_to_story entry and anything else jump to :pinned. Falls through
+ * with the account's user ID in v1, not empty.
+ */
+internal fun ordinaryReelSmali(identity: TrayIdentity): String =
+    """
+        iget-object v0, p1, ${identity.kind}
+        const/4 v2, 0x1
+        if-eqz v0, :reelId
+        invoke-virtual { v0 }, Ljava/lang/Enum;->name()Ljava/lang/String;
+        move-result-object v0
+        const-string v1, "USER_REEL"
+        invoke-virtual { v1, v0 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+        move-result v1
+        if-eqz v1, :unknownKind
+        const/4 v2, 0x0
+        goto :reelId
+        :unknownKind
+        const-string v1, "UNRECOGNIZED"
+        invoke-virtual { v1, v0 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+        move-result v0
+        if-eqz v0, :pinned
+        :reelId
+        invoke-virtual { p1 }, ${identity.reelId}
+        move-result-object v0
+        if-eqz v0, :pinned
+        invoke-virtual { v0 }, Ljava/lang/String;->isEmpty()Z
+        move-result v1
+        if-nez v1, :pinned
+        const-string v1, "highlightRewind:"
+        invoke-virtual { v0, v1 }, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+        move-result v1
+        if-nez v1, :pinned
+        const-string v1, "add_to_story"
+        invoke-virtual { v1, v0 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+        move-result v1
+        if-nez v1, :pinned
+        invoke-virtual { p1 }, ${identity.owner}
+        move-result-object v1
+        if-eqz v1, :pinned
+        invoke-virtual { v1 }, ${identity.userId}
+        move-result-object v1
+        if-eqz v1, :pinned
+        if-eqz v2, :knownKind
+        invoke-virtual { v1, v0 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+        move-result v0
+        if-eqz v0, :pinned
+        :knownKind
+        invoke-virtual { v1 }, Ljava/lang/String;->isEmpty()Z
+        move-result v0
+        if-nez v0, :pinned
+    """.trimIndent()
+
 private fun trayIdentity(reelType: String): TrayIdentity {
     val reel = classDefBy(reelType)
     fun Method.reader(result: String) = AccessFlags.PUBLIC.isSet(accessFlags) && !AccessFlags.STATIC.isSet(accessFlags) &&
@@ -512,37 +569,7 @@ internal fun orderStoryTray(found: StoryTrayTargets) {
             iget-object p0, p0, ${found.store}->${found.sessionField}:$USER_SESSION
             if-eqz p0, :pinned
             check-cast p1, ${found.reelClass}
-            iget-object v0, p1, ${found.identity.kind}
-            if-eqz v0, :pinned
-            invoke-virtual { v0 }, Ljava/lang/Enum;->name()Ljava/lang/String;
-            move-result-object v0
-            const-string v1, "USER_REEL"
-            invoke-virtual { v1, v0 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-            move-result v0
-            if-eqz v0, :pinned
-            invoke-virtual { p1 }, ${found.identity.reelId}
-            move-result-object v0
-            if-eqz v0, :pinned
-            invoke-virtual { v0 }, Ljava/lang/String;->isEmpty()Z
-            move-result v1
-            if-nez v1, :pinned
-            const-string v1, "highlightRewind:"
-            invoke-virtual { v0, v1 }, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
-            move-result v1
-            if-nez v1, :pinned
-            const-string v1, "add_to_story"
-            invoke-virtual { v1, v0 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-            move-result v0
-            if-nez v0, :pinned
-            invoke-virtual { p1 }, ${found.identity.owner}
-            move-result-object v0
-            if-eqz v0, :pinned
-            invoke-virtual { v0 }, ${found.identity.userId}
-            move-result-object v1
-            if-eqz v1, :pinned
-            invoke-virtual { v1 }, Ljava/lang/String;->isEmpty()Z
-            move-result v0
-            if-nez v0, :pinned
+            ${ordinaryReelSmali(found.identity)}
             invoke-virtual { p0 }, ${found.identity.sessionId}
             move-result-object v2
             if-eqz v2, :pinned

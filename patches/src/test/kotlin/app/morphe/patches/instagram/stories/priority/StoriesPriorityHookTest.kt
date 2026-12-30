@@ -44,9 +44,11 @@ class StoriesPriorityHookTest {
         val seen = methods.single { it.name == "seen" }
         assertEquals(listOf(OBJECT, OBJECT), seen.parameterTypes.map(Any::toString))
         assertEquals("I", seen.returnType)
-        val username = methods.single { it.name == "username" }
-        assertEquals(listOf(OBJECT), username.parameterTypes.map(Any::toString))
-        assertEquals(STRING, username.returnType)
+        for (name in listOf("username", "reelId")) {
+            val stub = methods.single { it.name == name }
+            assertEquals(listOf(OBJECT), stub.parameterTypes.map(Any::toString))
+            assertEquals(STRING, stub.returnType)
+        }
     }
 
     /** On each build the tray's two lists are hooked alone, in either order of the two patches, and the stubs read the reel and its user. */
@@ -114,6 +116,11 @@ class StoriesPriorityHookTest {
                         references.any { it.startsWith("$USER->") && it.endsWith("()$STRING") })
                     assertEquals("$at: native seen is read once", 1,
                         references.count { it == "${tray.reelClass}->${tray.seenCheck}($USER_SESSION)Z" })
+                    // #1271: the log line tells a highlight rewind apart by the reel's id.
+                    val reelId = context.mutableClassDefBy(STORY_PRIORITY).methods.single { it.name == "reelId" }.code()
+                    assertEquals("$at: the reel id stub checks the reel's class", tray.reelClass, reelId[0].referenceText())
+                    assertEquals("$at: and answers its id", tray.identity.reelId.toString(), reelId[3].referenceText())
+                    assertEquals("$at: as it is", Opcode.RETURN_OBJECT, reelId[5].opcode)
                 }
                 builds++
             }

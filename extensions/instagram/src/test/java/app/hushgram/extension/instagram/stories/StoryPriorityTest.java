@@ -20,6 +20,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -35,14 +36,20 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 public class StoryPriorityTest {
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
-    /** A reel: the account's username (or none) and its state. */
+    /** A reel: the account's username (or none), its state and its id. */
     private static final class Reel {
         final String name;
         final int state;
+        final String id;
 
         Reel(String name, int state) {
+            this(name, state, null);
+        }
+
+        Reel(String name, int state, String id) {
             this.name = name;
             this.state = state;
+            this.id = id;
         }
 
         @Override
@@ -61,7 +68,17 @@ public class StoryPriorityTest {
         public String username(Object reel) {
             return reel instanceof Reel ? ((Reel) reel).name : null;
         }
+
+        @Override
+        public String reelId(Object reel) {
+            return reel instanceof Reel ? ((Reel) reel).id : null;
+        }
     };
+
+    /** A highlight rewind tile of [name]'s, which the seen check pins. */
+    private static Reel rewind(String name) {
+        return new Reel(name, StoryTrayOrder.PINNED, StoryPriority.REWIND_PREFIX + name.hashCode());
+    }
 
     @Before
     public void enable() {
@@ -70,6 +87,7 @@ public class StoryPriorityTest {
         Settings.STORY_PRIORITY.save(true);
         Settings.STORY_PRIORITY_ACCOUNTS.save("zed\nann\nbob");
         HookStatus.clear();
+        StoryPriority.resetForTests();
     }
 
     @After
@@ -77,8 +95,10 @@ public class StoryPriorityTest {
         Settings.STORY_PRIORITY.resetToDefault();
         Settings.STORY_PRIORITY_ACCOUNTS.resetToDefault();
         BaseSettings.PAUSED.save(false);
+        BaseSettings.DEBUG.resetToDefault();
         PauseForTests.resume();
         HookStatus.clear();
+        StoryPriority.resetForTests();
     }
 
     private static Reel reel(String name, int state) {
@@ -134,8 +154,8 @@ public class StoryPriorityTest {
 
         List<Object> shown = order(firstPage, accounts);
         assertEquals(Arrays.asList(own, ann, bob), shown.subList(0, 3));
-        assertEquals("; of the rest of the list, 0 watched, 0 only on tiles that keep their place and 2 not in the row yet",
-                StoryPriority.listedElsewhere(firstPage, Arrays.asList(accounts), READER));
+        assertEquals("; of the rest of the list, 0 watched, 0 only on highlight rewinds, 0 only on other tiles that keep their place"
+                + " and 2 not in the row yet", StoryPriority.listedElsewhere(firstPage, Arrays.asList(accounts), READER));
 
         Reel zed = reel("zed", 0);
         Reel carl = reel("carl", 1);
@@ -146,8 +166,8 @@ public class StoryPriorityTest {
         assertEquals("a watched listed account keeps Instagram's place", 14, ordered.indexOf(carl));
         List<Object> rest = new ArrayList<>(shown.subList(3, shown.size()));
         assertEquals("everything else keeps the order it was shown in", rest, ordered.subList(4, 4 + rest.size()));
-        assertEquals("; of the rest of the list, 1 watched, 0 only on tiles that keep their place and 0 not in the row yet",
-                StoryPriority.listedElsewhere(row, Arrays.asList(accounts), READER));
+        assertEquals("; of the rest of the list, 1 watched, 0 only on highlight rewinds, 0 only on other tiles that keep their place"
+                + " and 0 not in the row yet", StoryPriority.listedElsewhere(row, Arrays.asList(accounts), READER));
     }
 
     /**
@@ -166,17 +186,17 @@ public class StoryPriorityTest {
         for (int index = 1; index <= 11; index++) {
             firstPage.add(index == 9 ? nasa : index == 11 ? nba : reel("r" + index, 0));
         }
-        Reel economistRewind = reel("theeconomist", StoryTrayOrder.PINNED);
-        Reel nbaRewind = reel("nba", StoryTrayOrder.PINNED);
-        Reel googleRewind = reel("google", StoryTrayOrder.PINNED);
+        Reel economistRewind = rewind("theeconomist");
+        Reel nbaRewind = rewind("nba");
+        Reel googleRewind = rewind("google");
 
         List<Object> reported = new ArrayList<>(firstPage);
         reported.addAll(Arrays.asList(reel("r12", 0), economistRewind, nbaRewind, googleRewind));
         List<Object> shown = order(reported, accounts);
         assertEquals(Arrays.asList(own, nasa, nba), shown.subList(0, 3));
         assertEquals(Arrays.asList(economistRewind, nbaRewind, googleRewind), shown.subList(13, 16));
-        assertEquals("; of the rest of the list, 0 watched, 2 only on tiles that keep their place and 1 not in the row yet",
-                StoryPriority.listedElsewhere(reported, Arrays.asList(accounts), READER));
+        assertEquals("; of the rest of the list, 0 watched, 2 only on highlight rewinds, 0 only on other tiles that keep their place"
+                + " and 1 not in the row yet", StoryPriority.listedElsewhere(reported, Arrays.asList(accounts), READER));
 
         Reel economist = reel("theeconomist", 0);
         Reel google = reel("google", 0);
@@ -186,8 +206,55 @@ public class StoryPriorityTest {
         assertEquals(Arrays.asList(own, google, economist, nasa, nba), ordered.subList(0, 5));
         assertEquals("the rewind tiles keep their slots", Arrays.asList(economistRewind, nbaRewind, googleRewind),
                 ordered.subList(16, 19));
-        assertEquals("; of the rest of the list, 0 watched, 0 only on tiles that keep their place and 1 not in the row yet",
-                StoryPriority.listedElsewhere(row, Arrays.asList(accounts), READER));
+        assertEquals("; of the rest of the list, 0 watched, 0 only on highlight rewinds, 0 only on other tiles that keep their place"
+                + " and 1 not in the row yet", StoryPriority.listedElsewhere(row, Arrays.asList(accounts), READER));
+    }
+
+    /**
+     * #1271, the row from the second phone check: past a divider near the end of the row come the
+     * stories the server adds, then highlight rewinds. A listed account's added story, read as an
+     * ordinary one now that its id is checked against its account, goes first; another listed
+     * account's rewind keeps its slot and is counted as a rewind; a special tile that isn't a rewind
+     * is counted apart. The line is logged once, and a redraw with the same counts logs nothing.
+     */
+    @Test
+    public void aListedStoryPastTheDividerGoesFirstAndARewindStays() {
+        BaseSettings.DEBUG.save(true);
+        String[] accounts = {"theeconomist", "nba", "natgeo"};
+        Reel own = reel("me", StoryTrayOrder.OWN);
+        List<Object> row = new ArrayList<>(Collections.<Object>singletonList(own));
+        for (int index = 1; index <= 7; index++) row.add(reel("r" + index, 0));
+        Reel economist = reel("theeconomist", 0);
+        Reel nbaRewind = rewind("nba");
+        Reel natgeoSpecial = new Reel("natgeo", StoryTrayOrder.PINNED, "add_to_story");
+        row.addAll(Arrays.asList(economist, nbaRewind, natgeoSpecial, reel("google", 0)));
+
+        ShadowLog.reset();
+        List<Object> ordered = order(row, accounts);
+        assertEquals(Arrays.asList(own, economist, row.get(1)), ordered.subList(0, 3));
+        assertSame("the rewind keeps its slot", nbaRewind, ordered.get(9));
+        assertSame("so does the special tile", natgeoSpecial, ordered.get(10));
+        String line = "Story priority: 1 stories put first; of the rest of the list, 0 watched, 1 only on highlight rewinds,"
+                + " 1 only on other tiles that keep their place and 0 not in the row yet";
+        assertEquals(line, StoryPriority.lastLine());
+        assertEquals("logged once", 1, logged(line));
+
+        order(row, accounts);
+        order(new ArrayList<>(row), accounts);
+        assertEquals("a redraw with the same counts logs nothing", 1, logged(line));
+
+        row.remove(nbaRewind);
+        order(row, accounts);
+        assertEquals("new counts log again", "Story priority: 1 stories put first; of the rest of the list, 0 watched,"
+                + " 0 only on highlight rewinds, 1 only on other tiles that keep their place and 1 not in the row yet", StoryPriority.lastLine());
+    }
+
+    private static int logged(String text) {
+        int count = 0;
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.contains(text)) count++;
+        }
+        return count;
     }
 
     @Test

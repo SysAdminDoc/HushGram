@@ -316,7 +316,7 @@ Every HushGram release, newest first.
 * Full screen reels opened from a profile's Reels tab on Most viewed now hold every loaded reel and end at the last one instead of hanging on a loading screen. The grid keeps its reels after Back. Reported in #1263.
 * In the light theme, opening Instagram straight into Reels, or switching to the light theme while Reels shows, no longer leaves dark clock and navigation icons on the black bars.
 * With `Accent color` on, the + on Your story at the start of Home's stories row takes the picked color in dark and light mode instead of staying Instagram's blue. Reported in #1238.
-* `Stories priority` puts your listed accounts first when Home opens and when Instagram shows its saved copy of the row, and later accounts go first once they load. Highlight rewind tiles with a heart keep their place. Reported in #1271.
+* `Stories priority` puts your listed accounts first on Home, in Instagram's saved copy of the row too, as later ones load and when Instagram adds them past the row's divider. Highlight rewind tiles keep their place. Reported in #1271.
 * `Stories priority` finds names typed on one line with spaces between them, and names copied with hidden marks or special spaces. Before, only names on their own line or after a comma were found. Reported in #1271.
 * With `Glass tab bar` on, the Instants stack in Messages sits just above the floating tab bar instead of behind it. On accounts with Instagram's own floating bar, it stays right over the glass, where Instagram puts it. Reported in #1274.
 * With `Glass buttons on Home's header` on, the glass disc behind the Menu button scrolls away with Home's header. It used to stay at the top right over your feed. Reported in #1286.

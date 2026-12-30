@@ -19,6 +19,7 @@ import app.morphe.patches.instagram.stories.autoadvance.STORY_VIEWER
 import app.morphe.patches.instagram.stories.seen.StoryTrayTargets
 import app.morphe.patches.instagram.stories.seen.findStoryRings
 import app.morphe.patches.instagram.stories.seen.findStoryTray
+import app.morphe.patches.instagram.stories.seen.ordinaryReelSmali
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -296,37 +297,7 @@ internal fun hideWatchedStories(found: WatchedTraySites) {
             check-cast p1, ${tray.reelClass}
             iget-object v0, p1, ${found.broadcast}
             if-nez v0, :pinned
-            iget-object v0, p1, ${identity.kind}
-            if-eqz v0, :pinned
-            invoke-virtual { v0 }, Ljava/lang/Enum;->name()Ljava/lang/String;
-            move-result-object v0
-            const-string v1, "USER_REEL"
-            invoke-virtual { v1, v0 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-            move-result v0
-            if-eqz v0, :pinned
-            invoke-virtual { p1 }, ${identity.reelId}
-            move-result-object v0
-            if-eqz v0, :pinned
-            invoke-virtual { v0 }, Ljava/lang/String;->isEmpty()Z
-            move-result v1
-            if-nez v1, :pinned
-            const-string v1, "highlightRewind:"
-            invoke-virtual { v0, v1 }, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
-            move-result v1
-            if-nez v1, :pinned
-            const-string v1, "add_to_story"
-            invoke-virtual { v1, v0 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-            move-result v0
-            if-nez v0, :pinned
-            invoke-virtual { p1 }, ${identity.owner}
-            move-result-object v0
-            if-eqz v0, :pinned
-            invoke-virtual { v0 }, ${identity.userId}
-            move-result-object v1
-            if-eqz v1, :pinned
-            invoke-virtual { v1 }, Ljava/lang/String;->isEmpty()Z
-            move-result v0
-            if-nez v0, :pinned
+            ${ordinaryReelSmali(identity)}
             invoke-virtual { p0 }, ${identity.sessionId}
             move-result-object v2
             if-eqz v2, :pinned
