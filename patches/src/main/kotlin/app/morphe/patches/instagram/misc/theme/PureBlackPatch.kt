@@ -49,7 +49,7 @@ internal val BLACK_BACKGROUNDS = setOf(
 internal const val PRISM_BLACK_COLOR = "@color/igds_prism_black"
 
 /**
- * The colors one decoded values/colors.xml gives Prism's black, #ff0c1014, as styles name them. 457
+ * The colors one decoded values/colors.xml gives Prism's black, #ff0c1014, as styles name them. 460
  * folds igds_prism_black into camera_settings_background, a color of the same value, so its styles
  * name that instead of [PRISM_BLACK_COLOR].
  */
@@ -100,7 +100,7 @@ internal val DARK_SHEETS = listOf(
 /**
  * The theme attribute the story viewer's root (reel_viewer_root) fills with, which shows in the
  * strip above a story and behind its reply bar, and the color a story's picture shows while it
- * loads. Prism sets it to igds_prism_gray_09, #ff25292e, in both themes (#279); 457 names that gray
+ * loads. Prism sets it to igds_prism_gray_09, #ff25292e, in both themes (#279); 460 names that gray
  * camera_settings_secondary_background, a color of the same value it folded it into.
  */
 internal const val STORY_BACKGROUND = "igds_color_stories_loading_background"
@@ -192,7 +192,7 @@ internal fun declareRowAttribute(attrs: Document): Boolean {
 
 /**
  * The color [INSTAGRAM_LAUNCH_THEME] gives Android 12's launch screen, the backdrop of its icon and
- * the bars, #ff1a1a1a in the dark theme on 453 (#410). The splash Instagram draws itself after it
+ * the bars, #ff1a1a1a in the dark theme on 460 (#410). The splash Instagram draws itself after it
  * already takes bds_black in the dark theme.
  */
 internal const val SPLASH_BACKGROUND_COLOR = "@color/ig_splash_screen_background"

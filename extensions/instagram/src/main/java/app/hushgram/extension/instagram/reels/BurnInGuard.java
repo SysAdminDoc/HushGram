@@ -62,7 +62,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * under some reels (the views without an id beside the button column), the Add comment bar, the top
  * bar and the tab bar are drawn at {@link #IDLE_LEVEL} of what Instagram draws them at, and the next touch brings them
  * back. Only their alpha changes, so a dimmed button still takes its tap. They're found by the ids
- * Instagram 450 gives them ({@link #DIMMED_IDS}), and a view inside one already dimmed is left alone,
+ * Instagram 460 gives them ({@link #DIMMED_IDS}), and a view inside one already dimmed is left alone,
  * so nothing is dimmed twice. A finger held on the screen counts as a touch until it lifts.
  *
  * <p>What a touch is: a finger going down on one of the reel's controls ({@link #WAKING_IDS}), on
@@ -128,7 +128,7 @@ public final class BurnInGuard {
     static final long HEART_MS = 1_500L;
 
     /**
-     * The ids of what dims, as Instagram 450 and 451 name them: a reel's overlay and its parts (the
+     * The ids of what dims, as Instagram 460 names them: a reel's overlay and its parts (the
      * button column, the author and caption), the Reels top bar and the tab bar, and outside the
      * overlay the reel's seek bar ({@code scrubber}; HushGram's time label fades with it, see
      * {@link ReelTimeLabel}) (#162), and the Add comment bar under a reel, in the footer below the
@@ -175,7 +175,7 @@ public final class BurnInGuard {
     static final String STORY_BAR_ID = "reel_viewer_progress_bar";
 
     /**
-     * The ids of what dims on a story, as Instagram 453 names them (#479): the progress bar, the header
+     * The ids of what dims on a story, as Instagram 460 names them (#479): the progress bar, the header
      * (picture, name, time and the row of buttons at its end, where HushGram's eye, Download and speed
      * buttons go), and at the bottom the Send message bar or your own story's toolbar. A view inside
      * one already dimmed is left alone, as on Reels.

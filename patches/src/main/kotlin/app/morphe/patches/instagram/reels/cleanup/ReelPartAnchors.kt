@@ -63,9 +63,7 @@ internal val RENDER_STRINGS = mapOf(
 internal val RENDER_LITERALS = mapOf(
     // 460 moved it from 459's 0x811201000066d2.
     "ClipsFollowButtonComponent_render" to 0x8111c200006663L,
-    // 460's drawable/background_clips_viewer_pill and plurals/voters_count (aapt2; 0x7f0802ae and
-    // 0x7f110338 on 459, the pill the same
-    // on 458, the count 0x7f11031a there).
+    // 460's drawable/background_clips_viewer_pill and plurals/voters_count (aapt2).
     "ClipsMetaAiPillComponent_render" to 0x7f0802f9L,
     "PollCTAComponent_render" to 0x7f11034cL,
 )
@@ -80,7 +78,7 @@ internal const val AUTHOR_INFO = "clips_author_info_component"
 
 /**
  * The affiliate pill's icon, which the product tag's render loads too; only the affiliate's reads the affiliate info.
- * 460's drawable/instagram_shopping_bag_filled_24 (aapt2; 0x7f08141d on 459, 0x7f08141b on 458).
+ * 460's drawable/instagram_shopping_bag_filled_24 (aapt2).
  */
 internal const val AFFILIATE_ICON = 0x7f08147eL
 internal const val AFFILIATE_INFO = "Lcom/instagram/api/schemas/ProductAffiliateInformationDict;"
@@ -94,7 +92,7 @@ internal const val INFO_OVERLAY = "clips_info_overlay_component"
 
 /**
  * The clips UFI's render loads this id, right before it builds the share count (460's id/share_count, the same in
- * all four of its builds; 0x7f0b3b92 on 459, 0x7f0b3b9f on 458).
+ * all four of its builds).
  */
 internal const val UFI_ID = 0x7f0b3b9aL
 internal const val LIKE_BUTTON = "like_button"
@@ -265,11 +263,11 @@ internal class ReelPartFinder {
     }
 
     /**
-     * The floating bubbles use case's state. No class names the use case (459 dropped its toString
-     * and 460 holds no marker for it): a final class keeping the session alone, whose instance method takes the viewer's
+     * The floating bubbles use case's state. No class names the use case (460 holds no marker for
+     * it): a final class keeping the session alone, whose instance method takes the viewer's
      * config and a Function0 with an enum right before it among its parameters, answers an object, reads
      * the config's source, and answers its no-bubbles state first (0BWN.A00 on 386614099, 0COP.A00 on
-     * 386614098 and 0Bfu.A00 on 386614100; 459 kept the enum as an Integer, 0AQz.A00 on 386513489). The
+     * 386614098 and 0Bfu.A00 on 386614100). The
      * classes reading the config's source are the ones read.
      */
     private fun unnamedBubbles(): List<Method> =
@@ -344,8 +342,7 @@ internal class ReelPartFinder {
 
     /**
      * The comment bar's show, the one method of the controller asking the static check its unVanish asks before
-     * it puts the bar back (LX/0Tf8;->A1Q and LX/0MF0;->A01 both ask 0Tf8.A04 on 386614099, as 459's LX/0UG9;->A1P
-     * and its unVanish ask 0UG9.A04).
+     * it puts the bar back (LX/0Tf8;->A1Q and LX/0MF0;->A01 both ask 0Tf8.A04 on 386614099).
      */
     private fun commentBarShow(): List<Method> {
         val controller = holding(COMMENT_BAR_CREATED)
@@ -383,7 +380,7 @@ internal class ReelPartFinder {
 
 /**
  * Where the reel CTA's [render] builds its product button itself, once Redex wrote the builder into
- * it (460's 0R45.A0p on 386614099; 459's 0D6I.A0o called 0D6I.A02 there): the first instruction of
+ * it (460's 0R45.A0p on 386614099): the first instruction of
  * the build, right after the render asked the reel for its product and its label and found neither
  * missing, all three checks skipping to the same place. From there on it goes straight, with the label handed to
  * the button's click, to answering what a static builder made. Null with none, or more than one.

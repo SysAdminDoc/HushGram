@@ -61,14 +61,11 @@ private const val RECYCLER_VIEW = "Landroidx/recyclerview/widget/RecyclerView;"
 private const val LIST = "Ljava/util/List;"
 
 /**
- * The server config Instagram 453 asks whether an account gets the newer tab bar, the one with
- * Messages on it and a sideways swipe between every tab. Only two methods load it: the gate the
- * patch hooks, which reads it as a boolean, and one that reads a string from it. 452 had it as
- * 0x2081080a00102a78. The 453 retarget first took 0x208102ea00060a8d, a pending DM inbox gate of
- * the same shape that the tab host never asks, so the choice did nothing on 453. 454 moved it from
- * 453's 0x208107fa00102a5c, read by the same gate (00PP.A04 on 386014758), which now asks for the
- * config through Bbu instead of BbW. 455 moved it again from 454's 0x208107cd00102a43, and 456 from
- * 455's 0x208107bf001029f9, read by the same gate (08va.A05 on 386214574).
+ * The server config Instagram asks whether an account gets the newer tab bar, the one with
+ * Messages on it and a sideways swipe between every tab. Only two methods load it on every 460
+ * build: the gate the patch hooks, which reads it as a boolean (`LX/08xy;->A05` on 386614099), and
+ * one that reads a string from it (`LX/08xs;->A03`). A pending DM inbox gate has the same shape but
+ * a config the tab host never asks, so a retarget that picks it changes nothing.
  */
 // 460 moved it from 459's 0x2081079000102923.
 internal const val NEW_TAB_BAR_FLAG = 0x2081077d001028ccL
@@ -78,14 +75,14 @@ internal const val NEW_TAB_BAR_FLAG = 0x2081077d001028ccL
  * default selection with the choice on Instagram's, so the bar stays the one Instagram picks until
  * the user picks another.
  *
- * Instagram 453 asks one static method, `(UserSession)Z`, whether the account gets the newer bar.
+ * Instagram asks one static method, `(UserSession)Z`, whether the account gets the newer bar.
  * It returns a stored override's answer when there is one, and otherwise the [NEW_TAB_BAR_FLAG]
- * config or a second gate. The tab host and about 120 other places ask it, so a server change can
+ * config or a second gate. The tab host and many other places ask it, so a server change can
  * move an account from one bar to the other between two launches. Each of the method's returns
  * hands its answer to [NEW_TAB_BAR] first, so every caller gets the bar the user picked.
  *
- * The classic bar also gets back the long press on Search that opens search (#383), which 453
- * only finishes on the swipe bar. See [hookQuickSearchWait].
+ * The classic bar also gets back the long press on Search that opens search (#383), which
+ * Instagram only finishes on the swipe bar. See [hookQuickSearchWait].
  *
  * A picked bar also gets its tabs back after Android ends the app in the background (#535). See
  * [hookEmptyTabReload].
@@ -225,8 +222,8 @@ internal fun findFloatingGate(): Pair<String, String> {
 internal class QuickSearchWait(val method: Method, val index: Int, val register: Int)
 
 /**
- * Hands the classic bar's page count in the long press on Search to [QUICK_SEARCH_PAGES]. On 453
- * the press switches to Search, then waits until the swipe pager's pages have built their views
+ * Hands the classic bar's page count in the long press on Search to [QUICK_SEARCH_PAGES]. The
+ * press switches to Search, then waits until the swipe pager's pages have built their views
  * before it opens search with the keyboard up. It counts the pages off the pager's adapter, and
  * with no pager off the tab host's tab list, which no page ever reaches on the classic bar, so the
  * press stops at Explore. The extension answers 0 there, and the wait ends at once.
@@ -297,8 +294,8 @@ internal class TabLoader(
 
 /**
  * Builds a tab's page again when the tab comes on screen marked as loaded with no page in it, and
- * [RELOAD_EMPTY_TAB] says to. On 454 each tab sits in a wrapper (IgTabHostFragment, 03ja on
- * 386014758) whose onCreate builds the page only for a wrapper not loaded yet, and whose onResume
+ * [RELOAD_EMPTY_TAB] says to. Each tab sits in a wrapper (IgTabHostFragment, 03o4 on
+ * 386614099) whose onCreate builds the page only for a wrapper not loaded yet, and whose onResume
  * only for one held back until then. It saves its loading state with the app, and its page in its
  * own fragments. With the classic bar picked on an account Instagram gives the swipe bar, Android
  * ending the app in the background brings Home and Messages back marked attached with no page,
