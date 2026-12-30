@@ -37,14 +37,12 @@ internal const val AUTO_SCROLL_LEAD_TIME = "$REEL_AUTO_SCROLL->leadTime(I)I"
  * The MobileConfig flag deciding whether this account is offered auto scroll in Reels at all, read
  * as a wide constant by the one check of it. No other method loads it.
  */
-// 460 moved it from 459's 0x8108c00000320c.
 internal const val OPT_IN_AUTOSCROLL_FLAG = 0x8108a3000031a6L
 
 /**
  * The MobileConfig flag the scroller's check of whether to move on reads as it decides, loaded
  * as a wide constant. No other method in the app loads it.
  */
-// 460 moved it from 459's 0x810d2400a24af0.
 internal const val SCROLLER_SHOULD_SCROLL_FLAG = 0x810cf900a24a8aL
 
 /** What the scroller's move to the next reel logs. No other method loads it. */
@@ -54,7 +52,6 @@ internal const val SCROLLER_SCROLL_EVENT = "instagram_clips_viewer_autoplay_scro
  * The MobileConfig flag for how long before a reel's end the scroller may move on, read as a wide
  * constant by the scroller's constructor alone.
  */
-// 460 moved it from 459's 0x8208c0000c1310.
 internal const val SCROLLER_LEAD_FLAG = 0x8208a3000c12c3L
 
 /** Every method loading [flag] as a wide constant. */
@@ -92,8 +89,8 @@ private fun refuseInstall(detail: String): Nothing = throw PatchException("Keep 
 /**
  * Where the Reels viewer decides whether to build Instagram's auto scroller. Asked for in #175.
  *
- * On 450 one check, the one method loading [OPT_IN_AUTOSCROLL_FLAG], a static (session, boolean)
- * answering a boolean, decides two things: whether a reel's menu gets the Auto scroll row, and
+ * One check, the one method loading [OPT_IN_AUTOSCROLL_FLAG], a static (session, boolean) answering
+ * a boolean (LX/0AP2;->A08 on 386614099), decides two things: whether a reel's menu gets the Auto scroll row, and
  * whether the viewer builds the scroller and has it listen for reels ending. An account that isn't
  * offered the row has no scroller either, so answering the plugin's check alone would move nothing.
  * The hook goes where the viewer reads that check, and nowhere else: the check itself and its
@@ -104,16 +101,18 @@ private fun refuseInstall(detail: String): Nothing = throw PatchException("Keep 
  * [SCROLLER_SCROLL_EVENT], a static (scroller, boolean) returning nothing, and two instance methods
  * returning nothing that call both: what it runs when a reel reaches its end, and its look at each
  * progress report. The check of whether to move on has to ask [isActive], the plugin's check the
- * extension already answers, itself or through a static (scroller) boolean method of the scroller,
- * so a scroller the hook had built moves only while the extension says so. None of them is changed:
+ * extension already answers, through a static (scroller) boolean method of the scroller (LX/0R36;
+ * ->A06 asks it through LX/0R36;->A05 on 386614099, the same on every build), so a scroller the hook
+ * had built moves only while the extension says so. None of them is changed:
  * which reel may be moved on from, and the move, stay Instagram's. When it moves on is found too,
  * see [findScrollerLead].
  *
  * The builder is the one method anywhere that makes a new scroller: the Reels viewer's, or
  * a factory in the scroller's own class. It's static, loads
  * [SCROLLER_TRACE], makes the scroller once and reads the check once. The read's result goes
- * straight into an if-eqz that skips past the place the scroller is made, and nothing jumps to the
- * result or to the branch, so code put between them always runs between them. No exception handler
+ * straight into an if-nez that jumps ahead to the place the scroller is made (LX/0AJE;->A15 on
+ * 386614099, the same on every build), and nothing jumps to the result or to the branch, so code
+ * put between them always runs between them. No exception handler
  * covering either one reads the register the answer is in.
  */
 internal fun findScrollerInstall(isActive: Method): ScrollerInstall {
@@ -142,7 +141,7 @@ internal fun findScrollerInstall(isActive: Method): ScrollerInstall {
     if (steps.size != 2) {
         refuseInstall("expected two instance methods of $scroller returning nothing to call both ${should.installText()} and ${move.installText()}, found ${steps.size}")
     }
-    val asks = should.installCode().any { it.installCalls(isActive) } || classDefBy(scroller).methods.any { helper ->
+    val asks = classDefBy(scroller).methods.any { helper ->
         helper.installStatic() && helper.returnType == "Z" && helper.installParameters() == listOf(scroller) &&
             should.installCode().any { it.installCalls(helper) } && helper.installCode().any { it.installCalls(isActive) }
     }
@@ -162,22 +161,15 @@ internal fun findScrollerInstall(isActive: Method): ScrollerInstall {
     val result = code.getOrNull(read + 1) as? OneRegisterInstruction
     val branch = code.getOrNull(read + 2) as? OneRegisterInstruction
     if (result == null || branch == null || result.opcode != Opcode.MOVE_RESULT ||
-        (branch.opcode != Opcode.IF_EQZ && branch.opcode != Opcode.IF_NEZ) || branch.registerA != result.registerA
+        branch.opcode != Opcode.IF_NEZ || branch.registerA != result.registerA
     ) {
-        refuseInstall("${builder.installText()} doesn't branch on ${offered.installText()}'s answer right after reading it at instruction $read")
+        refuseInstall("${builder.installText()} doesn't jump on a yes from ${offered.installText()} right after reading it at instruction $read")
     }
     val flow = ControlFlow.of(builder)
-    val skipsTo = flow.normal[read + 2].first()
-    val buildsWhenTrue = branch.opcode == Opcode.IF_NEZ
-    // 453 jumps ahead to the build on a yes instead of skipping it on a no.
-    if (buildsWhenTrue && skipsTo !in read + 3..create) {
+    val jumpsTo = flow.normal[read + 2].first()
+    if (jumpsTo !in read + 3..create) {
         refuseInstall(
-            "the branch at instruction ${read + 2} of ${builder.installText()} goes to $skipsTo, not on to the place $scroller is built, instruction $create",
-        )
-    }
-    if (!buildsWhenTrue && create !in read + 3 until skipsTo) {
-        refuseInstall(
-            "the branch at instruction ${read + 2} of ${builder.installText()} goes to $skipsTo and doesn't skip the place $scroller is built, instruction $create",
+            "the branch at instruction ${read + 2} of ${builder.installText()} goes to $jumpsTo, not on to the place $scroller is built, instruction $create",
         )
     }
     val targets = builder.jumpTargets()
@@ -198,7 +190,7 @@ internal fun findScrollerInstall(isActive: Method): ScrollerInstall {
 /**
  * Where the scroller keeps when it moves on from a reel. Reported in #473.
  *
- * On 453 the scroller moves on either from its look at each progress report, once the playing reel
+ * The scroller moves on either from its look at each progress report, once the playing reel
  * is within a set time of its end, or from what it runs once the reel has started over. Both are in
  * [steps]. A server setting decides whether the first may happen, and with it off the reel plays its
  * start again while the next one slides in. The scroller's [constructor] reads that setting into a
@@ -207,8 +199,8 @@ internal fun findScrollerInstall(isActive: Method): ScrollerInstall {
  * reads the boolean, to skip a second move. The hooks go right before the two writes, at their
  * labels, so a branch to a write passes through its hook too.
  *
- * The boolean is the last iput-boolean on the constructor's own `this` before the flag loads (on 456
- * the read of the setting sits between the two); the time is the one iput of an int on `this` after
+ * The boolean is the last iput-boolean on the constructor's own `this` before the flag loads (a read
+ * of another setting may sit between the two); the time is the one iput of an int on `this` after
  * it. Nothing else anywhere writes either field, and nothing after either write, exception handlers
  * included, reads the register written, so the answer put there goes to that field alone.
  */

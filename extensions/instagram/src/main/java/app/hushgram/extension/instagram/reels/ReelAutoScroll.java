@@ -19,7 +19,7 @@ import app.hushgram.extension.shared.settings.HushgramPause;
 /**
  * Helper for the "Keep Reels auto scroll on" patch.
  *
- * <p>Instagram 449 asks one method whether auto scroll is on in Reels: the scroller that moves on
+ * <p>Instagram asks one method whether auto scroll is on in Reels: the scroller that moves on
  * to the next reel reads it, and so does every auto scroll switch Instagram draws. Where the answer
  * comes from is a server choice: a value kept in memory, which every start forgets; a timer you set
  * when you turn it on; or a saved preference, which Instagram itself clears whenever you leave

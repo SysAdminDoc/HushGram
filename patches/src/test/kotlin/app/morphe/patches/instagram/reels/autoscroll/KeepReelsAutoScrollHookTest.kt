@@ -49,7 +49,7 @@ import java.io.File
  */
 private val sliceFlags = listOf(AUTOSCROLL_ACTIVE_FLAG, OPT_IN_AUTOSCROLL_FLAG, SCROLLER_SHOULD_SCROLL_FLAG, SCROLLER_LEAD_FLAG)
 
-/** What 456 reads the memory for besides the check and its copy. */
+/** What each 460 build reads the memory for besides the check and its copy. */
 private const val PICTURE_IN_PICTURE = "picture in picture"
 private const val PLAYBACK_STATE = "playback state"
 
@@ -82,7 +82,7 @@ class KeepReelsAutoScrollHookTest {
     )
 
     /**
-     * What the stand-in handler saves: its choice copied once, as 449 does, or twice; a constant;
+     * What the stand-in handler saves: its choice copied once or twice; a constant;
      * the copy flipped; the copy written over on one arm of a branch; or the choice's own register
      * written over before it's copied.
      */
@@ -178,29 +178,6 @@ class KeepReelsAutoScrollHookTest {
         assertChoiceFirst("copied twice", context.method(plugin, "handle"))
     }
 
-    /** A scroller whose check of whether to move on asks the plugin itself, with no method in between, is read the same. */
-    @Test
-    fun aScrollerAskingThePluginItselfIsStillBuilt() {
-        val context = PatchContexts.of(classes(scrollerAsks = "direct") + ExtensionDex.classDef(SETTINGS_STATUS))
-
-        keepReelsAutoScrollPatch.execute(context)
-
-        assertInstallAnswered("asking directly", context.method(viewerBuilder, "build"), offered, scroller)
-    }
-
-    /**
-     * From 459 the long-press action is a merged lambda keeping the activity as an Object it casts
-     * as it reads it, and its choice is still read right after it saves it.
-     */
-    @Test
-    fun anActionCastingItsActivityIsStillRead() {
-        val context = PatchContexts.of(classes(toggleActivity = "cast") + ExtensionDex.classDef(SETTINGS_STATUS))
-
-        keepReelsAutoScrollPatch.execute(context)
-
-        assertChoiceAfterSave("casting its activity", context.method(tabAction, "run"), "$preference->setEnabled($prefs" + "Z)V")
-    }
-
     /** The completed duration choices pass the exact native timestamp after the native save. */
     @Test
     fun everyDurationChoiceIsRememberedAfterItIsSaved() {
@@ -213,7 +190,10 @@ class KeepReelsAutoScrollHookTest {
         assertEquals("the cancellation callback remains stock", 0, context.method("Lfixture/DurationCancel;", "invoke").code().count { it.referenceText() in hooks })
     }
 
-    /** 455's callback reads its captures off a copy of its receiver it makes first thing, and is read the same. */
+    /**
+     * 460's callback reads its captures off a copy of its receiver it makes first thing (LX/1Dnl;->invoke
+     * on 386614099), and is read the same.
+     */
     @Test
     fun aDurationCallbackReadingACopyOfItselfIsStillRemembered() {
         val context = PatchContexts.of(classes(durationCopiesReceiver = true) + ExtensionDex.classDef(SETTINGS_STATUS))
@@ -345,10 +325,10 @@ class KeepReelsAutoScrollHookTest {
             classes(scrollersBuilt = 2) to "builds $scroller 2 times, expected once",
             classes(offeredReads = 0) to "reads $offered 0 times, expected once",
             classes(offeredReads = 2) to "reads $offered 2 times, expected once",
-            // An if-nez that jumps past the build on a yes, where 453's goes on to it.
-            classes(offeredBranch = "if-nez") to "goes to 8, not on to the place $scroller is built, instruction 6",
-            classes(offeredBranch = "otherRegister") to "doesn't branch on $offered's answer right after reading it at instruction 2",
-            classes(branchSkipsBuild = false) to "doesn't skip the place $scroller is built",
+            // An if-nez that jumps past the build on a yes, where 460's goes on to it.
+            classes(branchReachesBuild = false) to "goes to 8, not on to the place $scroller is built, instruction 6",
+            classes(offeredBranch = "otherRegister") to "doesn't jump on a yes from $offered right after reading it at instruction 2",
+            classes(offeredBranch = "if-eqz") to "doesn't jump on a yes from $offered right after reading it at instruction 2",
             classes(jumpOntoBranch = true) to "jumps to instruction 5, between its read of $offered and the branch on it",
         )
         for ((classes, expected) in cases) {
@@ -435,7 +415,7 @@ class KeepReelsAutoScrollHookTest {
                 if (wanted && classDef.type !in found) found[classDef.type] = ImmutableClassDef.of(classDef)
             }
         }
-        // 454's static copy of the check (09FH.A02 on 386014758) reads the timer and the preference too.
+        // The static copy of the check (LX/0FTn;->A03 on 386614099) reads the timer and the preference too.
         val stateCopies = stateReaders - checkMethod.text()
         assertTrue("${label}: the check reads the timer or the preference", checkMethod.text() in stateReaders)
         assertTrue("${label}: at most one copy of the check reads them too: $stateCopies", stateCopies.size <= 1)
@@ -472,7 +452,7 @@ class KeepReelsAutoScrollHookTest {
             else -> null
         }
         val known = listOf(PICTURE_IN_PICTURE, PLAYBACK_STATE)
-        // 452 added a static helper beside the check that repeats it (the same flag, the memory, else the getter).
+        // The static copy beside the check repeats it (the same flag, the memory, else the getter).
         val checkCopies = outside.filter { m -> m.knownReader() == null && m.code().any { it.calls(getter) } }
         assertTrue("${label}: at most one copy of the check reads the memory", checkCopies.size <= 1)
         assertEquals("${label}: what reads the memory besides the check", known,
@@ -549,8 +529,8 @@ class KeepReelsAutoScrollHookTest {
     /**
      * Right after the builder reads whether this account is offered auto scroll, install is handed
      * that answer and its result goes back in the same register, in front of the branch that goes
-     * by it and still skips the place the scroller is built. Nothing jumps in between, and the
-     * builder calls no other hook.
+     * by it and still jumps to the place the scroller is built on a yes. Nothing jumps in between,
+     * and the builder calls no other hook.
      */
     private fun assertInstallAnswered(what: String, builder: MutableMethod, gate: String, scrollerType: String) {
         val code = builder.code()
@@ -561,19 +541,13 @@ class KeepReelsAutoScrollHookTest {
         assertEquals("$what: install is handed Instagram's answer", listOf(register), code[read + 2].arguments())
         assertEquals("$what: install's result", Opcode.MOVE_RESULT, code[read + 3].opcode)
         assertEquals("$what: the result's register", register, (code[read + 3] as OneRegisterInstruction).registerA)
-        // 453's 64-bit builds jump to the build on a yes rather than past it on a no.
-        val buildsWhenTrue = code[read + 4].opcode == Opcode.IF_NEZ
-        assertTrue("$what: the branch follows", buildsWhenTrue || code[read + 4].opcode == Opcode.IF_EQZ)
+        assertEquals("$what: the branch follows", Opcode.IF_NEZ, code[read + 4].opcode)
         assertEquals("$what: the branch reads the result", register, (code[read + 4] as OneRegisterInstruction).registerA)
         val targets = builder.jumpTargets()
         assertTrue("$what: a jump lands between the read and its branch", (read + 1..read + 4).none { it in targets })
         val created = code.indices.single { code[it].opcode == Opcode.NEW_INSTANCE && code[it].referenceText() == scrollerType }
         assertTrue("$what: the scroller is built past the branch", created > read + 4)
-        if (buildsWhenTrue) {
-            assertTrue("$what: a yes still goes to the place the scroller is built", builder.targetOf(read + 4) <= created)
-        } else {
-            assertTrue("$what: the branch still skips the place the scroller is built", builder.targetOf(read + 4) > created)
-        }
+        assertTrue("$what: a yes still goes to the place the scroller is built", builder.targetOf(read + 4) <= created)
         assertEquals("$what: install calls", 1, code.count { it.referenceText() == AUTO_SCROLL_INSTALL })
         assertEquals("$what: other hooks", 0, code.count { it.referenceText() in hooks - AUTO_SCROLL_INSTALL })
     }
@@ -704,7 +678,7 @@ class KeepReelsAutoScrollHookTest {
         assertEquals("$what: other hooks", 0, code.count { it.referenceText() in hooks - AUTO_SCROLL_ANSWER })
     }
 
-    // ---- stand-ins shaped like Instagram 449's -------------------------------------------------
+    // ---- stand-ins shaped like Instagram 460's -------------------------------------------------
 
     /**
      * The plugin with its check, which reads the getter on one path, returns false through a branch
@@ -732,7 +706,7 @@ class KeepReelsAutoScrollHookTest {
         pauseString: String = AUTO_SCROLL_SURFACE,
         otherSavers: Int = 0,
         toggles: Int = 1,
-        toggleActivity: String = "field",
+        toggleActivity: String = "cast",
         toggleTakes: List<String> = emptyList(),
         toggleSaves: Int = 1,
         jumpAfterSave: Boolean = false,
@@ -777,8 +751,8 @@ class KeepReelsAutoScrollHookTest {
         builderTraces: Boolean = true,
         scrollersBuilt: Int = 1,
         offeredReads: Int = 1,
-        offeredBranch: String = "if-eqz",
-        branchSkipsBuild: Boolean = true,
+        offeredBranch: String = "if-nez",
+        branchReachesBuild: Boolean = true,
         jumpOntoBranch: Boolean = false,
     ): List<ClassDef> {
         fun self() = if (durationCopiesReceiver) "v5" else "p0"
@@ -884,13 +858,9 @@ class KeepReelsAutoScrollHookTest {
         }
         val toggleClasses = (0 until toggles).map {
             val saves = (0 until toggleSaves).joinToString("\n") { "invoke-static { v1, v2 }, $setter" }
-            // "field" keeps the activity as itself (through 458), "cast" as an Object the action casts
-            // right as it reads it (459's merged lambda), "otherCast" casts another class's field, "none" keeps none.
-            val fields = listOf("on" to "Z") + when (toggleActivity) {
-                "field" -> listOf("activity" to MAIN_ACTIVITY)
-                "cast" -> listOf("activity" to "Ljava/lang/Object;")
-                else -> emptyList()
-            }
+            // "cast" keeps the activity as an Object the action casts right as it reads it (460's
+            // merged lambda), "otherCast" casts another class's field, "none" keeps none.
+            val fields = listOf("on" to "Z") + if (toggleActivity == "cast") listOf("activity" to "Ljava/lang/Object;") else emptyList()
             val read = when (toggleActivity) {
                 "cast" -> "iget-object v1, p0, $tabAction->activity:Ljava/lang/Object;\ncheck-cast v1, $MAIN_ACTIVITY"
                 "otherCast" -> "iget-object v1, p0, $viewer->activity:Ljava/lang/Object;\ncheck-cast v1, $MAIN_ACTIVITY"
@@ -915,7 +885,7 @@ class KeepReelsAutoScrollHookTest {
                 if (memoryKeepsCallbacks) listOf("callbacks" to AUTOSCROLL_MEMORY_CALLBACKS) else emptyList()),
         )
         // The Reels viewer's state reads the memory on one path and the preference on the other,
-        // which jumps to right after the read, as 449's does.
+        // which jumps to right after the read.
         val readerClasses = listOf(
             classDef(useCase, listOf(method(useCase, "uiState", emptyList(), "Z", 3, body = """
                 const/4 v0, 0x0
@@ -982,7 +952,7 @@ class KeepReelsAutoScrollHookTest {
                     invoke-direct { p0 }, Ljava/lang/Object;-><init>()V
                     return-void
                 """),
-                // 455 copies the receiver first (LX/0wls;->invoke on 386113969: move-object/from16 v1, v16).
+                // 460 copies the receiver first (LX/1Dnl;->invoke on 386614099: move-object/from16 v2, v16).
                 method(duration, "invoke", emptyList(), "Ljava/lang/Object;", 8, body = """
                     ${if (durationCopiesReceiver) "move-object/from16 v5, p0" else ""}
                     iget v1, ${self()}, $duration->which:I
@@ -1021,7 +991,8 @@ class KeepReelsAutoScrollHookTest {
             ), fields = listOf("preferences" to "Ljava/lang/Object;", "which" to "I"), interfaces = listOf("Lkotlin/jvm/functions/Function0;"), finalFields = true),
         )
         // What decides whether Reels offers auto scroll, the scroller, and the viewer's builder,
-        // which reads the first and builds the second only when it says yes, as 450's does.
+        // which reads the first and jumps ahead to build the second when it says yes, as 460's does
+        // (LX/0AJE;->A15 on 386614099).
         val leadFlag = "const-wide v0, ${wide(SCROLLER_LEAD_FLAG)}"
         val askPlugin = "invoke-virtual { v0, v1 }, $plugin->check($session)Z"
         val lead = "$scroller->lead:Z"
@@ -1043,7 +1014,7 @@ class KeepReelsAutoScrollHookTest {
                 ${if (shouldLoadsFlag) "const-wide v0, ${wide(SCROLLER_SHOULD_SCROLL_FLAG)}" else ""}
                 const/4 v0, 0x0
                 const/4 v1, 0x0
-                ${if (scrollerAsks == "direct") askPlugin else "invoke-static { p0 }, $scroller->active($scroller)Z"}
+                invoke-static { p0 }, $scroller->active($scroller)Z
                 move-result v0
                 return v0
             """),
@@ -1054,7 +1025,7 @@ class KeepReelsAutoScrollHookTest {
                 ${if (loopCalls == "noMove") "" else "invoke-static { p0, v1 }, $scroller->scrollToNext($scroller" + "Z)V"}
                 return-void
             """),
-            // 453's moves on from a playing reel once it's within the time of its end, if the switch allows.
+            // Moves on from a playing reel once it's within the time of its end, if the switch allows.
             method(scroller, "onProgressUpdate", listOf("Lfixture/Player;", "I", "I"), "V", 2, static = progressStatic, body = """
                 ${if (leadFlagInConstructor) "" else leadFlag}
                 ${if (progressReadsSwitch) "iget-boolean v0, p0, $lead" else ""}
@@ -1064,8 +1035,8 @@ class KeepReelsAutoScrollHookTest {
                 ${if (progressCalls == "noMove") "" else "invoke-static { p0, v1 }, $scroller->scrollToNext($scroller" + "Z)V"}
                 return-void
             """),
-            // 453's reads the server's switch, then the time it holds between 10 and 400 ms, so two
-            // branches land on the time's write. 456 reads another setting between the two.
+            // Reads the server's switch, then the time it holds between 10 and 400 ms, so two
+            // branches land on the time's write, with another setting read between the two.
             method(scroller, "<init>", emptyList(), "V", 3, body = """
                 invoke-direct { p0 }, Ljava/lang/Object;-><init>()V
                 ${if (switchBeforeLead) "" else leadFlag}
@@ -1103,7 +1074,7 @@ class KeepReelsAutoScrollHookTest {
             listOf(classDef(scroller, scrollerMethods + move, scrollerFields))
         }
         val readOffered = (0 until offeredReads).joinToString("\n") { "invoke-static { v0, v3 }, $offered\nmove-result v0" }
-        val branch = if (offeredBranch == "otherRegister") "if-eqz v3" else "$offeredBranch v0"
+        val branch = if (offeredBranch == "otherRegister") "if-nez v3" else "$offeredBranch v0"
         val build = (0 until scrollersBuilt).joinToString("\n") { "new-instance v0, $scroller\ninvoke-direct { v0 }, $scroller-><init>()V" }
         val experimentClasses = listOf(
             classDef(experiments, (0 until gates).map { copy ->
@@ -1120,11 +1091,11 @@ class KeepReelsAutoScrollHookTest {
                     ${if (jumpOntoBranch) "if-nez v3, :branch" else ""}
                     $readOffered
                     ${if (jumpOntoBranch) ":branch" else ""}
-                    $branch, ${if (branchSkipsBuild) ":none" else ":make"}
+                    $branch, ${if (branchReachesBuild) ":make" else ":none"}
                     ${if (builderTraces) "const-string v1, \"$SCROLLER_TRACE\"" else ""}
-                    ${if (branchSkipsBuild) "" else ":make"}
+                    ${if (branchReachesBuild) "goto :none\n:make" else ""}
                     $build
-                    ${if (branchSkipsBuild) ":none" else ""}
+                    :none
                     return-void
                 """)
             }),

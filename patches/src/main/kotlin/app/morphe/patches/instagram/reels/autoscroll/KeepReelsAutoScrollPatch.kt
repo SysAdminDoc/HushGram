@@ -57,7 +57,6 @@ internal const val AUTO_SCROLL_STORED = "$REEL_AUTO_SCROLL->stored(I)V"
  * a static copy of the check and the Reels viewer's item builder load it too, and none of them is
  * an instance method taking the session and answering a boolean.
  */
-// 460 moved it from 459's 0x8108c0000a320f.
 internal const val AUTOSCROLL_ACTIVE_FLAG = 0x8108a3000a31a9L
 
 /** What the plugin's handler for the switches that turn auto scroll on or off logs. */
@@ -183,9 +182,9 @@ internal class MemoryRead(val method: MethodSite, val index: Int, val register: 
  * The setter has three callers on every 460 build: the handler, the Reels viewer's onPause, which loads
  * [AUTO_SCROLL_SURFACE] and clears the preference, and the Reels tab's long-press action, an
  * instance method taking nothing in a class keeping a [MAIN_ACTIVITY]. That last one, which calls
- * the setter once with no jump landing right after the call, is where its choice is read. From 459
- * that class is a merged lambda keeping the activity as an Object, which the action casts to
- * [MAIN_ACTIVITY] right as it reads it (see [keepsMainActivity]).
+ * the setter once with no jump landing right after the call, is where its choice is read. That
+ * class is a merged lambda keeping the activity as an Object, which the action casts to
+ * [MAIN_ACTIVITY] right as it reads it (LX/0Nft;->FGT on 386614099; see [keepsMainActivity]).
  *
  * The completed duration callback hands over the actual expiration timestamp after each native
  * save. [findTimerChoices] proves its captured preferences and the wide value through the setter.
@@ -512,13 +511,12 @@ private fun Instruction.argumentRegisters(): List<Int> = when (this) {
 private fun Instruction.field(): FieldReference = (this as ReferenceInstruction).reference as FieldReference
 
 /**
- * Whether this class, whose [action] saves the auto scroll choice, keeps a [MAIN_ACTIVITY]: through
- * 458 as an instance field of that type; from 459, where the class is a merged lambda (`LX/0Qzn` on
- * 386513489), as one of its own instance fields that [action] reads and casts to it straight away.
+ * Whether this class, whose [action] saves the auto scroll choice, keeps a [MAIN_ACTIVITY]: the
+ * class is a merged lambda (`LX/0Nft` on 386614099), so it's one of its own instance fields that
+ * [action] reads and casts to it straight away.
  */
 internal fun ClassDef.keepsMainActivity(action: Method): Boolean {
     val own = fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
-    if (own.any { it.type == MAIN_ACTIVITY }) return true
     val code = action.code()
     return code.indices.any { index ->
         val read = code[index]
