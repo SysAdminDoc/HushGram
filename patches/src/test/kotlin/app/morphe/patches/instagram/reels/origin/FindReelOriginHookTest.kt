@@ -62,6 +62,10 @@ class FindReelOriginHookTest {
         assertTrue(findReelOriginPatch.default)
     }
 
+    /**
+     * The opener is handed the reel's item, which holds the media (0HbZ.A02 taking 0Maz on
+     * 386614099). The hook reads the item, then its media, and hands over null for no item.
+     */
     @Test fun bothHooksGoFirstInTheirMethodsAndNothingElseChanges() {
         val input = ReelOriginFixture.classes()
         val context = PatchContexts.of(input)
@@ -71,7 +75,8 @@ class FindReelOriginHookTest {
         hookReelOrigin()
 
         val opener = context.mutableClassDefBy(ReelOriginFixture.OPENER).methods
-        assertOpenHook(opener.single { it.name == "A03" }, open, "${ReelOriginFixture.DESTINATION}->A03:$MEDIA")
+        assertOpenHook(opener.single { it.name == "A03" }, open,
+            "${ReelOriginFixture.REEL_ITEM}->A0g:$MEDIA", "${ReelOriginFixture.DESTINATION}->A01:${ReelOriginFixture.REEL_ITEM}")
         assertEquals("the opener's other methods stay as they were",
             before.getValue(ReelOriginFixture.OPENER).filter { !it.first.contains("->A03(") },
             snapshot(opener.filter { it.name != "A03" }))
@@ -93,25 +98,12 @@ class FindReelOriginHookTest {
         }
     }
 
-    /**
-     * 458's opener is handed the reel's item in place of its media, and the item holds the media. The
-     * hook reads the item, then its media, and hands over null for no item.
-     */
-    @Test fun anArgumentHoldingTheReelsItemIsReadThroughIt() {
-        val input = ReelOriginFixture.throughItem()
-        val context = PatchContexts.of(input)
-        val open = input.single { it.type == ReelOriginFixture.OPENER }.methods.single { it.name == "A03" }.code()
-        hookReelOrigin()
-
-        assertOpenHook(context.mutableClassDefBy(ReelOriginFixture.OPENER).methods.single { it.name == "A03" }, open,
-            "${ReelOriginFixture.REEL_ITEM}->A0g:$MEDIA", "${ReelOriginFixture.DESTINATION}->A01:${ReelOriginFixture.REEL_ITEM}")
-    }
     @Test fun anOpenerNotReadingTheReelsItemIsRefused() = refuses("LX/07FC;->A03 doesn't read ${ReelOriginFixture.DESTINATION}->A01",
-        ReelOriginFixture.throughItem(reads = "A03"))
+        ReelOriginFixture.with(ReelOriginFixture.opener(reads = "A03")))
     @Test fun anItemKeepingItsMediaPrivateIsRefused() = refuses("${ReelOriginFixture.REEL_ITEM}->A0g isn't a public field of a public class",
-        ReelOriginFixture.throughItem(mediaFlags = AccessFlags.PRIVATE.value))
-    @Test fun anItemWithTwoMediaIsRefused() = refuses("${ReelOriginFixture.DESTINATION} doesn't hold exactly one $MEDIA",
-        ReelOriginFixture.throughItem(media = 2))
+        ReelOriginFixture.with(ReelOriginFixture.reelItem(mediaFlags = AccessFlags.PRIVATE.value)))
+    @Test fun anItemWithTwoMediaIsRefused() = refuses("${ReelOriginFixture.DESTINATION} doesn't hold exactly one item holding a $MEDIA",
+        ReelOriginFixture.with(ReelOriginFixture.reelItem(media = 2)))
 
     /**
      * A trial reel isn't on its poster's profile, so the extension skips it by Media's one getter of
@@ -206,12 +198,10 @@ class FindReelOriginHookTest {
         ReelOriginFixture.with(ReelOriginFixture.opener(registers = 2)))
     @Test fun anOpenerReadingV0FirstIsRefused() = refuses("LX/07FC;->A03 reads v0 before writing it",
         ReelOriginFixture.with(ReelOriginFixture.opener(readsV0 = true)))
-    @Test fun aDestinationWithoutAMediaIsRefused() = refuses("${ReelOriginFixture.DESTINATION} doesn't hold exactly one $MEDIA",
-        ReelOriginFixture.with(ReelOriginFixture.destination(media = 0)))
-    @Test fun aDestinationWithTwoMediaIsRefused() = refuses("${ReelOriginFixture.DESTINATION} doesn't hold exactly one $MEDIA",
-        ReelOriginFixture.with(ReelOriginFixture.destination(media = 2)))
-    @Test fun anOpenerNotReadingTheMediaIsRefused() = refuses("LX/07FC;->A03 doesn't read ${ReelOriginFixture.DESTINATION}->A03",
-        ReelOriginFixture.with(ReelOriginFixture.opener(reads = "A01")))
+    @Test fun aDestinationWithoutAnItemIsRefused() = refuses("${ReelOriginFixture.DESTINATION} doesn't hold exactly one item holding a $MEDIA",
+        ReelOriginFixture.with(ReelOriginFixture.destination(items = 0)))
+    @Test fun aDestinationWithTwoItemsIsRefused() = refuses("${ReelOriginFixture.DESTINATION} doesn't hold exactly one item holding a $MEDIA",
+        ReelOriginFixture.with(ReelOriginFixture.destination(items = 2)))
     @Test fun aMediaWithoutPublicGetIdIsRefused() = refuses("$MEDIA has no public id getter answering a String",
         ReelOriginFixture.with(ReelOriginFixture.media(AccessFlags.PRIVATE.value)))
     @Test fun aMissingTabIsRefused() = refuses("expected one onCreate(Bundle) reading $USER_KEY, found none",
@@ -421,26 +411,23 @@ class FindReelOriginHookTest {
 
     companion object {
         /**
-         * The opener reads its argument's media into v0 and hands it to the extension, three plain
-         * instructions in front, and then Instagram's [original] code runs as it was. 458's argument
-         * holds the reel's [item], which holds the media: the item is read first and no item skips
-         * the media's read, five instructions. Payload alignment nops are left out of the count.
+         * The opener reads the reel's [item] its argument holds into v0, then the item's media unless
+         * there's no item, and hands it to the extension, five instructions in front, and then
+         * Instagram's [original] code runs as it was. Payload alignment nops are left out of the count.
          */
-        internal fun assertOpenHook(method: Method, original: List<Instruction>, media: String, item: String? = null) {
+        internal fun assertOpenHook(method: Method, original: List<Instruction>, media: String, item: String) {
             val code = method.code()
             val argument = method.implementation!!.registerCount - 1
-            val added = if (item == null) 3 else 5
+            val added = 5
             assertEquals(1, code.count { it.reference() == OPENING })
             assertEquals(Opcode.MOVE_OBJECT_FROM16, code[0].opcode)
             assertEquals("the argument goes into v0", listOf(0, argument), code[0].namedRegisters())
-            if (item != null) {
-                assertEquals(Opcode.IGET_OBJECT, code[1].opcode)
-                assertEquals(item, code[1].reference())
-                assertEquals("v0's item is read into v0", listOf(0, 0), code[1].namedRegisters())
-                assertEquals(Opcode.IF_EQZ, code[2].opcode)
-                assertEquals("no item skips its media's read", listOf(0), code[2].namedRegisters())
-                assertEquals("to the call", 4, (code[2] as OffsetInstruction).codeOffset)
-            }
+            assertEquals(Opcode.IGET_OBJECT, code[1].opcode)
+            assertEquals(item, code[1].reference())
+            assertEquals("v0's item is read into v0", listOf(0, 0), code[1].namedRegisters())
+            assertEquals(Opcode.IF_EQZ, code[2].opcode)
+            assertEquals("no item skips its media's read", listOf(0), code[2].namedRegisters())
+            assertEquals("to the call", 4, (code[2] as OffsetInstruction).codeOffset)
             assertEquals(Opcode.IGET_OBJECT, code[added - 2].opcode)
             assertEquals(media, code[added - 2].reference())
             assertEquals("v0's media is read into v0", listOf(0, 0), code[added - 2].namedRegisters())
@@ -542,8 +529,8 @@ class FindReelOriginHookTest {
 }
 
 /**
- * Stand-ins for 450's profile opener (AuthorInfoNavigator.navigateToNormalProfile) and what it's
- * handed, Media, the Reels tab of a profile with the Fragment it extends, and the extension.
+ * Stand-ins for 460's profile opener (0HbZ.A02 on 386614099) and what it's handed, the reel's item
+ * holding Media, the Reels tab of a profile with the Fragment it extends, and the extension.
  */
 internal object ReelOriginFixture {
     private const val OBJECT = "Ljava/lang/Object;"
@@ -553,15 +540,15 @@ internal object ReelOriginFixture {
     /** The tab's own superclass, between it and Fragment, as in 450. */
     const val BASE = "LX/0ASy;"
 
-    fun classes(): List<ClassDef> = listOf(opener(), destination(), media(AccessFlags.PUBLIC.value or AccessFlags.FINAL.value),
+    fun classes(): List<ClassDef> = listOf(opener(), destination(), reelItem(), media(AccessFlags.PUBLIC.value or AccessFlags.FINAL.value),
         tab(), clazz(BASE, FRAGMENT, emptyList()), fragment(), extension(), ExtensionDex.classDef(INSTAGRAM_MEDIA))
 
     /** [classes] with [replacement] in place of the class of its type. */
     fun with(replacement: ClassDef): List<ClassDef> = classes().map { if (it.type == replacement.type) replacement else it }
 
     /**
-     * 450's opener: the two strings it's found by, then the destination's media read and the
-     * rest. v0 and v1 are its locals, p1 the destination.
+     * 460's opener: the two strings it's found by, then the read of the destination's item, [reads]
+     * here, and the rest. v0 and v1 are its locals, p1 the destination.
      */
     fun opener(
         flags: Int = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
@@ -569,7 +556,7 @@ internal object ReelOriginFixture {
         registers: Int = 4,
         loop: Boolean = false,
         readsV0: Boolean = false,
-        reads: String = "A03",
+        reads: String = "A01",
         twice: Boolean = false,
         lookup: Boolean = false,
     ): ClassDef {
@@ -579,7 +566,7 @@ internal object ReelOriginFixture {
         code += ImmutableInstruction11n(Opcode.CONST_4, 1, 0)
         code += ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(OPEN_PROFILE_PAGE))
         code += ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(SHORT_DRAMA_PROFILE))
-        val type = if (reads == "A03") MEDIA else "LX/011g;"
+        val type = if (reads == "A01") REEL_ITEM else MEDIA
         code += ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, argument, ImmutableFieldReference(DESTINATION, reads, type))
         // A goto back to the start, seven code units back.
         code += if (loop) ImmutableInstruction10t(Opcode.GOTO, -7) else ImmutableInstruction11x(Opcode.RETURN, 1)
@@ -597,26 +584,20 @@ internal object ReelOriginFixture {
         return clazz(OPENER, OBJECT, methods)
     }
 
-    /** What the opener is handed: the reel's media and, like 450's, another field beside it. */
-    fun destination(media: Int = 1): ClassDef = clazz(DESTINATION, OBJECT, emptyList(),
-        listOf(field(DESTINATION, "A01", "LX/011g;", AccessFlags.PUBLIC.value)) +
-            (0 until media).map { field(DESTINATION, "A0${3 + it}", MEDIA, AccessFlags.PUBLIC.value) })
+    /**
+     * What the opener is handed: [items] fields of the reel's item and, like 460's, a field beside
+     * them of a class the app doesn't hold here.
+     */
+    fun destination(items: Int = 1): ClassDef = clazz(DESTINATION, OBJECT, emptyList(),
+        listOf(field(DESTINATION, "A00", "LX/05e1;", AccessFlags.PUBLIC.value)) +
+            (0 until items).map { field(DESTINATION, "A0${1 + it}", REEL_ITEM, AccessFlags.PUBLIC.value) })
 
-    /** The reel's item 458's opener is handed in place of its media, the type of the destination's other field. */
+    /** The reel's item the opener is handed, which holds the media. */
     const val REEL_ITEM = "LX/011g;"
 
-    /**
-     * [classes] in 458's shape: the destination holds no media of its own, its other field is the
-     * reel's item, a class with [media] Media fields, and the opener reads the destination's [reads].
-     */
-    fun throughItem(mediaFlags: Int = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, reads: String = "A01", media: Int = 1): List<ClassDef> =
-        classes().map {
-            when (it.type) {
-                DESTINATION -> destination(media = 0)
-                OPENER -> opener(reads = reads)
-                else -> it
-            }
-        } + clazz(REEL_ITEM, OBJECT, emptyList(), (0 until media).map { field(REEL_ITEM, "A0${"gh"[it]}", MEDIA, mediaFlags) })
+    /** The reel's item, a class with [media] Media fields. */
+    fun reelItem(mediaFlags: Int = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, media: Int = 1): ClassDef =
+        clazz(REEL_ITEM, OBJECT, emptyList(), (0 until media).map { field(REEL_ITEM, "A0${"gh"[it]}", MEDIA, mediaFlags) })
 
     /**
      * Media with its getId and [typeGetters] getters loading `media_type`'s key, as 451's A6N does,

@@ -80,15 +80,15 @@ class NativeFindReelOriginTest {
                 .map { it.toString() }.distinct()
             assertEquals("$name: the binder reads the media of one item it binds", 1, itemMedia.size)
             val hooked = setOf(open.toString(), resume.toString(), gridResume.toString(), tileBind.toString())
-            // Up to 457 the opener is handed the reel's media. 458 hands it the reel's item, the one
-            // field whose class holds a Media, and the hook reads the media through it.
+            // The opener is handed the reel's item, the one field whose class holds a Media, and the
+            // hook reads the media through it.
             val held = classes.getValue(open.parameterTypes.single().toString()).fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
-            val item = if (held.any { it.type == MEDIA }) null else held.single { field -> classes[field.type]?.fields?.any { it.type == MEDIA } == true }
-            val media = (item?.let { classes.getValue(it.type).fields } ?: held).single { it.type == MEDIA && !AccessFlags.STATIC.isSet(it.accessFlags) }
+            val item = held.single { field -> classes[field.type]?.fields?.any { it.type == MEDIA } == true }
+            val media = classes.getValue(item.type).fields.single { it.type == MEDIA && !AccessFlags.STATIC.isSet(it.accessFlags) }
             hookReelOrigin()
 
             assertOpenHook(context.mutableClassDefBy(open.definingClass).methods.single { it.toString() == open.toString() },
-                open.code(), "${media.definingClass}->${media.name}:$MEDIA", item?.let { "${it.definingClass}->${it.name}:${it.type}" })
+                open.code(), "${media.definingClass}->${media.name}:$MEDIA", "${item.definingClass}->${item.name}:${item.type}")
             assertResumeHook(context.mutableClassDefBy(resume.definingClass).methods.single { it.toString() == resume.toString() },
                 resume.code())
             // A photo reel is looked for in the profile's posts grid, which goes to the extension right
@@ -305,7 +305,7 @@ class NativeFindReelOriginTest {
             assertOpenHook(context.mutableClassDefBy(found.openProfile.definingClass).methods
                 .single { it.toString() == found.openProfile.toString() }, open,
                 "${found.media.definingClass}->${found.media.name}:$MEDIA",
-                found.item?.let { "${it.definingClass}->${it.name}:${it.type}" })
+                "${found.item.definingClass}->${found.item.name}:${found.item.type}")
             assertResumeHook(context.mutableClassDefBy(found.tabResume.definingClass).methods
                 .single { it.toString() == found.tabResume.toString() }, resume)
         }
@@ -367,8 +367,8 @@ class NativeFindReelOriginTest {
             assertTrue("${bundle.name}: nothing loads $POSTS_TILE", tiles.isNotEmpty())
             val binders = tiles.map { it.type } +
                 tiles.flatMap { it.methods }.flatMap { it.parameterTypes.map(Any::toString) }.filter { it in supers }
-            // What the opener is handed holds the reel's media, or on 458 the reel's item that does,
-            // so the app's classes its fields are of come too.
+            // What the opener is handed holds the reel's item, which holds its media, so the app's
+            // classes its fields are of come too.
             val heldTypes = FixtureDex.classes(bundle, destinations.toSet()).values.flatMap { it.fields }.map { it.type }.filter { it in supers }
             // 459's trial dict, the tree-backed class reading it and the types its getters answer, its status enum among them.
             val trialTypes = listOf(TRIAL_DICT, PANDO_TRIAL_DICT).filter { it in supers }

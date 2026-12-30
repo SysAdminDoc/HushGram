@@ -63,8 +63,8 @@ class NotificationSuggestionsHookTest {
     /**
      * In each declared build the row parser hands its row and the kind's name to the extension right
      * before its one return of the row, on the return's own label, and the reply asks about each row
-     * right before each list's null check. On 451's 385713073 that's LX/02F9 returning v1 with the name
-     * in LX/02G1.A0D, and LX/01DS filling new_stories and old_stories.
+     * right before each list's null check. On 386614099 that's LX/0AZW returning v1 with the name in
+     * LX/0AbD.A0D, and LX/0Ilw filling new_stories and old_stories.
      */
     @Test
     fun eachDeclaredBuildMarksAndDropsTheRows() {
@@ -120,16 +120,12 @@ class NotificationSuggestionsHookTest {
 
             assertMarked(bundle.name, context.parser(rows.type, rows.parameters), rows)
             assertDropped(bundle.name, context.parser(reply.type, reply.parameters), rows.type, reply.checks.size)
-            for (reader in reply.keyReaders) {
-                assertDropped("${bundle.name}: ${reader.name}", context.keyReader(reply.type, reader), rows.type, reader.checks.size)
-            }
             assertFeaturedHidden(bundle.name, context.parser(reply.type, reply.parameters), featured!!)
             // The other builds' base APKs share a name, so their folders tell them apart.
             val label = if (bundle.extension == "apks") bundle.name else bundle.parentFile.name
-            lists[label] = reply.checks.size + reply.keyReaders.sumOf { it.checks.size }
+            lists[label] = reply.checks.size
         }
-        // New and old rows and three more lists of the same rows, as the contract's sites 5 holds (on
-        // 459's armeabi-v7a and x86 four in the reply and copyright_stories' in a key reader).
+        // New and old rows and three more lists of the same rows, as the contract's sites 5 holds.
         assertTrue("the reply's lists of rows in each build: $lists", lists.size == Fixtures.BUILDS && lists.values.all { it == 5 })
     }
 
@@ -166,27 +162,6 @@ class NotificationSuggestionsHookTest {
         assertFalse(replies.code().any { it.referenceText() == FEATURED_ROWS || it.referenceText() == FEATURED_HEADER })
     }
 
-    /**
-     * 459's armeabi-v7a and x86 parse one list in a static of the reply's class reading that key
-     * (LX/03V9;->A00 on 386513438): its row goes to the extension before its null check there too.
-     */
-    @Test
-    fun aListParsedInAKeyReaderIsDroppedThere() {
-        val context = PatchContexts.of(classes(keyReader = "I"))
-        val rows = findNotificationRows()
-        val lists = findNotificationLists(rows)
-        val reader = lists.keyReaders.single()
-        assertEquals("the key reader", "readKey", reader.name)
-        assertEquals("its one list", 1, reader.checks.size)
-        val before = context.keyReader(reply, reader).code().size
-        keepNotificationRows(lists)
-
-        assertDropped("stand-in reply", context.parser(reply, listOf(json)), rowParser, 2)
-        val read = context.keyReader(reply, reader)
-        assertDropped("stand-in key reader", read, rowParser, 1)
-        assertEquals("what else went in the key reader", before + 2, read.code().size)
-    }
-
     /** With no badge repository to start from, only the dot's switch stays out and the patch goes on. */
     @Test
     fun aBuildWithNoBadgeRepositoryLeavesOutTheDotAlone() {
@@ -213,8 +188,8 @@ class NotificationSuggestionsHookTest {
             classes(oneList = true) to "reads the row parser 1 times, expected one for each list",
             classes(check = "if-nez") to "isn't a parse with a null check after it",
             classes(jumpToCheck = true) to "$reply->unsafeParseFromJson jumps to the null check at",
-            // A method of the reply's class reading the row parser that doesn't answer whether it took a key.
-            classes(keyReader = "V") to "$reply->readKey reads the row parser outside unsafeParseFromJson and isn't a static reading a key",
+            // Another method of the reply's class reading the row parser, which no 460 build has.
+            classes(readsElsewhere = true) to "$reply->readKey reads the row parser outside unsafeParseFromJson",
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
@@ -307,10 +282,10 @@ class NotificationSuggestionsHookTest {
     }
 
     /**
-     * Shaped like 451's: the row parser loops over the row's keys keeping each value in a register,
-     * then makes the row, writes the values into it, skips an optional one when it's null and returns
-     * the row. The reply loops over its keys and fills a list for new and old rows, reading the row
-     * parser's instance, parsing a row with it and skipping a null.
+     * Shaped like 460's (LX/0AZW and LX/0Ilw on 386614099): the row parser loops over the row's keys
+     * keeping each value in a register, then makes the row, writes the values into it, skips an
+     * optional one when it's null and returns the row. The reply loops over its keys and fills a list
+     * for new and old rows, reading the row parser's instance, parsing a row with it and skipping a null.
      */
     private fun classes(
         rowParsers: Int = 1,
@@ -324,7 +299,7 @@ class NotificationSuggestionsHookTest {
         oneList: Boolean = false,
         check: String = "if-eqz",
         jumpToCheck: Boolean = false,
-        keyReader: String? = null,
+        readsElsewhere: Boolean = false,
     ): List<ClassDef> {
         val r = "v$rowRegister"
         val rowBody = listOfNotNull(
@@ -395,9 +370,9 @@ class NotificationSuggestionsHookTest {
             "invoke-virtual {p1}, $json->name()Ljava/lang/String;",
             "move-result-object v1",
             "if-eqz v1, :done",
-            if (keyReader != null) "invoke-static {v6, p1, v1}, $reply->readKey(${inbox}${json}Ljava/lang/String;)$keyReader" else null,
-            if (keyReader == "I") "move-result v0" else null,
-            if (keyReader == "I") "if-nez v0, :next" else null,
+            if (readsElsewhere) "invoke-static {v6, p1, v1}, $reply->readKey(${inbox}${json}Ljava/lang/String;)I" else null,
+            if (readsElsewhere) "move-result v0" else null,
+            if (readsElsewhere) "if-nez v0, :next" else null,
             "const-string v0, \"$NEW_ROWS_KEY\"",
             "invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z",
             "move-result v0",
@@ -413,18 +388,17 @@ class NotificationSuggestionsHookTest {
             "return-object v6",
         ).joinToString("\n")
         val parse = method(reply, "unsafeParseFromJson", listOf(json), "Ljava/lang/Object;", 7, AccessFlags.PUBLIC.value, replyBody)
-        // 459's armeabi-v7a reads copyright_stories in a static of the reply's class answering whether it
-        // took the key (LX/03V9;->A00 on 386513438), parsing that list's rows there.
-        val readers = if (keyReader == null) emptyList() else listOf(
+        // A static of the reply's class parsing one key's rows itself, answering whether it took the key.
+        val readers = if (!readsElsewhere) emptyList() else listOf(
             method(
-                reply, "readKey", listOf(inbox, json, "Ljava/lang/String;"), keyReader, 4, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                reply, "readKey", listOf(inbox, json, "Ljava/lang/String;"), "I", 4, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
                 listOf(
                     "const-string v0, \"copyright_stories\"",
                     "invoke-virtual {p2, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z",
                     "move-result v0",
                     "if-nez v0, :take",
                     "const/4 v0, 0x0",
-                    if (keyReader == "I") "return v0" else "return-void",
+                    "return v0",
                     ":take",
                     "new-instance v3, Ljava/util/ArrayList;",
                     "invoke-direct {v3}, Ljava/util/ArrayList;-><init>()V",
@@ -441,7 +415,7 @@ class NotificationSuggestionsHookTest {
                     ":kept",
                     "iput-object v3, p0, $inbox->copyrightRows:Ljava/util/List;",
                     "const/4 v0, 0x1",
-                    if (keyReader == "I") "return v0" else "return-void",
+                    "return v0",
                 ).joinToString("\n"),
             ),
         )
@@ -460,7 +434,7 @@ class NotificationSuggestionsHookTest {
         return ImmutableMethod.of(mutable)
     }
 
-    /** The class, with its own static instance when it's a row parser, the way 451's parsers keep theirs. */
+    /** The class, with its own static instance when it's a row parser, the way 460's parsers keep theirs (LX/0AZW;->A00 on 386614099). */
     private fun classDef(type: String, superclass: String, methods: List<Method>, instance: Boolean = false): ClassDef {
         val fields = if (instance) {
             listOf(ImmutableField(type, "INSTANCE", type, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, null, null, null))
@@ -473,11 +447,6 @@ class NotificationSuggestionsHookTest {
     private fun BytecodePatchContext.parser(type: String, parameters: List<String>): MutableMethod =
         mutableClassDefBy(type).methods.single {
             it.name == "unsafeParseFromJson" && it.returnType == "Ljava/lang/Object;" && it.parameterTypes.map(CharSequence::toString) == parameters
-        }
-
-    private fun BytecodePatchContext.keyReader(type: String, reader: NotificationKeyReader): MutableMethod =
-        mutableClassDefBy(type).methods.single {
-            it.name == reader.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(CharSequence::toString) == reader.parameters
         }
 
     private fun MutableMethod.jumpTargets(): Set<Int> =

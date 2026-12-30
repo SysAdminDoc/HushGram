@@ -49,7 +49,8 @@ val findReelOriginPatch = patch(
 
 /**
  * Calls first in their methods but one, each reading only what it hands over. The profile opener hands the
- * reel's media, read from its one argument into v0, a local nothing has written yet. The Reels tab
+ * reel's media, read through the item its one argument holds into v0, a local nothing has written
+ * yet, or null for no item. The Reels tab
  * hands itself from onResume. For photo reels the posts grid does too, just past its super call so
  * Profile posts as a list keeps the first spot, the grid's tile binder hands each tile and its item's
  * media, read into v0 and v1, locals nothing has written yet (#689), and the media type bridge's body
@@ -64,29 +65,18 @@ internal fun hookReelOrigin() {
     writeMediaId()
     val media = targets.media
     val item = targets.item
-    if (item == null) {
-        mutable(targets.openProfile).addInstructions(
-            0,
-            """
-                move-object/from16 v0, p1
-                iget-object v0, v0, ${media.definingClass}->${media.name}:${media.type}
-                invoke-static/range { v0 .. v0 }, $OPENING
-            """,
-        )
-    } else {
-        // 458: the argument holds the reel's item, which holds the media. No item hands over null.
-        mutable(targets.openProfile).addInstructions(
-            0,
-            """
-                move-object/from16 v0, p1
-                iget-object v0, v0, ${item.definingClass}->${item.name}:${item.type}
-                if-eqz v0, :held
-                iget-object v0, v0, ${media.definingClass}->${media.name}:${media.type}
-                :held
-                invoke-static/range { v0 .. v0 }, $OPENING
-            """,
-        )
-    }
+    // The argument holds the reel's item, which holds the media. No item hands over null.
+    mutable(targets.openProfile).addInstructions(
+        0,
+        """
+            move-object/from16 v0, p1
+            iget-object v0, v0, ${item.definingClass}->${item.name}:${item.type}
+            if-eqz v0, :held
+            iget-object v0, v0, ${media.definingClass}->${media.name}:${media.type}
+            :held
+            invoke-static/range { v0 .. v0 }, $OPENING
+        """,
+    )
     mutable(targets.tabResume).addInstructions(0, "invoke-static/range { p0 .. p0 }, $TAB_RESUMED")
     targets.writeTrial?.invoke()
     targets.photoReels?.let { photos ->
