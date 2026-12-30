@@ -5071,15 +5071,14 @@ start-call Lapp/hushgram/extension/instagram/reels/ReelScrolling;->autoScroll(Lj
 once-call Lapp/hushgram/extension/instagram/reels/ReelScrolling;->autoScroll(Ljava/lang/Object;Ljava/lang/Object;)I in static (L*;)Z holding const:0x810cf900a24a8a
 # Swipe left to open the profile hands the answer of the Reels viewer's last swipe gate to
 # SwipeToProfile.allow right after it is read, in the one instance ()Z method loading the megaphone
-# name below (0A4B.A00 on 456, which dropped the check's purge marker). Left out, the switch does
-# nothing; twice or elsewhere, it isn't the hook the patch wrote. SwipeToProfileHookTest checks on
-# the 456 fixtures where it lands.
+# name below (0EbE.A00 on 386614099). Left out, the switch does nothing; twice or elsewhere, it isn't
+# the hook the patch wrote. SwipeToProfileHookTest checks on the four 460 fixtures where it lands.
 once-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->allow(I)Z in instance ()Z pooled holding reels_megaphone
-# The tab host's swipe setup (setUpSwipeNavigationController, 00M2.A0I on 452) hands its new tab bar
-# answer (07xk.A05) to SwipeToProfile.leaveOutRightPanel right after it is read, so the right panel
+# The tab host's swipe setup (setUpSwipeNavigationController, 00UG.A0W on 386614099) hands its new tab bar
+# answer (08xy.A05) to SwipeToProfile.leaveOutRightPanel right after it is read, so the right panel
 # (the profile) gets built with the switch on, and calls SwipeToProfile.tabChanged right after it hands
-# the container its panels, so that panel starts off away from Reels (#283). The tab change (00M2.A0O
-# on 452) calls SwipeToProfile.tabChanging first and SwipeToProfile.tabChanged right before each of
+# the container its panels, so that panel starts off away from Reels (#283). The tab change (00UG.A0c
+# on 386614099) calls SwipeToProfile.tabChanging first and SwipeToProfile.tabChanged right before each of
 # its two returns, which turn the Reels tab's profile panel on and off. Left out, the panel is never
 # built or never shows for an account on the new tab bar; twice or elsewhere, it isn't the hook the
 # patch wrote.
@@ -5089,13 +5088,13 @@ start-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->tabChanging(
 once-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->tabChanging(Ljava/lang/Object;)V in instance (L*;L*;Ljava/lang/Integer;)V holding MainTabController.delegateOnTabChanged MainTabController.updatePagerForTabChanged
 once-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->tabChanged(Ljava/lang/Object;)V in instance (L*;L*;Ljava/lang/Integer;)V sites 2 holding MainTabController.delegateOnTabChanged MainTabController.updatePagerForTabChanged
 # In the same touch check it puts SwipeToProfile.childScrolls in the place of the container's walk of
-# the views under the finger (09bV.A00 on 452), SwipeToProfile.pagerInput in the place of its one
+# the views under the finger (08sH.A00 on 386614099), SwipeToProfile.pagerInput in the place of its one
 # call setting the tabs' pager input as a touch starts, and SwipeToProfile.touched first thing with
 # each event, which holds that pager once a swipe has gone left by the touch slop. Left out, the
 # container gives a swipe left to a pager and never slides the profile in, or a held pager costs the
 # swipe right to Home; twice or elsewhere, it isn't the hook the patch wrote. SwipeToProfileHookTest
-# checks on the 452 fixtures where all three land. The container switch the touch check calls takes its
-# boolean second from 458 ((FZ)V, A04 on 386421780), first up to 457.
+# checks on the four 460 fixtures where all three land. The container switch the touch check calls
+# takes its boolean second, (FZ)V.
 once-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->childScrolls(Landroid/view/View;IIIII)Z in instance (Landroid/view/MotionEvent;)Z calling instance Lcom/instagram/ui/swipenavigation/container/SwipeNavigationContainer;->*(FZ)V class-holding No\ssupport\sfor\sdisabling\scenter\spanel
 sole-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->pagerInput(Ljava/lang/Object;I)V replacing Landroidx/viewpager2/widget/ViewPager2;->setUserInputEnabled(Z)V in instance (Landroid/view/MotionEvent;)Z calling instance Lcom/instagram/ui/swipenavigation/container/SwipeNavigationContainer;->*(FZ)V class-holding No\ssupport\sfor\sdisabling\scenter\spanel
 start-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->touched(Landroid/view/View;Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z calling instance Lcom/instagram/ui/swipenavigation/container/SwipeNavigationContainer;->*(FZ)V class-holding No\ssupport\sfor\sdisabling\scenter\spanel

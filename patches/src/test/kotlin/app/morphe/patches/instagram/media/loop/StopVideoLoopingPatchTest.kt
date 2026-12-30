@@ -321,7 +321,7 @@ class StopVideoLoopingPatchTest {
         val context = PatchContexts.of(classes)
         val sites = findLoopSites()
         assertEquals("$label: the player", players.single().type, sites.player)
-        // playInternal, the setter, and the step 458 added, which takes the engine it is handed and sets the kept flag on it.
+        // playInternal, the setter and one more step call setLooping on every 460 build.
         assertEquals("$label: the methods calling setLooping", 3, sites.sites.size)
         assertEquals("$label: once each", listOf(1, 1, 1), sites.sites.map { it.second.size })
         // An instance method taking the play-after-seek flag first (LX/05Wb;->A0M on 386614099).

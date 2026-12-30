@@ -39,10 +39,10 @@ private fun rlpMissing(why: String): Nothing = throw ReelLongPressMissing(why)
 /**
  * The reel touch listener's long presses (#992). Instagram's reel touch listener is the
  * GestureDetector listener whose touch method, taking the reel's View and the MotionEvent and
- * answering whether it took them, loads [REEL_TOUCH_STRING] (0Ijz on 457). Its onLongPress opens the
- * reel's actions, and the classes extending it for other Reels screens declare their own onLongPress
- * (0Ikq's opens the long press sheet through its handlers before it calls the listener's; 01K8's and
- * 01K9's call it and then do more). The listener's own onLongPress comes first in the list, then each
+ * answering whether it took them, loads [REEL_TOUCH_STRING] (0Jrs on 386614099). Its onLongPress opens
+ * the reel's actions, and the classes extending it for other Reels screens declare their own
+ * onLongPress, each calling the listener's (0JsA's, 021I's and 021J's on 386614099). The listener's
+ * own onLongPress comes first in the list, then each
  * subclass's that does more than return. Each one takes the question at its start, borrowing a local
  * nothing holds yet. Null with a note when the listener or its own onLongPress can't be read, so
  * the rest of the patch still goes in and every long press stays Instagram's; a subclass's that can't

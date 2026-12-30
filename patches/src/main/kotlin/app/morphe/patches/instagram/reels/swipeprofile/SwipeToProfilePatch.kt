@@ -65,10 +65,8 @@ internal const val SWIPE_TARGETS = "$EXTENSION_PACKAGE/reels/SwipeToProfileTarge
 
 /**
  * A name the Reels viewer's check of whether a swipe may go from a reel to its side panel loads
- * (`LX/0A4B;->A00()Z` on 386214574): a reel showing a megaphone keeps its own swipe. Instagram 456
- * dropped the check's ClipsViewerSwipeNavigationDelegate_isSwipeFromReelsToActionAllowed purge
- * marker; the check is the one instance method loading this name that takes nothing and answers a
- * boolean.
+ * (`LX/0EbE;->A00()Z` on 386614099): a reel showing a megaphone keeps its own swipe. The check is the
+ * one instance method loading this name that takes nothing and answers a boolean.
  */
 internal const val REELS_MEGAPHONE = "reels_megaphone"
 
@@ -447,10 +445,10 @@ internal fun hookProfilePanel(found: ProfilePanel) {
 }
 
 /**
- * Where the tab host builds the container's panels. On 452: the host's setUpSwipeNavigationController
- * (00M2.A0I) asks whether the account has the new tab bar (07xk.A05) into [register] at [answer],
+ * Where the tab host builds the container's panels. On 386614099: the host's setUpSwipeNavigationController
+ * (00UG.A0W) asks whether the account has the new tab bar (08xy.A05) into [register] at [answer],
  * flips it and, when it's yes, skips building the right panel unless another check says otherwise.
- * The right panel's view is the holder's [rightView] (004N.A0A), read from [holder], and may be
+ * The right panel's view is the holder's [rightView] (00US.A0B), read from [holder], and may be
  * missing. The panels go to the panel setter at [setterCall].
  */
 internal class PanelSetUp(
@@ -550,9 +548,9 @@ private fun Instruction.writes(register: Int): Boolean {
 }
 
 /**
- * How the container's touch check deals with pagers. On 452: at [walkCall] it walks the views under
- * the finger with [walk] (09bV.A00), handing it the container's flag of whether to pass over a pager
- * whose input is off (A0R) last, and yields the swipe to any that can scroll sideways. At [inputCall]
+ * How the container's touch check deals with pagers. On 386614099: at [walkCall] it walks the views
+ * under the finger with [walk] (08sH.A00), handing it the container's flag of whether to pass over a
+ * pager whose input is off (A0U) last, and yields the swipe to any that can scroll sideways. At [inputCall]
  * it turns the tabs' pager input on or off (setUserInputEnabled) as a touch starts. A pager keeps
  * whether it takes swipes in [pagerInput] (ViewPager2.A09).
  */

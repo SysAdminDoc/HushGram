@@ -133,10 +133,10 @@ private fun missing(why: String): Nothing = throw LongPressMissing(why)
 
 /**
  * The Reels long press sheet, found from its builder, the one method loading [LONG_PRESS_REDESIGN]
- * that makes and returns the sheet's settings (0gN3.A01 making 0foC on 457). The settings take each
+ * that makes and returns the sheet's settings (0djt.A01 making 0clZ on 386614099). The settings take each
  * row through their one `(Object)V`, which wraps it and adds it to their rows list; their other list
  * holds the stamps, and the field whose interface declares a `()V` and an `(X, Long)V` holds the
- * close calls. The presenter is the class made from the settings (0fuy), and its show the one
+ * close calls. The presenter is the class made from the settings (0cxL), and its show the one
  * `(Context)V` it has. The builder shows which field of each row holds what: a plain row's
  * constructor takes a listener, a label and two ints, one of them a `getIconDrawable()` result; the
  * speed row gets a title, a list, a Function1 and two ints, the icon and the picked choice; a switch

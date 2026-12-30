@@ -71,7 +71,7 @@ internal const val TOUCH = "$EXTENSION_PACKAGE/media/TapClock;->touch(Landroid/a
 internal const val PLAY_INTERNAL = "IgVideoPlayerImpl.playInternal playAfterSeek: "
 internal const val GROOT_PREPARE = "IgGrootPlayer.prepare"
 internal val GROOT_PLAY = listOf("retry", "play_after_recovery")
-// 459 dropped the check's "zero_rating_or_data_saver" reason; the egress cap's stayed in every build.
+// The check's egress cap reason (`LX/00YZ;->A01` on 386614099). No 460 build loads its "zero_rating_or_data_saver" one.
 internal val AUTOPLAY_CHECKER = listOf("VideoAutoplayChecker", "egress_capping_enabled")
 internal const val PLAY_BUTTON_BINDER = "VideoPlayButtonBinder.bindView"
 

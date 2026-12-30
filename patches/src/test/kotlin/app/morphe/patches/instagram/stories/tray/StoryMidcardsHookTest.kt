@@ -106,8 +106,8 @@ class StoryMidcardsHookTest {
     }
 
     /**
-     * 458.0.0.58.163 builds the Suggested for you page and the Instants card right in the story
-     * viewer's reel setup, which answers nothing. Each of those builds asks right after it, and a yes
+     * Every 460 build makes the Suggested for you page and the Instants card right in the story
+     * viewer's reel setup (ReelViewerFragment.A1R on 386614099), which answers nothing. Each of those builds asks right after it, and a yes
      * goes where Instagram goes on without the card: the loop's next suggestion for the page, and
      * where the branch before the Instants card goes when there are too few. The adders stay adders.
      */
@@ -245,8 +245,8 @@ class StoryMidcardsHookTest {
                 assertHooked("${bundle.name}: ${site.type}->${site.name}", after, answer, builds, midcards.mapper.toString(), reelText)
                 hooks += builds
             }
-            // 458.0.0.58.163 builds the Suggested for you page and the Instants card right in the story
-            // viewer's reel setup instead; each of those builds asks too.
+            // The Suggested for you page and the Instants card are built right in the story viewer's
+            // reel setup instead (ReelViewerFragment.A1R on 386614099); each of those builds asks too.
             for (site in midcards.inline) {
                 val after = context.mutableClassDefBy(site.type).methods.single { it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters }
                 hooks += assertGoesAround("${bundle.name}: ${site.type}->${site.name}", after, midcards.mapper.toString(), reelText)
@@ -356,8 +356,8 @@ class StoryMidcardsHookTest {
      * with the type it takes before a String and two lists, so every build is a range call over six
      * registers, and the adders. One adds the Suggested for you page after asking [repository] and
      * answers whether it did, one answers the card or null, one builds two cards, and a rebuild of
-     * reels from their ids takes no list. With [inline], a viewer setup shaped like 458's
-     * `ReelViewerFragment.A1A` builds and adds two cards itself: one per turn of a loop over an
+     * reels from their ids takes no list. With [inline], a viewer setup shaped like 460's
+     * `ReelViewerFragment.A1R` (on 386614099) builds and adds two cards itself: one per turn of a loop over an
      * iterator, and one behind [inlineGuard] with [inlineBeforeBuild] right after it.
      */
     private fun classes(

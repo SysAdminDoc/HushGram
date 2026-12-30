@@ -50,10 +50,13 @@ private val LISTS = setOf(LIST, "Ljava/util/ArrayList;")
 /** What the midcard reel's constructor takes after its first object on every 460 build: the type, a String and two lists. */
 private val REEL_TAKES = listOf(INTEGER, STRING, LIST, LIST)
 
-/** The lists a midcard built inline is added to, at a position: 458 adds through AbstractList. */
+/** The lists a midcard built inline is added to, at a position: the story viewer adds through AbstractList (ReelViewerFragment.A1R on 386614099). */
 private val POSITIONAL_LISTS = LISTS + "Ljava/util/AbstractList;"
 
-/** How far a midcard built inline may be from its add, or the branch before it: 458's are 24 and 8 apart. */
+/**
+ * How far a midcard built inline may be from its add, or the branch before it: on 386614099 the adds
+ * are 23 and 24 after their builds, and the Instants card's branch 9 before it.
+ */
 private const val INLINE_REACH = 40
 
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
@@ -85,11 +88,11 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * Finds the code that adds a midcard between stories. Every 460 build builds each midcard reel with
  * `new Reel(null, type, string, list, list)`, the type an Integer that the reel's constructor turns
  * into its id through one static `(Integer)String`, the method holding [SUGGESTED_USERS_MIDCARD]
- * among the other types' names (457 asks a string pool for each of them, one merged switch case
- * jumping to one pool call). The adders are the static methods building such a reel that take the
- * viewer's list and answer a boolean (whether they added a card) or an object they may answer null
- * for (no card). 458.0.0.58.163 builds the Suggested for you page and the Instants card right in
- * the story viewer's reel setup instead, a build followed by an add to a list at a position, so a
+ * among the other types' names (`LX/03N3;->A00` on 386614099, loading each name itself). The adders
+ * are the static methods building such a reel that take the viewer's list and answer a boolean
+ * (whether they added a card) or an object they may answer null for (no card). The Suggested for you
+ * page and the Instants card are built right in the story viewer's reel setup instead
+ * (ReelViewerFragment.A1R on 386614099), a build followed by an add to a list at a position, so a
  * method that isn't an adder and builds a midcard that way is found too ([inlineMidcards]).
  * One of the adders or those methods has to ask [SUGGESTED_USERS_REPOSITORY]. Fails before anything
  * changes when any of it isn't so, since that's an update this patch hasn't seen.
@@ -236,7 +239,7 @@ private fun Method.reelBuilds(reel: MethodReference): List<Int> =
 /**
  * The midcard builds that go on to add to a list at a position, within [INLINE_REACH] instructions
  * along [straightPath] with no other build, return or throw first: the Suggested for you page and
- * the Instants card 458.0.0.58.163 builds right in the story viewer's reel setup. Rebuilding reels
+ * the Instants card built right in the story viewer's reel setup. Rebuilding reels
  * from their ids adds them at no position, so those builds aren't among them.
  */
 private fun Method.inlineMidcards(reel: MethodReference): List<Int> {
@@ -264,8 +267,8 @@ private fun ControlFlow.straightPath(from: Int, stops: Collection<Int>): List<In
 /**
  * Where Instagram goes on when it doesn't add the midcard built inline at [build]. When the first
  * goto after the add goes back to an `Iterator.hasNext()` above the build, the card is one of a
- * loop's (458's Suggested for you page, one per suggestion) and that's the next turn. Otherwise it's
- * where the branch right before the build goes, when nothing else jumps in between (458's Instants
+ * loop's (the Suggested for you page, one per suggestion) and that's the next turn. Otherwise it's
+ * where the branch right before the build goes, when nothing else jumps in between (the Instants
  * card, skipped when there are too few). Null when it's neither, or when a register
  * written between that loop's head or that branch and the build is read on from there:
  * going around the card would hand it a value Instagram's own way there never does. The exception is

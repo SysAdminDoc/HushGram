@@ -314,7 +314,7 @@ class SwipeToProfileHookTest {
         refuses("found 2") { PatchContexts.of(listOf(check(), check("Lfixture/OtherCheck;"))).let { _ -> findSwipeGate() } }
     }
 
-    /** A static method loading the name, as 456's class initializer is, isn't taken for the check. */
+    /** A static method loading the name, as a class initializer does on every 460 build (`LX/06Uj;` on 386614099), isn't taken for the check. */
     @Test
     fun aStaticMethodLoadingTheNameIsNotTheCheck() {
         refuses("found 0") { PatchContexts.of(listOf(check(static = true))).let { _ -> findSwipeGate() } }
