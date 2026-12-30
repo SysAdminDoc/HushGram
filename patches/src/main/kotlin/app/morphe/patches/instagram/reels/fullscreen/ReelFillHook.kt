@@ -70,9 +70,8 @@ private const val CLIPS = "CLIPS"
 
 /**
  * The server flag Instagram's reel item layout, which keeps a reel 9:16 on a wider screen, reads first
- * (0A78.A0p on 456's 386214574). Nothing else loads it.
+ * (0Ecx.A0p on 386614099). Nothing else loads it.
  */
-// 460 moved it from 459's 0x81117a001a6438.
 internal const val REEL_INSETS_FLAG = 0x81113f001a63dcL
 
 /** 9:16 as a float's bits, the shape that layout compares the screen's and the item's with. */
@@ -82,7 +81,6 @@ private const val NINE_SIXTEENTHS = 0x3f100000
 internal const val STORY_ASPECT_RATIO = "ReelViewerMediaAspectRatioUtil.maybeAdjustLayoutBasedOnAspectRatio"
 
 /** The server flag Instagram's reel crop decision reads, which nothing else loads. */
-// 460 moved it from 459's 0x841319000d04c3.
 internal const val REEL_CROP_FLAG = 0x8412d9000d04c5L
 
 /** Where the viewer was opened from, which the decision takes as a parameter. */
@@ -93,7 +91,7 @@ private const val HUNDRED = 0x42c80000
 
 /**
  * The method that decides whether a reel's video fills the viewer (true) or fits inside it with bars
- * (false), 0Fc2.A02 on 456's 386214574: the boolean taking the viewer's source that loads
+ * (false), 026D.A02 on 386614099: the boolean taking the viewer's source that loads
  * [REEL_CROP_FLAG].
  */
 internal object ReelCropDecisionFingerprint : Fingerprint(
@@ -200,8 +198,8 @@ private const val FRAME_GRAVITY = "Landroid/widget/FrameLayout\$LayoutParams;->g
 internal data class ReelVideoBox(val gravity: Int, val views: Int, val width: Int, val post: FieldReference)
 
 /**
- * Finds the pieces of [ReelVideoBox] in the reel video binder [bind] (0FOl.invoke on 456's
- * 386214574). The width is what its one `LayoutParams.width` store writes, copied there from a
+ * Finds the pieces of [ReelVideoBox] in the reel video binder [bind] (0QIO.invoke on
+ * 386614099). The width is what its one `LayoutParams.width` store writes, copied there from a
  * register written once, before it, and never again. The views are the array the first
  * filled-new-array of [VIEW_ARRAY] after that store makes, ahead of a `FrameLayout.LayoutParams`
  * gravity store. The store can sit in a static `(View, int)` setter of its own ([setsWidth], 0113.A1G
@@ -274,9 +272,9 @@ private fun setsWidth(call: MethodReference): Boolean {
 }
 
 /**
- * A post's own getter for one of its sizes (Media.A6Z for [POST_WIDTH] and A6X for [POST_HEIGHT] on
- * 454): the one instance method on the post taking nothing and answering an Integer that opens with
- * the size's name. Instagram's binder reads the post's shape through its clips model instead, which a
+ * A post's own getter for one of its sizes: the one instance method on the post taking nothing and
+ * answering an Integer that opens with the size's name, or where the post has none, as on every 460
+ * build, the getter [heldGetter] gives it for the size its holder keeps. Instagram's binder reads the post's shape through its clips model instead, which a
  * post doesn't implement itself, so the hook asks the post for both sizes and divides them. Fails
  * naming [patch] when there isn't one.
  */
@@ -443,7 +441,7 @@ internal fun fitReelVideo() {
 
 /**
  * Fill the screen on a screen wider than 9:16 (#491). On a foldable or a large screen, Instagram's
- * reel item layout (the render reading [REEL_INSETS_FLAG], 0A78.A0p on 456's 386214574) first checks the screen is
+ * reel item layout (the render reading [REEL_INSETS_FLAG], 0Ecx.A0p on 386614099) first checks the screen is
  * wider than 9:16, then compares the item's own shape with a constant a bit over 9:16 and lays the
  * reel out in a 9:16 column with insets at the sides (or a 9:16 box on a narrower item), so the crop
  * decision sees a 9:16 viewer and [fillReelScreen] has nothing to fill. The ask goes in front of that
@@ -646,12 +644,12 @@ internal fun fillStoryScreen() {
 internal data class StoryBinder(val method: Method, val item: Int, val holder: Int)
 
 /**
- * Finds Instagram's story item binder (#618), 0DfT.A03 on 454: the static method opening
+ * Finds Instagram's story item binder (#618), 0Il2.A02 on 386614099: the static method opening
  * [STORY_BIND_MEDIA] that takes a [STORY_REEL_ITEM] and stores it on a holder the story layout lays
- * out (the whole-screen layout's own parameter type, which the hook hands the holder to). The
- * immersive catch-up binder opens the same section but takes no story. Up to 457 the binder also
- * called the layout itself; on 458 the story view controller does (0Hit.A03 binds, 0JTk.A04 lays
- * out on 386421780), so the holder's type is what ties them.
+ * out (the whole-screen layout's own parameter type, which the hook hands the holder to). It's the one
+ * method opening that section on every 460 build. The binder doesn't call the layout itself; another
+ * class does (026u.A03, handed the binder's holder 0Ily, calls the layout's 026b.A08 on 386614099),
+ * so the holder's type is what ties them.
  */
 internal fun findStoryBinder(layout: StoryLayout): StoryBinder {
     val laidOut = layout.full.parameterTypes.single().toString()
@@ -869,7 +867,7 @@ private fun frameHandOver(what: String, method: MutableMethod): () -> Unit {
 internal data class StoryFrameGetter(val call: String, val getter: MethodReference)
 
 /**
- * The getter the story's whole-screen layout reads the frame it sizes with, Co4 on 454: the
+ * The getter the story's whole-screen layout reads the frame it sizes with, 0OtW.CZ5 on 386614099: the
  * no-argument call on the holder whose answer the layout's one setLayoutParams is called on.
  */
 internal fun findStoryFrameGetter(full: Method): StoryFrameGetter {

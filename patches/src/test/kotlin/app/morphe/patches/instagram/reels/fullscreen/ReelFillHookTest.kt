@@ -123,7 +123,7 @@ class ReelFillHookTest {
         val copied = (store - 1 downTo 0).first { (before[it] as? OneRegisterInstruction)?.registerA == stored }
         assertEquals("$label: the video's width copied in", Opcode.MOVE_FROM16, before[copied].opcode)
         val width = (before[copied] as TwoRegisterInstruction).registerB
-        // 458 keeps the sizes in Media's holder with no getter naming them, so the patch writes Media one for each.
+        // No 460 build's Media has a getter naming its sizes (its holder keeps them), so the patch writes Media one for each.
         fun getter(size: String): String = posts.single().methods.singleOrNull {
             !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Integer;" &&
                 it.code().firstOrNull()?.string() == size
@@ -336,10 +336,10 @@ class ReelFillHookTest {
             sized.parameterTypes[0].toString())
         assertEquals("$label: the sized check takes a width and a height", listOf("I", "I"),
             sized.parameterTypes.drop(1).map(CharSequence::toString))
-        // 454's other (holder) layout, behind a second check, keeps the card's rounded corners.
+        // The other holder layout sits behind a second check (026b.A0B behind A0G on 386614099); the whole-screen one squares the corners.
         assertTrue("$label: the whole-screen layout squares the card's corners",
             own(layout.full).code().any { it.referenceText()?.endsWith("->setCornerRadius(I)V") == true })
-        // 457 lays the card out from the holder's frame and views, so each card layout sits behind one of the two checks.
+        // The card is laid out from the holder's frame and views (026b.A06 on 386614099), so each card layout sits behind one of the two checks.
         val cards = methods.filter { method -> method.parameterTypes.any { it.toString().endsWith("/RoundedCornerFrameLayout;") } }
         assertTrue("$label: the card layouts take the story's rounded frame", cards.isNotEmpty())
         assertTrue("$label: the whole-screen layout takes the holder", holder.startsWith("L"))
@@ -403,8 +403,8 @@ class ReelFillHookTest {
     private fun laysStoriesOutAsTheyBind(bundle: File, label: String) {
         val loading = FixtureDex.classesLoading(bundle, STORY_ASPECT_RATIO) + FixtureDex.classesLoading(bundle, STORY_BIND_MEDIA)
         val models = FixtureDex.classes(bundle, setOf(STORY_REEL_ITEM, REEL_PRODUCT_TYPE)).values
-        // The finder checks the binder's holder is the layout's holder type (0Hj1 extends 0U64, which
-        // implements 0Rjk, on 458's 386421780), so the slice carries the binders' parameter ancestry.
+        // The finder checks the binder's holder is the layout's holder type, up its superclasses and
+        // interfaces (0Ily against 0OtW on 386614099), so the slice carries the binders' parameter ancestry.
         val ancestry = ancestry(bundle, loading.flatMap { it.methods }
             .filter { method -> method.parameterTypes.any { it.toString() == STORY_REEL_ITEM } }
             .flatMap { method -> method.parameterTypes.map(Any::toString) }.filter { it.startsWith("LX/") }.toSet())
