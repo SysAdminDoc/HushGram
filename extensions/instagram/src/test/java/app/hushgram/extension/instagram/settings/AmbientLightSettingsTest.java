@@ -147,6 +147,8 @@ public class AmbientLightSettingsTest {
                 && AmbientSpeed.MEDIUM.sampleMillis > AmbientSpeed.FAST.sampleMillis);
         assertTrue(AmbientSpeed.SLOW.fadeMillis > AmbientSpeed.MEDIUM.fadeMillis
                 && AmbientSpeed.MEDIUM.fadeMillis > AmbientSpeed.FAST.fadeMillis);
+        assertTrue(AmbientSpeed.SLOW.stepMillis > AmbientSpeed.MEDIUM.stepMillis
+                && AmbientSpeed.MEDIUM.stepMillis > AmbientSpeed.FAST.stepMillis);
         assertEquals("Narrow", HushgramPreferenceFragment.ambientSpreadLabel(AmbientSpread.NARROW));
         assertEquals("Fast", HushgramPreferenceFragment.ambientSpeedLabel(AmbientSpeed.FAST));
     }

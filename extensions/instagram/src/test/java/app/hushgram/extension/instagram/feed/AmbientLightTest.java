@@ -356,46 +356,73 @@ public class AmbientLightTest {
         assertEquals("the frame after it plays again brings a copy", 3, asked);
     }
 
-    /** The fade drew a frame of its own every 16 ms between a playing reel's frames (#1201). */
+    /** Plays [media]'s video for [millis] at 60 frames a second, and answers how often the glow had the list draw it again. */
+    private int play(long[] shown, long millis) {
+        int before = list.redraws;
+        for (long waited = 0; waited < millis; waited += 16) {
+            shown[0]++;
+            frame();
+            advance(16);
+        }
+        return list.redraws - before;
+    }
+
+    /**
+     * A playing video's fade took a step in each of its frames, and each step had the glow drawn again,
+     * so every Glow speed cost the same (#1201). A step now comes once it shows, no more often than the
+     * speed says, so Slow draws the glow far less often than Fast, and Fast less often than the video,
+     * even with each copy a new color all over.
+     */
     @Test
-    public void aPlayingVideosGlowFadesInTheVideosOwnFrames() {
+    public void aPlayingVideosFadeStepsAsOftenAsItsSpeedSays() {
+        media.addView(new TextureView(activity), match());
+        shadowOf(Looper.getMainLooper()).idle();
+        long[] shown = {1};
+        AmbientLight.framesForTests(view -> shown[0]);
+        AmbientLight.samplerForTests((owner, source, inWindow, into, done) -> {
+            asked++;
+            into.eraseColor(asked % 2 == 0 ? Color.BLUE : Color.GREEN);
+            done.accept(true);
+        });
+        on();
+        long played = 1800;
+        int[] redraws = new int[AmbientSpeed.values().length];
+        for (AmbientSpeed speed : AmbientSpeed.values()) {
+            Settings.AMBIENT_LIGHT_SPEED.save(speed);
+            // Long enough for the copies and fades to come at this speed.
+            play(shown, AmbientSpeed.SLOW.fadeMillis);
+            redraws[speed.ordinal()] = play(shown, played);
+        }
+        int slow = redraws[AmbientSpeed.SLOW.ordinal()], fast = redraws[AmbientSpeed.FAST.ordinal()];
+        assertTrue("Slow steps no more often than it says: " + slow, slow <= played / AmbientSpeed.SLOW.stepMillis + 2);
+        assertTrue("and far less often than Fast: " + slow + " against " + fast, 2 * slow < fast);
+        assertTrue("Fast steps less often than the video's frames come: " + fast, fast < played / 16);
+    }
+
+    /** A video that stops mid-fade has its glow finish in steps of its own, and then draws nothing more (#1201). */
+    @Test
+    public void aStoppedVideosGlowFinishesItsFadeAndThenRests() {
         media.addView(new TextureView(activity), match());
         shadowOf(Looper.getMainLooper()).idle();
         long[] shown = {1};
         AmbientLight.framesForTests(view -> shown[0]);
         on();
+        play(shown, AmbientSpeed.MEDIUM.fadeMillis + AmbientSpeed.MEDIUM.sampleMillis);
         top = Color.GREEN;
-        shown[0]++;
-        frame();
-        advance(AmbientSpeed.MEDIUM.sampleMillis);
-        assertEquals("the new picture starts a fade", 2, AmbientLight.copiesTakenForTests(media));
-
-        Canvas canvas = new Canvas(Bitmap.createBitmap(list.getWidth(), list.getHeight(), Bitmap.Config.ARGB_8888));
-        for (int i = 0; i < 4; i++) {
-            shown[0]++;
-            int before = list.redraws;
-            frame();
-            assertEquals("each frame of the video takes the next step", before + 1, list.redraws);
-            list.draw(canvas);
-            advance(30);
-            assertEquals("and the glow draws none of its own before the next", before + 1, list.redraws);
-        }
+        int taken = AmbientLight.copiesTakenForTests(media);
+        for (int i = 0; i < 40 && AmbientLight.copiesTakenForTests(media) == taken; i++) play(shown, 16);
+        assertEquals("the new picture starts a fade", taken + 1, AmbientLight.copiesTakenForTests(media));
 
         int stopped = list.redraws;
-        for (long waited = 0; waited < AmbientSpeed.MEDIUM.fadeMillis; waited += AmbientLight.FRAME) {
-            list.draw(canvas);
-            advance(AmbientLight.FRAME);
-        }
-        list.draw(canvas);
-        assertTrue("once the video stops the glow takes frames of its own", list.redraws > stopped + 2);
+        advance(AmbientSpeed.MEDIUM.fadeMillis + AmbientLight.VIDEO_GAP);
+        int steps = list.redraws - stopped;
+        assertTrue("once the video stops the glow takes steps of its own", steps > 0);
+        assertTrue("a few, not one a frame: " + steps, steps <= AmbientSpeed.MEDIUM.fadeMillis / AmbientSpeed.MEDIUM.stepMillis + 1);
         int edge = AmbientLight.faceForTests(media, AmbientLight.SIDE / 2, AmbientLight.RING - 1);
         assertEquals("and fades all the way: " + hex(edge), Color.GREEN & 0xFFFFFF, edge & 0xFFFFFF);
 
         int done = list.redraws;
-        for (long waited = 0; waited < AmbientSpeed.MEDIUM.fadeMillis; waited += AmbientLight.FRAME) {
-            list.draw(canvas);
-            advance(AmbientLight.FRAME);
-        }
+        advance(AmbientSpeed.MEDIUM.fadeMillis * 3);
         assertEquals("and none once the fade is done", done, list.redraws);
     }
 
