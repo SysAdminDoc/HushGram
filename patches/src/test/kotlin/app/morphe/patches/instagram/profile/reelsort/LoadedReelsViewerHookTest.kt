@@ -86,7 +86,12 @@ class LoadedReelsViewerHookTest {
         for (base in Fixtures.otherBuilds()) hooks(base, base.parentFile.name)
     }
 
-    /** The DexDiff rules holding each hook to the viewer are in the contracts, and the old ones are gone. */
+    /**
+     * The DexDiff rules holding each hook to the viewer are in the contracts, and the old ones are gone.
+     * The declared build gets each rule as written here. Every build a rule is scoped to or away from
+     * still gets a rule of each kind for each hook in the same method, whatever it holds by (386614048
+     * to 386614051 outline the store's logged write, so its rules there go by the grid's fields).
+     */
     @Test
     fun theContractHoldsTheHooks() {
         val contracts = ContractRules
@@ -96,10 +101,20 @@ class LoadedReelsViewerHookTest {
         val sync = "in instance (L*;)V holding LX/*;->*(Ljava/lang/String;)LX/*; LX/*;->*(LX/*;LX/*;Ljava/lang/String;Ljava/util/List;ZZZ)V"
         val write = "in instance (Ljava/lang/String;Ljava/util/List;ZZ)V holding itas-android LX/*;->*(LX/*;Ljava/util/List;ZZ)V"
         val add = "in instance (Ljava/util/List;Z)V pooled holding $VIEWER_ADD"
-        for (rule in listOf("once-call $VIEWER_REELS $seed", "start-call $MAY_VIEWER_PAGE $fetch", "once-call $MAY_VIEWER_PAGE $fetch",
+        val rules = listOf("once-call $VIEWER_REELS $seed", "start-call $MAY_VIEWER_PAGE $fetch", "once-call $MAY_VIEWER_PAGE $fetch",
             "start-call $MAY_GRID_SYNC $sync", "once-call $MAY_GRID_SYNC $sync", "once-call $VIEWER_KEPT $seed",
-            "start-call $MAY_GRID_WRITE $write", "once-call $MAY_GRID_WRITE $write", "start-call $VIEWER_MORE $add", "once-call $VIEWER_MORE $add")) {
-            assertTrue("no rule: $rule", rule in lines)
+            "start-call $MAY_GRID_WRITE $write", "once-call $MAY_GRID_WRITE $write", "once-call $VIEWER_MORE $add")
+        // Swipe through a chat's reels puts its own calls first in the reel list's add, ahead of viewerMore when it
+        // applies later, and viewerMore only clears a flag, so it's held to one call there and not to going first.
+        assertEquals("viewerMore is held to going first", emptyList<String>(),
+            lines.filter { !it.startsWith("#") && it.split(" ").contains("start-call") && VIEWER_MORE in it })
+        val declared = contracts.holdingOn(AppCompatibilities.INSTAGRAM_TARGET_VERSION_CODE)
+        for (rule in rules) assertTrue("no rule: $rule", rule in declared)
+        // The kind, the hook and the method it goes in: the five words before what the rule holds by.
+        fun site(rule: String) = rule.split(" ").take(5)
+        for (code in contracts.scopedVersionCodes()) {
+            val held = contracts.holdingOn(code).map(::site)
+            for (rule in rules) assertTrue("$code: no rule ${site(rule).joinToString(" ")} ...", site(rule) in held)
         }
         assertEquals("a rule still holds a hook to ClipsViewerRepository, which a profile's viewer never makes", emptyList<String>(),
             lines.filter { !it.startsWith("#") && "ClipsViewerRepository" in it && ("viewerReels" in it || "mayViewerPage" in it) })

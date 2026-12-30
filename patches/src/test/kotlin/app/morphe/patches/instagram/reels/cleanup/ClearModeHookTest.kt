@@ -698,11 +698,12 @@ class ClearModeHookTest {
                 code.any { it.referenceText() == "$OVAL_SHAPE-><init>()V" }
         }.map { "${it.definingClass}->${it.name}" }
         assertEquals("$name: the exit button rules pick the hooked render alone", listOf("${render.definingClass}->${render.name}"), picked)
-        val contracts = ContractRules
+        // The rules DexDiff holds this build to, scoped ones included (048 and 049 leave the button out).
+        val contracts = ContractRules.holdingOn(ContractRules.versionCodeOf(name))
         val held = "in instance (LX/*;)LX/*;"
         val holding = "holding const:0x7f08110d $OVAL_SHAPE-><init>()V"
         for (rule in listOf("once-call $CLEAR_MODE_EXIT_ICON $held $holding", "once-call $CLEAR_MODE_EXIT_PART $held sites 2 $holding")) {
-            assertTrue("no rule: $rule", contracts.readLines().any { it.trim() == rule })
+            assertTrue("$name: no rule: $rule", rule in contracts)
         }
     }
 
