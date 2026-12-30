@@ -4566,3 +4566,6 @@ The other person hears your voice higher.	อีกฝ่ายจะได้�
 The other person hears your voice with a buzzing, robot sound.	อีกฝ่ายจะได้ยินเสียงของคุณเป็นเสียงหึ่งแบบหุ่นยนต์
 # context: Messages > Voice in calls while Voice changer in calls is off (#733)
 Turn on Voice changer in calls to use this choice.	เปิด "เปลี่ยนเสียงในการโทร" เพื่อใช้ตัวเลือกนี้
+# context: Stories > title and summary of Save stories with their song, the switch after Links in the story menu (#1112): a photo story with a music sticker, saved from the story editor before posting, also gets a video copy in the gallery that plays the song's picked clip
+Save stories with their song	บันทึกสตอรี่พร้อมเพลง
+Saving a photo story with a song from the story editor also saves a video copy that plays the clip you picked.	เมื่อบันทึกสตอรี่รูปภาพที่มีเพลงจากหน้าแก้ไขสตอรี่ จะบันทึกสำเนาวิดีโอที่เล่นท่อนเพลงที่คุณเลือกไว้ด้วย

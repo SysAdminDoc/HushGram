@@ -87,6 +87,15 @@ public class Settings extends TabBarReelPlaySettings {
             new BooleanSetting("hushgram_story_links_in_menu", FALSE);
 
     /**
+     * Save stories with their song (#1112,
+     * {@link app.hushgram.extension.instagram.download.StorySongSave}): a photo story with a music
+     * sticker, saved from the story editor before it's posted, gets a second copy in the gallery
+     * with the song's clip as its sound. It rides on Download any story's editor hooks. Off to start.
+     */
+    public static final BooleanSetting STORY_SONG_SAVE =
+            new BooleanSetting("hushgram_story_song_save", FALSE);
+
+    /**
      * Story buttons at the bottom, the switch that put the Mark as seen and Download buttons in the
      * row with Like and Share (#647) before {@link #STORY_BUTTONS_PLACE} was a choice. Nothing reads
      * it but the carry-over below and a backup file from before the choice

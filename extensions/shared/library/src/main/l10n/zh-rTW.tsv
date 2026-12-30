@@ -4572,3 +4572,6 @@ The other person hears your voice higher.	對方聽到的你的聲音會更尖�
 The other person hears your voice with a buzzing, robot sound.	對方聽到的你的聲音會帶著嗡嗡的機器人音效。
 # context: Messages > Voice in calls while Voice changer in calls is off (#733)
 Turn on Voice changer in calls to use this choice.	請啟用「通話變聲」以使用此選項。
+# context: Stories > title and summary of Save stories with their song, the switch after Links in the story menu (#1112): a photo story with a music sticker, saved from the story editor before posting, also gets a video copy in the gallery that plays the song's picked clip
+Save stories with their song	連同歌曲儲存限時動態
+Saving a photo story with a song from the story editor also saves a video copy that plays the clip you picked.	從限時動態編輯器儲存附有歌曲的相片限時動態時，也會另存一份播放你所選片段的影片。

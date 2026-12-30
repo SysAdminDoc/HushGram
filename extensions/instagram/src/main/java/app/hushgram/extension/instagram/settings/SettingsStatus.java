@@ -1025,6 +1025,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Download any story when the story editor's save and its music stickers were found too (#1112). */
+    public static boolean storySongSave() {
+        return false;
+    }
+
     public static boolean videoDownload() {
         return false;
     }

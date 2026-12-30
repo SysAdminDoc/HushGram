@@ -626,6 +626,28 @@ internal fun musicBridges(patch: String): () -> Unit {
     ))
 }
 
+/**
+ * A music sticker's song in the story editor: Instagram's interface for it, which the sticker's model holds, and
+ * the tree-backed class implementing it. Both keep their names.
+ */
+internal const val FLATTENED_MUSIC_INFO = "Lcom/instagram/api/schemas/FlattenedMusicInfoIntf;"
+internal const val PANDO_FLATTENED_MUSIC_INFO = "Lcom/instagram/api/schemas/ImmutablePandoFlattenedMusicInfo;"
+
+/**
+ * The same for the song a music sticker carries, for Save stories with their song (#1112): its two progressive
+ * addresses, where the picked clip starts and how long it plays. The interface declares each getter.
+ */
+internal fun stickerMusicBridges(patch: String): () -> Unit {
+    fun song(field: String, returns: String) =
+        throughInterface(patch, FLATTENED_MUSIC_INFO, PANDO_FLATTENED_MUSIC_INFO, field, returns)
+    return bridgeWriter(patch, listOf(
+        Bridge("stickerMusicUrl", FLATTENED_MUSIC_INFO, song("progressive_download_url", "Ljava/lang/String;")),
+        Bridge("stickerMusicFastStartUrl", FLATTENED_MUSIC_INFO, song("fast_start_progressive_download_url", "Ljava/lang/String;")),
+        Bridge("stickerMusicStartMs", FLATTENED_MUSIC_INFO, song("audio_asset_start_time_in_ms", "Ljava/lang/Integer;")),
+        Bridge("stickerMusicLengthMs", FLATTENED_MUSIC_INFO, song("overlap_duration_in_ms", "Ljava/lang/Integer;")),
+    ))
+}
+
 /** A reel's own sound, the audio recorded with it, which keeps its name, and the tree-backed class reading it. */
 internal const val ORIGINAL_SOUND = "Lcom/instagram/api/schemas/OriginalSoundDataIntf;"
 internal const val PANDO_ORIGINAL_SOUND = "Lcom/instagram/api/schemas/ImmutablePandoOriginalSoundData;"

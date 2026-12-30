@@ -432,9 +432,10 @@ final class MusicVideo {
     /**
      * The part of the selected track of [sound] that [music] says the post plays. A part with no
      * frame in it, as a start past the end of the file the post lists can give, is taken from the
-     * top instead. Null when cancelled. Throws when the track has no frame there either.
+     * top instead. Null when cancelled. Throws when the track has no frame there either. Save
+     * stories with their song cuts its clip with this too ({@link StorySongSave}).
      */
-    private static Part part(MediaExtractor sound, MediaFormat format, Music music, Downloader.Progress progress)
+    static Part part(MediaExtractor sound, MediaFormat format, Music music, Downloader.Progress progress)
             throws IOException {
         long trackUs = format.containsKey(MediaFormat.KEY_DURATION) ? format.getLong(MediaFormat.KEY_DURATION) : -1L;
         long frameUs = frameLength(format);
@@ -477,9 +478,10 @@ final class MusicVideo {
 
     /**
      * Copies the part's AAC frames, as they are, into the video's sound track, each moved back so
-     * the part starts at 0 beside the picture's first frame.
+     * the part starts at 0 beside the picture's first frame. {@link StorySongSave} copies a story's
+     * song with it too.
      */
-    private static final class Copy {
+    static final class Copy {
         private final MediaExtractor sound;
         private final Part part;
         private final ByteBuffer buffer;

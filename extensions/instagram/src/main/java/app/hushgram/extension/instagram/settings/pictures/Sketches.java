@@ -149,6 +149,7 @@ public final class Sketches {
         choice("hushgram_ios_shared_post_name_size_percent", Sketches::sharedPostNameSize,
                 () -> percent(50), () -> percent(150));
         toggle("hushgram_story_highlight_cover", Sketches::storyHighlightCover);
+        toggle("hushgram_story_song_save", Sketches::storySongSave);
         // Notifications.
         toggle("hushgram_clear_notifications", Sketches::clearAllNotifications);
         // Messages.
@@ -1107,6 +1108,32 @@ public final class Sketches {
         if (on) {
             p.text(38, top + 22, 28, p.accent);
             for (int row = 3; row < 6; row++) p.text(38, top + 6 + row * 8, 30 - row * 3, p.soft);
+        }
+        p.navigationBar(false);
+    }
+
+    /** Bar heights of a song's clip playing: loud and quiet in turn. */
+    private static final float[] SONG_BARS = {4, 7, 10, 6, 9, 12, 8, 5, 9, 11, 7, 4, 6};
+
+    /**
+     * A photo story saved from the editor, open in the gallery: the photo with its music sticker, a pill with the
+     * song's cover and two lines, and the sound under it. Off, the sound is a flat grey line. On, the clip's bars
+     * rise in the accent (#1112).
+     */
+    private static void storySongSave(Phone p, boolean on) {
+        float bottom = HEIGHT - NAVIGATION;
+        p.statusBar(false);
+        p.rect(8, STATUS + 6, WIDTH - 8, bottom - 30, 3, p.block);
+        float sticker = STATUS + 40;
+        p.rect(20, sticker - 6, WIDTH - 20, sticker + 6, 6, p.bar);
+        p.circle(28, sticker, 3, p.line);
+        p.text(34, sticker - 1.8f, 22, p.line);
+        p.text(34, sticker + 2.2f, 14, p.soft);
+        float base = bottom - 14;
+        for (int bar = 0; bar < SONG_BARS.length; bar++) {
+            float left = 14 + bar * 4.4f;
+            float half = on ? SONG_BARS[bar] / 2f : 0.6f;
+            p.rect(left, base - half, left + 2.4f, base + half, 1, on ? p.accent : p.soft);
         }
         p.navigationBar(false);
     }

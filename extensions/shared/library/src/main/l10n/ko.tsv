@@ -4568,3 +4568,6 @@ The other person hears your voice higher.	상대방에게 내 목소리가 더 �
 The other person hears your voice with a buzzing, robot sound.	상대방에게 내 목소리가 웅웅거리는 로봇 소리로 들립니다.
 # context: Messages > Voice in calls while Voice changer in calls is off (#733)
 Turn on Voice changer in calls to use this choice.	이 옵션을 사용하려면 ‘통화 음성 변조’를 켜세요
+# context: Stories > title and summary of Save stories with their song, the switch after Links in the story menu (#1112): a photo story with a music sticker, saved from the story editor before posting, also gets a video copy in the gallery that plays the song's picked clip
+Save stories with their song	노래와 함께 스토리 저장
+Saving a photo story with a song from the story editor also saves a video copy that plays the clip you picked.	스토리 편집기에서 노래가 있는 사진 스토리를 저장하면 고른 구간이 재생되는 동영상 사본도 함께 저장됩니다.

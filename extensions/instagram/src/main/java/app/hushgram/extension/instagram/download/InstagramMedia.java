@@ -338,6 +338,26 @@ public final class InstagramMedia {
         return null;
     }
 
+    /** A music sticker's song's {@code progressive_download_url}, in the story editor (#1112). */
+    public static String stickerMusicUrl(Object music) {
+        return null;
+    }
+
+    /** A music sticker's song's {@code fast_start_progressive_download_url}. */
+    public static String stickerMusicFastStartUrl(Object music) {
+        return null;
+    }
+
+    /** A music sticker's song's {@code audio_asset_start_time_in_ms}: where the picked clip starts. */
+    public static Integer stickerMusicStartMs(Object music) {
+        return null;
+    }
+
+    /** A music sticker's song's {@code overlap_duration_in_ms}: how long the picked clip plays. */
+    public static Integer stickerMusicLengthMs(Object music) {
+        return null;
+    }
+
     /** A track's {@code audio_asset_id}: the sound every reel using the track shares. */
     public static String trackAudioId(Object track) {
         return null;

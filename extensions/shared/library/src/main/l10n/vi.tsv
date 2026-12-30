@@ -4486,3 +4486,6 @@ The other person hears your voice higher.	Người kia nghe giọng bạn cao h�
 The other person hears your voice with a buzzing, robot sound.	Người kia nghe giọng bạn rè rè như robot.
 # context: Messages > Voice in calls while Voice changer in calls is off (#733)
 Turn on Voice changer in calls to use this choice.	Hãy bật Đổi giọng trong cuộc gọi để dùng lựa chọn này.
+# context: Stories > title and summary of Save stories with their song, the switch after Links in the story menu (#1112): a photo story with a music sticker, saved from the story editor before posting, also gets a video copy in the gallery that plays the song's picked clip
+Save stories with their song	Lưu tin kèm bài hát
+Saving a photo story with a song from the story editor also saves a video copy that plays the clip you picked.	Khi lưu tin ảnh có bài hát từ trình chỉnh sửa tin, một bản sao video phát đoạn nhạc bạn đã chọn cũng được lưu.

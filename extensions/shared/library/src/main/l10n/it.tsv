@@ -4569,3 +4569,6 @@ The other person hears your voice higher.	L'altra persona sente la tua voce più
 The other person hears your voice with a buzzing, robot sound.	L'altra persona sente la tua voce con un ronzio da robot.
 # context: Messages > Voice in calls while Voice changer in calls is off (#733)
 Turn on Voice changer in calls to use this choice.	Attiva Modifica voce nelle chiamate per usare questa scelta.
+# context: Stories > title and summary of Save stories with their song, the switch after Links in the story menu (#1112): a photo story with a music sticker, saved from the story editor before posting, also gets a video copy in the gallery that plays the song's picked clip
+Save stories with their song	Salva le storie con il loro brano
+Saving a photo story with a song from the story editor also saves a video copy that plays the clip you picked.	Quando salvi una storia con foto e brano dall'editor delle storie, viene salvata anche una copia video che riproduce la parte che hai scelto.

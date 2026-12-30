@@ -125,7 +125,8 @@ val downloadStoryPatch = patch(
         "at their largest size, and Download as photo saves a still from a video story. " +
         "A Download button at the top of a story is a separate switch, off to start, and so is a Copy text button " +
         "that opens Google Lens on the story. Another switch puts Copy text in the menu, copying the words Instagram " +
-        "read in the picture. Turn them on or off in HushGram settings > Stories.",
+        "read in the picture. One more saves a photo story with a song from the story editor with that song " +
+        "playing. Turn them on or off in HushGram settings > Stories.",
     default = true,
 ) {
     category("Downloads")
@@ -135,7 +136,11 @@ val downloadStoryPatch = patch(
 
     execute {
         requireStatusMethod("storyDownload")
+        requireStatusMethod("storySongSave")
+        // Save stories with their song (#1112) is found first, so nothing has changed if the rest refuses.
+        val saveWithSong = findStorySongSave()
         offerDownloadOnEveryStory(withButton = true)
+        saveWithSong?.invoke()
         enableStatus("storyDownload")
     }
 }

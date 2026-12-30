@@ -397,6 +397,11 @@ final class StoriesCategory {
                     L10n.t("Adds Links to the menu a story's three dots open when the story has a link sticker. It "
                             + "lists each link with its tracking tags taken off. Tap one to open it, or press and hold "
                             + "to copy it.")));
+            if (PatchFamily.storySongSaveInBuild()) {
+                stories.add(toggle(context, Settings.STORY_SONG_SAVE, L10n.t("Save stories with their song"),
+                        L10n.t("Saving a photo story with a song from the story editor also saves a video copy that "
+                                + "plays the clip you picked.")));
+            }
         }
         if (build.contains(PatchFamily.STORY_SEEN) || build.contains(PatchFamily.STORY_DOWNLOAD)) {
             stories.add(storyButtonsPlaceRow(context));

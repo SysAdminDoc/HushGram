@@ -423,7 +423,7 @@ public enum PatchFamily {
             Settings.FIND_REEL_ORIGIN_ON_TAP),
     STORY_DOWNLOAD(FamilyNames.STORY_DOWNLOAD, "storyDownload", null, Settings.DOWNLOAD_STORIES,
             Settings.DOWNLOAD_BUTTON_ON_STORIES, Settings.STORY_HIGHLIGHT_COVER, Settings.TEXT_BUTTON_ON_STORIES,
-            Settings.STORY_COPY_TEXT_IN_MENU, Settings.STORY_LINKS_IN_MENU),
+            Settings.STORY_COPY_TEXT_IN_MENU, Settings.STORY_LINKS_IN_MENU, Settings.STORY_SONG_SAVE),
     VIDEO_DOWNLOAD(FamilyNames.VIDEO_DOWNLOAD, "videoDownload", null, Settings.DOWNLOAD_VIDEOS, Settings.DOWNLOAD_PHOTOS,
             Settings.POST_DETAILS, Settings.POST_MENU_BLOCK, Settings.POST_MENU_SPEED, Settings.POST_MENU_COPY_TEXT,
             Settings.DOWNLOAD_SKIP_SAVED, Settings.VIEWING_HISTORY),
@@ -799,6 +799,16 @@ public enum PatchFamily {
         Set<PatchFamily> families = inBuildForTests;
         if (families != null) return families.contains(PROFILE_SUGGESTIONS);
         return PROFILE_SUGGESTIONS.inBuild() && SettingsStatus.clearNotifications();
+    }
+
+    /**
+     * Whether this build saves a story with its song from the story editor (#1112). Download any story goes
+     * in without it when the editor's save or its music stickers have moved, so that switch isn't offered then.
+     */
+    public static boolean storySongSaveInBuild() {
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(STORY_DOWNLOAD);
+        return STORY_DOWNLOAD.inBuild() && SettingsStatus.storySongSave();
     }
 
     /** Whether a test says this build takes the AI label off comments, instead of asking {@link SettingsStatus}. */
@@ -1489,6 +1499,9 @@ public enum PatchFamily {
         }
         if (family == PROFILE_SUGGESTIONS && !clearNotificationsInBuild()) {
             parts.add("Clear all button in notifications: not in this build (the notifications' list builder or page didn't match)");
+        }
+        if (family == STORY_DOWNLOAD && !storySongSaveInBuild()) {
+            parts.add("Save stories with their song: not in this build (the story editor's save or its music sticker didn't match)");
         }
         if (family == NOTIFICATION_GROUPS && !reactionPushesInBuild()) {
             parts.add("Mute reaction notifications: not in this build (Instagram's check of a push didn't match)");

@@ -3716,3 +3716,6 @@ The other person hears your voice higher.	Собеседник слышит ва
 The other person hears your voice with a buzzing, robot sound.	Собеседник слышит ваш голос с жужжащим звучанием, как у робота.
 # context: Messages > Voice in calls while Voice changer in calls is off (#733)
 Turn on Voice changer in calls to use this choice.	Включите «Изменение голоса в звонках», чтобы использовать этот параметр.
+# context: Stories > title and summary of Save stories with their song, the switch after Links in the story menu (#1112): a photo story with a music sticker, saved from the story editor before posting, also gets a video copy in the gallery that plays the song's picked clip
+Save stories with their song	Сохранять истории с музыкой
+Saving a photo story with a song from the story editor also saves a video copy that plays the clip you picked.	При сохранении фото-истории с музыкой из редактора историй также сохраняется видеокопия, в которой играет выбранный вами фрагмент.
