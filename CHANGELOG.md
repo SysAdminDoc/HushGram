@@ -169,7 +169,7 @@ Every HushGram release, newest first.
 * `Hide promotion buttons on reels` also hides the Ray-Ban Meta glasses label under a reel's author and in its caption, the Cutouts label, and the Try it button in the comment bar. Reported in #1046.
 * `Start reels with sound` works for the reels friends sent you, opened from the shared reels row in Messages. Reported in #986.
 * `Full screen Reels` hides the status bar on a reel opened from Saved or a profile after you've been on the Reels tab. Reported in discussion #1090.
-* `Find the reel you came from` keeps looking on a grid its owner rearranged. Older pinned reels no longer look like that, so it says a reel isn't on the profile once the grid passes its date. Reported in #1130.
+* `Find the reel you came from` keeps looking on a grid its owner rearranged, but pinned reels and one or two reels out of date order no longer keep it from saying a reel isn't on the profile. Reported in #1130.
 * With `Move story controls off the story` or `Keep story buttons below the story` on, the first story you open no longer shows its name and progress bar on the story for a moment before they jump into place. Reported in #1076 and #948.
 * `Scrub through stories` stays open as you move through new stories opened straight from a profile, instead of closing at every story. Reported in #1000.
 * With `A story ring opens the story` on, a profile picture that turns between the photo and the avatar opens the story on either side, even before its avatar has loaded. Reported in #823.

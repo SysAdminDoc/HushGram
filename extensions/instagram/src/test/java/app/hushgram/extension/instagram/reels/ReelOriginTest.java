@@ -26,7 +26,6 @@ import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
@@ -853,14 +852,15 @@ public class ReelOriginTest {
     }
 
     /**
-     * On a grid whose owner moved reels around, a reel newer than one above it shows, so a later
-     * screen of older reels doesn't end the search: the reel sits below them (#1130).
+     * On a grid whose owner moved reels around, more than a couple of reels show newer than one
+     * above them, so a later screen of older reels doesn't end the search: the reel sits below them
+     * (#1130).
      */
     @Test
     public void aGridMovedAroundIsSearchedPastAStretchOfOlderReels() {
         List<String> reels = reels(3, 9000);
-        reels.add("700_" + AUTHOR);
-        reels.addAll(reels(2, 8997));
+        reels.addAll(List.of("700_" + AUTHOR, "8997_" + AUTHOR, "600_" + AUTHOR, "8996_" + AUTHOR,
+                "500_" + AUTHOR, "8995_" + AUTHOR));
         reels.addAll(reels(9, 3000));
         reels.add(REEL);
         reels.addAll(reels(6, 2990));
@@ -873,21 +873,84 @@ public class ReelOriginTest {
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains(ReelOrigin.FOUND + " 1"));
         assertFalse(report, report.contains(ReelOrigin.PASSED));
-        assertFalse("pinned reels at the top are no sign",
-                ReelOrigin.outOfOrder(row("1000", "9000", "8999", "8998"), Set.of("1000")));
-        assertTrue("an older reel above newer ones is",
-                ReelOrigin.outOfOrder(row("1000", "9000", "8999", "8998"), Set.of()));
+
+        ReelOrigin.GridOrder order = new ReelOrigin.GridOrder();
+        assertNull("a pinned reel is no sign", order.add("1000", true));
+        assertNull(order.add("9000", false));
+        assertNull(order.add("8999", false));
+        assertNull(order.add("700", false));
+        assertEquals("the reel after a stray is newer than it", "700", order.add("8998", false));
+        assertEquals("placed counting the pinned reel", 5, order.place("8998"));
+        assertEquals(4, order.counted());
+        assertEquals(1, order.strays());
+        assertFalse("one stray leaves the grid newest first", order.moved());
+        for (String own : List.of("600", "8997", "500")) order.add(own, false);
+        assertFalse("two still do", order.moved());
+        order.add("8996", false);
+        assertEquals(3, order.strays());
+        assertTrue("three make it a grid moved around", order.moved());
     }
 
-    /** A row of tiles named by [numbers], in that order. */
-    private LinearLayout row(String... numbers) {
-        LinearLayout row = new LinearLayout(profile);
-        for (String number : numbers) {
-            View tile = new View(profile);
-            tile.setTransitionName(number + "_" + AUTHOR);
-            row.addView(tile);
+    /**
+     * Three pinned reels, older than the rest, sit at the grid's top with 460's pin icon, and one
+     * older reel shows among the newest ones, as a trial reel that went public later does. Neither
+     * makes a grid moved around, so a reel that isn't on the profile still ends the search once the
+     * grid passes its date, long before the grid's end (#1130).
+     */
+    @Test
+    public void pinnedReelsAndOneStrayStillLetTheDateEndTheSearch() {
+        List<String> reels = new ArrayList<>(List.of("1000_" + AUTHOR, "900_" + AUTHOR, "800_" + AUTHOR));
+        reels.addAll(reels(12, 9000));
+        reels.set(8, "700_" + AUTHOR);
+        reels.addAll(reels(30, 3000));
+        Set<String> pins = Set.of(reels.get(0), reels.get(1), reels.get(2));
+        ReelOrigin.opening(new Reel(REEL), ON);
+        openProfile(reels, null);
+        grid.tiles = id -> {
+            IconTile tile = new IconTile(profile, shown);
+            tile.A0C = pins.contains(id) ? Icon.PIN : Icon.REELS;
+            return tile;
+        };
+        grid.header = 600;
+        grid.bind();
+        ReelOrigin.reelsTabResumed(new Tab(profile, grid, AUTHOR), ON);
+        idleSeconds(10);
+        assertTrue(shown.isEmpty());
+        assertTrue("stopped well before the grid's end: " + grid.drags, grid.drags.size() < 8);
+        assertEquals("That reel isn't on their profile. It might be a trial reel.", ShadowToast.getTextOfLatestToast());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ReelOrigin.PASSED + " 1"));
+        assertFalse(report, report.contains(ReelOrigin.ENDED));
+
+        IconTile pinned = new IconTile(profile, shown);
+        assertFalse("no icon", ReelOrigin.pinned(pinned));
+        pinned.A0D = Icon.PIN;
+        assertTrue("the pin, in either icon field", ReelOrigin.pinned(pinned));
+        pinned.A0D = Icon.ALBUM;
+        assertFalse("another icon", ReelOrigin.pinned(pinned));
+        assertFalse("a plain view", ReelOrigin.pinned(new View(profile)));
+        assertEquals("the day the issue's reel went up", "2026-11-15", ReelOrigin.dateOf("4030778951294247164"));
+        assertEquals("an unknown date", ReelOrigin.dateOf(null));
+    }
+
+    /** Some of the icons 460's enum names for a grid tile (LX/095p on 386614099); PIN marks a pinned reel. */
+    enum Icon { ALBUM, PIN, REELS }
+
+    /** A tile like 460's IgImageButton, holding its icon and its second one in the fields 460 names A0C and A0D. */
+    static final class IconTile extends View {
+        public Icon A0C;
+        public Icon A0D;
+        final List<String> shown;
+
+        IconTile(Context context, List<String> shown) {
+            super(context);
+            this.shown = shown;
         }
-        return row;
+
+        @Override public boolean requestRectangleOnScreen(Rect rectangle, boolean immediate) {
+            shown.add(ReelOrigin.nameOf(this));
+            return super.requestRectangleOnScreen(rectangle, immediate);
+        }
     }
 
     /**
