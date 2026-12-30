@@ -76,6 +76,19 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * {@link #viewerAsked(List)} whether the viewer asked for the chain at all, which Instagram's viewer
  * doesn't in a chat with disappearing messages on.
  *
+ * <p>Those lines come from the chat's local chain only. Instagram 460 first tries to build the chain
+ * at the tap ("DirectReshareChainAtTap.build" in the opener, while its chat reels test and a second
+ * server test both say yes), keeps it in its reshare chain store and hands the viewer the store's id
+ * (ClipsViewerDirectData's directReshareChainId). Once that build finds the tapped reel, the opener
+ * never looks the local chain up ({@link #chainLooked(List, List)}), the viewer's sync takes its reels
+ * from the store without asking for the chain ({@link #viewerAsked(List)}), and the store's pager puts
+ * the chain's reels in one at a time, each a "direct_reshare:" placeholder through the adapter's insert
+ * of one reel ({@link #insertsReel(Object, Object)}) that the fetched reel replaces later, rather than
+ * through the page ways {@link #leaveOutSent(List, Object)} reads. That's the way the accounts checked
+ * so far take, so none of the three has logged there. The opener still goes to the local chain when
+ * the build is off or fails, for a message it skips, or in a chat with disappearing messages on, so all
+ * three stay. With "Only received reels" on, {@link #chainDirection(long)} covers the store's pages.
+ *
  * <p>Instagram 460 can also split a chat's chain by who sent the tapped reel, behind a server test of its
  * own, and the viewer pages the chat's reels from the server by that split. {@link #chainDirection(long)}
  * keeps the chain the whole chat's while the switch is on, and with "Only received reels" on too holds it
@@ -554,7 +567,7 @@ public final class ChatReels {
      * {@link #leaveOutSent(List, Object)}, reading each reel's media id with [ids] and with [carries]
      * whether it carries its message in the chat: 1 yes, 0 no, and anything else when that can't be
      * read, which keeps every reel the chat's. A page that would leave a viewer with no reel at all
-     * because of the ones you sent comes in whole, so a viewer never opens empty: on 457 a tap on a
+     * because of the ones you sent comes in whole, so a viewer never opens empty: a tap on a
      * reel you sent that Instagram's opener can't find in the chain opens a page of that one reel,
      * and leaving it out showed a black viewer (#979). A chat viewer's first page is also counted and
      * logged ({@link #firstPage(List, Object, Function)}).
