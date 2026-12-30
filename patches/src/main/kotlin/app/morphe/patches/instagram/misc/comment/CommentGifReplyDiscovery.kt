@@ -57,14 +57,12 @@ internal fun startsReplyBarTrace(method: Method): Boolean = method.implementatio
  * selection hands the extension the screen, the comment it resolved and the two IDs it resolved it
  * from ([registers], copied into [spares] at [hookAt]). [reply] is the screen's own Reply on those
  * IDs, [target] reads the reply target Reply sets through the screen's [composer], and [send] is the
- * screen's GIF send, handed the comment's GIF after [toHelper] and [toInfo] convert it, or as it is
- * when both are null (457's send takes the GIF's interface). All of it holds plain references, never
- * the app's classes or methods.
+ * screen's GIF send, which takes the comment's GIF as it's read. All of it holds plain references,
+ * never the app's classes or methods.
  */
 internal data class GifReplyPlan(
     val select: MethodReference, val hookAt: Int, val registers: List<Int>, val spares: List<Int>,
-    val reply: MethodReference, val composer: FieldReference, val target: MethodReference,
-    val toHelper: MethodReference?, val toInfo: MethodReference?, val helperInterface: Boolean, val send: MethodReference,
+    val reply: MethodReference, val composer: FieldReference, val target: MethodReference, val send: MethodReference,
     val icon: Int, val label: Int,
 )
 
@@ -143,23 +141,12 @@ private fun findGifReply(surface: CommentSurface, classes: Map<String, ClassDef>
     requirePublicField(screen, composer)
     val set = composerType.methods.filter { it.matches(setTarget) }.one("composer's target setter")
 
-    // The GIF send takes the Activity and the comment GIF's model, converted from the interface a comment's GIF is read as.
-    val giphy = clazz(GIPHY)
-    val conversions = giphy.methods.filter { it.parameterTypes.isEmpty() && AccessFlags.ABSTRACT.isSet(it.accessFlags) }
-        .flatMap { toHelper -> (classes[toHelper.returnType]?.methods ?: emptyList())
-            .filter { it.publicInstance() && it.parameterTypes.isEmpty() }.map { toHelper to it } }
-    // 457's send takes the GIF's interface itself (CommentListViewModel;->FjJ on 386314341), with no conversion.
-    val (send, conversion) = screen.methods.filter { method -> method.publicInstance() && method.returnType == "V" &&
-        method.parameters().size == 2 && method.parameters()[0] == ACTIVITY
-    }.flatMap<Method, Pair<Method, Pair<Method, Method>?>> { send ->
-        if (send.parameters()[1] == GIPHY) listOf(send to null)
-        else conversions.filter { it.second.returnType == send.parameters()[1] }.map { send to it }
+    // The GIF send takes the Activity and the GIF's interface a comment's GIF is read as
+    // (CommentListViewModel;->Ffw on 386614099), beside the comment post taking the Activity and a draft.
+    val send = screen.methods.filter { method -> method.publicInstance() && method.returnType == "V" &&
+        method.parameters() == listOf(ACTIVITY, GIPHY)
     }.one("comment screen's GIF send")
-    val toHelper = conversion?.first
-    val toInfo = conversion?.second
-    val helper = toHelper?.let { clazz(it.returnType) }
-    helper?.let(::requirePublic)
-    requirePublic(clazz(send.parameters()[1]))
+    requirePublic(clazz(GIPHY))
 
     // The send answers the composer's target, and Reply makes a new one each time it takes a comment,
     // so the extension can tell Reply took this one by the target changing.
@@ -176,8 +163,7 @@ private fun findGifReply(surface: CommentSurface, classes: Map<String, ClassDef>
     validateActionRow(GIF_REPLY_ROW, GIF_REPLY_NATIVE)
     return GifReplyPlan(ImmutableMethodReference.of(select), hookAt, listOf(self, resolved, self + 1, self + 2), spares,
         ImmutableMethodReference.of(reply), ImmutableFieldReference.of(composer), ImmutableMethodReference.of(target),
-        toHelper?.let(ImmutableMethodReference::of), toInfo?.let(ImmutableMethodReference::of),
-        helper?.let { AccessFlags.INTERFACE.isSet(it.accessFlags) } == true, ImmutableMethodReference.of(send), icon, label)
+        ImmutableMethodReference.of(send), icon, label)
 }
 
 /** Only called after [gifReplyOrNull] found every step and checked every bridge. */
@@ -201,19 +187,11 @@ internal fun applyGifReply(surface: CommentSurface, plan: GifReplyPlan) {
         :none
         return-object p0
     """)
-    // 457's send takes the comment's GIF as it's read, so there's nothing to convert.
-    val convert = if (plan.toHelper == null || plan.toInfo == null) "" else """
-        invoke-interface { p0 }, ${plan.toHelper}
-        move-result-object p0
-        if-eqz p0, :none
-        ${if (plan.helperInterface) "invoke-interface" else "invoke-virtual"} { p0 }, ${plan.toInfo}
-        move-result-object p0
-    """
+    // The send takes the comment's GIF as it's read, so there's nothing to convert.
     replace(bridges.getValue("info"), 2, """
         instance-of v0, p0, $GIPHY
         if-eqz v0, :none
         check-cast p0, $GIPHY
-        $convert
         return-object p0
         :none
         const/4 v0, 0x0

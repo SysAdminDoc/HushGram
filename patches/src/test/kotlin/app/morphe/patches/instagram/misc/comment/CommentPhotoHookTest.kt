@@ -285,8 +285,7 @@ class CommentPhotoHookTest {
         val screen = select.definingClass
         fun call(name: String) = ImmutableMethodReference(screen, name, emptyList(), "V")
         return GifReplyPlan(ImmutableMethodReference.of(select), 0, emptyList(), emptyList(), call("reply"),
-            ImmutableFieldReference(screen, "composer", OBJECT), call("target"), call("toHelper"), call("toInfo"), false,
-            call("send"), 0, 0)
+            ImmutableFieldReference(screen, "composer", OBJECT), call("target"), call("send"), 0, 0)
     }
 
     /**
@@ -580,16 +579,10 @@ class CommentPhotoHookTest {
         val info = read("info")
         assertEquals(listOf(Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.CHECK_CAST), info.take(3).map { it.opcode })
         assertEquals(GIPHY, (info[0].reference() as TypeReference).type)
-        val toInfo = reply.toInfo
-        if (toInfo == null) {
-            // 457's send takes the GIF's interface itself: the bridge hands it over as it is.
-            assertEquals(null, reply.toHelper)
-            assertEquals(emptyList<String>(), info.mapNotNull { it.call()?.toString() })
-            assertEquals(GIPHY, reply.send.parameters()[1])
-        } else {
-            assertEquals(listOf(reply.toHelper, toInfo).map { it.toString() }, info.mapNotNull { it.call()?.toString() })
-            assertEquals(reply.send.parameters()[1], toInfo.returnType)
-        }
+        // The send takes the GIF's interface itself (CommentListViewModel;->Ffw on 386614099): the
+        // bridge hands it over as it is.
+        assertEquals(emptyList<String>(), info.mapNotNull { it.call()?.toString() })
+        assertEquals(listOf("Landroid/app/Activity;", GIPHY), reply.send.parameters())
         val send = read("send")
         assertEquals(listOf(Opcode.CHECK_CAST, Opcode.CHECK_CAST, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID),
             send.map { it.opcode })

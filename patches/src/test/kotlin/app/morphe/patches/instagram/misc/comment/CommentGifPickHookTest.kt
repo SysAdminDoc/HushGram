@@ -97,7 +97,7 @@ class CommentGifPickHookTest {
         fun call(name: String) = ImmutableMethodReference(screen, name, emptyList(), "V")
         return GifReplyPlan(ImmutableMethodReference(screen, "select", listOf(STRING, STRING, "F", "Z"), "V"), 0,
             emptyList(), emptyList(), call("reply"), ImmutableFieldReference(screen, "composer", OBJECT), call("target"),
-            call("toHelper"), call("toInfo"), false, call("send"), 0, 0)
+            call("send"), 0, 0)
     }
 
     private fun invoke(patch: BytecodePatchContext) = patch.mutableClassDefBy(lambda).methods.single { it.name == "invoke" }
