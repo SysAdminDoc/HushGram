@@ -27,8 +27,8 @@ import java.util.regex.Pattern;
  * list three quarters of what shows and looks again, so Instagram loads the next comments the way it
  * does for a person scrolling. Instagram draws a comment's words only while that part of its row
  * shows, so a row cut off by the list's edge, or by the box over it, is read again on the next look
- * until all of it has shown. At the bottom it waits a moment for a page still loading, then says
- * there's nothing more.
+ * until all of it has shown. At the bottom, or when a scroll leaves the list where it was, it waits a
+ * moment for a page still loading, then says there's nothing more.
  *
  * <p>Everything it touches goes through {@link Host}, so a test can drive it one step at a time.
  */
@@ -137,7 +137,7 @@ final class CommentFinder {
         View previous = last;
         // A row's words can be half drawn, so it's known by staying put, or else by still holding the search.
         if (previous != null && previous.getParent() != null
-                && (previous.getTop() == lastTop || query.matches(text(previous)))) {
+                && (previous.getTop() == lastTop || matches(previous))) {
             return previous.getTop();
         }
         return edge(dir);
@@ -178,7 +178,7 @@ final class CommentFinder {
             host.status(NO_MORE);
             return;
         }
-        if (pages >= PAGES) {
+        if (pages >= PAGES || waits >= WAITS) {
             host.status(NO_MORE);
             return;
         }
@@ -195,8 +195,10 @@ final class CommentFinder {
                 return;
             }
             // The rows moved with the scroll, the marker by as much as any; the bounds move with them.
+            // Instagram's list can say it goes on at its end and not move: that counts as a wait for
+            // a page, so the walk ends there instead of scrolling in place PAGES times.
             int moved = marker.getTop() - before;
-            step(dir, id, bound + moved, shown + moved, pages + 1, 0);
+            step(dir, id, bound + moved, shown + moved, pages + 1, moved == 0 ? waits + 1 : 0);
         }, STEP_MILLIS);
     }
 
@@ -212,9 +214,14 @@ final class CommentFinder {
             boolean unseen = dir > 0 ? row.getBottom() > seen : top < seen;
             if (!past || !unseen) continue;
             if (best != null && (dir > 0 ? top >= best.getTop() : top <= best.getTop())) continue;
-            if (query.matches(text(row))) best = row;
+            if (matches(row)) best = row;
         }
         return best;
+    }
+
+    /** Whether [row] holds the search; a name search reads the writer against the row's descriptions too. */
+    private boolean matches(View row) {
+        return query.matches(text(row), query.byName ? descriptions(row) : null);
     }
 
     /** The row farthest along [dir] on screen, or null when there are none. */
@@ -239,6 +246,25 @@ final class CommentFinder {
         StringBuilder out = new StringBuilder();
         gather(row, out, 0);
         return out.toString();
+    }
+
+    /**
+     * The descriptions a row's views carry, one a line, pictures included: the writer's picture says
+     * "View [name]'s story" or "Go to [name]'s profile", which tells the name from the row's other words.
+     */
+    static String descriptions(View row) {
+        StringBuilder out = new StringBuilder();
+        gatherDescriptions(row, out, 0);
+        return out.toString();
+    }
+
+    private static void gatherDescriptions(View view, StringBuilder out, int depth) {
+        if (depth > DEPTH || view.getVisibility() != View.VISIBLE) return;
+        append(out, view.getContentDescription());
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) gatherDescriptions(group.getChildAt(i), out, depth + 1);
+        }
     }
 
     private static void gather(View view, StringBuilder out, int depth) {

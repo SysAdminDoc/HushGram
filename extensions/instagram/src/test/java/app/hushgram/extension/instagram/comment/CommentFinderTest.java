@@ -13,6 +13,7 @@ import android.content.Context;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -546,5 +547,124 @@ public class CommentFinderTest {
         list.settle();
         assertNull("Reply under every comment is never a match", list.found);
         assertEquals(CommentFinder.NO_MORE, list.last());
+    }
+
+    private static final char ISOLATE = (char) 0x2068;
+    private static final char ISOLATE_END = (char) 0x2069;
+
+    /**
+     * A comment row the way 460 draws one, from "name|words": the writer's picture describing them,
+     * then a host drawing how long ago first, the name in direction isolates, and the words. With
+     * [pictured] off the picture has no description.
+     */
+    private static View row460(Context context, String spec, boolean pictured) {
+        String[] parts = spec.split("\\|", 2);
+        String name = parts[0];
+        String words = parts.length > 1 ? parts[1] : "";
+        LinearLayout row = new LinearLayout(context);
+        ImageView picture = new ImageView(context);
+        if (pictured) picture.setContentDescription("View " + ISOLATE + name + ISOLATE_END + "'s story");
+        row.addView(picture);
+        DrawingHost drawn = new DrawingHost(context, "3h", ISOLATE + name + ISOLATE_END, words);
+        drawn.addView(new DrawnText(context, "Reply", true));
+        row.addView(drawn);
+        return row;
+    }
+
+    private static FakeList list460(List<String> all, int loaded, int page, int delay, int bare) {
+        return new FakeList(all, loaded, page, delay) {
+            @Override
+            View make(int index) {
+                return row460(context, this.all.get(index), index != bare);
+            }
+        };
+    }
+
+    private static List<String> writers(int count, Map<Integer, String> special) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < count; i++) out.add(special.containsKey(i) ? special.get(i) : "user" + i + "|comment number " + i);
+        return out;
+    }
+
+    /**
+     * 460 draws a row's time before the name, so a Username or Exact name search read every writer as
+     * "3h", passed the match and loaded every page. The name is read past the time and the marks, the
+     * picture's description telling it from words that only mention it, and the walk stops on the
+     * writer's row without loading further. Up and down still step between that writer's comments.
+     */
+    @Test
+    public void aNameSearchStopsOnTheWritersRow() {
+        Map<Integer, String> rows = new HashMap<>();
+        rows.put(10, "lee|jackie.lubbe is right");
+        rows.put(25, "jackie.lubbe|She is now with her son");
+        rows.put(45, "jackie.lubbe|Rest in peace");
+        assertEquals("the time and the marks aren't the name", "alex_rides",
+                CommentQuery.username("3h\n" + ISOLATE + "alex_rides" + ISOLATE_END + "\nmy bike is red"));
+
+        for (CommentQuery query : new CommentQuery[]{
+                CommentQuery.of("lubbe", false, true, false), CommentQuery.of("@Jackie.Lubbe", false, true, true)}) {
+            FakeList list = list460(writers(60, rows), 20, 20, 2, 45);
+            CommentFinder finder = new CommentFinder(list);
+            finder.search(query);
+            finder.find(1);
+            list.settle();
+            assertEquals(25, list.foundIndex);
+            assertEquals("the match is scrolled to the top", 0, list.found.getTop());
+            assertEquals("Searching... clears", CommentFinder.CLEAR, list.last());
+            assertEquals("no page loads past the match", 40, list.loaded);
+
+            finder.find(1);
+            list.settle();
+            assertEquals("a row whose picture has no description is read by its name", 45, list.foundIndex);
+            finder.find(-1);
+            list.settle();
+            assertEquals(25, list.foundIndex);
+            assertEquals(CommentFinder.CLEAR, list.last());
+        }
+    }
+
+    /**
+     * At its end Instagram's list can say it goes on and not move, and a walk scrolled in place PAGES
+     * times on "Searching...", the next search too. A chip change stops the walk under way, the next
+     * one ends with No more matches, and up finds the match above.
+     */
+    @Test
+    public void aNewSearchCancelsAWalkStuckAtTheEnd() {
+        Map<Integer, String> rows = new HashMap<>();
+        rows.put(5, "elkchic|love this");
+        FakeList list = new FakeList(writers(30, rows), 30, 0, 0) {
+            @Override
+            View make(int index) {
+                return row460(context, this.all.get(index), true);
+            }
+
+            @Override
+            public boolean canScroll(int direction) {
+                return direction > 0 || super.canScroll(direction);
+            }
+        };
+        CommentFinder finder = new CommentFinder(list);
+        finder.search(CommentQuery.of("jackie.lubbe", false, true, false));
+        finder.find(1);
+        for (int guard = 0; guard < 100 && list.offset < list.max(); guard++) list.queue.poll().run();
+        list.queue.poll().run();
+        assertEquals("the walk is still under way at the end", CommentFinder.SEARCHING, list.last());
+
+        int scrolled = list.scrolls;
+        finder.search(CommentQuery.of("elkchic", false, true, true));
+        assertEquals(CommentFinder.CLEAR, list.last());
+        list.settle();
+        assertEquals("the old walk scrolled no further", scrolled, list.scrolls);
+
+        finder.find(1);
+        list.settle();
+        assertEquals(CommentFinder.NO_MORE, list.last());
+        assertTrue("the walk ended at the end, not after " + (list.scrolls - scrolled) + " scrolls in place",
+                list.scrolls - scrolled <= CommentFinder.WAITS + 1);
+
+        finder.find(-1);
+        list.settle();
+        assertEquals(5, list.foundIndex);
+        assertEquals(CommentFinder.CLEAR, list.last());
     }
 }
