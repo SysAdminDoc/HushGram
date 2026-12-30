@@ -1,0 +1,8 @@
+# Voice changer in calls (#733): each of WebRTC's two Java recording threads (names Instagram keeps)
+# hands itself, its AudioRecord, its buffer and the count read to VoiceChanger.recorded right after
+# run() reads its AudioRecord into the buffer, so the samples change before the call engine takes
+# them. Left out, the other person hears your own voice; elsewhere, it isn't the hook the patch wrote.
+# Each run() is the one instance ()V reading its thread's keepAlive and calling AudioRecord.read; the
+# hook is in both, so each rule is shared-call. VoiceChangerHookTest proves both sites on every build.
+shared-call Lapp/hushgram/extension/instagram/direct/VoiceChanger;->recorded(Ljava/lang/Object;Landroid/media/AudioRecord;Ljava/nio/ByteBuffer;I)V in instance ()V holding Lorg/webrtc/audio/WebRtcAudioRecord$AudioRecordThread;->keepAlive:Z Landroid/media/AudioRecord;->read(Ljava/nio/ByteBuffer;I)I
+shared-call Lapp/hushgram/extension/instagram/direct/VoiceChanger;->recorded(Ljava/lang/Object;Landroid/media/AudioRecord;Ljava/nio/ByteBuffer;I)V in instance ()V holding Lorg/webrtc/voiceengine/WebRtcAudioRecord$AudioRecordThread;->keepAlive:Z Landroid/media/AudioRecord;->read(Ljava/nio/ByteBuffer;I)I

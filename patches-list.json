@@ -13629,6 +13629,68 @@
       "options": []
     },
     {
+      "name": "Voice changer in calls",
+      "description": "Changes how your voice sounds to the other person on an audio or video call: deeper, higher or a robot. Starts off. Turn it on in HushGram settings > Messages.",
+      "category": "Messages",
+      "use": true,
+      "dependencies": [
+        "HushGram settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.instagram.android": [
+          "460.0.0.45.74"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Instagram",
+          "packageName": "com.instagram.android",
+          "description": null,
+          "appIconColor": 14757996,
+          "signatures": [
+            "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014",
+            "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305"
+          ],
+          "targets": [
+            {
+              "version": "460.0.0.45.74",
+              "experimental": false,
+              "versionCodes": null,
+              "checkedVersionCodes": {
+                "ARM64_V8A": [
+                  386614099,
+                  386614042,
+                  386614055,
+                  386614125,
+                  386614049,
+                  386614084
+                ],
+                "ARMEABI_V7A": [
+                  386614098,
+                  386614048,
+                  386614054,
+                  386614108
+                ],
+                "X86": [
+                  386614100,
+                  386614043,
+                  386614056,
+                  386614085,
+                  386614050
+                ],
+                "X86_64": [
+                  386614101,
+                  386614051
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Watch again in the feed",
       "description": "When a reel in your feed ends, Watch again plays it over right there instead of opening it in Reels, and Hide Watch more reels takes the other button off that card. Both start off. Turn them on in HushGram settings > Feed.",
       "category": "Fixes",

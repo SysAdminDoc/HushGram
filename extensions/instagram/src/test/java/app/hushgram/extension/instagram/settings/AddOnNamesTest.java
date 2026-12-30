@@ -125,7 +125,7 @@ public class AddOnNamesTest {
             "defaultPlaybackQuality", "dataSaver", "translatedStart", "pureBlack", "versionCode",
             "screenshotReports", "blendVisits", "screenshotBlock", "askBeforeCall", "kindnessReminder",
             "callBlocker", "plusMenu", "glassChat", "centerChatName", "askBeforeLike", "peekItems", "ghostActions",
-            "askBeforeRefresh", "askBeforeFollow", "sentRequests", "chatBubbles", "callRecorder", "saveTray",
+            "askBeforeRefresh", "askBeforeFollow", "sentRequests", "chatBubbles", "callRecorder", "voiceChanger", "saveTray",
             "postTime", "hiddenLikeCounts", "backLeavesHome", "homePlace", "feedSound", "feedTapPause",
             "feedHoldFast", "feedSpeedButton", "feedSeekBar", "longPressZoom", "roundedPostCorners",
             "carouselArrows", "ambientLight", "keepInChat", "viewOnceMark", "viewOnceZoom", "chatReels",

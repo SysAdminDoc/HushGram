@@ -14,6 +14,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.lockToggle;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.unlockWithRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.voiceChangerVoiceRow;
 
 import android.content.Context;
 import android.preference.PreferenceCategory;
@@ -51,6 +52,7 @@ final class MessagesCategory {
                 || build.contains(PatchFamily.ASK_BEFORE_CALL)
                 || build.contains(PatchFamily.CALL_BLOCKER)
                 || build.contains(PatchFamily.CALL_RECORDER)
+                || build.contains(PatchFamily.VOICE_CHANGER)
                 || build.contains(PatchFamily.KINDNESS_REMINDER)
                 || build.contains(PatchFamily.MESSAGE_BOX)
                 || build.contains(PatchFamily.KEYBOARD_MEDIA)
@@ -280,6 +282,12 @@ final class MessagesCategory {
                         L10n.t("Adds a Record button to the call screen. It saves the call's sound, both sides, as an "
                                 + "audio file on your phone. Some places require everyone on the call to agree to "
                                 + "being recorded.")));
+            }
+            if (build.contains(PatchFamily.VOICE_CHANGER)) {
+                messages.addPreference(toggle(context, Settings.VOICE_CHANGER, L10n.t("Voice changer in calls"),
+                        L10n.t("Changes how your voice sounds to the other person on an audio or video call. You "
+                                + "still hear yourself as you are. Takes effect on your next call.")));
+                messages.addPreference(voiceChangerVoiceRow(context));
             }
             if (build.contains(PatchFamily.KINDNESS_REMINDER)) {
                 messages.addPreference(toggle(context, Settings.HIDE_KINDNESS_REMINDER, L10n.t("Hide the Community Standards reminder"),

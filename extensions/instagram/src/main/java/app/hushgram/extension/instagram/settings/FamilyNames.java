@@ -226,6 +226,7 @@ public final class FamilyNames {
     public static final String KINDNESS_REMINDER = "Hide the Community Standards reminder";
     public static final String CALL_BLOCKER = "Call blocker";
     public static final String CALL_RECORDER = "Record calls";
+    public static final String VOICE_CHANGER = "Voice changer in calls";
     public static final String MESSAGE_BOX = "Message box buttons";
     public static final String KEYBOARD_MEDIA = "Keyboard GIFs and stickers in chats";
     public static final String PLUS_MENU = "Chat plus menu";

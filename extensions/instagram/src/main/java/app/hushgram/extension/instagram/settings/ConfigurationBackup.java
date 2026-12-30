@@ -269,6 +269,7 @@ public final class ConfigurationBackup {
         if (PatchFamily.STORY_DOWNLOAD.inBuild() && PatchFamily.FULL_SCREEN_BARS.inBuild()) {
             settings.put(Settings.WHOLE_STORY_IN_STORY_MENU.key, Settings.WHOLE_STORY_IN_STORY_MENU);
         }
+        if (PatchFamily.VOICE_CHANGER.inBuild()) settings.put(Settings.VOICE_CHANGER_VOICE.key, Settings.VOICE_CHANGER_VOICE);
         if (PatchFamily.CALL_BLOCKER.inBuild()) {
             settings.put(Settings.CALL_BLOCK_MODE.key, Settings.CALL_BLOCK_MODE);
             settings.put(Settings.CALL_BLOCK_ACCOUNTS.key, Settings.CALL_BLOCK_ACCOUNTS);

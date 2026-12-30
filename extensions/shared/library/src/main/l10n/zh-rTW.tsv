@@ -4552,3 +4552,23 @@ New notifications show up here as they come in.	新通知送達後會顯示在�
 Nothing new to clear.	沒有新的通知可清除。
 They come back when the page reloads.	頁面重新載入後會恢復顯示。
 Nothing cleared to bring back.	沒有可恢復的通知。
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	通話變聲
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	改變語音或視訊通話中對方聽到的你的聲音。你自己聽到的還是原本的聲音。下一通通話起生效。
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	通話聲音
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	低沉的聲音
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	尖細的聲音
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	機器人聲音
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	對方聽到的你的聲音會更低沉。
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	對方聽到的你的聲音會更尖細。
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	對方聽到的你的聲音會帶著嗡嗡的機器人音效。
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	請啟用「通話變聲」以使用此選項。

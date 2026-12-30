@@ -4548,3 +4548,23 @@ New notifications show up here as they come in.	새 알림이 오면 여기에 �
 Nothing new to clear.	새로 지울 알림이 없어요.
 They come back when the page reloads.	페이지를 다시 불러오면 돌아와요.
 Nothing cleared to bring back.	되돌릴 알림이 없어요.
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	통화 음성 변조
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	음성 통화나 영상 통화에서 상대방에게 들리는 내 목소리를 바꿉니다. 나에게는 원래 목소리로 들립니다. 다음 통화부터 적용됩니다.
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	통화 음성
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	더 낮은 목소리
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	더 높은 목소리
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	로봇 목소리
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	상대방에게 내 목소리가 더 낮게 들립니다.
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	상대방에게 내 목소리가 더 높게 들립니다.
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	상대방에게 내 목소리가 웅웅거리는 로봇 소리로 들립니다.
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	이 옵션을 사용하려면 ‘통화 음성 변조’를 켜세요

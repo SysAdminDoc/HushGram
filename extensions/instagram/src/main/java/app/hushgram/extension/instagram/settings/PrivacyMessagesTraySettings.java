@@ -752,6 +752,18 @@ public class PrivacyMessagesTraySettings extends EntryStoryVideoSettings {
     public static final BooleanSetting CALL_RECORDER = new BooleanSetting("hushgram_record_calls", FALSE);
 
     /**
+     * Changes how your voice sounds to the other person on a call
+     * ({@link app.hushgram.extension.instagram.direct.VoiceChanger}, #733). Read when a call starts
+     * recording, so it takes effect on the next call. Off to start.
+     */
+    public static final BooleanSetting VOICE_CHANGER = new BooleanSetting("hushgram_voice_changer", FALSE);
+
+    /** The voice {@link #VOICE_CHANGER} gives you. Deeper to start. */
+    public static final EnumSetting<app.hushgram.extension.instagram.direct.CallVoice> VOICE_CHANGER_VOICE =
+            new EnumSetting<>("hushgram_voice_changer_voice", app.hushgram.extension.instagram.direct.CallVoice.DEEPER,
+                    parent(VOICE_CHANGER));
+
+    /**
      * Saving a post or reel shows the Saved message instead of the tray that asks you to start a
      * collection, which Instagram shows some accounts on every save (piko #2210,
      * {@link app.hushgram.extension.instagram.feed.SaveTray}). Off to start.

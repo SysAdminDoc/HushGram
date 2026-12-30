@@ -4546,3 +4546,23 @@ New notifications show up here as they come in.	การแจ้งเตื�
 Nothing new to clear.	ไม่มีรายการใหม่ให้ล้าง
 They come back when the page reloads.	จะกลับมาเมื่อโหลดหน้านี้ใหม่
 Nothing cleared to bring back.	ไม่มีอะไรให้นำกลับมา
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	เปลี่ยนเสียงในการโทร
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	เปลี่ยนเสียงของคุณที่อีกฝ่ายได้ยินในการโทรด้วยเสียงหรือวิดีโอ คุณยังได้ยินเสียงตัวเองตามปกติ มีผลตั้งแต่การโทรครั้งถัดไป
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	เสียงในการโทร
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	เสียงทุ้มขึ้น
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	เสียงแหลมขึ้น
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	เสียงหุ่นยนต์
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	อีกฝ่ายจะได้ยินเสียงของคุณทุ้มขึ้น
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	อีกฝ่ายจะได้ยินเสียงของคุณแหลมขึ้น
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	อีกฝ่ายจะได้ยินเสียงของคุณเป็นเสียงหึ่งแบบหุ่นยนต์
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	เปิด "เปลี่ยนเสียงในการโทร" เพื่อใช้ตัวเลือกนี้

@@ -4549,3 +4549,23 @@ New notifications show up here as they come in.	Yeni bildirimler geldikçe burad
 Nothing new to clear.	Temizlenecek yeni bir şey yok.
 They come back when the page reloads.	Sayfa yenilenince geri gelirler.
 Nothing cleared to bring back.	Geri getirilecek bir şey yok.
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	Aramalarda ses değiştirici
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	Sesli veya görüntülü bir aramada sesinin karşı tarafa nasıl geldiğini değiştirir. Sen kendini her zamanki gibi duyarsın. Bir sonraki aramandan itibaren geçerli olur.
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	Aramalardaki ses
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	Daha kalın ses
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	Daha ince ses
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	Robot sesi
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	Karşı taraf sesini daha kalın duyar.
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	Karşı taraf sesini daha ince duyar.
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	Karşı taraf sesini vızıldayan bir robot sesi gibi duyar.
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	Bu seçimi kullanmak için Aramalarda ses değiştirici seçeneğini açın.

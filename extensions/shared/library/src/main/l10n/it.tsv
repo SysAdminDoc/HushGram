@@ -4549,3 +4549,23 @@ New notifications show up here as they come in.	Le nuove notifiche compariranno 
 Nothing new to clear.	Niente di nuovo da cancellare.
 They come back when the page reloads.	Tornano quando la pagina si ricarica.
 Nothing cleared to bring back.	Niente da ripristinare.
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	Modifica voce nelle chiamate
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	Cambia come suona la tua voce per l'altra persona in una chiamata audio o video. Tu continui a sentirti come sempre. Vale dalla tua prossima chiamata.
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	Voce nelle chiamate
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	Voce più grave
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	Voce più acuta
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	Voce da robot
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	L'altra persona sente la tua voce più grave.
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	L'altra persona sente la tua voce più acuta.
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	L'altra persona sente la tua voce con un ronzio da robot.
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	Attiva Modifica voce nelle chiamate per usare questa scelta.

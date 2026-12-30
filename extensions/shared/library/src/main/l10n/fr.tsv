@@ -4547,3 +4547,23 @@ New notifications show up here as they come in.	Les nouvelles notifications s'af
 Nothing new to clear.	Rien de nouveau à effacer.
 They come back when the page reloads.	Elles reviennent au rechargement.
 Nothing cleared to bring back.	Rien à faire revenir.
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	Modificateur de voix en appel
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	Change la façon dont votre voix sonne pour l'autre personne lors d'un appel audio ou vidéo. Vous continuez à vous entendre normalement. S'applique à partir de votre prochain appel.
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	Voix en appel
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	Voix plus grave
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	Voix plus aiguë
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	Voix de robot
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	L'autre personne entend votre voix plus grave.
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	L'autre personne entend votre voix plus aiguë.
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	L'autre personne entend votre voix avec un bourdonnement de robot.
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	Activez « Modificateur de voix en appel » pour utiliser ce choix.

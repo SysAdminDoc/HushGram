@@ -3706,3 +3706,23 @@ New notifications show up here as they come in.	Нові сповіщення з
 Nothing new to clear.	Нових сповіщень немає.
 They come back when the page reloads.	Вони повернуться після перезавантаження сторінки.
 Nothing cleared to bring back.	Нічого повертати.
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	Зміна голосу у викликах
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	Змінює, як ваш голос звучить для співрозмовника в аудіо- чи відеовиклику. Самі ви чуєте себе як завжди. Діє з наступного виклику.
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	Голос у викликах
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	Нижчий голос
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	Вищий голос
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	Голос робота
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	Співрозмовник чує ваш голос нижчим.
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	Співрозмовник чує ваш голос вищим.
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	Співрозмовник чує ваш голос із дзижчанням, як у робота.
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	Увімкніть «Зміна голосу у викликах», щоб скористатися цим параметром.

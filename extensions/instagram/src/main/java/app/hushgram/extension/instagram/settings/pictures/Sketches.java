@@ -151,6 +151,8 @@ public final class Sketches {
         toggle("hushgram_story_highlight_cover", Sketches::storyHighlightCover);
         // Notifications.
         toggle("hushgram_clear_notifications", Sketches::clearAllNotifications);
+        // Messages.
+        toggle("hushgram_voice_changer", Sketches::voiceChanger);
         // Profiles.
         toggle("hushgram_likes_shortcut", Sketches::likesShortcut);
         toggle("hushgram_liked_feed", Sketches::likedFeed);
@@ -1134,6 +1136,36 @@ public final class Sketches {
         }
         if (on) p.rect(WIDTH - 32, TABS - 15, WIDTH - 5, TABS - 5, 5, p.accent);
         p.tabBar(TABS, false);
+        p.navigationBar(false);
+    }
+
+    // Messages.
+
+    /** Bar heights of your voice as you speak it: quick and uneven. */
+    private static final float[] OWN_VOICE = {3, 6, 4, 8, 5, 3, 7, 4, 6, 3, 5, 8, 4};
+
+    /** Bar heights of the changed voice the other person hears: one slow, even swell after another. */
+    private static final float[] CHANGED_VOICE = {2, 5, 8, 9, 8, 5, 2, 5, 8, 9, 8, 5, 2};
+
+    /**
+     * A call screen: the other person's picture and name at the top, and the call buttons at the bottom. In
+     * between, your voice as it goes to them, a row of bars: as you speak it when off, and in the accent with a
+     * slow, even swell when on, since they hear it changed (#733).
+     */
+    private static void voiceChanger(Phone p, boolean on) {
+        p.statusBar(false);
+        p.circle(WIDTH / 2, STATUS + 26, 13, p.block);
+        p.text(WIDTH / 2 - 12, STATUS + 46, 24, p.line);
+        float[] heights = on ? CHANGED_VOICE : OWN_VOICE;
+        int color = on ? p.accent : p.line;
+        float middle = STATUS + 80;
+        float left = WIDTH / 2 - heights.length * 2.5f;
+        for (int i = 0; i < heights.length; i++) {
+            float x = left + i * 5;
+            p.rect(x, middle - heights[i], x + 2.5f, middle + heights[i], 1.2f, color);
+        }
+        float buttons = HEIGHT - NAVIGATION - 16;
+        for (float x = WIDTH / 2 - 22; x <= WIDTH / 2 + 22; x += 22) p.circle(x, buttons, 6, p.block);
         p.navigationBar(false);
     }
 

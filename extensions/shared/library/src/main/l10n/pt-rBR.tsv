@@ -4549,3 +4549,23 @@ New notifications show up here as they come in.	As novas notificações aparecem
 Nothing new to clear.	Nada novo para limpar.
 They come back when the page reloads.	Elas voltam quando a página recarregar.
 Nothing cleared to bring back.	Nada para trazer de volta.
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	Modificador de voz em chamadas
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	Muda como sua voz soa para a outra pessoa em uma chamada de voz ou de vídeo. Você continua se ouvindo normalmente. Vale a partir da sua próxima chamada.
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	Voz em chamadas
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	Voz mais grave
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	Voz mais aguda
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	Voz de robô
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	A outra pessoa ouve sua voz mais grave.
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	A outra pessoa ouve sua voz mais aguda.
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	A outra pessoa ouve sua voz com um zumbido de robô.
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	Ative Modificador de voz em chamadas para usar esta opção.

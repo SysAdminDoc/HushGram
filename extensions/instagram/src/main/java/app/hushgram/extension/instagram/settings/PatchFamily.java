@@ -147,6 +147,7 @@ public enum PatchFamily {
             Settings.ASK_BEFORE_VOICE, Settings.HIDE_CALL_BUTTONS, Settings.HIDE_CHAT_BLEND, Settings.HIDE_CHAT_BACK_BUTTON),
     CALL_BLOCKER(FamilyNames.CALL_BLOCKER, "callBlocker", null),
     CALL_RECORDER(FamilyNames.CALL_RECORDER, "callRecorder", null, Settings.CALL_RECORDER),
+    VOICE_CHANGER(FamilyNames.VOICE_CHANGER, "voiceChanger", null, Settings.VOICE_CHANGER),
     KINDNESS_REMINDER(FamilyNames.KINDNESS_REMINDER, "kindnessReminder", null, Settings.HIDE_KINDNESS_REMINDER),
     MESSAGE_BOX(FamilyNames.MESSAGE_BOX, "messageBox", null),
     KEYBOARD_MEDIA(FamilyNames.KEYBOARD_MEDIA, "keyboardMedia", null, Settings.KEYBOARD_MEDIA),

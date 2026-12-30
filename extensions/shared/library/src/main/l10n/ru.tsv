@@ -3696,3 +3696,23 @@ New notifications show up here as they come in.	Новые уведомлени�
 Nothing new to clear.	Новых уведомлений нет.
 They come back when the page reloads.	Они вернутся после перезагрузки страницы.
 Nothing cleared to bring back.	Нечего возвращать.
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	Изменение голоса в звонках
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	Меняет то, как ваш голос звучит для собеседника в аудио- или видеозвонке. Сами вы слышите себя как обычно. Действует со следующего звонка.
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	Голос в звонках
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	Более низкий голос
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	Более высокий голос
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	Голос робота
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	Собеседник слышит ваш голос ниже.
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	Собеседник слышит ваш голос выше.
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	Собеседник слышит ваш голос с жужжащим звучанием, как у робота.
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	Включите «Изменение голоса в звонках», чтобы использовать этот параметр.

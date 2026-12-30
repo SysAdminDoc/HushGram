@@ -4549,3 +4549,23 @@ New notifications show up here as they come in.	Neue Benachrichtigungen erschein
 Nothing new to clear.	Nichts Neues zum Ausblenden.
 They come back when the page reloads.	Sie kommen beim Neuladen zurück.
 Nothing cleared to bring back.	Nichts zum Zurückholen.
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	Stimmverzerrer in Anrufen
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	Ändert, wie deine Stimme für die andere Person in einem Sprach- oder Videoanruf klingt. Du selbst hörst dich weiter wie immer. Gilt ab deinem nächsten Anruf.
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	Stimme in Anrufen
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	Tiefere Stimme
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	Höhere Stimme
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	Roboterstimme
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	Die andere Person hört deine Stimme tiefer.
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	Die andere Person hört deine Stimme höher.
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	Die andere Person hört deine Stimme mit einem summenden Roboterklang.
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	Aktiviere „Stimmverzerrer in Anrufen“, um diese Auswahl zu nutzen.

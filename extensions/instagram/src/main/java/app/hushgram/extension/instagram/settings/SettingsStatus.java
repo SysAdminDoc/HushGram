@@ -1138,6 +1138,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by the Voice changer in calls patch. */
+    public static boolean voiceChanger() {
+        return false;
+    }
+
     /** Rewritten by the Skip the collections tray patch. */
     public static boolean saveTray() {
         return false;

@@ -10,6 +10,7 @@ import app.morphe.patches.instagram.coexist.installNextToInstagramPatch
 import app.morphe.patches.instagram.direct.bubbles.chatBubblesPatch
 import app.morphe.patches.instagram.direct.calls.askBeforeCallPatch
 import app.morphe.patches.instagram.direct.calls.callRecorderPatch
+import app.morphe.patches.instagram.direct.calls.voiceChangerPatch
 import app.morphe.patches.instagram.direct.reminder.hideKindnessReminderPatch
 import app.morphe.patches.instagram.direct.calls.callBlockerPatch
 import app.morphe.patches.instagram.direct.messagebox.messageBoxPatch
@@ -440,6 +441,7 @@ class DefaultCatalogTest {
         reelScreenSleepPatch,
         chatBubblesPatch,
         callRecorderPatch,
+        voiceChangerPatch,
         withoutPlayServicesPatch,
     )
 
@@ -478,7 +480,7 @@ class DefaultCatalogTest {
     }
 
     @Test fun initiallyNeutralControlsAreAvailableInSimpleMode() {
-        assertEquals(199, neutral.size)
+        assertEquals(200, neutral.size)
         neutral.forEach { assertEquals(it.name, true, it.default) }
     }
 
@@ -507,7 +509,7 @@ class DefaultCatalogTest {
     @Test fun generatedCatalogMatchesAllReviewedDeclarations() {
         val all = prior + neutral + optIn
         val declarations = all.associate { it.name!! to it.default }
-        assertEquals("every named patch needs one reviewed decision", 222, all.size)
+        assertEquals("every named patch needs one reviewed decision", 223, all.size)
         assertEquals("the review must not name a patch twice", all.size, declarations.size)
         val features = featurePatches() - declarations.keys
         val file = File("patches-list.json").takeIf(File::isFile) ?: File("../patches-list.json")

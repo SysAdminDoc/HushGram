@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+import app.hushgram.extension.instagram.direct.CallVoice;
 import app.hushgram.extension.instagram.direct.HeaderMenu;
 import app.hushgram.extension.instagram.direct.LockDelay;
 import app.hushgram.extension.instagram.direct.MessagesLock;
@@ -882,6 +883,22 @@ abstract class ListPickerRows extends LookAndGlassRows {
                 L10n.t("Above the Send message box"),
                 L10n.t("Below the Send message box"),
         }, L10n.t("Seek bar position"));
+        return row;
+    }
+
+    /** The voice the Voice changer in calls gives you (#733). Its values are the voices' own names. */
+    static ChoiceRow<CallVoice> voiceChangerVoiceRow(Context context) {
+        ChoiceRow<CallVoice> row = new ChoiceRow<>(context, Settings.VOICE_CHANGER_VOICE,
+                CallVoice.values(), new String[] {
+                        L10n.t("The other person hears your voice lower."),
+                        L10n.t("The other person hears your voice higher."),
+                        L10n.t("The other person hears your voice with a buzzing, robot sound."),
+                }, L10n.t("Turn on Voice changer in calls to use this choice."));
+        fill(row, Settings.VOICE_CHANGER_VOICE, CallVoice.values(), new String[] {
+                L10n.t("Deeper voice"),
+                L10n.t("Higher voice"),
+                L10n.t("Robot voice"),
+        }, L10n.t("Voice in calls"));
         return row;
     }
 

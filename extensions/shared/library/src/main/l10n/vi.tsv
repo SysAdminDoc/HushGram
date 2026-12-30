@@ -4466,3 +4466,23 @@ New notifications show up here as they come in.	Thông báo mới sẽ hiện �
 Nothing new to clear.	Không có gì mới để xóa.
 They come back when the page reloads.	Chúng sẽ hiện lại khi tải lại trang.
 Nothing cleared to bring back.	Không có gì để khôi phục.
+# context: Messages > title of the switch that changes how your voice sounds to the other person on an Instagram call (#733)
+Voice changer in calls	Đổi giọng trong cuộc gọi
+# context: Messages > summary of Voice changer in calls; only what the other person hears changes (#733)
+Changes how your voice sounds to the other person on an audio or video call. You still hear yourself as you are. Takes effect on your next call.	Thay đổi giọng của bạn mà người kia nghe thấy trong cuộc gọi thoại hoặc video. Bạn vẫn nghe giọng mình như bình thường. Có hiệu lực từ cuộc gọi tiếp theo.
+# context: Messages > title of the row choosing which voice Voice changer in calls gives you (#733)
+Voice in calls	Giọng trong cuộc gọi
+# context: Messages > Voice in calls > choice: the voice pitched lower (#733)
+Deeper voice	Giọng trầm hơn
+# context: Messages > Voice in calls > choice: the voice pitched higher, meaning pitch, not position (#733)
+Higher voice	Giọng cao hơn
+# context: Messages > Voice in calls > choice: a buzzing robot-like voice (#733)
+Robot voice	Giọng robot
+# context: Messages > Voice in calls > summary of Deeper voice; lower in pitch (#733)
+The other person hears your voice lower.	Người kia nghe giọng bạn trầm hơn.
+# context: Messages > Voice in calls > summary of Higher voice; higher in pitch (#733)
+The other person hears your voice higher.	Người kia nghe giọng bạn cao hơn.
+# context: Messages > Voice in calls > summary of Robot voice (#733)
+The other person hears your voice with a buzzing, robot sound.	Người kia nghe giọng bạn rè rè như robot.
+# context: Messages > Voice in calls while Voice changer in calls is off (#733)
+Turn on Voice changer in calls to use this choice.	Hãy bật Đổi giọng trong cuộc gọi để dùng lựa chọn này.
