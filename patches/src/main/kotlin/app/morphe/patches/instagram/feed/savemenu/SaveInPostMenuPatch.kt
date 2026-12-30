@@ -450,30 +450,18 @@ internal fun findLikesRowsOrWarn(): LikesRows? = try {
 
 /**
  * Where the builder of a feed post's row of buttons adds the Like button (D#877). The builder is the
- * one method loading both [COMMENT_COMPONENT] and [SHARE_COMPONENT]. In it the Like button is the
- * component handed to a static wrapper along with the [LIKE_CLICK_AREA] constant of Instagram's click
- * areas, and the wrapper's answer is checked for null and added to the row's left-hand buttons, the
- * comment and share ones after it. [at] is that null check, which nothing else jumps to, and
- * [register] holds the answer, of [type]. From 459 the builder makes the Like button whole, a class
- * of its own ([heart]) whose render wraps itself with the click area, and adds it with no check:
- * there [at] is the add, which nothing jumps to and whose answer nothing reads, [register] holds the
- * button and [type] is [heart]. Nothing is changed until [FeedLikeButton.write].
+ * one method loading both [COMMENT_COMPONENT] and [SHARE_COMPONENT]. It makes the Like button whole,
+ * a class of its own ([heart]) whose render wraps itself with the [LIKE_CLICK_AREA] constant of
+ * Instagram's click areas, and adds it to the row's left-hand buttons with no check, the comment and
+ * share ones after it. [at] is the add, which nothing jumps to and whose answer nothing reads,
+ * [register] holds the button and [type] is [heart]. Nothing is changed until [FeedLikeButton.write].
  */
-internal class FeedLikeButton(val method: MutableMethod, val at: Int, val register: Int, val type: String, val heart: String? = null) {
+internal class FeedLikeButton(val method: MutableMethod, val at: Int, val register: Int, val type: String, val heart: String) {
     /**
-     * Hands the wrapped Like button through [LIKE_BUTTON] right before Instagram's own null check, so a
-     * null answer skips the add and the comment button takes its place. With no check of Instagram's
-     * own (459), the hook's null check skips the add itself.
+     * Hands the Like button through [LIKE_BUTTON] right before the add, and the hook's own null check
+     * skips the add, so the comment button takes its place.
      */
     fun write() {
-        if (heart == null) {
-            method.addInstructions(at, """
-                invoke-static/range { v$register .. v$register }, $LIKE_BUTTON
-                move-result-object v$register
-                check-cast v$register, $type
-            """.trimIndent())
-            return
-        }
         method.addInstructions(at, """
             invoke-static/range { v$register .. v$register }, $LIKE_BUTTON
             move-result-object v$register
@@ -490,29 +478,27 @@ internal fun findFeedLikeButton(): FeedLikeButton {
     val (owner, builder) = builders.singleOrNull()
         ?: refuse("expected one method loading \"$COMMENT_COMPONENT\" and \"$SHARE_COMPONENT\", found ${builders.size}")
     val code = builder.code()
-    val wrapped = code.indices.mapNotNull { likeAddAt(code, it) }
-    val made = code.indices.mapNotNull { madeLikeAddAt(code, it) }
-    val sites: List<Pair<Triple<Int, Int, String>, String?>> = wrapped.map { it to null } + made.map { it to it.third }
-    val (site, heart) = sites.singleOrNull()
+    val sites = code.indices.mapNotNull { madeLikeAddAt(code, it) }
+    val (at, register, type) = sites.singleOrNull()
         ?: refuse("${owner.type}->${builder.name} adds the $LIKE_CLICK_AREA button to its row ${sites.size} times")
-    val (at, register, type) = site
     branchesOnto(code, at).takeIf { it.isNotEmpty() }?.let {
-        refuse("${owner.type}->${builder.name} jumps onto the Like button's ${if (heart == null) "null check" else "add"} from $it")
+        refuse("${owner.type}->${builder.name} jumps onto the Like button's add from $it")
     }
     val method = mutableClassDefBy(owner.type).methods.single {
         it.name == builder.name && it.returnType == builder.returnType &&
             it.parameterTypes.map(CharSequence::toString) == builder.parameterTypes.map(CharSequence::toString)
     }
-    return FeedLikeButton(method, at, register, type, heart)
+    return FeedLikeButton(method, at, register, type, type)
 }
 
 /**
- * The add, register and class of a Like button made whole at [made] (459): a `new-instance` of a class
+ * The add, register and class of a Like button made whole at [made]: a `new-instance` of a class
  * whose own code hands the click areas' [LIKE_CLICK_AREA] constant first to a static wrapper, its
- * constructor called within [MADE_REACH] (386513489's `LX/01Ob.A0o` copies eight arguments in first),
+ * constructor called within [MADE_REACH] (386614099's `LX/01Ii.A0p` copies eight arguments in first),
  * and the button added to a collection within [WRAP_REACH] after that, the register untouched and
  * nothing landing in between, the add's answer unread, the register within a result's reach. The
- * heart is `LX/01Qb` there. Null for anything else.
+ * heart is `LX/01Kf` there (`LX/02Tc` on 386614098, `LX/01Mk` on 386614100, `LX/01Ki` on 386614101).
+ * Null for anything else.
  */
 private fun madeLikeAddAt(code: List<Instruction>, made: Int): Triple<Int, Int, String>? {
     if (code[made].opcode != Opcode.NEW_INSTANCE) return null
@@ -547,7 +533,7 @@ private fun madeLikeAddAt(code: List<Instruction>, made: Int): Triple<Int, Int, 
 
 /**
  * Whether [load] loads the click areas' [LIKE_CLICK_AREA] constant and a static call within [WRAP_REACH]
- * takes it first (386513489's `LX/01Qb.A0o` hands it to `LX/07oD.A00` eight instructions on).
+ * takes it first (386614099's `LX/01Kf.A0p` hands it to `LX/07hS.A00` eight instructions on).
  */
 private fun wrapsLikeAt(code: List<Instruction>, load: Int): Boolean {
     val area = code[load]
@@ -561,43 +547,6 @@ private fun wrapsLikeAt(code: List<Instruction>, load: Int): Boolean {
 }
 
 private val OBJECT_COPIES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
-
-/**
- * The null check, answer register and type of a Like button added at [load]: a load of the click areas'
- * [LIKE_CLICK_AREA] constant handed first to a static call within a few instructions, its object
- * answer moved into a register, checked for null with the check jumping past the very next
- * instruction, and that instruction adding the answer to a collection. Null for anything else.
- */
-private fun likeAddAt(code: List<Instruction>, load: Int): Triple<Int, Int, String>? {
-    val area = code[load]
-    if (area.opcode != Opcode.SGET_OBJECT) return null
-    val field = (area as ReferenceInstruction).reference as com.android.tools.smali.dexlib2.iface.reference.FieldReference
-    if (field.type != field.definingClass) return null
-    val enum = classDefByOrNull(field.definingClass) ?: return null
-    if (enumConstantName(enum, field) != LIKE_CLICK_AREA) return null
-    val loaded = (area as OneRegisterInstruction).registerA
-    val wrap = (load + 1..minOf(code.size - 1, load + WRAP_REACH)).firstOrNull { at ->
-        code[at].staticCall() != null && code[at].firstArgument() == loaded
-    } ?: return null
-    val wrapper = code[wrap].staticCall()!!
-    if (!wrapper.returnType.startsWith("L")) return null
-    val answer = code.getOrNull(wrap + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } ?: return null
-    val register = (answer as OneRegisterInstruction).registerA
-    val check = code.getOrNull(wrap + 2)?.takeIf { it.opcode == Opcode.IF_EQZ } ?: return null
-    if ((check as OneRegisterInstruction).registerA != register) return null
-    val add = code.getOrNull(wrap + 3) ?: return null
-    val added = (add as? ReferenceInstruction)?.reference as? MethodReference ?: return null
-    if (add.opcode != Opcode.INVOKE_VIRTUAL && add.opcode != Opcode.INVOKE_INTERFACE) return null
-    if (added.name != "add" || added.parameterTypes.map(CharSequence::toString) != listOf(OBJECT)) return null
-    val item = when (add) {
-        is FiveRegisterInstruction -> add.registerD.takeIf { add.registerCount == 2 }
-        is RegisterRangeInstruction -> (add.startRegister + 1).takeIf { add.registerCount == 2 }
-        else -> null
-    }
-    if (item != register) return null
-    if (branchesOnto(code, wrap + 4).none { it == wrap + 2 }) return null
-    return Triple(wrap + 2, register, wrapper.returnType)
-}
 
 /** How many instructions after the click area's load the wrapper's call may come, its arguments copied in between. */
 private const val WRAP_REACH = 8
@@ -736,22 +685,14 @@ internal class FeedCommentSpacing(
 }
 
 /**
- * [FeedCommentSpacing] for the row [like] was found in. The Like button's class is the one whose
- * object its wrapper takes beside the click area, followed back to where the builder made it. Of
- * the constructors that class calls with one int loaded from a resource id, the comment's is the
- * one the builder calls again between its Comment and Share names.
+ * [FeedCommentSpacing] for the row [like] was found in. The Like button's class is the one the
+ * builder made whole. Of the constructors that class calls with one int loaded from a resource id,
+ * the comment's is the one the builder calls again between its Comment and Share names.
  */
 internal fun findFeedCommentSpacing(like: FeedLikeButton): FeedCommentSpacing {
     val code = like.method.implementation!!.instructions.toList()
     val where = "${like.method.definingClass}->${like.method.name}"
-    val heartType = like.heart ?: run {
-        val component = when (val wrap = code[like.at - 2]) {
-            is RegisterRangeInstruction -> (wrap.startRegister + 1).takeIf { wrap.registerCount >= 2 }
-            is FiveRegisterInstruction -> wrap.registerD.takeIf { wrap.registerCount >= 2 }
-            else -> null
-        } ?: refuse("$where wraps the Like button without a component beside the click area")
-        madeType(code, like.at - 2, component) ?: refuse("$where doesn't make the Like button itself")
-    }
+    val heartType = like.heart
     val heartClass = classDefByOrNull(heartType) ?: refuse("$where makes the Like button from $heartType, which isn't there")
     val hearts = heartClass.methods.flatMap { method ->
         val body = method.code()
@@ -816,21 +757,6 @@ private fun dimenCallAt(code: List<Instruction>, at: Int): DimenCall? {
     if (dimen ushr 24 != 0x7f || (load as OneRegisterInstruction).registerA != register) return null
     if ((write + 1..at).any { branchesOnto(code, it).isNotEmpty() }) return null
     return DimenCall(constructor.toString(), register, dimen)
-}
-
-/** The type the object in [register] at [at] was made as with `new-instance`, followed back through plain moves. */
-private fun madeType(code: List<Instruction>, at: Int, register: Int): String? {
-    var wanted = register
-    for (back in at - 1 downTo 0) {
-        val written = code[back]
-        if (!written.opcode.setsRegister() || (written as? OneRegisterInstruction)?.registerA != wanted) continue
-        when (written.opcode) {
-            Opcode.NEW_INSTANCE -> return ((written as ReferenceInstruction).reference as TypeReference).type
-            Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16 -> wanted = (written as TwoRegisterInstruction).registerB
-            else -> return null
-        }
-    }
-    return null
 }
 
 /** The indexes between the builder's [COMMENT_COMPONENT] and [SHARE_COMPONENT] loads, empty without both in that order. */

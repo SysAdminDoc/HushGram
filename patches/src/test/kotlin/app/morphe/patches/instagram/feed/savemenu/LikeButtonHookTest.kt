@@ -38,42 +38,20 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Hide the Like button (D#877): the builder of a feed post's row of buttons hands the Like button,
- * the one it wraps with the LIKE_LINK click area, through FeedSaveRow right before its own null
- * check, so a null answer leaves the heart out and the Comment button moves into its place.
+ * Hide the Like button (D#877): the builder of a feed post's row of buttons makes the Like button
+ * whole, a class whose render wraps itself with the LIKE_LINK click area, and adds it with no check.
+ * The hook hands it through FeedSaveRow right before the add, and its own null check skips the add,
+ * so the heart is left out and the Comment button moves into its place.
  */
 class LikeButtonHookTest {
     @Test
-    fun theLikeButtonGoesThroughTheHookRightBeforeItsNullCheck() {
-        val context = PatchContexts.of(fixture())
-
-        val found = findFeedLikeButton()
-        assertEquals("$ROW->render", "${found.method.definingClass}->${found.method.name}")
-        assertEquals("the like's null check", LIKE_CHECK, found.at)
-        assertEquals("the like's register", 1, found.register)
-        assertEquals("the wrapper's answer", COMPONENT, found.type)
-        assertTrue("before the write, nothing is changed", found.method.code().none { it.calls(LIKE_BUTTON) })
-
-        found.write()
-
-        val code = found.method.code()
-        assertEquals("one call", 1, code.count { it.calls(LIKE_BUTTON) })
-        assertFilteredBeforeCheck("fixture", code, found.register, COMPONENT)
-        val check = code.indexOfFirst { it.calls(LIKE_BUTTON) } + 3
-        assertEquals("the null check still skips only the add", code[check + 2], code.branchTarget(check))
-        assertTrue("the add still follows", code[check + 1].calls(ADD))
-    }
-
-    @Test
     fun withoutOneLikeAddNothingIsFound() {
         for ((case, classes) in listOf(
-            "no builder" to fixture().filter { it.type != ROW },
-            "two builders" to fixture() + row(type = "Lfixture/OtherRow;"),
-            "the builder loading only one of its strings" to fixture().filter { it.type != ROW } + row(share = false),
-            "no Like click area" to fixture().filter { it.type != CLICK_AREA } + clickArea(like = "SHARE_LINK"),
-            "the Like button added twice" to fixture().filter { it.type != ROW } + row(twice = true),
-            "a jump onto the null check" to fixture().filter { it.type != ROW } + row(jump = true),
-            "the answer checked but not added" to fixture().filter { it.type != ROW } + row(added = false),
+            "no builder" to madeFixture().filter { it.type != ROW },
+            "two builders" to madeFixture() + madeRow(type = "Lfixture/OtherRow;"),
+            "the builder loading only one of its strings" to madeFixture().filter { it.type != ROW } + madeRow(share = false),
+            "no Like click area" to madeFixture().filter { it.type != CLICK_AREA } + clickArea(like = "SHARE_LINK"),
+            "the Like button added twice" to madeFixture().filter { it.type != ROW } + madeRow(twice = true),
         )) {
             val context = PatchContexts.of(classes)
             assertThrows(case, PatchException::class.java) { findFeedLikeButton() }
@@ -103,7 +81,7 @@ class LikeButtonHookTest {
             .map { (it as ReferenceInstruction).reference as FieldReference }
             .filter { it.type == it.definingClass && it.definingClass !in have }
             .map { it.definingClass }.toSet()
-        // 459 makes the Like button whole, and its own render loads the click area.
+        // The builder makes the Like button whole, and its own render loads the click area.
         val made = loading.asSequence().flatMap { it.methods.asSequence() }.flatMap { it.code().asSequence() }
             .filter { it.opcode == Opcode.NEW_INSTANCE }
             .map { ((it as ReferenceInstruction).reference as TypeReference).type }
@@ -113,30 +91,13 @@ class LikeButtonHookTest {
 
         val found = findFeedLikeButton()
         val stock = found.method.code()
-        if (found.heart != null) {
-            assertEquals("$label: the button is the heart", found.heart, found.type)
-            val after = stock[found.at + 1]
-            found.write()
-            assertSkipsTheAdd(label, found.method.code(), found.register, found.type, after)
-            return
-        }
-        val wrap = stock[found.at - 2]
-        assertTrue("$label: the wrapper is a static call", wrap.opcode == Opcode.INVOKE_STATIC || wrap.opcode == Opcode.INVOKE_STATIC_RANGE)
-        val skipped = stock.branchTarget(found.at)
-
+        assertEquals("$label: the button is the heart", found.heart, found.type)
+        val after = stock[found.at + 1]
         found.write()
-
-        val code = found.method.code()
-        assertEquals("$label: one call", 1, code.count { it.calls(LIKE_BUTTON) })
-        assertFilteredBeforeCheck(label, code, found.register, found.type)
-        val check = code.indexOfFirst { it.calls(LIKE_BUTTON) } + 3
-        assertEquals("$label: the null check still lands where it did", skipped, code.branchTarget(check))
-        assertEquals("$label: the null check skips only the add", code[check + 2], code.branchTarget(check))
-        val add = (code[check + 1] as ReferenceInstruction).reference as MethodReference
-        assertEquals("$label: the add", "add", add.name)
+        assertSkipsTheAdd(label, found.method.code(), found.register, found.type, after)
     }
 
-    /** 459: the builder makes the heart whole and adds it with no check, so the hook's own check skips the add. */
+    /** The builder makes the heart whole and adds it with no check, so the hook's own check skips the add. */
     @Test
     fun aLikeButtonMadeWholeIsLeftOutByTheHooksOwnCheck() {
         val context = PatchContexts.of(madeFixture())
@@ -189,22 +150,6 @@ class LikeButtonHookTest {
         assertSame("$what: onto what followed it", after, code.branchTarget(call + 3))
     }
 
-    /** The hook's call on [register], its answer and the cast back to [type], then Instagram's null check of it. */
-    private fun assertFilteredBeforeCheck(what: String, code: List<Instruction>, register: Int, type: String) {
-        val call = code.indexOfFirst { it.calls(LIKE_BUTTON) }
-        assertEquals("$what: the wrapper's answer before the call", Opcode.MOVE_RESULT_OBJECT, code[call - 1].opcode)
-        assertEquals("$what: the answer's register", register, (code[call - 1] as OneRegisterInstruction).registerA)
-        assertEquals("$what: the call's register", register, (code[call] as RegisterRangeInstruction).startRegister)
-        assertEquals("$what: the call takes one register", 1, (code[call] as RegisterRangeInstruction).registerCount)
-        assertEquals("$what: the hook's answer", Opcode.MOVE_RESULT_OBJECT, code[call + 1].opcode)
-        assertEquals("$what: the hook's answer register", register, (code[call + 1] as OneRegisterInstruction).registerA)
-        assertEquals("$what: the cast", Opcode.CHECK_CAST, code[call + 2].opcode)
-        assertEquals("$what: the cast's type", type, ((code[call + 2] as ReferenceInstruction).reference as TypeReference).type)
-        assertEquals("$what: the cast's register", register, (code[call + 2] as OneRegisterInstruction).registerA)
-        assertEquals("$what: the null check", Opcode.IF_EQZ, code[call + 3].opcode)
-        assertEquals("$what: the null check's register", register, (code[call + 3] as OneRegisterInstruction).registerA)
-    }
-
     /** The instruction the branch at [from] lands on. */
     private fun List<Instruction>.branchTarget(from: Int): Instruction {
         var unit = 0
@@ -224,19 +169,15 @@ class LikeButtonHookTest {
         const val ROW = "Lfixture/ButtonRow;"
         const val CONTEXT = "Lfixture/Context;"
         const val ADD = "Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z"
-        /** Where [row]'s Like null check sits. */
-        const val LIKE_CHECK = 7
         const val HEART = "Lfixture/Heart;"
         /** Where [madeRow] adds the heart. */
         const val MADE_ADD = 6
         val FINAL = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 
-        fun fixture(): List<ClassDef> = listOf(clickArea(), row())
-
         fun madeFixture(read: Boolean = false, jump: Boolean = false, overwritten: Boolean = false, wraps: String = "a"): List<ClassDef> =
-            listOf(clickArea(), heart(wraps), madeRow(read, jump, overwritten))
+            listOf(clickArea(), heart(wraps), madeRow(read = read, jump = jump, overwritten = overwritten))
 
-        /** 459's Like button, a class whose own render wraps itself with the click area constant [wraps]. */
+        /** The Like button, a class whose own render wraps itself with the click area constant [wraps] (386614099's `LX/01Kf`). */
         fun heart(wraps: String): ClassDef {
             val init = method(HEART, "<init>", emptyList(), "V", 1, "return-void", AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value)
             val render = method(HEART, "render", emptyList(), COMPONENT, 2, """
@@ -249,13 +190,18 @@ class LikeButtonHookTest {
         }
 
         /**
-         * 459's row builder: the heart made, handed to its constructor through a copy as Redex does, and
-         * added with no check, then the comment and share names.
+         * The row builder (386614099's `LX/01Ii.A0p`): the heart made, handed to its constructor through
+         * a copy as Redex does, and added with no check, then the comment and share names.
          */
-        fun madeRow(read: Boolean, jump: Boolean, overwritten: Boolean): ClassDef {
-            val body = """
-                new-instance v0, Ljava/util/ArrayList;
-                invoke-direct { v0 }, Ljava/util/ArrayList;-><init>()V
+        fun madeRow(
+            type: String = ROW,
+            share: Boolean = true,
+            twice: Boolean = false,
+            read: Boolean = false,
+            jump: Boolean = false,
+            overwritten: Boolean = false,
+        ): ClassDef {
+            val heart = """
                 new-instance v1, $HEART
                 move-object v4, v1
                 invoke-direct { v4 }, $HEART-><init>()V
@@ -263,13 +209,19 @@ class LikeButtonHookTest {
                 ${if (jump) ":add" else ""}
                 invoke-virtual { v0, v1 }, $ADD
                 ${if (read) "move-result v3" else ""}
+            """
+            val body = """
+                new-instance v0, Ljava/util/ArrayList;
+                invoke-direct { v0 }, Ljava/util/ArrayList;-><init>()V
+                $heart
+                ${if (twice) heart else ""}
                 const-string v5, "$COMMENT_COMPONENT"
-                const-string v5, "$SHARE_COMPONENT"
+                ${if (share) "const-string v5, \"$SHARE_COMPONENT\"" else ""}
                 ${if (jump) "if-nez v5, :add" else ""}
                 const/4 v1, 0x0
                 return-object v1
             """
-            return classDef(ROW, "Ljava/lang/Object;", emptyList(), listOf(method(ROW, "render", listOf(CONTEXT), COMPONENT, 6, body)))
+            return classDef(type, "Ljava/lang/Object;", emptyList(), listOf(method(type, "render", listOf(CONTEXT), COMPONENT, 6, body)))
         }
 
         /** Instagram's click areas, as an enum building each constant with its name in its static initializer. */
@@ -295,48 +247,6 @@ class LikeButtonHookTest {
             val clinit = method(CLICK_AREA, "<clinit>", emptyList(), "V", 3, build,
                 AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value)
             return classDef(CLICK_AREA, "Ljava/lang/Enum;", fields, listOf(clinit))
-        }
-
-        /**
-         * The row's builder: the Like button wrapped with its click area, the answer checked and added,
-         * then the comment and share lambdas' names and the Save button wrapped and added the same way.
-         */
-        fun row(
-            type: String = ROW,
-            share: Boolean = true,
-            twice: Boolean = false,
-            jump: Boolean = false,
-            added: Boolean = true,
-        ): ClassDef {
-            val like = """
-                sget-object v3, $CLICK_AREA->a:$CLICK_AREA
-                move-object v4, v2
-                invoke-static { v3, v4 }, $WRAP
-                move-result-object v1
-                if-eqz v1, :%s
-                ${if (added) "invoke-virtual { v0, v1 }, $ADD" else "invoke-virtual { v0 }, Ljava/lang/Object;->hashCode()I"}
-                :%s
-            """
-            val render = """
-                new-instance v0, Ljava/util/ArrayList;
-                invoke-direct { v0 }, Ljava/util/ArrayList;-><init>()V
-                const/4 v2, 0x0
-                ${like.format("noLike", "noLike")}
-                ${if (twice) like.format("noLike2", "noLike2") else ""}
-                const-string v5, "$COMMENT_COMPONENT"
-                ${if (share) "const-string v5, \"$SHARE_COMPONENT\"" else ""}
-                ${if (jump) "if-nez v5, :check" else ""}
-                sget-object v3, $CLICK_AREA->b:$CLICK_AREA
-                invoke-static { v3, v2 }, $WRAP
-                move-result-object v1
-                if-eqz v1, :noSave
-                invoke-virtual { v0, v1 }, $ADD
-                :noSave
-                const/4 v1, 0x0
-                return-object v1
-            """
-            val body = if (jump) render.replaceFirst("if-eqz v1, :noLike", ":check\nif-eqz v1, :noLike") else render
-            return classDef(type, "Ljava/lang/Object;", emptyList(), listOf(method(type, "render", listOf(CONTEXT), COMPONENT, 6, body)))
         }
 
         fun classDef(type: String, superclass: String, fields: List<ImmutableField>, methods: List<Method>): ClassDef =

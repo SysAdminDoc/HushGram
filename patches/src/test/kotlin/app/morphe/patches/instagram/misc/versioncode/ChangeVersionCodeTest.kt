@@ -202,13 +202,11 @@ class ChangeVersionCodeTest {
     }
 
     /**
-     * The builds with minSdk 26 where the arm64 builds have 28 (456.1's armeabi-v7a and x86 builds,
-     * 386215121 and 386215123), whose crash reporter keeps getLongVersionCode's fallback for
-     * Android 8: below API 28 it reads versionCode from the same PackageInfo instead. That's Instagram's
-     * own code too, one more own read. The declared arm64 build is the .apks bundle, the others are
-     * folders named by version code. On 457 only the armeabi-v7a build, 386314340, had minSdk 26;
-     * 458's one build was arm64 at 28. 459's armeabi-v7a and x86 builds, 386513438 and 386513440,
-     * list minSdk 26.
+     * The builds with minSdk 26 (the armeabi-v7a 386614098 and the x86 386614100, where 386614099 and
+     * 386614101 list 28), whose crash reporter keeps getLongVersionCode's fallback for Android 8: below
+     * API 28 it reads versionCode from the same PackageInfo instead. That's Instagram's own code too, one
+     * more own read. The declared arm64 build is the .apks bundle, the others are folders named by
+     * version code.
      */
     private fun hasPre28Fallback(label: String) =
         label.substringAfterLast('-') in setOf("386614098", "386614100")
@@ -246,7 +244,7 @@ class ChangeVersionCodeTest {
             "${reads.count { it.verdict == Verdict.OTHER }} other")
         reads.forEach { println("[$label]   $it") }
 
-        // 453 moved the cold start jobs into a lambda the method builds and hands over.
+        // The start-up check sits in initializeAllColdStartJobs or in a lambda it builds and hands over.
         val app = "Lcom/instagram/process/instagram/InstagramApplicationForMainProcess;"
         val coldStart = FixtureDex.classes(bundle, setOf(app)).getValue(app).methods.single { it.name == "initializeAllColdStartJobs" }
         val lambdas = coldStart.implementation!!.instructions.filter { it.opcode == Opcode.NEW_INSTANCE }
@@ -257,21 +255,10 @@ class ChangeVersionCodeTest {
         assertEquals("the job scheduler check's two reads", 2,
             prepared.reads.count { read -> read.method.implementation!!.instructions.any { it.string()?.startsWith(SCHEDULER_CHECK) == true } })
         val fallback = hasPre28Fallback(label)
-        // On the arm64 builds 456 reads its own code in two more places than 455 did: the Iglu shader
-        // prewarmer reads it twice as a long (LX/0Nxj;->run on 386214574) to key its cache, beside the crash
-        // reporter's one long read (LX/01A8;->GvU). The armeabi-v7a and x86 builds read it there through a
-        // helper handed the PackageInfo, which isn't proven to be Instagram's own, so theirs stay at 455's.
-        // 457 reads it in two more: an int read in 0q6z.A01, and a long one in 0q7a.A01 (on 386314341).
-        // 457's armeabi-v7a keeps the pre-28 fallback beside both of its long reads (LX/01a8;->GqM
-        // and LX/0fIg;->A00 on 386314340), so its count matches the arm64 builds' with two fewer longs.
-        // 458 adds one more long read: a timed one between two clock reads in LX/0T3S;->invoke (on 386421780),
-        // beside the crash reporter's (LX/01cn;->GnL), the prewarmer's two (LX/0Yfl;->run) and 457's (LX/0YHB;->A01).
-        // On 459's 386513489 those are LX/01bu;->GhS, LX/0nRa;->run twice, the scenex guard's in LX/0Y2V;->invoke
-        // and the hero_sw_aac_fallback cache's in LX/0yFm;->A01. 386513438 and 386513440 read three of them:
-        // the crash reporter's and the aac cache's with their pre-28 fallbacks (LX/01fr;->GnB and LX/0yiZ;->A00
-        // on 386513438), and the scenex guard's (LX/0ohz;->A00), which only runs on 28 and up and drops its
-        // answer, so it has no fallback. Their prewarmer (LX/0hQm;->run) reads it through a compat helper
-        // handed the PackageInfo (LX/00Ow;->A00), which stays as it is.
+        // The Iglu shader prewarmer reads it twice as a long to key its cache (LX/0Op2;->run on 386614099).
+        // The minSdk 26 builds read it there through a compat helper handed the PackageInfo (LX/00Ow;->A00
+        // on 386614098), which isn't proven to be Instagram's own, so it stays as it is: they have two fewer
+        // long reads. Their scenex guard reads it only on 28 and up and drops its answer, so it has no fallback.
         // 460's count is the same on all three builds. 386614098 reads the crash reporter's in LX/01gb;->GzZ,
         // the aac cache's in LX/0upF;->A00 and the scenex guard's in LX/0vqf;->A00; those last two, and one or
         // two int reads on each of the 26 builds, get their PackageInfo from a helper shared by several classes.
@@ -456,7 +443,7 @@ class ChangeVersionCodeTest {
                 move-result-wide v0
                 return-wide v0
             """),
-            // 459's LX/0yiZ;->A00 on 386513438: no PackageManager leaves the PackageInfo null.
+            // The aac cache's LX/0upF;->A00 on 386614098: no PackageManager leaves the PackageInfo null.
             method(crash, "nullable", listOf("Landroid/content/Context;"), "J", 5, public, """
                 invoke-virtual { p1 }, $contextManager
                 move-result-object v1
