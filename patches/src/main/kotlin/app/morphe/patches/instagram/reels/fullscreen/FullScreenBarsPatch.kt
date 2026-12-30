@@ -15,7 +15,6 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
-import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -69,43 +68,21 @@ internal const val NAV_BAR_CHANGED =
 
 /**
  * Instagram's window insets listener on each activity's window, by the two lines it logs: the one
- * method loading both. On 459's armeabi-v7a and x86 builds Redex moves each line out into a static
- * helper of its own taking the listener first (02hR.A00 and A01 beside the listener 02hR.F5q on
- * 386513438), and the listener is then the one method calling both helpers. None or more than one of
- * either stops the patch.
+ * method loading both (`01lI.F71` on 386614099, the same one method on 386614042 to 386614101). None
+ * or more than one stops the patch.
  */
 private fun findBarHeightsListener(): MutableMethod {
     fun logging(line: String) = classesLoadingString(line).flatMap { it.methods }.filter { loadsString(it, line) }
     val status = logging(STATUS_BAR_CHANGED)
     val nav = logging(NAV_BAR_CHANGED)
     val both = status.filter { method -> nav.any { it.sameMethodAs(method) } }
-    val listener = both.singleOrNull() ?: run {
-        if (both.isNotEmpty()) refuse("expected exactly one window insets listener in this Instagram build, found ${both.size}")
-        val statusLog = status.singleOrNull()
-        val navLog = nav.singleOrNull()
-        if (statusLog == null || navLog == null) {
-            refuse("expected exactly one window insets listener in this Instagram build, found none, and ${status.size} and ${nav.size} methods logging its lines")
-        }
-        val logs = listOf(statusLog, navLog)
-        if (logs.any { !AccessFlags.STATIC.isSet(it.accessFlags) }) {
-            refuse("the window insets listener's lines are logged apart, by methods that aren't static")
-        }
-        val callers = classesCalling(statusLog.definingClass, statusLog.name, statusLog.parameterTypes.map(CharSequence::toString), statusLog.returnType)
-            .flatMap { it.methods }.filter { method -> logs.all { log -> method.calls(log) } }
-        callers.singleOrNull()
-            ?: refuse("expected exactly one window insets listener calling both of its log lines' helpers, found ${callers.size}")
-    }
+    val listener = both.singleOrNull()
+        ?: refuse("expected exactly one window insets listener in this Instagram build, found ${both.size} (${status.size} and ${nav.size} methods logging its lines)")
     return mutableClassDefBy(listener.definingClass).methods.single { it.sameMethodAs(listener) }
 }
 
 private fun Method.sameMethodAs(other: Method) = definingClass == other.definingClass && name == other.name &&
     returnType == other.returnType && parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString)
-
-private fun Method.calls(target: Method) = implementation?.instructions?.any { instruction ->
-    val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-    call != null && call.definingClass == target.definingClass && call.name == target.name && call.returnType == target.returnType &&
-        call.parameterTypes.map(CharSequence::toString) == target.parameterTypes.map(CharSequence::toString)
-} == true
 
 /**
  * Has both bar heights Instagram's window insets listener keeps ask FullScreenBars first, once for
@@ -138,7 +115,7 @@ internal val barHeightsPatch = patch {
  * extension.
  *
  * The extension finds the reels viewer and the tab bar's tabs by the names Instagram looks them up by
- * (clips_viewer_container, tab_bar, clips_tab, feed_tab, the same ids on all seven 450 builds) once an
+ * (clips_viewer_container, tab_bar, clips_tab, feed_tab, all in the resources of 386614042 to 386614101) once an
  * activity resumes, and the application-start hook the settings patch already writes starts the
  * watching. Instagram's code changes in one place (#147): its window insets listener keeps each bar's
  * height in a static field its screens pad by, and keeps the old height while the bar is hidden, so
@@ -225,7 +202,7 @@ private fun List<Instruction>.heightsNotifyAt(): Int = (2 until size).firstOrNul
         this[at - 2].opcode == Opcode.SGET && this[at - 1].opcode == Opcode.SGET
 } ?: refuse("the window insets listener hands its height listeners no two stored heights")
 
-/** The height listeners' method the listener calls with the two heights, like 0Dvn.GES(II)V on 451. */
+/** The height listeners' method the listener calls with the two heights, like 0Fln.GQZ(II)V on 386614099. */
 internal fun Method.heightsListenerCall(): MethodReference {
     val code = implementation?.instructions?.toList().orEmpty()
     return (code[code.heightsNotifyAt()] as ReferenceInstruction).reference as MethodReference
@@ -239,7 +216,8 @@ private fun FieldReference.sameAs(other: FieldReference) =
  * bar's [KEEP_STATUS_BAR_HEIGHT] and the navigation bar's [KEEP_NAV_BAR_HEIGHT] (#196). As an
  * activity pauses, FullScreenBars puts back each height it answered 0 for, since a chat opening in its
  * own activity reads them before that window's insets reach the listener. The fields must be public
- * statics of a public class, as on 451, for the extension to write them.
+ * statics of a public class, as on 386614042 to 386614101 (07vn's on 386614099), for the extension to
+ * write them.
  */
 internal fun fillKeptHeights(stores: List<BarHeightStore>) {
     val bars = classDefByOrNull(FULL_SCREEN_BARS)?.let { mutableClassDefBy(FULL_SCREEN_BARS) }
@@ -264,9 +242,9 @@ internal fun fillKeptHeights(stores: List<BarHeightStore>) {
 
 /**
  * Where a screen's bar heights listener is registered and removed: the class holding the heights,
- * and each class of the app it keeps in a static field. On 455 the holder does it itself; on 456 its
- * companion (08bA on 386214574, kept in 08bs.A0G) registers through an instance (Activity, listener,
- * once) and removes through a static (Activity, listener).
+ * and each class of the app it keeps in a static field. On 386614042 to 386614101 the holder has no
+ * method taking an Activity, and its companion (07vl on 386614099, kept in 07vn.A0G) registers through
+ * an instance (Activity, listener, once), A0A there, and removes through an (Activity, listener).
  */
 internal fun heightListenerHomes(holderType: String): List<String> {
     val holder = classDefByOrNull(holderType) ?: refuse("$holderType isn't in the app")
@@ -322,7 +300,8 @@ internal fun followHeightListeners(holderType: String, call: MethodReference) {
 }
 
 /**
- * The main activity's method that shows or hides its tab bar, like A0X(IZ)V on 456's 386214574: the
+ * The main activity's method that shows or hides its tab bar, like A0Y(IZ)V on 386614099 (A0a on
+ * 386614048 and 386614049): the
  * one private [TAB_BAR_VISIBILITY_PARAMETERS] V the activity's static layout for a new screen size
  * ([TAB_BAR_MIGRATION]) calls on it, the visibility first. That layout runs from the activity's own
  * bar heights listener, one of those FullScreenBars keeps and tells, and shows the bar again.
@@ -349,7 +328,7 @@ internal fun tabBarVisibilityMethod(): MutableMethod {
     return method
 }
 
-/** The tab bar's show-or-hide method takes the visibility and, since 456, a boolean after it. */
+/** The tab bar's show-or-hide method takes the visibility and a boolean after it (386614042 to 386614101). */
 internal val TAB_BAR_VISIBILITY_PARAMETERS = listOf("I", "Z")
 
 /**
