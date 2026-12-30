@@ -6,6 +6,7 @@ package app.morphe.patches.instagram.direct.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -62,6 +63,35 @@ private fun Instruction.messageLookup(): MethodReference? {
 }
 
 /**
+ * The newer 460 builds' outlined lookup (0027.A0V on 386614048): a static call taking the account's
+ * session, the chat key and the message id, whose whole body is the static call on the session, the
+ * lookup on its answer with the key and the id, and the return of what the lookup found. Answers the
+ * lookup inside, or null for any other call.
+ */
+private fun Instruction.outlinedLookup(): MethodReference? {
+    if (opcode != Opcode.INVOKE_STATIC) return null
+    val call = call() ?: return null
+    if (call.parameterTypes.map(Any::toString) != listOf(USER_SESSION, THREAD_KEY, STRING) || !call.returnType.startsWith("L")) return null
+    val helper = classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.name == call.name && it.parameters() == call.parameterTypes.map(Any::toString) &&
+            it.returnType == call.returnType
+    } ?: return null
+    val implementation = helper.implementation ?: return null
+    val body = implementation.instructions.toList()
+    val shape = listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT)
+    if (body.map { it.opcode } != shape) return null
+    val first = implementation.registerCount - 3
+    if (body[0].call()?.parameterTypes?.map(Any::toString) != listOf(USER_SESSION) || body[0].namedRegisters() != listOf(first)) return null
+    val asked = (body[1] as OneRegisterInstruction).registerA
+    if (body[2].namedRegisters() != listOf(asked, first + 1, first + 2)) return null
+    val found = (body[3] as OneRegisterInstruction).registerA
+    if ((body[4] as OneRegisterInstruction).registerA != found) return null
+    return body[2].messageLookup()
+}
+
+private fun Instruction.lookupOrOutlined(): MethodReference? = messageLookup() ?: outlinedLookup()
+
+/**
  * Instagram's one sender for a reaction to a message in a chat: an instance method taking the chat
  * key once and ending in whether the reaction is added, which logs "like", "item" and "created"
  * and looks the message up by the chat key and its id before building the request.
@@ -71,7 +101,7 @@ private fun reactionSenders(): List<Method> = classesLoadingString(REACTION_CREA
         val parameters = method.parameters()
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
             parameters.count { it == THREAD_KEY } == 1 && parameters.lastOrNull() == "Z" &&
-            method.visualCode().count { it.messageLookup() != null } == 1 &&
+            method.visualCode().count { it.lookupOrOutlined() != null } == 1 &&
             loadsString(method, REACTION_LIKE) && loadsString(method, REACTION_ITEM) && loadsString(method, REACTION_CREATED)
     }
 }
@@ -92,21 +122,27 @@ internal fun findReactSeen(marks: MarkReadTargets): ReactSeenTargets? {
     val send = mutableClassDefBy(found.definingClass).methods.single { it.key() == found.key() }
     val code = send.visualCode()
 
-    val lookupAt = code.indexOfFirst { it.messageLookup() != null }
-    val lookup = code[lookupAt].messageLookup()!!
+    val lookupAt = code.indexOfFirst { it.lookupOrOutlined() != null }
+    val lookup = code[lookupAt].lookupOrOutlined()!!
+    val outlined = code[lookupAt].messageLookup() == null
     val (receiver, key, item) = code[lookupAt].namedRegisters().takeIf { it.size == 3 } ?: return null
     val answer = code.getOrNull(lookupAt + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } ?: return null
     val message = (answer as OneRegisterInstruction).registerA
     val at = lookupAt + 2
     if (at >= code.size) return null
 
-    // The lookup's receiver comes straight from a static call on the account's session.
-    val handed = code.getOrNull(lookupAt - 1)
-    if (handed?.opcode != Opcode.MOVE_RESULT_OBJECT || (handed as OneRegisterInstruction).registerA != receiver) return null
-    val staticAt = lookupAt - 2
-    val sessionCall = code.getOrNull(staticAt)?.takeIf { it.opcode == Opcode.INVOKE_STATIC }?.call() ?: return null
-    if (sessionCall.parameterTypes.map(Any::toString) != listOf(USER_SESSION)) return null
-    val session = code[staticAt].namedRegisters().single()
+    // The lookup's receiver comes straight from a static call on the account's session, or the
+    // outlined helper takes the session itself first.
+    val staticAt = if (outlined) lookupAt else lookupAt - 2
+    val session = if (outlined) {
+        receiver
+    } else {
+        val handed = code.getOrNull(lookupAt - 1)
+        if (handed?.opcode != Opcode.MOVE_RESULT_OBJECT || (handed as OneRegisterInstruction).registerA != receiver) return null
+        val sessionCall = code.getOrNull(staticAt)?.takeIf { it.opcode == Opcode.INVOKE_STATIC }?.call() ?: return null
+        if (sessionCall.parameterTypes.map(Any::toString) != listOf(USER_SESSION)) return null
+        code[staticAt].namedRegisters().single()
+    }
 
     // From the static call to the hook the code runs straight through, and nothing in it rewrites
     // the account, the key or the id, so the hook reads what the lookup was handed.

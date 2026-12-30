@@ -21,10 +21,13 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 internal const val REPLIED = "$THREAD_SEEN->replied(Ljava/lang/Object;Ljava/lang/Object;I)V"
@@ -110,8 +113,11 @@ internal fun findReplySeen(seen: ThreadSeenTargets): ReplySeenTargets? {
         if (((name as ReferenceInstruction).reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference)?.string != OPEN_THREAD) {
             return@mapNotNull null
         }
-        if (at < 2 || code[at - 1].opcode != Opcode.MOVE_RESULT_OBJECT || code[at - 2].opcode != Opcode.INVOKE_STATIC) return@mapNotNull null
-        code[at - 2].call()?.takeIf { it.parameterTypes.size == 1 && it.returnType == STRING && it.parameterTypes[0].startsWith("L") }
+        if (at < 2) return@mapNotNull null
+        if (code[at - 1].opcode != Opcode.MOVE_RESULT_OBJECT || code[at - 2].opcode != Opcode.INVOKE_STATIC) {
+            return@mapNotNull loggedRead(code, at - 1, classes)
+        }
+        code[at - 2].call()?.takeIf { it.isThreadIdRead() }
     }.distinctBy { it.key() }
     val read = reads.singleOrNull() ?: return null
     val handle = read.parameterTypes.single().toString()
@@ -152,6 +158,42 @@ internal fun findReplySeen(seen: ThreadSeenTargets): ReplySeenTargets? {
     // Without the sender the receipt can't be sent again, so no reply may let it go.
     if (bridges.size != 2) return null
     return ReplySeenTargets(send, returnAt, answer, session, source, scratch, bridges)
+}
+
+private fun MethodReference.isThreadIdRead() = parameterTypes.size == 1 && returnType == STRING && parameterTypes[0].startsWith("L")
+
+/**
+ * The newer 460 builds (04Df.A0A on 386614048) log the thread id from a logger built for the send:
+ * [got] reads a String field of an object made right there, whose constructor keeps one of its
+ * String parameters in that field, and the send hands that parameter the answer of the static read
+ * off the chat handle. Answers that read, or null for anything else.
+ */
+private fun loggedRead(code: List<Instruction>, got: Int, classes: Map<String, ClassDef>): MethodReference? {
+    if (code[got].opcode != Opcode.IGET_OBJECT) return null
+    val field = code[got].field()?.takeIf { it.type == STRING } ?: return null
+    val logger = (code[got] as TwoRegisterInstruction).registerB
+    val made = (got - 1 downTo 0).firstOrNull { code[it].writes(logger) } ?: return null
+    if (code[made].opcode != Opcode.NEW_INSTANCE || ((code[made] as ReferenceInstruction).reference as? TypeReference)?.type != field.definingClass) return null
+    val built = (made + 1 until got).singleOrNull { at ->
+        code[at].opcode == Opcode.INVOKE_DIRECT && code[at].call()?.let { it.name == "<init>" && it.definingClass == field.definingClass } == true &&
+            (code[at] as FiveRegisterInstruction).registerC == logger
+    } ?: return null
+    val init = code[built].call()!!
+    val constructor = classes[init.definingClass]?.methods?.singleOrNull { it.key() == init.key() } ?: return null
+    val body = constructor.implementation?.instructions?.toList() ?: return null
+    val kept = init.parameterTypes.indices.singleOrNull { index ->
+        init.parameterTypes[index].toString() == STRING && body.any { stored ->
+            stored.opcode == Opcode.IPUT_OBJECT && stored.field()?.let { it.name == field.name && it.definingClass == field.definingClass } == true &&
+                (stored as TwoRegisterInstruction).registerA == constructor.parameterRegisterNumber(index) &&
+                body.none { it.writes(constructor.parameterRegisterNumber(index)) }
+        }
+    } ?: return null
+    if (init.parameterTypes.take(kept).any { it.toString() == "J" || it.toString() == "D" }) return null
+    val call = code[built] as FiveRegisterInstruction
+    val handed = listOf(call.registerD, call.registerE, call.registerF, call.registerG).getOrNull(kept) ?: return null
+    val result = (built - 1 downTo 1).firstOrNull { code[it].writes(handed) } ?: return null
+    if (code[result].opcode != Opcode.MOVE_RESULT_OBJECT || code[result - 1].opcode != Opcode.INVOKE_STATIC) return null
+    return code[result - 1].call()?.takeIf { it.isThreadIdRead() }
 }
 
 /**
