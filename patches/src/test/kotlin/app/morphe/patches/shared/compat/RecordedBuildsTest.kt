@@ -36,7 +36,7 @@ class RecordedBuildsTest {
     fun aRecordedBuildPatchesAndAnyOtherIsRefusedNamingTheRecordedOnes() {
         for (code in AppCompatibilities.VERSIONS.values.flatten()) refuseUnrecordedBuild(code.toString())
 
-        for (code in listOf("386614049", "386614097", "abc", null)) {
+        for (code in listOf("386614102", "386614097", "abc", null)) {
             val failure = assertThrows(PatchException::class.java) { refuseUnrecordedBuild(code) }
             val message = failure.message.orEmpty()
             assertTrue(message, message.startsWith("This Instagram build (version code ${code ?: "missing"}) isn't supported yet"))

@@ -62,17 +62,17 @@ internal object AppCompatibilities {
      * the version code in the manifest and classes.dex differs. Besides the fixture series above,
      * Morphe's API suggests the lowest code of each ABI once Manager is told no code, so those
      * four were patched whole and passed the register check (arm64-v8a 386614042, armeabi-v7a
-     * 386614048, x86 386614043, x86_64 386614051), and so was arm64-v8a 386614084, whose code is
-     * its own. The rest share the code of one of them: 386614055 and 386614125 are 386614042's,
-     * 386614054 and 386614108 are 386614098's, and 386614056 and 386614085 are 386614100's. Not
-     * yet recorded: arm64-v8a 386614049 and x86 386614050, whose code is their own.
+     * 386614048, x86 386614043, x86_64 386614051), and so were arm64-v8a 386614049 and 386614084
+     * and x86 386614050, whose code is their own. The rest share the code of one of them:
+     * 386614055 and 386614125 are 386614042's, 386614054 and 386614108 are 386614098's, and
+     * 386614056 and 386614085 are 386614100's.
      */
     val INSTAGRAM_BUILD_ABIS: Map<Int, SupportedAbi> = listOf(
-        INSTAGRAM_TARGET_VERSION_CODE, 386614042, 386614055, 386614125, 386614084,
+        INSTAGRAM_TARGET_VERSION_CODE, 386614042, 386614055, 386614125, 386614049, 386614084,
     ).associateWith { SupportedAbi.ARM64_V8A } + listOf(
         INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A, 386614048, 386614054, 386614108,
     ).associateWith { SupportedAbi.ARMEABI_V7A } + listOf(
-        INSTAGRAM_TARGET_VERSION_CODE_X86, 386614043, 386614056, 386614085,
+        INSTAGRAM_TARGET_VERSION_CODE_X86, 386614043, 386614056, 386614085, 386614050,
     ).associateWith { SupportedAbi.X86 } + listOf(
         INSTAGRAM_TARGET_VERSION_CODE_X86_64, 386614051,
     ).associateWith { SupportedAbi.X86_64 }
