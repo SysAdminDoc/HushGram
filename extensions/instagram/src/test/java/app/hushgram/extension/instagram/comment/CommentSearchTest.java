@@ -35,7 +35,12 @@ import org.robolectric.shadows.ShadowLooper;
 
 import java.util.concurrent.TimeUnit;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.BaseSettings;
+import app.hushgram.extension.shared.settings.PauseForTests;
 
 /** The search bar over a comments list (#560): each key and arrow looks once, from the last match on. */
 @RunWith(RobolectricTestRunner.class)
@@ -229,6 +234,52 @@ public class CommentSearchTest {
             container.setLayoutParams(slide);
             lay(sheet, 320, 600);
             assertEquals("with nothing slid under the box, rows start at the list's top", 0, host.top());
+        }
+    }
+
+    /**
+     * A comments sheet drawn in Compose has no list container under its view. Such a sheet showed no
+     * box and the report only counted the call, so with the switch on the sheet's maker is told to
+     * draw it with views, and a sheet that comes without the container anyway is reported missing it.
+     */
+    @Test
+    public void theBoxKeepsSheetsOutOfComposeAndASheetWithNoListIsReportedMissingIt() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HookStatus.clear();
+            BaseSettings.PAUSED.save(false);
+            PauseForTests.resume();
+            Settings.COMMENT_SEARCH.resetToDefault();
+            Settings.COMMENT_KEEP_PLACE.resetToDefault();
+            Settings.COMMENT_GIVEAWAY_ODDS.resetToDefault();
+            try {
+                assertEquals("all off, Instagram's pick stands", 1, CommentSearch.composeSheet(1));
+                Settings.COMMENT_SEARCH.save(true);
+                assertEquals("the box needs the sheet drawn with views", 0, CommentSearch.composeSheet(1));
+                assertEquals("a sheet already drawn with views stays so", 0, CommentSearch.composeSheet(0));
+                assertEquals(1, HookStatus.count(FamilyNames.COMMENT_SEARCH, CommentSearch.COUNT_NOT_COMPOSE));
+                Settings.COMMENT_SEARCH.resetToDefault();
+                Settings.COMMENT_KEEP_PLACE.save(true);
+                assertEquals("Keep your place follows the same list", 0, CommentSearch.composeSheet(1));
+                Settings.COMMENT_KEEP_PLACE.resetToDefault();
+                Settings.COMMENT_GIVEAWAY_ODDS.save(true);
+                assertEquals("the odds line goes where the box goes", 0, CommentSearch.composeSheet(1));
+                Settings.COMMENT_GIVEAWAY_ODDS.resetToDefault();
+
+                Settings.COMMENT_SEARCH.save(true);
+                FrameLayout compose = new FrameLayout(activity);
+                compose.addView(new FrameLayout(activity));
+                activity.setContentView(compose);
+                CommentSearch.contentShown(new Object(), compose);
+                assertNull(compose.findViewWithTag(CommentSearch.TAG));
+                assertEquals(java.util.Collections.singletonList("view id '" + CommentSearch.LIST_CONTAINER + "'"),
+                        HookStatus.missing(FamilyNames.COMMENT_SEARCH));
+            } finally {
+                Settings.COMMENT_SEARCH.resetToDefault();
+                Settings.COMMENT_KEEP_PLACE.resetToDefault();
+                Settings.COMMENT_GIVEAWAY_ODDS.resetToDefault();
+                HookStatus.clear();
+            }
         }
     }
 

@@ -17,10 +17,12 @@ import app.morphe.patches.instagram.misc.theme.findCommentsScreens
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
@@ -45,12 +47,17 @@ class SearchCommentsHookTest {
         val declared = ExtensionDex.classDef(COMMENT_SEARCH_SHOWN.substringBefore("->")).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        assertTrue("$COMMENT_SEARCH_SHOWN is not in the extension: $declared", COMMENT_SEARCH_SHOWN.substringAfter("->") in declared)
+        for (hook in listOf(COMMENT_SEARCH_SHOWN, COMMENT_SEARCH_COMPOSE)) {
+            assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
+        }
     }
 
     /**
      * On every build, each comments screen's onViewCreated gets the search call before every
-     * return, reading the screen and its view, with Pure black's call still first.
+     * return, reading the screen and its view, with Pure black's call still first. And the one
+     * method making the sheet drawn in Compose hands its pick to the extension right before testing
+     * it, so the box can keep the sheet drawn with views: on a phone Instagram picked Compose for a
+     * reel opened from a link and a feed carousel, and the box never came there.
      */
     @Test
     fun eachBuildGetsTheSearchBeforeEveryReturn() {
@@ -59,14 +66,38 @@ class SearchCommentsHookTest {
             Fixtures.files { file -> file.extension == "apks" && versions.any { file.name.contains("-$it-") } } + Fixtures.otherBuilds()
         for (build in builds) {
             val screens = mutableListOf<ClassDef>()
+            val makers = mutableListOf<ClassDef>()
             FixtureDex.forEach(build) { dex ->
                 for (classDef in dex.classes) {
+                    if (classDef.methods.any { method -> method.implementation?.instructions?.any { makesComposeScreen(it) } == true }) {
+                        makers += ImmutableClassDef.of(classDef)
+                        continue
+                    }
                     val copy = ImmutableClassDef.of(classDef)
                     if (copy.originalName()?.startsWith(COMMENTS_SCREEN_PREFIX) == true) screens += copy
                 }
             }
             val label = "${build.parentFile.name}/${build.name}"
-            val context = PatchContexts.of(screens)
+            val context = PatchContexts.of(screens + makers)
+            val choice = findComposeChoice(findCommentsScreens())
+            steerFromCompose(choice)
+            val maker = context.mutableClassDefBy(choice.type).methods.single {
+                it.name == choice.method.name && "${it.parameterTypes}" == "${choice.method.parameterTypes}"
+            }.implementation!!.instructions.toList()
+            val call = maker[choice.test]
+            assertEquals("$label: the pick goes to the extension", COMMENT_SEARCH_COMPOSE, (call as? ReferenceInstruction)?.reference?.toString())
+            assertEquals("$label: it reads the register tested", listOf(choice.register, 1),
+                listOf((call as RegisterRangeInstruction).startRegister, call.registerCount))
+            assertEquals("$label: and writes its answer back", listOf(Opcode.MOVE_RESULT, choice.register),
+                listOf(maker[choice.test + 1].opcode, (maker[choice.test + 1] as OneRegisterInstruction).registerA))
+            val test = maker[choice.test + 2]
+            assertEquals("$label: the test reads the answer", listOf(Opcode.IF_EQZ, choice.register),
+                listOf(test.opcode, (test as OneRegisterInstruction).registerA))
+            assertTrue("$label: the Compose screen is made after it", makesComposeScreen(maker[choice.test + 3]))
+            val landing = maker[(test as BuilderOffsetInstruction).target.location.index]
+            assertEquals("$label: 0 still makes the screen drawn with views", Opcode.NEW_INSTANCE, landing.opcode)
+            assertEquals("$label: 0 still makes the screen drawn with views", VIEW_COMMENTS_SCREEN,
+                screens.single { it.type == (landing as ReferenceInstruction).reference.toString() }.originalName())
             val found = findCommentsScreens()
             val returns = found.associateWith { type ->
                 screens.single { it.type == type }.methods.single { it.name == "onViewCreated" }
@@ -134,6 +165,9 @@ class SearchCommentsHookTest {
         )
         return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, listOf(name), listOf(viewCreated))
     }
+
+    private fun makesComposeScreen(instruction: Instruction) = instruction.opcode == Opcode.NEW_INSTANCE &&
+        (instruction as ReferenceInstruction).reference.toString().endsWith("/$COMPOSE_COMMENTS_SCREEN;")
 
     private fun isSearch(instruction: Instruction) =
         (instruction as? ReferenceInstruction)?.reference?.toString() == COMMENT_SEARCH_SHOWN

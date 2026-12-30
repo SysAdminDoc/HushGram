@@ -58,6 +58,7 @@ public final class CommentSearch {
     static final String HOOK = "comment search";
     static final String COUNT_BAR = "comment search box added";
     static final String COUNT_NO_LIST = "comment search found no comments list";
+    static final String COUNT_NOT_COMPOSE = "comments sheet opened without Compose for the box";
 
     /** Marks the box, so a screen whose view is made again gets one box. */
     static final String TAG = "hushgram_comment_search";
@@ -103,12 +104,36 @@ public final class CommentSearch {
     }
 
     /**
+     * Injected where Instagram picks how to draw the comments sheet it's about to open: [compose] is
+     * non-zero when it picked the sheet drawn in Compose, which 460 picks per surface and account.
+     * That sheet has no list of views for the box to sit over or scroll, nor for Keep your place to
+     * follow, so with Search comments, Keep your place or Giveaway odds on this answers 0 and the
+     * sheet opens the way it does where Compose isn't picked. Otherwise [compose] goes back as it
+     * came. Never throws.
+     */
+    public static int composeSheet(int compose) {
+        try {
+            if (compose == 0 || !(on() || CommentOdds.on() || CommentPlace.on())) return compose;
+            HookStatus.counted(FamilyNames.COMMENT_SEARCH, COUNT_NOT_COMPOSE);
+            return 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.COMMENT_SEARCH, HOOK, failure);
+            return compose;
+        }
+    }
+
+    /**
      * Puts the box, the odds line for [oddsScreen] or both above [root]'s comments list; false when
-     * there's no list they can go above.
+     * there's no list they can go above. A sheet with no list container, such as one drawn in
+     * Compose, is recorded as missing it, so a report says why no box came.
      */
     static boolean add(ViewGroup root, boolean search, @Nullable Object oddsScreen) {
         View container = byName(root, LIST_CONTAINER);
-        return container != null && place(container, search, oddsScreen);
+        if (container == null) {
+            HookStatus.missingViewId(FamilyNames.COMMENT_SEARCH, LIST_CONTAINER);
+            return false;
+        }
+        return place(container, search, oddsScreen);
     }
 
     /** Puts the search box alone over the column holding [container], as {@link #place(View, boolean, Object)} does. */
