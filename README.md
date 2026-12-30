@@ -389,14 +389,14 @@ For something that's broken, use the [bug form](https://github.com/SysAdminDoc/H
 | --- | --- |
 | Package | `com.instagram.android` |
 | Version | `460.0.0.45.74` |
-| arm64-v8a builds | `386614099` (320-640dpi) for most phones, `386614042`, `386614055`, `386614125` |
+| arm64-v8a builds | `386614099` (320-640dpi) for most phones, `386614042`, `386614055`, `386614084`, `386614125` |
 | armeabi-v7a builds | `386614098`, `386614048`, `386614054`, `386614108`, for older 32-bit phones |
 | x86 builds | `386614100`, `386614043`, `386614056`, `386614085`, for x86 emulators |
 | x86_64 builds | `386614101`, `386614051`, for x86_64 emulators and Chromebooks |
 | Minimum Android version | Android 9 (API 28) |
 | Where to get it | [APKMirror](https://www.apkmirror.com/apk/instagram/instagram-instagram/) |
 
-Other Instagram versions haven't been checked. Meta publishes several APKs under one version name, so go by the build number too. APKMirror lists 17 builds of 460.0.0.45.74, and three of them (386614049, 386614050 and 386614084) haven't been checked yet. Patching one of those stops with a message saying so.
+Other Instagram versions haven't been checked. Meta publishes several APKs under one version name, so go by the build number too. APKMirror lists 17 builds of 460.0.0.45.74, and two of them (386614049 and 386614050) haven't been checked yet. Patching one of those stops with a message saying so.
 
 Patching raises the minimum to Android 9 for the armeabi-v7a and x86 builds, which Instagram ships with an Android 8 minimum. HushGram's settings use Android 9 APIs.
 
