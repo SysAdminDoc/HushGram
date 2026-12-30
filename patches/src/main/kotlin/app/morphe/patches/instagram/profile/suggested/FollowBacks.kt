@@ -104,8 +104,14 @@ internal fun findFollowBacks(): FollowBacksSite {
     val code = parser.implementation!!.instructions.toList()
     val end = (at + 1 until code.size).firstOrNull { stringLoadedAt(code, it) != null } ?: code.size
 
+    // 460's 386614048 makes the list through a static answering a new one (0001.A14 on 386614048), so
+    // the move-result taking its answer counts as the list's making too.
     val made = (at + 1 until end).firstOrNull {
-        code[it].opcode == Opcode.NEW_INSTANCE && ((code[it] as ReferenceInstruction).reference as TypeReference).type == ARRAY_LIST
+        code[it].opcode == Opcode.NEW_INSTANCE && ((code[it] as ReferenceInstruction).reference as TypeReference).type == ARRAY_LIST ||
+            code[it].opcode == Opcode.MOVE_RESULT_OBJECT && code[it - 1].opcode == Opcode.INVOKE_STATIC &&
+            ((code[it - 1] as ReferenceInstruction).reference as? MethodReference)?.let { call ->
+                call.parameterTypes.isEmpty() && call.returnType == ARRAY_LIST
+            } == true
     } ?: refuse("$where doesn't make a list for \"$FOLLOW_BACKS_KEY\"")
     val register = (code[made] as OneRegisterInstruction).registerA
     val stores = (made + 1 until end).filter {
