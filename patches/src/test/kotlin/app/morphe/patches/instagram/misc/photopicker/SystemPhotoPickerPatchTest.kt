@@ -65,27 +65,33 @@ class SystemPhotoPickerPatchTest {
 
             val opener = context.code(sites.opener)
             val flag = opener.indexOfFirst { it.referenceText() == SHOW_ENTRY }
-            assertEquals("$name: the flag hook sits where the patch found it", sites.flagAt, flag)
+            assertEquals("$name: the flag hook sits where the patch found it, past the arm", sites.flagAt + 3, flag)
             assertEquals("$name: it is handed the flag", listOf(sites.flagRegister), opener[flag].registers())
             assertEquals("$name: its answer is the flag", sites.flagRegister, (opener[flag + 1] as OneRegisterInstruction).registerA)
             assertEquals("$name: the gallery branches on it as before", Opcode.IF_NEZ, opener[flag + 2].opcode)
             assertEquals("$name: on a stock MobileConfig read", Opcode.MOVE_RESULT, opener[flag - 1].opcode)
             val menuCall = opener.indexOfFirst { it.referenceText() == POST_MENU }
-            assertEquals("$name: the action goes over right before the menu call", sites.menuCallAt + 2, menuCall)
+            assertEquals("$name: the action goes over right before the menu call", sites.menuCallAt + 5, menuCall)
             assertEquals("$name: the action's register", listOf(sites.actionRegister), opener[menuCall].registers())
             assertTrue("$name: then the menu opens", opener[menuCall + 1].referenceText()!!.startsWith(sites.menu.definingClass + "->"))
             assertEquals("$name: six instructions added to the gallery", stock.size + 6, opener.size)
 
-            // The post tab's album sheet: the gallery hands over its fragment and request code right
-            // before the sheet branch returns.
-            val handover = opener.indexOfFirst { it.referenceText() == POST_SHEET }
-            assertTrue("$name: right after the album sheet opens", opener[handover - 3].referenceText()!!.startsWith(sites.menu.definingClass + "->"))
-            assertEquals("$name: the fragment is read off the gallery", Opcode.IGET_OBJECT, opener[handover - 2].opcode)
-            assertEquals("$name: the gallery parameter", sites.galleryRegister, (opener[handover - 2] as TwoRegisterInstruction).registerB)
-            assertEquals("$name: the field the menu action starts from", sites.fragmentField.toString(), opener[handover - 2].referenceText())
-            assertEquals("$name: Instagram's outside gallery request code", 0x1339, (opener[handover - 1] as NarrowLiteralInstruction).narrowLiteral)
+            // The post tab's album sheet is built inside the call that opens it, its view model
+            // reading the config before the call returns, so the gallery hands over its fragment and
+            // request code first thing, before anything else in the opener runs.
+            val handover = opener.indexOfFirst { it.referenceText() == ARM_SHEET }
+            assertEquals("$name: the arm is the opener's first call", 2, handover)
+            assertEquals("$name: the fragment is read off the gallery", Opcode.IGET_OBJECT, opener[0].opcode)
+            assertEquals("$name: into a local", 0, (opener[0] as TwoRegisterInstruction).registerA)
+            assertEquals("$name: off the gallery parameter", sites.galleryRegister, (opener[0] as TwoRegisterInstruction).registerB)
+            assertEquals("$name: the opener's second parameter", sites.opener.implementation!!.registerCount - 1, sites.galleryRegister)
+            assertEquals("$name: the field the menu action starts from", sites.fragmentField.toString(), opener[0].referenceText())
+            assertEquals("$name: Instagram's outside gallery request code", 0x1339, (opener[1] as NarrowLiteralInstruction).narrowLiteral)
             assertEquals("$name: handed both", listOf(0, 1), opener[handover].registers())
-            assertEquals("$name: then the sheet branch returns", Opcode.RETURN_VOID, opener[handover + 1].opcode)
+            assertEquals("$name: then the opener goes on as it was", stock[0].opcode, opener[3].opcode)
+            assertTrue("$name: and still opens the album sheet and returns",
+                opener[sites.sheetCallAt + 6].referenceText()!!.startsWith(sites.menu.definingClass + "->") &&
+                    opener[sites.sheetCallAt + 7].opcode == Opcode.RETURN_VOID)
 
             val config = context.code(sheet.config)
             assertEquals("$name: the config writer notes its arguments first", SHEET_CONFIG, config[0].referenceText())
@@ -146,7 +152,7 @@ class SystemPhotoPickerPatchTest {
             assertEquals("$name: and answers the type", sites.typeRegister, (result[type + 1] as OneRegisterInstruction).registerA)
 
             for ((method, hook) in listOf(factory to GET_PICKER_INTENT, opener to SHOW_ENTRY, opener to POST_MENU,
-                    menu to ENTRY_ICON, launcher to LAUNCH, result to RESULT_TYPE, opener to POST_SHEET, config to SHEET_CONFIG,
+                    menu to ENTRY_ICON, launcher to LAUNCH, result to RESULT_TYPE, opener to ARM_SHEET, config to SHEET_CONFIG,
                     reader to SHEET_ENTRY, pick to SHEET_PICK)) {
                 assertEquals("$name: $hook once", 1, method.count { it.referenceText() == hook })
             }
@@ -161,7 +167,7 @@ class SystemPhotoPickerPatchTest {
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         for (hook in listOf(SHOW_ENTRY, POST_MENU, GET_PICKER_INTENT, PICKER_ICON, PICKER_LABEL, ENTRY_ICON, LAUNCH, RESULT_TYPE,
-                POST_SHEET, SHEET_CONFIG, SHEET_ENTRY, SHEET_EMPTY, SHEET_HAS_ENTRY, SHEET_LABEL, SHEET_ICON, SHEET_PICK)) {
+                ARM_SHEET, SHEET_CONFIG, SHEET_ENTRY, SHEET_EMPTY, SHEET_HAS_ENTRY, SHEET_LABEL, SHEET_ICON, SHEET_PICK)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         }
     }

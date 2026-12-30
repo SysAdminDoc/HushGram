@@ -56,7 +56,7 @@ internal const val ENTRY_ICON =
     "$SYSTEM_PHOTO_PICKER->entryIcon(Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;"
 internal const val LAUNCH = "$SYSTEM_PHOTO_PICKER->launch(Landroid/content/Intent;Ljava/lang/Object;I)Z"
 internal const val RESULT_TYPE = "$SYSTEM_PHOTO_PICKER->resultType(Landroid/content/Intent;Ljava/lang/String;)Ljava/lang/String;"
-internal const val POST_SHEET = "$SYSTEM_PHOTO_PICKER->postSheet(Ljava/lang/Object;I)V"
+internal const val ARM_SHEET = "$SYSTEM_PHOTO_PICKER->armSheet(Ljava/lang/Object;I)V"
 internal const val SHEET_CONFIG = "$SYSTEM_PHOTO_PICKER->sheetConfig(Landroid/os/Bundle;)V"
 internal const val SHEET_ENTRY = "$SYSTEM_PHOTO_PICKER->sheetEntry(Landroid/os/Bundle;ILjava/lang/Object;)Z"
 internal const val SHEET_EMPTY = "$SYSTEM_PHOTO_PICKER->sheetEmpty(ILjava/lang/Object;)Z"
@@ -116,10 +116,11 @@ private const val CASE_REACH = 40
  *
  * That menu only opens for the story and reels tabs. On the post tab the album name opens Instagram's
  * album sheet ("Select album") instead, whatever the photo permission, and the sheet has its own
- * Google Photos row its config can switch on. Eight more hooks put the picker there: the post
- * gallery hands the sheet it just opened its fragment and the request code the menu's action starts
- * with, the sheet's config writer notes the arguments it filled in so that handover can claim them,
- * the sheet's view model asks whether its arguments are the post gallery's before reading the Google
+ * Google Photos row its config can switch on. Eight more hooks put the picker there: first thing on
+ * the album name's tap, the post gallery hands over its fragment and the request code the menu's
+ * action starts with (the sheet is built inside that tap, so later would be too late), the sheet's
+ * config writer claims that handover for the arguments it fills in, the sheet's view model asks
+ * whether its arguments are the post gallery's before reading the Google
  * Photos argument, its section builder keeps going for such a sheet when it has no albums and lists
  * the row with the picker's label and icon, and the controller's album pick, handed that row, starts
  * the picker from the gallery's fragment under that request code (so the same result handler imports
@@ -153,8 +154,8 @@ val systemPhotoPickerPatch = patch(
  * menu at [menuCallAt] with the action in [actionRegister]. The [launcher] starts the action's
  * intent. The [result] handler reads the item's type from [intentRegister] into [typeRegister], and
  * its hook goes at [typeAt]. The action's case starts the intent from the gallery's [fragmentField]
- * with the request code [request]. The opener's other branch opens the album sheet and returns at
- * [sheetAt], with the gallery in [galleryRegister].
+ * with the request code [request]. The opener's other branch opens the album sheet at [sheetCallAt]
+ * and returns; the opener gets the gallery in [galleryRegister], and the sheet's hook goes at its start.
  */
 internal class PickerSites(
     val factory: Method,
@@ -178,7 +179,7 @@ internal class PickerSites(
     val typeRegister: Int,
     val fragmentField: FieldReference,
     val request: Int,
-    val sheetAt: Int,
+    val sheetCallAt: Int,
     val galleryRegister: Int,
 )
 
@@ -346,18 +347,19 @@ internal fun findPickerSites(): PickerSites {
     if (typeAt in result.jumpTargets()) refuse("something in ${result.text()} jumps to where the type hook goes")
 
     // The other branch opens the album sheet through the menu's own class, with no arguments, and
-    // returns. Nothing is live after that call, so right before the return two locals can carry the
-    // gallery's fragment, read off the opener's gallery parameter (which nothing in the opener
-    // writes), and the request code.
+    // returns. The sheet's fragment transaction runs inside that call, so its view model reads the
+    // config before the call returns: the gallery's fragment, read off the opener's gallery
+    // parameter, and the request code are handed over first thing in the opener, where no local is
+    // live yet and the parameter is still the gallery.
     val sheetCalls = code.indices.filter { at ->
         val called = code[at].methodRef()
         called != null && called.definingClass == menu.definingClass && called.parameterTypes.isEmpty() &&
             called.returnType == "V" && code.getOrNull(at + 1)?.opcode == Opcode.RETURN_VOID
     }
-    val sheetAt = (sheetCalls.singleOrNull() ?: refuse("expected ${opener.text()} to open the album sheet once, found ${sheetCalls.size}")) + 1
-    if (sheetAt in opener.jumpTargets()) refuse("something in ${opener.text()} jumps to the return after the album sheet")
+    val sheetCallAt = sheetCalls.singleOrNull() ?: refuse("expected ${opener.text()} to open the album sheet once, found ${sheetCalls.size}")
+    if (0 in opener.jumpTargets()) refuse("something in ${opener.text()} jumps to its start")
     val galleryRegister = opener.firstParameterRegister() + 1
-    if (galleryRegister > 15 || opener.writes(galleryRegister)) refuse("${opener.text()} doesn't keep its gallery parameter as is in v0 to v15")
+    if (galleryRegister > 15) refuse("${opener.text()} keeps its gallery parameter past v15")
     if (opener.localRegisterCount() < 2) refuse("${opener.text()} has fewer than two locals for the album sheet hook")
 
     return PickerSites(
@@ -365,7 +367,7 @@ internal fun findPickerSites(): PickerSites {
         menu, iconAt, (menuCode[icon + 1] as OneRegisterInstruction).registerA,
         opener, flagAt, flagRegister, menuCallAt, actionRegister,
         launcher, result, typeAt, intentRegister, typeRegister,
-        fragmentField, request, sheetAt, galleryRegister,
+        fragmentField, request, sheetCallAt, galleryRegister,
     )
 }
 
@@ -529,18 +531,19 @@ internal fun findSheetSites(sites: PickerSites): SheetSites {
 }
 
 /**
- * Writes the six hooks, and the sheet branch's handover of the gallery's fragment and request code.
- * The opener's later indexes go in first, so the earlier ones are still where they were read.
+ * Writes the six hooks, and the opener's handover of the gallery's fragment and request code to the
+ * album sheet it may open. The opener's later indexes go in first, so the earlier ones are still
+ * where they were read.
  */
 internal fun hookPickerSites(sites: PickerSites) {
     mutable(sites.opener).apply {
         val action = sites.actionRegister
         val flag = sites.flagRegister
         val hooks = listOf(
-            sites.sheetAt to """
+            0 to """
                 iget-object v0, v${sites.galleryRegister}, ${sites.fragmentField.text()}
                 const v1, ${sites.request}
-                invoke-static { v0, v1 }, $POST_SHEET
+                invoke-static { v0, v1 }, $ARM_SHEET
             """,
             sites.menuCallAt to "invoke-static/range { v$action .. v$action }, $POST_MENU",
             sites.flagAt to """

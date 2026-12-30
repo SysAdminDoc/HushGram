@@ -7102,9 +7102,10 @@ once-call Lapp/hushgram/extension/instagram/reels/LikedReels;->opened(Ljava/lang
 # armed, builds the entry from pickerIcon and pickerLabel; Instagram's (Intent, Fragment, int) launcher
 # (07ua.A0K, of its three such launchers the one taking its scope from A08 on every 460 build) asks
 # launch and returns its yes. The post gallery's opener of its album menu (0D4e.A08, static, loading
-# draftsTabView, which 386614098 pools) passes the server flag through showEntry, hands the menu's action
-# to postMenu right before the menu call, and hands the album sheet it opens instead the gallery's
-# fragment and request code through postSheet before that branch's return. The menu (0EXe.A01, loading
+# draftsTabView, which 386614098 pools) hands armSheet the gallery's fragment and request code first
+# thing (the album sheet it opens on the post tab runs its fragment transaction inside 0EXe.A00, so the
+# sheet's view model reads its config before that call returns), passes the server flag through
+# showEntry, and hands the menu's action to postMenu right before the menu call. The menu (0EXe.A01, loading
 # album_picker_dropdown) swaps the entry's icon through entryIcon, and the gallery fragment's
 # onActivityResult (0D4c) fills in the picked item's MIME type through resultType. That rule is
 # class-holding: 386614048 to 051 move onActivityResult's stagedProxy throw into a static ()V, but
@@ -7125,7 +7126,8 @@ start-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->launch(Lan
 once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->launch(Landroid/content/Intent;Ljava/lang/Object;I)Z in static (Landroid/content/Intent;Landroidx/fragment/app/Fragment;I)Z holding LX/*;->A08()LX/*; LX/*;->*(Landroid/content/Intent;Landroidx/fragment/app/Fragment;I)Z
 once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->showEntry(I)Z in static (Landroid/view/View;LX/*;)V pooled holding draftsTabView
 once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->postMenu(Ljava/lang/Object;)V in static (Landroid/view/View;LX/*;)V pooled holding draftsTabView
-once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->postSheet(Ljava/lang/Object;I)V in static (Landroid/view/View;LX/*;)V pooled holding draftsTabView
+start-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->armSheet(Ljava/lang/Object;I)V in static (Landroid/view/View;LX/*;)V pooled holding draftsTabView
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->armSheet(Ljava/lang/Object;I)V in static (Landroid/view/View;LX/*;)V pooled holding draftsTabView
 once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->entryIcon(Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable; in instance (Landroid/view/View;LX/*;LX/*;Lkotlin/jvm/functions/Function1;Z)V pooled holding album_picker_dropdown
 once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->resultType(Landroid/content/Intent;Ljava/lang/String;)Ljava/lang/String; in instance (IILandroid/content/Intent;)V pooled class-holding stagedProxy
 once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->sheetConfig(Landroid/os/Bundle;)V in instance (Landroid/os/Bundle;)V pooled holding args_can_show_google_photos_entry_point

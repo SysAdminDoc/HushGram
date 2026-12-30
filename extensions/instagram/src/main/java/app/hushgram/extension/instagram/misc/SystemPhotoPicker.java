@@ -58,10 +58,11 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * album sheet, which has a Google Photos row of its own behind a config argument. There the patch
  * calls in at eight more places:
  * <ul>
- *   <li>{@link #sheetConfig}: the sheet's config writer, with the arguments it fills in.</li>
- *   <li>{@link #postSheet}: right after the post gallery opened the sheet, with the gallery's fragment
- *       and the request code its menu action starts with. It claims the arguments written just now on
- *       this thread.</li>
+ *   <li>{@link #armSheet}: first thing when the post gallery's album name is tapped, with the
+ *       gallery's fragment and the request code its menu action starts with. The sheet is built
+ *       inside that call (its transaction runs at once), so the arm has to come before it.</li>
+ *   <li>{@link #sheetConfig}: the sheet's config writer, with the arguments it fills in. Armed just
+ *       now on this thread, it claims them for the gallery.</li>
  *   <li>{@link #sheetEntry}: the sheet's view model reading its Google Photos argument. Claimed
  *       arguments make it a picker sheet, which answers yes.</li>
  *   <li>{@link #sheetEmpty}, {@link #sheetHasEntry}, {@link #sheetLabel} and {@link #sheetIcon}: the
@@ -110,10 +111,10 @@ public final class SystemPhotoPicker {
     /** Whether the factory's last answer was the picker's entry, so the menu draws its icon. */
     private static volatile boolean lastWasPicker;
 
-    /** The album sheet arguments written last, by which thread, and when. */
-    private static volatile WeakReference<Bundle> lastArguments = new WeakReference<>(null);
-    private static volatile Thread lastArgumentsBy;
-    private static volatile long lastArgumentsAt;
+    /** The post gallery that is opening its album sheet, the thread it's on, and when. */
+    private static volatile Gallery armedSheet;
+    private static volatile Thread armedSheetBy;
+    private static volatile long armedSheetAt;
 
     /**
      * The post gallery behind an album sheet: its fragment, held weakly since the fragment holds the
@@ -159,9 +160,11 @@ public final class SystemPhotoPicker {
     /**
      * Right before the post gallery opens its album menu. A non-null [action] means the menu lists an
      * outside gallery entry, so the factory it calls next on this thread answers the picker's entry.
+     * The menu opens instead of the album sheet, so the sheet's arm ({@link #armSheet}) is dropped.
      */
     public static void postMenu(@Nullable Object action) {
         try {
+            armedSheet = null;
             if (action != null && pickerIntent() != null) {
                 armedBy = Thread.currentThread();
                 armedAt = clock.now();
@@ -279,35 +282,42 @@ public final class SystemPhotoPicker {
         }
     }
 
-    /** The album sheet's config writer, with the [arguments] it fills in, noted for {@link #postSheet}. */
-    public static void sheetConfig(@Nullable Bundle arguments) {
+    /**
+     * First thing when the post gallery's album name is tapped, with the gallery's [fragment] and the
+     * [request] code its menu action starts the outside gallery with. The album sheet that tap opens
+     * writes its config on this thread and is built inside the same call, its view model reading the
+     * config before the call returns, so the gallery is armed first and {@link #sheetConfig} claims
+     * the arguments. The story and reels tabs open the album menu instead, which drops the arm.
+     */
+    public static void armSheet(@Nullable Object fragment, int request) {
         try {
-            if (arguments == null || !on()) return;
-            lastArguments = new WeakReference<>(arguments);
-            lastArgumentsBy = Thread.currentThread();
-            lastArgumentsAt = clock.now();
+            if (fragment == null || pickerIntent() == null) {
+                armedSheet = null;
+                return;
+            }
+            armedSheetBy = Thread.currentThread();
+            armedSheetAt = clock.now();
+            armedSheet = new Gallery(fragment, request);
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.SYSTEM_PHOTO_PICKER, "sheet arguments", failure);
+            armedSheet = null;
+            HookStatus.threw(FamilyNames.SYSTEM_PHOTO_PICKER, "album sheet", failure);
         }
     }
 
     /**
-     * Right after the post gallery opened its album sheet, with the gallery's [fragment] and the
-     * [request] code its menu action starts the outside gallery with. The sheet's arguments, written
-     * during that call on this thread, keep both for as long as the sheet lives. Each written set is
-     * claimed once.
+     * The album sheet's config writer, with the [arguments] it fills in. Armed by the post gallery
+     * just now on this thread, the arguments keep the gallery for as long as the sheet lives. Each
+     * arm is claimed once.
      */
-    public static void postSheet(@Nullable Object fragment, int request) {
+    public static void sheetConfig(@Nullable Bundle arguments) {
         try {
-            Bundle arguments = lastArguments.get();
-            lastArguments = new WeakReference<>(null);
-            if (fragment == null || arguments == null || lastArgumentsBy != Thread.currentThread()
-                    || clock.now() - lastArgumentsAt >= ARMED_MS || pickerIntent() == null) {
-                return;
-            }
-            galleries.put(arguments, new Gallery(fragment, request));
+            if (arguments == null || armedSheetBy != Thread.currentThread()) return;
+            Gallery gallery = armedSheet;
+            armedSheet = null;
+            if (gallery == null || clock.now() - armedSheetAt >= ARMED_MS || pickerIntent() == null) return;
+            galleries.put(arguments, gallery);
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.SYSTEM_PHOTO_PICKER, "album sheet", failure);
+            HookStatus.threw(FamilyNames.SYSTEM_PHOTO_PICKER, "sheet arguments", failure);
         }
     }
 
@@ -323,6 +333,7 @@ public final class SystemPhotoPicker {
             Gallery gallery = arguments == null ? null : galleries.get(arguments);
             if (gallery == null || pickerIntent() == null) {
                 pickerSheets.remove(sheet);
+                if (on()) Logger.printDebug(() -> "System photo picker: an album sheet the post gallery didn't arm keeps Instagram's rows");
                 return original != 0;
             }
             pickerSheets.put(sheet, gallery);
@@ -413,14 +424,16 @@ public final class SystemPhotoPicker {
         return !segments.isEmpty() && segments.get(0).startsWith("picker");
     }
 
-    /** The picker's intent, marked as this class's, while it's on and this phone can open it; else null. */
+    /**
+     * The picker's intent, marked as this class's, while it's on and this phone has one; else null.
+     * Every Android 13 and later phone has it in its media provider, so the version decides, as in
+     * AndroidX's own check. Asking the package manager instead leaves it to package visibility,
+     * which Instagram's manifest doesn't declare for this intent.
+     */
     @Nullable
     private static Intent pickerIntent() {
         if (!on() || Build.VERSION.SDK_INT < FIRST_SDK) return null;
-        Context context = Utils.getContext();
-        if (context == null) return null;
-        Intent intent = new Intent(ACTION_PICK_IMAGES).putExtra(MARKER, true);
-        return intent.resolveActivity(context.getPackageManager()) == null ? null : intent;
+        return new Intent(ACTION_PICK_IMAGES).putExtra(MARKER, true);
     }
 
     private static boolean on() {
@@ -432,9 +445,9 @@ public final class SystemPhotoPicker {
         armedBy = null;
         armedAt = 0L;
         lastWasPicker = false;
-        lastArguments = new WeakReference<>(null);
-        lastArgumentsBy = null;
-        lastArgumentsAt = 0L;
+        armedSheet = null;
+        armedSheetBy = null;
+        armedSheetAt = 0L;
         galleries.clear();
         pickerSheets.clear();
         lastPickerSheet = new WeakReference<>(null);
