@@ -46,9 +46,9 @@ internal const val RECYCLER_VIEW = "Landroidx/recyclerview/widget/RecyclerView;"
 internal const val TRANSITION_NAME = "Landroid/view/View;->getTransitionName()Ljava/lang/String;"
 
 /**
- * The Reels tab's argument the extension reads to know whose profile it is. 456 dropped the purge
- * markers the tab was found by, so the tab is the class whose onCreate reads this, and the opener the
- * Reels viewer's author row calls is Keep the tab bar on a reel's profile's [authorProfileOpeners].
+ * The Reels tab's argument the extension reads to know whose profile it is. The tab is the class
+ * whose onCreate reads this (091H on 386614099), and the opener the Reels viewer's author row calls
+ * is Keep the tab bar on a reel's profile's [authorProfileOpeners].
  */
 internal const val USER_KEY = "ClipsProfileTabFragment.ARGS_PROFILE_USER_ID"
 
@@ -60,9 +60,9 @@ internal const val POSTS_GRID = "Lcom/instagram/profile/fragment/ProfileMediaTab
 internal const val GRID_KEY = "ProfileMediaTabFragment.profile_tab_identifier"
 
 /**
- * What the posts grid's tile binder names a tile's picture by, its place in the grid after it. 454
- * names the tile by nothing the search can match, so the binder hands the extension the tile and its
- * media instead (#689).
+ * What the posts grid's tile binder names a tile's picture by, its place in the grid after it
+ * (094u.A02 on 386614099). That name is nothing the search can match, so the binder hands the
+ * extension the tile and its media instead (#689).
  */
 internal const val POSTS_TILE = "profile_grid_item_"
 
@@ -173,9 +173,10 @@ private fun onlyMediaOf(type: String): Field? =
     classDefByOrNull(type)?.fields?.filter { it.type == MEDIA && !AccessFlags.STATIC.isSet(it.accessFlags) }?.singleOrNull()
 
 /**
- * Media's one getter of `is_active_trial`, which the extension reads to skip a trial reel, one that
- * isn't on its poster's profile (#225). Only that skip needs it, so a build where it can't be told
- * answers null, after the patch log says why, and every reel is looked for.
+ * The bridge to whether a reel is on trial, which the extension reads to skip a trial reel, one that
+ * isn't on its poster's profile (#225), answered from the trial dict Media's holder keeps. Only that
+ * skip needs it, so a build where it can't be told answers null, after the patch log says why, and
+ * every reel is looked for.
  */
 private fun findTrialBridge(): (() -> Unit)? = try {
     activeTrialBridge(REEL_ORIGIN_PATCH)
@@ -188,7 +189,8 @@ private fun findTrialBridge(): (() -> Unit)? = try {
  * The posts grid's hook site and the media type bridge, proved the same way: the grid's own
  * onResume()V, still holding itself just past its one super.onResume(), in a Fragment that creates it
  * reading [GRID_KEY] and keeps its grid in one public RecyclerView field; the extension's
- * postsGridResumed; the grid's tile binder ([findTileBind]); and Media's one getter of `media_type`.
+ * postsGridResumed; the grid's tile binder ([findTileBind]); and Media's `media_type`, which its
+ * holder keeps on 460, so the patch writes Media a getter of it.
  * Photo reels alone need them, so a build where any can't be told answers null, after the patch log
  * says why, and the patch goes in finding video reels alone.
  */

@@ -56,11 +56,11 @@ val findReelOriginPatch = patch(
  * media, read into v0 and v1, locals nothing has written yet (#689), and the media type bridge's body
  * is written. None returns anything, so no register or branch of Instagram's changes, and the
  * extension does its work after onResume has returned. The trial reel bridge's body is written too,
- * when Media's getter of it can be told.
+ * when the trial dict Media's holder keeps can be read.
  */
 internal fun hookReelOrigin() {
     val targets = findReelOriginTargets()
-    // 457 renamed Media's getId, so the extension reads a reel's id through InstagramMedia.mediaId.
+    // No 460 build keeps Media's getId name, so the extension reads a reel's id through InstagramMedia.mediaId.
     val writeMediaId = mediaIdBridge(REEL_ORIGIN_PATCH)
     writeMediaId()
     val media = targets.media

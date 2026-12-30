@@ -69,8 +69,8 @@ class NativeFindReelOriginTest {
             val tab = classes.getValue(methods.single { it.isTabCreate() && loadsString(it, USER_KEY) }.definingClass)
             val resume = tab.methods.single { it.name == "onResume" && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags) }
             val gridResume = classes.getValue(POSTS_GRID).methods.single { it.name == "onResume" && it.parameterTypes.isEmpty() }
-            // 454's posts tiles bear no transition name: the one method loading the tile's picture name
-            // binds a tile, and the media of the item it binds names it to the extension (#689).
+            // Posts tiles bear no transition name the search can match: the one method loading the tile's
+            // picture name binds a tile, and the media of the item it binds names it to the extension (#689).
             val binders = methods.filter { loadsString(it, POSTS_TILE) }
             assertEquals("$name: one method loads $POSTS_TILE, found $binders", 1, binders.size)
             val tileBind = binders.single()
@@ -99,19 +99,14 @@ class NativeFindReelOriginTest {
                 tileBind.code(), itemMedia.single())
             val stubs = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods
             assertBridge(name, context, MEDIA, stubs.single { it.name == "mediaType" }, "media_type", "Ljava/lang/Integer;")
-            // A trial reel, kept off its poster's profile, is told by is_active_trial and not looked for.
-            // 457 dropped the field, so there the stub keeps its null and every reel is looked for. 459
-            // keeps a clips_trial dict in Media's holder, and the patch asks it for its status.
+            // A trial reel, kept off its poster's profile, isn't looked for. Media keeps a clips_trial
+            // dict in its holder, and the patch asks it for its status.
             val trial = stubs.single { it.name == "activeTrial" }
-            if (readsTrialFlag(classes, MEDIA)) {
-                assertBridge(name, context, MEDIA, trial, "is_active_trial", "Ljava/lang/Boolean;")
-            } else if (knowsTrials(classes, MEDIA)) {
-                assertTrialStatusBridge(name, context, classes, MEDIA, trial)
-            } else {
-                assertEquals("$name: the trial stub keeps its null", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), trial.code().map { it.opcode })
-            }
-            // 458 keeps media_type in Media's holder, so the patch writes Media the getter its bridge calls,
-            // and that getter is all Media gains.
+            assertTrue("$name: Media's holder keeps a $TRIAL_DICT for $TRIAL_KEY",
+                heldFieldIn(classes.getValue(MEDIA), TRIAL_KEY, classes::get)?.value?.type == TRIAL_DICT)
+            assertTrialStatusBridge(name, context, classes, MEDIA, trial)
+            // Media keeps media_type in its holder too (09a3.A5x on 386614099), so the patch writes Media
+            // the getters its bridges call, and those getters are all Media gains.
             val bridged = listOf(stubs.single { it.name == "mediaType" }, trial).mapNotNull { stub ->
                 stub.code().firstNotNullOfOrNull { instruction ->
                     ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { it.definingClass == MEDIA }?.toString()
@@ -137,7 +132,7 @@ class NativeFindReelOriginTest {
 
     /**
      * A Media bridge casts to the build's Media, [media], and calls its one getter answering [returns]
-     * that loads [field]'s key. On 458 that's a getter the patch wrote, so it's read off the patched class.
+     * that loads [field]'s key. On 460 that's a getter the patch wrote, so it's read off the patched class.
      */
     private fun assertBridge(name: String, context: BytecodePatchContext, media: String, bridge: Method, field: String, returns: String) {
         val code = bridge.code()
@@ -185,14 +180,13 @@ class NativeFindReelOriginTest {
     }
 
     /**
-     * The two fields Media's id is read through: its holder, then the holder's id. Up to 456 the id
-     * getter reads them itself. 457's getter reads a copy Media's constructor takes from that holder's
-     * id, and the constructor keeps the holder too, in Media's one field of its type.
+     * The two fields Media's id is read through: its holder, then the holder's id. The id getter
+     * reads a copy Media's constructor takes from that holder's id, and the constructor keeps the
+     * holder too, in Media's one field of its type.
      */
     private fun idPath(name: String, classes: Map<String, ClassDef>, media: String, getter: Method): List<String?> {
         val reads = getter.code().filter { it.opcode == Opcode.IGET_OBJECT }.map { it.reference() }
-        if (reads.size == 2) return reads
-        assertEquals("$name: ${getter.name} reads its holder then the id, or a copy of the id", 1, reads.size)
+        assertEquals("$name: ${getter.name} reads a copy of the id", 1, reads.size)
         val copies = classes.getValue(media).methods.filter { it.name == "<init>" }.mapNotNull { init ->
             val code = init.code()
             val stored = code.indices.singleOrNull { code[it].opcode == Opcode.IPUT_OBJECT && code[it].reference() == reads.single() }
@@ -205,15 +199,6 @@ class NativeFindReelOriginTest {
         assertEquals("$name: Media keeps one ${id.definingClass}", 1, holders.size)
         return listOf("$media->${holders.single().name}:${id.definingClass}", id.toString())
     }
-
-    /** Whether the build's Media, [media], still reads `is_active_trial`, which 457 dropped. */
-    private fun readsTrialFlag(classes: Map<String, ClassDef>, media: String) = classes.getValue(media).methods.any { method ->
-        method.code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == "is_active_trial".hashCode() }
-    }
-
-    /** Whether a reel's trial can be told on the build: by [readsTrialFlag], or by the [TRIAL_KEY] dict 459's Media keeps in its holder. */
-    private fun knowsTrials(classes: Map<String, ClassDef>, media: String) =
-        readsTrialFlag(classes, media) || heldFieldIn(classes.getValue(media), TRIAL_KEY, classes::get)?.value?.type == TRIAL_DICT
 
     /**
      * The trial bridge calls the getter the patch wrote on Media, which reads the dict out of the
@@ -294,7 +279,7 @@ class NativeFindReelOriginTest {
             val context = PatchContexts.of(classes.values + ExtensionDex.classDef(REEL_ORIGIN) + ExtensionDex.classDef(INSTAGRAM_MEDIA))
             val found = findReelOriginTargets()
             assertNotNull("${bundle.name}: a photo reel's posts grid is found", found.photoReels)
-            assertEquals("${bundle.name}: Media's trial getter is found where Media has one", knowsTrials(classes, MEDIA), found.writeTrial != null)
+            assertNotNull("${bundle.name}: the trial dict Media's holder keeps is read", found.writeTrial)
             val open = found.openProfile.code()
             val resume = found.tabResume.code()
             val tile = found.photoReels!!.tileBind
@@ -370,7 +355,7 @@ class NativeFindReelOriginTest {
             // What the opener is handed holds the reel's item, which holds its media, so the app's
             // classes its fields are of come too.
             val heldTypes = FixtureDex.classes(bundle, destinations.toSet()).values.flatMap { it.fields }.map { it.type }.filter { it in supers }
-            // 459's trial dict, the tree-backed class reading it and the types its getters answer, its status enum among them.
+            // The trial dict, the tree-backed class reading it and the types its getters answer, its status enum among them.
             val trialTypes = listOf(TRIAL_DICT, PANDO_TRIAL_DICT).filter { it in supers }
             val trialAnswers = FixtureDex.classes(bundle, setOf(TRIAL_DICT)).values.flatMap { it.methods }.map { it.returnType }.filter { it in supers }
             val types = loading.keys + destinations + heldTypes + MEDIA + FixtureDex.models(bundle).holders + chain + gridChain + made.filter { it in supers } + binders +

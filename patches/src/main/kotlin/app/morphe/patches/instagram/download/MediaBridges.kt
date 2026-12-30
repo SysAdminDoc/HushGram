@@ -462,16 +462,12 @@ internal fun exploreMediaBridges(patch: String): () -> Unit {
 }
 
 /**
- * The same for a post's `is_active_trial`, which Find the reel you came from reads to skip a trial
- * reel, one kept off its poster's profile (#225). A build whose Media reads no such flag but keeps a
- * [TRIAL_KEY] dict in its holder, as 459 does, gets a getter written on Media that answers it from
- * the dict's status ([activeTrialGetter]); it goes in with the bridge's body, not before.
+ * The same for whether a reel is on trial, which Find the reel you came from reads to skip a trial
+ * reel, one kept off its poster's profile (#225). No 460 build's Media reads an `is_active_trial`
+ * flag: each keeps a [TRIAL_KEY] dict in its holder, so the patch writes Media a getter that answers
+ * it from the dict's status ([activeTrialGetter]); it goes in with the bridge's body, not before.
  */
 internal fun activeTrialBridge(patch: String): () -> Unit {
-    if (readsActiveTrial() || heldField(MEDIA, TRIAL_KEY) == null) {
-        val trial = pandoGetter(patch, MEDIA, "is_active_trial", "Ljava/lang/Boolean;")
-        return bridgeWriter(patch, listOf(Bridge("activeTrial", MEDIA, virtual(trial))))
-    }
     val getter = activeTrialGetter(patch)
     val write = bridgeWriter(patch, listOf(Bridge("activeTrial", MEDIA, virtual(getter))))
     return {
@@ -481,7 +477,7 @@ internal fun activeTrialBridge(patch: String): () -> Unit {
     }
 }
 
-/** The key 459's Media keeps a reel's trial under, a [TRIAL_DICT] in place of the `is_active_trial` flag. */
+/** The key Media keeps a reel's trial under, a [TRIAL_DICT] (09a3.A0Z, read by 06xt.A09, on 386614099). */
 internal const val TRIAL_KEY = "clips_trial"
 
 /** A reel's trial and the tree-backed class reading it, which keep their names. */
@@ -494,19 +490,12 @@ internal const val TRIAL_ACTIVE = "active"
 /** What [activeTrialGetter] names the getter it writes on Media. */
 internal const val ACTIVE_TRIAL_GETTER = "${HELD_GETTER_PREFIX}is_active_trial"
 
-/** Whether Media reads `is_active_trial` itself, by a getter loading its hash or a field its holder keeps. */
-private fun readsActiveTrial(): Boolean {
-    val key = "is_active_trial".hashCode()
-    return classDefBy(MEDIA).methods.any { method -> method.implementation?.instructions?.any { it.loadsLiteral(key) } == true } ||
-        heldField(MEDIA, "is_active_trial") != null
-}
-
 /**
  * A getter for Media answering `is_active_trial` from the [TRIAL_KEY] dict its holder keeps: null
  * with no dict, true when the dict's status is the constant its enum builds with [TRIAL_ACTIVE], and
  * false for any other (graduated, or one this build doesn't know). The status getter is the one
- * [PANDO_TRIAL_DICT] reads by the hash of `status`, which [TRIAL_DICT] declares. On 459 (386513489)
- * Media 06ym keeps the dict in 09am.A0Z, DRt() answers its status and 0CTR.A03 is the active one.
+ * [PANDO_TRIAL_DICT] reads by the hash of `status`, which [TRIAL_DICT] declares. On 386614099
+ * Media 06xt keeps the dict in 09a3.A0Z, DXd() answers its status and 0UGX.A03 is the active one.
  * Fails naming [patch] when the dict, its status getter or that constant can't be told.
  */
 private fun activeTrialGetter(patch: String): Method {

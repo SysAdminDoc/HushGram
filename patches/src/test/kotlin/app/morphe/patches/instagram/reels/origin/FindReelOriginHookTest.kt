@@ -18,6 +18,7 @@ import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
 import app.morphe.patches.instagram.download.PANDO_TRIAL_DICT
 import app.morphe.patches.instagram.download.TRIAL_DICT
 import app.morphe.patches.instagram.download.TRIAL_KEY
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
 import app.morphe.patches.instagram.misc.extension.LIVE_TREE
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
 import app.morphe.patches.instagram.reels.profiletabbar.OPEN_PROFILE_PAGE
@@ -92,7 +93,8 @@ class FindReelOriginHookTest {
         assertEquals("the other bridges stay unwritten",
             before.getValue(INSTAGRAM_MEDIA).filter { snapshot -> written.none { snapshot.first.contains("->$it(") } },
             snapshot(stubs.filter { it.name !in written }))
-        val hooked = setOf(ReelOriginFixture.OPENER, ReelOriginFixture.TAB, INSTAGRAM_MEDIA)
+        assertMediaGains(context.mutableClassDefBy(MEDIA).methods, before.getValue(MEDIA), ACTIVE_TRIAL_GETTER)
+        val hooked = setOf(ReelOriginFixture.OPENER, ReelOriginFixture.TAB, INSTAGRAM_MEDIA, MEDIA)
         for (other in input.filter { it.type !in hooked }) {
             assertEquals("${other.type} changed", before[other.type], snapshot(context.mutableClassDefBy(other.type).methods))
         }
@@ -106,41 +108,28 @@ class FindReelOriginHookTest {
         ReelOriginFixture.with(ReelOriginFixture.reelItem(media = 2)))
 
     /**
-     * A trial reel isn't on its poster's profile, so the extension skips it by Media's one getter of
-     * `is_active_trial` (#225). Without one, or with two, every hook still goes in and the trial stub
-     * stays as it was, after the patch log says why, once.
-     */
-    @Test fun aMediaWithoutATrialGetterLooksForTrialReelsToo() =
-        skipsTrials(ReelOriginFixture.withPhotos(ReelOriginFixture.media(AccessFlags.PUBLIC.value, typeGetters = 1, trialGetters = 0)),
-            "for is_active_trial, found none")
-    @Test fun aMediaWithTwoTrialGettersLooksForTrialReelsToo() =
-        skipsTrials(ReelOriginFixture.withPhotos(ReelOriginFixture.media(AccessFlags.PUBLIC.value, typeGetters = 1, trialGetters = 2)),
-            "for is_active_trial, found A4p, A4q")
-
-    /**
-     * 459's Media reads no `is_active_trial`: its holder keeps a `clips_trial` dict, whose status is
-     * an enum. So the patch writes Media a getter answering true for the status built with "active",
+     * A trial reel isn't on its poster's profile, so the extension skips it (#225). No 460 build's
+     * Media reads an `is_active_trial` flag: its holder keeps a `clips_trial` dict, whose status is an
+     * enum. So the patch writes Media a getter answering true for the status built with "active",
      * false for another and null without a dict, and the trial bridge calls it; nothing else of Media
-     * changes, and the log says nothing of trial reels.
+     * changes but the media type getter, and the log says nothing of trial reels.
      */
     @Test fun aMediaKeepingATrialDictIsAskedItsStatus() {
-        val input = ReelOriginFixture.withPhotos(ReelOriginFixture.trialMedia()) + ReelOriginFixture.trialClasses()
+        val input = ReelOriginFixture.withPhotos()
         val context = PatchContexts.of(input)
         val before = snapshot(input.single { it.type == MEDIA }.methods)
         val warnings = PatchLogCapture.notes { hookReelOrigin() }
 
         assertTrue(warnings.toString(), warnings.none { "trial" in it })
-        val bridge = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods.single { it.name == "activeTrial" }.code()
-        assertEquals(listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), bridge.take(4).map { it.opcode })
-        assertEquals("the bridge calls the getter written on Media", "$MEDIA->$ACTIVE_TRIAL_GETTER()Ljava/lang/Boolean;", bridge[1].reference())
+        assertTrialBridge(context.mutableClassDefBy(INSTAGRAM_MEDIA).methods)
         val media = context.mutableClassDefBy(MEDIA).methods
-        assertEquals("Media's own methods stay as they were", before, snapshot(media.filter { it.name != ACTIVE_TRIAL_GETTER }))
+        assertMediaGains(media, before, ACTIVE_TRIAL_GETTER, MEDIA_TYPE_GETTER)
         val getter = media.single { it.name == ACTIVE_TRIAL_GETTER }
         assertTrue("public", AccessFlags.PUBLIC.isSet(getter.accessFlags) && !AccessFlags.STATIC.isSet(getter.accessFlags))
         val code = getter.code()
         assertEquals("reads the holder, then its dict", listOf("$MEDIA->A09:${ReelOriginFixture.HOLDER}", "${ReelOriginFixture.HOLDER}->A0Z:$TRIAL_DICT"),
             code.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.reference() })
-        assertEquals("asks the dict the getter its tree reads status by", "$TRIAL_DICT->DRt()${ReelOriginFixture.STATUS}",
+        assertEquals("asks the dict the getter its tree reads status by", "$TRIAL_DICT->DXd()${ReelOriginFixture.STATUS}",
             code.single { it.opcode == Opcode.INVOKE_INTERFACE }.reference())
         assertEquals("against the constant built with active", "${ReelOriginFixture.STATUS}->A03:${ReelOriginFixture.STATUS}",
             code.first { it.opcode == Opcode.SGET_OBJECT }.reference())
@@ -153,16 +142,22 @@ class FindReelOriginHookTest {
             code.filter { it.opcode == Opcode.IF_EQZ }.map { (it as BuilderOffsetInstruction).target.location.index })
     }
 
-    /** A dict whose status the patch can't tell leaves the trial stub as it was and writes Media nothing, after the log says why. */
+    /**
+     * A Media keeping no trial dict, or a dict whose status the patch can't tell, leaves the trial
+     * stub as it was and writes Media no trial getter, while every hook still goes in, after the
+     * patch log says why, once.
+     */
+    @Test fun aMediaKeepingNoTrialDictLooksForTrialReelsToo() = skipsTrials(
+        ReelOriginFixture.withPhotos(ReelOriginFixture.media(trial = false)), "$MEDIA keeps no $TRIAL_KEY")
     @Test fun aTrialDictWithoutAStatusGetterLooksForTrialReelsToo() = skipsTrials(
-        ReelOriginFixture.withPhotos(ReelOriginFixture.trialMedia()) + ReelOriginFixture.trialClasses(statusKey = "graduation_strategy"),
+        ReelOriginFixture.withPhotos(*ReelOriginFixture.trialClasses(statusKey = "graduation_strategy").toTypedArray()),
         "expected one getter on $PANDO_TRIAL_DICT for status, found none")
     @Test fun aTrialStatusWithoutAnActiveOneLooksForTrialReelsToo() = skipsTrials(
-        ReelOriginFixture.withPhotos(ReelOriginFixture.trialMedia()) + ReelOriginFixture.trialClasses(active = "running"),
+        ReelOriginFixture.withPhotos(*ReelOriginFixture.trialClasses(active = "running").toTypedArray()),
         "expected one constant of ${ReelOriginFixture.STATUS} built with \"active\", found none")
     @Test fun aTrialDictTheInterfaceDoesntDeclareLooksForTrialReelsToo() = skipsTrials(
-        ReelOriginFixture.withPhotos(ReelOriginFixture.trialMedia()) + ReelOriginFixture.trialClasses(declared = false),
-        "$TRIAL_DICT doesn't declare DRt, the getter for status")
+        ReelOriginFixture.withPhotos(*ReelOriginFixture.trialClasses(declared = false).toTypedArray()),
+        "$TRIAL_DICT doesn't declare DXd, the getter for status")
 
     private fun skipsTrials(input: List<ClassDef>, reason: String) {
         val context = PatchContexts.of(input)
@@ -180,7 +175,7 @@ class FindReelOriginHookTest {
         assertEquals("the trial stub stays as it was", before.getValue(INSTAGRAM_MEDIA).filter { it.first.contains("->activeTrial(") },
             snapshot(stubs.filter { it.name == "activeTrial" }))
         assertTrue("a trial getter was written on Media", context.mutableClassDefBy(MEDIA).methods.none { it.name == ACTIVE_TRIAL_GETTER })
-        assertEquals("the media type bridge is still written", "$MEDIA->A6N()Ljava/lang/Integer;",
+        assertEquals("the media type bridge is still written", "$MEDIA->$MEDIA_TYPE_GETTER()Ljava/lang/Integer;",
             stubs.single { it.name == "mediaType" }.code()[1].reference())
     }
 
@@ -247,7 +242,7 @@ class FindReelOriginHookTest {
         val before = input.associate { it.type to snapshot(it.methods) }
         val gridResume = ReelOriginFixture.postsGrid().methods.single { it.name == "onResume" }.code()
         val tabResume = ReelOriginFixture.tab().methods.single { it.name == "onResume" }.code()
-        val bind = ReelOriginFixture.cell().methods.single { it.name == "A01" }.code()
+        val bind = ReelOriginFixture.cell().methods.single { it.name == "A02" }.code()
         hookReelOrigin()
 
         val grid = context.mutableClassDefBy(POSTS_GRID).methods
@@ -258,24 +253,29 @@ class FindReelOriginHookTest {
         assertResumeHook(context.mutableClassDefBy(ReelOriginFixture.TAB).methods.single { it.name == "onResume" }, tabResume)
         // Each posts tile and its item's media go to the extension as the tile binds (#689).
         val cell = context.mutableClassDefBy(ReelOriginFixture.CELL).methods
-        assertTileHook(cell.single { it.name == "A01" }, bind, "${ReelOriginFixture.ITEM}->A01:$MEDIA")
+        assertTileHook(cell.single { it.name == "A02" }, bind, "${ReelOriginFixture.ITEM}->A01:$MEDIA")
         assertEquals("the binder's other methods stay as they were",
-            before.getValue(ReelOriginFixture.CELL).filter { !it.first.contains("->A01(") },
-            snapshot(cell.filter { it.name != "A01" }))
+            before.getValue(ReelOriginFixture.CELL).filter { !it.first.contains("->A02(") },
+            snapshot(cell.filter { it.name != "A02" }))
 
         val stubs = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods
         val bridge = stubs.single { it.name == "mediaType" }.code()
         assertEquals(listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
             bridge.take(4).map { it.opcode })
         assertEquals(MEDIA, bridge[0].reference())
-        assertEquals("the getter loading media_type, not its neighbor", "$MEDIA->A6N()Ljava/lang/Integer;", bridge[1].reference())
+        assertEquals("the getter written for media_type", "$MEDIA->$MEDIA_TYPE_GETTER()Ljava/lang/Integer;", bridge[1].reference())
+        val media = context.mutableClassDefBy(MEDIA).methods
+        assertEquals("it reads media_type's holder field, not its neighbor's",
+            listOf("$MEDIA->A09:${ReelOriginFixture.HOLDER}", "${ReelOriginFixture.HOLDER}->A5x:Ljava/lang/Integer;"),
+            media.single { it.name == MEDIA_TYPE_GETTER }.code().filter { it.opcode == Opcode.IGET_OBJECT }.map { it.reference() })
+        assertMediaGains(media, before.getValue(MEDIA), MEDIA_TYPE_GETTER, ACTIVE_TRIAL_GETTER)
         assertTrialBridge(stubs)
         assertIdBridge(stubs)
         val written = setOf("mediaType", "activeTrial", "mediaId")
         assertEquals("the other bridges stay unwritten",
             before.getValue(INSTAGRAM_MEDIA).filter { snapshot -> written.none { snapshot.first.contains("->$it(") } },
             snapshot(stubs.filter { it.name !in written }))
-        val hooked = setOf(ReelOriginFixture.OPENER, ReelOriginFixture.TAB, POSTS_GRID, ReelOriginFixture.CELL, INSTAGRAM_MEDIA)
+        val hooked = setOf(ReelOriginFixture.OPENER, ReelOriginFixture.TAB, POSTS_GRID, ReelOriginFixture.CELL, INSTAGRAM_MEDIA, MEDIA)
         for (other in input.filter { it.type !in hooked }) {
             assertEquals("${other.type} changed", before[other.type], snapshot(context.mutableClassDefBy(other.type).methods))
         }
@@ -289,12 +289,12 @@ class FindReelOriginHookTest {
     @Test fun theSavedDotHooksTheSameTileBinderAsFindTheReel() {
         val input = ReelOriginFixture.withPhotos() + ExtensionDex.classDef(SAVED_TILES)
         val context = PatchContexts.of(input)
-        val bind = ReelOriginFixture.cell().methods.single { it.name == "A01" }.code()
+        val bind = ReelOriginFixture.cell().methods.single { it.name == "A02" }.code()
         hookReelOrigin()
         val tiles = requireNotNull(findSavedTiles()) { "no tile binder for the saved dot" }
         hookTileBind(tiles, SAVED_TILE)
 
-        val method = context.mutableClassDefBy(ReelOriginFixture.CELL).methods.single { it.name == "A01" }
+        val method = context.mutableClassDefBy(ReelOriginFixture.CELL).methods.single { it.name == "A02" }
         val media = "${ReelOriginFixture.ITEM}->A01:$MEDIA"
         assertTileHook(method, bind, media, hook = SAVED_TILE, at = 0, front = 10)
         assertTileHook(method, bind, media, hook = TILE_BOUND, at = 5, front = 10)
@@ -343,32 +343,30 @@ class FindReelOriginHookTest {
     @Test fun anExtensionWithoutThePostsGridHookIsSkipped() =
         skipsPhotos(ReelOriginFixture.withPhotos(ReelOriginFixture.extension(leaveOut = "postsGridResumed")),
             "extension has no public static postsGridResumed(Ljava/lang/Object;)V")
-    @Test fun aMediaWithoutAMediaTypeGetterIsSkipped() =
-        skipsPhotos(ReelOriginFixture.withPhotos(ReelOriginFixture.media(AccessFlags.PUBLIC.value, typeGetters = 0)),
-            "for media_type, found none")
-    @Test fun aMediaWithTwoMediaTypeGettersIsSkipped() =
-        skipsPhotos(ReelOriginFixture.withPhotos(ReelOriginFixture.media(AccessFlags.PUBLIC.value, typeGetters = 2)),
-            "for media_type, found A6N, A6O")
+    @Test fun aMediaNotHoldingMediaTypeIsSkipped() =
+        skipsPhotos(ReelOriginFixture.withPhotos(ReelOriginFixture.media(typeCases = 0)), "for media_type, found none")
+    @Test fun aMediaHoldingMediaTypeTwiceIsSkipped() =
+        skipsPhotos(ReelOriginFixture.withPhotos(ReelOriginFixture.media(typeCases = 2)), "for media_type, found none")
 
-    // 454's posts tiles bear no transition name, so the tile binder names them to the extension (#689).
+    // Posts tiles bear no transition name the search can match, so the tile binder names them to the extension (#689).
     @Test fun withoutTheTileBinderOnlyTheReelsTabIsHooked() =
         skipsPhotos(ReelOriginFixture.withPhotos().filter { it.type != ReelOriginFixture.CELL },
             "expected one method loading $POSTS_TILE, found none")
     @Test fun aStaticTileBinderIsSkipped() =
         skipsPhotos(ReelOriginFixture.withPhotos(ReelOriginFixture.cell(flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)),
-            "LX/0Fjr;->A01 isn't an instance method returning void")
+            "LX/094u;->A02 isn't an instance method returning void")
     @Test fun aTileBinderNotReadingItsItemsMediaIsSkipped() =
         skipsPhotos(ReelOriginFixture.withPhotos(ReelOriginFixture.cell(reads = "A00")),
-            "LX/0Fjr;->A01 doesn't read one $MEDIA of an item it binds, found 0")
+            "LX/094u;->A02 doesn't read one $MEDIA of an item it binds, found 0")
     @Test fun anItemNotDeclaringItsMediaIsSkipped() =
         skipsPhotos(ReelOriginFixture.withPhotos().filter { it.type != ReelOriginFixture.ITEM },
-            "LX/0Eiq; doesn't declare A01")
+            "LX/092v; doesn't declare A01")
     @Test fun aJumpToTheTileBindersFirstInstructionIsSkipped() =
         skipsPhotos(ReelOriginFixture.withPhotos(ReelOriginFixture.cell(loop = true)),
-            "a jump or exception handler enters LX/0Fjr;->A01 at its first instruction")
+            "a jump or exception handler enters LX/094u;->A02 at its first instruction")
     @Test fun aTileBinderWithOneLocalIsSkipped() =
         skipsPhotos(ReelOriginFixture.withPhotos(ReelOriginFixture.cell(locals = 1)),
-            "LX/0Fjr;->A01 has fewer than two local registers for the hook")
+            "LX/094u;->A02 has fewer than two local registers for the hook")
     @Test fun anExtensionWithoutTheTileHookIsSkipped() =
         skipsPhotos(ReelOriginFixture.withPhotos(ReelOriginFixture.extension(leaveOut = "postsTileBound")),
             "extension has no public static postsTileBound(Ljava/lang/Object;Ljava/lang/Object;)V")
@@ -392,6 +390,7 @@ class FindReelOriginHookTest {
                 assertEquals("$photos changed", before[photos], snapshot(context.mutableClassDefBy(photos).methods))
             }
         }
+        assertMediaGains(context.mutableClassDefBy(MEDIA).methods, before.getValue(MEDIA), ACTIVE_TRIAL_GETTER)
         val stubs = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods
         assertTrialBridge(stubs)
         assertIdBridge(stubs)
@@ -501,16 +500,26 @@ class FindReelOriginHookTest {
                 code.filterIndexed { index, _ -> index != at }.map { Triple(it.opcode, it.reference(), it.namedRegisters()) })
         }
 
-        /** The trial bridge casts to Media and calls the getter loading `is_active_trial`'s key, 452's A4p in the fixture. */
+        /** The trial bridge casts to Media and calls the getter the patch wrote on it, which answers from the trial dict. */
         internal fun assertTrialBridge(stubs: Iterable<Method>) {
             val bridge = stubs.single { it.name == "activeTrial" }.code()
             assertEquals(listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
                 bridge.take(4).map { it.opcode })
             assertEquals(MEDIA, bridge[0].reference())
-            assertEquals("the getter loading is_active_trial, not its neighbor", "$MEDIA->A4p()Ljava/lang/Boolean;", bridge[1].reference())
+            assertEquals("the getter written on Media", "$MEDIA->$ACTIVE_TRIAL_GETTER()Ljava/lang/Boolean;", bridge[1].reference())
         }
 
-        /** The extension reads a reel's id through InstagramMedia.mediaId, since 457 renamed Media's getId. */
+        /** What the patch names the getter it writes on Media for its held `media_type`. */
+        internal const val MEDIA_TYPE_GETTER = "${HELD_GETTER_PREFIX}media_type"
+
+        /** Media's own methods as they were, [before], with [written] the only getters the patch wrote on it. */
+        internal fun assertMediaGains(media: Iterable<Method>, before: List<Pair<String, Any?>>, vararg written: String) {
+            val names = before.map { it.first.substringAfter("->").substringBefore("(") }.toSet()
+            assertEquals("the getters written on Media", written.toSet(), media.map { it.name }.filter { it !in names }.toSet())
+            assertEquals("Media's own methods stay as they were", before, snapshot(media.filter { it.name !in written }))
+        }
+
+        /** The extension reads a reel's id through InstagramMedia.mediaId, since no 460 build keeps Media's getId name. */
         internal fun assertIdBridge(stubs: Iterable<Method>) {
             val bridge = stubs.single { it.name == "mediaId" }.code()
             assertEquals(listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
@@ -530,18 +539,20 @@ class FindReelOriginHookTest {
 
 /**
  * Stand-ins for 460's profile opener (0HbZ.A02 on 386614099) and what it's handed, the reel's item
- * holding Media, the Reels tab of a profile with the Fragment it extends, and the extension.
+ * holding Media, Media with the trial dict its holder keeps, the Reels tab of a profile with the
+ * classes between it and Fragment, and the extension.
  */
 internal object ReelOriginFixture {
     private const val OBJECT = "Ljava/lang/Object;"
     const val OPENER = "LX/07FC;"
     const val DESTINATION = "LX/0Kxa;"
-    const val TAB = "LX/052v;"
-    /** The tab's own superclass, between it and Fragment, as in 450. */
-    const val BASE = "LX/0ASy;"
+    const val TAB = "LX/091H;"
+    /** The tab's own superclass, which the posts grid extends too (08Oy on 386614099), and the one between it and Fragment (07Yx). */
+    const val BASE = "LX/08Oy;"
+    const val FRAGMENT_BASE = "LX/07Yx;"
 
-    fun classes(): List<ClassDef> = listOf(opener(), destination(), reelItem(), media(AccessFlags.PUBLIC.value or AccessFlags.FINAL.value),
-        tab(), clazz(BASE, FRAGMENT, emptyList()), fragment(), extension(), ExtensionDex.classDef(INSTAGRAM_MEDIA))
+    fun classes(): List<ClassDef> = listOf(opener(), destination(), reelItem(), media(), tab(), clazz(BASE, FRAGMENT_BASE, emptyList()),
+        clazz(FRAGMENT_BASE, FRAGMENT, emptyList()), fragment(), extension(), ExtensionDex.classDef(INSTAGRAM_MEDIA)) + trialClasses()
 
     /** [classes] with [replacement] in place of the class of its type. */
     fun with(replacement: ClassDef): List<ClassDef> = classes().map { if (it.type == replacement.type) replacement else it }
@@ -599,29 +610,32 @@ internal object ReelOriginFixture {
     fun reelItem(mediaFlags: Int = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, media: Int = 1): ClassDef =
         clazz(REEL_ITEM, OBJECT, emptyList(), (0 until media).map { field(REEL_ITEM, "A0${"gh"[it]}", MEDIA, mediaFlags) })
 
-    /**
-     * Media with its getId and [typeGetters] getters loading `media_type`'s key, as 451's A6N does,
-     * beside a getter of another Integer field, as its A6P of `original_media_type`, and
-     * [trialGetters] getters loading `is_active_trial`'s, as 452's A4p does, beside another Boolean's.
-     */
-    fun media(getIdFlags: Int, typeGetters: Int = 0, trialGetters: Int = 1): ClassDef = clazz(MEDIA, OBJECT, listOf(method(MEDIA, "getId", emptyList(), "Ljava/lang/String;", 1,
-        listOf(ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference("1_2")), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)),
-        getIdFlags)) + (0 until typeGetters).map { getter("A6${"NO"[it]}", "media_type") } + getter("A6P", "original_media_type") +
-        (0 until trialGetters).map { getter("A4${"pq"[it]}", "is_active_trial", BOOLEAN) } + getter("A4o", "is_paid_partnership", BOOLEAN))
-
-    private const val BOOLEAN = "Ljava/lang/Boolean;"
-
-    /** 459's Media holder (09am on 386513489) and its trial's status enum (0CTR). */
-    const val HOLDER = "LX/09am;"
-    const val STATUS = "LX/0CTR;"
+    /** 460's Media holder (09a3 on 386614099) and its trial's status enum (0UGX). */
+    const val HOLDER = "LX/09a3;"
+    const val STATUS = "LX/0UGX;"
 
     /**
-     * 459's Media: [media] with a media_type getter and no trial getter, holding its fields in
-     * [HOLDER], which its static refresh fills from the tree, the clips_trial dict among them.
+     * 460's Media (06xt on 386614099): its id getter, named getId() as the stand-ins name it, and no
+     * getter of its own per field. Its static refresh A09 copies the tree into [HOLDER], one case per
+     * field: [typeCases] of `media_type`, beside `original_media_type`, and the `clips_trial` dict
+     * unless not [trial], each case asking Media's LiveTreeJNI by the field's hash.
      */
-    fun trialMedia(): ClassDef {
-        val base = media(AccessFlags.PUBLIC.value, typeGetters = 1, trialGetters = 0)
-        val refresh = smali(MEDIA, "A05", listOf(MEDIA, "[I"), "V", 6, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, """
+    fun media(getIdFlags: Int = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, typeCases: Int = 1, trial: Boolean = true): ClassDef {
+        val getId = method(MEDIA, "getId", emptyList(), "Ljava/lang/String;", 1,
+            listOf(ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference("1_2")), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)),
+            getIdFlags)
+        val integers = List(typeCases) { "media_type" to "A5${"xw"[it]}" } + ("original_media_type" to "A5y")
+        val cases = integers.joinToString("\n") { (key, held) ->
+            """
+                iget-object v3, p0, $MEDIA->A09:$HOLDER
+                iget-object v2, p0, $MEDIA->A0A:$LIVE_TREE
+                const v1, ${key.hashCode()}
+                invoke-virtual { v2, v1 }, $LIVE_TREE->getOptionalIntValueByHashCode(I)Ljava/lang/Integer;
+                move-result-object v1
+                iput-object v1, v3, $HOLDER->$held:Ljava/lang/Integer;
+            """.trimIndent()
+        }
+        val dict = if (!trial) "" else """
             iget-object v3, p0, $MEDIA->A09:$HOLDER
             iget-object v2, p0, $MEDIA->A0A:$LIVE_TREE
             const v1, ${TRIAL_KEY.hashCode()}
@@ -630,29 +644,33 @@ internal object ReelOriginFixture {
             move-result-object v1
             check-cast v1, $TRIAL_DICT
             iput-object v1, v3, $HOLDER->A0Z:$TRIAL_DICT
-            return-void
-        """)
+        """.trimIndent()
+        val refresh = smali(MEDIA, "A09", listOf(MEDIA, "[I"), "V", 6, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            listOf(cases, dict, "return-void").filter { it.isNotEmpty() }.joinToString("\n"))
         val fields = listOf(field(MEDIA, "A09", HOLDER, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value),
             field(MEDIA, "A0A", LIVE_TREE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value))
-        return clazz(MEDIA, OBJECT, base.methods.toList() + refresh, fields)
+        return clazz(MEDIA, OBJECT, listOf(getId, refresh), fields)
     }
 
+    private const val BOOLEAN = "Ljava/lang/Boolean;"
+
     /**
-     * The holder's dict, [TRIAL_DICT], declaring its status getter DRt (unless not [declared]) beside
-     * a Boolean one, the tree-backed class reading DRt by [statusKey]'s hash, and the status enum
-     * building UNSET, ACTIVE by [active] and GRADUATED in that order, as 459's 0CTR does.
+     * The holder's dict, [TRIAL_DICT], declaring its status getter DXd (unless not [declared]) beside
+     * a Boolean one, the tree-backed class reading DXd by [statusKey]'s hash, the holder with the
+     * fields Media's refresh fills, and the status enum building UNSET, ACTIVE by [active] and
+     * GRADUATED in that order, as 460's 0UGX does on 386614099.
      */
     fun trialClasses(statusKey: String = "status", active: String = "active", declared: Boolean = true): List<ClassDef> {
         val abstract = AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value
         val dict = ImmutableClassDef(TRIAL_DICT, abstract or AccessFlags.INTERFACE.value, OBJECT, null, null, null, null,
             listOfNotNull(
-                if (declared) ImmutableMethod(TRIAL_DICT, "DRt", emptyList(), STATUS, abstract, null, null, null) else null,
-                ImmutableMethod(TRIAL_DICT, "ETn", emptyList(), BOOLEAN, abstract, null, null, null),
+                if (declared) ImmutableMethod(TRIAL_DICT, "DXd", emptyList(), STATUS, abstract, null, null, null) else null,
+                ImmutableMethod(TRIAL_DICT, "EaB", emptyList(), BOOLEAN, abstract, null, null, null),
             ))
         val public = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
         val pando = ImmutableClassDef(PANDO_TRIAL_DICT, public, OBJECT, listOf(TRIAL_DICT), null, null, null, listOf(
-            smali(PANDO_TRIAL_DICT, "DRt", emptyList(), STATUS, 2, public, "const v0, ${statusKey.hashCode()}\nconst/4 v0, 0x0\nreturn-object v0"),
-            smali(PANDO_TRIAL_DICT, "ETn", emptyList(), BOOLEAN, 2, public, "const v0, ${"is_revealed".hashCode()}\nconst/4 v0, 0x0\nreturn-object v0"),
+            smali(PANDO_TRIAL_DICT, "DXd", emptyList(), STATUS, 2, public, "const v0, ${statusKey.hashCode()}\nconst/4 v0, 0x0\nreturn-object v0"),
+            smali(PANDO_TRIAL_DICT, "EaB", emptyList(), BOOLEAN, 2, public, "const v0, ${"is_revealed".hashCode()}\nconst/4 v0, 0x0\nreturn-object v0"),
         ))
         val constants = listOf("A05" to "UNSET_OR_UNRECOGNIZED_ENUM_VALUE", "A03" to active, "A04" to "graduated")
         val build = constants.withIndex().joinToString("\n") { (ordinal, constant) ->
@@ -668,7 +686,9 @@ internal object ReelOriginFixture {
         val status = clazz(STATUS, "Ljava/lang/Enum;", listOf(
             smali(STATUS, "<clinit>", emptyList(), "V", 6, AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value, "$build\nreturn-void"),
         ), constants.map { field(STATUS, it.first, STATUS, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value) })
-        return listOf(dict, pando, clazz(HOLDER, OBJECT, emptyList(), listOf(field(HOLDER, "A0Z", TRIAL_DICT, AccessFlags.PUBLIC.value))), status)
+        val held = listOf("A5w", "A5x", "A5y").map { field(HOLDER, it, "Ljava/lang/Integer;", AccessFlags.PUBLIC.value) } +
+            field(HOLDER, "A0Z", TRIAL_DICT, AccessFlags.PUBLIC.value)
+        return listOf(dict, pando, clazz(HOLDER, OBJECT, emptyList(), held), status)
     }
 
     /** A method of [type] whose code is [body], in smali. */
@@ -679,28 +699,28 @@ internal object ReelOriginFixture {
         return ImmutableMethod.of(method)
     }
 
-    private fun getter(name: String, field: String, returns: String = "Ljava/lang/Integer;") = method(MEDIA, name, emptyList(), returns, 2, listOf(
-        ImmutableInstruction31i(Opcode.CONST, 0, field.hashCode()), ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
-        ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)), AccessFlags.PUBLIC.value or AccessFlags.FINAL.value)
-
     /**
-     * [classes] with what a photo reel's search needs too: 451's posts grid, 454's posts tile binder
-     * with the item it binds, and Media's media_type getter, then [replacements] in place of the
-     * classes of their types.
+     * [classes] with what a photo reel's search needs too: 460's posts grid with the class between it
+     * and the tab's own base, its posts tile binder and the item it binds, then [replacements] in
+     * place of the classes of their types.
      */
     fun withPhotos(vararg replacements: ClassDef): List<ClassDef> =
-        (classes().map { if (it.type == MEDIA) media(AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, typeGetters = 1) else it } +
-            postsGrid() + cell() + item())
+        (classes() + postsGrid() + clazz(GRID_BASE, BASE, emptyList()) + cell() + item())
             .map { classDef -> replacements.firstOrNull { it.type == classDef.type } ?: classDef }
 
-    /** 454's posts tile binder and the grid item it binds. */
-    const val CELL = "LX/0Fjr;"
-    const val ITEM = "LX/0Eiq;"
+    /** 460's posts tile binder and the grid item it binds (094u and 092v on 386614099). */
+    const val CELL = "LX/094u;"
+    const val ITEM = "LX/092v;"
+
+    /** What 460's tile binder takes, the grid item it binds seventh. */
+    private val TILE_PARAMETERS = listOf("Lcom/instagram/common/session/UserSession;", "LX/0Hbo;", "LX/0Oh5;", "LX/0Oc3;", "LX/0Oc4;",
+        "LX/04nO;", ITEM, "Ljava/lang/Float;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/Map;",
+        "F", "I", "I", "I", "Z", "Z", "Z", "Z")
 
     /**
-     * 454's posts tile binder, 0Fjr.A01: it names the tile's picture by [POSTS_TILE] and its place,
-     * and reads the media of the item it binds, [reads] here. The item comes after a String and a
-     * long, so it's p4, past [locals] locals.
+     * 460's posts tile binder, 094u.A02 on 386614099: it names the tile's picture by [POSTS_TILE]
+     * and its place, and reads the media of the item it binds, [reads] here. The item is p7, past
+     * [locals] locals.
      */
     fun cell(
         locals: Int = 2,
@@ -708,39 +728,48 @@ internal object ReelOriginFixture {
         reads: String = "A01",
         flags: Int = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
     ): ClassDef {
-        val registers = locals + 5
-        val type = if (reads == "A01") MEDIA else "LX/03M4;"
+        val registers = locals + 1 + TILE_PARAMETERS.size
+        val type = if (reads == "A01") MEDIA else "LX/0AN6;"
         val code = listOf<Instruction>(
             ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(POSTS_TILE)),
-            ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, registers - 1, ImmutableFieldReference(ITEM, reads, type)),
+            ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, locals + 7, ImmutableFieldReference(ITEM, reads, type)),
             // A goto back to the start, four code units back.
             if (loop) ImmutableInstruction10t(Opcode.GOTO, -4) else ImmutableInstruction10x(Opcode.RETURN_VOID),
         )
         return clazz(CELL, OBJECT, listOf(
-            method(CELL, "A01", listOf("Ljava/lang/String;", "J", ITEM), "V", registers, code, flags),
+            method(CELL, "A02", TILE_PARAMETERS, "V", registers, code, flags),
             // Another method of the class, which the hook leaves alone.
             method(CELL, "A00", emptyList(), "V", 1, listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)), AccessFlags.PUBLIC.value),
         ))
     }
 
-    /** The posts grid's item: its media, and like 454's, another field beside it. */
+    /** The posts grid's item: like 460's, its media between two other fields. */
     fun item(): ClassDef = clazz(ITEM, OBJECT, emptyList(), listOf(
-        field(ITEM, "A00", "LX/03M4;", AccessFlags.PUBLIC.value),
+        field(ITEM, "A00", "LX/0AN6;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value),
         field(ITEM, "A01", MEDIA, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value),
+        field(ITEM, "A02", "LX/04sp;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value),
     ))
 
+    /** The posts grid's own superclass, between it and the tab's base (0AuC on 386614099). */
+    const val GRID_BASE = "LX/0AuC;"
+
     /**
-     * 451's posts grid, ProfileMediaTabFragment: an onResume holding no string, only its trace
-     * number, an onCreate reading which of the profile's grids it is, and its grid.
+     * 460's posts grid, ProfileMediaTabFragment: an onResume holding no string, only its trace
+     * number handed to the trace's start, then its super call to the tab's base, an onCreate reading
+     * which of the profile's grids it is, and its grid.
      */
     fun postsGrid(
         jumpPastSuper: Boolean = false,
         supers: Int = 1,
         key: Boolean = true,
         grids: List<Int> = listOf(AccessFlags.PUBLIC.value),
-        superclass: String = BASE,
+        superclass: String = GRID_BASE,
     ): ClassDef {
-        val resume = mutableListOf<Instruction>(ImmutableInstruction31i(Opcode.CONST, 0, 0x421bb1cc))
+        val resume = mutableListOf<Instruction>(
+            ImmutableInstruction31i(Opcode.CONST, 0, 0x421bb1cc),
+            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 0, 0, 0, 0, 0, ImmutableMethodReference(TRACE, "A02", listOf("I"), "I")),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+        )
         // A branch over the super calls to what follows them: two code units of its own, three each call.
         if (jumpPastSuper) resume += ImmutableInstruction21t(Opcode.IF_EQZ, 0, 2 + 3 * supers)
         repeat(supers) {
@@ -763,7 +792,13 @@ internal object ReelOriginFixture {
         return clazz(POSTS_GRID, superclass, methods, fields)
     }
 
-    /** 450's Reels tab: its onResume with its trace name, its onCreate, its tile lookup and its grid. */
+    /** The trace class whose static A02 starts a method's trace from its number (02LU on 386614099). */
+    private const val TRACE = "LX/02LU;"
+
+    /**
+     * 460's Reels tab, 091H on 386614099: its onResume starting its trace and loading its trace
+     * name before its super call, its onCreate, its tile lookup and its grid.
+     */
     fun tab(
         resumeName: String = "onResume",
         loop: Boolean = false,
@@ -773,11 +808,14 @@ internal object ReelOriginFixture {
         grids: List<Int> = listOf(AccessFlags.PUBLIC.value),
     ): ClassDef {
         val resume = mutableListOf<Instruction>(
+            ImmutableInstruction31i(Opcode.CONST, 0, 0x18829255),
+            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 0, 0, 0, 0, 0, ImmutableMethodReference(TRACE, "A02", listOf("I"), "I")),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT, 1),
             ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference("ClipsProfileTabFragment.onResume")),
-            ImmutableInstruction35c(Opcode.INVOKE_SUPER, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(BASE, "onResume", emptyList(), "V")),
+            ImmutableInstruction35c(Opcode.INVOKE_SUPER, 1, 2, 0, 0, 0, 0, ImmutableMethodReference(BASE, "onResume", emptyList(), "V")),
         )
-        // A goto back to the start, five code units back.
-        resume += if (loop) ImmutableInstruction10t(Opcode.GOTO, -5) else ImmutableInstruction10x(Opcode.RETURN_VOID)
+        // A goto back to the start, twelve code units back.
+        resume += if (loop) ImmutableInstruction10t(Opcode.GOTO, -12) else ImmutableInstruction10x(Opcode.RETURN_VOID)
         val create = listOfNotNull<Instruction>(
             ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference("ClipsProfileTabFragment.onCreate")),
             if (userKey) ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(USER_KEY)) else null,
@@ -790,9 +828,9 @@ internal object ReelOriginFixture {
         )
         val final = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
         val methods = listOfNotNull(
-            method(TAB, resumeName, emptyList(), "V", 2, resume, final),
+            method(TAB, resumeName, emptyList(), "V", 3, resume, final),
             method(TAB, "onCreate", listOf(BUNDLE), "V", 3, create, final),
-            if (lookup) method(TAB, "FgZ", listOf("Ljava/util/List;", "Ljava/util/Map;"), "V", 3, find, final) else null,
+            if (lookup) method(TAB, "FrH", listOf("Ljava/util/List;", "Ljava/util/Map;"), "V", 3, find, final) else null,
             // Another method of the same shape, which the hook leaves alone.
             method(TAB, "onPause", emptyList(), "V", 1, listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)), final),
         )
