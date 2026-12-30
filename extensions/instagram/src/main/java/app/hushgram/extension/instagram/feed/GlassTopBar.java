@@ -162,6 +162,11 @@ public final class GlassTopBar {
     static final float SLID_SLACK = 1;
     /** How many parents up from the header the one drawing the feed before it is looked for. */
     static final int HOST_DEPTH = 6;
+    /**
+     * How many parents up from the view holding a chat's messages, or the inbox's chats, the view beside the header
+     * holding it is looked for ({@link #childIn}): the inbox's frame can sit a few views inside its neighbour (#1285).
+     */
+    static final int HOLD_DEPTH = 16;
     /** How many parents up from a message box the view drawing what's under it is looked for. */
     public static final int BOX_DEPTH = 8;
     /** How deep into the header a view drawing inside it is looked for, before it's taken that one does. */
@@ -741,11 +746,14 @@ public final class GlassTopBar {
         return background instanceof Frost ? ((Frost) background).glass.sheenTo : 0;
     }
 
-    /** The view directly in [source] that is [view] or holds it, or null when [view] is null or not in [source]. */
+    /**
+     * The view directly in [source] that is [view] or holds it, {@link #HOLD_DEPTH} parents up at most, or null when
+     * [view] is null or not in [source].
+     */
     @Nullable
     static View childIn(ViewGroup source, @Nullable View view) {
         View at = view;
-        for (int depth = 0; at != null && depth <= HOST_DEPTH; depth++) {
+        for (int depth = 0; at != null && depth <= HOLD_DEPTH; depth++) {
             ViewParent up = at.getParent();
             if (up == source) return at;
             if (!(up instanceof View)) return null;
@@ -756,7 +764,8 @@ public final class GlassTopBar {
 
     /**
      * A chat's or the inbox's messages to record after the views before the bar: the view [held] in [source] holding
-     * them when it comes after [index], the bar's. Null when they sit before the bar, drawn with the views before it.
+     * them when it comes after [index], the bar's. Null when they sit before the bar, recorded in their place among
+     * the views before it ({@link Glass#drawUnder}).
      */
     @Nullable
     static View messagesAfter(ViewGroup source, int index, @Nullable View held) {
@@ -1409,7 +1418,7 @@ public final class GlassTopBar {
                 Canvas recording = backdrop.beginRecording(nodeWidth, nodeHeight);
                 try {
                     recording.scale(scale, scale);
-                    drawUnder(recording, source, index, messages, left, top, wide, tall);
+                    drawUnder(recording, source, index, held, left, top, wide, tall);
                 } finally {
                     backdrop.endRecording();
                 }
@@ -1440,9 +1449,16 @@ public final class GlassTopBar {
 
         /**
          * Draws what's under the glass into [recording]: from [source]'s point at [left], [top], a box [wide] by
-         * [tall], the bar's colour and over it the views before [index] in [source], then a chat's [messages].
+         * [tall], the bar's colour and over it the views before [index] in [source], then a chat's messages in
+         * [held], the view in [source] holding them, when it comes after the bar.
+         *
+         * <p>Held before the bar, as the Messages inbox's frame is on some accounts, the messages are recorded in
+         * their place among those views the way they are after it ({@link #recordMessages}), never drawn whole: the
+         * view holding them has the soft edge on it, which draws this glass's backdrop, so a backdrop drawing that
+         * view whole drew itself, and its render node held the backdrop that held it. The render thread's endless walk
+         * through that crashed Instagram on opening the inbox (#1285).
          */
-        private void drawUnder(Canvas recording, ViewGroup source, int index, @Nullable View messages, float left,
+        private void drawUnder(Canvas recording, ViewGroup source, int index, @Nullable View held, float left,
                                float top, float wide, float tall) {
             recording.translate(-left, -top);
             recording.clipRect(left, top, left + wide, top + tall);
@@ -1453,9 +1469,14 @@ public final class GlassTopBar {
             for (int i = 0; i < index; i++) {
                 View sibling = source.getChildAt(i);
                 if (sibling.getWidth() <= 0 || sibling.getBottom() <= top || sibling.getTop() >= top + tall) continue;
+                if (sibling == held) {
+                    if (held instanceof ViewGroup) recordMessages(recording, (ViewGroup) held);
+                    continue;
+                }
                 Throwable leftOutDraw = GlassTabBar.drawLeavingOutSurfaces(recording, sibling, leftOut, 0);
                 if (leftOutDraw != null) HookStatus.threw(family, HOOK + " view", leftOutDraw);
             }
+            View messages = messagesAfter(source, index, held);
             if (messages != null) recordMessages(recording, (ViewGroup) messages);
         }
 
@@ -1498,11 +1519,11 @@ public final class GlassTopBar {
             if (!recorded || host == null || !(host.getParent() instanceof ViewGroup)) return false;
             ViewGroup source = (ViewGroup) host.getParent();
             int index = source.indexOfChild(host);
-            View messages = messagesAfter(source, index, childIn(source, banded));
+            View held = childIn(source, banded);
             int saved = canvas.save();
             try {
                 canvas.translate(-nodePad, -nodePad - nodeAbove);
-                drawUnder(canvas, source, index, messages, recordedLeft, recordedTop, recordedWide, recordedTall);
+                drawUnder(canvas, source, index, held, recordedLeft, recordedTop, recordedWide, recordedTall);
             } finally {
                 canvas.restoreToCount(saved);
             }
@@ -1510,7 +1531,8 @@ public final class GlassTopBar {
         }
 
         /**
-         * Records a chat's [messages], drawn after the header, running on under it (#684). They're drawn past
+         * Records a chat's [messages], drawn after the header (or the inbox's before it, #1285), running on under it
+         * (#684). They're drawn past
          * the clip that keeps them below the header on screen, and without the soft edge over them, which draws
          * this backdrop itself. The views down to the list are drawn piece by piece and the list whole
          * ({@link ChatReach#pathTo}), so none of them cuts it off at the messages' top.
@@ -1523,6 +1545,13 @@ public final class GlassTopBar {
                 ChatReach reach = chat;
                 View list = reach == null ? null : reach.list();
                 if (list != null) ChatReach.pathTo(list, messages, leftOutMessages);
+                // The view with the soft edge and every view up to [messages] go piece by piece too, never whole: a view
+                // drawn whole draws the ones in it by their render nodes, the soft edge's view's holding this backdrop.
+                View edged = banded;
+                if (edged != null && edged != messages) {
+                    if (edged instanceof ViewGroup) leftOutMessages.add(edged);
+                    ChatReach.pathTo(edged, messages, leftOutMessages);
+                }
                 // A pinned message's bar stays below the header, so the glass would only show it blurred up over its edge.
                 View pinned = reach == null ? null : reach.pinned();
                 Set<View> skipped = pinned == null ? Collections.emptySet() : Collections.singleton(pinned);

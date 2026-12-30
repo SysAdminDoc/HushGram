@@ -724,6 +724,124 @@ public class ChatReachTest {
         assertFalse(report, report.contains(GlassTopBar.HOOK));
     }
 
+    /**
+     * #1285 on the S22: there the inbox's frame of chats comes before its bar in the parent holding both, laid out
+     * below the bar, straight in that parent or inside a view there. Its chats are pulled up under the bar with the
+     * soft edge on the frame, and the glass records them in their place piece by piece, as it does after the bar,
+     * never the frame drawn whole: that drew the soft edge, which draws the glass's backdrop, into the backdrop
+     * itself, and opening the inbox crashed Instagram's render thread. With the frame running up under Instagram's
+     * floating bar itself the bar is glazed as it is, with no soft edge and nothing moved.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 33)
+    public void theInboxsGlassRecordsAFrameBeforeItsBarPieceByPiece() {
+        GlassTopBar.inboxPadding(new Object());
+        for (boolean nested : new boolean[] {false, true}) {
+            Counting frame = new Counting(activity);
+            View[] inbox = inboxFrameFirst(frame, nested, HEADER);
+            View bar = inbox[0];
+            assertTrue(GlassTopBar.glazeInbox(bar, on::get, FamilyNames.GLASS_TAB_BAR, frame.getId(), inbox[1].getId()));
+            preDraw(bar, frame);
+            layout();
+            preDraw(bar, frame);
+            preDraw(bar, frame);
+            assertTrue(GlassTopBar.showing(bar));
+            assertEquals("up to the bar's top", STATUS, windowTop(inbox[2]));
+            assertTrue("the soft edge", frame.getForeground() instanceof GlassTopBar.Edge);
+            assertTrue(GlassTopBar.recorded(bar));
+            assertEquals("never drawn whole into the glass, nested " + nested, 0, frame.whole);
+            int recorded = GlassTopBar.messagesRecorded(bar);
+            assertTrue("the chats are in the glass", recorded > 0);
+
+            int draws = GlassTopBar.edgeDraws(frame);
+            Settings.GLASS_TAB_BAR_BLUR_RADIUS.save(Settings.GLASS_TAB_BAR_BLUR_RADIUS.get() + 4);
+            preDraw(bar, frame);
+            assertTrue("recorded again", GlassTopBar.messagesRecorded(bar) > recorded);
+            assertEquals("the soft edge never draws into the glass it shows", draws, GlassTopBar.edgeDraws(frame));
+            assertEquals(0, frame.whole);
+            Settings.GLASS_TAB_BAR_BLUR_RADIUS.resetToDefault();
+        }
+
+        Counting frame = new Counting(activity);
+        View[] floating = inboxFrameFirst(frame, false, 0);
+        View bar = floating[0];
+        assertTrue(GlassTopBar.glazeInbox(bar, on::get, FamilyNames.GLASS_TAB_BAR, frame.getId(), floating[1].getId()));
+        preDraw(bar, frame);
+        layout();
+        preDraw(bar, frame);
+        assertTrue("glazed as it is", GlassTopBar.showing(bar));
+        assertTrue(GlassTopBar.recorded(bar));
+        assertEquals("nothing moved", STATUS, windowTop(floating[2]));
+        assertNull("no soft edge", frame.getForeground());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(GlassTopBar.COUNT_INBOX_THEIRS + " 1"));
+        assertFalse(report, report.contains(GlassTopBar.HOOK));
+    }
+
+    /** A frame where [bar]'s glass looks: what [frame] draws now goes into the glass, not onto the screen. */
+    private static void preDraw(View bar, Counting frame) {
+        frame.recording = true;
+        try {
+            bar.getViewTreeObserver().dispatchOnPreDraw();
+        } finally {
+            frame.recording = false;
+        }
+    }
+
+    /**
+     * The Messages inbox with its frame of chats, [frame], before its bar in the parent holding both: [down] below the
+     * parent's top, straight in it or, [nested], inside a view laid out there. Answers the bar, the refresh layout
+     * the list fills and the list.
+     */
+    private View[] inboxFrameFirst(FrameLayout frame, boolean nested, int down) {
+        FrameLayout container = new FrameLayout(activity);
+        FrameLayout bar = new FrameLayout(activity);
+        bar.setBackgroundColor(Color.BLACK);
+        frame.setId(View.generateViewId());
+        FrameLayout refreshing = new FrameLayout(activity);
+        refreshing.setId(View.generateViewId());
+        FrameLayout chats = new FrameLayout(activity);
+        View chat = new View(activity);
+        chat.setBackgroundColor(Color.GRAY);
+        chats.addView(chat, new FrameLayout.LayoutParams(MATCH, 400));
+        refreshing.addView(chats, new FrameLayout.LayoutParams(MATCH, MATCH));
+        frame.addView(refreshing, new FrameLayout.LayoutParams(MATCH, MATCH));
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(MATCH, MATCH);
+        at.topMargin = down;
+        if (nested) {
+            FrameLayout beside = new FrameLayout(activity);
+            beside.addView(frame, new FrameLayout.LayoutParams(MATCH, MATCH));
+            container.addView(beside, at);
+        } else {
+            container.addView(frame, at);
+        }
+        container.addView(bar, new FrameLayout.LayoutParams(MATCH, HEADER));
+        screen = new FrameLayout(activity);
+        FrameLayout.LayoutParams belowStatus = new FrameLayout.LayoutParams(MATCH, MATCH);
+        belowStatus.topMargin = STATUS;
+        screen.addView(container, belowStatus);
+        activity.setContentView(screen);
+        layout();
+        return new View[] {bar, refreshing, chats};
+    }
+
+    /** A FrameLayout counting how often it's drawn whole while a glass records. */
+    private static final class Counting extends FrameLayout {
+        boolean recording;
+        int whole;
+
+        Counting(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            if (recording) whole++;
+            super.draw(canvas);
+        }
+    }
+
     @Test
     public void withoutTheIdsTheMessagesAreLeftAlone() {
         GlassTopBar.glazeChat(header, on::get);

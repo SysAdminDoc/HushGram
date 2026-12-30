@@ -500,8 +500,14 @@ final class ChatReach {
                     + GlassReach.parents(header));
         }
         View holder = GlassTopBar.childIn(source, content);
+        // The glass records the messages through the view beside the header holding them, never the header's own view
+        // or one holding the header: its backdrop would hold its own glass and the soft edge's, and that loop crashes
+        // the render thread (#1285).
+        if (holder == null || holder == source.getChildAt(index)) {
+            return notUnder("messages not beside the header", () -> GlassReach.parents(content));
+        }
         // Before the header, the chats are drawn under it: the header covers them, so nothing keeps them below it (#1285).
-        boolean under = holder != null && source.indexOfChild(holder) < index;
+        boolean under = source.indexOfChild(holder) < index;
         View found = listIn(content);
         if (found == null || !found.isShown()) {
             return notUnder("no message list", () -> found == null ? "found" : "showing, " + GlassReach.parents(found));
@@ -579,7 +585,8 @@ final class ChatReach {
                     + (lazy ? ", the Compose list's content padded " + room + "dp more" : "");
             String fade = listFaded ? ", the list's own fade off" : "";
             String pulling = instagrams ? "messages already under the header, " + (headerTop - listTop) + " above its top"
-                    : (inbox ? "chats" : "messages") + " pulled up " + up + " on " + pull.getClass().getSimpleName();
+                    : (inbox ? "chats" : "messages") + " pulled up " + up + " on " + pull.getClass().getSimpleName()
+                    + (under ? " in " + holder.getClass().getSimpleName() + " before the header" : "");
             Logger.printDebug(() -> name() + pulling + ", behind the status bar " + gap + ", " + stretching
                     + ", cut short by " + cut + fade);
         }
