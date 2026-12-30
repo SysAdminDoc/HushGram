@@ -35,7 +35,6 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -102,11 +101,11 @@ internal object ChatMenuActionsFingerprint : Fingerprint(
 
 /**
  * The chat menu's tap handler among [methods]: every method other than a constructor that answers
- * nothing and is handed one row of the menu enum [menu]. Up to 458 it's an instance method of the
- * menu's controller (02Rw.A03 on 386421780). 459's Redex made it static and hands the controller in
- * as a parameter instead (07JM.A01 on 386513489, 02LJ.A01 on 386513438, 07JH.A01 on 386513440, each
- * taking its own class ninth), so a static one counts only when it takes one of its own class, which
- * then stands in for `this` ([chatMenuController]).
+ * nothing and is handed one row of the menu enum [menu]. On 460 it's static and hands the menu's
+ * controller in as a parameter (LX/013T;->A01 on 386614099, LX/032k;->A01 on 386614098, LX/019T;->A01
+ * on 386614100, LX/013n;->A01 on 386614101, each taking its own class ninth), so a static one counts
+ * only when it takes one of its own class, which then stands in for `this` ([chatMenuController]).
+ * An instance method of the controller still counts, with `this` as the controller.
  */
 internal fun <M : Method> chatMenuActionHandlers(methods: Iterable<M>, menu: String): List<M> = methods.filter { method ->
     val parameters = method.parameterTypes.map(Any::toString)
@@ -137,8 +136,7 @@ internal object MarkReadRouteFingerprint : Fingerprint(
 
 /**
  * Instagram's check whether it blocks an action on a chat: the boolean method taking the account that
- * logs its dialog. A static up to 459 (LX/0GCl;->A03 on 386513489), an instance method from 460
- * (LX/0N0G;->A04 on 386614099).
+ * logs its dialog (LX/0N0G;->A04 on 386614099).
  */
 internal object ThreadActionBlockedFingerprint : Fingerprint(
     returnType = "Z",
@@ -199,7 +197,6 @@ private fun Method.static() = AccessFlags.STATIC.isSet(accessFlags)
 private fun Method.public() = AccessFlags.PUBLIC.isSet(accessFlags)
 private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 private val DIRECT_CALLS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
-private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 
 private fun Instruction.writes(register: Int): Boolean {
     val destination = (this as? OneRegisterInstruction)?.registerA ?: return false
@@ -211,7 +208,8 @@ private class Pick(val message: MethodReference, val id: MethodReference, val se
 
 /**
  * Resolve everything a chat marked read by hand needs, before any edit: Instagram's own Mark as
- * read, which 450 offers only when several chats are picked, the builder that offers Mark as unread
+ * read, which 460 offers only when several chats are picked (LX/0Czu;->A04 on 386614099 is the one
+ * place that reads it), the builder that offers Mark as unread
  * on one chat's long press and its check that the chat can be, where a tap on that menu lands once
  * Instagram has allowed an action on the chat, Instagram's Mark as read for chats picked together,
  * and the calls Instagram's own handler for marking a chat read makes. Those calls go into the
@@ -238,7 +236,7 @@ internal fun findMarkRead(seen: ThreadSeenTargets): MarkReadTargets {
         sender.parameters().let { it.size != 5 || it[0] != USER_SESSION || !it[1].startsWith("L") || it.drop(2) != List(3) { STRING_TYPE } }
     ) refuse("live receipt sender doesn't take an account, a detail and three ids")
     val pick = pickMessage(route, sender)
-    val unread = unreadCall(route, byType)
+    val unread = unreadCall(route)
 
     val builderRef = rowBuilder(methods, markAsUnread)
     val builder = mutableMethod(builderRef)
@@ -366,7 +364,7 @@ private fun mutableMethod(method: Method): MutableMethod =
 /**
  * The static field of [enum] that holds its constant named [name]: Instagram's initializer loads the
  * name, builds a new constant with it, handed where the constructor takes its first String, and
- * stores that constant before building the next one.
+ * stores that constant before building the next one (LX/013U;-><clinit> on 386614099).
  */
 private fun enumConstant(enum: ClassDef, name: String): FieldReference {
     val init = enum.methods.filter { it.name == "<clinit>" }.one("initializer of the enum naming $name")
@@ -374,12 +372,8 @@ private fun enumConstant(enum: ClassDef, name: String): FieldReference {
     val named = code.indices.filter { code[it].visualString() == name }.one("$name in its enum's initializer")
     val text = (code[named] as OneRegisterInstruction).registerA
     val built = (named + 1 until code.size).firstOrNull {
-        code[it].call()?.let { call ->
-            call.definingClass == enum.type && (code[it].opcode in DIRECT_CALLS && call.name == "<init>" ||
-                code[it].opcode in STATIC_CALLS && call.returnType == enum.type)
-        } == true
+        code[it].opcode in DIRECT_CALLS && code[it].call()?.let { call -> call.definingClass == enum.type && call.name == "<init>" } == true
     } ?: refuse("$name is never built")
-    if (code[built].opcode in STATIC_CALLS) return factoryConstant(enum, name, init, code, named, text, built)
     val arguments = code[built].namedRegisters()
     val before = code[built].call()!!.parameterTypes.map(Any::toString).let { constructor ->
         constructor.take(constructor.indexOf(STRING_TYPE).takeIf { it >= 0 } ?: refuse("$name's constructor takes no name"))
@@ -408,55 +402,6 @@ private fun enumConstant(enum: ClassDef, name: String): FieldReference {
         requireOrigin(THREAD_SEEN_PATCH, init, copied, constant, allocated, "$name's constant")
         requireOrigin(THREAD_SEEN_PATCH, init, built, receiver, copied, "$name's constant")
     }
-    return field
-}
-
-/**
- * [enumConstant] where the initializer hands [name] to a static factory on [enum] that builds the
- * constant (`LX/0A91;->A00(Ljava/lang/String;I)` on 386214574), as 456 builds the chat menu's: the
- * factory allocates one constant, builds it with its own String parameter as the name and answers
- * it, and the initializer stores that answer before building the next one.
- */
-private fun factoryConstant(enum: ClassDef, name: String, init: Method, code: List<Instruction>, named: Int, text: Int, built: Int): FieldReference {
-    val call = code[built].call()!!
-    val types = call.parameterTypes.map(Any::toString)
-    val nameParameter = types.indexOf(STRING_TYPE).takeIf { it >= 0 && it == types.lastIndexOf(STRING_TYPE) }
-        ?: refuse("$name's factory doesn't take one name")
-    val nameAt = nameParameter + types.take(nameParameter).count { it == "J" || it == "D" }
-    if (code[built].namedRegisters().getOrNull(nameAt) != text) refuse("$name isn't the name its constant is built with")
-    requireOrigin(THREAD_SEEN_PATCH, init, built, text, named, "$name's name")
-    val answer = code.getOrNull(built + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } ?: refuse("$name's factory answer is dropped")
-    val constant = (answer as OneRegisterInstruction).registerA
-    val stored = (built + 2 until code.size).firstOrNull { code[it].opcode == Opcode.SPUT_OBJECT } ?: refuse("$name is never stored")
-    val field = code[stored].field()!!
-    if (field.definingClass != enum.type || field.type != enum.type) refuse("$name is stored outside its enum")
-    if ((code[stored] as OneRegisterInstruction).registerA != constant) refuse("$name stores another object than it builds")
-    requireOrigin(THREAD_SEEN_PATCH, init, stored, constant, built + 1, "$name's constant")
-
-    val factory = enum.methods.filter {
-        it.static() && it.name == call.name && it.parameters() == types && it.returnType == call.returnType
-    }.one("factory building $name")
-    val body = factory.visualCode()
-    val allocated = body.indices.filter { body[it].opcode == Opcode.NEW_INSTANCE && body[it].type() == enum.type }
-        .one("allocation in $name's factory")
-    val made = (body[allocated] as OneRegisterInstruction).registerA
-    val constructed = body.indices.filter {
-        body[it].opcode in DIRECT_CALLS && body[it].call()?.let { target -> target.definingClass == enum.type && target.name == "<init>" } == true
-    }.one("constructor call in $name's factory")
-    val constructor = body[constructed].call()!!.parameterTypes.map(Any::toString)
-    val before = constructor.take(constructor.indexOf(STRING_TYPE).takeIf { it >= 0 } ?: refuse("$name's constructor takes no name"))
-    val arguments = body[constructed].namedRegisters()
-    if (arguments.getOrNull(1 + before.size + before.count { it == "J" || it == "D" }) != factory.parameterRegisterNumber(nameParameter)) {
-        refuse("$name's factory doesn't build its constant with the name it's given")
-    }
-    factory.requireParameterIntact(THREAD_SEEN_PATCH, nameParameter, listOf(constructed))
-    if (arguments.first() != made) refuse("$name's factory builds another object than it allocates")
-    requireOrigin(THREAD_SEEN_PATCH, factory, constructed, made, allocated, "$name's constant")
-    val returns = body.indices.filter { body[it].opcode == Opcode.RETURN_OBJECT }
-    if (returns.isEmpty() || returns.any { (body[it] as OneRegisterInstruction).registerA != made }) {
-        refuse("$name's factory answers another object than it builds")
-    }
-    returns.forEach { requireOrigin(THREAD_SEEN_PATCH, factory, it, made, allocated, "$name's constant") }
     return field
 }
 
@@ -515,8 +460,9 @@ private fun capabilityGate(builder: Method, classes: Map<String, ClassDef>): Int
     }
     val answer = (code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT } as? OneRegisterInstruction)?.registerA
         ?: refuse("chat menu builder drops its capability answer")
-    // 451 branches on the answer straight away; 452 (0Cjx.A01) keeps it in a local through its other
-    // checks and branches on it further down, so the branch is the first instruction that names it.
+    // 460 keeps the answer in a local through the builder's other checks, its flag's test first
+    // (LX/06U6;->A03 on 386614099), and branches on it further down, so the branch is the first
+    // instruction that names it.
     val stop = "chat menu builder doesn't stop for a chat that can't be marked unread"
     val branchAt = (at + 2 until code.size).firstOrNull { answer in code[it].namedRegisters() } ?: refuse(stop)
     val branch = code[branchAt]
@@ -529,9 +475,10 @@ private fun capabilityGate(builder: Method, classes: Map<String, ClassDef>): Int
 }
 
 /**
- * 454's Redex inlines the capability check (Capabilities.A02 into 03KI.A03 on 386014758): the check
+ * Redex inlines the capability check on 460 (Capabilities.A02 into LX/06U6;->A03 on 386614099,
+ * LX/0AYK;->A03 on 386614098, LX/072M;->A03 on 386614100, LX/06V9;->A03 on 386614101): the check
  * reads its kind's bit and looks it up in one of two bit sets by the bit's sign, and the builder
- * reads the set and asks it for [MARK_UNREAD_CAPABILITY]'s bit itself, a constant (31 there). The
+ * reads the set and asks it for [MARK_UNREAD_CAPABILITY]'s bit itself, a constant (31 on all four). The
  * set and the bit come from the check and from the constant's construction. Answers the builder's
  * ask of the set and where it reads the set off [capabilities], the chat's capabilities register.
  */
@@ -657,8 +604,8 @@ private fun receiptMessage(seen: ThreadSeenTargets, receipt: ClassDef, classes: 
     val details = receipt.fields.filter { field ->
         !AccessFlags.STATIC.isSet(field.accessFlags) && extends(field.type, message.definingClass, classes)
     }.one("details the receipt keeps its message in")
-    // 459's handler reads them through the receipt's own getter, which throws while they're unset as
-    // 458's inline read fell back to; the bridge still reads the field itself.
+    // 460's handler reads them through the receipt's own getter (LX/04W2;->A06 on 386614099, A06 on
+    // the other three builds too); the bridge reads the field itself.
     val getters = receipt.methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() && method.returnType == details.type &&
             method.visualCode().any { it.opcode == Opcode.IGET_OBJECT && it.field()?.toString() == details.toString() }
@@ -724,13 +671,12 @@ private fun pickMessage(route: Method, sender: Method): Pick {
 }
 
 /**
- * The call [route] takes a chat's unread mark off with: Instagram's (account, chat key, boolean), handed false.
- * The false is a const/4 of its own, or, where Redex outlines the handler's opening null checks into one
- * static helper (451's 385713109, 385713111 and 385713117), that helper's answer, which [answersFalse].
- * The write is the one that reaches the call, not the nearest in code order: on 454's 386014714 the
- * handler's early "payload is empty" return loads its message into the false's register first.
+ * The call [route] takes a chat's unread mark off with: Instagram's (account, chat key, boolean), handed
+ * false, a const/4 of its own. The write is the one that reaches the call, not the nearest in code order:
+ * on 386614099 (and 386614098 and 386614101) the handler's early "payload is empty" return loads its
+ * message into the false's register first.
  */
-private fun unreadCall(route: Method, classes: Map<String, ClassDef>): MethodReference {
+private fun unreadCall(route: Method): MethodReference {
     val code = route.visualCode()
     val at = code.indices.filter { index ->
         code[index].opcode == Opcode.INVOKE_STATIC && code[index].call()?.let {
@@ -739,36 +685,12 @@ private fun unreadCall(route: Method, classes: Map<String, ClassDef>): MethodRef
     }.one("call Instagram's handler for marking a chat read takes the unread mark off with")
     val flag = code[at].namedRegisters()[2]
     val set = reachingWrites(route, code, flag, at).singleOrNull()
-    if (set == null || !writesFalse(code, set, classes)) {
+    val write = set?.let { code[it] }
+    if (set == null || write?.opcode != Opcode.CONST_4 || (write as NarrowLiteralInstruction).narrowLiteral != 0) {
         refuse("Instagram's handler for marking a chat read doesn't hand its unread call false")
     }
     requireOrigin(THREAD_SEEN_PATCH, route, at, flag, set, "false handed to the unread call")
     return code[at].call()!!
-}
-
-/** Whether [code]'s write at [at] is a false: a const/4 0, or the result of a static helper that [answersFalse]. */
-private fun writesFalse(code: List<Instruction>, at: Int, classes: Map<String, ClassDef>): Boolean {
-    val write = code[at]
-    if (write.opcode == Opcode.CONST_4) return (write as NarrowLiteralInstruction).narrowLiteral == 0
-    if (write.opcode != Opcode.MOVE_RESULT || at == 0 || code[at - 1].opcode != Opcode.INVOKE_STATIC) return false
-    val asked = code[at - 1].call()?.takeIf { it.returnType == "Z" } ?: return false
-    val helper = classes[asked.definingClass]?.methods?.singleOrNull { it.static() && it.key() == asked.key() }
-    return helper?.answersFalse() == true
-}
-
-/**
- * A helper that can only answer false: no branch, one return, and the register it returns written
- * once, by a const/4 0, before it. Anything else it does (the null checks) can throw, never change that.
- */
-private fun Method.answersFalse(): Boolean {
-    val code = visualCode()
-    if (code.any { it is OffsetInstruction }) return false
-    val back = code.indices.filter { code[it].opcode == Opcode.RETURN }.singleOrNull() ?: return false
-    if (code.drop(back + 1).isNotEmpty()) return false
-    val answer = (code[back] as OneRegisterInstruction).registerA
-    val writes = code.indices.filter { code[it].writes(answer) }
-    return writes.size == 1 && writes[0] < back && code[writes[0]].opcode == Opcode.CONST_4 &&
-        (code[writes[0]] as NarrowLiteralInstruction).narrowLiteral == 0
 }
 
 /** The field a chat key's toString writes right after [THREAD_KEY_TEXT]: its own thread id. */
@@ -778,11 +700,9 @@ private fun threadIdField(key: ClassDef): FieldReference {
     val code = toString.visualCode()
     val labelAt = code.indices.filter { code[it].visualString() == THREAD_KEY_TEXT }.one("chat key's thread id label")
     val label = (code[labelAt] as OneRegisterInstruction).registerA
-    // 451 hands the label to a call as its first argument. 452 starts a new StringBuilder with it and
-    // appends the id next, so there the id is the append right after that builder's <init>.
-    val joined = (labelAt + 1 until code.size).firstOrNull {
-        code[it].call() != null && code[it].namedRegisters().firstOrNull() == label
-    } ?: builderAppendAfter(code, labelAt, label) ?: refuse("chat key's toString never uses its thread id label")
+    // 460 starts a new StringBuilder with the label and appends the id next, so the id is the append
+    // right after that builder's <init>.
+    val joined = builderAppendAfter(code, labelAt, label) ?: refuse("chat key's toString never uses its thread id label")
     val id = code[joined].namedRegisters().getOrNull(1) ?: refuse("chat key's toString writes nothing after its thread id label")
     val read = (joined - 1 downTo 0).firstOrNull { code[it].writes(id) }?.takeIf { at ->
         code[at].opcode == Opcode.IGET_OBJECT && (code[at] as TwoRegisterInstruction).registerB == toString.localRegisterCount() &&
@@ -794,8 +714,9 @@ private fun threadIdField(key: ClassDef): FieldReference {
 }
 
 /**
- * 452's toString: a new StringBuilder right after the label, its `<init>(String)` taking the label,
- * then one `append(String)` on that builder. Answers the append's index, or null for any other shape.
+ * 460's toString (DirectThreadKey->toString on all four builds): a new StringBuilder right after the
+ * label, its `<init>(String)` taking the label, then one `append(String)` on that builder. Answers the
+ * append's index, or null for any other shape.
  */
 private fun builderAppendAfter(code: List<Instruction>, labelAt: Int, label: Int): Int? {
     val created = code.getOrNull(labelAt + 1)?.takeIf { it.opcode == Opcode.NEW_INSTANCE && it.type() == STRING_BUILDER_TYPE } ?: return null

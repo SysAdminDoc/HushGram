@@ -238,19 +238,6 @@ class MarkReadHookTest {
         it[3] = ImmutableInstruction12x(Opcode.MOVE_OBJECT, 0, 1)
     }
 
-    /** 456 builds the menu's constants through a static factory on the enum (`LX/0A91;->A00` on 386214574). */
-    @Test fun markAsReadBuiltByTheEnumsFactoryIsFound() {
-        val context = PatchContexts.of(M.classes().map { if (it.type == M.MENU) M.factoryMenu() else it })
-        assertEquals(M.READ.toString(), findMarkRead(findThreadSeen()).markAsRead.toString())
-    }
-    @Test fun aFactoryBuildingWithAnotherNameIsRefused() =
-        refuses(M.classes().map { if (it.type == M.MENU) M.factoryMenu(named = 2) else it },
-            "MARK_AS_READ's factory doesn't build its constant with the name it's given")
-    @Test fun aFactoryAnswerStoredFromAnotherRegisterIsRefused() =
-        refuses(M.edit(M.classes().map { if (it.type == M.MENU) M.factoryMenu() else it }, M.MENU, "<clinit>") {
-            it[9] = field(Opcode.SPUT_OBJECT, 1, M.READ)
-        }, "MARK_AS_READ stores another object than it builds")
-
     @Test fun aBuilderWithoutMarkAsUnreadIsRefused() = changed(M.ROWS, "rows", "$BUILDER_REFUSAL, found 0") { it[5] = field(Opcode.SGET_OBJECT, 0, M.READ) }
     @Test fun aBuilderAddingToAnotherListIsRefused() = changed(M.ROWS, "rows", "$BUILDER_REFUSAL, found 0") {
         it[6] = call(Opcode.INVOKE_INTERFACE, listOf(1, 0), M.LIST, "add", listOf(OBJECT), "Z")
@@ -378,33 +365,6 @@ class MarkReadHookTest {
         changed(M.ROUTE, "handle", "Instagram's handler for marking a chat read doesn't hand its unread call false") {
             it[13] = ImmutableInstruction11n(Opcode.CONST_4, 0, 1)
         }
-
-    /**
-     * 451's 385713109, 385713111 and 385713117 outline the handler's null checks into a static
-     * helper that answers false, and hand that answer to the unread call.
-     */
-    @Test fun anUnreadFalseFromAnOutlinedHelperIsTaken() {
-        val context = PatchContexts.of(outlinedRoute(M.outlined()))
-        readWithoutSeenReceipt()
-        val bridges = context.mutableClassDefBy(INSTAGRAM_CHATS).methods.associateBy { it.name }
-        assertBridge(bridges, "markUnread", listOf(Opcode.CHECK_CAST to USER_SESSION, Opcode.CHECK_CAST to THREAD_KEY,
-            Opcode.INVOKE_STATIC to M.UNREAD_CALL.toString(), Opcode.RETURN_VOID to null))
-    }
-
-    @Test fun anOutlinedHelperThatCanAnswerTrueIsRefused() =
-        refuses(outlinedRoute(M.outlined(answer = 1)), "Instagram's handler for marking a chat read doesn't hand its unread call false")
-
-    @Test fun anOutlinedHelperThatBranchesIsRefused() =
-        refuses(outlinedRoute(M.outlined(branches = true)), "Instagram's handler for marking a chat read doesn't hand its unread call false")
-
-    @Test fun anOutlinedHelperThatIsMissingIsRefused() =
-        refuses(outlinedRoute(null), "Instagram's handler for marking a chat read doesn't hand its unread call false")
-
-    /** The stand-ins with the route's false asked of [helper] by account and thread id, as 451's outlined builds have it. */
-    private fun outlinedRoute(helper: ClassDef?) = M.edit(M.classes() + listOfNotNull(helper), M.ROUTE, "handle") {
-        it[13] = call(Opcode.INVOKE_STATIC, listOf(7, 8), M.OUTLINED)
-        it.add(14, ImmutableInstruction11x(Opcode.MOVE_RESULT, 0))
-    }
     @Test fun aRouteThatNeverSendsTheReceiptIsRefused() =
         changed(M.ROUTE, "handle", "expected one receipt sent by Instagram's handler for marking a chat read, found 0") {
             it[12] = call(Opcode.INVOKE_STATIC, listOf(7, 0, 8, 5, 2), M.SENDER, "log", listOf(USER_SESSION, M.DETAIL, STRING, STRING, STRING), "V")
@@ -415,36 +375,12 @@ class MarkReadHookTest {
     }
     @Test fun aKeyThatSpellsSomethingElseAfterItsLabelIsRefused() =
         changed(THREAD_KEY, "toString", "chat key's toString doesn't write its own thread id after the label") {
-            it[5] = call(Opcode.INVOKE_STATIC, listOf(2, 1, 4, 3, 0), M.TEXT, "join", List(5) { STRING }, STRING)
+            it[5] = call(Opcode.INVOKE_VIRTUAL, listOf(1, 2), M.BUILDER, "append", listOf(STRING), M.BUILDER)
         }
-    /** 452's toString starts a StringBuilder with the label and appends the thread id next: the bridge still reads that id. */
-    @Test fun aKeyThatStartsAStringBuilderWithItsLabelStillGivesItsThreadId() {
-        val builder = "Ljava/lang/StringBuilder;"
-        val input = M.edit(M.classes(), THREAD_KEY, "toString") {
-            it.subList(3, it.size).clear()
-            it += typed(Opcode.NEW_INSTANCE, 1, builder)
-            it += call(Opcode.INVOKE_DIRECT, listOf(1, 2), builder, "<init>", listOf(STRING), "V")
-            it += call(Opcode.INVOKE_VIRTUAL, listOf(1, 4), builder, "append", listOf(STRING), builder)
-            it += call(Opcode.INVOKE_VIRTUAL, listOf(1), builder, "toString", emptyList(), STRING)
-            it += ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0)
-            it += ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)
+    @Test fun aKeyWhoseBuilderStartsEmptyIsRefused() =
+        changed(THREAD_KEY, "toString", "chat key's toString never uses its thread id label") {
+            it[4] = call(Opcode.INVOKE_DIRECT, listOf(1), M.BUILDER, "<init>", emptyList(), "V")
         }
-        val context = PatchContexts.of(input)
-        readWithoutSeenReceipt()
-        val bridges = context.mutableClassDefBy(INSTAGRAM_CHATS).methods.associateBy { it.name }
-        assertBridge(bridges, "threadId", listOf(Opcode.CHECK_CAST to THREAD_KEY, Opcode.IGET_OBJECT to M.THREAD_ID.toString(), Opcode.RETURN_OBJECT to null))
-    }
-    @Test fun aKeyThatAppendsSomethingElseAfterItsBuilderLabelIsRefused() {
-        val builder = "Ljava/lang/StringBuilder;"
-        changed(THREAD_KEY, "toString", "chat key's toString doesn't write its own thread id after the label") {
-            it[1] = text(3, "}")
-            it.subList(3, it.size).clear()
-            it += typed(Opcode.NEW_INSTANCE, 1, builder)
-            it += call(Opcode.INVOKE_DIRECT, listOf(1, 2), builder, "<init>", listOf(STRING), "V")
-            it += call(Opcode.INVOKE_VIRTUAL, listOf(1, 3), builder, "append", listOf(STRING), builder)
-            it += ImmutableInstruction11x(Opcode.RETURN_OBJECT, 3)
-        }
-    }
     @Test fun aReceiptWithoutItsChatKeyIsRefused() =
         refuses(M.classes().map { if (it.type == F.MUTATION) M.mutation(withKey = false) else it }, "expected one receipt's chat key, found 0")
 
@@ -459,7 +395,7 @@ class MarkReadHookTest {
     @Test fun aHandlerThatNeverReadsTheReceiptsDetailsIsRefused() = changed(F.HANDLER, "send", "receipt handler never reads the receipt's details") {
         it[7] = ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, 1, ImmutableFieldReference(F.MUTATION, "copy", F.SEEN_ITEM))
     }
-    /** 459's handler reads the details through the receipt's own getter; the bridge still reads the field. */
+    /** 460's handler reads the details through the receipt's own getter (`LX/04W2;->A06` on 386614099); the bridge still reads the field. */
     @Test fun aHandlerReadingTheDetailsThroughTheReceiptsGetterIsTaken() {
         val context = PatchContexts.of(M.readingDetailsThroughGetter())
         readWithoutSeenReceipt()
@@ -523,8 +459,8 @@ class MarkReadHookTest {
         input.sumOf { candidate -> mutableClassDefBy(candidate.type).methods.sumOf { method -> method.visualCode().count { it.visualReference()?.toString() == reference } } }
 
     /**
-     * The builder as 452 lays it out: the flag's check comes between the capability check and the
-     * branch on its answer, which the builder keeps in v0 till then.
+     * The builder in 460's order (`LX/06U6;->A03` on 386614099): the flag's check comes between the
+     * capability check and the branch on its answer, which the builder keeps in v0 till then.
      */
     private fun laterBranch(code: MutableList<Instruction>) {
         code[3] = ImmutableInstruction21t(Opcode.IF_NEZ, 4, offset(code, 3, 7))
@@ -565,9 +501,10 @@ class MarkReadHookTest {
 
         /**
          * Only the yes of the builder's check of the chat's capabilities reaches the offer at [at],
-         * and its no goes past the offer. The branch may come straight after the check, as on 451,
-         * or after the builder's other checks, as on 452, with nothing in between naming the answer.
-         * 454 inlines the check, so the builder asks the bit set it reads off the chat's capabilities.
+         * and its no goes past the offer. The branch may come straight after the check, or after the
+         * builder's other checks with nothing in between naming the answer, as 460 has it. 460 also
+         * inlines the check, so the builder asks the bit set it reads off the chat's capabilities
+         * (`LX/06U6;->A03` on 386614099).
          */
         internal fun assertOfferGated(method: Method, at: Int) {
             val code = method.visualCode()
@@ -663,7 +600,7 @@ class MarkReadHookTest {
             val code = method.visualCode()
             val flow = ControlFlow.of(method)
             val self = Any()
-            // 459's handler is static and takes its own class as a parameter (07JM.A01 on 386513489).
+            // 460's handler is static and takes its own class as a parameter (LX/013T;->A01 on 386614099).
             val handler = method.chatMenuController()?.let { method.parameterRegisterNumber(it) } ?: (method.parameterRegisterNumber(0) - 1)
             val registers = mutableMapOf<Int, Any?>(
                 handler to self,
@@ -857,7 +794,7 @@ internal object MarkReadFixture {
     const val SENDER = "Lfixture/ChatSeenSender;"
     const val ROUTE = "Lfixture/MarkReadRequests;"
     const val THREADS = "Lfixture/ThreadStore;"
-    const val TEXT = "Lfixture/Text;"
+    const val BUILDER = "Ljava/lang/StringBuilder;"
     const val CAPABILITY = "Lfixture/Capability;"
     const val BLOCKS = "Lfixture/ThreadActionChecks;"
     const val PICKED = "Lfixture/PickedChats;"
@@ -885,7 +822,6 @@ internal object MarkReadFixture {
     private val MANAGER = ImmutableFieldReference(F.MANAGER, "instance", F.MANAGER)
     val SEND = ImmutableMethodReference(SENDER, "send", listOf(USER_SESSION, DETAIL, STRING, STRING, STRING), "V")
     val UNREAD_CALL = ImmutableMethodReference(SENDER, "unread", listOf(USER_SESSION, THREAD_KEY, "Z"), "V")
-    val OUTLINED = ImmutableMethodReference("Lfixture/Outlined;", "A1U", listOf(OBJECT, OBJECT), "Z")
     val LAST = ImmutableMethodReference(MESSAGES, "last", listOf(CHAT), MESSAGE)
     val MESSAGE_ID = ImmutableMethodReference(MESSAGE, "id", emptyList(), STRING)
     val RECEIPT_KEY = ImmutableMethodReference(F.MUTATION, "key", emptyList(), THREAD_KEY)
@@ -1018,7 +954,7 @@ internal object MarkReadFixture {
 
     /**
      * The receipt: its details, an id of its own, and the chat key it answers. With [getter], also
-     * 459's getter of its details, which reads them unless [getterReads] is false.
+     * the getter of its details 460 has, which reads them unless [getterReads] is false.
      */
     fun mutation(withKey: Boolean = true, withDetails: Boolean = true, getter: Boolean = false, getterReads: Boolean = true): ClassDef =
         ImmutableClassDef(F.MUTATION, PUBLIC, F.BASE, null, null, null,
@@ -1055,7 +991,7 @@ internal object MarkReadFixture {
         listOfNotNull(method(USER_SESSION, USER_ID.name, emptyList(), STRING, 2, listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
             ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0))).takeIf { userId }))
 
-    /** Mark as unread is copied before it's built and Mark as read isn't, as 450 builds the two. */
+    /** Mark as unread is copied before it's built and Mark as read isn't, as 460 builds the two (`LX/013U;-><clinit>` on 386614099). */
     fun menu(type: String = MENU): ClassDef {
         val read = ImmutableFieldReference(type, READ.name, type)
         val unread = ImmutableFieldReference(type, UNREAD.name, type)
@@ -1072,35 +1008,6 @@ internal object MarkReadFixture {
                 field(Opcode.SPUT_OBJECT, 0, read),
                 ImmutableInstruction10x(Opcode.RETURN_VOID),
             ), static = true)))
-    }
-
-    /**
-     * The menu as 456 builds it (`LX/0A91;->A00` on 386214574): each constant comes from a static
-     * factory on the enum, handed its name and ordinal, that builds it with the name in [named].
-     */
-    fun factoryMenu(named: Int = 1): ClassDef {
-        val read = ImmutableFieldReference(MENU, READ.name, MENU)
-        val unread = ImmutableFieldReference(MENU, UNREAD.name, MENU)
-        val constant = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value or AccessFlags.ENUM.value
-        val factory = ImmutableMethodReference(MENU, "make", listOf(STRING, "I"), MENU)
-        return ImmutableClassDef(MENU, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value or AccessFlags.ENUM.value, ENUM, null, null, null,
-            listOf(read, unread).map { ImmutableField(MENU, it.name, MENU, constant, null, null, null) },
-            listOf(
-                method(MENU, "<clinit>", emptyList(), "V", 3, listOf(
-                    text(1, MARK_AS_UNREAD), ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
-                    call(Opcode.INVOKE_STATIC, listOf(1, 0), factory), ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 2),
-                    field(Opcode.SPUT_OBJECT, 2, unread),
-                    text(1, MARK_AS_READ), ImmutableInstruction11n(Opcode.CONST_4, 0, 1),
-                    call(Opcode.INVOKE_STATIC, listOf(1, 0), factory), ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 2),
-                    field(Opcode.SPUT_OBJECT, 2, read),
-                    ImmutableInstruction10x(Opcode.RETURN_VOID),
-                ), static = true),
-                method(MENU, factory.name, listOf(STRING, "I"), MENU, 3, listOf(
-                    typed(Opcode.NEW_INSTANCE, 0, MENU),
-                    call(Opcode.INVOKE_DIRECT, listOf(0, named, 2, 1), MENU, "<init>", listOf(STRING, "I", STRING), "V"),
-                    ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
-                ), static = true),
-            ))
     }
 
     /**
@@ -1203,13 +1110,21 @@ internal object MarkReadFixture {
 
     fun detail(): ClassDef = ImmutableClassDef(DETAIL, PUBLIC or AccessFlags.FINAL.value, OBJECT, null, null, null, null, null)
 
-    /** this is v5: the thread id and its second id are read into v4 and v3, and spelled after their labels. */
+    /**
+     * Shaped like 460's DirectThreadKey toString: this is v5, the thread id and its second id are
+     * read into v4 and v3, and a StringBuilder started with the label appends the thread id next.
+     */
     fun key(): ClassDef = ImmutableClassDef(THREAD_KEY, PUBLIC or AccessFlags.FINAL.value, OBJECT, null, null, null,
         listOf(THREAD_ID, OTHER_TEXT).map { ImmutableField(THREAD_KEY, it.name, STRING, AccessFlags.PUBLIC.value, null, null, null) },
         listOf(method(THREAD_KEY, "toString", emptyList(), STRING, 6, listOf(
             ImmutableInstruction22c(Opcode.IGET_OBJECT, 4, 5, THREAD_ID), ImmutableInstruction22c(Opcode.IGET_OBJECT, 3, 5, OTHER_TEXT),
-            text(2, THREAD_KEY_TEXT), text(1, "', mThreadV2Id='"), text(0, "}"),
-            call(Opcode.INVOKE_STATIC, listOf(2, 4, 1, 3, 0), TEXT, "join", List(5) { STRING }, STRING),
+            text(2, THREAD_KEY_TEXT), typed(Opcode.NEW_INSTANCE, 1, BUILDER),
+            call(Opcode.INVOKE_DIRECT, listOf(1, 2), BUILDER, "<init>", listOf(STRING), "V"),
+            call(Opcode.INVOKE_VIRTUAL, listOf(1, 4), BUILDER, "append", listOf(STRING), BUILDER),
+            text(0, "', mThreadV2Id='"), call(Opcode.INVOKE_VIRTUAL, listOf(1, 0), BUILDER, "append", listOf(STRING), BUILDER),
+            call(Opcode.INVOKE_VIRTUAL, listOf(1, 3), BUILDER, "append", listOf(STRING), BUILDER),
+            text(0, "}"), call(Opcode.INVOKE_VIRTUAL, listOf(1, 0), BUILDER, "append", listOf(STRING), BUILDER),
+            call(Opcode.INVOKE_VIRTUAL, listOf(1), BUILDER, "toString", emptyList(), STRING),
             ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
         ))))
 
@@ -1263,20 +1178,6 @@ internal object MarkReadFixture {
     })
 
     /** [replace] for this fixture's own classes, kept whole but for the one method. */
-    /**
-     * Redex's outlined null checks, shaped like 451's 385713117: the answer set to [answer] first,
-     * a check of each object, and the answer back. With [branches], a branch can skip to the return.
-     */
-    fun outlined(answer: Int = 0, branches: Boolean = false): ClassDef = clazz(OUTLINED.definingClass, listOf(
-        method(OUTLINED.definingClass, OUTLINED.name, OUTLINED.parameterTypes.map(Any::toString), "Z", 3, listOfNotNull(
-            ImmutableInstruction11n(Opcode.CONST_4, 0, answer),
-            ImmutableInstruction21t(Opcode.IF_EQZ, 1, 8).takeIf { branches },
-            call(Opcode.INVOKE_STATIC, listOf(1, 0), "Lfixture/Checks;", "notNull", listOf(OBJECT, "I"), "V"),
-            call(Opcode.INVOKE_STATIC, listOf(2), "Lfixture/Checks;", "notNull", listOf(OBJECT), "V"),
-            ImmutableInstruction11x(Opcode.RETURN, 0),
-        ), static = true),
-    ))
-
     fun edit(classes: List<ClassDef>, type: String, name: String, change: (MutableList<Instruction>) -> Unit): List<ClassDef> =
         replace(classes, type, name, change)
 
