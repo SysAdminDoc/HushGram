@@ -67,8 +67,8 @@ class AskBeforeFollowHookTest {
         val helperType = have.getValue(FOLLOW_BUTTON_BASE).methods.single { it.name == "getHelper" && it.parameterTypes.isEmpty() }.returnType
         load(setOf(helperType))
         val helper = have.getValue(helperType)
-        // 459's action is private, (object, session, object, search context, object, user, object, Double, String, String),
-        // behind a public wrapper taking the post and no Double.
+        // The action is private, (object, session, object, search context, object, user, object, Double, String, String)
+        // (A05 on every 460 build), behind a public wrapper taking the post and no Double (A0B on 386614099).
         val stock = helper.methods.single { method ->
             val types = method.parameterTypes.map(Any::toString)
             !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && types.size == 10 &&

@@ -53,7 +53,7 @@ class FollowReviewHookTest {
 
     private fun builds(bundle: File, label: String) {
         val sheets = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == ON_CLICK } }) { it.isSheetShape() }
-        assertEquals("$label: one static (Context, listener, listener, [session,] object, object) void in the app", 1, sheets.size)
+        assertEquals("$label: one static (Context, listener, listener, object, object) void in the app", 1, sheets.size)
         val stock = sheets.single()
         val stockCode = stock.implementation!!.instructions.toList()
         // scripts/injected-mutation-contracts.txt picks the builder by its shape, this literal and this call.
@@ -87,9 +87,8 @@ class FollowReviewHookTest {
 
     private fun Method.isSheetShape(): Boolean {
         val types = parameterTypes.map(Any::toString)
-        // 458's Redex dropped the session the builder never read (0I37.A09 on 386421780).
-        val session = types.size == 6 && types[3] == USER_SESSION
-        return AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" && (session || types.size == 5) &&
+        // No session among them (0RK4.A08 on 386614099).
+        return AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" && types.size == 5 &&
             types.subList(0, 3) == listOf("Landroid/content/Context;", ON_CLICK, ON_CLICK) &&
             types.takeLast(2).all { it.startsWith("L") && !it.startsWith("Ljava/") && !it.startsWith("Landroid/") }
     }
@@ -98,7 +97,6 @@ class FollowReviewHookTest {
 
     private companion object {
         const val ON_CLICK = "Landroid/content/DialogInterface\$OnClickListener;"
-        const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
         const val GET_STRING = "Landroid/content/Context;->getString(I)Ljava/lang/String;"
         const val ACCOUNT_FIELD = 0x46ae0f6e
     }

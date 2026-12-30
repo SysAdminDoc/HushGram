@@ -94,18 +94,17 @@ class FriendLanePicksFixtureTest {
             }
             assertTrue("$label: the lookup reads the viewer on screen", lookup.code().any { it.fieldText() == pages.current.toString() })
 
-            // The viewer holds its data source as an interface. The other field the data source is
-            // (458's toString named it the listener registry) is a class, which the rule leaves out.
+            // The viewer holds its data source as an interface. The other field the data source is, one
+            // of a class the data source extends, is a class, which the rule leaves out.
             assertTrue("$label: the data source is an interface", AccessFlags.INTERFACE.isSet(context.classDefBy(pages.items.type).accessFlags))
             val asSource = context.classDefBy(pages.context).fields.filter { isA(inserts.dataSource, it.type) }
             for (other in asSource.filter { it.name != pages.items.name }) {
                 assertTrue("$label: ${other.name} is a class", !AccessFlags.INTERFACE.isSet(context.classDefBy(other.type).accessFlags))
             }
 
-            // Instagram's own trigger runs the same load when you near the end. 458 purged its marker, so
-            // there it's found by the shape it has had since: LX/0oo2;->A01 on 386421780.
-            val trigger = classes.flatMap { it.methods }.filter { method -> method.code().any { it.stringText() == TRIGGER } }
-                .ifEmpty { unmarkedTriggers(bundle, pages.registry, pages.context) }
+            // Instagram's own trigger runs the same load when you near the end. Its marker is purged, so
+            // it's found by its shape: LX/0eoL;->A01 on 386614099.
+            val trigger = triggers(bundle, pages.registry, pages.context)
             if (trigger.isNotEmpty()) witnessed++
             for (method in trigger) {
                 val code = method.code()
@@ -260,35 +259,16 @@ class FriendLanePicksFixtureTest {
         val field = getter.code().filter { it.opcode == Opcode.IGET_OBJECT }
             .map { (it as ReferenceInstruction).reference as FieldReference }.single()
         fun Instruction.loadsFaces() = (this as? NarrowLiteralInstruction)?.narrowLiteral == FACEPILE_KEY.hashCode()
-        val filler = model.methods.singleOrNull { method ->
-            method.parameterTypes.size == 1 && method.returnType == "Ljava/util/List;" && method.code().any { it.loadsFaces() }
+        // The model builds the faces in its fill step (A1d(LX/08zc;)V on 386614099, A1e on 386614101):
+        // the first list it writes after asking for their key is the field.
+        val fills = model.methods.filter { method -> method.code().any { it.loadsFaces() } }.map { method ->
+            val code = method.code()
+            code.drop(code.indexOfFirst { it.loadsFaces() }).first { instruction ->
+                instruction.opcode == Opcode.IPUT_OBJECT &&
+                    ((instruction as ReferenceInstruction).reference as FieldReference).type == "Ljava/util/List;"
+            }.let { ((it as ReferenceInstruction).reference as FieldReference).name }
         }
-        val fills = if (filler != null) {
-            model.methods.flatMap { method ->
-                method.code().zipWithNext().zipWithNext().mapNotNull { (first, third) ->
-                    val call = (first.first as? ReferenceInstruction)?.reference as? MethodReference
-                    val put = (third.second as? ReferenceInstruction)?.reference as? FieldReference
-                    if (call?.name == filler.name && call.definingClass == filler.definingClass &&
-                        third.second.opcode == Opcode.IPUT_OBJECT
-                    ) {
-                        put?.name
-                    } else {
-                        null
-                    }
-                }
-            }
-        } else {
-            // 458 builds the faces in the model's fill step itself (A1f(LX/06de;)V on 386421780): the
-            // first list it writes after asking for their key is the field.
-            model.methods.filter { method -> method.code().any { it.loadsFaces() } }.map { method ->
-                val code = method.code()
-                code.drop(code.indexOfFirst { it.loadsFaces() }).first { instruction ->
-                    instruction.opcode == Opcode.IPUT_OBJECT &&
-                        ((instruction as ReferenceInstruction).reference as FieldReference).type == "Ljava/util/List;"
-                }.let { ((it as ReferenceInstruction).reference as FieldReference).name }
-            }
-        }
-        assertEquals("$label: the getter reads the field its filler's answer goes into", listOf(field.name), fills)
+        assertEquals("$label: the getter reads the field the fill step writes the faces into", listOf(field.name), fills)
     }
 
     /** What the stub [name] calls on [type], read off its body. */
@@ -299,8 +279,8 @@ class FriendLanePicksFixtureTest {
     }
 
     /**
-     * Whether [this], a getter on [type], holds the hash of [field] as a constant. Read off the patched class, since on 458
-     * Media holds social_context and top_likers and the getter is one the patch wrote.
+     * Whether [this], a getter on [type], holds the hash of [field] as a constant. Read off the patched class, since
+     * Media holds social_context and top_likers (LX/06xt on 386614099) and the getter is one the patch wrote.
      */
     private fun MethodReference.loads(context: BytecodePatchContext, type: String, field: String): Boolean =
         context.mutableClassDefBy(type).methods.single { it.name == name && it.parameterTypes.isEmpty() && it.returnType == returnType }
@@ -322,18 +302,19 @@ class FriendLanePicksFixtureTest {
     private fun Instruction.stringText() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
     /**
-     * Instagram's trigger for the next page in [bundle] when no method holds its marker: a static method of its own class
-     * taking it and two ints, which asks [registry] for the [viewer] by session twice (once for how near the end the next
-     * page starts, once for the load it then runs).
+     * Instagram's trigger for the next page in [bundle]: an instance method taking two ints, which asks [registry] for the
+     * [viewer] by session twice (once for how near the end the next page starts, once for the load it then runs).
      */
-    private fun unmarkedTriggers(bundle: File, registry: String, viewer: String): List<Method> {
+    private fun triggers(bundle: File, registry: String, viewer: String): List<Method> {
         val found = mutableListOf<Method>()
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
                 for (method in classDef.methods) {
-                    // A static taking its own object on 458 and 459, an instance method since 460 (LX/0eoL;->A01 on 386614099).
-                    val own = if (AccessFlags.STATIC.isSet(method.accessFlags)) listOf(classDef.type) else emptyList()
-                    if (method.returnType != "V" || method.parameterTypes.map(Any::toString) != own + listOf("I", "I")) continue
+                    if (AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "V" ||
+                        method.parameterTypes.map(Any::toString) != listOf("I", "I")
+                    ) {
+                        continue
+                    }
                     val asks = method.code().count { instruction ->
                         ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
                             it.definingClass == registry && it.returnType == viewer && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;")
@@ -374,13 +355,13 @@ class FriendLanePicksFixtureTest {
     }
 
     /**
-     * What finding the next page load reads off [bundle]: the Reels data source by its strings,
-     * Instagram's trigger, the registry by its shape, the viewer context it hands out, every class
-     * holding a context or reading a [FUNCTION0] of one, and the data source's supertypes, which say
-     * it's what the context shows.
+     * What finding the next page load reads off [bundle]: the Reels data source by its strings, the
+     * registry by its shape, the viewer context it hands out, every class holding a context or
+     * reading a [FUNCTION0] of one (Instagram's trigger among them), and the data source's
+     * supertypes, which say it's what the context shows.
      */
     private fun pagesClasses(bundle: File): List<ClassDef> {
-        val loading = FixtureDex.classesLoadingAny(bundle, setOf(REELS_INSERT_TRACE, REELS_ADD_ITEM, TRIGGER))
+        val loading = FixtureDex.classesLoadingAny(bundle, setOf(REELS_INSERT_TRACE, REELS_ADD_ITEM))
         val dataSource = loading.single { classDef -> classDef.methods.any { m -> m.code().any { it.stringText() == REELS_INSERT_TRACE } } }
         val supers = HashMap<String, List<String>>()
         val registries = mutableListOf<ClassDef>()
@@ -417,9 +398,6 @@ class FriendLanePicksFixtureTest {
 
         /** A Reels tab filter that asks for the viewer stubs, as its warnings name it. */
         const val LOW_VIEWS = "Hide reels with few views"
-
-        /** Instagram's own check for the next page as you scroll, a witness to which field is the load. */
-        const val TRIGGER = "android_purge_26_q3_ClipsViewerContextRegistry_triggerLoadNextPage"
 
         /** The page join is the shared one; only the stubs are written here. */
         val PAGE = ReelsPageSites("Lfixture/Callback;", "success", "Lfixture/Source;", 0, 0, 0, "module", "Lfixture/ClipsItem;", "post")

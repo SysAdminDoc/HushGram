@@ -50,8 +50,8 @@ import java.io.File
 
 /**
  * Tap a shared reel to pause (#1067): the story's sticker controller asks the extension, with itself,
- * right before it hands a shared reel to its listener to open (on 459, in the helper its taps hand the
- * reel on to), and a yes jumps to the return after that call. The rest stays Instagram's, the extension's stubs read the controller's
+ * right before the helper its taps hand a shared reel on to hands it to its listener to open, and a
+ * yes jumps to the return after that call. The rest stays Instagram's, the extension's stubs read the controller's
  * fragment and tell the story viewer apart, the contract rule picks that one method, and a build
  * where any of it can't be told apart is skipped unchanged.
  */
@@ -90,91 +90,76 @@ class ReelShareTapHookTest {
         for (base in others) guards(base, base.parentFile.name)
     }
 
-    /** The guard hands the controller on in a one register range, reads the answer into a free local and jumps past the call on a yes. */
-    @Test
-    fun theGuardCarriesTheControllerAndSkipsOnlyTheCall() {
-        val context = PatchContexts.of(listOf(controller(tap())) + extension())
-        val found = findReelShareTap()
-        assertNotNull(found)
-        found!!
-        assertEquals(CONTROLLER, found.type)
-        assertEquals("the call", 2, found.call)
-        assertEquals("the controller is this", 8, found.holder)
-        assertEquals("v0 is free after the call", 0, found.free)
-        assertEquals("$CONTROLLER->A0D0:Ljava/lang/ref/WeakReference;", found.viewer)
-        pauseOnSharedReelTap(found)
-        val patched = context.mutableClassDefBy(CONTROLLER).methods.single { it.name == "A01" }.instructions()
-        guardAt(patched, found, "the fixture")
-        assertEquals(Opcode.INVOKE_INTERFACE_RANGE, patched[5].opcode)
-        assertEquals(Opcode.RETURN_VOID, patched[6].opcode)
-        stubs(context, found, "the fixture")
-    }
-
     /**
-     * 459's tap hands the reel on to a helper of the controller's, which the controller's other tap calls
-     * too: the guard goes in front of the helper's listener call, and the tap stays as it was.
+     * The tap hands the reel on to a helper of the controller's, which the controller's other tap calls
+     * too: the guard goes in front of the helper's listener call, hands the controller on in a one
+     * register range, reads the answer into a free local and jumps past the call on a yes, and the tap
+     * stays as it was.
      */
     @Test
-    fun aReelHandedOnIsGuardedInTheHelper() {
+    fun theGuardGoesInTheHelperTheTapHandsTheReelTo() {
         val tap = handing()
         val context = PatchContexts.of(listOf(controller(tap, helper())) + extension())
         val found = findReelShareTap()
         assertNotNull(found)
         found!!
-        assertEquals("the helper", "A02", found.name)
+        assertEquals(CONTROLLER, found.type)
+        assertEquals("the helper", "A04", found.name)
         assertEquals(HELPER_SHAPE, found.parameters)
         assertEquals("the call", 2, found.call)
-        assertEquals("the controller is this", 7, found.holder)
+        assertEquals("the controller is this", 9, found.holder)
         assertEquals("v0 is free after the call", 0, found.free)
+        assertEquals("$CONTROLLER->A0F0:Ljava/lang/ref/WeakReference;", found.viewer)
         pauseOnSharedReelTap(found)
         val methods = context.mutableClassDefBy(CONTROLLER).methods
-        guardAt(methods.single { it.name == "A02" }.instructions(), found, "the helper")
-        assertEquals("the tap changed", tap.instructions().map(::kind), methods.single { it.name == "A01" }.instructions().map(::kind))
+        guardAt(methods.single { it.name == "A04" }.instructions(), found, "the helper")
+        assertEquals("the tap changed", tap.instructions().map(::kind), methods.single { it.name == "A02" }.instructions().map(::kind))
         stubs(context, found, "the helper")
     }
 
     @Test
-    fun aTapHandingTheReelToTwoHelpersIsSkipped() = skipped(controller(handing(listOf("A02", "A03")), helper("A02"), helper("A03")))
+    fun aTapHandingTheReelToTwoHelpersIsSkipped() = skipped(controller(handing(helpers = listOf("A04", "A05")), helper("A04"), helper("A05")))
 
     @Test
-    fun aHelperTheTapNeverCallsIsLeftOut() = skipped(controller(tap(calls = false), helper()))
+    fun aHelperTheTapNeverCallsIsLeftOut() = skipped(controller(handing(helpers = emptyList()), helper()))
 
     @Test
-    fun aHelperWritingTheControllerRegisterBeforeItsCallIsSkipped() = skipped(controller(handing(), helper(moves = true)))
+    fun aHelperThatOpensNoSharedReelIsSkipped() = skipped(controller(handing(), helper(calls = false)))
 
     @Test
-    fun aTapThatOpensNoSharedReelIsSkipped() = skipped(controller(tap(calls = false)))
+    fun twoStickerTapsAreSkipped() = skipped(controller(handing("A02"), handing("A03"), helper()))
 
     @Test
-    fun twoStickerTapsAreSkipped() = skipped(controller(tap("A01"), tap("A02")))
+    fun aListenerReadOffAnotherClassIsSkipped() = skipped(controller(handing(), helper(readFrom = OTHER)))
 
     @Test
-    fun aListenerReadOffAnotherClassIsSkipped() = skipped(controller(tap(readFrom = OTHER)))
+    fun aControllerRegisterWrittenBeforeTheCallIsSkipped() = skipped(controller(handing(), helper(moves = true)))
 
     @Test
-    fun aControllerRegisterWrittenBeforeTheCallIsSkipped() = skipped(controller(tap(moves = true)))
-
-    @Test
-    fun aCallWithNoReturnRightAfterIsSkipped() = skipped(controller(tap(returns = false)))
+    fun aCallWithNoReturnRightAfterIsSkipped() = skipped(controller(handing(), helper(returns = false)))
 
     @Test
     fun aControllerWithoutOneWeakReferenceIsSkipped() {
-        skipped(controller(tap(), weakFields = 0))
-        skipped(controller(tap(), weakFields = 2))
+        skipped(controller(handing(), helper(), weakFields = 0))
+        skipped(controller(handing(), helper(), weakFields = 2))
     }
 
-    /** A static method of the tap's shape, or one that doesn't load the mark, isn't the sticker controller's tap. */
+    /**
+     * A static method of the tap's shape, one that doesn't load the mark, or one without the object
+     * before the flag isn't the sticker controller's tap.
+     */
     @Test
     fun otherShapesAreLeftOut() {
-        val static = tap("A02", flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
-        val unmarked = tap("A03", marked = false)
-        val context = PatchContexts.of(listOf(controller(tap(), static, unmarked)) + extension())
-        assertEquals("A01", findReelShareTap()?.name)
+        val static = handing("A05", flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
+        val unmarked = handing("A06", marked = false)
+        val short = handing("A07", shape = TAP_SHAPE.take(3) + "Z")
+        val context = PatchContexts.of(listOf(controller(handing(), static, unmarked, short, helper())) + extension())
+        assertEquals("A04", findReelShareTap()?.name)
     }
 
     @Test
     fun anExtensionWithoutTheStubsFailsThePatch() {
-        val context = PatchContexts.of(listOf(controller(tap()), ExtensionDex.classDef(STORY_REEL_SHARE)))
+        val context = PatchContexts.of(listOf(controller(handing(), helper()), ExtensionDex.classDef(STORY_REEL_SHARE)))
         val refusal = assertThrows(PatchException::class.java) { findReelShareTap() }
         assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("the extension has no $STORY_REEL_SHARE_READER"))
     }
@@ -281,91 +266,81 @@ class ReelShareTapHookTest {
     private fun Instruction.referenceText(): String? = (this as? ReferenceInstruction)?.reference?.toString()
 
     private companion object {
-        /** The rule's shape in scripts/injected-mutation-contracts.txt: 459's helper, 0704.A02 on 386513489. */
+        /** The rule's shape in scripts/injected-mutation-contracts.txt: the helper, 0504.A04 on 386614099. */
         val RULE_SHAPE = Regex("""\(Landroid/view/View;Lcom/instagram/model/reels/ReelItem;LX/[^;]+;Ljava/lang/String;FF\)V""")
 
-        const val CONTROLLER = "LX/0Shr;"
+        const val CONTROLLER = "LX/0504;"
         const val OTHER = "LX/0Oth;"
-        const val LISTENER = "LX/0Lsn;"
-        const val MODEL = "LX/01bQ;"
-        val TAP_SHAPE = listOf("Landroid/view/View;", "LX/0KW8;", SHARED_REEL_INTERACTIVE, "Z")
+        const val LISTENER = "LX/0Qfy;"
+        const val MODEL = "LX/03h0;"
+        val TAP_SHAPE = listOf("Landroid/view/View;", "LX/0PSn;", SHARED_REEL_INTERACTIVE, "LX/0Om2;", "Z")
         val OPEN = ImmutableMethodReference(
-            LISTENER, "FMm", listOf(SHARED_REEL_ITEM, MODEL, "Ljava/lang/Float;", "Ljava/lang/Float;", "Ljava/lang/String;"), "V",
+            LISTENER, "FIL", listOf(SHARED_REEL_ITEM, MODEL, "Ljava/lang/Float;", "Ljava/lang/Float;", "Ljava/lang/String;"), "V",
         )
 
         fun extension(): List<ClassDef> = listOf(ExtensionDex.classDef(STORY_REEL_SHARE), ExtensionDex.classDef(STORY_REEL_SHARE_READER))
 
-        /** A sticker controller with its listener field, [weakFields] weak references and [taps]. */
-        fun controller(vararg taps: Method, weakFields: Int = 1): ClassDef = ImmutableClassDef(
+        /** A sticker controller with its listener field, [weakFields] weak references and [methods]. */
+        fun controller(vararg methods: Method, weakFields: Int = 1): ClassDef = ImmutableClassDef(
             CONTROLLER, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null,
-            listOf(ImmutableField(CONTROLLER, "A0C", LISTENER, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null)) +
+            listOf(ImmutableField(CONTROLLER, "A0D", LISTENER, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null)) +
                 (0 until weakFields).map {
-                    ImmutableField(CONTROLLER, "A0D$it", "Ljava/lang/ref/WeakReference;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null)
+                    ImmutableField(CONTROLLER, "A0F$it", "Ljava/lang/ref/WeakReference;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null)
                 },
-            taps.toList(),
+            methods.toList(),
         )
-
-        /**
-         * A tap shaped like 08V9.A01's end: the mark loaded, the listener read off this (v8) from [readFrom]'s
-         * field, the reel handed to it in a v1 to v6 range, and a return-void. [moves] writes this's register
-         * between the read and the call, and [returns] false puts an instruction between the call and the return.
-         */
-        fun tap(
-            name: String = "A01",
-            calls: Boolean = true,
-            readFrom: String = CONTROLLER,
-            moves: Boolean = false,
-            returns: Boolean = true,
-            marked: Boolean = true,
-            flags: Int = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
-        ): Method {
-            val code = mutableListOf<Instruction>()
-            code += if (marked) ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(REEL_SHARE_MARK)) else ImmutableInstruction11n(Opcode.CONST_4, 0, 0)
-            code += ImmutableInstruction22c(Opcode.IGET_OBJECT, 1, 8, ImmutableFieldReference(readFrom, "A0C", LISTENER))
-            if (moves) code += ImmutableInstruction12x(Opcode.MOVE_OBJECT, 8, 0)
-            if (calls) code += ImmutableInstruction3rc(Opcode.INVOKE_INTERFACE_RANGE, 1, 6, OPEN)
-            if (!returns) code += ImmutableInstruction11n(Opcode.CONST_4, 0, 0)
-            code += ImmutableInstruction10x(Opcode.RETURN_VOID)
-            return ImmutableMethod(
-                CONTROLLER, name, TAP_SHAPE.map { ImmutableMethodParameter(it, null, null) }, "V", flags, null, null,
-                ImmutableMethodImplementation(13, code, null, null),
-            )
-        }
 
         val HELPER_SHAPE = listOf("Landroid/view/View;", SHARED_REEL_ITEM, MODEL, "Ljava/lang/String;", "F", "F")
 
         /**
-         * A helper shaped like 459's 0704.A02 end: the mark loaded, the listener read off this (v7), the reel
-         * handed to it in a v1 to v6 range, and a return-void. [moves] writes this's register between the read
-         * and the call.
+         * A helper shaped like 0504.A04's end on 386614099: the mark loaded, the listener read off this (v9)
+         * from [readFrom]'s field into v3, the reel handed to it in a v3 to v8 range, and a return-void.
+         * [calls] false leaves the call out, [moves] writes this's register between the read and the call,
+         * and [returns] false puts an instruction between the call and the return.
          */
-        fun helper(name: String = "A02", moves: Boolean = false): Method {
+        fun helper(
+            name: String = "A04",
+            calls: Boolean = true,
+            readFrom: String = CONTROLLER,
+            moves: Boolean = false,
+            returns: Boolean = true,
+        ): Method {
             val code = mutableListOf<Instruction>(
                 ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(REEL_SHARE_MARK)),
-                ImmutableInstruction22c(Opcode.IGET_OBJECT, 1, 7, ImmutableFieldReference(CONTROLLER, "A0C", LISTENER)),
+                ImmutableInstruction22c(Opcode.IGET_OBJECT, 3, 9, ImmutableFieldReference(readFrom, "A0D", LISTENER)),
             )
-            if (moves) code += ImmutableInstruction12x(Opcode.MOVE_OBJECT, 7, 0)
-            code += ImmutableInstruction3rc(Opcode.INVOKE_INTERFACE_RANGE, 1, 6, OPEN)
+            if (moves) code += ImmutableInstruction12x(Opcode.MOVE_OBJECT, 9, 0)
+            if (calls) code += ImmutableInstruction3rc(Opcode.INVOKE_INTERFACE_RANGE, 3, 6, OPEN)
+            if (!returns) code += ImmutableInstruction11n(Opcode.CONST_4, 0, 0)
             code += ImmutableInstruction10x(Opcode.RETURN_VOID)
             return ImmutableMethod(
                 CONTROLLER, name, HELPER_SHAPE.map { ImmutableMethodParameter(it, null, null) }, "V",
-                AccessFlags.PRIVATE.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(14, code, null, null),
+                AccessFlags.PRIVATE.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(16, code, null, null),
             )
         }
 
-        /** A tap shaped like 459's 0704.A01 end: the mark loaded, this copied to v2 and handed on with the reel to each of [helpers] in a v2 to v8 range, and a return-void. */
-        fun handing(helpers: List<String> = listOf("A02")): Method {
-            val code = mutableListOf<Instruction>(
-                ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(REEL_SHARE_MARK)),
-                ImmutableInstruction12x(Opcode.MOVE_OBJECT, 2, 8),
-            )
+        /**
+         * A tap shaped like 0504.A02 on 386614099, taking [shape]: the mark loaded (or a constant when not
+         * [marked]), this (v8) copied to v2 and handed on with the reel to each of [helpers] in a v2 to v8
+         * range, and a return-void.
+         */
+        fun handing(
+            name: String = "A02",
+            helpers: List<String> = listOf("A04"),
+            marked: Boolean = true,
+            flags: Int = AccessFlags.PRIVATE.value or AccessFlags.FINAL.value,
+            shape: List<String> = TAP_SHAPE,
+        ): Method {
+            val code = mutableListOf<Instruction>()
+            code += if (marked) ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(REEL_SHARE_MARK)) else ImmutableInstruction11n(Opcode.CONST_4, 0, 0)
+            code += ImmutableInstruction12x(Opcode.MOVE_OBJECT, 2, 8)
             for (helper in helpers) {
                 code += ImmutableInstruction3rc(Opcode.INVOKE_DIRECT_RANGE, 2, 7, ImmutableMethodReference(CONTROLLER, helper, HELPER_SHAPE, "V"))
             }
             code += ImmutableInstruction10x(Opcode.RETURN_VOID)
             return ImmutableMethod(
-                CONTROLLER, "A01", TAP_SHAPE.map { ImmutableMethodParameter(it, null, null) }, "V",
-                AccessFlags.PRIVATE.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(13, code, null, null),
+                CONTROLLER, name, shape.map { ImmutableMethodParameter(it, null, null) }, "V", flags, null, null,
+                ImmutableMethodImplementation(9 + shape.size, code, null, null),
             )
         }
     }

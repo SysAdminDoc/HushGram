@@ -145,9 +145,9 @@ private fun isStatic(flags: Int) = AccessFlags.STATIC.isSet(flags)
  * the user model. The tap action is the helper's one instance void method taking the session second,
  * one search context, the user, one Double and a String last, all objects: each tap on a profile's
  * Follow button and a Followers or Following row's Follow or Follow back button comes here, before it
- * reads the status, updates the button or sends anything. Up to 458 it was public and took the post
- * third; 459 made it private, taking two more values in the post's place, behind a public wrapper
- * that takes the post and no Double, and the helper's static tap calls it straight. The button
+ * reads the status, updates the button or sends anything. It's private (A05 on every 460 build),
+ * behind a public wrapper that takes the post and no Double (A0B on 386614099), and the helper's
+ * static tap calls it straight. The button
  * field is the helper's field whose type has getHelper() answering the helper and getView(). The
  * username comes from the user model's field tree: the tree's (int) string getter the helper itself
  * calls right after loading "username".hashCode().
@@ -179,6 +179,7 @@ internal fun findFollowButton(): FollowButtonTargets {
     val action = actions.singleOrNull()
         ?: refuse("expected one tap action in $helperType taking a session, search context, user, Double and String, found ${actions.size}")
     val where = "$helperType->${action.name}"
+    if (!AccessFlags.PRIVATE.isSet(action.accessFlags)) refuse("$where isn't private, so the bridge can't call it straight")
     val parameters = action.parameterTypes.map(Any::toString)
     for (type in parameters) {
         val classDef = classDefByOrNull(type)
@@ -294,8 +295,8 @@ internal fun usernameReads(method: Method, outlined: Boolean = true): List<Metho
  * and all of its arguments in an array. A yes returns before Instagram reads the status, touches the
  * button or sends anything. Each stub but the second call works in its parameters' registers alone,
  * since a compiled `return null` with unused parameters may have no other; the second call's stub is
- * written anew with a register per argument. A private action (459) is run again through a public
- * bridge the patch adds to the helper, since the extension can't call it.
+ * written anew with a register per argument. The action is private, so it's run again through a
+ * public bridge the patch adds to the helper, since the extension can't call it.
  */
 internal fun askBeforeFollow(found: FollowButtonTargets) {
     val helper = found.helper.type
@@ -345,22 +346,20 @@ internal fun askBeforeFollow(found: FollowButtonTargets) {
     )
     val count = parameters.size
     val shape = "(${parameters.joinToString("")})V"
-    val again = if (AccessFlags.PRIVATE.isSet(action.accessFlags)) {
-        val bridge = ImmutableMethod(
-            helper, FOLLOW_AGAIN_BRIDGE, parameters.map { ImmutableMethodParameter(it, null, null) }, "V",
-            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
-            ImmutableMethodImplementation(count + 1, emptyList(), null, null),
-        ).toMutable()
-        bridge.addInstructions(
-            0,
-            """
-                invoke-direct/range { p0 .. p$count }, $helper->${action.name}$shape
-                return-void
-            """,
-        )
-        mutableClassDefBy(helper).methods.add(bridge)
-        "$helper->$FOLLOW_AGAIN_BRIDGE$shape"
-    } else "$helper->${action.name}$shape"
+    val bridge = ImmutableMethod(
+        helper, FOLLOW_AGAIN_BRIDGE, parameters.map { ImmutableMethodParameter(it, null, null) }, "V",
+        AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
+        ImmutableMethodImplementation(count + 1, emptyList(), null, null),
+    ).toMutable()
+    bridge.addInstructions(
+        0,
+        """
+            invoke-direct/range { p0 .. p$count }, $helper->${action.name}$shape
+            return-void
+        """,
+    )
+    mutableClassDefBy(helper).methods.add(bridge)
+    val again = "$helper->$FOLLOW_AGAIN_BRIDGE$shape"
     // v0 the helper, v1..v[count] the arguments, p0 then the index.
     val reads = parameters.indices.joinToString("\n") { at ->
         """
@@ -447,7 +446,7 @@ internal fun findFollowTap(button: FollowButtonTargets): FollowTapTargets {
         called != null && called.definingClass == owner && called.name == name && called.parameterTypes.map(Any::toString) == parameters
     } == true
 
-    // 459's static tap takes one more value after the user, the post's wrapper the action takes.
+    // The static tap takes one more value after the user, the post's wrapper the action takes (A04 on 386614099).
     val taps = button.helper.methods.filter { method ->
         val types = method.parameterTypes.map(Any::toString)
         isStatic(method.accessFlags) && method.returnType == "V" && types.size >= 4 && types[1] == USER_SESSION &&
@@ -542,26 +541,20 @@ internal fun askBeforeFollowTap(found: FollowTapTargets) {
 
 /**
  * The "Review this account before following" sheet's builder: the one static void taking (Context,
- * Follow listener, Cancel listener, session) and two of Instagram's own types, its logger and the
- * about-this-account data. Every place that opens the sheet (a Follow button, a comment's follow,
- * follow requests) calls it with the listener its Follow button runs. 458's Redex dropped the
- * session, which the builder never read (0I37.A09 on 386421780), so it may be missing.
+ * Follow listener, Cancel listener) and two of Instagram's own types, its logger and the
+ * about-this-account data (0RK4.A08 on 386614099, 099X.A08 on 386614098, 0R2s.A08 on 386614100,
+ * 0AxD.A08 on 386614101). Every place that opens the sheet (a Follow button, a comment's follow,
+ * follow requests) calls it with the listener its Follow button runs.
  */
 internal object ReviewSheetFingerprint : Fingerprint(
     returnType = "V",
     custom = { method, _ -> AccessFlags.STATIC.isSet(method.accessFlags) && isReviewSheetShape(method.parameterTypes.map(Any::toString)) },
 )
 
-/** (Context, listener, listener, session, object, object), or the same without the session. */
-internal fun isReviewSheetShape(types: List<String>): Boolean {
-    val own = when {
-        types.size == 6 && types[3] == USER_SESSION -> types.drop(4)
-        types.size == 5 -> types.drop(3)
-        else -> return false
-    }
-    return types.take(3) == listOf(CONTEXT, ON_CLICK, ON_CLICK) &&
-        own.all { it.startsWith("L") && !it.startsWith("Ljava/") && !it.startsWith("Landroid/") }
-}
+/** (Context, listener, listener, object, object), the two objects Instagram's own. */
+internal fun isReviewSheetShape(types: List<String>): Boolean =
+    types.size == 5 && types.take(3) == listOf(CONTEXT, ON_CLICK, ON_CLICK) &&
+        types.drop(3).all { it.startsWith("L") && !it.startsWith("Ljava/") && !it.startsWith("Landroid/") }
 
 /** Finds the review sheet's builder and checks the hook fits, before anything changes. */
 internal fun findReviewSheet(): MutableMethod {

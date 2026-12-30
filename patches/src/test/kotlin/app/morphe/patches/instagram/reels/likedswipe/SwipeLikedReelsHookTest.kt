@@ -104,7 +104,7 @@ class SwipeLikedReelsHookTest {
             .distinctBy { it.type }
         val instructions = loading.flatMap { it.methods }.flatMap { it.implementation?.instructions?.toList().orEmpty() }
         val calls = instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-        // 459's armeabi-v7a makes the Bloks open's builder in a static of its own (LX/0AxC;->A0F on 386513438).
+        // 386614100 makes the Bloks open's builder in a static of its own (LX/0BUB;->A0g), 386614101 the activity's (LX/0248;->A0L).
         val made = (instructions.filter { it.opcode == Opcode.NEW_INSTANCE }.map { ((it as ReferenceInstruction).reference as TypeReference).type } +
             calls.filter { it.parameterTypes.map(Any::toString) == listOf(VIEWER_SOURCE, session) }.map { it.returnType })
             .filter { it.startsWith("L") }.toSet()
@@ -170,7 +170,7 @@ class SwipeLikedReelsHookTest {
         val stock = found.open.implementation!!.instructions.toList()
         val built = stock[found.build].text()!!
         val opener = (stock[found.build] as ReferenceInstruction).reference as MethodReference
-        // 459's armeabi-v7a and x86 hand the builder to a static that builds it and opens the config (LX/0252;->A13 on 386513440).
+        // Every Bloks open but 386614101's hands the builder to a static that builds it and opens the config (LX/0248;->A1A on 386614099).
         val outlined = !built.startsWith("${viewer.builder}->")
         val builderAt = if (outlined) opener.parameterTypes.indexOfFirst { it.toString() == viewer.builder } else 0
         if (outlined) {
@@ -189,7 +189,7 @@ class SwipeLikedReelsHookTest {
         }
         assertEquals("$where: from the builder's register", found.builderRegister, stock[found.build].registers()[builderAt])
         val sources = context.classDefBy(VIEWER_SOURCE)
-        // 459's armeabi-v7a makes it in a static of its own (LX/0AxC;->A0F on 386513438).
+        // 386614100's Bloks open and 386614101's activity open make it in a static of their own (LX/0BUB;->A0g, LX/0248;->A0L).
         val made = stock.indexOfFirst {
             it.text() == "${viewer.builder}-><init>($VIEWER_SOURCE$session)V" ||
                 it.opcode == Opcode.INVOKE_STATIC && it.text()?.endsWith("($VIEWER_SOURCE$session)${viewer.builder}") == true

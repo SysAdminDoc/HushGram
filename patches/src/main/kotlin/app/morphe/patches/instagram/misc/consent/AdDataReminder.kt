@@ -31,9 +31,8 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 /**
  * The Bloks app the Quick Promotion controller asks for when the promotion is the ad data review,
- * right before it makes the callback that shows it. Up to 458 the callback also logged
- * consent_qp_controller_load_qp_bloks_parse_success; 459 dropped that log and merged the callback
- * into a class shared with other Bloks callbacks.
+ * right before it makes the callback that shows it, one case of a class Redex merged with other
+ * Bloks callbacks (0HQV on 386614099, 0HXA on 386614098, 0GWJ on 386614100, 0HRU on 386614101).
  */
 internal const val CONSENT_QP_APP = "com.bloks.www.qp.async.bloks_action"
 
@@ -150,9 +149,10 @@ private fun Method.hasSpareRegister(): Boolean {
  * yes leaves as the route does when it has nothing to show.
  *
  * The Quick Promotion route asks right before the callback builds the parsed Bloks over the
- * activity and leaves the callback on a yes, so nothing shows and no impression goes out. Since 459
- * that callback is one case of a class Redex merged with other Bloks callbacks, so the ask goes in
- * front of the consent case's own run of code, never at the top of the shared method. The evergreen
+ * activity and leaves the callback on a yes, so nothing shows and no impression goes out. That
+ * callback is one case of a class Redex merged with other Bloks callbacks (0HQV.A06 on 386614099),
+ * so the ask goes in front of the consent case's own run of code, never at the top of the shared
+ * method. The evergreen
  * route returns before its rate limit records anything. The trigger route answers null, which its
  * callers already take as a response with no flow in it. All three are found before any is changed,
  * and the shared host activity is left alone so the flow still opens from a settings link or a

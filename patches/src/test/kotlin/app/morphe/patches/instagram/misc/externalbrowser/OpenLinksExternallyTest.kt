@@ -117,7 +117,7 @@ class OpenLinksExternallyTest {
     @Test
     fun `the redirect goes after super onCreate when another super call comes first`() {
         val method = onCreate(resourcesFirst)
-        method.hookRedirect(intentFromActivity = true)
+        method.hookRedirect()
         val body = method.body()
         assertEquals(getResources, body[0].call)
         assertEquals(Opcode.MOVE_RESULT_OBJECT, body[1].opcode)
@@ -127,28 +127,19 @@ class OpenLinksExternallyTest {
     }
 
     /**
-     * The redirect names p0, and onNewIntent's p1, in 4-bit operands. The patcher's smali compiler
-     * leaves out a call whose register doesn't fit, without a word, so a method keeping them above
-     * v15 would lose the redirect call and keep the move-result after it.
+     * The redirect names p0 in 4-bit operands. The patcher's smali compiler leaves out a call whose
+     * register doesn't fit, without a word, so a method keeping it above v15 would lose the redirect
+     * call and keep the move-result after it.
      */
     @Test
     fun `a redirect whose parameters sit above v15 stops the patch`() {
         val highest = method("onCreate", bundle, "invoke-super/range { p0 .. p1 }, $superOnCreate\nreturn-void", registers = 17)
-        highest.hookRedirect(intentFromActivity = true)
+        highest.hookRedirect()
         assertEquals("p0 in v15 still fits", REDIRECT, highest.body()[3].call)
 
         val above = method("onCreate", bundle, "invoke-super/range { p0 .. p1 }, $superOnCreate\nreturn-void", registers = 20)
-        val refused = assertThrows(PatchException::class.java) { above.hookRedirect(intentFromActivity = true) }
+        val refused = assertThrows(PatchException::class.java) { above.hookRedirect() }
         assertTrue(refused.message, refused.message.orEmpty().contains("v18"))
-
-        // onNewIntent names its intent, p1, as well: v16 here.
-        val newIntent = method(
-            "onNewIntent",
-            intentType,
-            "invoke-super/range { p0 .. p1 }, $superOnNewIntent\nreturn-void",
-            registers = 17,
-        )
-        assertThrows(PatchException::class.java) { newIntent.hookRedirect(intentFromActivity = false) }
     }
 
     /** The registers the redirect call at [index] passes, and the one its answer goes in. */
@@ -175,7 +166,7 @@ class OpenLinksExternallyTest {
                 return-void
             """,
         )
-        method.hookRedirect(intentFromActivity = true)
+        method.hookRedirect()
         // Two locals, p0 in v2: the intent and the answer go in v1.
         assertEquals(listOf(2, 1) to 1, method.redirectAt(4))
 
@@ -189,7 +180,7 @@ class OpenLinksExternallyTest {
             """,
             registers = 3,
         )
-        val refused = assertThrows(PatchException::class.java) { full.hookRedirect(intentFromActivity = true) }
+        val refused = assertThrows(PatchException::class.java) { full.hookRedirect() }
         assertTrue(refused.message, refused.message.orEmpty().startsWith("Open links in external browser:"))
     }
 
@@ -215,7 +206,7 @@ class OpenLinksExternallyTest {
             registers = 5,
         )
         assertEquals("the close's const", 6, method.traceCloseIndex(3))
-        method.hookRedirect(intentFromActivity = true)
+        method.hookRedirect()
         // Three locals, p0 in v3: v1 holds the section up to the close, and v0 is written before
         // anything reads it, so the redirect takes v0.
         assertEquals(listOf(3, 0) to 0, method.redirectAt(6))
@@ -243,7 +234,7 @@ class OpenLinksExternallyTest {
             """,
             registers = 5,
         )
-        val refused = assertThrows(PatchException::class.java) { method.hookRedirect(intentFromActivity = true) }
+        val refused = assertThrows(PatchException::class.java) { method.hookRedirect() }
         assertTrue(refused.message, refused.message.orEmpty().contains("without a const"))
         assertTrue("something was written", method.body().none { it.referenceText() == REDIRECT })
     }
@@ -276,7 +267,7 @@ class OpenLinksExternallyTest {
             registers = 5,
         )
         assertEquals("the returning close's const", 6, method.traceCloseIndex(3))
-        method.hookRedirect(intentFromActivity = true)
+        method.hookRedirect()
         val body = method.body()
         val jump = body.single { it.opcode == Opcode.IF_NEZ } as BuilderOffsetInstruction
         val handled = jump.target.location.index
@@ -305,7 +296,7 @@ class OpenLinksExternallyTest {
             """,
             registers = 5,
         )
-        val refused = assertThrows(PatchException::class.java) { method.hookRedirect(intentFromActivity = true) }
+        val refused = assertThrows(PatchException::class.java) { method.hookRedirect() }
         assertTrue(refused.message, refused.message.orEmpty().contains("only on paths that don't return"))
         assertTrue("something was written", method.body().none { it.referenceText() == REDIRECT })
     }
@@ -316,10 +307,9 @@ class OpenLinksExternallyTest {
      */
     @Test
     fun `an int call after the super call is no trace section`() {
-        val method = method(
-            "onNewIntent", intentType,
+        val method = onCreate(
             """
-                invoke-super { p0, p1 }, $superOnNewIntent
+                invoke-super { p0, p1 }, $superOnCreate
                 const/4 v0, 0x1
                 invoke-static { v0 }, Lfixture/Counter;->next(I)I
                 move-result v0
@@ -328,33 +318,18 @@ class OpenLinksExternallyTest {
             """,
         )
         assertEquals(null, method.traceCloseIndex(0))
-        method.hookRedirect(intentFromActivity = false)
+        method.hookRedirect()
         val body = method.body()
-        assertEquals(REDIRECT, body[1].call)
-        assertEquals(Opcode.IF_EQZ, body[3].opcode)
-        assertEquals(Opcode.RETURN_VOID, body[4].opcode)
-        assertTrue("the kept path lands after the return", 5 in method.jumpTargets())
+        assertEquals(getIntent, body[1].call)
+        assertEquals(REDIRECT, body[3].call)
+        assertEquals(Opcode.IF_EQZ, body[5].opcode)
+        assertEquals(Opcode.RETURN_VOID, body[6].opcode)
+        assertTrue("the kept path lands after the return", 7 in method.jumpTargets())
     }
 
-    /**
-     * onNewIntent's redirect reads p1 as the new intent. A method that had put something else there
-     * and handed the super call a copy would pass the redirect the other value.
-     */
+    /** onCreate's redirect reads only p0 after the super call, so the bundle it passes may come from anywhere. */
     @Test
-    fun `the super call has to pass the method's own parameters`() {
-        val copied = method(
-            "onNewIntent", intentType,
-            """
-                move-object v0, p1
-                const/4 p1, 0x0
-                invoke-super { p0, v0 }, $superOnNewIntent
-                return-void
-            """,
-        )
-        val refused = assertThrows(PatchException::class.java) { copied.hookRedirect(intentFromActivity = false) }
-        assertTrue(refused.message, refused.message.orEmpty().contains("passes v2, v0, not its own v2, v3"))
-
-        // onCreate reads only p0 after the super call, so its bundle may come from anywhere.
+    fun `the super call's bundle may be a copy`() {
         val bundleCopy = onCreate(
             """
                 move-object v0, p1
@@ -362,7 +337,7 @@ class OpenLinksExternallyTest {
                 return-void
             """,
         )
-        bundleCopy.hookRedirect(intentFromActivity = true)
+        bundleCopy.hookRedirect()
         assertEquals(listOf(2, 0) to 0, bundleCopy.redirectAt(4))
     }
 
@@ -384,7 +359,7 @@ class OpenLinksExternallyTest {
             """,
             registers = 19,
         )
-        kept.hookRedirect(intentFromActivity = true)
+        kept.hookRedirect()
         assertEquals(getIntent, kept.body()[3].call)
         assertEquals("the activity's intent is read off the copy", 8, (kept.body()[3] as FiveRegisterInstruction).registerC)
         assertEquals(listOf(8, 0) to 0, kept.redirectAt(5))
@@ -399,7 +374,7 @@ class OpenLinksExternallyTest {
             """,
             registers = 19,
         )
-        dropped.hookRedirect(intentFromActivity = true)
+        dropped.hookRedirect()
         assertEquals("v0 is the activity, so the intent goes in v1", listOf(0, 1) to 1, dropped.redirectAt(5))
     }
 
@@ -426,7 +401,7 @@ class OpenLinksExternallyTest {
             """,
             registers = 19,
         )
-        kept.hookRedirect(intentFromActivity = true)
+        kept.hookRedirect()
         assertEquals(getIntent, kept.body()[7].call)
         assertEquals("the activity's intent is read off the copy", 8, (kept.body()[7] as FiveRegisterInstruction).registerC)
         assertEquals(listOf(8, 0) to 0, kept.redirectAt(9))
@@ -438,7 +413,8 @@ class OpenLinksExternallyTest {
         val cases = mapOf(
             "the parameter written on the way" to "move-object/from16 v0, p0\nconst/16 p0, 0x0",
             "a path skipping the copy" to "if-eqz p0, :next\nmove-object/from16 v0, p0\n:next",
-            "the parameter written on one path" to "move-object/from16 v0, p0\nif-eqz v0, :next\nconst/16 p0, 0x0\n:next",            "no copy" to "new-instance v0, Lfixture/BrowserActivity;",
+            "the parameter written on one path" to "move-object/from16 v0, p0\nif-eqz v0, :next\nconst/16 p0, 0x0\n:next",
+            "no copy" to "new-instance v0, Lfixture/BrowserActivity;",
         )
         for ((case, prologue) in cases) {
             val method = method(
@@ -446,7 +422,7 @@ class OpenLinksExternallyTest {
                 "$prologue\nmove-object/from16 v1, p1\ninvoke-super { v0, v1 }, $superOnCreate\nreturn-void",
                 registers = 19,
             )
-            val refused = assertThrows(case, PatchException::class.java) { method.hookRedirect(intentFromActivity = true) }
+            val refused = assertThrows(case, PatchException::class.java) { method.hookRedirect() }
             assertTrue("$case: ${refused.message}", refused.message.orEmpty().contains("or copies of them"))
             assertTrue("$case: something was written", method.body().none { it.referenceText() == REDIRECT })
         }
@@ -518,10 +494,12 @@ class OpenLinksExternallyTest {
     @Test
     fun `a browser the patch can't read fails before anything is written`() {
         val cases = listOf(
-            browser(onNewIntentBody = "return-void") to "call to super.onNewIntent",
-            // p1 in v16: only the range form of the super call can name it.
-            browser(onNewIntentBody = "invoke-super/range { p0 .. p1 }, $superOnNewIntent\nreturn-void", onNewIntentRegisters = 17)
-                to "above v15",
+            browser(extra = emptyList()) to "call to super.onNewIntent",
+            // p1 in v16: only the range form of the call can name it.
+            browser(
+                onNewIntentBody = "invoke-virtual/range { p1 .. p1 }, Landroid/content/Intent;->getData()Landroid/net/Uri;\nmove-result-object v0\nreturn-void",
+                onNewIntentRegisters = 17,
+            ) to "above v15",
             browser(withOnNewIntent = false) to "onNewIntent($intentType)",
         )
         for ((classes, expected) in cases) {
@@ -539,7 +517,8 @@ class OpenLinksExternallyTest {
 
     /**
      * A static bridge of the browser's own calling super.onNewIntent, taking the intent and then the
-     * activity as 459's `A06` does: v0 is the intent and v1 the activity. [call] is its super call.
+     * activity as `A06` does on every 460 build: v0 is the intent and v1 the activity. [call] is its
+     * super call.
      */
     private fun bridge(name: String = "A06", call: String = "invoke-super { v1, v0 }, $superOnNewIntent"): ImmutableMethod {
         val bridge = MutableMethod(
@@ -557,7 +536,7 @@ class OpenLinksExternallyTest {
         return ImmutableMethod.of(bridge)
     }
 
-    /** 459's onNewIntent: no super call of its own, the rest of it after a check of the intent. */
+    /** An onNewIntent with no super call of its own, as on every 460 build, reading the new intent. */
     private val bridgedNewIntent = """
         invoke-virtual { p1 }, Landroid/content/Intent;->getData()Landroid/net/Uri;
         move-result-object v0
@@ -565,14 +544,14 @@ class OpenLinksExternallyTest {
     """
 
     /**
-     * From 459 onNewIntent leaves super.onNewIntent to a lambda that calls it through a static
-     * bridge of the activity's own, then loads the new link. The redirect asks first thing, about
-     * the parameters' own registers, and on a link that went out calls super through the bridge
-     * and returns; any other link goes on into onNewIntent as it was.
+     * onNewIntent leaves super.onNewIntent to a lambda that calls it through a static bridge of the
+     * activity's own, then loads the new link. The redirect asks first thing, about the parameters'
+     * own registers, and on a link that went out calls super through the bridge and returns; any
+     * other link goes on into onNewIntent as it was.
      */
     @Test
     fun `onNewIntent calling super through a bridge asks first thing and calls the bridge itself`() {
-        val context = PatchContexts.of(browser(onNewIntentBody = bridgedNewIntent, extra = listOf(bridge())))
+        val context = PatchContexts.of(browser())
 
         openLinksExternally()
 
@@ -593,9 +572,8 @@ class OpenLinksExternallyTest {
     @Test
     fun `a bridge the patch can't read fails before anything is written`() {
         val cases = listOf(
-            browser(onNewIntentBody = bridgedNewIntent, extra = listOf(bridge(call = "invoke-super { v0, v1 }, $superOnNewIntent")))
-                to "call to super.onNewIntent",
-            browser(onNewIntentBody = bridgedNewIntent, extra = listOf(bridge(), bridge(name = "A07"))) to "2 bridges",
+            browser(extra = listOf(bridge(call = "invoke-super { v0, v1 }, $superOnNewIntent"))) to "call to super.onNewIntent",
+            browser(extra = listOf(bridge(), bridge(name = "A07"))) to "2 bridges",
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
@@ -608,10 +586,10 @@ class OpenLinksExternallyTest {
     }
 
     private fun browser(
-        onNewIntentBody: String = "invoke-super { p0, p1 }, $superOnNewIntent\nreturn-void",
+        onNewIntentBody: String = bridgedNewIntent,
         onNewIntentRegisters: Int = 3,
         withOnNewIntent: Boolean = true,
-        extra: List<ImmutableMethod> = emptyList(),
+        extra: List<ImmutableMethod> = listOf(bridge()),
     ): List<ClassDef> {
         val onCreate = method(
             "onCreate", bundle, "invoke-super { p0, p1 }, $superOnCreate\nreturn-void", owner = IN_APP_BROWSER,
@@ -633,7 +611,7 @@ class OpenLinksExternallyTest {
     /**
      * In each declared build the in-app browser's onCreate asks right after its super call and, on
      * a redirect, jumps to the const that labels its trace section's close; its onNewIntent asks
-     * right after its super call and returns.
+     * first thing and, on a redirect, calls super through the bridge and returns.
      */
     @Test
     fun `each declared build gets both hooks where they belong`() {
@@ -666,8 +644,8 @@ class OpenLinksExternallyTest {
         val methods = context.mutableClassDefBy(IN_APP_BROWSER).methods
         val onCreate = methods.single { it.name == "onCreate" && it.parameterTypes.map(CharSequence::toString) == listOf(bundle) }
         val create = onCreate.body()
-        // 459 calls super.onCreate three times (BrowserLiteInMainProcessIGActivity;->onCreate on 386513489):
-        // first on the hand-off path, which finishes, and the hook follows the one that starts the browser.
+        // 460 calls super.onCreate three times (BrowserLiteInMainProcessIGActivity;->onCreate on 386614099),
+        // and the hook follows the one that starts the browser, not an exit that finishes.
         val supers = create.indices.filter { create[it].opcode == Opcode.INVOKE_SUPER && create[it].call.endsWith("->onCreate($bundle)V") }
         val superCall = supers.filter { create[it + 1].referenceText() == getIntent }.singleOrNull()
             ?: error("$label: onCreate reads its intent after one super call, ${supers.map { create[it + 1].referenceText() }}")
@@ -686,21 +664,16 @@ class OpenLinksExternallyTest {
         val onNewIntent = methods.single { it.name == "onNewIntent" }
         val renewed = onNewIntent.body()
         assertEquals("$label: onNewIntent asks once", 1, renewed.count { it.referenceText() == REDIRECT })
-        val newSuper = renewed.indexOfFirst { it.opcode == Opcode.INVOKE_SUPER && it.call.endsWith("->onNewIntent($intentType)V") }
-        // From 459 super.onNewIntent sits in a bridge a lambda calls; before, in onNewIntent itself.
-        val asks = if (newSuper >= 0) newSuper + 1 else 0
-        assertEquals("$label: onNewIntent asks", REDIRECT, renewed[asks].call)
+        // super.onNewIntent sits in a bridge a lambda calls (A06 on every 460 build), so the redirect asks first thing.
+        assertEquals("$label: onNewIntent asks first thing", REDIRECT, renewed[0].call)
         val registers = onNewIntent.implementation!!.registerCount
-        if (newSuper < 0) {
-            assertEquals("$label: about its own p0 and p1", listOf(registers - 2, registers - 1),
-                (renewed[0] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
-            val bridge = (renewed[3] as ReferenceInstruction).reference as MethodReference
-            val bridged = methods.single { it.name == bridge.name && it.definingClass == bridge.definingClass }.body()
-            assertTrue("$label: the bridge calls super.onNewIntent", bridged[0].opcode == Opcode.INVOKE_SUPER && bridged[0].call.endsWith("->onNewIntent($intentType)V"))
-        }
-        val returns = if (newSuper >= 0) newSuper + 4 else 4
-        assertEquals(Opcode.IF_EQZ, renewed[asks + 2].opcode)
-        assertEquals(Opcode.RETURN_VOID, renewed[returns].opcode)
-        assertTrue("$label: the kept path lands after the return", returns + 1 in onNewIntent.jumpTargets())
+        assertEquals("$label: about its own p0 and p1", listOf(registers - 2, registers - 1),
+            (renewed[0] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+        assertEquals(Opcode.IF_EQZ, renewed[2].opcode)
+        val bridge = (renewed[3] as ReferenceInstruction).reference as MethodReference
+        val bridged = methods.single { it.name == bridge.name && it.definingClass == bridge.definingClass }.body()
+        assertTrue("$label: the bridge calls super.onNewIntent", bridged[0].opcode == Opcode.INVOKE_SUPER && bridged[0].call.endsWith("->onNewIntent($intentType)V"))
+        assertEquals(Opcode.RETURN_VOID, renewed[4].opcode)
+        assertTrue("$label: the kept path lands after the return", 5 in onNewIntent.jumpTargets())
     }
 }

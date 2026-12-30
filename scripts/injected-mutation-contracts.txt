@@ -1099,12 +1099,11 @@ shared-call Lapp/hushgram/extension/instagram/misc/SetupPopups;->skip(Ljava/lang
 # Skip the ad data reminder (#331) asks AdDataReminder.skip in the three routes that bring up
 # Instagram's ad data review by themselves, and leaves on a yes. The Quick Promotion's callback
 # builds the Bloks over the activity with a static taking a SparseArray and the activity; the ask
-# goes in front of that run of code, not first. Up to 458 the callback was a class of its own that
-# logged consent_qp_controller_load_qp_bloks_parse_success; 459 dropped the log and merged the
-# callback with another Bloks callback whose case logs bloks_request_succeeded (0Cdo.A05 on
-# 386513489, 0JKJ.A05 on 386513438, 0DHh.A06 on 386513440), which picks the merged method until a
+# goes in front of that run of code, not first. The callback is one case of a class Redex merged
+# with another Bloks callback whose case logs bloks_request_succeeded (0HQV.A06 on 386614099, 0HXA.A07
+# on 386614098, 0GWJ.A08 on 386614100, 0HRU.A07 on 386614101), which picks the merged method until a
 # later merge moves it. The evergreen launcher's launch holds no string of its own, and its class is
-# picked by its two eligibility queries (A02 on 453). The trigger holds its query's name, and it
+# picked by its two eligibility queries (A01 and A02 on 386614099). The trigger holds its query's name, and it
 # answers null on a yes. Left out, the review keeps opening by itself with the switch on.
 except 386614098,386614048,386614049,386614050,386614051 once-call Lapp/hushgram/extension/instagram/misc/AdDataReminder;->skip(Ljava/lang/String;)Z in instance (Ljava/lang/Object;)V calling static L*;->*(Landroid/util/SparseArray;Landroidx/fragment/app/FragmentActivity;*)L*; pooled holding bloks_request_succeeded
 on 386614048 once-call Lapp/hushgram/extension/instagram/misc/AdDataReminder;->skip(Ljava/lang/String;)Z in instance (Ljava/lang/Object;)V calling static L*;->*(Landroidx/fragment/app/FragmentActivity;*)V pooled holding bloks_request_succeeded
@@ -3502,15 +3501,14 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->shareStartin
 once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->shareRoute(I)I in static (Landroid/view/View;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding DirectShareSheetConstants.sync_carousel_index_with_media_state
 once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->shareOpening(Ljava/lang/Object;Ljava/lang/Object;)V in static (Landroid/view/View;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding DirectShareSheetConstants.sync_carousel_index_with_media_state
 #
-# Open links in external browser asks the extension right after the in-app browser's own super
-# call, in onCreate and in onNewIntent. Both call the one redirect, so each rule is shared-call:
-# once in its method and in no other method holding its strings. On 449 only the browser's
-# onCreate holds the labels of its start and end, and only its onNewIntent the label of the
-# fragment commit it makes for a new link. OpenLinksExternallyTest checks on the 449 fixture that
-# each lands after the super call. From 459 onNewIntent leaves its super call and that fragment
-# commit to a lambda, calling super through a static bridge of the activity's own, so its redirect
-# goes first thing in onNewIntent, told by the two intent extras it reads, and calls the bridge
-# itself on a link that went out. 460 reads the launch token in a helper, so its rules take the
+# Open links in external browser asks the extension in the in-app browser's onCreate, right after
+# its own super call, and in its onNewIntent. Both call the one redirect, so each rule is
+# shared-call: once in its method and in no other method holding its strings. Only the browser's
+# onCreate holds the labels of its start and end. onNewIntent leaves its super call and the
+# fragment commit for a new link to a lambda, which calls super through a static bridge of the
+# activity's own (A06 on every 460 build), so its redirect goes first thing in onNewIntent and
+# calls the bridge itself on a link that went out. OpenLinksExternallyTest checks both places on
+# every 460 build. onNewIntent reads the launch token in a helper, so its rules take the
 # navigation id and the map of open browsers it looks that up in.
 shared-call Lapp/hushgram/extension/instagram/misc/ExternalBrowser;->redirect(Landroid/app/Activity;Landroid/content/Intent;)Z in instance (Landroid/os/Bundle;)V holding BLA.onCreate_start BLA.onCreate_end
 start-call Lapp/hushgram/extension/instagram/misc/ExternalBrowser;->redirect(Landroid/app/Activity;Landroid/content/Intent;)Z in instance (Landroid/content/Intent;)V holding com.instagram.inappbrowser.SCOPED_NAVIGATION_ID LX/*;->*:Ljava/util/Map;
@@ -5550,11 +5548,11 @@ once-call Lapp/hushgram/extension/instagram/feed/RefreshConfirm;->pull(Landroid/
 # the hooked handler alone on each declared build.
 once-call Lapp/hushgram/extension/instagram/feed/RefreshConfirm;->retap(Ljava/lang/Object;Ljava/lang/Object;)I in instance (Landroidx/fragment/app/Fragment;)V calling instance Landroidx/fragment/app/Fragment;->getChildFragmentManager()L*; class-holding ON_CLICK_HANLDER_INVOKED
 # Ask before a follow (#631) hands FollowConfirm.hold the Follow button's tap action's helper, session,
-# user and all of its arguments in an array first thing in it (08jO.A05 on 459's 386513489, the helper
+# user and all of its arguments in an array first thing in it (08dC.A05 on 386614099, the helper
 # FollowButtonBase.getHelper() answers), the one instance (object, session, object, search context,
 # object, user, object, Double, String, String) method, which checks the button is on screen before it
-# follows. 459 made it private, behind a public wrapper taking the post, and the static tap calls it
-# straight. A profile's Follow button and each Followers or Following row's Follow or Follow back button
+# follows. It's private, behind a public wrapper taking the post (A0B on 386614099), and the static tap
+# calls it straight. A profile's Follow button and each Followers or Following row's Follow or Follow back button
 # tap through it. Left out, a Follow tap never asks; twice or elsewhere, it isn't the guard the patch
 # wrote. AskBeforeFollowHookTest checks where it lands on each declared build.
 start-call Lapp/hushgram/extension/instagram/profile/FollowConfirm;->hold(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;[Ljava/lang/Object;)Z in instance (LX/*;Lcom/instagram/common/session/UserSession;LX/*;Lcom/instagram/search/common/analytics/SearchContext;LX/*;LX/*;LX/*;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;)V holding Landroid/view/View;->isAttachedToWindow()Z
@@ -5567,9 +5565,9 @@ once-call Lapp/hushgram/extension/instagram/profile/FollowConfirm;->hold(Ljava/l
 start-call Lapp/hushgram/extension/instagram/profile/FollowConfirm;->holdTap(Ljava/lang/Object;Ljava/lang/Object;)Z in instance (Landroid/view/View;)V pooled holding instagram_comment_tap_on_caption_follow_button clips_remix_follow
 once-call Lapp/hushgram/extension/instagram/profile/FollowConfirm;->holdTap(Ljava/lang/Object;Ljava/lang/Object;)Z in instance (Landroid/view/View;)V pooled holding instagram_comment_tap_on_caption_follow_button clips_remix_follow
 # Its "Follow without the review sheet" switch (#867) hands FollowReview.skip the Follow listener
-# first thing in the "Review this account before following" sheet's builder (0I37.A09 on 458's
-# 386421780), the one static (Context, listener, listener, object, object) void (457 also took the
-# session, which 458's Redex dropped as unused), which reads the account's
+# first thing in the "Review this account before following" sheet's builder (0RK4.A08 on 386614099,
+# 099X.A08 on 386614098, 0R2s.A08 on 386614100, 0AxD.A08 on 386614101), the one static (Context,
+# listener, listener, object, object) void, which reads the account's
 # field 0x46ae0f6e and its button text before it shows the sheet. Left out, the sheet still shows;
 # twice or elsewhere, it isn't the guard the patch wrote. FollowReviewHookTest checks where it lands
 # on each declared build.
@@ -6198,8 +6196,8 @@ start-call Lapp/hushgram/extension/instagram/stories/StoryTaps;->keepsBackTap(Lj
 once-call Lapp/hushgram/extension/instagram/stories/StoryTaps;->keepsBackTap(Ljava/lang/Object;Ljava/lang/Float;Ljava/lang/Float;)Z in instance (Ljava/lang/Float;Ljava/lang/Float;)V pooled holding tap_back
 # Tap a shared reel to pause (#1067), a switch of Stop swipe up to reply, asks StoryReelShare.pausesInstead
 # with the story's sticker controller right before the controller hands a reel shared in the story to its
-# listener to open, and a yes jumps to the return after that call. On 459 that call sits in the controller's
-# helper both its taps hand the reel on to (0704.A02 on 386513489, the one instance (View, ReelItem, x,
+# listener to open, and a yes jumps to the return after that call. That call sits in the controller's
+# helper both its taps hand the reel on to (0504.A04 on 386614099, the one instance (View, ReelItem, x,
 # String, float, float)V method loading ig4a-instagram-schema). Left out, a tap on a shared reel opens it
 # whatever the switch says; twice or elsewhere, it isn't the guard the patch wrote. StoryReelShareReader's
 # two stubs get no rule. ReelShareTapHookTest checks on the fixtures that the rule picks that one method.
@@ -6799,21 +6797,17 @@ once-call Lapp/hushgram/extension/instagram/feed/SeekShapes;->chatVideo(Landroid
 single-call Lapp/hushgram/extension/instagram/feed/FeedDoubleTapSkip;->doubleTap(Landroid/view/View;Landroid/view/MotionEvent;)Z in onDoubleTap
 # Hide the comment emoji row hands the comment sheet's emoji check (List.isEmpty on the strip's
 # emoji) to CommentEmojiRow.hidesRow right before the if-nez that skips the strip, in the one method
-# laying out the area above the box, the only one loading both keys below (0Fas.A0o on 451's
-# 385713073, building the strip 0Exx). Left out, the strip stays with the switch on, since 451's
-# sheet never inflates the ids the view hider looks for; twice or elsewhere, it isn't the call the
-# patch wrote. HideCommentEmojiRowPatchTest checks the call, its register and the branch on all
-# the three 452 builds.
+# laying out the area above the box, the only one loading both keys below (0Cuy.A0p on 386614099,
+# 0Frj.A0p on 386614098, 0DMi.A0p on 386614100, 0Cwr.A0p on 386614101). Left out, the strip stays
+# with the switch on, since 451's sheet never inflated the ids the view hider looks for; twice or
+# elsewhere, it isn't the call the patch wrote. HideCommentEmojiRowPatchTest checks the call, its
+# register and the branch on every 460 build.
 once-call Lapp/hushgram/extension/instagram/feed/CommentEmojiRow;->hidesRow(I)Z holding replying_to_bar group_mention_banner
-# 457 can draw the same strip with Compose (#850): the composable handed that List checks isEmpty
-# and calls the strip only when it isn't, and the hook answers that check too. It is the one method
-# loading the two group keys below on all four 457 builds (0Dgg.A00 on 386314341, 0Dj5.A00 on
-# 386314286, 0Dxv.A00 on 386314340); left out, a Compose sheet keeps the strip. 458 renames both
-# group keys; the composable is still the one method loading the new pair (0Dj9.A00 on 386421780).
-# 459 checks the list one level up and hands the strip a "draw it" flag (the patch's flagCheckAt):
-# the check sits in the static composable taking five Compose objects, a Function2 and two ints that
-# loads the group keys below on all three builds (0DfA.A01 on 386513489, 0I2N.A01 on 386513438,
-# 0Dry.A01 on 386513440). 460 keeps it with a new second key (0CSO.A01 on 386614099).
+# The same strip can be drawn with Compose (#850), and the hook answers that check too. It sits in
+# the static composable taking five Compose objects, a Function2 and two ints, the one method
+# loading the two group keys below (0CSO.A01 on 386614099, 0FHQ.A01 on 386614098, 0Cif.A01 on
+# 386614100, 0CW1.A01 on 386614101), which turns the answer into a "draw it" flag it hands the
+# strip (the patch's flagCheckAt). Left out, a Compose sheet keeps the strip.
 on 386614099,386614098,386614100,386614101,386614042,386614055,386614125,386614043,386614084,386614048,386614049,386614050,386614051 once-call Lapp/hushgram/extension/instagram/feed/CommentEmojiRow;->hidesRow(I)Z in static (LX/*;LX/*;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function2;II)V holding const:0x8f0e6c70 const:0x9f821bed
 # Hide GIFs in comments (#511) asks CommentGifs before the comment row builder does anything, the one
 # method loading both keys below (LX/0JCn.A00 on 454's 386014758): hiding, then dropsComment with the
@@ -7104,15 +7098,17 @@ once-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opened(Ljava/lang
 # Swipe through liked reels has LikedReels.opened() answer in place of the viewer's builder right
 # before each of Instagram's opens of a reel from Likes builds it, with the activity and the Bloks
 # context, so a reel opened from Likes can come back as a list viewer over the reels Likes loaded
-# (#1143). On 458 the first is the Likes grid's Bloks open, 0OtG.A00, the method loading clips,
-# photo_thumbnail and video_thumbnail that builds a Reels viewer config. The second is Your
-# activity's own open, the one the S22's Likes ran: 0GDx.A09, the fetch's callback loading
-# "openActivityCenterMediaReel got empty items for mediaId=", which reads its Bloks context from its
-# own field again just before the call. Left out of either, a liked reel opened that way swipes into
-# reels Instagram picks; twice or elsewhere, it isn't the hook the patch wrote.
-# 459's armeabi-v7a 386513438 and x86 386513440 build the Bloks open's builder and open it in a
-# static of their own (0465.A1E, 0252.A13), and armeabi-v7a makes it in another (0AxC.A0F), so that
-# rule goes by the call handing a builder its source and session, made in place or in that static.
+# (#1143). The first is the Likes grid's Bloks open, the method loading clips, photo_thumbnail and
+# video_thumbnail that builds a Reels viewer config (0qRx.Aql on 386614099, 0aKV.Ayn on 386614098,
+# 0ZnX.Aqx on 386614100, 0YMa.Aqp on 386614101). The second is Your activity's own open, the one the
+# S22's Likes ran on 458: the fetch's callback loading "openActivityCenterMediaReel got empty items
+# for mediaId=" (0HXr.A0F on 386614099, 0HxB.A0E on 386614098, 0GxC.A0F on 386614100, 0HYV.A0F on
+# 386614101), which reads its Bloks context from its own field again just before the call. Left out
+# of either, a liked reel opened that way swipes into reels Instagram picks; twice or elsewhere, it
+# isn't the hook the patch wrote. Every Bloks open but 386614101's builds the builder and opens it in
+# a static of its own (0248.A1A on 386614099), and 386614100's Bloks open and 386614101's activity
+# open make it in another (0BUB.A0g, 0248.A0L), so that rule goes by the call handing a builder its
+# source and session, made in place or in that static.
 once-call Lapp/hushgram/extension/instagram/reels/LikedReels;->opened(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (*)Ljava/lang/Object; calling LX/*;->*(Lcom/instagram/clips/intf/ClipsViewerSource;Lcom/instagram/common/session/UserSession;)* pooled holding clips photo_thumbnail video_thumbnail
 once-call Lapp/hushgram/extension/instagram/reels/LikedReels;->opened(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;)V calling instance LX/*;->*()Lcom/instagram/clips/intf/ClipsViewerConfig; pooled holding openActivityCenterMediaReel\sgot\sempty\sitems\sfor\smediaId=
 # Use the system photo picker takes over Instagram's hidden Google Photos entry for the new post gallery.

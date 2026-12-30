@@ -301,7 +301,7 @@ public class ProfileTabsTest {
     }
 
     /**
-     * From 459 the builder gets a profile model made from the user, and the patch tells the extension
+     * The builder gets a profile model made from the user, and the patch tells the extension
      * which user each model came from: the readers get that user, an unknown model goes through as
      * itself, and only the last few models made are kept.
      */

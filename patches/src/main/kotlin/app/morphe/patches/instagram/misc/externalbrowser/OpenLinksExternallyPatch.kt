@@ -59,11 +59,11 @@ val openLinksExternallyPatch = patch(
     dependsOn(settingsPatch, instagramExtensionPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
-    // Each hook goes in after the superclass call. At that point the activity is a valid Activity
-    // for the extension, and the browser is not built yet. The extension returns false when the
-    // link must stay in the app. The injected branch then continues into the original code. From
-    // 459 onNewIntent calls super only through a bridge, after the new link's checks, so its hook
-    // goes in first thing and calls the bridge itself on a link that went out.
+    // onCreate's hook goes in after the superclass call. At that point the activity is a valid
+    // Activity for the extension, and the browser is not built yet. The extension returns false when
+    // the link must stay in the app. The injected branch then continues into the original code.
+    // onNewIntent calls super only through a bridge, after the new link's checks, so its hook goes in
+    // first thing and calls the bridge itself on a link that went out.
     execute {
         requireStatusMethod("externalBrowser")
         openLinksExternally()
@@ -78,25 +78,18 @@ internal fun openLinksExternally() {
 
     // onCreate: the URL is the data of the launch intent. Read it from the activity.
     val onCreate = lifecycleMethod(browser.methods, IN_APP_BROWSER, "onCreate", "Landroid/os/Bundle;")
-        .planRedirect(intentFromActivity = true)
+        .planRedirect()
     // onNewIntent: the new URL comes in as the parameter. getIntent() still returns the intent
     // that started the browser, which holds the previous link.
     val newIntent = lifecycleMethod(browser.methods, IN_APP_BROWSER, "onNewIntent", "Landroid/content/Intent;")
-    val onNewIntent: () -> Unit = if (newIntent.hasOwnSuperCall()) {
-        newIntent.planRedirect(intentFromActivity = false)::write
-    } else {
-        val bridge = newIntent.superBridge(browser.methods) ?: throw PatchException(
-            "$PATCH: $IN_APP_BROWSER->onNewIntent's call to super.onNewIntent: none, in it or through a bridge of the activity's own",
-        )
-        newIntent.planEntryRedirect(bridge)::write
-    }
+    val bridge = newIntent.superBridge(browser.methods) ?: throw PatchException(
+        "$PATCH: $IN_APP_BROWSER->onNewIntent's call to super.onNewIntent: none through a bridge of the activity's own",
+    )
+    val onNewIntent = newIntent.planEntryRedirect(bridge)
 
     onCreate.write()
-    onNewIntent()
+    onNewIntent.write()
 }
-
-/** Whether this method calls the method it overrides itself, as [ownSuperCallIndex] looks for it. */
-internal fun MutableMethod.hasOwnSuperCall(): Boolean = instructions().any { it.callsOwnSuper(this) }
 
 private fun Instruction.callsOwnSuper(method: Method): Boolean {
     val call = methodReferenceOrNull() ?: return false
@@ -106,10 +99,10 @@ private fun Instruction.callsOwnSuper(method: Method): Boolean {
 }
 
 /**
- * The static bridge of the activity's own that calls the method this one overrides, when this one
- * doesn't itself: from 459, onNewIntent leaves super.onNewIntent and the loading of the new link to
- * a lambda, which calls super through `A06(Intent, BrowserLiteInMainProcessIGActivity)` on
- * 386513489. Its whole body is that invoke-super, handed the activity and the intent from its own
+ * The static bridge of the activity's own that calls the method this one overrides: onNewIntent
+ * makes no super call of its own and leaves super.onNewIntent and the loading of the new link to a
+ * lambda, which calls super through `A06(Intent, BrowserLiteInMainProcessIGActivity)` on every 460
+ * build. Its whole body is that invoke-super, handed the activity and the intent from its own
  * parameters, and a return. Null when the activity has none; two stop the patch.
  */
 internal fun MutableMethod.superBridge(methods: Iterable<Method>): Method? {
@@ -191,25 +184,22 @@ internal fun <T : Method> lifecycleMethod(methods: Iterable<T>, activity: String
         .singleOrPatchException("$PATCH: $activity's $name($parameter)")
 
 /** Puts the redirect after the superclass call of this method. See [planRedirect]. */
-internal fun MutableMethod.hookRedirect(intentFromActivity: Boolean) = planRedirect(intentFromActivity).write()
+internal fun MutableMethod.hookRedirect() = planRedirect().write()
 
 /**
- * Where the redirect goes in this method and what it borrows, checked without writing anything.
- *
- * With [intentFromActivity] the redirect asks the activity for its intent, as onCreate has to;
- * without it the intent is the method's parameter, as onNewIntent gets it.
+ * Where the redirect goes in onCreate and what it borrows, checked without writing anything. The
+ * redirect asks the activity for its intent.
  *
  * The redirect must go after the superclass call. Before it, the superclass call does not run, and
  * Android answers with `SuperNotCalledException`.
  *
- * The redirect reads the activity, and onNewIntent's intent, from the registers the super call was
- * handed them in, which hold them right after it: the parameters' own, or copies R8 made in low
- * locals (see [superCallParameters]).
+ * The redirect reads the activity from the register the super call was handed it in, which holds it
+ * right after it: the parameter's own, or a copy R8 made in a low local (see [superCallParameters]).
  */
-internal fun MutableMethod.planRedirect(intentFromActivity: Boolean): RedirectPlan {
+internal fun MutableMethod.planRedirect(): RedirectPlan {
     val superCall = ownSuperCallIndex()
     val injectIndex = superCall + 1
-    val passed = superCallParameters(superCall, if (intentFromActivity) 1 else 2)
+    val passed = superCallParameters(superCall, 1)
 
     // The calls below name them in operands that only reach v15. The patcher's smali compiler
     // leaves out an instruction whose register doesn't fit, without a word, so a method keeping
@@ -222,12 +212,12 @@ internal fun MutableMethod.planRedirect(intentFromActivity: Boolean): RedirectPl
 
     val traceClose = traceCloseIndex(superCall)
     val register = redirectRegister(injectIndex, traceClose, passed)
-    return RedirectPlan(this, injectIndex, traceClose, register, passed[0], passed.getOrNull(1))
+    return RedirectPlan(this, injectIndex, traceClose, register, passed[0])
 }
 
 /**
  * A redirect [planRedirect] checked, written by [write]. The activity is in [activity], and the
- * new intent in [intent], or in [register] once read from the activity when [intent] is null.
+ * intent goes in [register] once read from the activity.
  */
 internal class RedirectPlan(
     private val method: MutableMethod,
@@ -235,20 +225,12 @@ internal class RedirectPlan(
     private val traceClose: Int?,
     private val register: Int,
     private val activity: Int,
-    private val intent: Int?,
 ) {
     fun write() {
-        val loadIntent = if (intent == null) {
-            """
-                invoke-virtual { v$activity }, Landroid/app/Activity;->getIntent()Landroid/content/Intent;
-                move-result-object v$register
-            """
-        } else {
-            ""
-        }
         val call = """
-            $loadIntent
-            invoke-static { v$activity, v${intent ?: register} }, $REDIRECT
+            invoke-virtual { v$activity }, Landroid/app/Activity;->getIntent()Landroid/content/Intent;
+            move-result-object v$register
+            invoke-static { v$activity, v$register }, $REDIRECT
             move-result v$register
         """
 
@@ -279,15 +261,15 @@ internal class RedirectPlan(
  * redirect jumps to the trace section's close at [traceClose], nothing may read it from there
  * either. The redirect sits in the middle of the method, where a local can still hold something
  * the rest of it wants, so v0 isn't taken on trust. Nor is one of [reads], the registers the
- * redirect reads the activity and intent from after writing the one it borrows.
+ * redirect reads the activity from after writing the one it borrows.
  */
 internal fun Method.redirectRegister(injectIndex: Int, traceClose: Int?, reads: Collection<Int> = emptyList()): Int =
     freeLocalsAt(PATCH, injectIndex, 1, targets = listOfNotNull(traceClose), except = reads).single()
 
 /**
  * The registers the super call at [superCall] passes as the method's own first [count]
- * parameters, `this` and then the rest, in order. The redirect right after it reads them as the
- * activity and onNewIntent's new intent.
+ * parameters, `this` and then the rest, in order. The redirect right after it reads the first as
+ * the activity.
  *
  * Each is the parameter's own register, or a copy of it. Every 460 build keeps onCreate's
  * parameters in v19 and v20 (v18 and v19 on one build) and copies them into v6 and v11 for the

@@ -37,7 +37,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Hide the comment emoji row: the hook answers 451's comment sheet's emoji check, the status method
+ * Hide the comment emoji row: the hook answers the comment sheet's emoji check, the status method
  * goes on, and the extension finds the older picker's views by the ids Instagram's layout gives them.
  */
 class HideCommentEmojiRowPatchTest {
@@ -93,8 +93,8 @@ class HideCommentEmojiRowPatchTest {
      * In each declared build the comment sheet's above-the-box component is the one method loading both
      * keys, and the hook goes right before the branch its emoji check takes past the strip: the
      * check's answer in, the answer back in its register, and nothing jumping into the call. The ids
-     * the extension hides aren't on this sheet, which is why the row stayed with only those. On 451's
-     * 385713073 that's LX/0Fas.A0o, building LX/0Exx.
+     * the extension hides weren't on 451's sheet, which is why the row stayed with only those. On
+     * 386614099 that's LX/0Cuy;->A0p (0Frj on 386614098, 0DMi on 386614100, 0Cwr on 386614101).
      */
     @Test
     fun eachBuildSkipsTheStripWhenAsked() {
@@ -134,13 +134,12 @@ class HideCommentEmojiRowPatchTest {
     }
 
     /**
-     * 457 can draw the area above the box with Compose, from the same emoji list (#850): in each build
-     * the patch also hooks the one composable check of that list, outside the component, in a static
-     * method reading the component's list field or one such a method calls. The hook goes right
-     * before the if-nez that takes the composable's way past the strip, and the list it checks is
-     * then handed to the strip's static call. Before, only the component's check was answered, so a
-     * Compose sheet kept its strip with the switch on. 459's composable sets a "draw the strip" flag
-     * from the check instead and hands that on, so the hook goes before its if-eqz.
+     * Instagram can draw the area above the box with Compose, from the same emoji list (#850): in each
+     * build the patch also hooks the one composable check of that list, outside the component, in a
+     * static method reading the component's list field or one such a method calls. The composable
+     * sets a "draw the strip" flag from the check and hands that on to the strip's call, so the hook
+     * goes before its if-eqz. Before, only the component's check was answered, so a Compose sheet
+     * kept its strip with the switch on.
      */
     @Test
     fun eachBuildSkipsTheComposedStripToo() {
@@ -190,10 +189,9 @@ class HideCommentEmojiRowPatchTest {
             val code = composed.code()
             assertEquals("$label: one hook", 1, code.count { it.referenceText() == HIDES_EMOJI_ROW })
             val call = code.indexOfFirst { it.referenceText() == HIDES_EMOJI_ROW }
-            // 459's composable (0DfA.A01 on 386513489) turns the answer into a "draw the strip" flag:
-            // isEmpty, its answer, const F 1, the hook, if-eqz over const F 0. 458's branches on it.
-            val flagged = code[call - 1].opcode != Opcode.MOVE_RESULT
-            val check = if (flagged) call - 3 else call - 2
+            // The composable (0CSO.A01 on 386614099) turns the answer into a "draw the strip" flag:
+            // isEmpty, its answer, const F 1, the hook, if-eqz over const F 0.
+            val check = call - 3
             val answer = (code[check + 1] as OneRegisterInstruction).registerA
             assertEquals("$label: the emoji check", "Ljava/util/List;->isEmpty()Z", code[check].referenceText())
             assertEquals("$label: its answer", Opcode.MOVE_RESULT, code[check + 1].opcode)
@@ -202,22 +200,15 @@ class HideCommentEmojiRowPatchTest {
             assertEquals("$label: one register", 1, (code[call] as RegisterRangeInstruction).registerCount)
             assertEquals("$label: the answer", Opcode.MOVE_RESULT, code[call + 1].opcode)
             assertEquals("$label: the answer's register", answer, (code[call + 1] as OneRegisterInstruction).registerA)
-            assertEquals("$label: the way past the strip", if (flagged) Opcode.IF_EQZ else Opcode.IF_NEZ, code[call + 2].opcode)
+            assertEquals("$label: the way past the strip", Opcode.IF_EQZ, code[call + 2].opcode)
             assertEquals("$label: what it tests", answer, (code[call + 2] as OneRegisterInstruction).registerA)
-            // 458's composable checks the list with an invoke-interface/range from a high register, then
-            // moves it to a low one for the strip's call (0Dj9.A00 on 386421780: v39, then v1). 459's
-            // hands the flag on instead, its "no strip" value set right after the branch.
-            val handed = if (flagged) {
-                val flag = (code[call - 1] as OneRegisterInstruction).registerA
-                assertEquals("$label: the flag says draw", 1, (code[call - 1] as NarrowLiteralInstruction).narrowLiteral)
-                assertEquals("$label: no strip without emoji", listOf(flag, 0),
-                    listOf((code[call + 3] as OneRegisterInstruction).registerA, (code[call + 3] as NarrowLiteralInstruction).narrowLiteral))
-                assertEquals("$label: the if-eqz lands past the no-strip value", call + 4, code.indexOfTarget(call + 2))
-                flag
-            } else {
-                code[check].handed().first()
-            }
-            val values = mutableSetOf(handed)
+            // It hands the flag on, its "no strip" value set right after the branch.
+            val flag = (code[call - 1] as OneRegisterInstruction).registerA
+            assertEquals("$label: the flag says draw", 1, (code[call - 1] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals("$label: no strip without emoji", listOf(flag, 0),
+                listOf((code[call + 3] as OneRegisterInstruction).registerA, (code[call + 3] as NarrowLiteralInstruction).narrowLiteral))
+            assertEquals("$label: the if-eqz lands past the no-strip value", call + 4, code.indexOfTarget(call + 2))
+            val values = mutableSetOf(flag)
             var strip: Int? = null
             for (at in call + 3 until minOf(code.size, call + 32)) {
                 val step = code[at]

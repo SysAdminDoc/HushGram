@@ -43,7 +43,7 @@ internal const val REEL_SHARE_VIEWER_SHAPE = "(Ljava/lang/Object;)Ljava/lang/Obj
 internal const val REEL_SHARE_IS_VIEWER = "isStoryViewer"
 internal const val REEL_SHARE_IS_VIEWER_SHAPE = "(Ljava/lang/Object;)Z"
 
-/** What the sticker controller's tap loads on every 457 build, the app's own link scheme. */
+/** What the sticker controller's tap and the helper it hands a shared reel on to load, the app's own link scheme. */
 internal const val REEL_SHARE_MARK = "ig4a-instagram-schema"
 
 internal const val SHARED_REEL_INTERACTIVE = "Lcom/instagram/reels/interactive/Interactive;"
@@ -55,29 +55,25 @@ private const val SHARED_REEL_WEAK = "Ljava/lang/ref/WeakReference;"
 /*
  * Tap a shared reel to pause (#1067), a switch of Stop swipe up to reply. A reel someone shares to
  * their story sits on it as a sticker. A tap on a sticker reaches the story's sticker controller
- * (08V9 on 386314341, 091t on 386314286, 0AH0 on 386314340), whose tap, the one instance
- * (View, x, Interactive, boolean)V method loading [REEL_SHARE_MARK], works out what the sticker is.
- * For a shared reel it reads its listener from a field (A0C, an interface) and hands it the reel, its
- * model, where the tap was and where it came from; the listener opens the reel and the story leaves
- * the screen. That call is the method's one interface call taking (ReelItem, x, Float, Float,
- * String), and a return-void follows it. The patch asks [REEL_SHARE_TAP] right before it with the
- * controller, and a yes jumps to that return. Instagram's Watch full reel button has a listener of
- * its own, so it still opens the reel.
- *
- * 459 moved that call out of the tap into a private helper of the controller's (0704.A02, taking
- * View, ReelItem, x, String, float, float, on 386513489), which loads [REEL_SHARE_MARK] too. The tap
- * hands the reel on to it in one direct call, and so does the controller's newer sticker tap (Exg),
- * with the same source. When the tap has no listener call of its own, the guard goes in front of the
- * helper's, so a tap down either path asks. 460 hands the tap one more object, right before its flag
- * (0504.A02 on 386614099, 0Ao3 on 386614098, 05MW on 386614100), and its helper is A04.
+ * (0504 on 386614099, 0Ao3 on 386614098, 05MW on 386614100, 0507 on 386614101), whose tap, the one
+ * instance (View, x, Interactive, x, boolean)V method loading [REEL_SHARE_MARK] (A02), works out what
+ * the sticker is. For a shared reel it hands the reel on, in one direct call, to a private helper of
+ * the controller's (A04, taking View, ReelItem, x, String, float, float), which loads
+ * [REEL_SHARE_MARK] too, and so does the controller's other sticker tap (A03). The helper reads its
+ * listener from a field (A0D on 386614099, an interface) and hands it the reel, its model, where the
+ * tap was and where it came from; the listener opens the reel and the story leaves the screen. That
+ * call is the helper's one interface call taking (ReelItem, x, Float, Float, String), and a
+ * return-void follows it. The patch asks [REEL_SHARE_TAP] right before it with the controller, and a
+ * yes jumps to that return, so a tap down either path asks. Instagram's Watch full reel button has a
+ * listener of its own, so it still opens the reel.
  *
  * The extension reaches the story viewer through StoryReelShareReader's stubs, which the patch fills:
- * the fragment the controller keeps in its one WeakReference field (A0D, ReelViewerFragment while a
- * story shows), and an instance-of check for [STORY_VIEWER].
+ * the fragment the controller keeps in its one WeakReference field (A0F on 386614099,
+ * ReelViewerFragment while a story shows), and an instance-of check for [STORY_VIEWER].
  */
 
 /**
- * Where the guard goes: in [type]'s tap, or the helper the tap hands the reel on to, [name] taking [parameters], right before the listener call
+ * Where the guard goes: in [type]'s helper the tap hands the reel on to, [name] taking [parameters], right before the listener call
  * at [call], with the controller in [holder] and [free], a local nothing reads after the call, for the
  * answer. [viewer] is the controller's WeakReference field.
  */
@@ -114,13 +110,11 @@ internal fun findReelShareTap(): ReelShareSite? {
         classDef.methods.filter { it.isStickerTap() && loadsString(it, REEL_SHARE_MARK) }
     }
     val tap = taps.singleOrNull()
-        ?: return skip("expected one sticker tap, an instance (View, object, Interactive, boolean)V method, or 460's with an object before the boolean, loading \"$REEL_SHARE_MARK\", found ${taps.size}")
-    val opener = if (tap.sharedReelCode().any { it.opensSharedReel() }) tap else {
-        val helpers = helpersOpeningSharedReels(tap)
-        helpers.singleOrNull() ?: return skip(
-            "expected ${tap.definingClass}->${tap.name} to hand a shared reel to its listener, or on to one helper of its class that does, found ${helpers.size} such helpers",
-        )
-    }
+        ?: return skip("expected one sticker tap, an instance (View, object, Interactive, object, boolean)V method loading \"$REEL_SHARE_MARK\", found ${taps.size}")
+    val helpers = helpersOpeningSharedReels(tap)
+    val opener = helpers.singleOrNull() ?: return skip(
+        "expected ${tap.definingClass}->${tap.name} to hand a shared reel on to one helper of its class that hands it to a listener, found ${helpers.size} such helpers",
+    )
     val where = "${opener.definingClass}->${opener.name}"
     val code = opener.sharedReelCode()
     val opens = code.indices.filter { code[it].opensSharedReel() }
@@ -152,7 +146,7 @@ internal fun findReelShareTap(): ReelShareSite? {
 
 /**
  * The controller's own instance methods [tap] hands on to in a direct call that hand a shared reel to a
- * listener themselves (0704.A02(View, ReelItem, x, String, float, float) on 386513489).
+ * listener themselves (0504.A04(View, ReelItem, x, String, float, float) on 386614099).
  */
 private fun helpersOpeningSharedReels(tap: Method): List<Method> {
     val called = tap.sharedReelCode()
@@ -205,12 +199,12 @@ internal fun pauseOnSharedReelTap(site: ReelShareSite) {
     )
 }
 
-/** The sticker controller's tap: an instance (View, object, Interactive, boolean)V method, or 460's with one more object before the boolean. */
+/** The sticker controller's tap: an instance (View, object, Interactive, object, boolean)V method. */
 private fun Method.isStickerTap(): Boolean {
     val parameters = parameterTypes.map(CharSequence::toString)
-    return !AccessFlags.STATIC.isSet(accessFlags) && implementation != null && returnType == "V" && parameters.size in 4..5 &&
+    return !AccessFlags.STATIC.isSet(accessFlags) && implementation != null && returnType == "V" && parameters.size == 5 &&
         parameters[0] == "Landroid/view/View;" && parameters[1].startsWith("L") && parameters[2] == SHARED_REEL_INTERACTIVE &&
-        (parameters.size == 4 || parameters[3].startsWith("L")) && parameters.last() == "Z"
+        parameters[3].startsWith("L") && parameters[4] == "Z"
 }
 
 /** An interface call handing a listener the reel, its model, where the tap was and where it came from. */

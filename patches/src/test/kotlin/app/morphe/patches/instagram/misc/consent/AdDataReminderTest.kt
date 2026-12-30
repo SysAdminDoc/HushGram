@@ -54,10 +54,12 @@ class AdDataReminderTest {
 
     /**
      * The launcher and the trigger ask first with their own names and leave on a yes the way they do
-     * with nothing to show: void for the launch, null for the trigger. Up to 458 the Quick Promotion
-     * callback was a class of its own: the ask goes in front of the show, after the parse log. The
-     * failure path and the launcher's eligibility checks are left alone, and the original bodies
-     * follow unchanged.
+     * with nothing to show: void for the launch, null for the trigger. The Quick Promotion callback
+     * is one case of a class Redex merged with other Bloks callbacks, an (Object)V that branches on
+     * the case (0HQV.A06 on 386614099). The ask goes in front of the consent case's run, the branch
+     * to that case lands on the ask, the other case is left as it was, and the local still read
+     * after the run isn't borrowed. The failure path and the launcher's eligibility checks are left
+     * alone, and the original bodies follow unchanged.
      */
     @Test
     fun eachRouteAsksAndLeavesWithNothingShown() {
@@ -66,9 +68,14 @@ class AdDataReminderTest {
 
         assertNull(skipAdDataReminder(SKIP_AD_DATA_REMINDER))
 
-        val (at, register) = assertQuickPromotion("own class", classes.method(callback, "shown"), context.method(callback, "shown"))
-        assertEquals("the ask comes after the parse log, where the show's run starts", 5, at)
-        assertEquals("v0 is free there", 0, register)
+        val before = classes.method(callback, "shown")
+        val after = context.method(callback, "shown")
+        val (at, register) = assertQuickPromotion("merged", before, after)
+        assertEquals("the ask is where the consent case starts", 6, at)
+        assertEquals("v0 holds the result the case still reads, so v1", 1, register)
+        val branch = after.code().indexOfFirst { it.opcode == Opcode.IF_EQZ }
+        assertEquals("the consent case's branch lands on the ask", at, after.code().targetOf(branch))
+        assertEquals("the other case is as it was", before.code().take(at).map { it.opcode }, after.code().take(at).map { it.opcode })
         assertAsks(context.method(EVERGREEN_LAUNCHER, "launch"), ROUTE_EVERGREEN, listOf(Opcode.RETURN_VOID), Opcode.CONST_4)
         assertAsks(context.method(UCF_LAUNCHER, "ask"), ROUTE_TRIGGER, listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), Opcode.CONST_4)
         val answer = context.method(UCF_LAUNCHER, "ask").code()[4]
@@ -84,32 +91,10 @@ class AdDataReminderTest {
         AlternateSetupFixture.assertBodies(classes.without(callback, "shown"), context, prefixes)
     }
 
-    /**
-     * 459: Redex merged the callback with other Bloks callbacks into one (Object)V that branches on
-     * the case. The ask goes in front of the consent case's run, the branch to that case lands on the
-     * ask, the other case is left as it was, and the local still read after the run isn't borrowed.
-     */
-    @Test
-    fun aMergedCallbackAsksOnlyInTheConsentCase() {
-        val classes = classes(merged = true)
-        val context = PatchContexts.of(classes)
-
-        assertNull(skipAdDataReminder(SKIP_AD_DATA_REMINDER))
-
-        val before = classes.method(callback, "shown")
-        val after = context.method(callback, "shown")
-        val (at, register) = assertQuickPromotion("merged", before, after)
-        assertEquals("the ask is where the consent case starts", 6, at)
-        assertEquals("v0 holds the result the case still reads, so v1", 1, register)
-        val branch = after.code().indexOfFirst { it.opcode == Opcode.IF_EQZ }
-        assertEquals("the consent case's branch lands on the ask", at, after.code().targetOf(branch))
-        assertEquals("the other case is as it was", before.code().take(at).map { it.opcode }, after.code().take(at).map { it.opcode })
-    }
-
-    /** 460's v7a callback shows through a static that hands the null SparseArray over itself. */
+    /** 460's v7a callback shows through a static that hands the null SparseArray over itself (0PCV.A00 on 386614098). */
     @Test
     fun aShowThatDroppedItsNullArrayIsAskedAboutToo() {
-        val classes = classes(merged = true, forwarded = true)
+        val classes = classes(forwarded = true)
         val context = PatchContexts.of(classes)
 
         assertNull(skipAdDataReminder(SKIP_AD_DATA_REMINDER))
@@ -117,7 +102,7 @@ class AdDataReminderTest {
         val (at, _) = assertQuickPromotion("forwarded", classes.method(callback, "shown"), context.method(callback, "shown"))
         assertEquals("the ask is where the consent case starts", 6, at)
         assertTrue("a static that builds nothing over it isn't the show",
-            PatchContexts.of(classes(merged = true, forwarded = true, builds = false)).let { _ -> skipAdDataReminder(SKIP_AD_DATA_REMINDER) } != null)
+            PatchContexts.of(classes(forwarded = true, builds = false)).let { _ -> skipAdDataReminder(SKIP_AD_DATA_REMINDER) } != null)
     }
 
     /** A build without exactly one of any route, or with no register to spare, says so and changes nothing. */
@@ -205,7 +190,7 @@ class AdDataReminderTest {
 
         val stock = classes.single { it.type == quickPromotion.definingClass }.methods.single { it.toString() == quickPromotion.toString() }
         val (at, _) = assertQuickPromotion(label, stock, quickPromotion)
-        // A branch lands where the show's run starts on every build so far: 458's after the parse log, 459's merged case.
+        // A branch lands where the show's run starts on every 460 build: the merged callback's consent case.
         assertTrue(
             "$label: a branch lands on the ask",
             quickPromotion.code().indices.any { it != at + 3 && quickPromotion.code()[it] is OffsetInstruction && quickPromotion.code().targetOf(it) == at },
@@ -307,10 +292,9 @@ class AdDataReminderTest {
      */
     private fun classes(
         shows: Int = 1,
-        merged: Boolean = false,
         launches: Int = 1,
         triggers: Int = 1,
-        callbackRegisters: Int = 5,
+        callbackRegisters: Int = 6,
         launchRegisters: Int = 8,
         triggerRegisters: Int = 7,
         forwarded: Boolean = false,
@@ -346,7 +330,7 @@ class AdDataReminderTest {
                 return-void
             """, static = true))),
             controllerClass(controller, callback),
-            callbackClass(callback, shows, merged, callbackRegisters, forwarded),
+            callbackClass(callback, shows, callbackRegisters, forwarded),
             classDef(EVERGREEN_LAUNCHER, evergreen),
             classDef(UCF_LAUNCHER, trigger),
         )
@@ -365,22 +349,26 @@ class AdDataReminderTest {
         """),
     ))
 
-    private fun callbackClass(type: String, shows: Int = 1, merged: Boolean = false, registers: Int = 5, forwarded: Boolean = false): ClassDef {
+    /**
+     * The callback: one case of a class Redex merged with other Bloks callbacks (0HQV.A06 on
+     * 386614099), branching on the case, with v0 holding what the consent case reads after the
+     * show. [shows] is how many times that case builds Bloks over the activity, [forwarded] has it
+     * do so through a static that hands over the null array itself.
+     */
+    private fun callbackClass(type: String, shows: Int = 1, registers: Int = 6, forwarded: Boolean = false): ClassDef {
         val showing = """
             const/4 v1, 0x0
             new-instance v2, Lfixture/Module;
             invoke-direct { v2 }, Lfixture/Module;-><init>()V
-            invoke-static { v1, p1, v2 }, $show
-            move-result-object v2
-        """.trimIndent()
+            ${if (forwarded) "invoke-static { p1, v2 }, $over" else "invoke-static { v1, p1, v2 }, $show\nmove-result-object v2"}
+        """.trimIndent().lines().joinToString("\n") { it.trim() }
         val shown = when {
             // No local at all: this and the object take both registers.
             registers == 2 -> """
                 invoke-static { p1, p1, p0 }, $show
                 return-void
             """
-            // 459: one case of a merged callback; v0 holds what the case reads after the show.
-            merged -> """
+            else -> """
                 invoke-static { p1 }, Lfixture/Result;->of(Ljava/lang/Object;)Lfixture/Result;
                 move-result-object v0
                 iget v1, p0, $type->kind:I
@@ -388,27 +376,13 @@ class AdDataReminderTest {
                 const-string v2, "another case"
                 return-void
                 :consent
-                const/4 v1, 0x0
-                new-instance v2, Lfixture/Module;
-                invoke-direct { v2 }, Lfixture/Module;-><init>()V
-                ${if (forwarded) "invoke-static { p1, v2 }, $over" else "invoke-static { v1, p1, v2 }, $show\n                move-result-object v2"}
-                invoke-static { v2, v0 }, Lfixture/Screen;->render(Lfixture/Screen;Lfixture/Result;)V
-                return-void
-            """
-            // Up to 458: a class of its own that logs the parse, then shows.
-            else -> """
-                check-cast p1, Lfixture/Result;
-                iget-object v0, p0, $type->log:Lfixture/Log;
-                if-eqz v0, :show
-                const-string v1, "parsed"
-                invoke-virtual { v0, v1 }, Lfixture/Log;->log(Ljava/lang/String;)V
-                :show
                 ${List(shows) { showing }.joinToString("\n").replace("\n", "\n                ")}
+                invoke-static { v2, v0 }, Lfixture/Screen;->render(Lfixture/Screen;Lfixture/Result;)V
                 return-void
             """
         }
         return classDef(type, listOf(
-            method(type, "shown", listOf("Ljava/lang/Object;"), "V", if (merged) 6 else registers, shown),
+            method(type, "shown", listOf("Ljava/lang/Object;"), "V", registers, shown),
             method(type, "failed", listOf("Lfixture/Failure;"), "V", 4, """
                 const-string v0, "bloks_request_failed"
                 return-void

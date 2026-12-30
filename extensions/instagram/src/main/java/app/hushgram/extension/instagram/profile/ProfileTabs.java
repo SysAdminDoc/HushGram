@@ -35,8 +35,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * Instagram draws no strip at all, as it already does for an account with nothing but a grid.
  *
  * <p>A profile is your own when its user's ID is the signed-in account's. When either ID can't be
- * read, the profile counts as someone else's. From 459 the builder takes a profile model Instagram
- * makes from the user just before, so the patch tells {@link #made} which user each model came from.
+ * read, the profile counts as someone else's. The builder takes a profile model Instagram makes from
+ * the user just before ({@code LX/0Ake;->A01(LX/0ANb;)} on 386614099), so the patch tells
+ * {@link #made} which user each model came from.
  *
  * <p>Fails open: with nothing saved, HushGram paused, the settings not read yet or anything thrown,
  * the list goes back as Instagram made it.
@@ -84,7 +85,7 @@ public final class ProfileTabs {
         }
     };
 
-    /** The profile models made lately (459 on), and the users they were made from, by slot. */
+    /** The profile models made lately, and the users they were made from, by slot. */
     @SuppressWarnings("unchecked")
     private static final WeakReference<Object>[] MADE = new WeakReference[4];
 
@@ -99,7 +100,7 @@ public final class ProfileTabs {
 
     /**
      * Injected where Instagram's builder of a profile's tab keys returns its list, with the builder
-     * and the user whose profile it is (459 on, the profile model made from that user). Answers a copy of [tabs] without the tabs the setting for
+     * and the profile model made from the user whose profile it is. Answers a copy of [tabs] without the tabs the setting for
      * that profile names, or [tabs] itself when there's nothing to drop. Never throws, and never
      * waits for the settings.
      */
@@ -108,7 +109,7 @@ public final class ProfileTabs {
     }
 
     /**
-     * Injected where Instagram 459 on makes the profile model its builder of tab keys takes, from
+     * Injected where Instagram makes the profile model its builder of tab keys takes, from
      * [user], the user whose profile it is, as it returns [profile]. The builder no longer sees the
      * user, so {@link #tabs} looks the user up by the model it's handed. Never throws.
      */
@@ -125,7 +126,7 @@ public final class ProfileTabs {
         }
     }
 
-    /** The user the model [profile] was made from, or [profile] itself when it's no model made lately (458's user). */
+    /** The user the model [profile] was made from, or [profile] itself when it's no model made lately. */
     @Nullable
     static Object userOf(@Nullable Object profile) {
         if (profile == null) return null;

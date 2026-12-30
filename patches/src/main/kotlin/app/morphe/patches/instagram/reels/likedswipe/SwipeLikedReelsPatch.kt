@@ -213,9 +213,10 @@ internal fun findActivityLikesOpen(): LikedReelsOpen {
  * Reads [LikedReelsOpen] off [open] before anything changes. The open makes a Reels viewer's builder
  * once, from a [source] constant and a session, and builds it once, with nothing outside the code in
  * between going to it, then keeps the config and hands it, past constants only, to a static open
- * taking the activity first. Redex may move the make into a static doing only that, and the build and
- * the open into a static taking the activity first and the builder, which then stands in for the
- * build (459's armeabi-v7a and x86). That activity comes from a static read of the Bloks context: a parameter
+ * taking the activity first. Redex may move the make into a static doing only that (the Bloks open on
+ * 386614100, the activity's own on 386614101), and the build and the open into a static taking the
+ * activity first and the builder, which then stands in for the build (every Bloks open but
+ * 386614101's). That activity comes from a static read of the Bloks context: a parameter
  * the method never writes, or a field of its own read from an intact `this`. Between the two it sets
  * the reel and not the list of reels, and hands the builder to no call. The builder fields the
  * bridges read and write are the ones its build hands the config for the fields the config's toString
@@ -253,7 +254,8 @@ private fun likedOpen(open: Method, source: String): LikedReelsOpen {
         }
         sourceRegister = handed[1]
     } else {
-        // 459's armeabi-v7a makes it in a static of its own (LX/0AxC;->A0F on 386513438).
+        // A static of its own makes it: LX/0BUB;->A0g in the Bloks open on 386614100, LX/0248;->A0L in the
+        // activity's own on 386614101.
         init = made
         val maker = code[init].call()!!
         if (!makesBuilder(maker, builder)) refuse("$where asks $maker for its $builder, which doesn't just make one from its source and session")
@@ -271,8 +273,8 @@ private fun likedOpen(open: Method, source: String): LikedReelsOpen {
     val builds = code.indices.filter { at ->
         code[at].call()?.let { it.definingClass == builder && it.parameterTypes.isEmpty() && it.returnType == VIEWER_CONFIG } == true
     }
-    // 459's armeabi-v7a and x86 build it and open it in a static taking the activity first and the builder
-    // (LX/0252;->A13 on 386513440).
+    // Every Bloks open but 386614101's builds it and opens it in a static taking the activity first and the
+    // builder (LX/0248;->A1A on 386614099).
     val opens = code.indices.filter { at ->
         code[at].opcode in STATIC_CALLS && code[at].call()?.let { call ->
             call.returnType == "V" && call.parameterTypes.firstOrNull()?.toString() == ACTIVITY && call.parameterTypes.any { it.toString() == builder }
@@ -416,7 +418,7 @@ private fun likesConstant(enum: ClassDef) = if (!AccessFlags.ENUM.isSet(enum.acc
 
 /**
  * The Reels viewer's builder [instruction] makes: a new-instance of one, or a static call taking a source
- * and a session and answering one, as 459's armeabi-v7a makes it (LX/0AxC;->A0F on 386513438).
+ * and a session and answering one, as 386614100's Bloks open makes it (LX/0BUB;->A0g).
  */
 private fun builderMade(instruction: Instruction): String? {
     instruction.madeType()?.let { return it.takeIf(::isViewerBuilder) }

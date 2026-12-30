@@ -136,13 +136,11 @@ internal fun emojiListField(component: EmojiStripSite): FieldReference {
 /**
  * Finds the composable strip (#850). Instagram can draw the area above the box with Compose instead, from
  * the same emoji list, and a sheet drawn that way kept its strip. A static method reading the list
- * field the component's check reads ([emojiListField]) hands the list on to a composable that checks
- * it the same way: List.isEmpty, its answer, an if-nez past the strip, and the list then handed to
- * the strip's own static call within [STRIP_REACH]. The if-nez lands on that composable's own group
- * for no strip, so a yes from the hook leaves Compose's groups as Instagram builds them with no
- * emoji. 459 turns the answer into a "show the strip" flag instead ([flagCheckAt]). Exactly one such
- * check, in the readers or the static methods they call, and nothing may jump to its branch. Fails
- * before anything changes.
+ * field the component's check reads ([emojiListField]) checks it with List.isEmpty and turns the
+ * answer into a "show the strip" flag it hands on ([flagCheckAt]), so a yes from the hook takes the
+ * flag's "no strip" value, the one Instagram sets with no emoji. Exactly one such check, in the
+ * readers or the static methods they call, and nothing may jump to its branch. Fails before anything
+ * changes.
  */
 internal fun findComposedEmojiStrip(component: EmojiStripSite): EmojiStripSite {
     val field = emojiListField(component)
@@ -168,19 +166,7 @@ internal fun findComposedEmojiStrip(component: EmojiStripSite): EmojiStripSite {
     }
     val sites = (readers + callees).distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}${it.returnType}" }.flatMap { method ->
         val code = method.implementation?.instructions?.toList().orEmpty()
-        code.indices.mapNotNull { at ->
-            val answer = code.getOrNull(at + 1)
-            val branch = code.getOrNull(at + 2)
-            if (code[at].methodText() == IS_EMPTY &&
-                answer is OneRegisterInstruction && answer.opcode == Opcode.MOVE_RESULT &&
-                branch is OneRegisterInstruction && branch.opcode == Opcode.IF_NEZ && branch.registerA == answer.registerA &&
-                code.handsListToStaticCall(at + 3, code[at].listRegister())
-            ) {
-                Triple(method, at, at + 2)
-            } else {
-                flagCheckAt(code, at)?.let { Triple(method, at, it) }
-            }
-        }
+        code.indices.mapNotNull { at -> flagCheckAt(code, at)?.let { Triple(method, at, it) } }
     }
     val (method, check, branch) = sites.singleOrNull()
         ?: refuse("expected one composable emoji check reading $field, found ${sites.size}")
@@ -194,13 +180,14 @@ internal fun findComposedEmojiStrip(component: EmojiStripSite): EmojiStripSite {
 }
 
 /**
- * 459's composable (`LX/0DfA;->A01` on 386513489) turns its emoji check into a flag it hands on:
- * List.isEmpty at [at], its answer, `const F, 1`, an if-eqz on the answer over `const F, 0`, so F
- * says "draw the strip". The list went to a static call first (`LX/03zR;->A00`, which wraps it as
- * `LX/03zS;`), and F goes within [STRIP_REACH], as is or through moves, to a static void call that
- * also takes that wrapper type. In that callee (`LX/0DfA;->A00`) F's parameter, never written
- * before, is tested by an if-eqz whose way on calls the strip with the wrapper (`LX/0Dwv;->A00`).
- * The branch index on the answer, or null when any of that isn't so.
+ * The composable (`LX/0CSO;->A01` on 386614099, 0FHQ on 386614098, 0Cif on 386614100, 0CW1 on
+ * 386614101) turns its emoji check into a flag it hands on: List.isEmpty at [at], its answer,
+ * `const F, 1`, an if-eqz on the answer over `const F, 0`, so F says "draw the strip". The list went
+ * to a static call first (`LX/04AX;->A00` on 386614099, which wraps it as `LX/04Aa;`), and F goes
+ * within [STRIP_REACH], as is or through moves, to a static void call that also takes that wrapper
+ * type. In that callee (`LX/0CSO;->A00` on 386614099) F's parameter, never written before, is tested
+ * by an if-eqz whose way on calls the strip with the wrapper. The branch index on the answer, or
+ * null when any of that isn't so.
  */
 private fun flagCheckAt(code: List<Instruction>, at: Int): Int? {
     if (code[at].methodText() != IS_EMPTY) return null
@@ -309,8 +296,8 @@ internal fun findComposedEmojiStripOrWarn(component: EmojiStripSite): EmojiStrip
 
 /**
  * Hands the emoji check's answer to [HIDES_EMOJI_ROW] right before its branch, so a yes takes
- * Instagram's own way past the strip, the one it takes when there are no emoji: the if-nez's jump,
- * or on 459's composable the if-eqz's fall into the "no strip" flag. The "Replying to" bar, the
+ * Instagram's own way past the strip, the one it takes when there are no emoji: the component's
+ * if-nez jump, or the composable's if-eqz fall into the "no strip" flag. The "Replying to" bar, the
  * group mention banner and the box are other parts and stay.
  */
 internal fun hideEmojiStrip(site: EmojiStripSite) {
@@ -363,30 +350,6 @@ val hideCommentEmojiRowPatch = patch(
         composed?.let { hideEmojiStrip(it) }
         enableStatus(COMMENT_EMOJI_ROW_STATUS)
     }
-}
-
-/**
- * Whether the list in [register] goes, as is or through a move, to a static void call within
- * [STRIP_REACH] of [from] before anything else overwrites it: the composable strip taking its emoji.
- */
-private fun List<Instruction>.handsListToStaticCall(from: Int, register: Int?): Boolean {
-    if (register == null) return false
-    val lists = mutableSetOf(register)
-    for (at in from until minOf(size, from + STRIP_REACH)) {
-        val step = this[at]
-        if (step.opcode == Opcode.INVOKE_STATIC || step.opcode == Opcode.INVOKE_STATIC_RANGE) {
-            val called = (step as ReferenceInstruction).reference as? MethodReference
-            if (called?.returnType == "V" && step.registers().any { it in lists }) return true
-        }
-        if (step.opcode == Opcode.MOVE_OBJECT || step.opcode == Opcode.MOVE_OBJECT_FROM16 || step.opcode == Opcode.MOVE_OBJECT_16) {
-            val (to, source) = (step as TwoRegisterInstruction).registerA to step.registerB
-            if (source in lists) lists += to else lists -= to
-        } else if (step.opcode.setsRegister()) {
-            (step as? OneRegisterInstruction)?.registerA?.let { lists -= it }
-        }
-        if (lists.isEmpty()) return false
-    }
-    return false
 }
 
 /** The registers an invoke hands its callee. */

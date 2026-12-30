@@ -122,7 +122,7 @@ internal fun findFriendPicks(): FriendPicksReads {
 
 /** The social context's getter for its faces: the last list getter its writer calls before their key. */
 private fun facesGetter(): String {
-    // 457's JSON writer takes the interface too, and reads the faces after their key, so it's the map writer.
+    // The JSON writer takes the interface too (03Th.A00 on 386614099), and reads the faces after their key, so it's the map writer.
     val writers = classesLoadingString(FACEPILE_KEY).flatMap { it.methods }.filter { method ->
         method.parameterTypes.any { it.toString() == SOCIAL_CONTEXT_INFO } && method.returnType == "Ljava/util/Map;" &&
             loadsString(method, FACEPILE_KEY)
@@ -224,18 +224,17 @@ internal class ReelsViewerPages(
 )
 
 /**
- * Finds [ReelsViewerPages] by shape alone (459 dropped the context's toString, whose labels named its
- * fields on 458). The registry is the one class with one static Map, one static Object, a static
- * getter taking a UserSession and answering the registry, and a lookup by viewer session (a String)
- * answering the type of exactly one of its own fields: that type is the viewer context, and that
- * field the viewer on screen. The context's data source is its one field typed as an interface the
- * Reels viewer's data source [inserts] found implements (458's itemsProvider; the listener registry
- * beside it is a class that data source extends). Its load is the one Function0 field a method reads
- * and runs straight away without taking its answer, the way the scroll's trigger runs it (458's
- * loadNextPage). getFetchOffset beside it answers how far ahead to load, so its answer is always
- * taken: most builds hand the function to a static, and 460's x86 trigger (0nFF.A01 on 386614100)
- * runs it in place. Everything the extension reads is public. A failure names
- * [patch].
+ * Finds [ReelsViewerPages] by shape alone (the context has no toString naming its fields). The
+ * registry is the one class with one static Map, one static Object, a static getter taking a
+ * UserSession and answering the registry, and a lookup by viewer session (a String) answering the type
+ * of exactly one of its own fields: that type is the viewer context, and that field the viewer on
+ * screen (0EEk.A01 answering 0EEn on 386614099). The context's data source is its one field typed as
+ * an interface the Reels viewer's data source [inserts] found implements (the other field the data
+ * source is, a class it extends, is left out). Its load is the one Function0 field a method reads and
+ * runs straight away without taking its answer, the way the scroll's trigger runs it (0eoL.A01 on
+ * 386614099). The other Function0 beside it answers how far ahead to load, so its answer is always
+ * taken: most builds hand the function to a static, and the x86 trigger (0nFF.A01 on 386614100) runs
+ * it in place. Everything the extension reads is public. A failure names [patch].
  */
 internal fun findReelsViewerPages(inserts: ReelsItemInserts, patch: String = PATCH): ReelsViewerPages {
     fun refuse(detail: String): Nothing = throw PatchException("$patch: $detail")
