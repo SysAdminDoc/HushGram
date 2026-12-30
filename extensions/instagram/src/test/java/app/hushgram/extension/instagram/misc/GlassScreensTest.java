@@ -69,6 +69,8 @@ public class GlassScreensTest {
     private static final int PROFILE_BAR_ID = 0x7f0c000a;
     private static final int SEARCH_TAB_ID = 0x7f0c000b;
     private static final int FEED_TAB_ID = 0x7f0c000c;
+    private static final int INBOX_FRAME_ID = 0x7f0c000d;
+    private static final int INBOX_HOLDER_ID = 0x7f0c000e;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     /** The switches, built per call: a static field of Settings would poison the sandbox if Settings failed to load. */
     private static BooleanSetting[] switches() {
@@ -115,6 +117,8 @@ public class GlassScreensTest {
         GlassTabBar.idForTests(GlassScreens.PROFILE_BAR, null);
         GlassTabBar.idForTests(GlassTabBar.SEARCH_TAB, null);
         GlassTabBar.idForTests(GlassScreens.FEED_TAB, null);
+        GlassTabBar.idForTests(GlassScreens.INBOX_FRAME, null);
+        GlassTabBar.idForTests(GlassScreens.INBOX_HOLDER, null);
         resetAll();
     }
 
@@ -531,23 +535,43 @@ public class GlassScreensTest {
     }
 
     /**
-     * #1285: the Messages inbox's bar on 460 sits above its list, with nothing drawn under it, so the switch leaves it as
-     * Instagram draws it rather than give it a glass with only a plain tint, and says so once.
+     * The Messages inbox as 460 lays it out: its bar first, then the frame holding the refresh layout the Compose list of
+     * chats fills, laid out below the bar. Answers the bar, the frame and the list.
      */
-    @Test
-    @Config(qualifiers = "w1080dp-h2000dp")
-    public void aBarWithNothingDrawnUnderItIsLeftAsItWas() {
+    private View[] inbox() {
+        GlassTabBar.idForTests(GlassScreens.INBOX_FRAME, INBOX_FRAME_ID);
+        GlassTabBar.idForTests(GlassScreens.INBOX_HOLDER, INBOX_HOLDER_ID);
         FrameLayout inbox = new FrameLayout(activity);
         FrameLayout inboxBar = new FrameLayout(activity);
         inboxBar.setId(INBOX_BAR_ID);
         inboxBar.setBackgroundColor(Color.BLACK);
-        View list = new View(activity);
+        FrameLayout frame = new FrameLayout(activity);
+        frame.setId(INBOX_FRAME_ID);
+        FrameLayout refreshing = new FrameLayout(activity);
+        refreshing.setId(INBOX_HOLDER_ID);
+        FrameLayout chats = new FrameLayout(activity);
+        chats.addView(new View(activity), new FrameLayout.LayoutParams(MATCH, 400));
+        refreshing.addView(chats, new FrameLayout.LayoutParams(MATCH, MATCH));
+        frame.addView(refreshing, new FrameLayout.LayoutParams(MATCH, MATCH));
         inbox.addView(inboxBar, new FrameLayout.LayoutParams(MATCH, 160));
         FrameLayout.LayoutParams below = new FrameLayout.LayoutParams(MATCH, MATCH);
         below.topMargin = 160;
-        inbox.addView(list, below);
+        inbox.addView(frame, below);
         root.addView(inbox, new FrameLayout.LayoutParams(MATCH, MATCH));
         layout();
+        return new View[] {inboxBar, frame, chats};
+    }
+
+    /**
+     * #1285: the Messages inbox's bar on 460 sits above its list, with nothing drawn under it. While the inbox list's
+     * padding hasn't come through the patch's hook, the switch leaves the bar as Instagram draws it rather than give it a
+     * glass with only a plain tint, and says so once.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void aBarWithNothingDrawnUnderItIsLeftAsItWas() {
+        View[] inbox = inbox();
+        View inboxBar = inbox[0];
         Settings.GLASS_SCREEN_TOP_BARS.save(true);
 
         GlassScreens.check(decor());
@@ -555,10 +579,42 @@ public class GlassScreensTest {
         inboxBar.getViewTreeObserver().dispatchOnPreDraw();
         assertFalse(GlassTopBar.showing(inboxBar));
         assertEquals(Color.BLACK, ((ColorDrawable) inboxBar.getBackground()).getColor());
-        assertEquals("the list stays below the bar", 160, list.getTop());
+        assertEquals("the list stays below the bar", 160, inbox[1].getTop());
+        assertEquals(0, inbox[2].getTop());
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains(GlassScreens.COUNT_BAR_LEFT + " 1"));
+        assertTrue(report, report.contains("inbox top bar left as it was, no padding hook 1"));
         assertFalse(report, report.contains("top bar glazed"));
+    }
+
+    /**
+     * #1285: once the inbox list's padding has come through the hook, the inbox's bar turns to glass with the chats
+     * pulled up under it to its top, and back below it with the switch off.
+     */
+    @Test
+    @Config(qualifiers = "w1080dp-h2000dp")
+    public void theInboxsBarTurnsToGlassWithItsChatsUnderIt() {
+        View[] inbox = inbox();
+        View inboxBar = inbox[0];
+        GlassTopBar.inboxPadding(new Object());
+        Settings.GLASS_SCREEN_TOP_BARS.save(true);
+
+        GlassScreens.check(decor());
+        inboxBar.getViewTreeObserver().dispatchOnPreDraw();
+        layout();
+        inboxBar.getViewTreeObserver().dispatchOnPreDraw();
+        assertTrue(GlassTopBar.showing(inboxBar));
+        assertEquals("the frame where it was", 160, inbox[1].getTop());
+        assertEquals("the chats up to the bar's top", -160, inbox[2].getTop());
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains("top bar glazed 1"));
+        assertFalse(report, report.contains(GlassScreens.COUNT_BAR_LEFT));
+
+        Settings.GLASS_SCREEN_TOP_BARS.save(false);
+        inboxBar.getViewTreeObserver().dispatchOnPreDraw();
+        layout();
+        assertFalse(GlassTopBar.showing(inboxBar));
+        assertEquals("off, back below the bar", 0, inbox[2].getTop());
     }
 
     /**

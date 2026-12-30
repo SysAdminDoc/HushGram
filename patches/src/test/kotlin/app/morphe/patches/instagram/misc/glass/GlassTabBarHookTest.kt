@@ -57,6 +57,8 @@ class GlassTabBarHookTest {
     ).map { ExtensionDex.stringConstant(glass, it) } +
         // Frosted edges on Activity (#966) find Activity's list and its bars, the large screens' own and the shared one.
         listOf("ACTIVITY_PAGE", "ACTIVITY_BAR", "ACTION_BAR").map { ExtensionDex.stringConstant(screens, it) } +
+        // Glass top bars run the Messages inbox's chats on under its bar, in the frame and refresh layout after it (#1285).
+        listOf("INBOX_BAR", "INBOX_FRAME", "INBOX_HOLDER").map { ExtensionDex.stringConstant(screens, it) } +
         // The stack of Instants and Messages' round button stop above the pill (#1274).
         listOf("INSTANTS_STACK", "MESSAGES_BUTTON").map { ExtensionDex.stringConstant(pillRoom, it) }
 

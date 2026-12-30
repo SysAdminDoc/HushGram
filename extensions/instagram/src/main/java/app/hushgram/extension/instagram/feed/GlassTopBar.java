@@ -273,6 +273,34 @@ public final class GlassTopBar {
     }
 
     /**
+     * Injected right after Instagram's Messages inbox builds the padding for its Compose list of chats, [values] (#1285).
+     * Kept, so that padding's top can take the room the glass gives the chats under the inbox's top bar
+     * ({@link #composeTopPadding}). Never throws.
+     */
+    public static void inboxPadding(@Nullable Object values) {
+        try {
+            HookStatus.invoked(FamilyNames.GLASS_TAB_BAR);
+            ChatReach.inboxPadding(values);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.GLASS_TAB_BAR, HOOK, failure);
+        }
+    }
+
+    /**
+     * Injected where Compose's own padding class answers the top of a padding, [values], in dp: [top], with the room the
+     * glass gives the inbox's chats under its top bar when [values] is the inbox list's own, and [top] for every other
+     * one (#1285). Read on every measure of every list padded this way, so it does no more than that. Never throws.
+     */
+    public static float composeTopPadding(@Nullable Object values, float top) {
+        try {
+            return ChatReach.composeTopPadding(values, top);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.GLASS_TAB_BAR, HOOK, failure);
+            return top;
+        }
+    }
+
+    /**
      * Gives a message box, [box], the glass as a pill while [on] says so (#391): a chat's message bar or the
      * reply box on a story. The glass records what the view with the id [source] draws before the view holding
      * the box, the messages or the story, and [dark] keeps it dark whatever the theme, as the story viewer is.
@@ -326,10 +354,11 @@ public final class GlassTopBar {
 
     /**
      * Gives another screen's top bar, [bar], the glass Home's header has while [on] says so (#1285): Search's bar
-     * over Explore, a profile's, the Messages inbox's. Only a bar its screen draws something under first takes it, as
-     * Home's header does, so what scrolls up under the bar shows blurred in it ({@link #drawnUnder}). A bar laid out
-     * above its list has nothing under it, and its glass would only be a plain tint, so it's left as Instagram draws
-     * it. Nothing is moved or padded. Answers whether the bar has the glass. Never throws. Done once per bar.
+     * over Explore, a profile's. Only a bar its screen draws something under first takes it, as Home's header does, so
+     * what scrolls up under the bar shows blurred in it ({@link #drawnUnder}). A bar laid out above its list has nothing
+     * under it, and its glass would only be a plain tint, so it's left as Instagram draws it. Nothing is moved or padded:
+     * the Messages inbox's chats are run on under its bar by {@link #glazeInbox}. Answers whether the bar has the glass.
+     * Never throws. Done once per bar.
      */
     public static boolean glazeBar(@Nullable View bar, BooleanSupplier on, String family) {
         try {
@@ -342,6 +371,51 @@ public final class GlassTopBar {
             HookStatus.threw(family, HOOK, failure);
             return false;
         }
+    }
+
+    /** Counted once when the inbox's top bar is left as it was because its list's padding never came through the hook. */
+    static final String COUNT_INBOX_NO_HOOK = "inbox top bar left as it was, no padding hook";
+    /** Whether that was told yet. Main thread. */
+    private static boolean inboxHookTold;
+
+    /**
+     * Gives the Messages inbox's top bar, [bar], the glass Home's header has while [on] says so, with the inbox's chats
+     * running on up under it (#1285): Instagram 460 lays its Compose list of chats out below the bar, so nothing was
+     * under it to blur. The list in the view with the id [holder], in the frame with the id [frame] after the bar, is
+     * pulled up to the bar's top, and the bar's height goes to the padding at the top of its content
+     * ({@link ChatReach#inbox}), so its first rows still show whole below the bar. Only once the inbox's list has handed
+     * its padding over through {@link #inboxPadding}, on Android 12 or newer, where the glass blurs. Answers whether the
+     * bar has the glass. Never throws. Done once per bar.
+     */
+    public static boolean glazeInbox(@Nullable View bar, BooleanSupplier on, String family, int frame, int holder) {
+        try {
+            if (bar == null || !on.getAsBoolean()) return false;
+            if (GLAZED.contains(bar)) return true;
+            if (frame == 0 || holder == 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false;
+            if (!ChatReach.inboxAsked) {
+                if (!inboxHookTold && bar.getHeight() > 0) {
+                    inboxHookTold = true;
+                    HookStatus.counted(family, COUNT_INBOX_NO_HOOK);
+                    Logger.printDebug(() -> "Inbox glass: the inbox list's padding hasn't come through the hook, its top bar stays as it is");
+                }
+                return false;
+            }
+            Glass glass = new Glass(bar, on, family, 0, false, null, false);
+            glass.chat = ChatReach.inbox(frame, holder);
+            GLAZED.add(bar);
+            listen(glass);
+            HookStatus.counted(family, COUNT_GLAZED);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(family, HOOK, failure);
+            return false;
+        }
+    }
+
+    /** Forgets that the inbox's missing hook was told, and the inbox list's paddings. For tests. */
+    public static void resetInboxForTests() {
+        inboxHookTold = false;
+        ChatReach.resetInboxForTests();
     }
 
     /**
@@ -428,6 +502,15 @@ public final class GlassTopBar {
     /** Whether [header] has the glass showing now. */
     public static boolean showing(View header) {
         return header.getBackground() instanceof Frost;
+    }
+
+    /**
+     * Whether [header]'s glass shows with the list run on under it and its own soft edge over that list, a chat's or the
+     * Messages inbox's (#1285), so no frosted band of another switch needs to go under it.
+     */
+    public static boolean runsOnUnder(View header) {
+        Drawable background = header.getBackground();
+        return background instanceof Frost && ((Frost) background).glass.banded != null;
     }
 
     /** How far [header]'s glass reaches above its top edge and below its bottom one, behind the status bar. */
@@ -1113,7 +1196,9 @@ public final class GlassTopBar {
             int index = source.indexOfChild(host);
             int width = header.getWidth();
             int height = header.getHeight();
-            if (index <= 0 || width <= 0 || height <= 0) {
+            View messages = banded instanceof ViewGroup && banded.getParent() == source ? banded : null;
+            // The inbox's bar comes first in its parent, with only the chats run on under it after it (#1285).
+            if (index < 0 || (index == 0 && messages == null) || width <= 0 || height <= 0) {
                 recorded = false;
                 return;
             }
@@ -1130,7 +1215,6 @@ public final class GlassTopBar {
             }
             int blurDp = Settings.GLASS_TAB_BAR_BLUR_RADIUS.get();
             int up = above;
-            View messages = banded instanceof ViewGroup && banded.getParent() == source ? banded : null;
             // A chat's messages are recorded down to where the soft edge over them fades out.
             int down = messages == null ? below + softEdge : below + Math.max(0, Math.round(messages.getY() - y - height)) + edgeFade();
             // A chat's bar records again at once when the view holding the messages moves over the theme picture.

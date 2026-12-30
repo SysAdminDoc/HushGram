@@ -66,6 +66,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * through {@link #composeBottomPadding}, which adds it, so the newest message still stops above the message bar.
  * Until Instagram's list has asked for that padding there, the list keeps its bottom, and the message bar's glass has
  * messages behind its top half only, as before #729.
+ *
+ * <p>The Messages inbox's chats run on under its top bar the same way with Glass top bars on Explore and profiles on
+ * (#1285, {@link #inbox}). Instagram 460 lays that Compose list out below the bar, so the list is pulled up to the bar's
+ * top, not behind the status bar, and never taken down: it already runs down behind the tab bar. The room above goes to
+ * the padding at the top of its content: the patch hands each padding Instagram builds for that list to
+ * {@link #inboxPadding} and sends the top of every padding of its kind through {@link #composeTopPadding}, which adds
+ * the room to the inbox's own only, so the search row and the first chat still sit below the bar until they're
+ * scrolled up under it. Until the inbox's list has handed its padding over, the inbox's bar isn't glazed this way.
  */
 final class ChatReach {
     /** How many parents up from the header's the one at the window's top is looked for. */
@@ -92,11 +100,28 @@ final class ChatReach {
      */
     static boolean composeAsked;
 
+    /**
+     * The paddings Instagram's inbox list built and handed over through {@link #inboxPadding}, by identity: two paddings
+     * of that kind with the same sides are equal, and only the inbox's own take its room (#1285). Weak, so a padding the
+     * list dropped goes. Guarded by itself.
+     */
+    private static final List<WeakReference<Object>> INBOX_PADDINGS = new ArrayList<>();
+    /** The reach whose {@link #topRoom} the inbox's list has at the top of its content now, or null (#1285). */
+    @Nullable static volatile WeakReference<ChatReach> topOwner;
+    /** Whether Instagram's inbox list has handed its padding over through the hook, so its top can take the room. */
+    static volatile boolean inboxAsked;
+
     /** Counted for each chat whose messages run on under the glass, and once a chat for each reason they don't yet. */
     static final String UNDER = "chats with messages under the top bar";
     static final String NOT_UNDER = "messages not under the top bar, ";
     /** Counted once a chat whose Compose list keeps its bottom, since its padding doesn't come through the hook. */
     static final String COMPOSE_NOT_DOWN = "Compose message lists kept above the message bar, no padding hook";
+    /** Counted for each Messages inbox whose chats run on under its glass top bar, and for each reason they don't (#1285). */
+    static final String INBOX_UNDER = "inbox chats under the top bar";
+    static final String INBOX_NOT_UNDER = "inbox chats not under the top bar, ";
+
+    /** Whether this runs the Messages inbox's Compose list on under its top bar, not a chat's messages (#1285). */
+    private final boolean inbox;
 
     /** The ids of the view beside the header holding the messages, of the list in it, and of the pinned message's bar. */
     private final int messagesId;
@@ -154,6 +179,8 @@ final class ChatReach {
     private int beneath;
     /** The room in dp a Compose list taken down has at the bottom of its content: {@link #down} in its units (#1283). */
     private float room;
+    /** The room in dp the inbox's list pulled up has at the top of its content: {@link #by} in its units (#1285). */
+    private float topRoom;
     /** Whether the parents down to the window's bottom stopped clipping, and whether the stretch was checked or let go. */
     private boolean unclippedBelow;
     private boolean checkedDown;
@@ -164,18 +191,37 @@ final class ChatReach {
     }
 
     ChatReach(int messagesId, int listId, int lazyListId, int pinnedId) {
+        this(messagesId, listId, lazyListId, pinnedId, false);
+    }
+
+    private ChatReach(int messagesId, int listId, int lazyListId, int pinnedId, boolean inbox) {
         this.messagesId = messagesId;
         this.listId = listId;
         this.lazyListId = lazyListId;
         this.pinnedId = pinnedId;
+        this.inbox = inbox;
+    }
+
+    /**
+     * The reach for the Messages inbox's chats (#1285): the frame with the id [frame], after the inbox's top bar, holds
+     * the view with the id [holder], whose one child is the Compose list of chats.
+     */
+    static ChatReach inbox(int frame, int holder) {
+        return new ChatReach(frame, 0, holder, 0, true);
     }
 
     /**
      * The list showing in [content]: the one with the list's id, else the Compose list some chats draw their messages
-     * in (#1210), else whichever of them is there, for the report. Null when neither is.
+     * in (#1210), else whichever of them is there, for the report. Null when neither is. For the inbox, the one child
+     * shown in the view with the holder's id, the Compose list, else that view.
      */
     @Nullable
     private View listIn(View content) {
+        if (inbox) {
+            View holding = lazyListId == 0 ? null : content.findViewById(lazyListId);
+            View only = holding instanceof ViewGroup ? onlyShownChild((ViewGroup) holding) : null;
+            return only != null ? only : holding;
+        }
         View found = listId == 0 ? null : content.findViewById(listId);
         if (found != null && found.isShown()) return found;
         View lazy = lazyListId == 0 ? null : content.findViewById(lazyListId);
@@ -213,6 +259,75 @@ final class ChatReach {
         WeakReference<ChatReach> held = composeOwner;
         ChatReach owner = held == null ? null : held.get();
         return owner == null ? bottom : bottom + owner.room;
+    }
+
+    /**
+     * Keeps [values], a padding Instagram's inbox list just built for its content, so its top takes the room this gives
+     * that list while it's pulled up under the inbox's top bar (#1285). The list builds one each time it's composed, and
+     * keeps the first while the sides stay the same, so every one is kept until it's dropped.
+     */
+    static void inboxPadding(@Nullable Object values) {
+        inboxAsked = true;
+        if (values == null) return;
+        synchronized (INBOX_PADDINGS) {
+            for (int i = INBOX_PADDINGS.size() - 1; i >= 0; i--) {
+                Object kept = INBOX_PADDINGS.get(i).get();
+                if (kept == null) INBOX_PADDINGS.remove(i);
+                else if (kept == values) return;
+            }
+            INBOX_PADDINGS.add(new WeakReference<>(values));
+        }
+    }
+
+    /**
+     * [top], the padding in dp at the top of a Compose list's content as [values] answers it, with the room the inbox's
+     * list has while it's pulled up under its top bar when [values] is one of that list's own (#1285). Any other padding
+     * of the kind, a chat's included, answers its own top, an equal one too.
+     */
+    static float composeTopPadding(@Nullable Object values, float top) {
+        WeakReference<ChatReach> held = topOwner;
+        ChatReach owner = held == null ? null : held.get();
+        if (owner == null || values == null || owner.topRoom <= 0f) return top;
+        synchronized (INBOX_PADDINGS) {
+            for (WeakReference<Object> kept : INBOX_PADDINGS) {
+                if (kept.get() == values) return top + owner.topRoom;
+            }
+        }
+        return top;
+    }
+
+    /** Hands the inbox's list [px] of room at the top of its content, or takes this reach's back at 0 (#1285). */
+    private void inboxRoom(@Nullable View list, int px) {
+        topRoom = px > 0 && list != null ? dp(px, list.getResources().getDisplayMetrics().density) : 0f;
+        WeakReference<ChatReach> held = topOwner;
+        ChatReach owner = held == null ? null : held.get();
+        if (topRoom > 0f && owner != this) {
+            topOwner = new WeakReference<>(this);
+        } else if (topRoom <= 0f && owner == this) {
+            topOwner = null;
+        }
+    }
+
+    /** Forgets the inbox list's paddings and who holds its room. For tests. */
+    static void resetInboxForTests() {
+        synchronized (INBOX_PADDINGS) {
+            INBOX_PADDINGS.clear();
+        }
+        topOwner = null;
+        inboxAsked = false;
+    }
+
+    /** [group]'s one child shown, or null when it shows none or more than one. */
+    @Nullable
+    private static View onlyShownChild(ViewGroup group) {
+        View only = null;
+        for (int i = 0, n = group.getChildCount(); i < n; i++) {
+            View child = group.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            if (only != null) return null;
+            only = child;
+        }
+        return only;
     }
 
     /** [px] in dp at [density], the way Compose turns a view's pixels into its own units. 0 at no density. */
@@ -306,13 +421,27 @@ final class ChatReach {
         return null;
     }
 
-    /** Says once a chat why its messages stay below the header, with [measured], and keeps the glass off the status bar. */
+    /**
+     * Says once a chat why its messages stay below the header, with [measured], and keeps the glass off the status bar.
+     * The inbox's under its own family and name (#1285).
+     */
     private int notUnder(String why, Supplier<String> measured) {
         if (told.add(why)) {
-            HookStatus.counted(FamilyNames.GLASS_CHAT, NOT_UNDER + why);
-            Logger.printDebug(() -> "Chat glass: " + NOT_UNDER + why + " " + measured.get());
+            String not = inbox ? INBOX_NOT_UNDER : NOT_UNDER;
+            HookStatus.counted(family(), not + why);
+            Logger.printDebug(() -> name() + not + why + " " + measured.get());
         }
         return 0;
+    }
+
+    /** The family this reach's glass counts under: Glass in chats, or for the inbox the glass tab bar's (#1285). */
+    private String family() {
+        return inbox ? FamilyNames.GLASS_TAB_BAR : FamilyNames.GLASS_CHAT;
+    }
+
+    /** How this reach's lines in the debug log start. */
+    private String name() {
+        return inbox ? "Inbox glass: " : "Chat glass: ";
     }
 
     /**
@@ -379,9 +508,11 @@ final class ChatReach {
                     + " tall, messages " + contentTop);
         }
         int status = GlassReach.insets.applyAsInt(source);
-        boolean belowStatus = status > 0 && headerTop == status;
-        // Anywhere else, the chat is still sliding in.
-        if (!instagrams && !belowStatus && headerTop != 0) {
+        // The inbox's list goes up to its bar's top only: its bar sits in the main tabs, whose pages would all have to
+        // stop clipping for the glass to reach behind the status bar (#1285).
+        boolean belowStatus = !inbox && status > 0 && headerTop == status;
+        // Anywhere else, the chat is still sliding in. The inbox's bar doesn't slide in from above.
+        if (!instagrams && !inbox && !belowStatus && headerTop != 0) {
             return notUnder("header not at the top", () -> "header " + headerTop + ", status bar " + status);
         }
         View pull = instagrams ? found : pullable(found, content, skipped);
@@ -403,8 +534,10 @@ final class ChatReach {
         theirs = instagrams;
         listPadding = found.getPaddingTop();
         listClipped = !(found instanceof ViewGroup) || ((ViewGroup) found).getClipToPadding();
-        lazy = lazyListId != 0 && found.getId() == lazyListId;
+        lazy = inbox || (lazyListId != 0 && found.getId() == lazyListId);
         if (!instagrams && !lazy) pad(found, listPadding + up, found.getPaddingBottom());
+        // The inbox's list takes the room at the top of its content instead, so its first rows stay below the bar.
+        if (inbox) inboxRoom(found, up);
         if (found instanceof ViewGroup) ((ViewGroup) found).setClipToPadding(false);
         listFaded = found.isVerticalFadingEdgeEnabled();
         if (listFaded) found.setVerticalFadingEdgeEnabled(false);
@@ -414,7 +547,8 @@ final class ChatReach {
         pulled = pull;
         by = up;
         gap = top != null ? status : 0;
-        View stretch = failedDown || (lazy && !composeReady()) ? null : stretchable(found, content);
+        // The inbox's list already runs down behind the tab bar.
+        View stretch = inbox || failedDown || (lazy && !composeReady()) ? null : stretchable(found, content);
         if (stretch != null) {
             unclipBetween(stretch, content, true);
             stretched = stretch;
@@ -425,14 +559,15 @@ final class ChatReach {
         clipToBounds(content, beneath);
         if (!described) {
             described = true;
-            HookStatus.counted(FamilyNames.GLASS_CHAT, UNDER);
-            String stretching = stretch == null ? "nothing to stretch down" : "taken down " + down + " on "
+            HookStatus.counted(family(), inbox ? INBOX_UNDER : UNDER);
+            String stretching = inbox ? "its content padded " + topRoom + "dp more at the top"
+                    : stretch == null ? "nothing to stretch down" : "taken down " + down + " on "
                     + stretch.getClass().getSimpleName() + ", behind the navigation bar " + beneath
                     + (lazy ? ", the Compose list's content padded " + room + "dp more" : "");
             String fade = listFaded ? ", the list's own fade off" : "";
             String pulling = instagrams ? "messages already under the header, " + (headerTop - listTop) + " above its top"
-                    : "messages pulled up " + up + " on " + pull.getClass().getSimpleName();
-            Logger.printDebug(() -> "Chat glass: " + pulling + ", behind the status bar " + gap + ", " + stretching
+                    : (inbox ? "chats" : "messages") + " pulled up " + up + " on " + pull.getClass().getSimpleName();
+            Logger.printDebug(() -> name() + pulling + ", behind the status bar " + gap + ", " + stretching
                     + ", cut short by " + cut + fade);
         }
         return gap;
@@ -550,7 +685,7 @@ final class ChatReach {
             return true;
         }
         skipped++;
-        Logger.printDebug(() -> "Chat glass: " + pull.getClass().getSimpleName() + " didn't move, trying the next view up");
+        Logger.printDebug(() -> name() + pull.getClass().getSimpleName() + " didn't move, trying the next view up");
         return false;
     }
 
@@ -573,6 +708,7 @@ final class ChatReach {
     /** Puts everything back as Instagram had it, leaving what Instagram set itself since. */
     void retreat() {
         letDown();
+        if (inbox) inboxRoom(list, 0);
         unclippedBelow = false;
         View pull = pulled;
         if (!theirs && pull != null && pull.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {

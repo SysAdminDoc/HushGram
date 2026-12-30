@@ -884,8 +884,8 @@ public class ExploreLayoutSettings extends PrivacyMessagesTraySettings {
     /**
      * Search's bar over Explore and a profile's top bar take the glass of Home's see-through top bar, with what scrolls
      * under them blurred in it ({@link app.hushgram.extension.instagram.misc.GlassScreens}, #1285). The Messages inbox's
-     * bar takes it too where its list runs under it, which 460's doesn't. Read as the screens are looked over, so a
-     * change shows at once. Off to start.
+     * bar takes it too, with its chats run on up under it, the first still showing below it. Read as the screens are
+     * looked over, so a change shows at once. Off to start.
      */
     public static final BooleanSetting GLASS_SCREEN_TOP_BARS =
             new BooleanSetting("hushgram_glass_screen_top_bars", FALSE);

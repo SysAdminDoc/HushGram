@@ -38,6 +38,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.ToIntFunction;
 
 import app.hushgram.extension.instagram.misc.GlassTabBar;
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -99,6 +100,7 @@ public class ChatReachTest {
         ChatReach.navigation = navigation;
         ChatReach.composeAsked = false;
         ChatReach.composeOwner = null;
+        GlassTopBar.resetInboxForTests();
         resetSwitches();
     }
 
@@ -647,6 +649,79 @@ public class ChatReachTest {
         assertEquals(57f, ChatReach.dp(114, 2f), 0f);
         assertEquals(0f, ChatReach.dp(0, 2.625f), 0f);
         assertEquals("no density, no room", 0f, ChatReach.dp(114, 0f), 0f);
+    }
+
+    /**
+     * #1285: the Messages inbox on 460, its bar first in its parent and the frame holding the Compose list of chats laid
+     * out below it. Until the list's padding has come through the hook the bar isn't glazed and nothing moves. Then the
+     * list goes up to the bar's top, not behind the status bar, the frame stays clipped below the bar, and the bar's
+     * height goes to the top of the inbox list's own padding in dp, an equal padding that isn't its own left alone. Off,
+     * everything goes back. At xhdpi, 2 pixels a dp.
+     */
+    @Test
+    @Config(qualifiers = "w540dp-h1000dp-xhdpi")
+    public void theInboxsChatsRunOnUnderItsBarWithTheRoomAtTheTopOfTheirPadding() {
+        FrameLayout container = new FrameLayout(activity);
+        FrameLayout bar = new FrameLayout(activity);
+        bar.setBackgroundColor(Color.BLACK);
+        FrameLayout frame = new FrameLayout(activity);
+        frame.setId(View.generateViewId());
+        FrameLayout refreshing = new FrameLayout(activity);
+        refreshing.setId(View.generateViewId());
+        FrameLayout chats = new FrameLayout(activity);
+        chats.addView(new View(activity), new FrameLayout.LayoutParams(MATCH, 400));
+        refreshing.addView(chats, new FrameLayout.LayoutParams(MATCH, MATCH));
+        frame.addView(refreshing, new FrameLayout.LayoutParams(MATCH, MATCH));
+        container.addView(bar, new FrameLayout.LayoutParams(MATCH, HEADER));
+        FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(MATCH, MATCH);
+        under.topMargin = HEADER;
+        container.addView(frame, under);
+        screen = new FrameLayout(activity);
+        FrameLayout.LayoutParams belowStatus = new FrameLayout.LayoutParams(MATCH, MATCH);
+        belowStatus.topMargin = STATUS;
+        screen.addView(container, belowStatus);
+        activity.setContentView(screen);
+        layout();
+        Runnable frameOf = () -> {
+            bar.getViewTreeObserver().dispatchOnPreDraw();
+            layout();
+            bar.getViewTreeObserver().dispatchOnPreDraw();
+        };
+        String padding = new String(new char[] {'o', 'w', 'n'});
+        String twin = new String(new char[] {'o', 'w', 'n'});
+
+        assertFalse("no padding through the hook yet", GlassTopBar.glazeInbox(bar, on::get, FamilyNames.GLASS_TAB_BAR, frame.getId(), refreshing.getId()));
+        frameOf.run();
+        assertFalse(GlassTopBar.showing(bar));
+        assertEquals(STATUS + HEADER, windowTop(chats));
+
+        GlassTopBar.inboxPadding(padding);
+        assertEquals("nothing added before the bar is glazed", 8f, GlassTopBar.composeTopPadding(padding, 8f), 0f);
+        assertTrue(GlassTopBar.glazeInbox(bar, on::get, FamilyNames.GLASS_TAB_BAR, frame.getId(), refreshing.getId()));
+        frameOf.run();
+        assertTrue(GlassTopBar.showing(bar));
+        assertEquals("up to the bar's top", STATUS, windowTop(chats));
+        assertEquals(-HEADER, margin(chats));
+        assertEquals("the frame where it was", STATUS + HEADER, windowTop(frame));
+        assertEquals("clipped below the bar", new Rect(0, 0, frame.getWidth(), frame.getHeight()), frame.getClipBounds());
+        assertFalse(refreshing.getClipChildren());
+        assertTrue("the soft edge", frame.getForeground() instanceof GlassTopBar.Edge);
+        assertArrayEquals("not behind the status bar", new int[] {0, 0}, GlassTopBar.reach(bar));
+        assertEquals("the bar's height in dp on top", 8f + HEADER / 2f, GlassTopBar.composeTopPadding(padding, 8f), 0.001f);
+        assertEquals("an equal padding not the inbox's own", 8f, GlassTopBar.composeTopPadding(twin, 8f), 0f);
+        assertEquals("nor any other", 8f, GlassTopBar.composeTopPadding(null, 8f), 0f);
+
+        on.set(false);
+        frameOf.run();
+        assertEquals("off, back below the bar", STATUS + HEADER, windowTop(chats));
+        assertEquals(0, margin(chats));
+        assertNull(frame.getClipBounds());
+        assertNull(frame.getForeground());
+        assertTrue(refreshing.getClipChildren());
+        assertEquals("and the padding as Instagram gives it", 8f, GlassTopBar.composeTopPadding(padding, 8f), 0f);
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(ChatReach.INBOX_UNDER));
+        assertFalse(report, report.contains(GlassTopBar.HOOK));
     }
 
     @Test

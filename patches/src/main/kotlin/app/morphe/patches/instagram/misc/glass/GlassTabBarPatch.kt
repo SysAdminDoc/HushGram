@@ -73,8 +73,10 @@ internal const val CAMERA_LAYOUT =
  * read ([giveTheCameraTheNavBar], #646), and Reels asks before it makes Instagram's own bar solid
  * ([askBeforeTheSolidBar], #1187). The tab hosts let the extension keep the pill on a reel opened from a
  * Home post ([keepThePillOnHomeReelsOrWarn], #1063). Instagram's own toasts go through the extension for
- * `Instagram's messages too` under Toasts above the tab bar ([routeInstagramToasts], #1084). In the
- * default selection with its switch off.
+ * `Instagram's messages too` under Toasts above the tab bar ([routeInstagramToasts], #1084). The padding the
+ * Messages inbox gives its Compose list of chats goes through the extension too, so Glass top bars on Explore and
+ * profiles can run the chats on up under the inbox's top bar with the first still below it ([roomOverInboxList],
+ * #1285). In the default selection with its switch off.
  */
 @Suppress("unused")
 val glassTabBarPatch = patch(
@@ -96,6 +98,7 @@ val glassTabBarPatch = patch(
         giveTheCameraTheNavBar(findBarHeights().barHeightStores()[1].field)
         askBeforeTheSolidBar()
         keepThePillOnHomeReelsOrWarn()
+        roomOverInboxList()
         enableStatus("glassTabBar")
     }
 
