@@ -115,15 +115,15 @@ private const val TYPEFACE = "Landroid/graphics/Typeface;"
 private const val TYPEFACE_REPOSITORY = "Lcom/instagram/common/util/typeface/TypefaceRepository;"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val STRING = "Ljava/lang/String;"
-private const val INTEGER = "Ljava/lang/Integer;"
 
 /**
- * How [helper] names a font's weight: the type its one static (Typeface, boolean) method answers, an
- * Integer up to 459 and its own enum on 460 (`LX/08Tm;` on 386614099).
+ * How [helper] names a font's weight: the enum its one static (Typeface, boolean) method answers
+ * (`LX/08Tm;` on 386614099, an enum of its own on every 460 build).
  */
 internal fun fontWeight(helper: ClassDef): String = helper.methods.filter {
     AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf(TYPEFACE, "Z")
-}.map { it.returnType }.distinct().singleOrNull { it.startsWith("L") } ?: INTEGER
+}.map { it.returnType }.distinct().singleOrNull { it.startsWith("L") }
+    ?: refuse("${helper.type} has no one static (Typeface, boolean) answering a font's weight")
 private const val RESOURCES = "Landroid/content/res/Resources;"
 private const val CONFIGURATION = "Landroid/content/res/Configuration;"
 private const val DISPLAY_METRICS = "Landroid/util/DisplayMetrics;"
@@ -257,16 +257,16 @@ internal class FontSites(
  * the getter makes. Any
  * other write means a build this wasn't written for.
  *
- * The helper's lookup by weight is its one instance (Context, Typeface, Integer) Typeface method
- * (`LX/00xE;->A09` on 386314341). It answers the field for the weight asked, or the Typeface it was
+ * The helper's lookup by weight is its one instance (Context, Typeface, weight) Typeface method
+ * (`LX/00SM;->A0B` on 386614099). It answers the field for the weight asked, or the Typeface it was
  * handed when Prism Sans is off for the session or the weight won't load. That Typeface has to
  * still be in its parameter's register at each answer, and every register the hook reads has to
  * fit a call's four bits.
  *
  * IgTextView's set-up is the one call in [IG_TEXT_VIEW] to [INITIALIZE], from an instance method,
  * with an instruction after it that nothing jumps to, so whatever runs next has the view in the
- * register the call was given. It was a static until 460, which calls it on the helper's one
- * instance, so the view comes second there (IgTextView.init on 386614099).
+ * register the call was given. Every 460 build calls it on IgTextViewUtils' one instance, so the
+ * view is the second register the call names (IgTextView.init on 386614099).
  *
  * ResourcesCompat is the one class holding [FONT_RESOURCE_MARKER], and getFont(Context, int) its one
  * static (Context, int) Typeface method. It needs a register of its own for the extension's answer.
@@ -328,12 +328,9 @@ internal fun findFontSites(): FontSites {
     val where = "${init.definingClass}->${init.name}"
     if (AccessFlags.STATIC.isSet(init.accessFlags)) refuse("$where, which sets up the view, is static")
     val call = init.code()[at]
-    val handed = (call as? FiveRegisterInstruction)?.run { listOf(registerC, registerD, registerE, registerF).take(registerCount) }
-    val view = when {
-        call.opcode == Opcode.INVOKE_STATIC && handed?.size == 3 -> handed[0]
-        call.opcode == Opcode.INVOKE_VIRTUAL && handed?.size == 4 -> handed[1]
-        else -> refuse("$where doesn't hand $INITIALIZE the view, its Context and its attributes")
-    }
+    val handed = (call as? FiveRegisterInstruction)?.takeIf { call.opcode == Opcode.INVOKE_VIRTUAL && it.registerCount == 4 }
+        ?: refuse("$where doesn't hand $INITIALIZE's instance the view, its Context and its attributes")
+    val view = handed.registerD
     if (at + 1 >= init.code().size || at + 1 in init.jumpTargets()) {
         refuse("$where has no instruction after $INITIALIZE that only it leads to")
     }
@@ -547,12 +544,12 @@ internal class TextFontSites(
  * Finds the text the Prism Sans hooks don't reach and checks the extension, reading only (#1042).
  *
  * The helper's styling of a Paint is its one instance (Context, Paint, Typeface, weight) void
- * method (`LX/00xE;->A0C` on 386314341), which sets the paint's Typeface. With Prism Sans off for
+ * method (`LX/00SM;->A0F` on 386614099), which sets the paint's Typeface. With Prism Sans off for
  * the session and no Typeface handed to it, as for the feed's caption paint, it returns with nothing
  * set. The paint has to still be in its parameter's register at each return.
  *
  * Compose's resolving of a paragraph's Typeface is the one instance invoke of four Objects
- * answering an Object (`LX/04n2;->invoke` on 386314341, AndroidParagraphIntrinsics' resolveTypeface
+ * answering an Object (`LX/08iJ;->invoke` on 386614099, AndroidParagraphIntrinsics' resolveTypeface
  * lambda) that calls a static method of [FONT_FAMILY_RESOLVER] and loads [TYPEFACE_CAST]. Each of its
  * answers takes the hook's answer back, which needs a register below 256.
  */
@@ -660,9 +657,9 @@ internal class CardTextSites(val paints: List<MadeText>, val texts: List<MadeTex
  * Finds the card a post shared to a story draws and every paint and text drawable it makes for its
  * text, reading only (#1032), and checks the extension.
  *
- * The story composer is the class loading [MEDIA_WIDTH_ERROR] (`LX/0TYA;` on 386314341), and the
+ * The story composer is the class loading [MEDIA_WIDTH_ERROR] (`LX/0RIH;` on 386614099), and the
  * card is the one sticker drawable it builds, through the one constructor taking a post's ImageUrl
- * and types (`LX/0H7a;`). Where the composer builds it, it makes the caption's TextPaint with the
+ * and types (`LX/0CXh;` there). Where the composer builds it, it makes the caption's TextPaint with the
  * one static (int) TextPaint call there, before laying the caption out. The sticker's own methods
  * make more paints with such calls, and its text drawables, the account's name among them, with
  * static (Context, int) calls answering a Drawable that keeps one TextPaint (`LX/08PP;`). Each is

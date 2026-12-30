@@ -374,7 +374,7 @@ private fun dividerAttributes(attrs: Document): List<String> {
 
 /**
  * The gradient attributes Instagram's story rings read through `GradientPatternStyle`, with the shade
- * each takes (#187). Light to deep, as the gradient runs. On 454 a story's default ring runs yellow,
+ * each takes (#187). Light to deep, as the gradient runs. A story's default ring runs yellow,
  * orange, pink and then lavender, so lavender takes the deep end with purple; without it the ring
  * ended in Instagram's own lavender (#519). The close friends ring has its own pair and stays green.
  * A few other things read these colors, `igds_color_brand_ig_pink` among them.
@@ -972,7 +972,7 @@ private const val EMPTY_RESOURCES = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\
 /**
  * Reads every configuration's colors and styles, then adds the theme resources for each accent
  * attribute found. Refuses unless Instagram's link and primary button attributes are among them, the
- * ones 451's bio links and the Follow buttons on the Activity tab read through their styles (#8).
+ * ones the bio links and the Follow buttons on the Activity tab read through their styles (#8).
  * The other configurations are only read: document() writes its file back, and the patcher re-encodes
  * every file written. Answers the attributes, as [addAccentResources] does.
  */
@@ -1187,8 +1187,8 @@ private fun Instruction.tints(): Boolean =
 /**
  * The store at [at] of [method] when it puts one of [tints] on the header from Context.getColor's
  * answer, the two instructions before it, with nothing jumping onto it and registers a plain call can
- * name. On some 454 builds the getColor is outlined into a static `(Context)int` the constructor asks
- * instead (`LX/0BPb;->A03` on 386014704, see [readsColorOfItsContext]).
+ * name. Most 460 builds outline the getColor into a static `(Context)int` the constructor asks
+ * instead (`LX/0BTa;->A0A` on 386614099, see [readsColorOfItsContext]); 386614100 reads it in place.
  */
 private fun colorStore(method: MutableMethod, code: List<Instruction>, at: Int, tints: Set<String>): HeaderIconColor? {
     val store = code[at]

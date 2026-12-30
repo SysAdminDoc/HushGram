@@ -66,7 +66,7 @@ class FontHookTest {
 
     @Test
     fun everyKeptTypefaceAndEveryTextViewGoThroughTheExtension() {
-        val context = PatchContexts.of(listOf(helper(), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()))
+        val context = PatchContexts.of(listOf(helper(), textView(), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()))
         val found = findFontSites()
         assertEquals(6, found.writes.size)
         assertEquals(2, found.answers.size)
@@ -79,26 +79,17 @@ class FontHookTest {
         assertGetFontAsksFirst("stand-in", context.mutableClassDefBy(COMPAT).methods.single { it.name == "getFont" })
         assertEmojiAnswersSwapped("stand-in", context.mutableClassDefBy(CALLER).methods.toList(),
             setOf("$EMOJI->CED($STRING)$TYPEFACE", "$EMOJI_FONTS->CED($STRING)$TYPEFACE"), 3)
-        assertEquals("the lookup itself is left alone", 2, context.mutableClassDefBy(EMOJI).methods.single { it.name == "CED" }.code().size)
+        assertEquals("the lookup itself is left alone", 2, context.mutableClassDefBy(EMOJI_IMPL).methods.single { it.name == "CED" }.code().size)
         val emoji = context.mutableClassDefBy(IG_EMOJI).methods
         assertEmojiNameMarked("stand-in", emoji.single { it.parameterTypes.size == 2 })
         assertEmojiNameMarked("stand-in sheet", context.mutableClassDefBy(SHEETS).methods.single { it.returnType == IMAGE_URL })
         assertEquals("the other one left alone", 2, emoji.single { it.parameterTypes.size == 1 }.code().size)
     }
 
-    /** 460 calls the set-up on the helper's one instance, so the view is what the call names second. */
-    @Test
-    fun theViewIsHandedOnWhenTheSetUpIsCalledOnAnInstance() {
-        val context = PatchContexts.of(listOf(helper(), textView(onInstance = true), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()))
-        swapFonts()
-
-        assertTextViewHandedOn("stand-in on an instance", context.mutableClassDefBy(IG_TEXT_VIEW).methods.toList())
-    }
-
-    /** 454 copies a getter into another method, and that write goes through the extension too. */
+    /** 460 copies the getters into other methods of the helper (A0B and A0I on 386614099), and those writes go through the extension too. */
     @Test
     fun aCopyOfAGetterIsSwappedToo() {
-        val context = PatchContexts.of(listOf(helper(copyLoads = 0), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()))
+        val context = PatchContexts.of(listOf(helper(copyLoads = 0), textView(), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()))
         assertEquals(7, findFontSites().writes.size)
         swapFonts()
 
@@ -108,32 +99,34 @@ class FontHookTest {
     @Test
     fun anythingItCantFindExactlyFailsThePatch() {
         for ((case, classes) in listOf(
-            "no helper" to listOf(textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
-            "two helpers" to listOf(helper(), helper(type = "Lfixture/OtherPrism;"), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
-            "two weights" to listOf(helper(fields = 2), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
-            "a weight its getter never loads" to listOf(helper(getters = 2), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
-            "a weight written a third time" to listOf(helper(extraWrite = true), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
-            "a getter's copy loading another font" to listOf(helper(copyLoads = 1), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
-            "no lookup by weight" to listOf(helper(weightLookups = 0), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
-            "two lookups by weight" to listOf(helper(weightLookups = 2), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
-            "a lookup writing over its fallback" to listOf(helper(spoilFallback = true), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
-            "no IgTextView" to listOf(helper(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
-            "an IgTextView set up twice" to listOf(helper(), textView(calls = 2), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
-            "a jump past the set-up" to listOf(helper(), textView(jumpAfter = true), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
-            "no ResourcesCompat" to listOf(helper(), textView(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
-            "two font getters" to listOf(helper(), textView(), compat(getters = 2), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
-            "a font getter with no register free" to listOf(helper(), textView(), compat(registers = 2), emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "no helper" to listOf(textView(), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "no weight of its own" to listOf(helper(weighs = false), textView(), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "two helpers" to listOf(helper(), helper(type = "Lfixture/OtherPrism;"), textView(), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "two weights" to listOf(helper(fields = 2), textView(), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "a weight its getter never loads" to listOf(helper(getters = 2), textView(), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "a weight written a third time" to listOf(helper(extraWrite = true), textView(), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "a getter's copy loading another font" to listOf(helper(copyLoads = 1), textView(), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "no lookup by weight" to listOf(helper(weightLookups = 0), textView(), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "two lookups by weight" to listOf(helper(weightLookups = 2), textView(), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "a lookup writing over its fallback" to listOf(helper(spoilFallback = true), textView(), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "no IgTextView" to listOf(helper(), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "an IgTextView set up twice" to listOf(helper(), textView(calls = 2), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "a jump past the set-up" to listOf(helper(), textView(jumpAfter = true), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "a set-up called as a static" to listOf(helper(), textView(static = true), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "no ResourcesCompat" to listOf(helper(), textView(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "two font getters" to listOf(helper(), textView(), compat(getters = 2), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
+            "a font getter with no register free" to listOf(helper(), textView(), compat(registers = 2), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()),
             "no emoji renderer" to listOf(helper(), textView(), compat(), emojiCaller(), igEmoji(), sheets(), extension()),
-            "two emoji renderers" to listOf(helper(), textView(), compat(), emoji(), emoji(type = "Lfixture/OtherEmoji;"), emojiCaller(), igEmoji(), sheets(), extension()),
-            "two emoji lookups" to listOf(helper(), textView(), compat(), emoji(lookups = 2), emojiCaller(), igEmoji(), sheets(), extension()),
-            "nothing calling the emoji lookup" to listOf(helper(), textView(), compat(), emoji(), igEmoji(), sheets(), extension()),
-            "an emoji lookup's answer dropped" to listOf(helper(), textView(), compat(), emoji(), emojiCaller(kept = false), igEmoji(), sheets(), extension()),
-            "no Emoji" to listOf(helper(), textView(), compat(), emoji(), emojiCaller(), sheets(), extension()),
-            "two emoji picture names" to listOf(helper(), textView(), compat(), emoji(), emojiCaller(), igEmoji(namers = 2), sheets(), extension()),
-            "an emoji picture named twice" to listOf(helper(), textView(), compat(), emoji(), emojiCaller(), igEmoji(made = 2), sheets(), extension()),
-            "no sheet of emoji" to listOf(helper(), textView(), compat(), emoji(), emojiCaller(), igEmoji(), extension()),
-            "a jump to where a sheet is named" to listOf(helper(), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets(jump = true), extension()),
-            "no hook in the extension" to listOf(helper(), textView(), compat(), emoji(), emojiCaller(), igEmoji(), sheets()),
+            "two emoji renderers" to listOf(helper(), textView(), compat(), *emoji(), *emoji(type = "Lfixture/OtherEmoji;"), emojiCaller(), igEmoji(), sheets(), extension()),
+            "two emoji lookups" to listOf(helper(), textView(), compat(), *emoji(lookups = 2), emojiCaller(), igEmoji(), sheets(), extension()),
+            "nothing calling the emoji lookup" to listOf(helper(), textView(), compat(), *emoji(), igEmoji(), sheets(), extension()),
+            "an emoji lookup's answer dropped" to listOf(helper(), textView(), compat(), *emoji(), emojiCaller(kept = false), igEmoji(), sheets(), extension()),
+            "no Emoji" to listOf(helper(), textView(), compat(), *emoji(), emojiCaller(), sheets(), extension()),
+            "two emoji picture names" to listOf(helper(), textView(), compat(), *emoji(), emojiCaller(), igEmoji(namers = 2), sheets(), extension()),
+            "an emoji picture named twice" to listOf(helper(), textView(), compat(), *emoji(), emojiCaller(), igEmoji(made = 2), sheets(), extension()),
+            "no sheet of emoji" to listOf(helper(), textView(), compat(), *emoji(), emojiCaller(), igEmoji(), extension()),
+            "a jump to where a sheet is named" to listOf(helper(), textView(), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(jump = true), extension()),
+            "no hook in the extension" to listOf(helper(), textView(), compat(), *emoji(), emojiCaller(), igEmoji(), sheets()),
         )) {
             val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes).let { _ -> findFontSites() } }
             assertTrue("$case: ${failure.message}", failure.message!!.startsWith("Font:"))
@@ -144,7 +137,7 @@ class FontHookTest {
     @Test
     fun aRefusalChangesNothing() {
         val stub = helper()
-        val context = PatchContexts.of(listOf(stub, textView(calls = 2), compat(), emoji(), emojiCaller(), igEmoji(), sheets(), extension()))
+        val context = PatchContexts.of(listOf(stub, textView(calls = 2), compat(), *emoji(), emojiCaller(), igEmoji(), sheets(), extension()))
         val before = stub.methods.associate { it.name to it.code().map { instruction -> instruction.opcode } }
         assertThrows(PatchException::class.java) { swapFonts() }
         assertEquals(before, context.classDefBy(HELPER).methods.associate { it.name to it.code().map { instruction -> instruction.opcode } })
@@ -630,7 +623,7 @@ class FontHookTest {
         assertTrue("no fixture of a declared build", checked > 0)
     }
 
-    /** The same in the other builds of 452 (#77, #95), where the helper moves class from build to build. */
+    /** The same in 460's other builds (#77, #95), where the helper moves class from build to build. */
     @Test
     fun everyOtherBuildSwapsEveryKeptFont() {
         val checked = Fixtures.otherBuilds().map { bundle ->
@@ -673,8 +666,8 @@ class FontHookTest {
         val sheets = FixtureDex.withStringPools(bundle, FixtureDex.classesLoading(bundle, EMOJI_SHEET_MARKER))
         val context = PatchContexts.of((holders + views + compats + renderers + subclasses + callers + emoji + sheets).distinctBy { it.type } + extension())
 
-        // Two writes per weight on 453, more on 454, where Redex copies a getter into the
-        // helper's other methods (`LX/01zB;->A09` and `A0E` on 386014758).
+        // Two writes per weight, and the copies Redex makes of the getters in the helper's other
+        // methods (`LX/00SM;->A0B` and `A0I` on 386614099, three and two).
         val helperClass = holders.single()
         val changeable = helperClass.staticFields.filter { it.type == TYPEFACE && !AccessFlags.FINAL.isSet(it.accessFlags) }.map { it.name }.toSet()
         val stockWrites = helperClass.methods.sumOf { method ->
@@ -693,9 +686,10 @@ class FontHookTest {
             val load = (code[write.at - 2] as ReferenceInstruction).reference as MethodReference
             assertEquals("$label ${write.method.name}@${write.at}: loaded by a call answering a Typeface", TYPEFACE, load.returnType)
         }
-        // 460 reads the helper's one instance before the call.
+        // 460 reads IgTextViewUtils' one instance right before the call.
         val setUp = found.textViewInit.code()
-        assertEquals("$label: the set-up hands on the view first", if (setUp.first().opcode == Opcode.SGET_OBJECT) 1 else 0, found.initializeAt)
+        assertEquals("$label: the set-up's instance read first", Opcode.SGET_OBJECT, setUp.first().opcode)
+        assertEquals("$label: the set-up hands on the view first", 1, found.initializeAt)
         assertEquals("$label: the view is the set-up's own", found.textViewInit.implementation!!.registerCount - 5, found.view)
         // The lookup by weight (`LX/00xE;->A09` on 386314341): a field's answer, and the fallback it's handed (#965).
         val weight = fontWeight(helperClass)
@@ -900,11 +894,21 @@ class FontHookTest {
         const val REPOSITORY = "Lfixture/Typefaces;"
         const val TYPEFACE = "Landroid/graphics/Typeface;"
         const val CONTEXT = "Landroid/content/Context;"
-        const val INTEGER = "Ljava/lang/Integer;"
+        const val WEIGHT = "Lfixture/FontWeight;"
         val WEIGHTS = listOf("A00", "A01", "A02")
+
+        /** The static (Typeface, boolean) answering the enum [type] names a font's weight with, as 460's helpers have. */
+        fun weightOf(type: String): Method = method(
+            type, "A0Z", listOf(TYPEFACE, "Z"), WEIGHT, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, 3,
+            """
+                const/4 v0, 0x0
+                return-object v0
+            """,
+        )
 
         const val COMPAT = "Lfixture/ResourcesCompat;"
         const val EMOJI = "Lfixture/FacebookEmoji;"
+        const val EMOJI_IMPL = "Lfixture/FacebookEmojiImpl;"
         const val EMOJI_FONTS = "Lfixture/EmojiFonts;"
         const val CALLER = "Lfixture/EmojiBitmaps;"
         const val SHEETS = "Lfixture/EmojiSheets;"
@@ -918,10 +922,11 @@ class FontHookTest {
         const val OBJECT = "Ljava/lang/Object;"
 
         /**
-         * A stand-in shaped like 457's font helper as its paint styling has it (`LX/00xE;->A0C`): the
-         * marker, and [stylers] instance (Context, Paint, Typeface, Integer) voids that set the
-         * paint's Typeface when they're handed one, or only read it when [setsTypeface] is false,
-         * and return with nothing set when they aren't, that path jumping to the last return.
+         * A stand-in shaped like 460's font helper as its paint styling has it (`LX/00SM;->A0F` on
+         * 386614099): the marker, its weight's enum, and [stylers] instance (Context, Paint, Typeface,
+         * weight) voids that set the paint's Typeface when they're handed one, or only read it when
+         * [setsTypeface] is false, and return with nothing set when they aren't, that path jumping to
+         * the last return.
          */
         fun paintStyler(type: String = STYLES, stylers: Int = 1, setsTypeface: Boolean = true, spoilPaint: Boolean = false): ClassDef {
             val methods = mutableListOf(
@@ -932,10 +937,11 @@ class FontHookTest {
                         return-void
                     """,
                 ),
+                weightOf(type),
             )
             repeat(stylers) { i ->
                 methods += method(
-                    type, "A0" + ('C' + i), listOf(CONTEXT, PAINT, TYPEFACE, INTEGER), "V",
+                    type, "A0" + ('C' + i), listOf(CONTEXT, PAINT, TYPEFACE, WEIGHT), "V",
                     AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, 7,
                     buildString {
                         if (spoilPaint) appendLine("const/4 p2, 0x0")
@@ -955,7 +961,7 @@ class FontHookTest {
         }
 
         /**
-         * A stand-in shaped like 457's Compose resolveTypeface lambda (`LX/04n2;->invoke`): it asks
+         * A stand-in shaped like 460's Compose resolveTypeface lambda (`LX/08iJ;->invoke` on 386614099): it asks
          * FontFamilyResolverImpl for the Typeface and answers it from v1, once where a branch lands
          * and once at the end, holding the cast message, or another string when [holdsCast] is false.
          */
@@ -1032,7 +1038,7 @@ class FontHookTest {
         const val PROFILE_PICTURE = "profilePicBitmap"
 
         /**
-         * A stand-in shaped like 457's story composer (`LX/0TYA;`): a method holding the width error,
+         * A stand-in shaped like 460's story composer (`LX/0RIH;` on 386614099): a method holding the width error,
          * and one building the sticker through [stickers] constructors taking a post's ImageUrl and
          * types, after making [captions] TextPaints with a static (int) call, or one taking nothing
          * when [fixedMaker].
@@ -1087,7 +1093,7 @@ class FontHookTest {
         )
 
         /**
-         * A stand-in shaped like 457's shared post sticker (`LX/0H7a;`): a Drawable, or not when
+         * A stand-in shaped like 460's shared post sticker (`LX/0CXh;` on 386614099): a Drawable, or not when
          * [drawable] is false, whose constructor makes [paints] TextPaints it keeps and one it drops,
          * then three text drawables of [textType] with a static (Context, int) call, a jump landing
          * right after the first when [jumpAfter], and a static helper making one more.
@@ -1142,33 +1148,38 @@ class FontHookTest {
         )
 
         /**
-         * A stand-in shaped like 451's emoji renderer: the marker in the span it builds, and [lookups]
-         * instance (String) Typeface lookups, which belong to the interface it shares with the class
-         * that answers nothing.
+         * A stand-in shaped like 460's emoji renderer (`LX/08Ca;` and `LX/01RA;` on 386614099): an
+         * abstract base holding the marker in the span it builds, and its one subclass with [lookups]
+         * instance (String) Typeface lookups, which belong to the interface the base shares with the
+         * class that answers nothing.
          */
-        fun emoji(type: String = EMOJI, lookups: Int = 1): ClassDef {
+        fun emoji(type: String = EMOJI, lookups: Int = 1): Array<ClassDef> {
             val flags = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
-            val methods = mutableListOf(
-                method(
-                    type, "A02", emptyList(), "Landroid/text/style/TypefaceSpan;", flags, 3,
-                    """
-                        new-instance v0, Landroid/text/style/TypefaceSpan;
-                        const-string v1, "$EMOJI_MARKER"
-                        invoke-direct { v0, v1 }, Landroid/text/style/TypefaceSpan;-><init>($STRING)V
-                        return-object v0
-                    """,
+            val base = ImmutableClassDef(
+                type, AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value, "Ljava/lang/Object;", listOf(EMOJI_FONTS), null, null, null,
+                listOf(
+                    method(
+                        type, "A02", emptyList(), "Landroid/text/style/TypefaceSpan;", flags, 3,
+                        """
+                            new-instance v0, Landroid/text/style/TypefaceSpan;
+                            const-string v1, "$EMOJI_MARKER"
+                            invoke-direct { v0, v1 }, Landroid/text/style/TypefaceSpan;-><init>($STRING)V
+                            return-object v0
+                        """,
+                    ),
                 ),
             )
-            repeat(lookups) { i ->
-                methods += method(
-                    type, if (i == 0) "CED" else "CED$i", listOf(STRING), TYPEFACE, flags, 3,
+            val subclass = type.removeSuffix(";") + "Impl;"
+            val methods = List(lookups) { i ->
+                method(
+                    subclass, if (i == 0) "CED" else "CED$i", listOf(STRING), TYPEFACE, flags, 3,
                     """
                         const/4 v0, 0x0
                         return-object v0
                     """,
                 )
             }
-            return ImmutableClassDef(type, flags, "Ljava/lang/Object;", listOf(EMOJI_FONTS), null, null, null, methods)
+            return arrayOf(base, ImmutableClassDef(subclass, flags, type, null, null, null, null, methods))
         }
 
         /**
@@ -1296,10 +1307,11 @@ class FontHookTest {
         }
 
         /**
-         * A stand-in shaped like 451's helper: it holds the marker, keeps [fields] weights in
-         * static fields that can change and one fixed font in a final one, loads each weight as
-         * it starts (with the empty path jumping to the write with null, as 451's does) and again
-         * in a getter of its own for the first [getters] of them.
+         * A stand-in shaped like 460's helper (`LX/00SM;` on 386614099): it holds the marker, names a
+         * weight with an enum of its own unless [weighs] is false, keeps [fields] weights in static
+         * fields that can change and one fixed font in a final one, loads each weight as it starts
+         * (with the empty path jumping to the write with null) and again in a getter of its own for
+         * the first [getters] of them.
          */
         fun helper(
             type: String = HELPER,
@@ -1309,6 +1321,7 @@ class FontHookTest {
             copyLoads: Int? = null,
             weightLookups: Int = 1,
             spoilFallback: Boolean = false,
+            weighs: Boolean = true,
         ): ClassDef {
             val weights = WEIGHTS.take(fields)
             val start = buildString {
@@ -1357,7 +1370,8 @@ class FontHookTest {
                     """,
                 )
             }
-            // 454 copies the first weight's getter into another method; [copyLoads] is the getter's loader it asks.
+            if (weighs) methods += weightOf(type)
+            // 460 copies a getter into the helper's other methods; this copies the first weight's, [copyLoads] the getter's loader it asks.
             if (copyLoads != null) {
                 methods += method(
                     type, "A09", listOf(CONTEXT), "V", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, 2,
@@ -1372,7 +1386,7 @@ class FontHookTest {
             // The lookup by weight: the kept weight when there is one, else the fallback it's handed.
             repeat(weightLookups) { i ->
                 methods += method(
-                    type, "A0" + ('A' + i), listOf(CONTEXT, TYPEFACE, INTEGER), TYPEFACE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, 5,
+                    type, "A0" + ('A' + i), listOf(CONTEXT, TYPEFACE, WEIGHT), TYPEFACE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, 5,
                     buildString {
                         appendLine("sget-object v0, $type->${weights.last()}:$TYPEFACE")
                         if (spoilFallback) appendLine("const/4 p2, 0x0")
@@ -1393,15 +1407,16 @@ class FontHookTest {
         }
 
         /**
-         * IgTextView with its set-up called first in init, [calls] times, and a jump to just after it if
-         * asked. 460 calls it on the helper's one instance instead of as a static ([onInstance]).
+         * IgTextView with its set-up called first in init on IgTextViewUtils' one instance, as 460
+         * calls it (IgTextView.init on 386614099), [calls] times, and a jump to just after it if
+         * asked. With [static] it's called as a static, which no 460 build does.
          */
-        fun textView(calls: Int = 1, jumpAfter: Boolean = false, onInstance: Boolean = false): ClassDef {
+        fun textView(calls: Int = 1, jumpAfter: Boolean = false, static: Boolean = false): ClassDef {
             val utils = INITIALIZE.substringBefore("->")
             val body = buildString {
                 repeat(calls) {
-                    if (onInstance) appendLine("sget-object v0, $utils->INSTANCE:$utils")
-                    appendLine(if (onInstance) "invoke-virtual { v0, p0, p1, p2 }, $INITIALIZE" else "invoke-static { p0, p1, p2 }, $INITIALIZE")
+                    if (!static) appendLine("sget-object v0, $utils->INSTANCE:$utils")
+                    appendLine(if (static) "invoke-static { p0, p1, p2 }, $INITIALIZE" else "invoke-virtual { v0, p0, p1, p2 }, $INITIALIZE")
                 }
                 appendLine(":after")
                 appendLine("const/4 v0, 0x0")

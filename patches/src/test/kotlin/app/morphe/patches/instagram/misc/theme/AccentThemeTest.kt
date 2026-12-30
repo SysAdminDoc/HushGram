@@ -996,7 +996,7 @@ class AccentThemeTest {
     }
 
     /**
-     * Every build of 452: the setup and the overrides are found by their shape, the theme util by the
+     * Every build of 460: the setup and the overrides are found by their shape, the theme util by the
      * line it logs, and each of their returns applies the theme.
      */
     @Test
@@ -1051,7 +1051,7 @@ class AccentThemeTest {
             assertEquals("$case: the icons' field", "$MERGED_LOGO_BAR->A0W:I", (code[at + 2] as ReferenceInstruction).reference.toString())
         }
 
-        // 454's outlined read: the static the constructor asks calls getColor on the Context it's handed.
+        // The outlined read most 460 builds make: the static the constructor asks calls getColor on the Context it's handed.
         val outlined = PatchContexts.of(listOf(header(outlined = true), iconColors(), extension()))
         tintHeaderIcons()
         val outlinedCode = outlined.mutableClassDefBy(MERGED_LOGO_BAR).methods.single { it.name == "<init>" }.code()
@@ -1088,8 +1088,8 @@ class AccentThemeTest {
     fun everyBuildHandsHomesHeaderIconColorToTheExtension() {
         for ((code, bundle) in builds()) {
             val bar = FixtureDex.classes(bundle, setOf(MERGED_LOGO_BAR)).getValue(MERGED_LOGO_BAR)
-            // Some 454 builds outline the getColor into a static the constructor asks
-            // (`LX/0BPb;->A03` on 386014704), so the classes its statics live in come along.
+            // All but 386614100 outline the getColor into a static the constructor asks
+            // (`LX/0BTa;->A0A` on 386614099), so the classes its statics live in come along.
             val asked = bar.methods.filter { it.name == "<init>" }.flatMapTo(HashSet()) { method ->
                 method.code().filter { it.opcode == Opcode.INVOKE_STATIC }
                     .map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }
@@ -1177,8 +1177,8 @@ class AccentThemeTest {
                 val body = method.code()
                 body.indices.filter { (body[it] as? ReferenceInstruction)?.reference?.toString() == HEADER_ICON }.map { method.name to (body to it) }
             }
-            // The two methods' names move with each build (A07 and A08 on 458, A08 and A0A on 459's arm64,
-            // A09 and A0C on its armeabi-v7a and x86): one takes the heart's ToastingBadge, the other binds the bar.
+            // The two methods' names can move between builds (A08 and A0A on each declared 460 build): one
+            // takes the heart's ToastingBadge, the other binds the bar.
             assertEquals("$code: the heart and the plain buttons, one icon each", 2, hooked.map { it.first }.toSet().size)
             assertEquals("$code: one hook each", 2, hooked.size)
             val badged = methods.filter { method ->
@@ -1600,7 +1600,7 @@ class AccentThemeTest {
                         "igds_color_gradient_red" to "@color/hushgram_accent_purple_ring_fill",
                         "igds_color_gradient_pink" to "@color/hushgram_accent_purple_ring_fill",
                         "igds_color_gradient_purple" to "@color/hushgram_accent_purple_ring_pressed",
-                        // The default story ring's deep end on 454 (#519).
+                        // The default story ring's deep end (#519).
                         "igds_color_gradient_lavender" to "@color/hushgram_accent_purple_ring_pressed",
                     ),
                     items(ringStyle("PURPLE")),
@@ -1782,7 +1782,7 @@ class AccentThemeTest {
         const val REEL_SCOPE = "Lfixture/ReelScope;"
 
         /**
-         * A reel's button column as 456.1's `LX/0FBY` has it: its render loading the share count's id,
+         * A reel's button column cut down from 460's (`LX/01VO` on 386614099): its render loading the share count's id,
          * the color read that picks the theme's text color on media or, in the look under the video, its
          * text and icon color, the filter built from that color in that look and none over the video, and
          * with [buttons] three builders: A0M asking the filter only in that other look and building its
@@ -1859,7 +1859,7 @@ class AccentThemeTest {
         const val RESOURCES = "Landroid/content/res/Resources;"
 
         /**
-         * Litho's resource resolver as 456's `LX/00b9` has it: the Context and the config kept, then the
+         * Litho's resource resolver cut down from 460's (`LX/00YT` on 386614099): the Context and the config kept, then the
          * Context's Resources and, with [keepsTheme], its theme, each checked for null on the way to the
          * one return. With [reuseContext] the Context's register is written over before the return.
          */
@@ -1897,7 +1897,7 @@ class AccentThemeTest {
         const val TAB_BUTTON = "Lfixture/TabButton;"
 
         /**
-         * A tab button's recolor, as 454's `LX/02a0;->A0A` has it: the icon view found and told the int
+         * A tab button's recolor, cut down from 460's (`LX/00bQ;->A0C` on 386614099): the icon view found and told the int
          * selected, then the boxed color's value unselected when there is one. [methods] of them, and with
          * [jumpOnto] a branch back to the start.
          */
@@ -2018,7 +2018,7 @@ class AccentThemeTest {
         const val ICON_COLORS = "Lfixture/IconColors;"
 
         /**
-         * The static 454 outlines the header's color read into (`LX/0BPb;->A03` on 386014704): it asks
+         * The static most 460 builds outline the header's color read into (`LX/0BTa;->A0A` on 386614099): it asks
          * another static for the resource on its Context and answers Context.getColor of it, or with
          * [getColor] false the resource itself.
          */

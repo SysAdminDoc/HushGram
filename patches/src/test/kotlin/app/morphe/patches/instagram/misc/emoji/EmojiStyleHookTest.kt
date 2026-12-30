@@ -452,7 +452,7 @@ class EmojiStyleHookTest {
         }
         val captions = findCaptionTexts()
         // Every method taking a post and answering a Layout that builds a caption's StaticLayout: three
-        // up to 457, two on 458, which merged 457's two search caption layouts into one (02f5.A01).
+        // on every 460 build (01hM.A0E, 06Zt.A01 and 06Zt.A03 on 386614099).
         val media = FixtureDex.models(bundle).media
         val captionMethods = staticLayouts.filter { method ->
             media in method.parameterTypes.map(Any::toString) &&
@@ -632,7 +632,7 @@ class EmojiStyleHookTest {
         fun extension(): ClassDef = ExtensionDex.classDef(EMOJI_STYLE)
 
         /**
-         * Compose's paragraph cut down from 457's 04m6.<init>: with this copied to v2, it asks
+         * Compose's paragraph cut down from 460's 08bF.<init> (386614099): with this copied to v2, it asks
          * EmojiCompat's process for the text, keeps the answer (v1) in its CharSequence field at 7 and
          * lays it out with a (TextPaint, CharSequence, int) constructor before it returns. Each flag
          * breaks one part of that.
@@ -678,7 +678,7 @@ class EmojiStyleHookTest {
         }
 
         /**
-         * A text view whose setText hands the text and its buffer type on to TextView's, as 457's
+         * A text view whose setText hands the text and its buffer type on to TextView's, as 460's
          * IgTextView and LinkTextView end up doing. [locals] registers come before this, so the text,
          * p1, is v(locals + 1). Each flag breaks one part of that; without [declares] its only
          * method is a setText taking the text alone.
@@ -720,7 +720,7 @@ class EmojiStyleHookTest {
         fun fonts(): ClassDef = ExtensionDex.classDef(EMOJI_FONTS)
 
         /**
-         * An instance (CharSequence, int, int, int)CharSequence shaped like 450's 00Zx.A04: it checks
+         * An instance (CharSequence, int, int, int)CharSequence shaped like EmojiCompat's process (00aw.A04 on 386614099): it checks
          * the start and the end for being negative and the range against the text, copies the
          * strategy and compares it with replace-all. Nineteen registers put the strategy, p4, in v18.
          * Each flag breaks one part of that. Its class also has [gets] static methods answering it,
@@ -783,7 +783,7 @@ class EmojiStyleHookTest {
         }
 
         /**
-         * A span's draw shaped like 453's 00ae.draw with the indicator check and the rasterizer
+         * A span's draw shaped like EmojiCompat's span draw (00co.draw on 386614099) with the indicator check and the rasterizer
          * inlined: it asks EmojiCompat's get, copies its paint (p9, v17) to v6, reads its typeface
          * at 3, draws two characters with it and puts the typeface back. Eight locals put this in
          * v8. Each flag breaks one part of that.
@@ -850,7 +850,7 @@ class EmojiStyleHookTest {
                 null, null, null, null, listOf(method))
         }
 
-        /** fbui's TextLayoutBuilder cut down to the setText of 457's 02Ji.A08, which checks its text for a null span. */
+        /** fbui's TextLayoutBuilder cut down to its setText (08dV.A09 on 386614099), which checks its text for a null span. */
         fun builder(type: String = BUILDER, static: Boolean = false): ClassDef {
             val flags = AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0)
             val method = ImmutableMethod.of(
@@ -866,9 +866,9 @@ class EmojiStyleHookTest {
         }
 
         /**
-         * A static text layout handing its text to [BUILDER]'s setText, cut down from 457's Litho
-         * 02Dk.A00 (with [parameters] [LITHO_LAYOUT_START] plus the text and a number) or rendercore
-         * 03Tl.A02: a branch lands on the setText call, as on 457, and two locals put the text,
+         * A static text layout handing its text to [BUILDER]'s setText, cut down from Litho's
+         * (07pW.A00 on 386614099, with [parameters] [LITHO_LAYOUT_START] plus the text and a number) or
+         * rendercore's (02z3.A02 there): a branch lands on the setText call, and two locals put the text,
          * p[text], in v(2 + text). Each flag breaks one part of that.
          */
         fun layout(
@@ -918,7 +918,7 @@ class EmojiStyleHookTest {
                 listOf("Landroid/content/Context;", "Landroid/graphics/Typeface;", "Lfixture/TextStyle;", CHAR_SEQUENCE_TYPE, "I", "I"),
                 jumpOnto, textWritten, handsOther)
 
-        /** The params IgTextLayoutView's layouts are built from, cut down to 457's 02oW.A00, which loads [INVALID_LAYOUT]. */
+        /** The params IgTextLayoutView's layouts are built from (01hy on 386614099), cut down to the build loading [INVALID_LAYOUT]. */
         fun params(type: String = PARAMS, static: Boolean = false): ClassDef {
             val flags = AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0)
             val method = ImmutableMethod.of(
@@ -934,7 +934,7 @@ class EmojiStyleHookTest {
         }
 
         /**
-         * A caption layout cut down from the end of 457's 05h3.A03 (static, 05h3.A01): a branch skips
+         * A caption layout cut down from the end of 460's 06Zt.A03 (static, 06Zt.A01) on 386614099: a branch skips
          * the text's copy to v7 and lands on the read of [PARAMS]'s paint, then the width, spacing and
          * padding are read and a StaticLayout is built at 12 with the text second in its range from v6
          * and answered. Fourteen locals put the parameters from v14. Each flag breaks one part of that.
