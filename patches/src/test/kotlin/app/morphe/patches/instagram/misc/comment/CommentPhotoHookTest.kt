@@ -80,7 +80,7 @@ class CommentPhotoHookTest {
     }
 
     /**
-     * A selected comment keeping no raw comment of its own (455's) gets it from the patch: the
+     * A selected comment keeping no raw comment of its own (460's) gets it from the patch: the
      * conversion's answer carries the raw comment it was handed, each copy's carries its source's, and
      * the photo's raw read takes it from there. A second pass finds it in place and adds nothing.
      */
@@ -252,8 +252,8 @@ class CommentPhotoHookTest {
     }
 
     /**
-     * #402: every build has the gallery pick Send saved GIFs as GIFs hooks, Unit return included, even
-     * where Redex renamed kotlin.Unit (454's armeabi-v7a and x86 builds did). Only the comment screen and
+     * #402: every build has the gallery pick Send saved GIFs as GIFs hooks, Unit return included
+     * (kotlin.Unit's INSTANCE on all four, `LX/0OCg;->invoke` on 386614099). Only the comment screen and
      * the comment_image_ lambda are read from each build.
      */
     @Test fun everyBuildHasTheGalleryPickTheGifHookProves() {
@@ -327,8 +327,7 @@ class CommentPhotoHookTest {
     @Test fun everyDeclaredFixtureSuppliesTheCommentsOwnPhotoAndInstagramsSaveAction() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val checked = mutableSetOf<String>()
-        // The declared build, then the version's other builds: 459's 32-bit comment parsers read
-        // media_comment_info in a helper (LX/0014;->A09 on 386513438). Their GIF button isn't pinned.
+        // The declared bundle, then the version's other builds. Their GIF button isn't pinned.
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }.map { it to version } } +
             Fixtures.otherBuilds().map { it to null }
         assertEquals("every build", Fixtures.BUILDS, bundles.size)
@@ -386,7 +385,7 @@ class CommentPhotoHookTest {
                     read >= 0 && code.drop(read).firstOrNull { it.opcode == Opcode.IPUT_OBJECT && it.field()?.type == USER }
                         ?.field().toString() == userField.toString()
                 })
-                // 455's selected comment keeps no raw comment of its own, so the patch keeps it there.
+                // 460's selected comment keeps no raw comment of its own, so the patch keeps it there.
                 val model = classes.single { it.type == plan.surface.selectedType }
                 assertEquals("${bundle.name}: the patch keeps the raw comment", model.fields.none { it.type == plan.surface.raw },
                     plan.surface.keeping != null)
@@ -644,7 +643,7 @@ class CommentPhotoHookTest {
         val selected = selectionType(select)
         load(listOf(selected))
         load(pool.getValue(selected).fields.map { it.type })
-        // The raw comment is a field of the selected comment, or on 455 only what its conversion is handed.
+        // The raw comment is a field of the selected comment, or on 460 only what its conversion is handed.
         val makers = FixtureDex.classesCreating(bundle, setOf(selected))
         add(makers)
         val handed = makers.flatMap { it.methods }.filter { it.returnType == selected }.flatMap { it.parameters() }.toSet()
@@ -702,7 +701,7 @@ class CommentPhotoHookTest {
         load(references(listOf(screen)))
         // #402: the comment box's gallery pick, the lambda that makes its comment_image_ still.
         add(FixtureDex.classesLoading(bundle, "comment_image_"))
-        // The JSON input's subclasses: 459's base parser tells the current-token accessors apart (LX/08Yi; on 386513489).
+        // The JSON input's subclasses: the base parser tells the current-token accessors apart (LX/08Fy; on 386614099).
         val inputs = pool.values.flatMap { it.methods }.filter { it.name == "unsafeParseFromJson" }
             .mapNotNull { it.parameters().singleOrNull() }.toSet()
         scan { it.superclass in inputs }

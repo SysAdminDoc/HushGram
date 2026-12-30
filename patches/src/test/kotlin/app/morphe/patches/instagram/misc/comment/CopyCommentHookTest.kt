@@ -267,7 +267,7 @@ class CopyCommentHookTest {
         val selected = selectionType(select)
         val model = FixtureDex.classes(bundle, setOf(selected)).getValue(selected)
         val interfaces = FixtureDex.classes(bundle, model.fields.map { it.type }.toSet()).values
-        // The raw comment is a field of the selected comment, or on 455 only what its conversion is handed.
+        // The raw comment is a field of the selected comment, or on 460 only what its conversion is handed.
         val makers = FixtureDex.classesCreating(bundle, setOf(selected))
         val handed = makers.flatMap { it.methods }.filter { it.returnType == selected }.flatMap { it.parameters() }.toSet()
         val raws = (interfaces + FixtureDex.classes(bundle, handed - interfaces.map { it.type }.toSet()).values).filter { type ->
@@ -314,7 +314,7 @@ class CopyCommentHookTest {
                 is TypeReference -> dependencies += reference.type
             }
         }
-        // The JSON input's subclasses: 459's base parser tells the current-token accessors apart (LX/08Yi; on 386513489).
+        // The JSON input's subclasses: the base parser tells the current-token accessors apart (LX/08Fy; on 386614099).
         val inputs = core.flatMap { it.methods }.filter { it.name == "unsafeParseFromJson" }.mapNotNull { it.parameters().singleOrNull() }.toSet()
         val bases = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex -> dex.classes.forEach { if (it.superclass in inputs) bases += ImmutableClassDef.of(it) } }

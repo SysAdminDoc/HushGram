@@ -99,9 +99,9 @@ private fun findGifPick(reply: GifReplyPlan, classes: Map<String, ClassDef>): Gi
     }
     if (entersAround) refuse("gallery pick can reach its path read without casting its screen")
 
-    // Right after the attach, the pick goes to the Unit return every one of its cases shares. Redex
-    // renames kotlin.Unit on some ABIs (LX/00h7;->A00 on 454's armeabi-v7a), so the Unit is known by
-    // its shape: a static field holding its own class, returned as it's read.
+    // Right after the attach, the pick goes to the Unit return every one of its cases shares
+    // (kotlin.Unit's INSTANCE on every 460 build). The Unit is known by its shape: a static field
+    // holding its own class, returned as it's read.
     if (code.getOrNull(pickAt + 1)?.opcode !in pickGotos) refuse("gallery pick doesn't leave right after it attaches")
     val exit = flow.normal[pickAt + 1].single()
     val unit = code[exit]

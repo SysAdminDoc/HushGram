@@ -206,9 +206,8 @@ private fun findCommentSurface(classes: Map<String, ClassDef>): CommentSurface {
     }.one("comment's tree-backed model")
 
     val builder = clazz(select.definingClass).methods.filter { COMMENT_ROWS in it.strings() }.one("comment row builder")
-    // Every 460 build's builder answers a List (`CommentListViewModel->A0H`). On 458 one more step
-    // copied its ArrayList to put a row in (`CommentListViewModel->A0F` ending in `LX/0nzd;->A03` on 386421780).
-    if (builder.returnType !in setOf("Ljava/util/ArrayList;", LIST) || !select.code().any { it.call()?.matches(builder) == true }) {
+    // Every 460 build's builder answers a List (`CommentListViewModel->A0H`).
+    if (builder.returnType != LIST || !select.code().any { it.call()?.matches(builder) == true }) {
         refuse("selection no longer calls the native row builder")
     }
     val rowConstructor = builder.code().mapNotNull { it.call() }.filter {
@@ -503,20 +502,6 @@ internal fun parserKeyedRead(parser: Method, key: String, classes: Map<String, C
                              valueParser: String? = null, returns: String? = null): Int =
     keyedRead(keyGuards(parser, key, classes, api) { _, _ -> true }, key, classes, api, valueParser, returns)
 
-/**
- * The parser's calls of a static helper of its own class that loads [key], each with the helper.
- * 459's 32-bit builds outline a keyed read that way (`LX/0014;->A09` on 386513438).
- */
-internal fun keyedHelperCalls(parser: Method, key: String, classes: Map<String, ClassDef>): List<Pair<Int, Method>> {
-    val owner = classes[parser.definingClass] ?: return emptyList()
-    val code = parser.code()
-    return code.indices.mapNotNull { at ->
-        val call = code[at].call()?.takeIf { code[at].opcode in staticInvokes && it.definingClass == owner.type } ?: return@mapNotNull null
-        owner.methods.singleOrNull { it.matches(call) && AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }
-            ?.takeIf { key in it.strings() }?.let { at to it }
-    }
-}
-
 /** [parserKeyedRead]'s read once [keyed] holds the key's proven guard. */
 private fun keyedRead(keyed: KeyGuards, key: String, classes: Map<String, ClassDef>, api: JsonReads,
                       valueParser: String?, returns: String?): Int {
@@ -732,19 +717,19 @@ internal fun jsonReads(input: String, classes: Map<String, ClassDef>): JsonReads
         }?.get(4)?.call()?.takeIf { it.definingClass == input && it.parameters().isEmpty() && it.returnType == STRING } }
         .distinctBy { it.toString() }.one("JSON value-string API")
     // currentToken and getCurrentToken: abstract token accessors other than nextToken. 460 has nextValue
-    // abstract too (three on LX/048Y; on 386614099), so with several the base parser tells which answer
-    // the current token.
+    // abstract too (three on LX/048Y; on 386614099), so the base parser tells which answer the current
+    // token (A1P and A1Q, both reading LX/08Fy;->A00 there).
     val accessors = parser.methods.filter { it.publicInstance() && AccessFlags.ABSTRACT.isSet(it.accessFlags) &&
         it.parameters().isEmpty() && it.returnType == token.type && !it.matches(code[advanceAt].call()!!)
     }.toList()
-    val current = if (accessors.size == 1) setOf(accessors.single().toString()) else currentTokenAccessors(input, classes, accessors, token.type)
+    val current = currentTokenAccessors(input, classes, accessors, token.type)
     for (api in listOf(code[nameAt].call()!!, code[advanceAt].call()!!)) {
         parser.methods.filter { it.matches(api) && it.publicInstance() }.one("anchored JSON API implementation")
     }
     return JsonReads(code[nameAt].call()!!, code[advanceAt].call()!!, value, current)
 }
 
-/** With several abstract token accessors, the current ones are those the base parser answers from one token field. */
+/** The current-token accessors among [accessors]: those the base parser answers from one token field. */
 private fun currentTokenAccessors(input: String, classes: Map<String, ClassDef>, accessors: List<Method>, tokenType: String): Set<String> {
     fun tokenField(method: Method): FieldReference? {
         if (method.implementation == null || AccessFlags.STATIC.isSet(method.accessFlags)) return null
