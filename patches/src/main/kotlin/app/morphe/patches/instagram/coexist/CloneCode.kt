@@ -14,9 +14,7 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22x
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -458,7 +456,12 @@ internal fun applyClone(plan: ClonePlan) {
 
 internal const val WAITING_FOR_STRINGS = "Lcom/instagram/common/resources/downloadable/impl/WaitingForStringsActivity;"
 
-/** Keep the return launch in the waiting activity's task instead of adding NEW_TASK via an application context. */
+/**
+ * Checks the waiting activity's return launch stays in its task. Every 460 build launches it from
+ * the activity itself once it set the intent's package (`WaitingForStringsActivity.A01` hands itself
+ * to `LX/07ua;->A04` on 386614099), so nothing changes; a launch through an application context,
+ * which would add NEW_TASK, or more than one launch fails the patch.
+ */
 internal fun keepLanguagePackReturnInTask() {
     val context = "Landroid/content/Context;"
     val intent = "Landroid/content/Intent;"
@@ -472,33 +475,16 @@ internal fun keepLanguagePackReturnInTask() {
     val implementation = method.implementation!!
     val code = implementation.instructions.toList()
     val activity = implementation.registerCount - 1
-    val found = code.indices.filter { index ->
-        val called = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
-        val launch = (code.getOrNull(index + 2) as? ReferenceInstruction)?.reference as? MethodReference
-        val result = code.getOrNull(index + 1) as? OneRegisterInstruction
+    val packageAt = code.indexOfFirst {
+        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { set -> set.definingClass == intent && set.name == "setPackage" } == true
+    }
+    val launches = (packageAt + 1 until code.size).filter { index ->
+        val launch = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
         code[index].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) &&
-            called?.parameterTypes == listOf(context) && called.returnType == context && arguments(code[index]) == listOf(activity) &&
-            code.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
-            launch?.parameterTypes == listOf(context, intent) && launch.returnType == "Z" &&
-            arguments(code[index + 2]).firstOrNull() == result?.registerA
+            launch?.parameterTypes?.map(Any::toString) == listOf(context, intent) && launch.returnType == "Z"
     }
-    if (found.isEmpty()) {
-        // A build that launches the return from the activity itself keeps it in the activity's
-        // task already, so nothing changes.
-        val packageAt = code.indexOfFirst {
-            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { set -> set.definingClass == intent && set.name == "setPackage" } == true
-        }
-        val fromActivity = (packageAt + 1 until code.size).count { index ->
-            val launch = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
-            code[index].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) &&
-                launch?.parameterTypes?.map(Any::toString) == listOf(context, intent) && launch.returnType == "Z" &&
-                arguments(code[index]).firstOrNull() == activity
-        }
-        if (fromActivity == 1) return
+    val fromActivity = launches.count { arguments(code[it]).firstOrNull() == activity }
+    if (launches.size != 1 || fromActivity != 1) {
+        refuse("expected the language-pack return to launch once, from the activity itself, found ${launches.size} launches, $fromActivity from it")
     }
-    val at = found.singleOrNull() ?: refuse("could not find the language-pack return's application context")
-    val result = (code[at + 1] as OneRegisterInstruction).registerA
-    // Preserve the existing scoped launcher, caller checks, and URI-grant filtering.
-    method.replaceInstruction(at, BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, result, activity))
-    method.replaceInstruction(at + 1, BuilderInstruction10x(Opcode.NOP))
 }

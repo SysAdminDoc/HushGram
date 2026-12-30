@@ -12,8 +12,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -33,14 +31,9 @@ class CloneCodeTest {
 
     /**
      * The const-string loads of an authority each build has, and the loads of Instagram's package that stay,
-     * as each build's plan counts them. 455's builds had between 35 and 38 authority loads and kept 89 or 90
-     * package loads; 456.0's had 34, or 37 on the x86 build; 456.1's had 34, or 36 on armeabi-v7a, and all kept 93.
-     * 457's arm64 builds had 36, its armeabi-v7a 34 and its x86_64 37, and all kept 95. 458's arm64 build had 36
-     * and kept 96. 459's arm64 build loads 30 (its other nine come from string pools), its armeabi-v7a and x86
-     * builds 33, as the dex's const-string loads of the manifest's authorities count them; the arm64 build keeps
-     * 95 package loads and the other two 96, since only arm64 moves the link launcher's fallback (see [usesBy]).
-     * 460 loads 29, 30, 32 and 29 (x86_64 as arm64), 14 of them com.instagram.fileprovider and the rest one or a
-     * few times each, and keeps 95, 96, 95 and 95.
+     * as each build's plan counts them. 460 loads 29, 30, 32 and 29 (arm64, armeabi-v7a, x86 and x86_64), as the
+     * dex's const-string loads of the manifest's authorities count them, 14 of them com.instagram.fileprovider and
+     * the rest one or a few times each, and keeps 95, 96, 95 and 95.
      */
     private val authorityLoads = mapOf(
         "386614099" to 29,
@@ -56,17 +49,9 @@ class CloneCodeTest {
     )
 
     /**
-     * 455 moved the release and debug list checks 454 made in three places (Ig4aAppComponentFactory among
-     * them) into one shared helper, and 456 drops the two checks 455 still made of its own beside it
-     * (LX/04Ch;->A09 and A0D on 386113969), so the helper's two (LX/07BL;->A0O and A0c on 386214574) are
-     * the only ones left. 456 also opens one screen of its own fewer from a click, and 458 aims one intent
-     * more at the running app than 457 did (12). 459 inlines the helper's check twice more (LX/04CK;->A06 and
-     * A09 on 386513489, beside the helper's LX/08m3;->A0P and A0e), compares the application's package with
-     * the release and debug names in one more place (LX/08w4;->invoke), and moves the chat link opener's
-     * setPackage into a static of its own (LX/02o6;->A01), so it counts 13 intents. 460 leaves one list check:
-     * R8 now knows the answer to the two inlined ones (LX/04OG;->A06 still asks for the package and drops it)
-     * and to the helper that took a Context, so only the one that takes a name is left (LX/08Tk;->A0g on
-     * 386614099).
+     * The release and debug list checks sit in one shared helper. 460 leaves one of them: R8 knows the answer
+     * to the two it inlines (LX/04OG;->A06 still asks for the package and drops it) and to the helper that takes a
+     * Context, so only the one that takes a name is left (LX/08Tk;->A0g on 386614099). Its own intents count 13.
      */
     private val uses = mapOf(
         SelfUse.INLINED to 5, SelfUse.PACKAGE_MANAGER to 7, SelfUse.OWN_INTENT to 13,
@@ -75,22 +60,16 @@ class CloneCodeTest {
     )
 
     /**
-     * The builds whose uses differ from the rest. 456's armeabi-v7a builds opened one screen of their own more
-     * from a click, and 457's armeabi-v7a did too. 459's armeabi-v7a does again (LX/0FFe;->onClick sets
-     * com.instagram.share.ADD_TO_REEL_MUSIC on Instagram's package, a string no other build holds). 459's arm64
-     * build hands the deeplink launcher's fallback target (LX/0Sri;->A01) to an outlined mapper
-     * (LX/0urB;->A00), so only the intent it opens reads it; the armeabi-v7a and x86 builds compare it inline
-     * with Meta's package names, and a load that is also compared with a value this can't trace stays. 460's
-     * arm64 build has no such mapper and compares it inline as they do.
+     * The builds whose uses differ from the rest: 460's armeabi-v7a build aims one intent more at Instagram's own
+     * package. Every build compares the deeplink launcher's fallback target inline with Meta's package names, and
+     * a load that is also compared with a value this can't trace stays.
      */
     private val usesBy = mapOf(
         "386614098" to mapOf(SelfUse.OWN_INTENT to 14),
     )
 
     /**
-     * Google Play's uses, a count that differed by build on 455 as R8 kept more or fewer of its helpers in each.
-     * 456 keeps five on every build, two fewer than 455's arm64 build (LX/0KTt;->A00 and LX/0Kw1;->A00 on
-     * 386113969 have no counterpart).
+     * Google Play's uses, five on every 460 build.
      */
     private val googlePlayUses = mapOf(
         "386614099" to 5,
@@ -101,11 +80,8 @@ class CloneCodeTest {
 
     /**
      * The share handler's caller check: in BaseShareHandlerActivity or its subclass
-     * ClipsMusicShareHandlerActivity, the builds of one version not always agreeing (456.0 and 456.1
-     * had it the other way round from each other). 457's arm64 builds had it in the subclass, its
-     * armeabi-v7a and x86_64 builds in the base class; 458's arm64 build had it in the subclass, and all three
-     * of 459's builds had it in the base class. 460's armeabi-v7a and x86 builds have it in the subclass again,
-     * its arm64 and x86_64 builds in the base class.
+     * ClipsMusicShareHandlerActivity, the builds of one version not always agreeing: 460's armeabi-v7a and x86
+     * builds have it in the subclass, its arm64 and x86_64 builds in the base class.
      */
     private val shareHandler = mapOf(
         "386614099" to "BaseShareHandlerActivity",
@@ -115,7 +91,7 @@ class CloneCodeTest {
     )
 
     /**
-     * The uses in classes Redex leaves named, the same in every build but for [shareHandler]. 453 renames the
+     * The uses in classes Redex leaves named, the same in every build but for [shareHandler]. Redex renames the
      * Play billing classes, so theirs count among the LX/ ones.
      */
     private fun namedUses(build: String) = listOf(
@@ -189,53 +165,44 @@ class CloneCodeTest {
         assertEquals(listOf(INSTAGRAM), strings)
     }
 
-    @Test fun languagePackReturnUsesTheActivityAndKeepsTheScopedLauncher() {
-        for (registers in listOf(4, 20)) {
-            val context = PatchContexts.of(listOf(waitingForStrings(registers)))
-            keepLanguagePackReturnInTask()
-            val code = context.classDefBy(WAITING_FOR_STRINGS).methods.single().implementation!!.instructions.toList()
-            val move = code.single { it.opcode == Opcode.MOVE_OBJECT_FROM16 } as TwoRegisterInstruction
-            assertEquals(1, move.registerA)
-            assertEquals(registers - 1, move.registerB)
-            val calls = code.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name }
-            assertEquals(listOf("setPackage", "openPublic", "finish"), calls)
-            assertEquals(registers, context.classDefBy(WAITING_FOR_STRINGS).methods.single().implementation!!.registerCount)
+    /** A return launched through an application context, or launched twice, is refused before anything changes. */
+    @Test fun aLanguagePackReturnOutsideTheActivityIsRefusedWithoutChangingCode() {
+        for ((case, original) in listOf(
+            "through an application context" to waitingForStrings(4, throughApplication = true),
+            "twice" to waitingForStrings(4, copies = 2),
+        )) {
+            val context = PatchContexts.of(listOf(original))
+            val before = context.mutableClassDefBy(WAITING_FOR_STRINGS).methods.single().implementation!!.instructions.toList()
+            assertThrows(case, PatchException::class.java) { keepLanguagePackReturnInTask() }
+            assertEquals(case, before, context.classDefBy(WAITING_FOR_STRINGS).methods.single().implementation!!.instructions.toList())
         }
     }
 
-    @Test fun ambiguousLanguagePackReturnIsRefusedWithoutChangingCode() {
-        val original = waitingForStrings(4, 2)
-        val context = PatchContexts.of(listOf(original))
-        val before = context.mutableClassDefBy(WAITING_FOR_STRINGS).methods.single().implementation!!.instructions.toList()
-        assertThrows(PatchException::class.java) { keepLanguagePackReturnInTask() }
-        assertEquals(before,
-            context.classDefBy(WAITING_FOR_STRINGS).methods.single().implementation!!.instructions.toList())
-    }
-
-    /** 457 launches the return from the activity itself, so the patch finds nothing to change and changes nothing. */
+    /**
+     * Every 460 build launches the return from the activity itself (WaitingForStringsActivity.A01 on
+     * 386614099), so the patch finds nothing to change and changes nothing.
+     */
     @Test fun languagePackReturnFromTheActivityIsLeftAsItIs() {
-        val context = PatchContexts.of(listOf(waitingForStrings(4, direct = true)))
+        val context = PatchContexts.of(listOf(waitingForStrings(4)))
         val before = context.mutableClassDefBy(WAITING_FOR_STRINGS).methods.single().implementation!!.instructions.toList()
         keepLanguagePackReturnInTask()
         assertEquals(before, context.classDefBy(WAITING_FOR_STRINGS).methods.single().implementation!!.instructions.toList())
-        val twice = PatchContexts.of(listOf(waitingForStrings(4, copies = 2, direct = true)))
-        assertThrows(PatchException::class.java) { keepLanguagePackReturnInTask() }
     }
 
-    private fun waitingForStrings(registers: Int, copies: Int = 1, direct: Boolean = false): ImmutableClassDef {
+    private fun waitingForStrings(registers: Int, copies: Int = 1, throughApplication: Boolean = false): ImmutableClassDef {
         val method = MutableMethod(ImmutableMethod(
             WAITING_FOR_STRINGS, "resume", listOf(ImmutableMethodParameter(WAITING_FOR_STRINGS, null, null)), "V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ))
-        val launch = if (direct) {
-            "invoke-static {p0, v2}, Lx/Launchers;->openPublic(Landroid/content/Context;Landroid/content/Intent;)Z"
-        } else {
+        val launch = if (throughApplication) {
             """
                 invoke-static/range {p0 .. p0}, Lx/Contexts;->application(Landroid/content/Context;)Landroid/content/Context;
                 move-result-object v1
                 invoke-static {v1, v2}, Lx/Launchers;->openPublic(Landroid/content/Context;Landroid/content/Intent;)Z
             """.trimIndent()
+        } else {
+            "invoke-static {p0, v2}, Lx/Launchers;->openPublic(Landroid/content/Context;Landroid/content/Intent;)Z"
         }
         method.addInstructions(0, """
             const/4 v2, 0x0
