@@ -731,12 +731,19 @@ private fun store(open: Method): Store {
             }
         }
     val read = readers.singleOrNull() ?: refuse("no one store method reads a chat's messages: ${readers.map { it.text() }}")
-    val code = open.code()
-    val gets = code.indices.filter { at ->
+    fun getsIn(code: List<Instruction>) = code.indices.filter { at ->
         code[at].opcode == Opcode.CHECK_CAST && ((code[at] as ReferenceInstruction).reference as? TypeReference)?.type == read.definingClass && at >= 2 &&
             code[at - 1].opcode == Opcode.MOVE_RESULT_OBJECT && code[at - 2].opcode == Opcode.INVOKE_STATIC &&
             code[at - 2].called()?.parameterTypes?.map(Any::toString) == listOf(USER_SESSION)
-    }.map { code[it - 2].called()!! }.distinctBy { it.text() }
+    }.map { code[it - 2].called()!! }
+    val code = open.code()
+    // 460's 386614048 to 386614051 look the chat up through a static taking the session and the key
+    // (0059.A0f on 386614049), which gets the store the same way, so the opener's statics taking the
+    // session first are read too.
+    val outlined = code.filter { it.opcode == Opcode.INVOKE_STATIC }.mapNotNull { it.called() }
+        .filter { it.parameterTypes.firstOrNull()?.toString() == USER_SESSION }.distinctBy { it.text() }
+        .mapNotNull { call -> classDefByOrNull(call.definingClass)?.methods?.firstOrNull { it.text() == call.text() } }
+    val gets = (getsIn(code) + outlined.flatMap { getsIn(it.code()) }).distinctBy { it.text() }
     val get = gets.singleOrNull() ?: refuse("${open.name} gets no one store from the session: ${gets.map { it.text() }}")
     return Store(read.definingClass, read, get)
 }
