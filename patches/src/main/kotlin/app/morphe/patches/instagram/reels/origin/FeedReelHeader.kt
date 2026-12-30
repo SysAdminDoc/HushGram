@@ -49,9 +49,9 @@ private fun refuseTap(why: String): Nothing = throw PatchException("$REEL_ORIGIN
 /**
  * Every feed post's header tap (#795): the methods loading [FEED_HEADER] that read a post's Media out
  * of the tap's event and hand it to MediaExtKt's look-up of the post's author, or read the author
- * off it themselves ([headerReads]). 456.1 has two (0BSh, 0H6x) and 457 has two (05YX, 09Jh), whose
- * event no longer carries the post's User. 460 has two (08fW, 08rF), with the look-up written in.
- * A merged tap building its media from a tree instead (456.1's 0BRD.A08, 457's 08Zy.A0O) isn't one.
+ * off it themselves ([headerReads]). 460 has two (08fW.FXY and 08rF.FXY on 386614099), with the
+ * look-up written in, and their event doesn't carry the post's User. A merged tap building its media
+ * from a tree instead isn't one.
  * Each reads it once, and nothing jumps to just past the read, where the hook goes. The extension
  * has openingFromFeed.
  */
@@ -106,63 +106,51 @@ internal fun hookFeedHeaderTap(tap: FeedHeaderTap) {
 
 /**
  * The label Instagram's systrace gives the feed header's profile open. A tap on a post's name or
- * picture that opens the author's profile goes through the methods carrying it (00QE.A06 and its
- * static twin 00QE.A04 on 456, each taking the post's Media; 06cR.A07 and 06cR.A01 on 459, taking
- * none).
+ * picture that opens the author's profile goes through the methods carrying it (06bR.A07 and the
+ * static 06bR.A02 on 386614099), neither taking the post's Media.
  */
 internal const val FEED_PROFILE_OPEN = "DefaultMediaHeaderViewBinderDelegateImpl.gotoUserProfile"
 
 /**
- * A feed header's profile open: where the hook goes and the register holding the post's media there.
- * With [before] null the hook goes first in the labelled method [type]->[name], and [media] is its
- * Media parameter's `p` number. Otherwise it goes right before the [nth] call of [before], a labelled
- * method taking no Media, in its caller [type]->[name], and [media] is the `v` register holding the
- * post's media there. With [atRead] the caller has something else in that register by the call, so the
- * hook goes right after its read of the media instead ([mediaReadBefore]).
+ * A feed header's profile open: the hook goes right before the [nth] call of [before], a labelled
+ * method, in its caller [type]->[name], and [media] is the `v` register holding the post's media
+ * there. With [atRead] the caller has something else in that register by the call, so the hook goes
+ * right after its read of the media instead ([mediaReadBefore]).
  */
 internal class FeedProfileOpen(
     val type: String,
     val name: String,
     val parameters: List<String>,
     val media: Int,
-    val before: String? = null,
+    val before: String,
     val nth: Int = 0,
     val atRead: Boolean = false,
 )
 
 /**
- * Every method labelled [FEED_PROFILE_OPEN], each with the one Media parameter it hands on (#795).
- * The name tap on a feed post reaches them, not the header events [findFeedHeaderTaps] reads, on
- * the main feed of 456 at least. A labelled method taking no Media, as both are on 459, is hooked
- * where it's called instead ([mediaHandedTo]). The extension has openingFromFeed.
+ * Every call of a method labelled [FEED_PROFILE_OPEN] (#795), with the register its caller holds the
+ * post's media in. The name tap on a feed post reaches them, not the header events [findFeedHeaderTaps]
+ * reads. No labelled method takes the post's Media on any 460 build, so each is hooked where it's
+ * called ([mediaHandedTo]). The extension has openingFromFeed.
  */
 internal fun findFeedProfileOpens(): List<FeedProfileOpen> {
     val methods = classesLoadingString(FEED_PROFILE_OPEN).flatMap { it.methods }.filter { loadsString(it, FEED_PROFILE_OPEN) }
     if (methods.isEmpty()) refuseTap("no method loads $FEED_PROFILE_OPEN")
-    val opens = methods.flatMap { method ->
-        val where = "${method.definingClass}->${method.name}"
-        val types = method.parameterTypes.map(Any::toString)
-        val media = types.withIndex().filter { it.value == MEDIA }
-        if (media.isEmpty()) return@flatMap mediaHandedTo(method)
-        val at = media.singleOrNull()?.index ?: refuseTap("$where takes ${media.size} of $MEDIA, not one")
-        val first = if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
-        val register = first + types.take(at).sumOf { if (it == "J" || it == "D") 2 else 1 }
-        listOf(FeedProfileOpen(method.definingClass, method.name, types, register))
-    }
+    val opens = methods.flatMap(::mediaHandedTo)
     requireFeedOpening()
     return opens
 }
 
 /**
- * The places right before each call of [open], a labelled profile open taking no Media, with the
- * register its caller holds the post's media in there ([heldMedia]). On 459 (386513489) 06cR.A07
- * takes a tree model each of its four callers (06cR.F9f, FAF, FAU and FAb, the header's taps) makes
- * from its Media parameter, and 06cR.A01 a part of the post's tree, handed it by 06cR.FAJ from its
- * Media parameter and by 0Cdl.A0E, which keeps the post's Media in a field. 460's 0ZDT.A0J, the same
- * caller, puts a key in the media's register before the call, so it hands the media over as it reads
- * it. A caller with no Media at all is passed over: 460's 06bR.FHj, the tap on a paid partnership's
- * sponsor, gets a part of the post's tree, and it opens the sponsor's profile, not the author's.
- * Fails when nothing calls [open], or no caller has a Media, or one holds no one Media where it calls it.
+ * The places right before each call of [open], a labelled profile open, with the register its caller
+ * holds the post's media in there ([heldMedia]). On 386614099 06bR.A07 takes a tree model each of its
+ * callers among the header's taps (06bR.FGt, FHU and FHq) makes from its Media parameter, and the
+ * static 06bR.A02 a part of the post's tree, handed it by 06bR.FHY from its Media parameter and by
+ * 0ZDT.A0J, which keeps the post's Media in a field but puts a key in that register before the call,
+ * so it hands the media over as it reads it. A caller with no Media at all is passed over: 06bR.FHj,
+ * the tap on a paid partnership's sponsor, gets a part of the post's tree, and it opens the sponsor's
+ * profile, not the author's. Fails when nothing calls [open], or no caller has a Media, or one holds
+ * no one Media where it calls it.
  */
 private fun mediaHandedTo(open: Method): List<FeedProfileOpen> {
     val where = "${open.definingClass}->${open.name}"
@@ -239,21 +227,16 @@ internal fun findFeedProfileOpensOrWarn(): List<FeedProfileOpen> = try {
 }
 
 /**
- * Hands the post's media to the extension as the profile open starts: first in the labelled method,
- * reading the parameter nothing has written yet, or right before its caller's call of it, taking
- * the call's label so a jump onto the call goes through the hook too, or right after the caller's
- * read of the media. The call reads only that register and returns nothing, so nothing of
- * Instagram's changes.
+ * Hands the post's media to the extension as the profile open starts: right before its caller's call
+ * of it, taking the call's label so a jump onto the call goes through the hook too, or right after
+ * the caller's read of the media. The call reads only that register and returns nothing, so nothing
+ * of Instagram's changes.
  */
 internal fun hookFeedProfileOpen(open: FeedProfileOpen) {
     val method = mutableClassDefBy(open.type).methods.single {
         it.name == open.name && it.parameterTypes.map(Any::toString) == open.parameters
     }
     val before = open.before
-    if (before == null) {
-        method.addInstructions(0, "invoke-static/range { p${open.media} .. p${open.media} }, $FEED_OPENING")
-        return
-    }
     val code = method.originCode()
     val at = code.indices.filter { code[it].calledDescriptor() == before }.getOrNull(open.nth)
         ?: refuseTap("${open.type}->${open.name} no longer calls $before ${open.nth + 1} time(s)")
