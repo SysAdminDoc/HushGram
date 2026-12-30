@@ -83,7 +83,7 @@ class OnlyReceivedReelsTest {
     """.trimIndent()
 
     /**
-     * Shaped like 457's 07Go.A0E, handed whose reels to show: it reads the chain's list of entries first,
+     * Shaped like 460's 03OZ.A0I on 386614099, handed whose reels to show: it reads the chain's list of entries first,
      * an entry's message cast to the collector's message class, asks the filter and hands out the reel
      * item, and a no branches onto the return of the whole list.
      */
@@ -379,7 +379,7 @@ class OnlyReceivedReelsTest {
         return-object v0
     """.trimIndent()
 
-    /** Shaped like 457's 0BhP.A01: it asks by the chat's thread id, through the chain's own method asking the lookup (07Go.A0F). */
+    /** Shaped like 460's 0CgQ.A01 on 386614099: it asks by the chat's thread id, through the chain's own method asking the lookup (03OZ.A0J). */
     private val threadAsk = """
         sget-object v0, $chain->shared:$chain
         invoke-virtual {v0, p2, p3}, $chain->reelsFor(Ljava/lang/String;Z)Ljava/lang/Object;
@@ -388,7 +388,7 @@ class OnlyReceivedReelsTest {
         return-object v0
     """.trimIndent()
 
-    /** Shaped like 457's 0AY1.A1O: it names itself, asks by the thread's id and by the chat's place, and takes the tapped reel's own list. */
+    /** Shaped like 460's 0Acy.A1d on 386614099: it names itself, asks by the thread's id and by the chat's place, and takes the tapped reel's own list. */
     private val syncCode = """
         const-string v0, "$VIEWER_SYNC"
         sget-object v1, $asker->shared:$asker
@@ -400,7 +400,7 @@ class OnlyReceivedReelsTest {
         return-void
     """.trimIndent()
 
-    /** The chain's ask by a thread id (457's 07Go.A0F), which asks its lookup. */
+    /** The chain's ask by a thread id (03OZ.A0J on 386614099), which asks its lookup. */
     private fun reelsFor(): Method = method(
         chain, "reelsFor", listOf("Ljava/lang/String;", "Z"), "Ljava/lang/Object;", 1, final,
         "const/4 v0, 0x0\ninvoke-virtual {p0, v0, p2}, $chain->reels(${whose}Z)$reelsList\nmove-result-object v0\nreturn-object v0",
@@ -409,7 +409,7 @@ class OnlyReceivedReelsTest {
     /**
      * The viewer's asks ([placeAsk] with [placeLocals] locals, its instruction [tried] covered by a try
      * block whose handler is [tried]'s second, and [threadAsk]) and [syncs] syncs running [syncBody].
-     * [traced] adds a method shaped like 457's 0AY1.A1e, which loads the sync's name around its call of
+     * [traced] adds a method shaped like 460's 0Acy.A1o on 386614099, which loads the sync's name around its call of
      * the sync and asks nothing itself.
      */
     private fun askClasses(
@@ -609,7 +609,7 @@ class OnlyReceivedReelsTest {
         assertEquals("$what: the account's id", USER_ID, viewerCode[5].text())
         assertEquals("$what: the id's answer", Opcode.RETURN_OBJECT, viewerCode[6].opcode)
 
-        // The id of the media a message shares is what a reel you sent is remembered by on 457 (#738).
+        // The id of the media a message shares is what a reel you sent is remembered by (#738).
         val shared = found.fields.shared ?: throw AssertionError("$what: the message keeps no shared media id")
         val sharedCode = bridges.getValue("sharedMediaId").visualCode()
         assertEquals("$what: the shared media bridge's cast", found.fields.owner, sharedCode[0].text())
@@ -624,7 +624,7 @@ class OnlyReceivedReelsTest {
      * session and that answer, keeps the answer in a flag, and its one method handed the message wrapper
      * reads that flag, then asks the wrapper for its reel item, which holds a Media. The wrapper holds the
      * message, a subclass of the message class the parser fills, and the account it was made for, like
-     * 456's 05NJ.
+     * 460's 02Xu on 386614099.
      */
     private fun context(
         collectors: Int = 1,
@@ -1020,13 +1020,13 @@ class OnlyReceivedReelsTest {
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
-        // 458 (386421780) gives each ask a String more before its flag: (UserSession, String|Integer, String, Z).
-        // 460 hands the place as an enum of its own, ahead of the account (LX/0CgQ;->A00 on 386614099).
+        // Every 460 build gives each ask a String more before its flag, (UserSession, String|place, String, Z),
+        // and hands the place as an enum of its own, ahead of the account (LX/0CgQ;->A00 on 386614099).
         fun accountFirst(ask: Method) = ask.parameterTypes.map(CharSequence::toString).let { if (it[0] == chainFilter.whose) listOf(it[1], it[0]) + it.drop(2) else it }
         assertEquals("$name: the viewer's asks", setOf("${session}Ljava/lang/String;Z", "${session}${chainFilter.whose}Z"),
             viewerAsks.map { ask -> accountFirst(ask).let { it.take(2) + it.last() }.joinToString("") }.toSet())
-        assertTrue("$name: an ask takes more than one String past its key", viewerAsks.all { ask ->
-            accountFirst(ask).let { it.drop(2).dropLast(1) in listOf(emptyList(), listOf("Ljava/lang/String;")) }
+        assertTrue("$name: an ask takes other than one String past its key", viewerAsks.all { ask ->
+            accountFirst(ask).let { it.drop(2).dropLast(1) == listOf("Ljava/lang/String;") }
         })
         val askStock = viewerAsks.map { ask -> ask.implementation!!.instructions.count { it.opcode != Opcode.NOP } }
         tellViewerChainAsks(viewerAsks)

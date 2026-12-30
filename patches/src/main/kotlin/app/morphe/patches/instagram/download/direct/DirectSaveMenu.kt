@@ -130,8 +130,8 @@ internal class DirectSaver(
  * The saver's entry: in the class keeping [MEDIA_SAVER] as its name, the static method that checks a
  * message's kind holds [SAVER_CHECK], and the one other static method taking the same parameters
  * calls it. Its parameters include the saver and a request whose one field of the message type
- * holds the message, and the saver has one activity. Up to 457 the saver's own code loaded its
- * name; 458's asks a string pool for it, so there the name is read off the class's kept-name field.
+ * holds the message, and the saver has one activity. Every 460 build both keeps the saver's name
+ * as the class's kept name and loads it in the saver's own code, so either finds it.
  * Download voice messages and Save chat photos and videos share it (#1264).
  */
 internal fun findDirectSaver(message: String): DirectSaver {

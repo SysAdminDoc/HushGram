@@ -34,7 +34,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -257,12 +256,7 @@ class DownloadVoiceMessagesHookTest {
         val FEED_MEDIA = FixtureDex.models(bundle).media
         val holding = listOf(MESSAGE_MENU, SAVE_ACTION, AUDIO_SOURCE, VIEW_MODE_KEY, SAVER_CHECK)
             .flatMap { FixtureDex.classesHolding(bundle, it) }.distinctBy { it.type }
-        // The menu's action singletons too: on 451's 385713073 its Save action asks a string pool
-        // for its name, so it holds no SaveMedia of its own.
-        val actions = holding.flatMap { it.methods }.filter { it.loads(MESSAGE_MENU) }.flatMap { it.instructions() }
-            .filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { (it.reference() as? FieldReference)?.takeIf { f -> f.definingClass == f.type }?.type }
-            .filter { type -> holding.none { it.type == type } }.toSet()
-        val held = FixtureDex.withStringPools(bundle, holding + FixtureDex.classes(bundle, actions).values).distinctBy { it.type }
+        val held = FixtureDex.withStringPools(bundle, holding).distinctBy { it.type }
         val extension = ExtensionDex.classDef(VOICE_MESSAGE)
         val menuExtension = ExtensionDex.classDef(DIRECT_SAVE_MENU)
         val (_, flag) = PatchContexts.of(held + extension + menuExtension).let { _ -> findSaveFlag() }
@@ -377,7 +371,7 @@ class DownloadVoiceMessagesHookTest {
         /** 385611440's lookup: its extra argument copied into place, then the static copy. */
         const val OUTLINED_LOOKUP = "move v4, v2\n$OUTLINED_CALL"
 
-        /** Shaped like 450's X.0GiO.HWZ: looks the message up, then adds Save twice behind the model's boolean. */
+        /** Shaped like 460's 0Ekk.Hr8 on 386614099: looks the message up, then adds Save twice behind the model's boolean. */
         fun menu(secondFlag: String = "canSave", secondGuard: Boolean = true, lookup: String = DIRECT_LOOKUP): ClassDef {
             val second = if (secondFlag == "canSave") "" else "iget-boolean v0, p2, $MODEL->$secondFlag:Z"
             val body = """
@@ -405,8 +399,8 @@ class DownloadVoiceMessagesHookTest {
         }
 
         /**
-         * Shaped like 450's X.0eDg: a Save action, named in its toString. 450 has two more of these
-         * (X.0HsW and X.0HuY) for other menus, and the chat's menu reads only its own.
+         * Shaped like 460's 09YM on 386614099: a Save action, named in its toString. That build has two
+         * more of these (0Iog and 0IrD) for other menus, and the chat's menu reads only its own.
          */
         fun action(type: String): ClassDef = ImmutableClassDef(
             type, PUBLIC_FINAL, "Ljava/lang/Object;", null, null, null,
@@ -414,7 +408,7 @@ class DownloadVoiceMessagesHookTest {
             listOf(method(type, "toString", emptyList(), 2, "const-string v0, \"$SAVE_ACTION\"\nreturn-object v0", PUBLIC_FINAL, "Ljava/lang/String;")),
         )
 
-        /** Shaped like 450's X.05Xs: a boolean per action, each from its own constructor parameter. */
+        /** Shaped like 460's 032j on 386614099: a boolean per action, each from its own constructor parameter. */
         fun model(computed: Boolean = false): ClassDef {
             val canSave = if (computed) "xor-int/lit8 v0, p2, 0x1" else "move v0, p2"
             return ImmutableClassDef(
@@ -431,7 +425,7 @@ class DownloadVoiceMessagesHookTest {
             )
         }
 
-        /** Shaped like 450's X.09xN.invoke: asks the message's kind, and sets the model's Save boolean from the answer. */
+        /** Shaped like 460's 08CY.invoke on 386614099: asks the message's kind, and sets the model's Save boolean from the answer. */
         fun builder(noSetsZero: Boolean = true, jumpToCheck: Boolean = false): ClassDef {
             val body = """
                 ${if (jumpToCheck) "if-eqz p1, :check" else "nop"}
@@ -504,7 +498,7 @@ class DownloadVoiceMessagesHookTest {
             )
         }
 
-        /** Shaped like 450's X.04q2: parses the voice media, keeping the view mode in its own field. */
+        /** Shaped like the parser of 460's voice media (03Li on 386614099): parses the voice media, keeping the view mode in its own field. */
         fun parser(keptTwice: Boolean = false): ClassDef {
             val body = """
                 const-string v0, "$VIEW_MODE_KEY"
@@ -528,7 +522,7 @@ class DownloadVoiceMessagesHookTest {
             )
         }
 
-        /** Shaped like 450's X.0Prd: a static entry that hands everything to the check of a message's kind. */
+        /** Shaped like 460's 0Drk on 386614099: a static entry that hands everything to the check of a message's kind. */
         fun saver(entry: Boolean = true, activities: Int = 1): ClassDef {
             val parameters = SAVER_PARAMETERS
             val check = "$SAVER->check(${parameters.joinToString("")})V"
@@ -545,7 +539,7 @@ class DownloadVoiceMessagesHookTest {
             )
         }
 
-        /** Shaped like 450's X.0Cpp: the message to save and its kind. */
+        /** Shaped like 460's 0AEU on 386614099: the message to save and its kind. */
         fun request(): ClassDef = ImmutableClassDef(
             REQUEST, PUBLIC_FINAL, "Ljava/lang/Object;", null, null, null,
             listOf(ImmutableField(REQUEST, "message", MESSAGE, PUBLIC_FINAL, null, null, null)),
