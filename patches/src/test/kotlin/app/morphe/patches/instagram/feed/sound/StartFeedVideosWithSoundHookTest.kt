@@ -53,16 +53,16 @@ class StartFeedVideosWithSoundHookTest {
      * take the account's audio state and set it on, then go on; and for a flag already true, ask whether feed videos
      * keep muted, test the answer and clear the flag (#718).
      */
-    private val hookLength = 16
+    private val hookLength = 17
 
-    /** Where the muted branch starts, counted from the flag test, with a one boolean setter. */
-    private val loudAt = 12
+    /** Where the muted branch starts, counted from the flag test. */
+    private val loudAt = 13
 
-    /** The hook's opcodes, with a one boolean setter. */
+    /** The hook's opcodes, the setter's second boolean loaded as false before it. */
     private val hookOpcodes = listOf(
         Opcode.IF_NEZ, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4,
         Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT,
-        Opcode.INVOKE_VIRTUAL, Opcode.GOTO, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4,
+        Opcode.CONST_4, Opcode.INVOKE_VIRTUAL, Opcode.GOTO, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4,
     )
 
     /** The hook the patch writes is in the FeedSound the bundle ships, public and static, and takes the controller as an Object. */
@@ -106,8 +106,10 @@ class StartFeedVideosWithSoundHookTest {
         assertEquals("a missing session goes on to Instagram's code", Opcode.IF_EQZ, code[ask + 6].opcode)
         assertEquals("the account's audio state", "$state->of($userSession)$state", code[ask + 7].referenceText())
         assertEquals("of that session", listOf(session), code[ask + 7].arguments())
-        assertEquals("the setter", "$state->set(Z)V", code[ask + 9].referenceText())
-        assertEquals("set on the state, to the flag just set true", listOf(session, flag), code[ask + 9].arguments())
+        assertEquals("not the user's own change", 0, (code[ask + 9] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("the setter", "$state->set(ZZ)V", code[ask + 10].referenceText())
+        assertEquals("set on the state, to the flag just set true, then the false",
+            listOf(session, flag, (code[ask + 9] as OneRegisterInstruction).registerA), code[ask + 10].arguments())
         val written = code.subList(ask - 1, call).mapNotNull { (it as? OneRegisterInstruction)?.registerA }
         assertTrue("the hook wrote the controller's register or a parameter: $written", written.all { it < p0 })
         assertEquals("what's left of the method", original.size + hookLength, code.size)
@@ -235,7 +237,7 @@ class StartFeedVideosWithSoundHookTest {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
             Fixtures.otherBuilds()
-        assertEquals("every 452 build", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 460 build", Fixtures.BUILDS, bundles.size)
         for (apk in bundles) {
             val name = if (apk.extension == "apk") apk.parentFile.name else apk.name
             val holding = FixtureDex.classesHolding(apk, FEED_CONTROLLER_STRING)
@@ -255,9 +257,7 @@ class StartFeedVideosWithSoundHookTest {
                 assertTrue("$what: the flag isn't borrowed", site.flag !in site.scratch)
                 assertEquals("$what: the session field", userSession, site.session.type)
                 assertEquals("$what: on the controller", holding.single().type, site.session.definingClass)
-                // 453 and later: the setter takes a second boolean, whether the user asked, and the hook loads a false for it.
-                val extra = if (site.setter.parameterTypes.size == 2) 1 else 0
-                val length = hookLength + extra
+                val length = hookLength
                 assertEquals("$what: the hook goes into the video start", holding.single().type, site.start.definingClass)
                 context.apply { applyFeedSound(site) }
 
@@ -277,15 +277,15 @@ class StartFeedVideosWithSoundHookTest {
                 assertEquals("$what: the flag is what the call hands over", site.flag, (code[call] as FiveRegisterInstruction).registerD)
                 assertEquals("$what: the session", site.session.toString(), code[ask + 5].referenceText())
                 assertEquals("$what: the factory", site.factory.toString(), code[ask + 7].referenceText())
-                if (extra == 1) {
-                    assertEquals("$what: not the user's own change", 0, (code[ask + 9] as NarrowLiteralInstruction).narrowLiteral)
-                }
-                assertEquals("$what: the setter", site.setter.toString(), code[ask + 9 + extra].referenceText())
-                assertEquals("$what: set to the flag", site.flag, (code[ask + 9 + extra] as FiveRegisterInstruction).registerD)
-                val loud = ask - 1 + loudAt + extra
+                // The setter takes a second boolean, whether the user asked (LX/03fa;->A05(ZZ)V on 386614099),
+                // and the hook loads a false for it.
+                assertEquals("$what: not the user's own change", 0, (code[ask + 9] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals("$what: the setter", site.setter.toString(), code[ask + 10].referenceText())
+                assertEquals("$what: set to the flag", site.flag, (code[ask + 10] as FiveRegisterInstruction).registerD)
+                val loud = ask - 1 + loudAt
                 assertMutedBranch("$what: ", code, ask, loud, call, site.flag)
                 assertEquals("$what: only the muted branch is jumped to inside the hook", listOf(loud), (ask until call).filter { it in start.jumpTargets() })
-                // Ten parameters up to 459, eleven in 460, none of them wide.
+                // Eleven parameters on 460, none of them wide.
                 val p0 = start.implementation!!.registerCount - 1 - start.parameterTypes.size
                 assertEquals("$what: the controller is read from its own register", listOf(p0), code[ask].arguments())
                 val borrowed = code.subList(ask - 1, call).mapNotNull { (it as? OneRegisterInstruction)?.registerA }
@@ -316,7 +316,7 @@ class StartFeedVideosWithSoundHookTest {
 
     /**
      * A small app: a controller holding the user session, whose video start makes a state object, hands it a flag that
-     * is a 0 or a 1 on every path, and holds it; a state class with the one boolean setter; and a Reels controller whose
+     * is a 0 or a 1 on every path, and holds it; a state class with its two boolean setter; and a Reels controller whose
      * audio toggle flips the account's audio state. The controller's key handler loads the string the finder looks for.
      */
     private fun classes(
@@ -383,7 +383,7 @@ class StartFeedVideosWithSoundHookTest {
             listOf(start, keys, other),
         )
         val audioState = if (statePublic) state else "Lother/AudioState;"
-        val toggle = method(reels, "toggleAudio", listOf("I"), "V", 6, body = """
+        val toggle = method(reels, "toggleAudio", listOf("I", "Z"), "V", 6, body = """
             const-string v0, "toggleAudio"
             invoke-static { v0 }, $trace
             iget-object v1, p0, $reels->session:$userSession
@@ -395,7 +395,7 @@ class StartFeedVideosWithSoundHookTest {
             if-nez v3, :set
             const/4 v4, 0x1
             :set
-            invoke-virtual { v2, v4 }, $audioState->set(Z)V
+            invoke-virtual { v2, v4, v3 }, $audioState->set(ZZ)V
             return-void
         """)
         val pause = method(reels, "pause", listOf("Ljava/lang/String;"), "I", 1, body = """
@@ -416,7 +416,7 @@ class StartFeedVideosWithSoundHookTest {
             listOf(
                 method(audioState, "of", listOf(userSession), audioState, 1, body = "const/4 v0, 0x0\nreturn-object v0", static = true),
                 method(audioState, "isOn", emptyList(), "Z", 1, body = "const/4 v0, 0x1\nreturn v0"),
-                method(audioState, "set", listOf("Z"), "V", 0, body = "return-void"),
+                method(audioState, "set", listOf("Z", "Z"), "V", 0, body = "return-void"),
             ),
         )
         val second = ImmutableClassDef(

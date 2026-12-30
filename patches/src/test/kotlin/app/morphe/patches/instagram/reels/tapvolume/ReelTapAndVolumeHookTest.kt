@@ -54,8 +54,8 @@ class ReelTapAndVolumeHookTest {
     private val trace = "Lfixture/Trace;->begin(Ljava/lang/String;)V"
     private val reasons = "Lfixture/PauseReasons;"
 
-    /** The instructions the mute half adds: ask, test, read the controller, call its toggle and return. */
-    private val muteLength = 10
+    /** The instructions the mute half adds: ask, test, read the controller, call its toggle with the reason and a true, and return. */
+    private val muteLength = 11
 
     /** The instructions the keep playing half adds after it: ask, test, return. */
     private val keepLength = 4
@@ -93,11 +93,12 @@ class ReelTapAndVolumeHookTest {
         assertEquals("right after the pause path's static read", "$reasons->A00:$reasons", code[ask - 1].referenceText())
         assertEquals(listOf(
             Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.INVOKE_INTERFACE,
-            Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, Opcode.CONST_4, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID,
+            Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, Opcode.CONST_4, Opcode.CONST_4, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID,
             Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID,
         ), code.subList(ask, ask + hookLength).map { it.opcode })
-        assertEquals("the toggle", "$controller->toggleAudio(I)V", code[ask + 8].referenceText())
+        assertEquals("the toggle", "$controller->toggleAudio(IZ)V", code[ask + 9].referenceText())
         assertEquals("the audio button's reason", -3, (code[ask + 7] as com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("the toggle's flag", 1, (code[ask + 8] as com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction).narrowLiteral)
         assertEquals("the supplier read from this", "$navigator->supplier:$function0", code[ask + 3].referenceText())
         assertEquals("a no to mute asks keep playing next", KEEP_PLAYING, code[ask + muteLength].referenceText())
         val jumps = context.tap().jumpTargets()
@@ -118,8 +119,9 @@ class ReelTapAndVolumeHookTest {
             classes(pauses = 0) to "the Reels tap: expected one method loading \"$REELS_PLAYER_PAUSE\", found 0",
             classes(toggles = 0) to "the Reels audio toggle: expected one method of $controller flipping the session's sound, found 0",
             classes(toggles = 2) to "the Reels audio toggle: expected one method of $controller flipping the session's sound, found 2",
-            classes(toggleStatic = true) to "the audio toggle, isn't a public instance void (int)",
-            classes(toggleTakesBoolean = true) to "the audio toggle, isn't a public instance void (int)",
+            classes(toggleStatic = true) to "the audio toggle, isn't a public instance void (int, boolean)",
+            classes(toggleParameters = listOf("I")) to "the audio toggle, isn't a public instance void (int, boolean)",
+            classes(toggleParameters = listOf("Z")) to "the audio toggle, isn't a public instance void (int, boolean)",
             classes(controllerPublic = false, controllerType = other) to "isn't public, so $navigator->togglePause can't call its audio toggle",
             classes(reason = false) to "the Reels tap: $tapFound 0",
             classes(staticStart = false) to "$navigator->togglePause doesn't start its pause path with a static read once its resume has returned",
@@ -186,21 +188,16 @@ class ReelTapAndVolumeHookTest {
                 assertTrue("$what: the resume before it", code[ask - 3].referenceText()!!.let { it.startsWith("${tap.definingClass}->") && it.endsWith("(ZJ)V") })
                 assertTrue("$what: nothing goes to that read", ask - 1 in tap.jumpTargets())
                 // The toggle takes a boolean after the reason (LX/0AWt;->A1m(IZ)V on 386614099), true from every audio button, so the hook loads it too.
-                val withFlag = site.toggle.parameterTypes.size == 2
-                val mute = muteLength + if (withFlag) 1 else 0
-                val length = mute + keepLength
+                val mute = muteLength
                 assertEquals("$what: the mute half's last instruction", Opcode.RETURN_VOID, code[ask + mute - 1].opcode)
                 assertEquals("$what: keep playing is asked after it", KEEP_PLAYING, code[ask + mute].referenceText())
-                assertEquals("$what: the hook's last instruction", Opcode.RETURN_VOID, code[ask + length - 1].opcode)
+                assertEquals("$what: the hook's last instruction", Opcode.RETURN_VOID, code[ask + hookLength - 1].opcode)
                 assertTrue("$what: a jump lands inside the hook", ask !in tap.jumpTargets())
                 val toggle = code[ask + mute - 2].referenceText()!!
-                assertTrue("$what: the toggle is the controller's: $toggle",
-                    toggle.startsWith("${site.controller}->${site.toggle.name}(${if (withFlag) "IZ" else "I"})V"))
-                if (withFlag) {
-                    assertEquals("$what: the toggle's flag", 1,
-                        (code[ask + mute - 3] as com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction).narrowLiteral)
-                }
-                val added = (ask until ask + length).toSet()
+                assertTrue("$what: the toggle is the controller's: $toggle", toggle.startsWith("${site.controller}->${site.toggle.name}(IZ)V"))
+                assertEquals("$what: the toggle's flag", 1,
+                    (code[ask + mute - 3] as com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction).narrowLiteral)
+                val added = (ask until ask + hookLength).toSet()
                 for ((method, original) in originals) {
                     val mine = method.code().indices.filter { method.name == tap.name && method.definingClass == tap.definingClass && it in added }.toSet()
                     original.assertPreserved("$what ${method.name}", method, mine)
@@ -521,10 +518,11 @@ class ReelTapAndVolumeHookTest {
 
         val stubs = context.mutableClassDefBy(REEL_TAP_AND_VOLUME).methods
         val flip = stubs.single { it.name == TOGGLE_AUDIO_STUB }.code()
-        assertEquals(listOf(Opcode.CHECK_CAST, Opcode.CONST_4, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID), flip.map { it.opcode })
+        assertEquals(listOf(Opcode.CHECK_CAST, Opcode.CONST_4, Opcode.CONST_4, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID), flip.map { it.opcode })
         assertEquals(volumeController, flip[0].referenceText())
         assertEquals("the audio button's reason", -3, (flip[1] as NarrowLiteralInstruction).narrowLiteral)
-        assertEquals("$volumeController->toggleAudio(I)V", flip[2].referenceText())
+        assertEquals("the toggle's flag", 1, (flip[2] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("$volumeController->toggleAudio(IZ)V", flip[3].referenceText())
 
         val read = stubs.single { it.name == AUDIO_ON_STUB }.code()
         assertEquals(
@@ -677,7 +675,7 @@ class ReelTapAndVolumeHookTest {
         pauses: Int = 1,
         toggles: Int = 1,
         toggleStatic: Boolean = false,
-        toggleTakesBoolean: Boolean = false,
+        toggleParameters: List<String> = listOf("I", "Z"),
         controllerPublic: Boolean = true,
         controllerType: String = controller,
         reason: Boolean = true,
@@ -717,8 +715,7 @@ class ReelTapAndVolumeHookTest {
             classes += classDef(owner, listOf(tap(owner)), fields = listOf("supplier" to function0))
         }
         val toggle = { type: String, name: String ->
-            val parameters = if (toggleTakesBoolean) listOf("Z") else listOf("I")
-            method(type, name, parameters, "V", 3, body = """
+            method(type, name, toggleParameters, "V", 3, body = """
                 const/4 v0, 0x0
                 invoke-static { v0 }, $audioState->of($userSession)$audioState
                 move-result-object v1
@@ -728,7 +725,7 @@ class ReelTapAndVolumeHookTest {
                 if-nez v0, :set
                 const/4 v2, 0x1
                 :set
-                invoke-virtual { v1, v2 }, $audioState->set(Z)V
+                invoke-virtual { v1, v2, v0 }, $audioState->set(ZZ)V
                 return-void
             """, static = toggleStatic)
         }
@@ -828,7 +825,7 @@ class ReelTapAndVolumeHookTest {
         val methods = (0 until runs).map { run(if (it == 0) "run" else "runAgain") }
         val kept = if (runs == 0) listOf(method(runnable, "run", emptyList(), "V", 0, body = "return-void")) else methods
         val toggle = { name: String ->
-            method(volumeController, name, listOf("I"), "V", 9, body = """
+            method(volumeController, name, listOf("I", "Z"), "V", 9, body = """
                 const-string v0, "toggleAudio"
                 invoke-static { v0 }, $trace
                 const/4 v4, 0x0
@@ -851,7 +848,7 @@ class ReelTapAndVolumeHookTest {
                 if-nez v3, :set
                 const/4 v4, ${if (flipsByTwo) "0x2" else "0x1"}
                 :set
-                invoke-virtual { v2, v4 }, $state->set(Z)V
+                invoke-virtual { v2, v4, v3 }, $state->set(ZZ)V
                 return-void
                 :player
                 iget-object v0, p0, $volumeController->resolver:$vResolver
@@ -883,7 +880,7 @@ class ReelTapAndVolumeHookTest {
         val stateMethods = listOf(
             method(state, "of", listOf(userSession), state, 1, body = "const/4 v0, 0x0\nreturn-object v0", static = true),
             method(state, "isOn", emptyList(), "Z", 1, body = "const/4 v0, 0x1\nreturn v0"),
-            method(state, "set", listOf("Z"), "V", 0, body = "return-void"),
+            method(state, "set", listOf("Z", "Z"), "V", 0, body = "return-void"),
         )
         val pub = { name: String, owner: String, returns: String, params: List<String> ->
             method(owner, name, params, returns, 1, body = if (returns == "V") "return-void" else if (returns == "I" || returns == "Z") "const/4 v0, 0x0\nreturn v0" else "const/4 v0, 0x0\nreturn-object v0")

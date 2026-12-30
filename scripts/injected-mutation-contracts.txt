@@ -3307,26 +3307,15 @@ shared-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->root(Ljava/lang/O
 shared-call Lapp/hushgram/extension/instagram/reels/ReelsTab;->root(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;LX/*;ZZ)V sites 2 holding NavigationController.pushTabFragment
 #
 # Keep the reel speed hands the extension each speed first thing in the Reels player controller's
-# setPlaybackSpeed, the one method holding its marker. The hold handler (a static on 452, 0FmQ.A02),
-# the one method holding fast play's lock-begin marker and onLongPressEnd's, tells it after that
-# marker that a lock began
-# and after its "ended" event that a hold ended without one. On 454 it's a merged lambda's invoke on
-# 386014758 (0IB8) and a static taking the lambda first on 386014757 (0Jt1.A04), so its rules take
-# any arguments. The long-press reset, holding its own
-# marker, the lock-end marker and cancel_lock_up, hands over the end's reason and asks for the speed
-# it's about to set the reel to. maybeResumePlayer hands over the reel first thing and its player just before it
-# plays it. Each hook is called from its one method and nowhere else. Left out, a lock stays on the
-# reel it was made on; twice or elsewhere, it isn't the hook the patch wrote. KeepReelSpeedHookTest
-# checks on the 449 fixture where each one lands.
-# 456 drops these markers. On 386214574 the speed setter is the controller's (Function1, float)
-# method (07Ft.A1k), the lock-up's begin and end the lambda loading the label count key (0JfM.invoke),
-# the reset the static loading the four end reasons (09CU.A02) and the resume the method writing its
-# zero-mode log (07Ft.A0L). 457 made the resume static, the reel still first (0ASt.A0J), and reuses the reel's register before the play.
-# 457's x86_64 386314286 moves the lambda's cases into statics, the lock and the hold's end into one
-# beside the label count key's (0JhO.A00), so those two rules go by the strings that case logs.
-# 459's armeabi-v7a 386513438 and x86 386513440 split the reset: the static loading the reasons
-# (0EAv.A02) logs the lock's end, and the one static of its class calling it (0EAv.A03) sets the speed
-# back, so the speed's rule picks the reset's whole shape (0Bgr.A02 on arm64) in the class holding them.
+# setPlaybackSpeed, its one instance (Function1, float) method. The hold handler, the lambda loading
+# long_press_edge (0RsF.invoke on 386614099), tells it after its "locked" event that a lock began and
+# after its "ended" event that a hold ended without one. The long-press reset, loading the lock-end
+# reasons and cancel_lock_up (0Qe2.A03 on 386614099), hands over the end's reason and asks for the
+# speed it's about to set the reel to. maybeResumePlayer, a static taking the reel first (0AWt.A0L on
+# 386614099), hands over the reel first thing and its player just before it plays it. Each hook is
+# called from its one method and nowhere else. Left out, a lock stays on the reel it was made on;
+# twice or elsewhere, it isn't the hook the patch wrote. KeepReelSpeedHookTest checks on the four 460
+# builds where each one lands.
 start-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->speedSet(F)V in instance (Lkotlin/jvm/functions/Function1;F)V class-holding ClipsVideoPlayerController.maybeResumePlayer\splayVideoInZeroMode:\s
 once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->speedSet(F)V in instance (Lkotlin/jvm/functions/Function1;F)V class-holding ClipsVideoPlayerController.maybeResumePlayer\splayVideoInZeroMode:\s
 once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->lockedUp()V in (*)Ljava/lang/Object; holding long_press locked ended
@@ -5841,7 +5830,7 @@ start-call Lapp/hushgram/extension/instagram/direct/NewMessageSuggestions;->resu
 once-call Lapp/hushgram/extension/instagram/direct/NewMessageSuggestions;->results(Ljava/lang/Object;Ljava/lang/String;Ljava/util/List;)Ljava/util/List; in instance (Ljava/lang/String;Ljava/util/List;)V pooled class-holding _community_row_
 # Control taps and volume on Reels asks ReelTapAndVolume.muteInsteadOfPause at the start of the Reels tap's pause path,
 # the method that traces PauseAndMuteNavigator_togglePause, right after it loads clips_pause. Left out, the choice does
-# nothing; twice or elsewhere, it isn't the hook the patch wrote. ReelTapAndVolumeHookTest checks on all seven 450
+# nothing; twice or elsewhere, it isn't the hook the patch wrote. ReelTapAndVolumeHookTest checks on the four 460
 # builds that it lands once, there.
 # On 456 the path is picked by its events instead (096g.A01 on 386214574).
 # 458's path takes no View (0A3b.A01 on 386421780).
@@ -5905,7 +5894,7 @@ once-call Lapp/hushgram/extension/instagram/reels/MutedCaptions;->feedSound(Ljav
 # The volume half asks ReelTapAndVolume.keepMuted in the Reels controller's volume runnable (the run()V that traces
 # ClipsVideoPlayerController_onVolumeAdjustedByUser), right after the marker call and past the stream adjustment, so
 # the key still does its work. Left out, the switch does nothing; twice or elsewhere, it isn't the hook the patch wrote.
-# ReelTapAndVolumeHookTest checks on all seven 450 builds that it lands once, there. It also hands over whether Reels sound is on,
+# ReelTapAndVolumeHookTest checks on the four 460 builds that it lands once, there. It also hands over whether Reels sound is on,
 # read the way the audio toggle reads it, so a volume up on a reel that already has sound keeps Instagram's unmute.
 # 456 drops the marker; the runnable is picked by its two log keys (0FKJ.run on 386214574).
 once-call Lapp/hushgram/extension/instagram/reels/ReelTapAndVolume;->keepMuted(II)Z in instance ()V holding isStreamMusicOn=false isSystemAudioEnabled=false

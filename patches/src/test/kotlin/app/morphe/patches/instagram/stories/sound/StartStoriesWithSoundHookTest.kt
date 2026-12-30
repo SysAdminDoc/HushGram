@@ -53,13 +53,13 @@ class StartStoriesWithSoundHookTest {
     private val trace = "Lfixture/Trace;->begin(Ljava/lang/String;)V"
 
     /** The instructions the hook adds: ask, test, take the session, take the state, read it, tell, set it on. */
-    private val hookLength = 14
+    private val hookLength = 15
 
     /** The pause hook: ask, take the state, read it, ask again, set it off. */
-    private val pauseLength = 16
+    private val pauseLength = 17
 
     /** The resume hook: ask, take the state, set it on. */
-    private val resumeLength = 10
+    private val resumeLength = 11
 
     /** The hooks the patch writes are in the StorySound the bundle ships, public and static, and take the viewer as an Object. */
     @Test
@@ -90,20 +90,22 @@ class StartStoriesWithSoundHookTest {
             listOf(
                 Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.MOVE_RESULT_OBJECT,
                 Opcode.IF_EQZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT,
-                Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.INVOKE_VIRTUAL,
+                Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.CONST_4,
+                Opcode.INVOKE_VIRTUAL,
             ),
             pause.take(pauseLength).map { it.opcode },
         )
         assertEquals("the getter", "$state->isOn()Z", pause[8].referenceText())
         assertEquals(PAUSED, pause[11].referenceText())
         assertEquals("set to off", 0, (pause[14] as NarrowLiteralInstruction).narrowLiteral)
-        assertEquals("the setter", "$state->set(Z)V", pause[15].referenceText())
+        assertEquals("not the user's own change", 0, (pause[15] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("the setter", "$state->set(ZZ)V", pause[16].referenceText())
         assertEquals("onPause keeps its own code", pauseBefore, pause.drop(pauseLength).map { it.describe() })
 
         val resume = context.viewerMethod("onResume").code()
         assertEquals(RESUMING, resume[0].referenceText())
         assertEquals("set to on", 1, (resume[8] as NarrowLiteralInstruction).narrowLiteral)
-        assertEquals("the setter", "$state->set(Z)V", resume[9].referenceText())
+        assertEquals("the setter", "$state->set(ZZ)V", resume[10].referenceText())
         assertEquals("onResume keeps its own code", resumeBefore, resume.drop(resumeLength).map { it.describe() })
     }
 
@@ -133,7 +135,7 @@ class StartStoriesWithSoundHookTest {
             listOf(
                 Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.MOVE_RESULT_OBJECT,
                 Opcode.IF_EQZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT,
-                Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC, Opcode.CONST_4, Opcode.INVOKE_VIRTUAL,
+                Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC, Opcode.CONST_4, Opcode.CONST_4, Opcode.INVOKE_VIRTUAL,
             ),
             code.subList(ask, ask + hookLength).map { it.opcode },
         )
@@ -141,7 +143,7 @@ class StartStoriesWithSoundHookTest {
         assertEquals("the state factory", "$state->of($userSession)$state", code[ask + 6].referenceText())
         assertEquals("the state read before it changes", "$state->isOn()Z", code[ask + 8].referenceText())
         assertEquals("told what it was", OPENED, code[ask + 11].referenceText())
-        assertEquals("the setter", "$state->set(Z)V", code[ask + 13].referenceText())
+        assertEquals("the setter", "$state->set(ZZ)V", code[ask + 14].referenceText())
         val p0 = context.onCreate().implementation!!.registerCount - 2
         assertEquals("the hook reads the viewer from its own register", listOf(p0), code[ask].arguments())
         assertEquals(listOf(p0), code[ask + 3].arguments())
@@ -261,13 +263,11 @@ class StartStoriesWithSoundHookTest {
                 assertEquals("$what: the factory", site.factory.toString(), code[ask + 6].referenceText())
                 assertEquals("$what: the getter", site.getter.toString(), code[ask + 8].referenceText())
                 assertEquals("$what: told what it was", OPENED, code[ask + 11].referenceText())
-                // 453's setter takes a second boolean, whether the user asked, and the hook loads a false for it.
-                val extra = if (site.setter.parameterTypes.size == 2) 1 else 0
-                val created = hookLength + extra
-                if (extra == 1) {
-                    assertEquals("$what: not the user's own change", 0, (code[ask + 13] as NarrowLiteralInstruction).narrowLiteral)
-                }
-                assertEquals("$what: the setter", site.setter.toString(), code[ask + 13 + extra].referenceText())
+                // The setter takes a second boolean, whether the user asked (LX/03fa;->A05(ZZ)V on 386614099),
+                // and the hook loads a false for it.
+                val created = hookLength
+                assertEquals("$what: not the user's own change", 0, (code[ask + 13] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals("$what: the setter", site.setter.toString(), code[ask + 14].referenceText())
                 assertTrue("$what: a jump lands inside the hook", (ask + 1 until ask + created).none { it in onCreate.jumpTargets() })
                 val p0 = onCreate.implementation!!.registerCount - 2
                 assertEquals("$what: the viewer is read from its own register, last", listOf(p0), code[ask].arguments())
@@ -280,16 +280,16 @@ class StartStoriesWithSoundHookTest {
                 val onResume = viewer.single { it.name == "onResume" && it.parameterTypes.isEmpty() }
                 assertEquals("$what: onPause asks first", PAUSING, onPause.code()[0].referenceText())
                 assertEquals("$what: onPause asks again", PAUSED, onPause.code()[11].referenceText())
-                assertEquals("$what: onPause sets it off", site.setter.toString(), onPause.code()[15 + extra].referenceText())
+                assertEquals("$what: onPause sets it off", site.setter.toString(), onPause.code()[16].referenceText())
                 assertEquals("$what: onResume asks first", RESUMING, onResume.code()[0].referenceText())
-                assertEquals("$what: onResume sets it on", site.setter.toString(), onResume.code()[9 + extra].referenceText())
-                assertTrue("$what: a jump lands inside the pause hook", (1 until pauseLength + extra).none { it in onPause.jumpTargets() })
-                assertTrue("$what: a jump lands inside the resume hook", (1 until resumeLength + extra).none { it in onResume.jumpTargets() })
+                assertEquals("$what: onResume sets it on", site.setter.toString(), onResume.code()[10].referenceText())
+                assertTrue("$what: a jump lands inside the pause hook", (1 until pauseLength).none { it in onPause.jumpTargets() })
+                assertTrue("$what: a jump lands inside the resume hook", (1 until resumeLength).none { it in onResume.jumpTargets() })
 
                 val added = mapOf(
                     "onCreate" to (ask until ask + created).toSet(),
-                    "onPause" to (0 until pauseLength + extra).toSet(),
-                    "onResume" to (0 until resumeLength + extra).toSet(),
+                    "onPause" to (0 until pauseLength).toSet(),
+                    "onResume" to (0 until resumeLength).toSet(),
                 )
                 for ((method, original) in originals) {
                     val mine = method.code().indices.filter { method.definingClass == STORY_VIEWER && it in added.getValue(method.name) }.toSet()
@@ -371,7 +371,7 @@ class StartStoriesWithSoundHookTest {
         val viewerMethods = listOf(onCreate) + lifecycle + (if (viewerChecks) listOf(asksCheck) else emptyList())
         val readState = if (checkReadsOtherState) hiddenState else state
         val toggle = { name: String ->
-            method(reels, name, listOf("I"), "V", 6, body = """
+            method(reels, name, listOf("I", "Z"), "V", 6, body = """
                 const-string v0, "toggleAudio"
                 invoke-static { v0 }, $trace
                 iget-object v1, p0, $reels->session:$userSession
@@ -383,7 +383,7 @@ class StartStoriesWithSoundHookTest {
                 if-nez v3, :set
                 const/4 v4, ${if (flip == 1) "0x1" else "0x2"}
                 :set
-                invoke-virtual { v2, v4 }, $state->set(Z)V
+                invoke-virtual { v2, v4, v3 }, $state->set(ZZ)V
                 return-void
             """)
         }
@@ -400,7 +400,7 @@ class StartStoriesWithSoundHookTest {
             listOf(
                 method(owner, "of", listOf(userSession), owner, 1, body = "const/4 v0, 0x0\nreturn-object v0", static = true, flags = factoryFlags),
                 method(owner, "isOn", emptyList(), "Z", 1, body = "const/4 v0, 0x1\nreturn v0", flags = factoryFlags),
-                method(owner, "set", listOf("Z"), "V", 0, body = "return-void", flags = factoryFlags),
+                method(owner, "set", listOf("Z", "Z"), "V", 0, body = "return-void", flags = factoryFlags),
             )
         }
         val getterMethods = (0 until getters).map { n ->

@@ -107,9 +107,10 @@ internal class SoundFlip(val factory: MethodReference, val ask: MethodReference,
 
 /**
  * The flip of the session's sound state starting at [at], or null: the static taking the session,
- * the state it answers asked whether sound is on, a few steps later, then the state's boolean
- * setter handed the opposite. A branch makes the opposite: a yes jumps straight to the setter with
- * the register still 0, a no loads 1 first (LX/0AWt;->A1m asking LX/03fa;->A06 on 386614099).
+ * the state it answers asked whether sound is on, a few steps later, then the state's `(ZZ)V`
+ * setter handed the opposite first. A branch makes the opposite: a yes jumps straight to the setter
+ * with the register still 0, a no loads 1 first (LX/0AWt;->A1m asking LX/03fa;->A06 and setting
+ * A05 on 386614099).
  */
 internal fun soundFlipAt(code: List<Instruction>, at: Int): SoundFlip? {
     val factory = code[at].methodReference() ?: return null
@@ -136,11 +137,7 @@ internal fun soundFlipAt(code: List<Instruction>, at: Int): SoundFlip? {
     val set = code.getOrNull(askAt + 4)?.takeIf { it.opcode == Opcode.INVOKE_VIRTUAL } ?: return null
     val sets = set.methodReference() ?: return null
     val call = set as FiveRegisterInstruction
-    if (sets.definingClass != stateType || sets.returnType != "V" ||
-        sets.parameterTypes.map(Any::toString).let { it != listOf("Z") && it != listOf("Z", "Z") }
-    ) {
-        return null
-    }
+    if (sets.definingClass != stateType || sets.returnType != "V" || sets.parameterTypes.map(Any::toString) != listOf("Z", "Z")) return null
     if (call.registerC != state || call.registerD != flipped) return null
     return SoundFlip(factory, code[askAt].methodReference()!!, sets, flipped)
 }
@@ -312,8 +309,8 @@ internal class PlayerAudio(
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 
 /**
- * The tap is [reelsTap], and the audio toggle [reelsAudioToggle], an instance `(I)V` or `(IZ)V` the
- * tap's code can call. The tap's pause path starts with a static read ([pausePathStart]), the target
+ * The tap is [reelsTap], and the audio toggle [reelsAudioToggle], an instance `(IZ)V` the tap's code
+ * can call (LX/0AWt;->A1m on 386614099). The tap's pause path starts with a static read ([pausePathStart]), the target
  * of one branch, and the hook goes in the straight line right after that read, where nothing jumps. The tap
  * reaches the controller through one Function0 field of its own, whose answer it casts to the
  * toggle's class, and still holds `this` there.
@@ -324,11 +321,10 @@ internal fun findReelTapSite(): ReelTapSite {
     val where = "${tap.definingClass}->${tap.name}"
     if (AccessFlags.STATIC.isSet(tap.accessFlags) || tap.returnType != "V") refuse("$where isn't an instance method returning nothing")
     val controller = toggle.definingClass
-    val toggleParameters = toggle.parameterTypes.map(Any::toString)
     if (AccessFlags.STATIC.isSet(toggle.accessFlags) || !AccessFlags.PUBLIC.isSet(toggle.accessFlags) || toggle.returnType != "V" ||
-        toggleParameters != listOf("I") && toggleParameters != listOf("I", "Z")
+        toggle.parameterTypes.map(Any::toString) != listOf("I", "Z")
     ) {
-        refuse("$controller->${toggle.name}, the audio toggle, isn't a public instance void (int) or (int, boolean)")
+        refuse("$controller->${toggle.name}, the audio toggle, isn't a public instance void (int, boolean)")
     }
     val controllerPublic = classDefBy(controller).let { AccessFlags.PUBLIC.isSet(it.accessFlags) }
     if (!controllerPublic && controller.substringBeforeLast('/') != tap.definingClass.substringBeforeLast('/')) {
@@ -370,14 +366,7 @@ internal fun findReelTapSite(): ReelTapSite {
  */
 internal fun applyReelTap(site: ReelTapSite) {
     val (first, second, third) = site.scratch
-    val toggle = when (site.toggle.parameterTypes.map(Any::toString)) {
-        listOf("I") -> "invoke-virtual { v$first, v$second }, ${site.controller}->${site.toggle.name}(I)V"
-        listOf("I", "Z") -> """
-            const/4 v$third, 0x1
-            invoke-virtual { v$first, v$second, v$third }, ${site.controller}->${site.toggle.name}(IZ)V
-        """.trimIndent()
-        else -> refuse("${site.controller}->${site.toggle.name} takes ${site.toggle.parameterTypes}, not an int or an int and a boolean")
-    }
+    // The toggle takes a boolean after the reason, true from every audio button, so the hook loads it too.
     mutable(site.tap).apply {
         addInstructions(
             site.index,
@@ -390,7 +379,8 @@ internal fun applyReelTap(site: ReelTapSite) {
                 move-result-object v$first
                 check-cast v$first, ${site.controller}
                 const/4 v$second, $BUTTON_REASON
-                $toggle
+                const/4 v$third, 0x1
+                invoke-virtual { v$first, v$second, v$third }, ${site.controller}->${site.toggle.name}(IZ)V
                 return-void
                 :keep_playing
                 invoke-static { }, $KEEP_PLAYING
@@ -823,19 +813,13 @@ internal fun applySpeaker(site: SpeakerSite) {
     fun stub(name: String) = bridges.methods.single {
         it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf(OBJECT)
     }
-    val call = when (site.toggle.parameterTypes.map(Any::toString)) {
-        listOf("I") -> "invoke-virtual { p0, v0 }, ${site.controller}->${site.toggle.name}(I)V"
-        else -> """
-            const/4 v1, 0x1
-            invoke-virtual { p0, v0, v1 }, ${site.controller}->${site.toggle.name}(IZ)V
-        """.trimIndent()
-    }
     rewriteStub(
         bridges, stub(TOGGLE_AUDIO_STUB), 2,
         """
             check-cast p0, ${site.controller}
             const/4 v0, $BUTTON_REASON
-            $call
+            const/4 v1, 0x1
+            invoke-virtual { p0, v0, v1 }, ${site.controller}->${site.toggle.name}(IZ)V
             return-void
         """,
     )

@@ -11,10 +11,7 @@ import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patches.instagram.media.PlayerStep
 import app.morphe.patches.instagram.media.receiverPath
-import app.morphe.patches.instagram.media.unreachableAlong
-import app.morphe.patches.instagram.media.walk
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -70,8 +67,7 @@ internal const val HOLD_SLIDE_SLID = "$HOLD_SLIDE->slid(F)F"
 internal const val HOLD_SLIDE_STATUS = "reelHoldSlide"
 
 /**
- * Strings only one method each loads, which name the methods the patch reads or changes. Instagram
- * 456 dropped the purge markers these methods carried.
+ * Strings only one method each loads, which name the methods the patch reads or changes.
  *
  * - [RESUME_PLAYER_TRACE]: the Reels controller's maybeResumePlayer, whose class also holds setPlaybackSpeed
  * - [LONG_PRESS_EDGE]: fast play's hold handler (onLongPressEnd), which logs a hold at a reel's edge
@@ -95,7 +91,10 @@ internal fun reelsResumePlayers(): List<Method> = methodsLoading(RESUME_PLAYER_T
 private fun methodsLoading(value: String): List<Method> =
     classesLoadingString(value).sortedBy { it.type }.flatMap { it.methods }.filter { loadsString(it, value) }
 
-/** The reasons the reset logs a lock ending with, each a string of its own. A fourth, a scroll, comes from elsewhere or, on 456, a string of its own too. */
+/**
+ * The reasons the reset logs a lock ending with, each a string of its own. A fourth, a scroll, comes
+ * from a call or, on 386614099, a string of its own too (`LX/0Qe2;->A03` loads "scroll_away").
+ */
 internal val LOCK_END_REASONS = listOf("cancel_lock_up", "swipe_down", "switch_tab")
 
 /** The fast-play hint keeps a count of its own for ads, and picks it by the reel's ad flag. */
@@ -109,14 +108,13 @@ private const val OBJECT = "Ljava/lang/Object;"
  * The speed locked with Instagram's own 2x lock stays for the next reels. See the extension's
  * ReelSpeed for the rule.
  *
- * Instagram 449's Reels player controller sets the speed of the reel on screen in setPlaybackSpeed,
+ * Instagram 460's Reels player controller sets the speed of the reel on screen in setPlaybackSpeed,
  * which tells the extension each speed first thing. Fast play's hold handler tells it when a lock
  * begins and when a hold is let go of without one, where it logs those, and the reset tells it why a
  * lock ended and hands it the speed it's about to reset the reel to. The controller's
  * maybeResumePlayer hands it the reel first thing and its player just before it plays it, where the kept speed
  * goes on. The extension's stubs are filled with the player's speed setter, the call
- * setPlaybackSpeed makes on the player or, from 457, on what it reaches from the player through a
- * cast and two fields, and the reel's ad flag, the one fast play picks its ads hint by.
+ * setPlaybackSpeed makes on the player, and the reel's ad flag, the one fast play picks its ads hint by.
  *
  * Every method is found by strings only it loads, and everything is found and checked
  * before anything changes, so a build that differs stops the patch naming what it couldn't find, and
@@ -181,9 +179,8 @@ internal class HoldSlideSites(
 )
 
 /**
- * Finds both places in the class of the hold handler, the lambda loading the long-press edge, or on
- * 457's x86_64 386314286 the statics Redex moved its cases into. Read as the class stands now, since
- * the lock's and the hold end's hooks may already be in it.
+ * Finds both places in the class of the hold handler, the lambda loading the long-press edge. Read as
+ * the class stands now, since the lock's and the hold end's hooks may already be in it.
  */
 internal fun findHoldSlideSites(): HoldSlideSites {
     val declared = classDefByOrNull(HOLD_SLIDE)?.methods?.toList() ?: emptyList()
@@ -207,8 +204,8 @@ internal fun findHoldSlideSites(): HoldSlideSites {
     val compare = compares.singleOrNull()
         ?: refuse("expected one compare of a held finger's distance toward the lock in ${edge.definingClass}, found ${compares.size}")
 
-    // The start's height comes out of the pair the hold keeps, as a float of the pair's second: through
-    // a cast and Number.floatValue() on arm64, through Redex's outlined static (Object)F on 457's x86_64.
+    // The start's height comes out of the pair the hold keeps, as a float of the pair's second through
+    // a cast and Number.floatValue(), on every 460 build (in `LX/0RsF;` on 386614099).
     val code = compare.method.code()
     val written = (compare.at - 2 downTo 0).firstOrNull { code[it].writes(compare.start) }
         ?: refuse("the hold's move never sets its start")
@@ -216,22 +213,15 @@ internal fun findHoldSlideSites(): HoldSlideSites {
     val unboxed = unbox?.methodReference()
     val viaNumber = unboxed != null && unboxed.definingClass == "Ljava/lang/Number;" && unboxed.name == "floatValue" &&
         code.getOrNull(written - 2)?.opcode == Opcode.CHECK_CAST
-    val outlined = unboxed != null && (unbox?.opcode == Opcode.INVOKE_STATIC || unbox?.opcode == Opcode.INVOKE_STATIC_RANGE) &&
-        unboxed.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;") && unboxed.returnType == "F"
-    // 459's armeabi-v7a 386513438 outlines the read of the pair's second along with its cast: a static
-    // handed the pair itself answers the float.
-    val wholeRead = if (unbox == null || unboxed == null || viaNumber || outlined) null else pairFloatField(unbox, unboxed)
-    val secondAt = if (viaNumber) written - 3 else written - 2
-    val second = if (wholeRead != null) null else code.getOrNull(secondAt)
-    val secondField = wholeRead ?: (second as? ReferenceInstruction)?.reference as? FieldReference
-    val fromPair = code[written].opcode == Opcode.MOVE_RESULT && secondField != null && (
-        wholeRead != null || secondAt >= 0 && (viaNumber || outlined) && second != null &&
-            second.opcode == Opcode.IGET_OBJECT && secondField.type == "Ljava/lang/Object;" &&
-            unbox?.registers()?.firstOrNull() == (second as TwoRegisterInstruction).registerA
-        )
-    if (!fromPair || secondField == null) refuse("the hold's move takes its start from something other than a pair's float")
-    val pairRegister = if (wholeRead != null) unbox!!.registers().first() else (second as TwoRegisterInstruction).registerB
-    val pairAt = ((if (wholeRead != null) written - 2 else secondAt - 1) downTo 0).firstOrNull { code[it].writes(pairRegister) }
+    val secondAt = written - 3
+    val second = code.getOrNull(secondAt)
+    val secondField = (second as? ReferenceInstruction)?.reference as? FieldReference
+    val fromPair = code[written].opcode == Opcode.MOVE_RESULT && viaNumber && second != null && secondField != null &&
+        second.opcode == Opcode.IGET_OBJECT && secondField.type == "Ljava/lang/Object;" &&
+        unbox?.registers()?.firstOrNull() == (second as TwoRegisterInstruction).registerA
+    if (!fromPair || second == null || secondField == null) refuse("the hold's move takes its start from something other than a pair's float")
+    val pairRegister = (second as TwoRegisterInstruction).registerB
+    val pairAt = (secondAt - 1 downTo 0).firstOrNull { code[it].writes(pairRegister) }
         ?: refuse("the hold's move never reads its pair")
     val pairField = (code[pairAt] as? ReferenceInstruction)?.reference as? FieldReference
     if (code[pairAt].opcode != Opcode.IGET_OBJECT || pairField == null || pairField.type != secondField.definingClass) {
@@ -298,46 +288,6 @@ private fun holdCompareAt(code: List<Instruction>, flow: ControlFlow, at: Int): 
     return distance to start
 }
 
-/**
- * The pair's field [call] reads and answers as a float, when it calls a static of one parameter, a
- * class, whose whole body reads that parameter's `Object` field and unboxes it: through a cast and
- * Number.floatValue(), or through another static (Object)F. Null for any other call. 459's
- * armeabi-v7a 386513438 reads the hold's start through `LX/0D4F;->A01(LX/01OB;)F`.
- */
-private fun pairFloatField(call: Instruction, called: MethodReference): FieldReference? {
-    if (call.opcode != Opcode.INVOKE_STATIC && call.opcode != Opcode.INVOKE_STATIC_RANGE) return null
-    val parameters = called.parameterTypes.map(Any::toString)
-    val pair = parameters.singleOrNull() ?: return null
-    if (called.returnType != "F" || !pair.startsWith("L") || pair == OBJECT) return null
-    val helper = classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
-        it.name == called.name && it.returnType == "F" && it.parameterTypes.map(Any::toString) == parameters &&
-            AccessFlags.STATIC.isSet(it.accessFlags)
-    } ?: return null
-    val body = helper.code().filter { it.opcode != Opcode.NOP }
-    val read = body.firstOrNull() as? TwoRegisterInstruction ?: return null
-    val field = (read as? ReferenceInstruction)?.reference as? FieldReference ?: return null
-    if (body[0].opcode != Opcode.IGET_OBJECT || read.registerB != helper.parameterRegisterNumber(0) ||
-        field.definingClass != pair || field.type != OBJECT
-    ) {
-        return null
-    }
-    val value = read.registerA
-    val unboxing = body.getOrNull(1)?.methodReference()
-    val toFloat = when {
-        body.getOrNull(1)?.opcode == Opcode.CHECK_CAST && (body[1] as OneRegisterInstruction).registerA == value &&
-            body.getOrNull(2)?.methodReference()?.let { it.definingClass == "Ljava/lang/Number;" && it.name == "floatValue" } == true &&
-            body[2].registers().singleOrNull() == value -> 3
-        unboxing != null && body[1].opcode == Opcode.INVOKE_STATIC && unboxing.returnType == "F" &&
-            unboxing.parameterTypes.map(Any::toString) == listOf(OBJECT) && body[1].registers().singleOrNull() == value -> 2
-        else -> return null
-    }
-    val result = body.getOrNull(toFloat) as? OneRegisterInstruction ?: return null
-    val back = body.getOrNull(toFloat + 1) as? OneRegisterInstruction ?: return null
-    val whole = body.size == toFloat + 2 && body[toFloat].opcode == Opcode.MOVE_RESULT &&
-        body[toFloat + 1].opcode == Opcode.RETURN && back.registerA == result.registerA
-    return field.takeIf { whole }
-}
-
 /** Whether the field write at [at] writes null: the register it writes was set to zero right before. */
 private fun List<Instruction>.nullAt(at: Int): Boolean {
     val value = (this[at] as TwoRegisterInstruction).registerA
@@ -351,12 +301,10 @@ internal class ReelSpeedHooks(
     /** setPlaybackSpeed, and the register of its speed parameter. */
     val setter: Method,
     val speedParameter: String,
-    /** The player's speed setter, the one call setPlaybackSpeed hands its speed to, and whether it's on an interface. */
+    /** The player's speed setter, the one interface call setPlaybackSpeed hands its speed to. */
     val playerSpeed: MethodReference,
-    val speedOnInterface: Boolean,
-    /** The player interface maybeResumePlayer plays the reel through, and the casts and fields from it to the speed setter. */
+    /** The player interface maybeResumePlayer plays the reel through, the one the speed setter is called on. */
     val player: String,
-    val playerPath: List<PlayerStep>,
     /** maybeResumePlayer, the index of its call that plays the reel, and that call's player register. */
     val resume: Method,
     val play: Int,
@@ -366,13 +314,12 @@ internal class ReelSpeedHooks(
     val lockBegun: Int,
     val holdEnded: Int,
     /**
-     * The reset, the index after its lock-end marker and the reason's register there; the method making
-     * its setter call (the reset, or the one calling it), and that call.
+     * The reset, the index after its lock-end marker and the reason's register there, and its one
+     * setPlaybackSpeed call with the speed's register.
      */
     val reset: Method,
     val lockEnded: Int,
     val reason: Int,
-    val resetter: Method,
     val resetCall: Int,
     val resetSpeed: Int,
     /** The reel's ad flag. */
@@ -403,16 +350,14 @@ internal fun findReelSpeedHooks(): ReelSpeedHooks {
     val speedAt = speedCalls.singleOrNull()
         ?: refuse("${setter.text()} makes ${speedCalls.size} calls handing on its float, expected one: the player's speed")
     val playerSpeed = setterCode[speedAt].methodReference()!!
-    val speedOnInterface = setterCode[speedAt].isInterfaceCall()
-    // 456 calls the player itself. 457 casts it to its one implementation, reads its video holder
-    // and the holder's player, and calls that.
-    val (playerType, playerPath) = receiverPath(setterCode, speedAt)
-        ?: refuse("${setter.text()}'s speed call works on something other than a player reached through casts and fields")
+    // The speed call is made on the player itself, through its interface (`LX/0FbS;->Hb5(F)V` on 386614099).
+    val playerType = receiverPath(setterCode, speedAt)?.takeIf { it.steps.isEmpty() && setterCode[speedAt].isInterfaceCall() }?.player
+        ?: refuse("${setter.text()}'s speed call works on something other than the player's interface")
     val playerClass = classDefByOrNull(playerType) ?: refuse("the player interface $playerType isn't in the app")
     if (!AccessFlags.INTERFACE.isSet(playerClass.accessFlags) || !AccessFlags.PUBLIC.isSet(playerClass.accessFlags)) {
         refuse("the player ${playerClass.type} isn't a public interface, so the extension can't call it")
     }
-    requireReachable(playerSpeed, speedOnInterface, playerPath)
+    requireReachable(playerSpeed)
 
     // maybeResumePlayer(reel, ...), a static: plays the reel through the player's (String, boolean) call.
     if (resume.parameterTypes.isEmpty()) refuse("${resume.text()} takes no reel")
@@ -427,31 +372,28 @@ internal fun findReelSpeedHooks(): ReelSpeedHooks {
         ?: refuse("${resume.text()} makes ${plays.size} (String, boolean) calls on the player, expected one")
     val playerRegister = resumeCode[play].registers().first()
 
-    // The hold handler logs a lock beginning as "locked", and a hold let go of without one as "ended".
-    // It's the lambda loading the long-press edge, or where Redex moved that lambda's cases into
-    // statics of their own (457's x86_64 386314286), the one in its class logging a lock.
-    val edge = single(LONG_PRESS_EDGE)
-    val holds = classDefBy(edge.definingClass).methods.filter { method -> method.code().any { it.stringLoaded() == LOCKED_EVENT } }
-    val hold = holds.singleOrNull()
-        ?: refuse("expected one method in ${edge.definingClass} logging \"$LOCKED_EVENT\", found ${holds.size}")
+    // The hold handler, the lambda loading the long-press edge (`LX/0RsF;->invoke` on 386614099), logs a
+    // lock beginning as "locked", and a hold let go of without one as "ended".
+    val hold = single(LONG_PRESS_EDGE)
     val lockBegun = hold.singleString(LOCKED_EVENT) + 1
     hold.requireOnlyFrom("the \"$LOCKED_EVENT\" event", lockBegun)
     val holdEnded = hold.singleString(HOLD_ENDED_EVENT) + 1
     hold.requireOnlyFrom("the \"$HOLD_ENDED_EVENT\" event", holdEnded)
 
-    // The reset logs why a lock ended as "ended", then may set the reel back to normal speed through setPlaybackSpeed.
+    // The reset logs why a lock ended as "ended", then may set the reel back to normal speed through
+    // its one setPlaybackSpeed call (`LX/0Qe2;->A03` on 386614099).
     val reset = single(LOCK_UP_CANCELLED)
     val lockEnded = reset.singleString(HOLD_ENDED_EVENT) + 1
     reset.requireOnlyFrom("the \"$HOLD_ENDED_EVENT\" event", lockEnded)
     val reason = reset.reasonRegister(lockEnded)
-    val resetter = resetSetter(reset, setter)
-    val resetCode = resetter.code()
+    val resetCode = reset.code()
     val resetCalls = resetCode.indices.filter { resetCode[it].methodReference()?.let { call -> call.text() == setter.text() } == true }
-    val resetCall = resetCalls.single()
+    val resetCall = resetCalls.singleOrNull()
+        ?: refuse("${reset.text()} calls ${setter.text()} ${resetCalls.size} times, expected once")
     val resetSpeed = resetCode[resetCall].registers().getOrNull(2)
-        ?: refuse("${resetter.text()}'s call to ${setter.text()} names no speed")
-    val readLater = resetter.readsAfter(resetCall, resetSpeed)
-    if (readLater.isNotEmpty()) refuse("${resetter.text()} reads v$resetSpeed again after its reset, at ${readLater.joinToString()}")
+        ?: refuse("${reset.text()}'s call to ${setter.text()} names no speed")
+    val readLater = reset.readsAfter(resetCall, resetSpeed)
+    if (readLater.isNotEmpty()) refuse("${reset.text()} reads v$resetSpeed again after its reset, at ${readLater.joinToString()}")
 
     // The fast-play hint picks its ads count by the reel's ad flag, tested just before the ads key.
     val nux = single(FAST_PLAY_NUX_SHOWN)
@@ -465,50 +407,18 @@ internal fun findReelSpeedHooks(): ReelSpeedHooks {
     }
 
     return ReelSpeedHooks(
-        setter, setter.parameterRegister(1), playerSpeed, speedOnInterface, playerType, playerPath, resume, play, playerRegister,
-        hold, lockBegun, holdEnded, reset, lockEnded, reason, resetter, resetCall, resetSpeed, adFlag,
+        setter, setter.parameterRegister(1), playerSpeed, playerType, resume, play, playerRegister,
+        hold, lockBegun, holdEnded, reset, lockEnded, reason, resetCall, resetSpeed, adFlag,
     )
 }
 
-/**
- * The method making the reset's one call of [setter]: the reset itself, or on 459's armeabi-v7a and
- * x86 builds the one method of its class calling it, which Redex split the reset out of (`LX/0EAv;->A03`
- * calling A02 on 386513438). That caller calls the reset before its own setter call, so the lock's end
- * still reaches the extension before the speed is asked for.
- */
-private fun resetSetter(reset: Method, setter: Method): Method {
-    fun Method.setterCalls(): List<Int> {
-        val code = code()
-        return code.indices.filter { code[it].methodReference()?.text() == setter.text() }
-    }
-    val own = reset.setterCalls()
-    if (own.isNotEmpty()) {
-        if (own.size != 1) refuse("${reset.text()} calls ${setter.text()} ${own.size} times, expected once")
-        return reset
-    }
-    val callers = classDefBy(reset.definingClass).methods.filter { method ->
-        method.code().any { it.methodReference()?.text() == reset.text() }
-    }
-    val caller = callers.singleOrNull()
-        ?: refuse("${reset.text()} calls ${setter.text()} 0 times, expected once, and ${callers.size} methods of its class call it, not one")
-    val code = caller.code()
-    val resets = code.indices.filter { code[it].methodReference()?.text() == reset.text() }
-    val sets = caller.setterCalls()
-    if (resets.size != 1 || sets.size != 1) {
-        refuse("${caller.text()}, which calls the reset ${reset.text()} ${resets.size} times, calls ${setter.text()} ${sets.size} times, expected once each")
-    }
-    if (resets.single() > sets.single()) refuse("${caller.text()} sets the speed before it calls the reset ${reset.text()}")
-    return caller
-}
-
-/** Throws unless the extension can reach the speed call along [path]: every class, field and the call public. */
-private fun requireReachable(call: MethodReference, onInterface: Boolean, path: List<PlayerStep>) {
-    unreachableAlong(path).firstOrNull()?.let { refuse("the extension can't reach $it on the way to the player's speed") }
+/** Throws unless the extension can call the player's speed [call]: a public method of a public interface. */
+private fun requireReachable(call: MethodReference) {
     val callClass = classDefByOrNull(call.definingClass) ?: refuse("the player's speed ${call.definingClass} isn't in the app")
     if (!AccessFlags.PUBLIC.isSet(callClass.accessFlags)) refuse("the player's speed ${callClass.type} isn't public")
     val method = callClass.methods.singleOrNull { it.name == call.name && it.parameterTypes.map(Any::toString) == listOf("F") && it.returnType == "V" }
         ?: refuse("${callClass.type} doesn't declare ${call.name}(F)V")
-    if (onInterface != AccessFlags.INTERFACE.isSet(callClass.accessFlags) || !AccessFlags.PUBLIC.isSet(method.accessFlags)) {
+    if (!AccessFlags.INTERFACE.isSet(callClass.accessFlags) || !AccessFlags.PUBLIC.isSet(method.accessFlags)) {
         refuse("${call.definingClass}->${call.name}(F)V isn't a public method the extension can call")
     }
 }
@@ -542,12 +452,11 @@ internal fun applyReelSpeedHooks(found: ReelSpeedHooks) {
     }
 
     val reset = mutable(found.reset)
-    val resetter = if (found.resetter === found.reset) reset else mutable(found.resetter)
     val speed = found.resetSpeed
-    // In one method the later index goes first; in two, the order doesn't matter.
+    // The later index goes first.
     val writes = listOf<Pair<Int, () -> Unit>>(
         found.resetCall to {
-            resetter.addInstructionsAtControlFlowLabel(
+            reset.addInstructionsAtControlFlowLabel(
                 found.resetCall,
                 """
                     invoke-static/range { v$speed .. v$speed }, $RESET_SPEED
@@ -566,14 +475,11 @@ internal fun applyReelSpeedHooks(found: ReelSpeedHooks) {
 internal class ReelSpeedStubs(val setPlayerSpeed: MutableMethod, val adItem: MutableMethod) {
     fun fill(found: ReelSpeedHooks) {
         val call = found.playerSpeed
-        val invoke = if (found.speedOnInterface) "invoke-interface" else "invoke-virtual"
-        val path = found.playerPath.walk("p0", ":none")
-        val cast = if (found.playerPath.firstOrNull()?.type != null) "" else "check-cast p0, ${found.player}\n"
         setPlayerSpeed.addInstructions(
             0,
             """
-                $cast$path$invoke { p0, p1 }, ${call.definingClass}->${call.name}(F)V
-                :none
+                check-cast p0, ${found.player}
+                invoke-interface { p0, p1 }, ${call.definingClass}->${call.name}(F)V
                 return-void
             """,
         )
@@ -618,7 +524,7 @@ private fun Method.requireOnlyFrom(what: String, index: Int) {
 
 /**
  * The register holding the reason the reset logs at [index]: the one each of [LOCK_END_REASONS] is
- * loaded into, and on every path there either a string it loads itself (456 loads the scroll's
+ * loaded into, and on every path there either a string it loads itself (386614099 loads the scroll's
  * "scroll_away" too) or a string a call just returned.
  */
 private fun Method.reasonRegister(index: Int): Int {

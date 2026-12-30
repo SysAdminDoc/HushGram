@@ -109,8 +109,9 @@ class StartReelsWithSoundHookTest {
                 val code = onCreate.code()
                 val ask = code.indexOfFirst { it.referenceText() == REEL_WANTED }
                 assertTrue("$what: right after the super call", code[ask - 1].opcode == Opcode.INVOKE_SUPER && code[ask - 1].referenceText()!!.contains("->onCreate($bundle)V"))
-                // 453's setter takes a second flag, whether the user changed it, which the hook loads as 0 first.
-                val extra = if (site.setter.parameterTypes.size == 2) 1 else 0
+                // The setter takes a second flag, whether the user changed it (LX/03fa;->A05(ZZ)V on
+                // 386614099), which the hook loads as 0 first.
+                val extra = 1
                 val created = hookLength + extra
                 assertEquals(
                     "$what: the hook",
@@ -122,7 +123,7 @@ class StartReelsWithSoundHookTest {
                     ) + List(extra) { Opcode.CONST_4 } + Opcode.INVOKE_VIRTUAL,
                     code.subList(ask, ask + created).map { it.opcode },
                 )
-                if (extra == 1) assertEquals("$what: not the user's own change", 0, (code[ask + 20] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals("$what: not the user's own change", 0, (code[ask + 20] as NarrowLiteralInstruction).narrowLiteral)
                 assertEquals("$what: the config", site.config.toString(), code[ask + 3].referenceText())
                 assertEquals("$what: its source", site.source.toString(), code[ask + 6].referenceText())
                 assertEquals("$what: asked with the source", REEL_START_WITH_SOUND, code[ask + 8].referenceText())

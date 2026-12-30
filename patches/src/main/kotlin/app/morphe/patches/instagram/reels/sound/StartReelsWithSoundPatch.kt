@@ -196,7 +196,7 @@ internal fun findReelSoundSite(): ReelSoundSite {
     }
     if (!reachable) refuse("$where can't reach the audio state $stateType from the Reels viewer")
 
-    // One more local each for the setter's second flag, which 453 added.
+    // One more local each for the setter's second flag.
     val scratch = onCreate.freeLocalsAt(PATCH, index, 4)
     val onPause = viewer.lifecycle("onPause")
     val onResume = viewer.lifecycle("onResume")
@@ -297,12 +297,10 @@ private fun ClassDef.lifecycle(name: String): Method {
  * along the way goes on to Instagram's own code.
  */
 internal fun applyReelSound(site: ReelSoundSite) {
-    // 453's setter also takes whether the user changed it, false here as in Start stories with sound.
-    fun setter(state: Int, value: Int, extra: Int) = if (site.setter.parameterTypes.size == 2) {
+    // The setter also takes whether the user changed it (LX/03fa;->A05(ZZ)V on 386614099), false here
+    // as in Start stories with sound.
+    fun setter(state: Int, value: Int, extra: Int) =
         "const/4 v$extra, 0x0\n                invoke-virtual { v$state, v$value, v$extra }, ${site.setter}"
-    } else {
-        "invoke-virtual { v$state, v$value }, ${site.setter}"
-    }
     val (flag, state, viewer, setterExtra) = site.scratch
     // The config stays in the state's register for the ask and the source goes in the setter's
     // extra one, which nothing reads until the setter loads its flag there.

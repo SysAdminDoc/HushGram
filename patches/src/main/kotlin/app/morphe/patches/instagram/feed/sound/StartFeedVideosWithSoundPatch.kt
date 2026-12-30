@@ -319,7 +319,7 @@ internal fun writesReaching(method: Method, at: Int, register: Int): Set<Int> {
  * In front of the call that gives the video's state object its sound flag: when the flag is false, ask
  * [FEED_START_WITH_SOUND] with the controller, and on a yes make the flag true, take the account's
  * audio state from the controller's session and set it to on, with false for the setter's second
- * boolean where it takes one, as the story hook does. No session goes straight on. When the flag is
+ * boolean, as the story hook does. No session goes straight on. When the flag is
  * already true, ask [FEED_KEEPS_MUTED], and on a yes make it false, leaving the account's state alone.
  *
  * The hook takes the call's own label, so a branch to the call goes through the hook too.
@@ -328,11 +328,7 @@ internal fun writesReaching(method: Method, at: Int, register: Int): Set<Int> {
  */
 internal fun applyFeedSound(site: FeedSoundSite) {
     val (answer, state, extra) = site.scratch
-    val setter = if (site.setter.parameterTypes.size == 2) {
-        "const/4 v$extra, 0x0\n                invoke-virtual { v$state, v${site.flag}, v$extra }, ${site.setter}"
-    } else {
-        "invoke-virtual { v$state, v${site.flag} }, ${site.setter}"
-    }
+    val setter = "const/4 v$extra, 0x0\n                invoke-virtual { v$state, v${site.flag}, v$extra }, ${site.setter}"
     mutable(site.start).apply {
         val call = getInstruction<FiveRegisterInstruction>(site.index)
         addInstruction(
