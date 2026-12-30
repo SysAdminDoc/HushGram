@@ -146,7 +146,8 @@ internal fun findAiLabel(): AiLabelSites {
     val getters = media.methods.filter { method ->
         method.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(method.accessFlags) && method.loads(key)
     }
-    // 458 keeps the label in Media's holder object (heldGetter writes the getter there).
+    // 460 keeps the label in Media's holder object with no getter loading its hash (LX/09a3;->A0B on
+    // 386614099), so heldGetter writes one there.
     val getter = getters.singleOrNull() ?: heldGetter(MEDIA, AI_LABEL_FIELD).takeIf { getters.isEmpty() }
         ?: refuse("expected one getter on $MEDIA for $AI_LABEL_FIELD, found ${getters.map { it.name }}")
     if (!AccessFlags.PUBLIC.isSet(media.accessFlags) || !AccessFlags.PUBLIC.isSet(getter.accessFlags)) {
