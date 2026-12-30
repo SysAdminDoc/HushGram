@@ -318,10 +318,17 @@ internal fun findPickerSites(): PickerSites {
     ) refuse("$FRAGMENT has no public startActivityForResult(Intent, int) for the extension to call")
 
     // The gallery fragment's result handler: onActivityResult loading "stagedProxy", naming the
-    // gallery's class, reading the item's address and then, once, its MIME type.
+    // gallery's class, reading the item's address and then, once, its MIME type. 460's 386614048 to
+    // 386614051 load the name in a static ()V the handler calls to throw (0AtB.A1F on 386614049).
+    fun throwsStagedProxy(call: MethodReference) = call.parameterTypes.isEmpty() && call.returnType == "V" &&
+        classDefByOrNull(call.definingClass)?.methods?.firstOrNull { it.name == call.name && it.parameterTypes.isEmpty() }
+            ?.let { AccessFlags.STATIC.isSet(it.accessFlags) && loadsString(it, STAGED_PROXY) } == true
     val results = classesLoadingString(STAGED_PROXY).flatMap { it.methods }.filter { method ->
         method.name == "onActivityResult" && method.returnType == "V" &&
-            method.parameterTypes.map(Any::toString) == listOf("I", "I", INTENT) && loadsString(method, STAGED_PROXY) &&
+            method.parameterTypes.map(Any::toString) == listOf("I", "I", INTENT) &&
+            (loadsString(method, STAGED_PROXY) || method.code().any { line ->
+                line.opcode == Opcode.INVOKE_STATIC && line.methodRef()?.let(::throwsStagedProxy) == true
+            }) &&
             method.code().any { it.mentions(opener.definingClass) }
     }
     val result = results.singleOrNull() ?: refuse("expected one new post gallery result handler, found ${results.size}")
