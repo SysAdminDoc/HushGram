@@ -4528,6 +4528,6 @@ Turn on %s first.	Attiva prima %s.
 # context: Stories > iOS look for shared posts, slider for the username size on the shared post card (#1284)
 Name size	Dimensione del nome
 How big the name on a shared post's card is. At the standard setting it's the size the iPhone app draws it. A change shows on the next post you share.	Quanto è grande il nome sulla scheda di un post condiviso. Con l'impostazione standard ha la dimensione con cui lo disegna l'app per iPhone. Una modifica si vede nel prossimo post che condividi.
-# context: Liquid glass screens switch, the Explore and profile top bars turn to frosted glass (#1285)
-Glass top bars on Explore and profiles	Barre in alto di vetro in Esplora e nei profili
-The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	Le barre in alto di Esplora e dei profili diventano di vetro smerigliato come la barra in alto trasparente della Home, e ciò che scorre sotto si vede sfocato. La sfocatura richiede Android 12 o successivo.
+# context: Liquid glass screens switch, the top bars on Explore, profiles and the Messages inbox turn to frosted glass (#1285)
+Glass top bars on Explore, profiles and Messages	Barre in alto di vetro in Esplora, nei profili e in Messaggi
+The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	Le barre in alto di Esplora, dei profili e della posta in Messaggi diventano di vetro smerigliato come la barra in alto trasparente della Home, e ciò che scorre sotto si vede sfocato. La sfocatura richiede Android 12 o successivo.

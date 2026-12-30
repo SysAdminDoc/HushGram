@@ -2081,8 +2081,8 @@ public final class TableDe_1 {
                 "Glas-Tab-Leiste");
         table.put("Glass top bar in chats",
                 "Glas in der oberen Leiste von Chats");
-        table.put("Glass top bars on Explore and profiles",
-                "Glasleisten oben in Entdecken und Profilen");
+        table.put("Glass top bars on Explore, profiles and Messages",
+                "Glasleisten oben in Entdecken, Profilen und Nachrichten");
         table.put("Glow speed",
                 "Tempo des Leuchtens");
         table.put("Glow spread",
@@ -6277,8 +6277,8 @@ public final class TableDe_1 {
                 "Der Tab, den du daf\u00fcr gedr\u00fcckt h\u00e4ltst. Ein normales Tippen auf den Tab \u00f6ffnet ihn weiterhin.");
         table.put("The time on the seek bar counts down what's left of the video, like -0:33 / 0:45. A tap on the time switches back.",
                 "Die Zeit \u00fcber der Zeitleiste z\u00e4hlt herunter, wie viel vom Video noch \u00fcbrig ist, etwa -0:33 / 0:45. Ein Tippen auf die Zeit schaltet zur\u00fcck.");
-        table.put("The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
-                "Die oberen Leisten in Entdecken und Profilen werden zu Milchglas wie die durchsichtige obere Leiste der Startseite, und was darunter hochscrollt, scheint unscharf durch. Der Weichzeichner braucht Android 12 oder neuer.");
+        table.put("The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
+                "Die oberen Leisten in Entdecken, in Profilen und im Posteingang der Nachrichten werden zu Milchglas wie die durchsichtige obere Leiste der Startseite, und was darunter hochscrollt, scheint unscharf durch. Der Weichzeichner braucht Android 12 oder neuer.");
         table.put("The top of Home goes back to your header text, or to Instagram's logo.",
                 "Oben auf der Startseite steht wieder dein Text oder das Instagram-Logo.");
         table.put("The top of Home says %1$s.",

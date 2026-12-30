@@ -218,10 +218,11 @@ final class LiquidGlassCategory {
         glass.addPreference(toggle(context, Settings.GLASS_ACTIVITY_EDGES, L10n.t("Frosted edges on Activity"),
                 slowsOlderPhones(L10n.t("Activity, the screen the heart opens, blurs softly under its top bar and "
                         + "above the tab bar. Needs Android 12 or newer for the blur."))));
-        glass.addPreference(toggle(context, Settings.GLASS_SCREEN_TOP_BARS, L10n.t("Glass top bars on Explore and profiles"),
-                slowsOlderPhones(L10n.t("The top bars on Explore and profiles turn to frosted glass like Home's "
-                        + "see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 "
-                        + "or newer for the blur."))));
+        glass.addPreference(toggle(context, Settings.GLASS_SCREEN_TOP_BARS,
+                L10n.t("Glass top bars on Explore, profiles and Messages"),
+                slowsOlderPhones(L10n.t("The top bars on Explore, profiles and the Messages inbox turn to frosted "
+                        + "glass like Home's see-through top bar, and what scrolls up under them shows through "
+                        + "blurred. Needs Android 12 or newer for the blur."))));
         glass.addPreference(toggle(context, Settings.GLASS_MENUS, L10n.t("Glass menus"),
                 L10n.t("HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. "
                         + "Needs Android 12 or newer for the blur.")));

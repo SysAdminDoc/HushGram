@@ -2081,8 +2081,8 @@ public final class TableFr_1 {
                 "Barre d'onglets en verre");
         table.put("Glass top bar in chats",
                 "Barre du haut en verre des discussions");
-        table.put("Glass top bars on Explore and profiles",
-                "Barres du haut en verre dans Explorer et les profils");
+        table.put("Glass top bars on Explore, profiles and Messages",
+                "Barres du haut en verre dans Explorer, les profils et Messages");
         table.put("Glow speed",
                 "Vitesse du halo");
         table.put("Glow spread",
@@ -6277,8 +6277,8 @@ public final class TableFr_1 {
                 "L'onglet sur lequel faire un appui long pour cela. Un appui normal sur cet onglet l'ouvre toujours.");
         table.put("The time on the seek bar counts down what's left of the video, like -0:33 / 0:45. A tap on the time switches back.",
                 "Le temps sur la barre de lecture d\u00e9compte ce qui reste de la vid\u00e9o, comme -0:33 / 0:45. Un appui sur le temps revient \u00e0 l'affichage normal.");
-        table.put("The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
-                "Les barres du haut d'Explorer et des profils passent en verre d\u00e9poli comme la barre du haut transparente de l'Accueil, et ce qui d\u00e9file dessous appara\u00eet flout\u00e9. Le flou n\u00e9cessite Android 12 ou plus r\u00e9cent.");
+        table.put("The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
+                "Les barres du haut d'Explorer, des profils et de la bo\u00eete de r\u00e9ception de Messages passent en verre d\u00e9poli comme la barre du haut transparente de l'Accueil, et ce qui d\u00e9file dessous appara\u00eet flout\u00e9. Le flou n\u00e9cessite Android 12 ou plus r\u00e9cent.");
         table.put("The top of Home goes back to your header text, or to Instagram's logo.",
                 "Le haut de l'Accueil revient \u00e0 votre texte d'en-t\u00eate, ou au logo d'Instagram.");
         table.put("The top of Home says %1$s.",

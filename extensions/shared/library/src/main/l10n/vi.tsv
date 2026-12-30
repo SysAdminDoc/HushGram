@@ -4445,6 +4445,6 @@ Turn on %s first.	Hãy bật %s trước.
 # context: Stories > iOS look for shared posts, slider for the username size on the shared post card (#1284)
 Name size	Cỡ tên
 How big the name on a shared post's card is. At the standard setting it's the size the iPhone app draws it. A change shows on the next post you share.	Tên trên thẻ bài viết được chia sẻ lớn cỡ nào. Ở mức tiêu chuẩn, tên có cỡ bằng cỡ ứng dụng iPhone vẽ. Thay đổi hiện ở bài viết tiếp theo bạn chia sẻ.
-# context: Liquid glass screens switch, the Explore and profile top bars turn to frosted glass (#1285)
-Glass top bars on Explore and profiles	Thanh trên cùng bằng kính ở Khám phá và trang cá nhân
-The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	Thanh trên cùng ở Khám phá và trang cá nhân chuyển thành kính mờ giống thanh trên cùng trong suốt ở Trang chủ, và nội dung cuộn lên bên dưới hiện ra mờ nhòe. Hiệu ứng làm mờ cần Android 12 trở lên.
+# context: Liquid glass screens switch, the top bars on Explore, profiles and the Messages inbox turn to frosted glass (#1285)
+Glass top bars on Explore, profiles and Messages	Thanh trên cùng bằng kính ở Khám phá, trang cá nhân và Tin nhắn
+The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	Thanh trên cùng ở Khám phá, trang cá nhân và hộp thư Tin nhắn chuyển thành kính mờ giống thanh trên cùng trong suốt ở Trang chủ, và nội dung cuộn lên bên dưới hiện ra mờ nhòe. Hiệu ứng làm mờ cần Android 12 trở lên.

@@ -64,7 +64,10 @@ private fun refuse(why: String): Nothing = throw PatchException("$PATCH: $why")
  */
 internal fun findInboxPadding(): InboxPaddingSites? {
     fun none(why: String): InboxPaddingSites? {
-        patchLog.info("$PATCH: $why, so the Messages inbox's top bar stays as it is under Glass top bars on Explore and profiles")
+        patchLog.info(
+            "$PATCH: $why, so the Messages inbox's top bar stays as it is under Glass top bars on Explore, profiles " +
+                "and Messages",
+        )
         return null
     }
     val lists = classesLoadingString(INBOX_LIST_TAG).flatMap { it.methods }

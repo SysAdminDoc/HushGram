@@ -2081,8 +2081,8 @@ public final class TablePt_rBR_1 {
                 "Barra de abas de vidro");
         table.put("Glass top bar in chats",
                 "Vidro na barra superior dos chats");
-        table.put("Glass top bars on Explore and profiles",
-                "Barras de cima de vidro no Explorar e nos perfis");
+        table.put("Glass top bars on Explore, profiles and Messages",
+                "Barras de cima de vidro no Explorar, nos perfis e em Mensagens");
         table.put("Glow speed",
                 "Velocidade do brilho");
         table.put("Glow spread",
@@ -6277,8 +6277,8 @@ public final class TablePt_rBR_1 {
                 "A aba que voc\u00ea toca e segura para isso. Um toque normal nessa aba ainda a abre.");
         table.put("The time on the seek bar counts down what's left of the video, like -0:33 / 0:45. A tap on the time switches back.",
                 "O tempo na barra de progresso conta para tr\u00e1s o que falta do v\u00eddeo, como -0:33 / 0:45. Um toque no tempo volta ao normal.");
-        table.put("The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
-                "As barras de cima do Explorar e dos perfis viram vidro fosco como a barra de cima transl\u00facida do In\u00edcio, e o que rola por baixo aparece desfocado. O desfoque exige Android 12 ou mais recente.");
+        table.put("The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
+                "As barras de cima do Explorar, dos perfis e da caixa de entrada de Mensagens viram vidro fosco como a barra de cima transl\u00facida do In\u00edcio, e o que rola por baixo aparece desfocado. O desfoque exige Android 12 ou mais recente.");
         table.put("The top of Home goes back to your header text, or to Instagram's logo.",
                 "O topo do In\u00edcio volta a mostrar seu texto, ou o logo do Instagram.");
         table.put("The top of Home says %1$s.",

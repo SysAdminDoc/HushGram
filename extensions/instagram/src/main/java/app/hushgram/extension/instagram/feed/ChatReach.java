@@ -67,7 +67,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Until Instagram's list has asked for that padding there, the list keeps its bottom, and the message bar's glass has
  * messages behind its top half only, as before #729.
  *
- * <p>The Messages inbox's chats run on under its top bar the same way with Glass top bars on Explore and profiles on
+ * <p>The Messages inbox's chats run on under its top bar too with Glass top bars on Explore, profiles and Messages on
  * (#1285, {@link #inbox}). Instagram 460 lays that Compose list out below the bar, so the list is pulled up to the bar's
  * top, not behind the status bar, and never taken down: it already runs down behind the tab bar. The room above goes to
  * the padding at the top of its content: the patch hands each padding Instagram builds for that list to

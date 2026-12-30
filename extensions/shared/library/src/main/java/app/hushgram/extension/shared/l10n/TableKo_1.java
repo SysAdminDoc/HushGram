@@ -2081,8 +2081,8 @@ public final class TableKo_1 {
                 "\uc720\ub9ac \ud0ed \ubc14");
         table.put("Glass top bar in chats",
                 "\ucc44\ud305 \uc0c1\ub2e8 \ubc14 \uc720\ub9ac \ud6a8\uacfc");
-        table.put("Glass top bars on Explore and profiles",
-                "\ud0d0\uc0c9\uacfc \ud504\ub85c\ud544\uc758 \uc720\ub9ac \uc0c1\ub2e8 \ubc14");
+        table.put("Glass top bars on Explore, profiles and Messages",
+                "\ud0d0\uc0c9, \ud504\ub85c\ud544, \uba54\uc2dc\uc9c0\uc758 \uc720\ub9ac \uc0c1\ub2e8 \ubc14");
         table.put("Glow speed",
                 "\ube5b \uc18d\ub3c4");
         table.put("Glow spread",
@@ -6277,8 +6277,8 @@ public final class TableKo_1 {
                 "\uc774 \uae30\ub2a5\uc744 \uc704\ud574 \uae38\uac8c \ub204\ub974\ub294 \ud0ed. \uadf8 \ud0ed\uc744 \uadf8\ub0e5 \ud0ed\ud558\uba74 \ud3c9\uc18c\ucc98\ub7fc \uc5f4\ub9bd\ub2c8\ub2e4");
         table.put("The time on the seek bar counts down what's left of the video, like -0:33 / 0:45. A tap on the time switches back.",
                 "\ud0d0\uc0c9 \ub9c9\ub300\uc758 \uc2dc\uac04\uc774 -0:33 / 0:45\ucc98\ub7fc \ub3d9\uc601\uc0c1\uc758 \ub0a8\uc740 \uc2dc\uac04\uc744 \uac70\uafb8\ub85c \uc149\ub2c8\ub2e4. \uc2dc\uac04\uc744 \ud0ed\ud558\uba74 \ub2e4\uc2dc \ubc14\ub01d\ub2c8\ub2e4.");
-        table.put("The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
-                "\ud0d0\uc0c9\uacfc \ud504\ub85c\ud544\uc758 \uc0c1\ub2e8 \ubc14\uac00 \ud648\uc758 \ud22c\uba85\ud55c \uc0c1\ub2e8 \ubc14\ucc98\ub7fc \ubc18\ud22c\uba85 \uc720\ub9ac\ub85c \ubc14\ub00c\uace0, \uc544\ub798\ub85c \uc2a4\ud06c\ub864\ub418\ub294 \ub0b4\uc6a9\uc774 \ud750\ub9ac\uac8c \ube44\uccd0 \ubcf4\uc785\ub2c8\ub2e4. \ud750\ub9bc \ud6a8\uacfc\ub294 Android 12 \uc774\uc0c1\uc774 \ud544\uc694\ud569\ub2c8\ub2e4.");
+        table.put("The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
+                "\ud0d0\uc0c9, \ud504\ub85c\ud544, \uba54\uc2dc\uc9c0\ud568\uc758 \uc0c1\ub2e8 \ubc14\uac00 \ud648\uc758 \ud22c\uba85\ud55c \uc0c1\ub2e8 \ubc14\ucc98\ub7fc \ubc18\ud22c\uba85 \uc720\ub9ac\ub85c \ubc14\ub00c\uace0, \uc544\ub798\ub85c \uc2a4\ud06c\ub864\ub418\ub294 \ub0b4\uc6a9\uc774 \ud750\ub9ac\uac8c \ube44\uccd0 \ubcf4\uc785\ub2c8\ub2e4. \ud750\ub9bc \ud6a8\uacfc\ub294 Android 12 \uc774\uc0c1\uc774 \ud544\uc694\ud569\ub2c8\ub2e4.");
         table.put("The top of Home goes back to your header text, or to Instagram's logo.",
                 "\ud648 \uc0c1\ub2e8\uc774 \ub0b4 \ubb38\uad6c \ub610\ub294 Instagram \ub85c\uace0\ub85c \ub3cc\uc544\uac11\ub2c8\ub2e4.");
         table.put("The top of Home says %1$s.",

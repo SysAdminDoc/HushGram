@@ -2081,8 +2081,8 @@ public final class TableVi_1 {
                 "Thanh tab k\u00ednh");
         table.put("Glass top bar in chats",
                 "K\u00ednh \u1edf thanh tr\u00ean c\u00f9ng c\u1ee7a cu\u1ed9c tr\u00f2 chuy\u1ec7n");
-        table.put("Glass top bars on Explore and profiles",
-                "Thanh tr\u00ean c\u00f9ng b\u1eb1ng k\u00ednh \u1edf Kh\u00e1m ph\u00e1 v\u00e0 trang c\u00e1 nh\u00e2n");
+        table.put("Glass top bars on Explore, profiles and Messages",
+                "Thanh tr\u00ean c\u00f9ng b\u1eb1ng k\u00ednh \u1edf Kh\u00e1m ph\u00e1, trang c\u00e1 nh\u00e2n v\u00e0 Tin nh\u1eafn");
         table.put("Glow speed",
                 "T\u1ed1c \u0111\u1ed9 qu\u1ea7ng s\u00e1ng");
         table.put("Glow spread",
@@ -6277,8 +6277,8 @@ public final class TableVi_1 {
                 "Tab b\u1ea1n nh\u1ea5n gi\u1eef \u0111\u1ec3 d\u00f9ng t\u00ednh n\u0103ng n\u00e0y. Ch\u1ea1m th\u01b0\u1eddng v\u00e0o tab \u0111\u00f3 v\u1eabn m\u1edf tab nh\u01b0 c\u0169.");
         table.put("The time on the seek bar counts down what's left of the video, like -0:33 / 0:45. A tap on the time switches back.",
                 "Th\u1eddi gian tr\u00ean thanh tua \u0111\u1ebfm ng\u01b0\u1ee3c ph\u1ea7n c\u00f2n l\u1ea1i c\u1ee7a video, nh\u01b0 -0:33 / 0:45. Ch\u1ea1m v\u00e0o th\u1eddi gian \u0111\u1ec3 chuy\u1ec3n l\u1ea1i.");
-        table.put("The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
-                "Thanh tr\u00ean c\u00f9ng \u1edf Kh\u00e1m ph\u00e1 v\u00e0 trang c\u00e1 nh\u00e2n chuy\u1ec3n th\u00e0nh k\u00ednh m\u1edd gi\u1ed1ng thanh tr\u00ean c\u00f9ng trong su\u1ed1t \u1edf Trang ch\u1ee7, v\u00e0 n\u1ed9i dung cu\u1ed9n l\u00ean b\u00ean d\u01b0\u1edbi hi\u1ec7n ra m\u1edd nh\u00f2e. Hi\u1ec7u \u1ee9ng l\u00e0m m\u1edd c\u1ea7n Android 12 tr\u1edf l\u00ean.");
+        table.put("The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
+                "Thanh tr\u00ean c\u00f9ng \u1edf Kh\u00e1m ph\u00e1, trang c\u00e1 nh\u00e2n v\u00e0 h\u1ed9p th\u01b0 Tin nh\u1eafn chuy\u1ec3n th\u00e0nh k\u00ednh m\u1edd gi\u1ed1ng thanh tr\u00ean c\u00f9ng trong su\u1ed1t \u1edf Trang ch\u1ee7, v\u00e0 n\u1ed9i dung cu\u1ed9n l\u00ean b\u00ean d\u01b0\u1edbi hi\u1ec7n ra m\u1edd nh\u00f2e. Hi\u1ec7u \u1ee9ng l\u00e0m m\u1edd c\u1ea7n Android 12 tr\u1edf l\u00ean.");
         table.put("The top of Home goes back to your header text, or to Instagram's logo.",
                 "\u0110\u1ea7u trang ch\u1ee7 tr\u1edf l\u1ea1i ch\u1eef c\u1ee7a b\u1ea1n, ho\u1eb7c logo Instagram.");
         table.put("The top of Home says %1$s.",

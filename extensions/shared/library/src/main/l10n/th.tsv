@@ -4525,6 +4525,6 @@ Turn on %s first.	เปิด %s ก่อน
 # context: Stories > iOS look for shared posts, slider for the username size on the shared post card (#1284)
 Name size	ขนาดชื่อ
 How big the name on a shared post's card is. At the standard setting it's the size the iPhone app draws it. A change shows on the next post you share.	ขนาดของชื่อบนการ์ดโพสต์ที่แชร์ ที่การตั้งค่ามาตรฐานจะมีขนาดเท่ากับที่แอป iPhone แสดง การเปลี่ยนแปลงจะแสดงในโพสต์ถัดไปที่คุณแชร์
-# context: Liquid glass screens switch, the Explore and profile top bars turn to frosted glass (#1285)
-Glass top bars on Explore and profiles	แถบด้านบนแบบกระจกในสำรวจและโปรไฟล์
-The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	แถบด้านบนในสำรวจและโปรไฟล์จะกลายเป็นกระจกฝ้าเหมือนแถบด้านบนแบบโปร่งแสงในหน้าหลัก และสิ่งที่เลื่อนขึ้นไปใต้แถบจะมองเห็นแบบเบลอ ต้องใช้ Android 12 ขึ้นไปสำหรับเอฟเฟกต์เบลอ
+# context: Liquid glass screens switch, the top bars on Explore, profiles and the Messages inbox turn to frosted glass (#1285)
+Glass top bars on Explore, profiles and Messages	แถบด้านบนแบบกระจกในสำรวจ โปรไฟล์ และข้อความ
+The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	แถบด้านบนในสำรวจ โปรไฟล์ และกล่องข้อความจะกลายเป็นกระจกฝ้าเหมือนแถบด้านบนแบบโปร่งแสงในหน้าหลัก และสิ่งที่เลื่อนขึ้นไปใต้แถบจะมองเห็นแบบเบลอ ต้องใช้ Android 12 ขึ้นไปสำหรับเอฟเฟกต์เบลอ

@@ -2081,8 +2081,8 @@ public final class TableIn_1 {
                 "Bilah tab kaca");
         table.put("Glass top bar in chats",
                 "Kaca di bilah atas chat");
-        table.put("Glass top bars on Explore and profiles",
-                "Bilah atas kaca di Jelajahi dan profil");
+        table.put("Glass top bars on Explore, profiles and Messages",
+                "Bilah atas kaca di Jelajahi, profil, dan Pesan");
         table.put("Glow speed",
                 "Kecepatan cahaya");
         table.put("Glow spread",
@@ -6277,8 +6277,8 @@ public final class TableIn_1 {
                 "Tab yang kamu tekan lama untuk ini. Ketukan biasa pada tab itu tetap membukanya.");
         table.put("The time on the seek bar counts down what's left of the video, like -0:33 / 0:45. A tap on the time switches back.",
                 "Waktu di bilah geser menghitung mundur sisa video, seperti -0:33 / 0:45. Ketuk waktunya untuk kembali.");
-        table.put("The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
-                "Bilah atas di Jelajahi dan profil berubah menjadi kaca buram seperti bilah atas tembus pandang di Beranda, dan konten yang bergulir di bawahnya terlihat samar. Efek blur butuh Android 12 atau lebih baru.");
+        table.put("The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
+                "Bilah atas di Jelajahi, profil, dan kotak masuk Pesan berubah menjadi kaca buram seperti bilah atas tembus pandang di Beranda, dan konten yang bergulir di bawahnya terlihat samar. Efek blur butuh Android 12 atau lebih baru.");
         table.put("The top of Home goes back to your header text, or to Instagram's logo.",
                 "Bagian atas Beranda kembali ke teksmu, atau ke logo Instagram.");
         table.put("The top of Home says %1$s.",

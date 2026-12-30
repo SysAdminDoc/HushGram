@@ -2081,8 +2081,8 @@ public final class TableTr_1 {
                 "Cam sekme \u00e7ubu\u011fu");
         table.put("Glass top bar in chats",
                 "Sohbetlerde \u00fcst \u00e7ubukta cam");
-        table.put("Glass top bars on Explore and profiles",
-                "Ke\u015ffet ve profillerde cam \u00fcst \u00e7ubuklar");
+        table.put("Glass top bars on Explore, profiles and Messages",
+                "Ke\u015ffet, profiller ve Mesajlar'da cam \u00fcst \u00e7ubuklar");
         table.put("Glow speed",
                 "Par\u0131lt\u0131 h\u0131z\u0131");
         table.put("Glow spread",
@@ -6277,8 +6277,8 @@ public final class TableTr_1 {
                 "Bunun i\u00e7in bas\u0131l\u0131 tuttu\u011fun sekme. O sekmeye normal dokunu\u015f yine onu a\u00e7ar.");
         table.put("The time on the seek bar counts down what's left of the video, like -0:33 / 0:45. A tap on the time switches back.",
                 "\u0130lerleme \u00e7ubu\u011fundaki s\u00fcre, videonun kalan\u0131n\u0131 geri sayar, \u00f6rne\u011fin -0:33 / 0:45. S\u00fcreye dokununca geri d\u00f6ner.");
-        table.put("The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
-                "Ke\u015ffet ve profillerdeki \u00fcst \u00e7ubuklar, Ana Sayfa'n\u0131n saydam \u00fcst \u00e7ubu\u011fu gibi buzlu cama d\u00f6n\u00fc\u015f\u00fcr ve altlar\u0131ndan kayan i\u00e7erik bulan\u0131k g\u00f6r\u00fcn\u00fcr. Bulan\u0131kl\u0131k i\u00e7in Android 12 veya daha yenisi gerekir.");
+        table.put("The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
+                "Ke\u015ffet, profiller ve Mesajlar gelen kutusundaki \u00fcst \u00e7ubuklar, Ana Sayfa'n\u0131n saydam \u00fcst \u00e7ubu\u011fu gibi buzlu cama d\u00f6n\u00fc\u015f\u00fcr ve altlar\u0131ndan kayan i\u00e7erik bulan\u0131k g\u00f6r\u00fcn\u00fcr. Bulan\u0131kl\u0131k i\u00e7in Android 12 veya daha yenisi gerekir.");
         table.put("The top of Home goes back to your header text, or to Instagram's logo.",
                 "Ana Sayfa'n\u0131n \u00fcst\u00fc yaz\u0131na ya da Instagram logosuna d\u00f6ner.");
         table.put("The top of Home says %1$s.",

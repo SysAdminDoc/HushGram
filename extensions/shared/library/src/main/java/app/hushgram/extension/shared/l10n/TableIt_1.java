@@ -2081,8 +2081,8 @@ public final class TableIt_1 {
                 "Barra delle schede di vetro");
         table.put("Glass top bar in chats",
                 "Vetro nella barra in alto delle chat");
-        table.put("Glass top bars on Explore and profiles",
-                "Barre in alto di vetro in Esplora e nei profili");
+        table.put("Glass top bars on Explore, profiles and Messages",
+                "Barre in alto di vetro in Esplora, nei profili e in Messaggi");
         table.put("Glow speed",
                 "Velocit\u00e0 del bagliore");
         table.put("Glow spread",
@@ -6277,8 +6277,8 @@ public final class TableIt_1 {
                 "La scheda da tenere premuta per questo. Un tocco normale su quella scheda la apre ancora.");
         table.put("The time on the seek bar counts down what's left of the video, like -0:33 / 0:45. A tap on the time switches back.",
                 "Il tempo sulla barra di scorrimento conta alla rovescia quello che manca del video, come -0:33 / 0:45. Un tocco sul tempo torna indietro.");
-        table.put("The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
-                "Le barre in alto di Esplora e dei profili diventano di vetro smerigliato come la barra in alto trasparente della Home, e ci\u00f2 che scorre sotto si vede sfocato. La sfocatura richiede Android 12 o successivo.");
+        table.put("The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
+                "Le barre in alto di Esplora, dei profili e della posta in Messaggi diventano di vetro smerigliato come la barra in alto trasparente della Home, e ci\u00f2 che scorre sotto si vede sfocato. La sfocatura richiede Android 12 o successivo.");
         table.put("The top of Home goes back to your header text, or to Instagram's logo.",
                 "In alto nella Home torna il tuo testo, o il logo di Instagram.");
         table.put("The top of Home says %1$s.",

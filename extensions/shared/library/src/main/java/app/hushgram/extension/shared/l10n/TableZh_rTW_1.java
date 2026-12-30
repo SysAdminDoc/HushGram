@@ -2081,8 +2081,8 @@ public final class TableZh_rTW_1 {
                 "\u73bb\u7483\u5206\u9801\u5217");
         table.put("Glass top bar in chats",
                 "\u804a\u5929\u5ba4\u9802\u7aef\u5217\u73bb\u7483\u6548\u679c");
-        table.put("Glass top bars on Explore and profiles",
-                "\u63a2\u7d22\u548c\u500b\u4eba\u6a94\u6848\u7684\u73bb\u7483\u9802\u7aef\u5217");
+        table.put("Glass top bars on Explore, profiles and Messages",
+                "\u63a2\u7d22\u3001\u500b\u4eba\u6a94\u6848\u548c\u79c1\u8a0a\u7684\u73bb\u7483\u9802\u7aef\u5217");
         table.put("Glow speed",
                 "\u5149\u6688\u901f\u5ea6");
         table.put("Glow spread",
@@ -6277,8 +6277,8 @@ public final class TableZh_rTW_1 {
                 "\u9577\u6309\u54ea\u500b\u5206\u9801\u4f86\u4f7f\u7528\u9019\u9805\u529f\u80fd\u3002\u4e00\u822c\u9ede\u6309\u90a3\u500b\u5206\u9801\u4ecd\u6703\u958b\u555f\u5b83\u3002");
         table.put("The time on the seek bar counts down what's left of the video, like -0:33 / 0:45. A tap on the time switches back.",
                 "\u62d6\u66f3\u5217\u4e0a\u7684\u6642\u9593\u6539\u70ba\u5012\u6578\u5f71\u7247\u5269\u9918\u7684\u6642\u9593\uff0c\u4f8b\u5982 -0:33 / 0:45\u3002\u9ede\u4e00\u4e0b\u6642\u9593\u5373\u53ef\u5207\u63db\u56de\u4f86.");
-        table.put("The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
-                "\u63a2\u7d22\u548c\u500b\u4eba\u6a94\u6848\u7684\u9802\u7aef\u5217\u6703\u8b8a\u6210\u6bdb\u73bb\u7483\uff0c\u5c31\u50cf\u9996\u9801\u7684\u900f\u660e\u9802\u7aef\u5217\uff0c\u6372\u52d5\u5230\u4e0b\u65b9\u7684\u5167\u5bb9\u6703\u6a21\u7cca\u5730\u900f\u51fa\u4f86\u3002\u6a21\u7cca\u6548\u679c\u9700\u8981 Android 12 \u6216\u66f4\u65b0\u7248\u672c\u3002");
+        table.put("The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
+                "\u63a2\u7d22\u3001\u500b\u4eba\u6a94\u6848\u548c\u79c1\u8a0a\u6536\u4ef6\u5323\u7684\u9802\u7aef\u5217\u6703\u8b8a\u6210\u6bdb\u73bb\u7483\uff0c\u5c31\u50cf\u9996\u9801\u7684\u900f\u660e\u9802\u7aef\u5217\uff0c\u6372\u52d5\u5230\u4e0b\u65b9\u7684\u5167\u5bb9\u6703\u6a21\u7cca\u5730\u900f\u51fa\u4f86\u3002\u6a21\u7cca\u6548\u679c\u9700\u8981 Android 12 \u6216\u66f4\u65b0\u7248\u672c\u3002");
         table.put("The top of Home goes back to your header text, or to Instagram's logo.",
                 "\u9996\u9801\u9802\u7aef\u6703\u6062\u5fa9\u70ba\u4f60\u7684\u6587\u5b57\uff0c\u6216 Instagram \u6a19\u8a8c\u3002");
         table.put("The top of Home says %1$s.",

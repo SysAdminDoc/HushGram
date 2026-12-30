@@ -84,13 +84,13 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *       those bars sit above their lists, so there's nothing under them to blur, and the list blurs softly instead
  *       just under the bar as it scrolls up to it, the top band alone. Search's bar is left to Frosted edges on Home
  *       and Search (#1000).</li>
- *   <li>Glass top bars on Explore and profiles (#1285): Search's bar over Explore and a profile's top bar take the
- *       glass of Home's see-through top bar ({@link GlassTopBar#glazeBar}), each where its screen draws something under
- *       it, so what scrolls up under the bar shows blurred in it. Nothing is moved there, so nothing gets covered. The
- *       Messages inbox's bar sits above its Compose list of chats on 460, so the list is pulled up under it and its
- *       content padded by the bar's height ({@link GlassTopBar#glazeInbox}): the search row and the first chat still
- *       show whole below the bar and scroll up under it blurred. Without the patch's hook on that list's padding the
- *       inbox's bar is left as Instagram draws it.</li>
+ *   <li>Glass top bars on Explore, profiles and Messages (#1285): Search's bar over Explore and a profile's top bar
+ *       take the glass of Home's see-through top bar ({@link GlassTopBar#glazeBar}), each where its screen draws
+ *       something under it, so what scrolls up under the bar shows blurred in it. Nothing is moved there, so nothing
+ *       gets covered. The Messages inbox's bar sits above its Compose list of chats on 460, so the list is pulled up
+ *       under it and its content padded by the bar's height ({@link GlassTopBar#glazeInbox}): the search row and the
+ *       first chat still show whole below the bar and scroll up under it blurred. Without the patch's hook on that
+ *       list's padding the inbox's bar is left as Instagram draws it.</li>
  *   <li>Glass sheets: while a bottom sheet such as comments or share is up, its background turns see-through
  *       and the screen under it, a playing reel included, blurs live behind it on Android 12 and newer. A screen
  *       holding a SurfaceView, such as a feed video, isn't blurred, since a blurred layer hides the video's hole
@@ -152,10 +152,11 @@ public final class GlassScreens {
     static final String[] TOP_BARS = {INBOX_BAR, PROFILE_BAR};
     static final String COUNT_TOP_BAR_BAND = "frosted edges put under a top bar";
     /**
-     * The top bars that take Home's see-through glass with Glass top bars on Explore and profiles on (#1285): Search's
-     * bar over Explore, a profile's and the Messages inbox's, each where its screen draws something under it first
-     * ({@link GlassTopBar#glazeBar}). On 460 the inbox's list sits below its bar, in Compose, so that list is pulled up
-     * under the bar first ({@link GlassTopBar#glazeInbox}), and the bar is left as Instagram draws it when it can't be.
+     * The top bars that take Home's see-through glass with Glass top bars on Explore, profiles and Messages on
+     * (#1285): Search's bar over Explore, a profile's and the Messages inbox's, each where its screen draws
+     * something under it first ({@link GlassTopBar#glazeBar}). On 460 the inbox's list sits below its bar, in Compose,
+     * so that list is pulled up under the bar first ({@link GlassTopBar#glazeInbox}), and the bar is left as Instagram
+     * draws it when it can't be.
      */
     static final String[] GLASS_BARS = {EXPLORE_BAR, PROFILE_BAR, INBOX_BAR};
     static final String COUNT_BAR_LEFT = "top bars left as they were, nothing drawn under them";
@@ -284,7 +285,10 @@ public final class GlassScreens {
         return wanted(Settings.SEE_THROUGH_HOME_TOP_BAR);
     }
 
-    /** Whether Explore's and a profile's top bars take Home's see-through glass: Glass top bars on Explore and profiles (#1285). */
+    /**
+     * Whether Explore's, a profile's and the Messages inbox's top bars take Home's see-through glass: Glass top bars
+     * on Explore, profiles and Messages (#1285).
+     */
     static boolean screenTopBarsOn() {
         return wanted(Settings.GLASS_SCREEN_TOP_BARS);
     }
@@ -1360,10 +1364,10 @@ public final class GlassScreens {
 
     /**
      * Offers Home's see-through glass to each of {@link #GLASS_BARS} on screen or kept beside it while Glass top bars
-     * on Explore and profiles is on. Each bar's glass then puts itself on and takes itself off with the switch and
-     * the pause, frame by frame, the way Home's does. The inbox's bar has its chats run on under it first, once its
-     * list's padding comes through the hook. A bar with nothing drawn under it is told once in the log with what holds
-     * it, and offered again on the next look, since its screen may not be laid out yet.
+     * on Explore, profiles and Messages is on. Each bar's glass then puts itself on and takes itself off with the
+     * switch and the pause, frame by frame, the way Home's does. The inbox's bar has its chats run on under it first,
+     * once its list's padding comes through the hook. A bar with nothing drawn under it is told once in the log with
+     * what holds it, and offered again on the next look, since its screen may not be laid out yet.
      */
     private static void topBars(View decor) {
         if (!screenTopBarsOn()) return;

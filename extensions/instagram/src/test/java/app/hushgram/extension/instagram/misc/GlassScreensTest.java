@@ -483,9 +483,9 @@ public class GlassScreensTest {
     }
 
     /**
-     * #1285: with Glass top bars on Explore and profiles on, a profile's bar and Search's bar over Explore, each laid
-     * over its screen, take Home's see-through glass on the next frame, Instagram's fill coming back with the switch
-     * off. Nothing under them moves.
+     * #1285: with Glass top bars on Explore, profiles and Messages on, a profile's bar and Search's bar over
+     * Explore, each laid over its screen, take Home's see-through glass on the next frame, Instagram's fill coming
+     * back with the switch off. Nothing under them moves.
      */
     @Test
     @Config(qualifiers = "w1080dp-h2000dp")

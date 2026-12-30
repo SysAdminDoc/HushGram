@@ -2081,8 +2081,8 @@ public final class TableEs_1 {
                 "Barra de pesta\u00f1as de cristal");
         table.put("Glass top bar in chats",
                 "Cristal en la barra superior de los chats");
-        table.put("Glass top bars on Explore and profiles",
-                "Barras superiores de cristal en Explorar y perfiles");
+        table.put("Glass top bars on Explore, profiles and Messages",
+                "Barras superiores de cristal en Explorar, perfiles y Mensajes");
         table.put("Glow speed",
                 "Velocidad del brillo");
         table.put("Glow spread",
@@ -6277,8 +6277,8 @@ public final class TableEs_1 {
                 "La pesta\u00f1a que mantienes pulsada para esto. Un toque normal en esa pesta\u00f1a la sigue abriendo.");
         table.put("The time on the seek bar counts down what's left of the video, like -0:33 / 0:45. A tap on the time switches back.",
                 "El tiempo sobre la barra de reproducci\u00f3n cuenta hacia atr\u00e1s lo que queda del video, como -0:33 / 0:45. Un toque en el tiempo lo cambia de nuevo.");
-        table.put("The top bars on Explore and profiles turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
-                "Las barras superiores de Explorar y de los perfiles pasan a ser de cristal esmerilado como la barra superior transl\u00facida de Inicio, y lo que se desplaza por debajo se ve borroso. El desenfoque necesita Android 12 o m\u00e1s reciente.");
+        table.put("The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.",
+                "Las barras superiores de Explorar, de los perfiles y de la bandeja de Mensajes pasan a ser de cristal esmerilado como la barra superior transl\u00facida de Inicio, y lo que se desplaza por debajo se ve borroso. El desenfoque necesita Android 12 o m\u00e1s reciente.");
         table.put("The top of Home goes back to your header text, or to Instagram's logo.",
                 "Arriba de Inicio vuelve tu texto, o el logo de Instagram.");
         table.put("The top of Home says %1$s.",
