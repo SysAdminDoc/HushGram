@@ -71,7 +71,7 @@ class ReelSeekBarHookTest {
         assertEquals(listOf(PROGRESS_STATE, PROGRESS_STATE), sites.passThroughs.map { it.type })
         assertEquals(SEEK_BAR, sites.progress.definingClass)
         assertEquals(BINDER, sites.bind.method.definingClass)
-        assertEquals("the container", sites.bind.method.parameterRegisterNumber(1), sites.bind.view)
+        assertEquals("the container's copy before the switch", 3, sites.bind.view)
         assertEquals(STRIP, sites.touch.method.definingClass)
         assertEquals("the strip and its listener", listOf(2, 0), listOf(sites.touch.view, sites.touch.listener))
     }
@@ -286,7 +286,7 @@ class ReelSeekBarHookTest {
                 binderWith(binder(head = "if-nez p1, :read", adRead = ":read\niget-boolean v0, v0, $AD_FIELD")),
                 "jumps to its read of $AD_FIELD",
             ),
-            Triple("the binder writes over its container", binderWith(binder(between = "move-object p2, v1")), "writes over the view it tags"),
+            Triple("the binder writes over its container", binderWith(binder(between = "move-object v3, v1")), "writes over the view it tags"),
             Triple("the binder tags a view of its own", binderWith(binder(tagged = "v1")), "tags a view of its own"),
             Triple(
                 "the binder isn't the seek bar primitive's",
@@ -315,9 +315,9 @@ class ReelSeekBarHookTest {
     }
 
     /**
-     * 451 also tags its legacy attached scrubber's container clips_scrubber_, in a lambda reading
-     * that component, which makes no bar. The binder is the one reading the primitive that makes the
-     * bar, and the legacy one is left as it was.
+     * 460 also tags the attached scrubber component's container clips_scrubber_, in another case of the
+     * binder's switch reading that component (LX/0ZBV on 386614099), which makes no bar. The binder is the
+     * one reading the primitive that makes the bar, and the other tagger is left as it was.
      */
     @Test
     fun aTaggerReadingAComponentThatMakesNoBarIsntTheBinder() {
@@ -335,8 +335,8 @@ class ReelSeekBarHookTest {
     }
 
     /**
-     * 451's 385713109 and 385713111 ask a static string pool for the tag instead of loading it, so
-     * the binder holds no tag of its own. It's found all the same and hooked where it would be.
+     * All four 460 builds ask a static string pool for the tag instead of loading it (LX/0030;->A00 on
+     * 386614099), so the binder holds no tag of its own. It's found all the same and hooked where it would be.
      */
     @Test
     fun aTagAskedOfAStringPoolIsFound() {
@@ -539,35 +539,6 @@ class ReelSeekBarHookTest {
         }
     }
 
-    /**
-     * 459's armeabi-v7a and x86 log the preview's end in a static of the player's class that takes the
-     * item and the class first (LX/0Als;->A0b, called from A22 on 386513438): the callback calling it is
-     * the one hooked, at its start, and the static is left alone.
-     */
-    @Test
-    fun aCallbackEndingThePreviewInAStaticOfItsClassGetsThePhotosHook() {
-        val endIn = listOf(ITEM_TYPE, PLAYER, "Ljava/lang/Long;", "I")
-        val context = PatchContexts.of(standIns().map { if (it.type == PLAYER) player(endIn = endIn) else it })
-        val sites = findReelSeekBarSites()
-        assertEquals("the callback", "A1M", sites.photo.player.name)
-
-        applyReelSeekBar(sites)
-
-        assertPhotoHooked("split callback", context, sites)
-        val end = context.mutableClassDefBy(PLAYER).methods.single { it.name == "A0b" }
-        assertTrue("the static got a hook", end.implementation!!.instructions.none { it.calls(PHOTO_PROGRESS) || it.calls(PHOTO_BAR_ON) })
-    }
-
-    /** A static that logs the preview's end without taking the item and the player's class first isn't the callback's. */
-    @Test
-    fun aCallbackEndingThePreviewInAnotherStaticFailsBeforeAnythingChanges() {
-        val classes = standIns().map { if (it.type == PLAYER) player(endIn = listOf("Ljava/lang/Long;", ITEM_TYPE, PLAYER, "I")) else it }
-        val context = PatchContexts.of(classes)
-        val refusal = assertThrows(PatchException::class.java) { applyReelSeekBar(findReelSeekBarSites()) }
-        assertTrue(refusal.message, refusal.message!!.contains("to load \"$PREVIEW_END\", found 0"))
-        assertNothingWritten("another static", context)
-    }
-
     /** The player's callback is the one instance method taking the reel item, the position and the length that loads [PREVIEW_END]. */
     @Test
     fun anotherPlayerCallbackFailsBeforeAnythingChanges() {
@@ -645,9 +616,9 @@ class ReelSeekBarHookTest {
     /**
      * In each declared build every read is found and checked against the seek bar's methods, and after
      * the patch each ordinary reel's branch answers through the extension while the ads' reads stay as
-     * they were. On 456's 386214574 that's the minimum in LX/04mo's two checks (shared with the ads'
-     * minimum) and in the progress controller's limits (its own), the hidden kind in the scrubber
-     * row's state (shared with the ads' flag), and VideoScrubberSeekBar.onProgressChanged.
+     * they were. On 386614099 that's the minimum in LX/04sa's two checks, A0L and A0M (shared with the ads'
+     * minimum), and in the scrubber config builder, LX/0JxP;->A03 (its own), the hidden kind in the scrubber
+     * row's state, LX/0Bcj;->A00 (shared with the ads' flag), and VideoScrubberSeekBar.onProgressChanged.
      */
     @Test
     fun eachDeclaredBuildKeepsTheSeekBar() {
@@ -669,11 +640,8 @@ class ReelSeekBarHookTest {
 
     private fun builds(bundle: File, label: String) {
         val holders = mutableListOf<ClassDef>()
-        val tagging = mutableListOf<ClassDef>()
-        val builders = HashSet<String>()
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
-                classDef.methods.filter { it.buildsTheTag() }.mapTo(builders) { "$it" }
                 if (classDef.type == SEEK_BAR || classDef.type == APPCOMPAT_SEEK_BAR ||
                     classDef.methods.any {
                         it.loadsAny(ORGANIC_MIN_SECONDS, ORGANIC_LAZY) || it.asksAnAttachedCheck() ||
@@ -682,13 +650,9 @@ class ReelSeekBarHookTest {
                     }
                 ) {
                     holders += ImmutableClassDef.of(classDef)
-                } else if (classDef.methods.any { it.tagsFromAStaticString() }) {
-                    tagging += ImmutableClassDef.of(classDef)
                 }
             }
         }
-        // 385914510's binder calls a static method of its own for the tag, so the classes calling one come too.
-        holders += tagging.filter { classDef -> classDef.methods.any { method -> method.calls().any { "$it" in builders } } }
         // The photo's hooks read the reel item's class and the method working out a post's kind.
         val itemType = holders.flatMap { it.methods }.first { it.loadsAny(ORGANIC_LAZY) }.parameterTypes[1].toString()
         holders += FixtureDex.classes(bundle, setOf(itemType)).values
@@ -896,28 +860,14 @@ class ReelSeekBarHookTest {
     } == true
 
     /**
-     * Whether this method tags a view and asks a static `(I)String` pool for a string, the way 451's
-     * 385713109 and 385713111 get the binder's tag. The pool itself holds the tag, so it comes along.
+     * Whether this method tags a view and asks a static `(I)String` pool for a string, the way all four
+     * 460 builds get the binder's tag (LX/0030;->A00 on 386614099). The pool itself holds the tag, so it comes along.
      */
     private fun Method.tagsFromAPool(): Boolean {
         val calls = calls()
         return calls.any { "$it" == "Landroid/view/View;->setTag(Ljava/lang/Object;)V" } &&
             calls.any { it.returnType == "Ljava/lang/String;" && it.parameterTypes.map(Any::toString) == listOf("I") }
     }
-
-    /** Whether this method tags a view and asks some other static method for a String, as 385914510's binder asks LX/0JcH->A01. */
-    private fun Method.tagsFromAStaticString(): Boolean {
-        val code = implementation?.instructions?.toList().orEmpty()
-        return calls().any { "$it" == "Landroid/view/View;->setTag(Ljava/lang/Object;)V" } && code.any { instruction ->
-            (instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE) &&
-                ((instruction as ReferenceInstruction).reference as MethodReference).returnType == "Ljava/lang/String;"
-        }
-    }
-
-    /** Whether this is a static method answering a String that holds the tag and tags nothing, as 385914510's LX/0JcH->A01 builds it. */
-    private fun Method.buildsTheTag(): Boolean =
-        AccessFlags.STATIC.isSet(accessFlags) && returnType == "Ljava/lang/String;" && parameterTypes.map(Any::toString) != listOf("I") &&
-            holdsString(SCRUBBER_TAG) && calls().none { "$it" == "Landroid/view/View;->setTag(Ljava/lang/Object;)V" }
 
     private fun Method.calls(): List<MethodReference> =
         implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.orEmpty()
@@ -1013,17 +963,17 @@ class ReelSeekBarHookTest {
         val read = code[call - 1]
         assertEquals("$what: the read before the hook", Opcode.IGET_BOOLEAN, read.opcode)
         assertEquals("$what: the field the row decides by", rowField, read.reference().toString())
-        // 452 folds the legacy component's binder into the same switch, so its read of the field stays unhooked.
+        // 460 folds the attached scrubber component's binder into the same switch, so its read of the field stays unhooked.
         assertTrue("$what: reads of the field", code.count { it.reference()?.toString() == rowField } >= 1)
         val handed = binder.parameterRegisterNumber(1)
         val (container, answer) = code[call].arguments()
         assertEquals("$what: the answer", (read as OneRegisterInstruction).registerA, answer)
-        // The reel's id goes over first, from the item the read reads, since 454 tags the container only on some screens.
+        // The reel's id goes over first, from the item the read reads, since the container isn't tagged on every screen.
         assertEquals("$what: reel id hooks", 1, code.count { it.calls(BIND_REEL) })
         assertTrue("$what: the reel id hook right before the read", code[call - 2].calls(BIND_REEL))
         assertEquals("$what: the container and the item", listOf(container, (read as TwoRegisterInstruction).registerB), code[call - 2].arguments())
         if (container != handed) {
-            // 453 copies the handed container into a local before its switch, once, and hooks with the copy.
+            // 460 copies the handed container into a local before its switch, once, and hooks with the copy.
             val dispatch = code.indexOfFirst { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }
             val copies = (0 until dispatch).filter { (code[it] as? OneRegisterInstruction)?.registerA == container }
             assertEquals("$what: one write of the container's local before the switch", 1, copies.size)
@@ -1118,7 +1068,7 @@ class ReelSeekBarHookTest {
         /** The reel item's field saying it's an ad, which the row and the binder read. */
         const val AD_FIELD = "$ITEM_TYPE->A17:Z"
 
-        /** The ads' minimum and hidden kind on 455 (454: 0x8208d0000013a4 and 0x8108d000153243), read in the same places as the ordinary reels'. */
+        /** The ads' minimum and hidden kind, read in the same places as the ordinary reels'. */
         // 460 moved it from 459's 0x82088b0000128c.
         const val AD_MIN_SECONDS = 0x82087100001242L
         // 460 moved it from 459's 0x81088b001530f1.
@@ -1138,7 +1088,7 @@ class ReelSeekBarHookTest {
             binder(), primitive(), strip(), itemType(), kindExt(), player(), ExtensionDex.classDef(REEL_ITEM_READER),
         )
 
-        /** Shaped like 454's reel item, LX/03f3: it holds its post and answers its id. */
+        /** Stands in for the reel item, LX/05e1 on 386614099: it holds its post and answers its id. */
         fun itemType(medias: Int = 1, access: Int = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value): ClassDef = ImmutableClassDef(
             ITEM_TYPE, access, "Ljava/lang/Object;", null, null, null,
             (0 until medias).map { ImmutableField(ITEM_TYPE, "A0g$it".removeSuffix("0"), MEDIA_TYPE, AccessFlags.PUBLIC.value, null, null, null) },
@@ -1154,7 +1104,7 @@ class ReelSeekBarHookTest {
             ),
         )
 
-        /** Shaped like 454's LX/087h->A00, which works out a post's kind of reel and reports a carousel it doesn't know. */
+        /** Stands in for LX/0FXm;->A01 on 386614099, which works out a post's kind of reel and reports a carousel it doesn't know. */
         fun kindExt(): ClassDef = classOf(
             KIND_EXT,
             method(
@@ -1167,37 +1117,23 @@ class ReelSeekBarHookTest {
             ),
         )
 
-        /**
-         * Shaped like 456's LX/07Ft->A1U: the reel item, the position, the length and two more, logging a preview's end.
-         * [endIn] moves the log into a static of the class taking those parameters, as 459's armeabi-v7a
-         * LX/0Als;->A22 calls A0b(LX/07Ue;LX/0Als;Ljava/lang/Long;I)V on 386513438.
-         */
-        fun player(
-            static: Boolean = false,
-            parameters: List<String> = listOf(ITEM_TYPE, "I", "I", "I", "Z"),
-            endIn: List<String>? = null,
-        ): ClassDef {
-            val log = """
-                const-string v0, "$PREVIEW_END"
-                invoke-static {v0}, $CONFIGS->trace(Ljava/lang/String;)V
-                return-void
-            """
-            if (endIn == null) return classOf(PLAYER, method(PLAYER, "A1M", parameters, "V", 10, log, static = static))
-            val end = method(PLAYER, "A0b", endIn, "V", 1 + endIn.size, log)
-            val callback = method(
+        /** Shaped like 460's LX/0AWt;->A1r on 386614099: the reel item, the position, the length and two more, logging a preview's end. */
+        fun player(static: Boolean = false, parameters: List<String> = listOf(ITEM_TYPE, "I", "I", "I", "Z")): ClassDef = classOf(
+            PLAYER,
+            method(
                 PLAYER, "A1M", parameters, "V", 10,
                 """
-                    invoke-static {p1, p0, p2, p3}, $PLAYER->A0b(${endIn.joinToString("")})V
+                    const-string v0, "$PREVIEW_END"
+                    invoke-static {v0}, $CONFIGS->trace(Ljava/lang/String;)V
                     return-void
                 """,
                 static = static,
-            )
-            return classOf(PLAYER, callback, end)
-        }
+            ),
+        )
 
         /**
-         * Shaped like 456's Reels progress controller, LX/098b on 386214574: it reports its strip's error
-         * (A0D), and its one method setting a touch listener (A0I) sets a scrubbing lambda on the strip it keeps.
+         * Stands in for the Reels progress controller, LX/0CsQ on 386614099: it reports its strip's error (A0C there),
+         * and its one method setting a touch listener (A0I there) sets a scrubbing lambda on the strip it keeps.
          */
         fun strip(
             type: String = STRIP,
@@ -1235,7 +1171,7 @@ class ReelSeekBarHookTest {
                 """,
                 static = false,
             ),
-            // Shaped like 454's LX/06OS->A07, the reel on screen, or null.
+            // Stands in for LX/0CsQ;->A04 on 386614099, the reel on screen, or null.
             method(
                 type, "A07", listOf(type), ITEM_TYPE, 2,
                 """
@@ -1243,7 +1179,7 @@ class ReelSeekBarHookTest {
                     return-object v0
                 """,
             ),
-            // Shaped like 456's LX/098b->A0O, its one static check of itself: whether the reel's bar shows only while touched, from its length.
+            // Stands in for LX/0CsQ;->A0O on 386614099, its one static check of itself: whether the reel's bar shows only while touched, from its length.
             method(
                 type, "A0R", listOf(type), "Z", 5,
                 """
@@ -1262,7 +1198,7 @@ class ReelSeekBarHookTest {
                     $touchTail
                 """,
             ),
-            // Shaped like 456's LX/098b->A1B, its one instance check of a reel item: whether the reel gets the strip you drag
+            // Stands in for LX/0CsQ;->A1V on 386614099, its one instance check of a reel item: whether the reel gets the strip you drag
             // from, past Instagram's own checks by its length, which letting go of a hold asks before showing the bar again.
             method(
                 type, "A1C", listOf(ITEM_TYPE), "Z", 10,
@@ -1310,8 +1246,8 @@ class ReelSeekBarHookTest {
             )
 
         /**
-         * Shaped like 449's ClipsExperimentUtil: A0L, the hidden-kind check, and A0M, the attached
-         * bar check, static and taking [attached]. Each picks the ordinary reel's minimum or the ad's in a
+         * Stands in for LX/04sa on 386614099, whose A0L and A0M are the two checks reading the minimum: A0L, the
+         * hidden-kind check, and A0M, the attached bar check, static and taking [attached]. Each picks the ordinary reel's minimum or the ad's in a
          * branch and reads whichever it picked in one place.
          */
         fun util(attached: List<String> = listOf(SESSION, "J", "Z", "Z"), attachedStatic: Boolean = true): ClassDef = classOf(
@@ -1370,9 +1306,8 @@ class ReelSeekBarHookTest {
         )
 
         /**
-         * Shaped like 449's progress controller limits: the minimum read on its own, through a static wrapper,
-         * then (456's scrubber config builder) the two reads of whether a sideways drag scrubs. [dragFlag] is
-         * the second of those.
+         * Stands in for the scrubber config builder, LX/0JxP;->A03 on 386614099: the minimum read on its own, through a
+         * static wrapper, then the two reads of whether a sideways drag scrubs. [dragFlag] is the second of those.
          */
         fun progressState(dragFlag: Long = ATTACHED_PASS_THROUGH): ClassDef = classOf(
             PROGRESS_STATE,
@@ -1396,8 +1331,8 @@ class ReelSeekBarHookTest {
         )
 
         /**
-         * Shaped like 449's scrubber row state: taking the viewer's settings ([config]) and the reel item,
-         * it reads whether the item is an ad, asks A0L with that, then reads the ad's hidden-kind flag or,
+         * Stands in for the scrubber row state, LX/0Bcj;->A00 on 386614099: taking the viewer's settings ([config]) and
+         * the reel item, it reads whether the item is an ad, asks A0L with that, then reads the ad's hidden-kind flag or,
          * when the item isn't an ad, after a goto, the ordinary reel's, in one place. [adRead] reads the
          * item's field and [adTest] tests it on the way to the two flags.
          */
@@ -1440,24 +1375,31 @@ class ReelSeekBarHookTest {
         )
 
         /**
-         * Shaped like 449's seek bar container binder (063c.invoke): handed the container as its
-         * second argument, it tags it clips_scrubber_ and the reel's id, then reads whether the
-         * primitive's reel item is an ad and marks the container either way.
+         * Shaped like 460's seek bar container binder, a case of the shared lambda LX/0X7F;->invoke on 386614099:
+         * it copies the container it's handed (its second argument) into a local before its switch, and in the
+         * bar's case tags it clips_scrubber_ and the reel's id, then reads whether the primitive's reel item is an
+         * ad and marks the container by it.
          */
         fun binder(
             type: String = BINDER,
             head: String = "",
             adRead: String = "iget-boolean v0, v0, $AD_FIELD",
             between: String = "",
-            tagged: String = "p2",
+            tagged: String = "v3",
             primitive: String = PRIMITIVE,
             tag: String = "const-string v0, \"$SCRUBBER_TAG\"",
         ): ClassDef = classOf(
             type,
             method(
-                type, "invoke", listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), "Ljava/lang/Object;", 6,
+                type, "invoke", listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), "Ljava/lang/Object;", 7,
                 """
-                    check-cast p2, Landroid/view/ViewGroup;
+                    move-object v3, p2
+                    iget v0, p0, $type->A02:I
+                    packed-switch v0, :cases
+                    const/4 v2, 0x0
+                    return-object v2
+                    :bar
+                    check-cast v3, Landroid/view/ViewGroup;
                     const/4 v2, 0x0
                     $head
                     iget-boolean v0, p0, $type->A01:Z
@@ -1477,21 +1419,25 @@ class ReelSeekBarHookTest {
                     $between
                     if-eqz v0, :organic
                     const v0, 0x7f0b2f0d
-                    invoke-virtual {p2, v0, p1}, Landroid/view/View;->setTag(ILjava/lang/Object;)V
+                    invoke-virtual {v3, v0, p1}, Landroid/view/View;->setTag(ILjava/lang/Object;)V
                     :done
                     return-object v2
                     :organic
                     const v0, 0x7f0b2f0d
-                    invoke-virtual {p2, v0, v2}, Landroid/view/View;->setTag(ILjava/lang/Object;)V
+                    invoke-virtual {v3, v0, v2}, Landroid/view/View;->setTag(ILjava/lang/Object;)V
                     goto :done
+                    :cases
+                    .packed-switch 0x0
+                        :bar
+                    .end packed-switch
                 """,
                 static = false,
             ),
         )
 
         /**
-         * Shaped like 449's ScrubberSeekbarPrimitive: the class with the method that makes the bar. With [makes] it makes
-         * one, as 460's LX/01WT;->A01 does, which the times shown while you drag the bar make in turn.
+         * Stands in for the seek bar's primitive, LX/01WT on 386614099: the class with the method that makes the bar.
+         * With [makes] it makes one, as LX/01WT;->A01 does, which the times shown while you drag the bar make in turn.
          */
         fun primitive(returns: String = SEEK_BAR, makes: Boolean = false): ClassDef = classOf(
             PRIMITIVE,
@@ -1586,8 +1532,8 @@ class ReelSeekBarHookTest {
         } + times
 
         /**
-         * Shaped like 456's LX/08LX->A00, the check of whether a reel gets the bar: static, taking the viewer's
-         * settings ([config]) and the reel item first, it returns what A0M answers.
+         * Stands in for LX/0Blu;->A00 on 386614099, the check of whether a reel gets the bar: static, taking the
+         * viewer's settings ([config]) and the reel item first, it asks A0M. Here it returns what A0M answers.
          */
         fun item(config: String = VIEWER_CONFIG, calls: String = "A0M", tail: String = "move-result v0\nreturn v0"): ClassDef = classOf(
             ITEM,
@@ -1601,7 +1547,7 @@ class ReelSeekBarHookTest {
             ),
         )
 
-        /** Shaped like 449's VideoScrubberSeekBar.onProgressChanged: forward to the stored listener, if any. */
+        /** Stands in for VideoScrubberSeekBar.onProgressChanged: forward to the stored listener, if any. */
         fun seekBar(vararg more: Method): ClassDef = classOf(
             SEEK_BAR,
             method(

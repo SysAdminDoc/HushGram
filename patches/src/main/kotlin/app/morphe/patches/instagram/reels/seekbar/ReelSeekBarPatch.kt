@@ -66,23 +66,20 @@ internal const val LISTEN = "$EXTENSION_PACKAGE/reels/ReelSeekTouch;->listen(Lan
 
 /**
  * The shortest ordinary reel, in seconds, that gets Instagram's attached seek bar: a parameter of
- * the server setting ig_android_iv_video_scrubber. 450 reads it three times: in the check of
- * whether a reel gets the bar, in the check of whether its bar is the hidden kind, and where the
- * Reels progress controller keeps its limits. The first two read an ad's own minimum in the same
- * place, picked in a branch.
+ * the server setting ig_android_iv_video_scrubber. It's read three times: in the check of whether a
+ * reel gets the bar, in the check of whether its bar is the hidden kind, and where the Reels scrubber
+ * config is built (04sa.A0M, 04sa.A0L and 0JxP.A03 on 386614099). The first two read an ad's own
+ * minimum in the same place, picked in a branch.
  */
-// 451: 0x82091900291476. 452 moved it to 0x82090f00291471, 453 to 0x8208fe00291415 (config index -10, slot -5),
-// 454 to 0x8208d0002913a8, 455 to 0x8208c200291371 and 456 to 0x8208b900291365; same three readers.
 // 460 moved it from 459's 0x82088b00291290.
 internal const val ORGANIC_MIN_SECONDS = 0x82087100291246L
 internal const val ORGANIC_MIN_SECONDS_READS = 3
 
 /**
- * Whether a short ordinary reel's bar is the hidden kind, shown only while you hold the reel. 450
- * reads it once, where the seek bar row's state is worked out, in the same place as the ads' flag.
+ * Whether a short ordinary reel's bar is the hidden kind, shown only while you hold the reel. It's
+ * read once, where the seek bar row's state is worked out (0Bcj.A00 on 386614099), in the same place as
+ * the ads' flag.
  */
-// 451: 0x8109190010330c. 452 moved it to 0x81090f00103271, 453 to 0x8108fe00103259, 454 to 0x8108d00010323f
-// 455 to 0x8108c2001031f3 and 456 to 0x8108b9001031f3, read by the same seek bar row state.
 // 460 moved it from 459's 0x81088b001030ed.
 internal const val ORGANIC_LAZY = 0x8108710010308aL
 internal const val ORGANIC_LAZY_READS = 1
@@ -92,8 +89,8 @@ internal const val PASS_THROUGH = "$REEL_SEEK_BAR->passThrough(I)Z"
 /**
  * Whether a sideways drag across a reel scrubs it, for a reel shorter than the minimum (the one whose bar is
  * the hidden kind, which nothing else brings back) and for a longer one: the Reels scrubber config's
- * enableUniversalScrubberPassThroughGesture and enableScrubberPassThroughGesture. 456 reads each once, in the
- * builder of that config (on 456's 386214574 LX/0JBj->A01), which also reads [ORGANIC_MIN_SECONDS].
+ * enableUniversalScrubberPassThroughGesture and enableScrubberPassThroughGesture. Each is read once, in the
+ * builder of that config (LX/0JxP;->A03 on 386614099), which also reads [ORGANIC_MIN_SECONDS].
  */
 // 460 moved it from 459's 0x81088b001430f0.
 internal const val UNIVERSAL_PASS_THROUGH = 0x8108710014308dL
@@ -102,26 +99,26 @@ internal const val ATTACHED_PASS_THROUGH = 0x8108710011308bL
 
 /**
  * What the check of whether a reel gets the attached bar takes: the session, the reel's length and two
- * booleans. 456 dropped the markers that named it; it's the one method this shape reading the minimum
- * (on 456's 386214574 LX/04mo->A0P).
+ * booleans. No marker names it; it's the one method this shape reading the minimum (LX/04sa;->A0M on
+ * 386614099).
  */
 internal const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 private val ATTACHED_PARAMETERS = listOf(USER_SESSION, "J", "Z", "Z")
 
 /**
- * The Reels viewer's settings, which the seek bar row's state (on 456's 386214574 LX/08DZ->A00) and the
- * check of whether a reel gets the bar (LX/08LX->A00) take first, ahead of the reel item.
+ * The Reels viewer's settings, which the seek bar row's state (LX/0Bcj;->A00 on 386614099) and the
+ * check of whether a reel gets the bar (LX/0Blu;->A00) take first, ahead of the reel item.
  */
 internal const val VIEWER_CONFIG = "Lcom/instagram/clips/intf/ClipsViewerConfig;"
 
 /**
- * What the Reels progress controller reports when it can't make the strip you drag from (on 456's
- * 386214574 LX/098b->A0D). No other class loads it, so it names the controller.
+ * What the Reels progress controller reports when it can't make the strip you drag from (LX/0CsQ;->A0C
+ * on 386614099). No other class loads it, so it names the controller.
  */
 internal const val PROGRESS_CONTROLLER_ERROR = "ClipsScrubberExpandedTouchViewError"
 
 /**
- * The event the Reels player's position callback (on 456's 386214574 LX/07Ft->A1U) logs at a preview's end.
+ * The event the Reels player's position callback (LX/0AWt;->A1r on 386614099) logs at a preview's end.
  * Other methods load it too, but none of them takes a reel item, the position and the length.
  */
 internal const val PREVIEW_END = "preview_end"
@@ -135,7 +132,7 @@ private const val ANDROID_SEEK_BAR = "Landroid/widget/SeekBar;"
 private val PROGRESS_CHANGED_PARAMETERS = listOf(ANDROID_SEEK_BAR, "I", "Z")
 
 /**
- * The tag 449 gives a reel's seek bar container, then the reel's id. The one method setting it is
+ * The tag Instagram gives a reel's seek bar container, then the reel's id. The one method setting it is
  * the binder that ties the container, whose first child is the bar, to its reel.
  */
 internal const val SCRUBBER_TAG = "clips_scrubber_"
@@ -158,15 +155,15 @@ internal const val SEEK_PREVIEW_ON = "$EXTENSION_PACKAGE/feed/SeekPreview;->on()
 internal const val REMEMBER_REEL = "$REEL_SEEK_BAR->rememberReel(Ljava/lang/Object;Ljava/lang/String;)V"
 
 /**
- * The Reels progress controller's check of whether a reel's bar shows only while you touch the reel (on
- * 456's 386214574 LX/098b->A0O, its one static check of itself). It says yes to a reel shorter than the
+ * The Reels progress controller's check of whether a reel's bar shows only while you touch the reel
+ * (LX/0CsQ;->A0O on 386614099, its one static check of itself). It says yes to a reel shorter than the
  * minimum, and a photo's length is 0, so the controller hid a photo's bar each time the reel came on screen (#10).
  */
 internal const val PHOTO_TOUCH_ONLY = "$REEL_SEEK_BAR->photoTouchOnly(ILjava/lang/Object;Ljava/lang/String;)Z"
 
 /**
- * The Reels progress controller's check of whether a reel gets the strip you drag from (on 456's 386214574
- * LX/098b->A1B, its one instance check of a reel item). Letting go of a hold on a reel asks it before showing
+ * The Reels progress controller's check of whether a reel gets the strip you drag from (LX/0CsQ;->A1V on
+ * 386614099, its one instance check of a reel item). Letting go of a hold on a reel asks it before showing
  * the bar again, and it goes by the reel's length, which it asks the controller for. A photo's length is 0, so
  * a hold hid a photo's bar for good (#10).
  */
@@ -182,7 +179,7 @@ internal const val PHOTO_STRIP = "$REEL_SEEK_BAR->photoStrip(Ljava/lang/Object;L
 internal const val BARS_HIDDEN = "$REEL_SEEK_BAR->barsHidden()Z"
 internal const val HIDDEN_TOUCH_ONLY = "$REEL_SEEK_BAR->hiddenTouchOnly(II)Z"
 
-/** What Instagram reports from the method that works out a post's kind of reel (on 454 LX/087h->A00), photo with music among them. */
+/** What Instagram reports from the method that works out a post's kind of reel (LX/0FXm;->A01 on 386614099), photo with music among them. */
 internal const val KIND_OF_REPORT = "MixedMediaTypeExt.toMixedMediaType unsupported carousel type"
 private val MEDIA: String get() = modelMedia
 private const val STRING = "Ljava/lang/String;"
@@ -192,7 +189,7 @@ private const val STRING = "Ljava/lang/String;"
  * default selection with its switch off: it changes how every reel looks, so it's the user's pick.
  * Asked for in #10.
  *
- * Instagram 449 decides per reel whether to draw its seek bar under it from a server minimum
+ * Instagram decides per reel whether to draw its seek bar under it from a server minimum
  * length, and on short reels draws none, or one hidden until a hold. The patch answers the minimum
  * for ordinary reels as one second and the hidden kind as off, through the extension, at each of
  * Instagram's reads of them; where a read also serves the ads' value, only the ordinary reel's
@@ -347,8 +344,7 @@ internal class BindSite(
  * and calls a method that reads the minimum, and one static check taking a [VIEWER_CONFIG] and the
  * row's reel item calls the attached check. The progress controller is the one class reporting
  * [PROGRESS_CONTROLLER_ERROR], and the player's callback the one instance method taking the reel item,
- * the position and the length that loads [PREVIEW_END], itself or through a static of its class taking
- * the item and the class first. Then finds [SEEK_BAR]'s one [PROGRESS_CHANGED].
+ * the position and the length that loads [PREVIEW_END] itself. Then finds [SEEK_BAR]'s one [PROGRESS_CHANGED].
  * Fails before anything changes when any of it isn't so.
  */
 internal fun findReelSeekBarSites(): ReelSeekBarSites {
@@ -416,16 +412,11 @@ internal fun findReelSeekBarSites(): ReelSeekBarSites {
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
             method.parameterTypes.map(CharSequence::toString) == listOf(itemType)
     }
-    // 459's armeabi-v7a 386513438 and x86 386513440 move the preview's end out of the callback into a static
-    // of its class taking the item first and the class second (LX/0Als;->A22 calling A0b on 386513438).
+    // The callback loads the event itself on all four 460 builds (LX/0AWt;->A1r on 386614099).
     val players = classesLoadingString(PREVIEW_END).filter { !it.type.startsWith(EXTENSION_ROOT) }.flatMap { classDef ->
-        val previewEnds = classDef.methods.filter { method ->
-            AccessFlags.STATIC.isSet(method.accessFlags) && loadsString(method, PREVIEW_END) &&
-                method.parameterTypes.map(CharSequence::toString).take(2) == listOf(itemType, classDef.type)
-        }.map { it.signature() }.toSet()
         classDef.methods.filter { method ->
             !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(CharSequence::toString).take(3) == listOf(itemType, "I", "I") &&
-                (loadsString(method, PREVIEW_END) || method.calledSignatures().any { it in previewEnds })
+                loadsString(method, PREVIEW_END)
         }
     }
     val player = players.singleOrNull()
@@ -524,7 +515,7 @@ private fun findPhotoSites(
  * The check of the strip you drag from, [method]: an instance method of the progress controller taking an
  * [itemType] and answering a boolean. It asks the controller's static getter of the reel's length once, and
  * compares that length in one straight run after, with nothing jumping in or out and nothing writing over it on
- * the way. The hook goes at that comparison, where 455 loaded the length check's marker just before. The reel is
+ * the way. The hook goes at that comparison. The reel is
  * still in its own register there, v15 or below, and two registers are free there.
  */
 private fun findStripSite(method: Method, itemType: String): StripSite {
@@ -597,7 +588,7 @@ private fun findTouchOnlySite(method: Method, itemType: String): TouchOnlySite {
     if (code.any { it.writes(self) }) refuse("$where writes over its controller")
     val free = (0 until minOf(method.localRegisterCount(), 16)).filter { it != answer }
     if (free.size < 3) refuse("$where has no three registers free at its return")
-    // The length check takes whether the reel is an ad, the one boolean of the reel this check reads (on 456's 386214574 LX/04Dh->A19).
+    // The length check takes whether the reel is an ad, the one boolean of the reel this check reads (LX/05e1;->A1B on 386614099).
     val ads = code.filter { it.opcode == Opcode.IGET_BOOLEAN }.mapNotNull { it.fieldReference() }
         .filter { it.definingClass == itemType }.map { it.text() }.distinct()
     val ad = ads.singleOrNull() ?: refuse("expected $where to read one boolean of the $itemType, whether it's an ad, found ${ads.size}")
@@ -623,8 +614,8 @@ private fun inlinedGetter(controller: String, itemType: String, code: List<Instr
 }
 
 /**
- * The one call in [method], the progress controller's one method setting a touch listener (on 456's
- * 386214574 LX/098b->A0I), that sets a view's touch listener: the strip's, set to a lambda of the
+ * The one call in [method], the progress controller's one method setting a touch listener (LX/0CsQ;->A0I
+ * on 386614099), that sets a view's touch listener: the strip's, set to a lambda of the
  * controller's that scrubs. It names the strip and the listener in two registers a static call can
  * take, so it can be swapped for one in place.
  */
@@ -645,24 +636,19 @@ internal fun findTouchSite(method: Method): TouchSite {
  * The binder's read of whether its reel is an ad. The field is the one [adField] proves the seek
  * bar row's state ([row]) picks the ads' hidden kind by. The binder is the one method setting a
  * [SCRUBBER_TAG] tag on a view that reads a field of the primitive that makes [SEEK_BAR], so the
- * view is that bar's container. 451 also tags the container of its legacy attached scrubber
- * component that way, in a lambda reading that component, which makes no bar of its own (on 451's
- * 385713073 that's LX/0ea6 reading LX/0ROh beside LX/0BXG reading LX/07UR). The tag is loaded
- * itself or asked of a static string pool: 451's 385713109 and 385713111 ask LX/0000->A00 for it,
- * the way 450 loaded the legacy component's. 453's 385914510 builds it, with the reel's id, in a
- * static method of its own (LX/0JcH->A01) that the binder calls instead. It reads the ad field once;
+ * view is that bar's container. On all four 460 builds it's a case of one shared lambda's switch
+ * (LX/0X7F;->invoke reading LX/01WT on 386614099), and another case there tags the attached scrubber
+ * component's container the same way, reading LX/0ZBV, which makes no bar of its own. The tag is
+ * loaded itself or asked of a static string pool, since which strings Redex pools differs from build
+ * to build; all four 460 builds ask the pool (LX/0030;->A00 on 386614099). It reads the ad field once;
  * the call goes right after the read, where nothing jumps, with the read's register and the tagged
- * view, a parameter's register that nothing writes over but a cast.
+ * view, which nothing writes over but a cast.
  */
 internal fun findBindSite(row: Method, lazy: FlagLoad): BindSite {
     val field = adField(row, lazy)
-    val holders = classesLoadingString(SCRUBBER_TAG)
-    val builders = holders.flatMap { it.methods }.filter { buildsTag(it) }
-    val built = builders.mapTo(HashSet()) { it.signature() }
-    fun tagLoadedAt(code: List<Instruction>, at: Int) = stringLoadedAt(code, at) == SCRUBBER_TAG || code[at].methodSignature() in built
+    fun tagLoadedAt(code: List<Instruction>, at: Int) = stringLoadedAt(code, at) == SCRUBBER_TAG
     val tagging = mutableListOf<Method>()
-    val loading = (holders + builders.flatMap { classesCalling(it.definingClass, it.name, it.parameterTypes.map(CharSequence::toString), it.returnType) })
-        .mapTo(HashSet()) { it.type }
+    val loading = classesLoadingString(SCRUBBER_TAG).mapTo(HashSet()) { it.type }
     classDefForEach { classDef ->
         if (classDef.type !in loading || classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
         classDef.methods.forEach { method ->
@@ -673,7 +659,7 @@ internal fun findBindSite(row: Method, lazy: FlagLoad): BindSite {
         }
     }
     if (tagging.isEmpty()) refuse("no method tags a view $SCRUBBER_TAG")
-    // A tagging is the call setting the tag and the method it is in. 452 folds the binders into the
+    // A tagging is the call setting the tag and the method it is in. 460 folds the binders into the
     // cases of one shared lambda class's switch, so a method can hold several, and the one for the real
     // bar is told by the class it casts or reads just before loading the tag: the primitive that makes the bar.
     val taggings = tagging.flatMap { method ->
@@ -701,7 +687,7 @@ internal fun findBindSite(row: Method, lazy: FlagLoad): BindSite {
     fun castsView(at: Int) = code[at].opcode == Opcode.CHECK_CAST && (code[at] as OneRegisterInstruction).registerA == view
     val start = (tagAt downTo 0).firstOrNull(::castsView) ?: 0
     val end = (tagAt + 1 until code.size).firstOrNull(::castsView) ?: code.size
-    // 453 copies the handed view into a local before its switch, so the register needn't be a
+    // 460 copies the handed view into a local before its switch, so the register needn't be a
     // parameter. Then the copy from a parameter is the only write before the switch, and the case
     // is reached from the switch alone, so the other cases' writes of the local never get to it.
     if (view < binder.localRegisterCount()) {
@@ -725,7 +711,7 @@ internal fun findBindSite(row: Method, lazy: FlagLoad): BindSite {
     if (readAt == code.lastIndex || readAt + 1 in binder.jumpTargets()) {
         refuse("$where jumps to just after its read of $field, where the call would go")
     }
-    // 454 tags the container only on some screens, so the reel's id is handed over from the item the read reads, just before it.
+    // The container isn't tagged on every screen, so the reel's id is handed over from the item the read reads, just before it.
     if (readAt in binder.jumpTargets()) refuse("$where jumps to its read of $field, where the reel's id is handed over")
     if (flag > 15 || view > 15 || item > 15) refuse("$where keeps the view, the reel item or the ad answer in a register past v15")
     return BindSite(binder, readAt, flag, view, item)
@@ -736,7 +722,7 @@ internal fun findBindSite(row: Method, lazy: FlagLoad): BindSite {
  * kind by: the one boolean of the item it reads, into a register that an `if-eqz` tests on the only
  * way to [lazy], the ordinary reel's flag, with every way to that test going through the read and
  * nothing on the way writing over the register. So the field is false for an ordinary reel and true
- * for an ad, as 449's row reads the ads' flag and the ads' minimum when it's true.
+ * for an ad, as the row reads the ads' flag and the ads' minimum when it's true.
  */
 private fun adField(row: Method, lazy: FlagLoad): String {
     val where = row.signature()
@@ -777,20 +763,6 @@ private fun adField(row: Method, lazy: FlagLoad): String {
     val overwrites = (after intersect before).filter { it != test && code[it].writes(register) }.sorted()
     if (overwrites.isNotEmpty()) refuse("$where writes over $field before testing it, at instruction(s) ${overwrites.joinToString()}")
     return field
-}
-
-/**
- * Whether [method] builds the binder's tag: a static method answering a String that loads
- * [SCRUBBER_TAG] and tags nothing. A pool of shared strings takes an int and isn't one.
- */
-private fun buildsTag(method: Method): Boolean {
-    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "Ljava/lang/String;" ||
-        method.parameterTypes.map(CharSequence::toString) == listOf("I")
-    ) {
-        return false
-    }
-    val code = method.implementation?.instructions?.toList() ?: return false
-    return code.none { it.methodSignature() == SET_TAG } && code.indices.any { stringLoadedAt(code, it) == SCRUBBER_TAG }
 }
 
 /** Whether [type] is a class with a method answering [SEEK_BAR]: the primitive that makes the bar. */
