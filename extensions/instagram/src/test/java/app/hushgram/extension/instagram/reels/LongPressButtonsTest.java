@@ -1052,6 +1052,67 @@ public class LongPressButtonsTest {
         }
     }
 
+    /** Sliding onto a button scales it to MARKED_SCALE, dims neighbors, and restores all on cancel. */
+    @Test
+    public void slidingDimsNeighborsAndRestoresOnCancel() {
+        try (ActivityController<Activity> controller = screen()) {
+            Activity activity = controller.get();
+            long down = SystemClock.uptimeMillis();
+            finger(activity, down, MotionEvent.ACTION_DOWN, 160, 400);
+            LongPressButtons.Overlay overlay = open(activity, 160, 400);
+            View first = overlay.buttonViews().get(0);
+            View second = overlay.buttonViews().get(1);
+            float[] onFirst = middle(first);
+            finger(activity, down, MotionEvent.ACTION_MOVE, onFirst[0], onFirst[1]);
+
+            assertEquals(LongPressButtons.MARKED_SCALE, first.getScaleX(), 0.01f);
+            assertEquals(1f, first.getAlpha(), 0.01f);
+            assertEquals(LongPressButtons.UNMARKED_ALPHA, second.getAlpha(), 0.01f);
+
+            finger(activity, down, MotionEvent.ACTION_CANCEL, onFirst[0], onFirst[1]);
+            assertEquals(1f, first.getScaleX(), 0.01f);
+            assertEquals(1f, second.getAlpha(), 0.01f);
+        }
+    }
+
+    /** Hovering on Speed while sliding opens its choices automatically; dragging to another button hides them. */
+    @Test
+    public void hoveringOnSpeedOpensChoicesAndDraggingAwayHidesThem() {
+        try (ActivityController<Activity> controller = screen()) {
+            Activity activity = controller.get();
+            long down = SystemClock.uptimeMillis();
+            finger(activity, down, MotionEvent.ACTION_DOWN, 160, 400);
+            LongPressButtons.Overlay overlay = open(activity, 160, 400);
+            float[] speed = middle(overlay.buttonViews().get(1));
+            finger(activity, down, MotionEvent.ACTION_MOVE, speed[0], speed[1]);
+            assertNull("not opened immediately", overlay.choices());
+
+            ShadowLooper.idleMainLooper(LongPressButtons.SPEED_HOVER_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+            assertNotNull("opened after hovering", overlay.choices());
+
+            float[] captions = middle(overlay.buttonViews().get(0));
+            finger(activity, down, MotionEvent.ACTION_MOVE, captions[0], captions[1]);
+            assertNull("hidden when sliding onto another button", overlay.choices());
+        }
+    }
+
+    /** Radial hit-testing picks the closest button disc center inside the radius and null outside. */
+    @Test
+    public void nearestWithinRadiusFindsClosestButtonDisc() {
+        try (ActivityController<Activity> controller = screen()) {
+            Activity activity = controller.get();
+            View a = new View(activity);
+            a.layout(0, 0, 40, 40);
+            View b = new View(activity);
+            b.layout(100, 0, 140, 40);
+            List<View> buttons = Arrays.asList(a, b);
+
+            assertSame(a, LongPressButtons.Overlay.nearestWithinRadius(buttons, 50f, 20f, 48f));
+            assertSame(b, LongPressButtons.Overlay.nearestWithinRadius(buttons, 90f, 20f, 48f));
+            assertNull(LongPressButtons.Overlay.nearestWithinRadius(buttons, 200f, 200f, 48f));
+        }
+    }
+
     private static float centerY(View view) {
         return topOnScreen(view) + view.getHeight() / 2f;
     }

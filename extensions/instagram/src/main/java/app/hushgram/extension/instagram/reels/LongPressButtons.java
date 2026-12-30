@@ -20,6 +20,7 @@ import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -103,8 +104,13 @@ public final class LongPressButtons {
     private static final ResourceIdCache iconIds = new ResourceIdCache();
     /** The clip an icon gets while the buttons show: nothing of it is drawn. */
     private static final Rect NOTHING = new Rect();
-    /** How much bigger the button under a sliding finger grows. */
-    static final float MARKED_SCALE = 1.15f;
+    /** How much bigger the button under a sliding finger grows, and how much its neighbors dim. */
+    static final float MARKED_SCALE = 1.24f;
+    static final float UNMARKED_ALPHA = 0.55f;
+    /** Generous radial distance from a button's disc center that still selects it while sliding. */
+    static final float HIT_RADIUS_DP = 48f;
+    /** How long a sliding finger hovers on the Speed button before its choices open automatically. */
+    static final long SPEED_HOVER_MS = 220L;
 
     @VisibleForTesting
     static void iconIdForTests(Context context, String name, int id) {
@@ -565,12 +571,15 @@ public final class LongPressButtons {
     static final class Overlay extends FrameLayout {
         private final Runnable closed;
         private final List<View> buttonViews = new ArrayList<>();
+        private final List<Button> buttonModels = new ArrayList<>();
         private final float x;
         private final float y;
         @Nullable
         private View choices;
         @Nullable
         private View choicesAnchor;
+        @Nullable
+        private Runnable speedHover;
         @Nullable
         private Object backCallback;
         @Nullable
@@ -619,6 +628,7 @@ public final class LongPressButtons {
             for (Button button : buttons) {
                 View view = buttonView(activity, button);
                 buttonViews.add(view);
+                buttonModels.add(button);
                 addView(view, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
             }
         }
@@ -745,9 +755,26 @@ public final class LongPressButtons {
 
         /** Stops following the finger and unmarks the button under it; the buttons stay up. */
         void endSlide() {
+            cancelSpeedHover();
             following = false;
             sliding = false;
             mark(null);
+        }
+
+        private void cancelSpeedHover() {
+            Runnable pending = speedHover;
+            if (pending != null) {
+                removeCallbacks(pending);
+                speedHover = null;
+            }
+        }
+
+        private void hideChoices() {
+            if (choices != null) {
+                removeView(choices);
+                choices = null;
+                choicesAnchor = null;
+            }
         }
 
         /** Sends Instagram's views a cancel for the sliding finger, so the reels under the buttons don't scroll with it. */
@@ -764,11 +791,16 @@ public final class LongPressButtons {
             }
         }
 
-        /** Marks [view] as the one under the sliding finger, pressed and a little bigger, and unmarks the last one. */
+        /**
+         * Marks [view] as the one under the sliding finger: pressed, scaled to {@link #MARKED_SCALE},
+         * with a haptic tick, neighbor buttons dimmed to {@link #UNMARKED_ALPHA}, and {@link #SPEED_HOVER_MS}
+         * hover-to-open for the Speed button (#1061).
+         */
         private void mark(@Nullable View view) {
             View last = under;
             if (view == last) return;
             under = view;
+            cancelSpeedHover();
             if (last != null) {
                 last.setPressed(false);
                 last.setScaleX(1f);
@@ -778,10 +810,37 @@ public final class LongPressButtons {
                 view.setPressed(true);
                 view.setScaleX(MARKED_SCALE);
                 view.setScaleY(MARKED_SCALE);
+                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                boolean inChoices = choices != null && view.getParent() == choices;
+                int buttonIndex = buttonViews.indexOf(view);
+                Button model = buttonIndex >= 0 && buttonIndex < buttonModels.size() ? buttonModels.get(buttonIndex) : null;
+                if (model != null && model.choices != null) {
+                    if (choices == null) {
+                        Runnable open = () -> {
+                            speedHover = null;
+                            if (!done && following && sliding && under == view && choices == null) {
+                                toggleChoices(view, model);
+                            }
+                        };
+                        speedHover = open;
+                        postDelayed(open, SPEED_HOVER_MS);
+                    }
+                } else if (!inChoices) {
+                    hideChoices();
+                }
+            }
+            for (View button : buttonViews) {
+                float targetAlpha = (view == null || button == view || (choices != null && view.getParent() == choices && button == choicesAnchor))
+                        ? 1f
+                        : UNMARKED_ALPHA;
+                if (button.getAlpha() != targetAlpha) button.setAlpha(targetAlpha);
             }
         }
 
-        /** The speed choice or button at the screen point [rawX], [rawY], by where each is laid out, or null off them. */
+        /**
+         * The speed choice or button at the screen point [rawX], [rawY], preferring speed choices, then exact
+         * button bounds, then the nearest button disc center within {@link #HIT_RADIUS_DP} (#1061).
+         */
         @Nullable
         private View at(float rawX, float rawY) {
             int[] origin = new int[2];
@@ -799,7 +858,33 @@ public final class LongPressButtons {
             for (View view : buttonViews) {
                 if (inside(view, px, py)) return view;
             }
-            return null;
+            return nearestWithinRadius(buttonViews, px, py, dp(getContext(), HIT_RADIUS_DP));
+        }
+
+        /** Returns the button whose disc center is closest to ([px], [py]) within [radiusPx], or null. */
+        @Nullable
+        static View nearestWithinRadius(List<View> buttons, float px, float py, float radiusPx) {
+            float bestDistSq = radiusPx * radiusPx;
+            View best = null;
+            for (View view : buttons) {
+                if (view.getWidth() <= 0 || view.getHeight() <= 0) continue;
+                float cx = view.getLeft() + view.getWidth() / 2f;
+                float cy;
+                if (view instanceof ViewGroup && ((ViewGroup) view).getChildCount() > 0) {
+                    View disc = ((ViewGroup) view).getChildAt(0);
+                    cy = view.getTop() + disc.getTop() + disc.getHeight() / 2f;
+                } else {
+                    cy = view.getTop() + view.getHeight() / 2f;
+                }
+                float dx = px - cx;
+                float dy = py - cy;
+                float distSq = dx * dx + dy * dy;
+                if (distSq <= bestDistSq) {
+                    bestDistSq = distSq;
+                    best = view;
+                }
+            }
+            return best;
         }
 
         /** Whether [view] holds the point ([px], [py]) in its parent's pixels. */
@@ -1121,6 +1206,7 @@ public final class LongPressButtons {
 
         private void takeOff() {
             done = true;
+            cancelSpeedHover();
             if (showing == this) showing = null;
             following = false;
             sliding = false;
