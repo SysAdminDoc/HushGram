@@ -41,18 +41,15 @@ internal const val EDGE_DOUBLE = "$REEL_SKIP->edgeDouble(D)D"
  * Whether a reel gets double tap to skip, read by the double tap use case for each reel (0Blu.A0R on
  * 386614099). Off on the accounts that don't have it, which is most of them.
  */
-// 460 moved it from 459's 0x8111850001647c.
 internal const val SKIP_FLAG = 0x81114900016413L
 
 /**
  * How far a double tap skips, in seconds: read where the gesture navigator works out a double tap
  * and again by the use case.
  */
-// 460 moved it from 459's 0x84118500020455.
 internal const val SECONDS_FLAG = 0x84114900020457L
 
 /** How wide the strip along each edge is, as a share of the reel's width. Read by the navigator alone. */
-// 460 moved it from 459's 0x84118500000454.
 internal const val EDGE_FLAG = 0x84114900000456L
 
 /**
