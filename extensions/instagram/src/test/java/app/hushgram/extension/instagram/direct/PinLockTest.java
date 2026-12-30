@@ -22,6 +22,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -35,6 +36,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlertDialog;
@@ -350,6 +352,56 @@ public class PinLockTest {
         assertFalse(MessagesLock.locked());
         assertEquals(View.GONE, cover.getVisibility());
         assertFalse(dialog.isShowing());
+    }
+
+    /**
+     * Instagram handles a change of screen size itself, so a PIN box open across one is never built
+     * again. It follows the screen instead: shown at a tablet's size and squeezed to a phone's, it
+     * fits with Unlock still on screen, keeps what was typed, and the lock stays on throughout.
+     */
+    @Test
+    public void thePinBoxFitsTheScreenAfterItChangesSize() {
+        RuntimeEnvironment.setQualifiers("w800dp-h1280dp-xhdpi");
+        Activity activity = inbox();
+        layOut(activity, 1600, 2560);
+        MessagesLock.check(activity);
+        AlertDialog dialog = latest();
+        assertEquals("Enter your PIN", title(dialog));
+        int edges = px(activity, 32);
+        int tablet = Math.min(1600 - edges, px(activity, 560));
+        assertEquals("a tablet's box", tablet, dialog.getWindow().getAttributes().width);
+        type(dialog, PinLock.FIELD_TAG, "48");
+
+        // Squeezed to a phone's size with Instagram still running, as a new display size or split
+        // screen does: the activity is laid out again, not started over.
+        RuntimeEnvironment.setQualifiers("w540dp-h1200dp-xhdpi");
+        layOut(activity, 1080, 2400);
+        assertEquals("the phone's width", 1080 - edges, dialog.getWindow().getAttributes().width);
+        View box = dialog.getWindow().getDecorView();
+        assertTrue("the box is on screen: " + box.getWidth(), box.getWidth() > 0 && box.getWidth() <= 1080);
+        Button unlock = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+        int[] at = new int[2];
+        unlock.getLocationInWindow(at);
+        assertTrue("Unlock is on screen: " + at[0] + "+" + unlock.getWidth(),
+                unlock.getWidth() > 0 && at[0] >= 0 && at[0] + unlock.getWidth() <= box.getWidth());
+        EditText field = field(dialog, PinLock.FIELD_TAG);
+        field.getLocationInWindow(at);
+        assertTrue("the field is on screen", at[0] >= 0 && at[0] + field.getWidth() <= box.getWidth());
+        assertTrue(MessagesLock.locked());
+        assertEquals(View.VISIBLE, cover(activity).getVisibility());
+        assertTrue(dialog.isShowing());
+        assertEquals("what was typed stays", "48", field.getText().toString());
+
+        // Back at the tablet's size it widens again, and the PIN still unlocks.
+        RuntimeEnvironment.setQualifiers("w800dp-h1280dp-xhdpi");
+        layOut(activity, 1600, 2560);
+        assertEquals(tablet, dialog.getWindow().getAttributes().width);
+        assertTrue(MessagesLock.locked());
+        type(dialog, PinLock.FIELD_TAG, PIN);
+        click(dialog, DialogInterface.BUTTON_POSITIVE);
+        MessagesLock.check(activity);
+        assertFalse(MessagesLock.locked());
+        assertEquals(View.GONE, cover(activity).getVisibility());
     }
 
     @Test
@@ -837,6 +889,19 @@ public class PinLockTest {
                 View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY));
         decor.layout(0, 0, 1080, 1920);
         return activity;
+    }
+
+    /** Lays [activity]'s window out at [width] by [height], as Android does after a resize. */
+    private static void layOut(Activity activity, int width, int height) {
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, width, height);
+        ShadowLooper.idleMainLooper();
+    }
+
+    private static int px(Activity activity, int dp) {
+        return Math.round(dp * activity.getResources().getDisplayMetrics().density);
     }
 
     private static View cover(Activity activity) {

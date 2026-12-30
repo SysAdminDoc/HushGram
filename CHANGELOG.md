@@ -155,6 +155,7 @@ Every HushGram release, newest first.
 
 ### Bug Fixes
 
+* The PIN lock's box and other HushGram dialogs now fit the screen after it changes size, on tablets, foldables and split screen. They used to keep their old width and run off the edge.
 * `Hide profile tabs` could treat your own profile as someone else's after you'd looked at a few other profiles, so the wrong pick applied. It now reads whose profile it is the way Instagram does.
 * A docked glass pill on Instagram's older tab bar keeps the screen above it after a trip to Reels and back. The screen used to stop under the bar on Reels or leave a band over the pill on Home.
 * The diagnostic report's tab bar section names the bar Instagram says it gave your account, floating or full width, instead of guessing from its size, and the log says when the guess and Instagram disagree.

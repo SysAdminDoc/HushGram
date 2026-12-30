@@ -1228,9 +1228,8 @@ public final class StoryMentions {
         int color = ScreenColors.DEFAULT.dialog;
         glass.setColor(tint(color, false));
         window.setBackgroundDrawable(glass);
-        int screen = dialog.getContext().getResources().getDisplayMetrics().widthPixels;
-        window.setLayout(Math.min(screen - 2 * Dim.dp(GLASS_GAP_DP), Dim.dp(GLASS_WIDEST_DP)),
-                ViewGroup.LayoutParams.WRAP_CONTENT);
+        // Fitted again when the story under it changes size, as every HushGram dialog is.
+        ScreenColors.fitWidth(dialog, screen -> Math.min(screen - 2 * Dim.dp(GLASS_GAP_DP), Dim.dp(GLASS_WIDEST_DP)));
         window.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         WindowManager.LayoutParams place = window.getAttributes();
         place.y = Dim.dp(GLASS_GAP_DP);

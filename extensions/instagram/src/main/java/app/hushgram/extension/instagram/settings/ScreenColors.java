@@ -6,8 +6,10 @@
  */
 package app.hushgram.extension.instagram.settings;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
@@ -39,6 +41,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -49,10 +52,13 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntUnaryOperator;
 
 import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.shared.Utils;
@@ -1265,9 +1271,8 @@ public final class ScreenColors {
                 panel.setCornerRadius(dp(window.getDecorView(), 12));
                 window.setBackgroundDrawable(panel);
             }
-            int width = Math.min(dialog.getContext().getResources().getDisplayMetrics().widthPixels
-                    - dp(window.getDecorView(), 32), dp(window.getDecorView(), 560));
-            window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+            View decor = window.getDecorView();
+            fitWidth(dialog, space -> Math.min(space - dp(decor, 32), dp(decor, 560)));
         }
         @SuppressWarnings("DiscouragedApi")
         int titleId = dialog.getContext().getResources().getIdentifier("alertTitle", "id", "android");
@@ -1484,6 +1489,108 @@ public final class ScreenColors {
     /** Paints a dialog with the colours on show, if there are any. */
     public static void dialog(@Nullable AlertDialog dialog) {
         current().paint(dialog);
+    }
+
+    /** Each dialog window's width keeper, held weakly: the window's own view holds it. */
+    private static final Map<View, WeakReference<WidthFit>> WIDTH_FITS = Collections.synchronizedMap(
+            new WeakHashMap<>());
+
+    /**
+     * Sets [dialog]'s window to [width] of the width there is for it, and sets it again each time
+     * the activity under it is laid out. Instagram handles a change of screen size or density itself
+     * rather than starting its screen over, so a dialog open across one (split screen, a foldable
+     * opening or closing, a new display size) is never built again, and a width set once in pixels
+     * kept a tablet's width on a phone-sized screen, its field and buttons past the right edge. It
+     * stops following once something else sets the window's width, as a bottom sheet does.
+     */
+    public static void fitWidth(AlertDialog dialog, IntUnaryOperator width) {
+        Window window = dialog.getWindow();
+        if (window == null) return;
+        View decor = window.getDecorView();
+        WeakReference<WidthFit> kept = WIDTH_FITS.get(decor);
+        WidthFit fit = kept == null ? null : kept.get();
+        if (fit == null) {
+            fit = new WidthFit(dialog, hostWindow(dialog.getContext()));
+            WIDTH_FITS.put(decor, new WeakReference<>(fit));
+            decor.addOnAttachStateChangeListener(fit);
+        }
+        fit.width = width;
+        fit.fit(true);
+        fit.follow();
+    }
+
+    /** The window of the activity [context] belongs to, whose size is the room its dialogs have. */
+    @Nullable
+    private static View hostWindow(Context context) {
+        for (Context at = context; at instanceof ContextWrapper; at = ((ContextWrapper) at).getBaseContext()) {
+            if (at instanceof Activity) {
+                Window window = ((Activity) at).getWindow();
+                return window == null ? null : window.peekDecorView();
+            }
+        }
+        return null;
+    }
+
+    /** Keeps one dialog window's width fitted to the activity window it shows over. */
+    private static final class WidthFit implements View.OnLayoutChangeListener, View.OnAttachStateChangeListener {
+        private final WeakReference<AlertDialog> dialog;
+        @Nullable private final View host;
+        IntUnaryOperator width = IntUnaryOperator.identity();
+        /** The width last set here. Any other means the window's width is someone else's now. */
+        private int applied = Integer.MIN_VALUE;
+
+        WidthFit(AlertDialog dialog, @Nullable View host) {
+            this.dialog = new WeakReference<>(dialog);
+            this.host = host;
+        }
+
+        void follow() {
+            if (host == null) return;
+            host.removeOnLayoutChangeListener(this);
+            host.addOnLayoutChangeListener(this);
+        }
+
+        void stop() {
+            if (host != null) host.removeOnLayoutChangeListener(this);
+        }
+
+        /**
+         * Sets the width for the room there is now. Unless [first], only while the width is still
+         * the one set here; false when it isn't, or the dialog is gone.
+         */
+        boolean fit(boolean first) {
+            AlertDialog shown = dialog.get();
+            Window window = shown == null ? null : shown.getWindow();
+            if (window == null) return false;
+            WindowManager.LayoutParams now = window.getAttributes();
+            if (!first && now.width != applied) return false;
+            int room = shown.getContext().getResources().getDisplayMetrics().widthPixels;
+            // The activity's own width once it's laid out, in case its resources lag a resize.
+            if (host != null && host.getWidth() > 0) room = Math.min(room, host.getWidth());
+            int wanted = width.applyAsInt(room);
+            applied = wanted;
+            if (first) window.setLayout(wanted, ViewGroup.LayoutParams.WRAP_CONTENT);
+            else if (now.width != wanted) window.setLayout(wanted, now.height);
+            return true;
+        }
+
+        @Override
+        public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                   int oldLeft, int oldTop, int oldRight, int oldBottom) {
+            // Every layout, not only a new width: a density change lays out at the same size.
+            AlertDialog shown = dialog.get();
+            if (shown == null || !shown.isShowing() || !fit(false)) stop();
+        }
+
+        @Override
+        public void onViewAttachedToWindow(View view) {
+            follow();
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View view) {
+            stop();
+        }
     }
 
     /** Styles a runtime dialog's own input without changing its validation or input type. */
