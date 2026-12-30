@@ -46,6 +46,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.ToIntFunction;
 
 import app.hushgram.extension.instagram.direct.ViewerConfigs.Source;
+import app.hushgram.extension.instagram.reels.ReelScrolling;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -76,6 +77,7 @@ public class ChatReelsTest {
         Settings.STOP_AFTER_CHAT_REELS.resetToDefault();
         Settings.ONLY_RECEIVED_CHAT_REELS.resetToDefault();
         Settings.BLOCK_CHAT_REELS.resetToDefault();
+        Settings.PLAY_ONE_REEL.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -549,6 +551,58 @@ public class ChatReelsTest {
         assertEquals("a chain with no account", 1, ChatReels.inChain(new Message("f6", "7", false), new Chain(null)));
         assertEquals("no message", 1, ChatReels.inChain(null, chain));
         assertTrue(HookStatus.missing(FamilyNames.CHAT_REELS).toString(), HookStatus.missing(FamilyNames.CHAT_REELS).isEmpty());
+    }
+
+    /**
+     * D#1253: with Only received reels and Play only the reel you opened both on, Only received reels wins in
+     * a chat. Play only the reel you opened leaves a chat's viewer to Swipe through a chat's reels, so it
+     * swipes and auto scrolls, Instagram's split by sender stays whole, and in a chat where both people
+     * shared reels the chain and the server's pages hold the other person's reels and the one tapped,
+     * whoever sent it.
+     */
+    @Test
+    @Config(shadows = Messages.class)
+    public void onlyReceivedReelsWinsOverPlayOnlyTheReelYouOpenedInAChat() {
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        Settings.PLAY_ONE_REEL.save(true);
+        Object pager = new Object();
+        assertEquals("the chat's viewer keeps its swipe", 1, ReelScrolling.pager(pager, Source.DIRECT, null));
+        assertEquals("and gets it back when Instagram asks", 1, ReelScrolling.userInput(pager, 1));
+        assertEquals("its auto scroll moves on", 1, ReelScrolling.autoScroll(Source.DIRECT, null));
+        assertEquals("a split to the received reels stays whole", ChatReels.CHAIN_WHOLE,
+                ChatReels.chainDirection(ChatReels.CHAIN_RECEIVED_ONLY));
+        assertEquals("a split by the tapped reel stays whole", ChatReels.CHAIN_WHOLE, ChatReels.chainDirection(ChatReels.CHAIN_BY_TAP));
+
+        Chain chain = new Chain("7");
+        Message theirs = new Message("t1", "8", false, "3801");
+        Message mine = new Message("m1", "7", false, "3802");
+        Message theirsToo = new Message("t2", "8", false, "3803");
+        Message mineFlagged = new Message("m2", "7", true, "3804");
+        List<Message> chat = Arrays.asList(theirs, mine, theirsToo, mineFlagged);
+        for (Message each : chat) {
+            assertTrue(each.id + " joins the chat's list", ChatReels.received(each, new Wrapper("7", null), new Object()));
+        }
+
+        assertTrue(ChatReels.mayOpen(new Wrapper("7", null, theirs)));
+        assertEquals("their reel tapped, the chain", Arrays.asList(1, 0, 1, 0), chainAnswers(chat, chain));
+        assertEquals("their reel tapped, a page", Arrays.asList("3801", "3803"), page(CHAT, "3801", "3802", "3803", "3804"));
+
+        assertTrue(ChatReels.mayOpen(new Wrapper("7", null, mine)));
+        assertEquals("your reel tapped, the chain", Arrays.asList(1, 1, 1, 0), chainAnswers(chat, chain));
+        assertEquals("your reel tapped, a page", Arrays.asList("3801", "3802", "3803"), page(CHAT, "3801", "3802", "3803", "3804"));
+
+        assertTrue(ChatReels.mayOpen(new Wrapper("7", null, theirsToo)));
+        assertEquals("the next tap puts yours back out", Arrays.asList(1, 0, 1, 0), chainAnswers(chat, chain));
+        assertEquals("and out of a page", Arrays.asList("3801", "3803"), page(CHAT, "3801", "3802", "3803", "3804"));
+        assertTrue(HookStatus.missing(FamilyNames.CHAT_REELS).toString(), HookStatus.missing(FamilyNames.CHAT_REELS).isEmpty());
+        assertTrue(HookStatus.missing(FamilyNames.REEL_SCROLLING).toString(), HookStatus.missing(FamilyNames.REEL_SCROLLING).isEmpty());
+    }
+
+    /** What the chain's filter answers for each of [chat]'s messages, in order. */
+    private static List<Integer> chainAnswers(List<Message> chat, Chain chain) {
+        List<Integer> answers = new ArrayList<>();
+        for (Message each : chat) answers.add(ChatReels.inChain(each, chain));
+        return answers;
     }
 
     /** Off, paused or before the settings are read, every message stays in the chain. */
