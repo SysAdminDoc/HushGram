@@ -19,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -31,6 +32,8 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -43,6 +46,8 @@ class HideProfileTabsHookTest {
     private val readers = listOf("profileId", "viewerId")
     private val profile = "Lfixture/Profile;"
     private val makerType = "Lfixture/Maker;"
+    private val base = "Lfixture/ProfileBase;"
+    private val tree = "Lfixture/Tree;"
 
     /** The hook and the two readers the patch writes are in the ProfileTabs the bundle ships, public and static. */
     @Test
@@ -55,6 +60,7 @@ class HideProfileTabsHookTest {
             assertTrue("$reader is not in the extension: $declared", "$reader(Ljava/lang/Object;)$string" in declared)
         }
         assertTrue("$PROFILE_MADE is not in the extension: $declared", PROFILE_MADE.substringAfter("->") in declared)
+        assertTrue("$MODEL_ID is not in the extension: $declared", "$MODEL_ID(Ljava/lang/Object;I)$string" in declared)
     }
 
     /**
@@ -188,6 +194,29 @@ class HideProfileTabsHookTest {
         assertEquals("$user->getId()$string", findTabList().userId)
     }
 
+    /**
+     * 460's profile model keeps no user, only its base's GraphQL tree of one, and Instagram reads the ID
+     * with a static method asking the tree for the "id" field by its key (`LX/08mW;->A05(LX/07hF;)` on
+     * 386614099; 386614048 has two such methods in other classes). The patch writes the extension's
+     * modelId to read the tree the same way, and a build reading it with two getters gets none.
+     */
+    @Test
+    fun theProfileModelsIdIsReadOffItsTreeTheWayInstagramDoes() {
+        val context = PatchContexts.of(standIns() + treeReads("Lfixture/OtherReads;"))
+        val site = findTabList()
+        val read = site.modelId
+        assertNotNull(read)
+        assertEquals(base, read!!.base)
+        assertEquals("$base->A01:$tree", read.field)
+        assertEquals("$tree->DC9(I)$string", read.getter)
+
+        hideProfileTabs(site)
+        assertModelIdWritten(context, read)
+
+        PatchContexts.of(standIns() + treeReads("Lfixture/OtherReads;", getter = "CnG"))
+        assertNull("two getters is no read the patch knows", findTabList().modelId)
+    }
+
     /** A build the patch can't read fails at patch time, saying what it found, with nothing changed. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
@@ -285,7 +314,17 @@ class HideProfileTabsHookTest {
             .filter { it.returnType == takes && it.parameterTypes.map(CharSequence::toString) == listOf(user) }
             .map { it.definingClass }
         val makers = FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet() + made).values.toList()
-        val classes = (pooled + models + makers).distinctBy { it.type }
+        // The profile model, its base and the tree it keeps, and the code reading the profile's ID off it.
+        val base = FixtureDex.classes(bundle, setOf(takes)).getValue(takes).superclass!!
+        val trees = FixtureDex.classes(bundle, setOf(base)).getValue(base).fields.map { it.type }.filter { it.startsWith("L") }
+        val idReads = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == base } }) { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == string &&
+                method.parameterTypes.map(Any::toString) == listOf(base) &&
+                method.code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == TREE_ID_KEY }
+        }
+        assertTrue("$label: Instagram reads the profile's ID off $base", idReads.isNotEmpty())
+        val modelClasses = FixtureDex.classes(bundle, setOf(takes, base) + trees + idReads.map { it.definingClass }).values
+        val classes = (pooled + models + makers + modelClasses).distinctBy { it.type }
         val context = PatchContexts.of(classes + ExtensionDex.classDef(PROFILE_TABS))
         val site = findTabList()
         val maker = site.maker
@@ -321,6 +360,10 @@ class HideProfileTabsHookTest {
         assertEquals("$label: the rest is untouched", before, after.filterIndexed { i, _ -> i !in at - wide.size..at + 1 }.map { it.shape() })
         assertTrue("$label: the session is the builder's own", site.session.startsWith("${site.type}->"))
         assertReadersWritten(context, site.userId, site.session, user)
+        val modelId = site.modelId
+        assertNotNull("$label: the profile's ID is read off the model", modelId)
+        assertEquals("$label: off the model's base", base, modelId!!.base)
+        assertModelIdWritten(context, modelId)
 
         // The maker hands the user and the model to the extension right before each return, and
         // keeps the rest of its code.
@@ -355,6 +398,81 @@ class HideProfileTabsHookTest {
         assertTrue("viewerId's ways out: ${viewer.map { it.shape() }}", returns.size >= 2)
         assertEquals(Opcode.CONST_4, viewer[returns[0] - 1].opcode)
         assertEquals(Opcode.MOVE_RESULT_OBJECT, viewer[returns[1] - 1].opcode)
+    }
+
+    /**
+     * modelId casts the profile to [ModelIdSite.base], takes its tree, answers null without one, and asks
+     * the tree's getter for the field keyed by its second parameter. The stub's own return stays after.
+     */
+    private fun assertModelIdWritten(context: BytecodePatchContext, read: ModelIdSite) {
+        val stub = context.mutableClassDefBy(PROFILE_TABS).methods.single { it.name == MODEL_ID }
+        val code = stub.code()
+        assertEquals(
+            listOf(
+                Opcode.CHECK_CAST to read.base, Opcode.IGET_OBJECT to read.field, Opcode.IF_NEZ to null, Opcode.CONST_4 to null,
+                Opcode.RETURN_OBJECT to null, Opcode.INVOKE_INTERFACE to read.getter, Opcode.MOVE_RESULT_OBJECT to null,
+                Opcode.RETURN_OBJECT to null,
+            ),
+            code.take(8).map { it.shape() },
+        )
+        val registers = stub.implementation!!.registerCount
+        val call = code[5] as FiveRegisterInstruction
+        assertEquals("the tree in p0 and the key in p1", listOf(2, registers - 2, registers - 1), listOf(call.registerCount, call.registerC, call.registerD))
+    }
+
+    /**
+     * The profile model the builder takes, shaped like 460's (`LX/0ANb;` on 386614099): a subclass of a
+     * public base keeping a schema and a public GraphQL tree, whose interface reads a string field by its
+     * key two ways, and Instagram's read of the profile's ID in the tree's class, beside a read of
+     * another field that isn't it.
+     */
+    private fun profileModel(): List<ClassDef> {
+        val abstract = AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value
+        val baseClass = ImmutableClassDef(
+            base, abstract, "Ljava/lang/Object;", null, null, null,
+            listOf(
+                ImmutableField(base, "A00", "Lfixture/Schema;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null),
+                ImmutableField(base, "A01", tree, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null),
+            ),
+            null,
+        )
+        val model = ImmutableClassDef(profile, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, base, null, null, null, null, null)
+        val getters = listOf("CnG", "DC9").map {
+            ImmutableMethod(tree, it, listOf(ImmutableMethodParameter("I", null, null)), string, abstract, null, null, null)
+        }
+        val treeClass = ImmutableClassDef(
+            tree, abstract or AccessFlags.INTERFACE.value, "Ljava/lang/Object;", null, null, null, null,
+            getters + treeReads(tree).methods,
+        )
+        return listOf(baseClass, model, treeClass)
+    }
+
+    /**
+     * [type] with Instagram's read of a profile model's ID, the "id" key asked of the tree's [getter],
+     * and a read of the "pk" key that isn't it.
+     */
+    private fun treeReads(type: String, getter: String = "DC9"): ClassDef {
+        fun read(name: String, key: Int) = ImmutableMethod.of(
+            MutableMethod(
+                ImmutableMethod(
+                    type, name, listOf(ImmutableMethodParameter(base, null, null)), string,
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
+                    ImmutableMethodImplementation(2, emptyList(), null, null),
+                ),
+            ).apply {
+                addInstructions(
+                    0,
+                    """
+                        iget-object v1, v1, $base->A01:$tree
+                        const/16 v0, $key
+                        invoke-interface { v1, v0 }, $tree->$getter(I)$string
+                        move-result-object v0
+                        return-object v0
+                    """.trimIndent(),
+                )
+            },
+        )
+        return classOf(type, emptyList(), listOf(read("A05", TREE_ID_KEY), read("A06", "pk".hashCode())))
     }
 
     /**
@@ -409,7 +527,7 @@ class HideProfileTabsHookTest {
             session, emptyList(),
             if (sessionId) listOf(method(session, "getUserId", emptyList(), string, 2, "const/4 v0, 0x0\nreturn-object v0")) else emptyList(),
         )
-        return listOf(userClass, sessionClass)
+        return listOf(userClass, sessionClass) + profileModel()
     }
 
     private fun builder(

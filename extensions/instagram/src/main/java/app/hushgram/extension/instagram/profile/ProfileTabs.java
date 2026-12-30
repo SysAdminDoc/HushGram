@@ -37,7 +37,9 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * <p>A profile is your own when its user's ID is the signed-in account's. When either ID can't be
  * read, the profile counts as someone else's. The builder takes a profile model Instagram makes from
  * the user just before ({@code LX/0Ake;->A01(LX/0ANb;)} on 386614099), so the patch tells
- * {@link #made} which user each model came from.
+ * {@link #made} which user each model came from. The model keeps no user, only a GraphQL tree of it,
+ * so a model that's no longer among the last few made has its ID read off that tree the way Instagram
+ * reads it: the "id" field, or "strong_id__" when that's empty ({@link #modelId}).
  *
  * <p>Fails open: with nothing saved, HushGram paused, the settings not read yet or anything thrown,
  * the list goes back as Instagram made it.
@@ -63,13 +65,22 @@ public final class ProfileTabs {
     /** What's counted for each profile whose tab list lost a tab. */
     static final String LEFT_OFF = "Profile tabs left off";
 
-    /** Reads the two IDs that tell your own profile from someone else's. */
+    /** The key of a GraphQL tree's "id" field: the hash of its name. */
+    static final int ID_KEY = "id".hashCode();
+
+    /** The key of the field Instagram reads when "id" comes back empty. */
+    static final int STRONG_ID_KEY = "strong_id__".hashCode();
+
+    /** Reads the IDs that tell your own profile from someone else's. */
     interface Reader {
         @Nullable
         String profileId(Object user);
 
         @Nullable
         String viewerId(Object builder);
+
+        @Nullable
+        String modelId(Object profile, int key);
     }
 
     /** The readers the patch writes. */
@@ -82,6 +93,11 @@ public final class ProfileTabs {
         @Override
         public String viewerId(Object builder) {
             return ProfileTabs.viewerId(builder);
+        }
+
+        @Override
+        public String modelId(Object profile, int key) {
+            return ProfileTabs.modelId(profile, key);
         }
     };
 
@@ -104,8 +120,8 @@ public final class ProfileTabs {
      * that profile names, or [tabs] itself when there's nothing to drop. Never throws, and never
      * waits for the settings.
      */
-    public static List<String> tabs(@Nullable Object builder, @Nullable Object user, List<String> tabs) {
-        return tabs(builder, user, tabs, PATCHED);
+    public static List<String> tabs(@Nullable Object builder, @Nullable Object profile, List<String> tabs) {
+        return tabs(builder, profile, tabs, PATCHED);
     }
 
     /**
@@ -126,20 +142,17 @@ public final class ProfileTabs {
         }
     }
 
-    /** The user the model [profile] was made from, or [profile] itself when it's no model made lately. */
+    /** The user the model [profile] was made from, or null when it's no model made lately. */
     @Nullable
     static Object userOf(@Nullable Object profile) {
         if (profile == null) return null;
         synchronized (MADE) {
             for (int at = 0; at < MADE.length; at++) {
                 WeakReference<Object> made = MADE[at];
-                if (made != null && made.get() == profile) {
-                    Object user = MADE_FROM[at].get();
-                    return user == null ? profile : user;
-                }
+                if (made != null && made.get() == profile) return MADE_FROM[at].get();
             }
         }
-        return profile;
+        return null;
     }
 
     /** Forgets the models made so far. For tests. */
@@ -151,11 +164,11 @@ public final class ProfileTabs {
         }
     }
 
-    static List<String> tabs(@Nullable Object builder, @Nullable Object user, List<String> tabs, Reader reader) {
+    static List<String> tabs(@Nullable Object builder, @Nullable Object profile, List<String> tabs, Reader reader) {
         try {
             HookStatus.invoked(FamilyNames.PROFILE_TABS);
             if (tabs == null || !Utils.settingsReady() || HushgramPause.isPaused()) return tabs;
-            Set<String> hidden = parse(hiddenFor(isOwn(builder, userOf(user), reader)));
+            Set<String> hidden = parse(hiddenFor(isOwn(builder, profile, reader)));
             List<String> kept = without(tabs, hidden);
             if (kept == null) return tabs;
             HookStatus.counted(FamilyNames.PROFILE_TABS, LEFT_OFF);
@@ -167,19 +180,34 @@ public final class ProfileTabs {
     }
 
     /**
-     * Whether [user]'s profile is the signed-in account's own. False when either ID can't be read,
-     * so a profile nobody can place gets the other-profiles setting.
+     * Whether the profile the model [profile] shows is the signed-in account's own. False when either
+     * ID can't be read, so a profile nobody can place gets the other-profiles setting.
      */
-    static boolean isOwn(@Nullable Object builder, @Nullable Object user, Reader reader) {
-        if (builder == null || user == null) return false;
+    static boolean isOwn(@Nullable Object builder, @Nullable Object profile, Reader reader) {
+        if (builder == null || profile == null) return false;
         try {
-            String profile = reader.profileId(user);
-            if (profile == null || profile.isEmpty()) return false;
-            return profile.equals(reader.viewerId(builder));
+            String id = idOf(profile, reader);
+            if (id == null || id.isEmpty()) return false;
+            return id.equals(reader.viewerId(builder));
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.PROFILE_TABS, "whose profile", failure);
             return false;
         }
+    }
+
+    /**
+     * The ID of the profile the model [profile] shows: the ID of the user it was made from when it's one
+     * made lately, else the one its tree keeps, "id" or, when that's empty, "strong_id__".
+     */
+    @Nullable
+    static String idOf(Object profile, Reader reader) {
+        Object user = userOf(profile);
+        if (user != null) {
+            String id = reader.profileId(user);
+            if (id != null && !id.isEmpty()) return id;
+        }
+        String id = reader.modelId(profile, ID_KEY);
+        return id == null || id.isEmpty() ? reader.modelId(profile, STRONG_ID_KEY) : id;
     }
 
     /** The saved tabs to leave off your own profile when [own], else off other people's. */
@@ -256,6 +284,15 @@ public final class ProfileTabs {
     /** Filled in by the patch: the signed-in account's ID, read off [builder], the builder of the tab list, or null. */
     @Nullable
     public static String viewerId(Object builder) {
+        return null;
+    }
+
+    /**
+     * Filled in by the patch: the string field keyed [key] (the hash of its name) in the GraphQL tree of
+     * [profile], the profile model the builder takes, or null.
+     */
+    @Nullable
+    public static String modelId(Object profile, int key) {
         return null;
     }
 }

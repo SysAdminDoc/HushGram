@@ -75,6 +75,12 @@ public class ProfileTabsTest {
         public String viewerId(Object builder) {
             return viewer;
         }
+
+        @Override
+        public String modelId(Object profile, int key) {
+            if (broken) throw new IllegalStateException("no id");
+            return key == ProfileTabs.ID_KEY ? this.profile : null;
+        }
     }
 
     private static final Ids MINE = new Ids("7", "7", false);
@@ -302,8 +308,8 @@ public class ProfileTabsTest {
 
     /**
      * The builder gets a profile model made from the user, and the patch tells the extension
-     * which user each model came from: the readers get that user, an unknown model goes through as
-     * itself, and only the last few models made are kept.
+     * which user each model came from: the readers get that user, an unknown model has none, and
+     * only the last few models made are kept.
      */
     @Test
     public void aProfileModelIsReadAsTheUserItWasMadeFrom() {
@@ -321,6 +327,11 @@ public class ProfileTabsTest {
                 public String viewerId(Object builder) {
                     return "7";
                 }
+
+                @Override
+                public String modelId(Object profile, int key) {
+                    return "8";
+                }
             };
             Settings.HIDDEN_OWN_PROFILE_TABS.save(REELS);
             Settings.HIDDEN_PROFILE_TABS.save("");
@@ -330,14 +341,75 @@ public class ProfileTabsTest {
             assertSame(USER, asked.get(0));
 
             Object unknown = new Object();
-            assertSame(unknown, ProfileTabs.userOf(unknown));
-            assertSame(USER, ProfileTabs.userOf(USER));
+            assertNull("an unknown model has no user", ProfileTabs.userOf(unknown));
+            assertNull("nor is anything taken for its own user", ProfileTabs.userOf(USER));
             ProfileTabs.made(null, new Object());
             ProfileTabs.made(new Object(), null);
             assertSame("nothing null is kept", USER, ProfileTabs.userOf(model));
 
             for (int i = 0; i < 4; i++) ProfileTabs.made(new Object(), new Object());
-            assertSame("the oldest model is forgotten", model, ProfileTabs.userOf(model));
+            assertNull("the oldest model is forgotten", ProfileTabs.userOf(model));
+        } finally {
+            ProfileTabs.forgetMade();
+        }
+    }
+
+    /**
+     * 460's profile model keeps no user, only a GraphQL tree of it, so a model the extension lost track
+     * of (more than four made since, or one it never saw) is read the way Instagram reads it: the tree's
+     * "id" field, then "strong_id__" when that's empty. Nothing is taken for a user, so the user reader
+     * is never handed the model and nothing throws; a user whose ID can't be read falls back the same way.
+     */
+    @Test
+    public void aModelItLostTrackOfIsReadOffItsTree() {
+        ProfileTabs.forgetMade();
+        try {
+            List<Object> handed = new ArrayList<>();
+            List<Integer> keys = new ArrayList<>();
+            final String[] id = {"7"};
+            Object model = new Object();
+            ProfileTabs.Reader reader = new ProfileTabs.Reader() {
+                @Override
+                public String profileId(Object user) {
+                    handed.add(user);
+                    return null;
+                }
+
+                @Override
+                public String viewerId(Object builder) {
+                    return "7";
+                }
+
+                @Override
+                public String modelId(Object profile, int key) {
+                    assertSame(model, profile);
+                    keys.add(key);
+                    return key == ProfileTabs.ID_KEY ? id[0] : "7";
+                }
+            };
+            Settings.HIDDEN_OWN_PROFILE_TABS.save(REELS);
+            Settings.HIDDEN_PROFILE_TABS.save("");
+
+            assertEquals("your own", Arrays.asList(GRID, REPOSTS, TAGGED), ProfileTabs.tabs(BUILDER, model, all(), reader));
+            assertTrue("no user reader for a model nobody made", handed.isEmpty());
+            assertEquals(Collections.singletonList(ProfileTabs.ID_KEY), keys);
+
+            id[0] = "";
+            keys.clear();
+            assertTrue("strong_id__ when id is empty", ProfileTabs.isOwn(BUILDER, model, reader));
+            assertEquals(Arrays.asList(ProfileTabs.ID_KEY, ProfileTabs.STRONG_ID_KEY), keys);
+            assertEquals(0xd1b, ProfileTabs.ID_KEY);
+            assertEquals(0x153c06e3, ProfileTabs.STRONG_ID_KEY);
+
+            id[0] = "8";
+            List<String> tabs = all();
+            assertSame("someone else's", tabs, ProfileTabs.tabs(BUILDER, model, tabs, reader));
+
+            id[0] = "7";
+            ProfileTabs.made(USER, model);
+            assertTrue("a user without an ID falls back to the tree", ProfileTabs.isOwn(BUILDER, model, reader));
+            assertEquals(Collections.singletonList(USER), handed);
+            assertTrue(HookStatus.missing(FamilyNames.PROFILE_TABS).toString(), HookStatus.missing(FamilyNames.PROFILE_TABS).isEmpty());
         } finally {
             ProfileTabs.forgetMade();
         }
