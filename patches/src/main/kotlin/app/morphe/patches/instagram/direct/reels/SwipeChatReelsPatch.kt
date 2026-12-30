@@ -709,6 +709,24 @@ internal fun keepChainWhole(opener: ChatReelOpener) {
 internal class ChainFilter(val filter: MutableMethod, val chain: String, val session: FieldReference, val message: Int, val whose: String)
 
 /**
+ * Whether [method] reads the account's [USER_ID], itself or through a static `(UserSession, Object)Z`
+ * that does: 460's 386614048 to 386614051 compare the id that way (01UG.A1J on 386614049).
+ */
+private fun readsUserId(method: Method): Boolean {
+    fun Instruction.readsId() = "${(this as? ReferenceInstruction)?.reference}" == USER_ID
+    val code = method.implementation?.instructions?.toList() ?: return false
+    if (code.any { it.readsId() }) return true
+    return code.any { instruction ->
+        val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        instruction.opcode == Opcode.INVOKE_STATIC && called != null && called.returnType == "Z" &&
+            called.parameterTypes.map(CharSequence::toString) == listOf(USER_SESSION, "Ljava/lang/Object;") &&
+            classDefByOrNull(called.definingClass)?.methods?.firstOrNull {
+                it.name == called.name && it.parameterTypes.map(CharSequence::toString) == called.parameterTypes.map(CharSequence::toString)
+            }?.implementation?.instructions?.any { it.readsId() } == true
+    }
+}
+
+/**
  * Finds the chain's own filter before anything changes: the one static method of [chain], the class of
  * the chain the chat opener reads, taking whose reels to show ([saysWhoseReels]), a [collector] message,
  * the chain, a String and a boolean, and answering a boolean, that reads the account's [USER_ID]. The chain's lookup of its reels,
@@ -723,7 +741,7 @@ internal fun findChainFilter(chain: String, collector: ReelCollector): ChainFilt
         val takes = method.parameterTypes.map(CharSequence::toString)
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && takes.size == 5 &&
             takes.takeLast(2) == listOf(STRING, "Z") && takes.subList(1, 3) == handed && saysWhoseReels(takes[0]) &&
-            method.implementation?.instructions?.any { "${(it as? ReferenceInstruction)?.reference}" == USER_ID } == true
+            readsUserId(method)
     }
     val filter = filters.singleOrNull() ?: refuse("expected one filter of $chain's messages reading the account's id, found ${filters.size}")
     val where = "$chain->${filter.name}"
