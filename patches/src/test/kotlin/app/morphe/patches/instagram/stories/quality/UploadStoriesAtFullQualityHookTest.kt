@@ -276,7 +276,7 @@ class UploadStoriesAtFullQualityHookTest {
         val context = PatchContexts.of(photoSizeClasses())
         val step = findPhotoSizeStep()
         assertEquals("the step", sizer to "A01", step.method.definingClass to step.method.name)
-        // p9, p10 and p11 past eight locals and `this`, as on 454.
+        // p9, p10 and p11 past eight locals and `this`, as on 386614099.
         assertEquals("the flags", mapOf(3072 to 17, 4096 to 18, 8192 to 19), step.tiers)
         raisePhotoSize(step)
         assertPhotoSizeHooked("stand-in", context.mutableClassDefBy(sizer).methods.single { it.name == "A01" })
@@ -394,8 +394,8 @@ class UploadStoriesAtFullQualityHookTest {
     }
 
     /**
-     * 457 reads the same settings a second time only to keep them (`JarvisVideoQualityProvider.H7v` on
-     * 386314341). That reader calls no transcoder, so it's passed over.
+     * 460 reads the same settings a second time only to keep them (`JarvisVideoQualityProvider.A02` on
+     * 386614099). That reader calls no transcoder, so it's passed over.
      */
     @Test
     fun aReaderThatOnlyKeepsTheSettingsIsPassedOver() {
@@ -844,7 +844,7 @@ class UploadStoriesAtFullQualityHookTest {
         )
     }
 
-    /** Shaped like 454's: the renderer naming both picture types and calling the setup, whose class calls Bitmap.compress. */
+    /** Shaped like 460's (`0G3W.A02` on 386614099): the renderer naming both picture types and calling the setup, whose class calls Bitmap.compress. */
     private fun photoClasses(compress: Boolean = true, throughHelper: Boolean = false): List<ClassDef> {
         val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
         val instance = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
@@ -882,7 +882,7 @@ class UploadStoriesAtFullQualityHookTest {
     }
 
     /**
-     * Shaped like 454's `0D3B.A01`: an instance method taking a point, the session, two ints and seven
+     * Shaped like 460's `0G4X.A01` on 386614099: an instance method taking a point, the session, two ints and seven
      * booleans, eight locals so its flags sit past v15, loading the aspect error, and testing each size
      * after branching past it on its own flag, the largest first.
      */
@@ -922,7 +922,7 @@ class UploadStoriesAtFullQualityHookTest {
     }
 
     /**
-     * Shaped like 454's `0K64.A01`: twelve locals and `this` past them, the server's transcode size read
+     * Modelled on 460's encode reader (`0cva.A01` on 386614099), with twelve locals and `this` past them, the server's transcode size read
      * with optInt into the register its range call to the transcoder hands the size in, and the upload
      * from a field of `this`. The method that builds the upload hands it an object holding only the post
      * (`0ckL` on 460's 386614099), whose class declares the share type, and one that keeps a name beside
