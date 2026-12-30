@@ -75,9 +75,9 @@ internal object FixtureDex {
 
     /**
      * [classes] plus the post and account models, their holders, caches and the posts' helpers of the one
-     * bundle they were cut from, where that build renamed them (458's Redex did) and the slice left
-     * any out. The patches find those classes by their schema's type name and fall back to the names
-     * they had up to 457, so a slice without them would send a patch looking for classes that build
+     * bundle they were cut from, where that build renamed them (Redex does) and the slice left
+     * any out. The patches find those classes by their schema's type name and fall back to their old
+     * kept names, so a slice without them would send a patch looking for classes that build
      * doesn't have, where the APK always carries them. Slices of named builds, of several bundles or
      * made by hand stay as they are.
      */
@@ -131,7 +131,7 @@ internal object FixtureDex {
     }
 
     /**
-     * [classes] plus the string pools they call. From 450 Redex moves many strings into static
+     * [classes] plus the string pools they call. Redex moves many strings into static
      * (int)String switch methods, and a patch reading a pooled string needs the pool's class to
      * resolve it, so a test that slices the fixture has to carry those classes too.
      */
@@ -192,9 +192,9 @@ internal object FixtureDex {
     }
 
     /**
-     * Every class with a method that makes a new instance of one of [types]. 452's Redex inlined the
-     * Feed action-row state's constructor into the method that builds it, so a test of the state's
-     * flags carries that class too.
+     * Every class with a method that makes a new instance of one of [types]. Redex can inline a
+     * constructor into the method that builds it, as it did the Feed action-row state's, so a test of
+     * the state's flags carries that class too.
      */
     fun classesCreating(bundle: File, types: Set<String>): List<ClassDef> {
         val found = mutableListOf<ClassDef>()
@@ -217,7 +217,8 @@ internal object FixtureDex {
     /**
      * [classesHolding] plus every class asking a static `(int)String` pool for [string] by a number
      * loaded right before the call, and the pools. Which strings Redex pools differs from build to
-     * build (#77): 451's 385713073 asks a pool for friendship_statuses that 450 held.
+     * build (#77): 386614098 and 386614048 ask a pool for live_with_eligibility, which the other 460
+     * builds load themselves.
      */
     fun classesLoading(bundle: File, string: String): List<ClassDef> {
         val found = classesHolding(bundle, string).associateByTo(LinkedHashMap()) { it.type }
@@ -320,12 +321,12 @@ internal object FixtureDex {
         } == true
 
     /**
-     * Instagram's post and account models in [bundle] and the classes named after them up to 457,
+     * Instagram's post and account models in [bundle] and the classes once named after them,
      * read off the bundle on their own, apart from the patches' resolver: the model is the one class
      * whose constructor loads its schema's type name right before LiveTreeJNI.create, the accounts
      * cache the one class loading its empty-id message, the posts cache the class with a
      * (NodeViewScope, TreeJNI, String, Function0, Function1) method answering a post, and the posts'
-     * helpers the class with a static (post, int) page lookup (two up to 459). 458's Redex renamed all of them.
+     * helpers the class with a static (post, int) page lookup. Redex renames all of them.
      */
     fun models(bundle: File): FixtureModels = modelsCache.getOrPut(bundle.canonicalPath) {
         val media = mutableSetOf<String>()
@@ -395,7 +396,7 @@ internal object FixtureDex {
     )
 }
 
-/** What [FixtureDex.models] read off one bundle: class descriptors, `LX/05uN;` and the like on 458. */
+/** What [FixtureDex.models] read off one bundle: class descriptors, `LX/06xt;` and the like on 386614099. */
 internal data class FixtureModels(
     val media: String,
     val user: String,
