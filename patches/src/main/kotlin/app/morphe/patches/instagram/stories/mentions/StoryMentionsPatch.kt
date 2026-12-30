@@ -16,13 +16,12 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.USER
 import app.morphe.patches.instagram.download.accountBridges
-import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
-import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
 import app.morphe.patches.instagram.misc.extension.classesCreating
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.heldField
+import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
@@ -76,7 +75,7 @@ internal const val BIND_MEDIA = "ReelViewerItemBinder.bindMedia"
 /** The view a story viewer's page shows its story's media in. Instagram keeps its name. */
 internal const val REEL_VIEW_GROUP = "Lcom/instagram/reels/viewer/common/ReelViewGroup;"
 
-/** The key of a story's list of the accounts it mentions, whose getter on Media holds its hash. */
+/** The key of a story's list of the accounts it mentions, which Media keeps in its holder. */
 internal const val REEL_MENTIONS = "reel_mentions"
 internal const val FULL_NAME = "full_name"
 
@@ -153,9 +152,9 @@ internal class StoryBind(
 
 /**
  * What the patch found: the binders, the page's type and its field holding its [REEL_VIEW_GROUP],
- * the story item's field holding its Media, Media's getter of [REEL_MENTIONS], the public interface
- * every mention implements and its getter of the account, and the account's getter of [FULL_NAME]. All of them
- * public, since the stubs reach them from the extension's package.
+ * the story item's field holding its Media, the getter of [REEL_MENTIONS] written on Media, the public
+ * interface every mention implements and its getter of the account, and the getter of [FULL_NAME]
+ * written on the account. All of them public, since the stubs reach them from the extension's package.
  */
 internal class StoryMentionSites(
     val binds: List<StoryBind>,
@@ -171,7 +170,7 @@ internal class StoryMentionSites(
 /**
  * The story viewer's binders and its page, which Speed button on stories hooks too: each binder's
  * put of the story into the page, the page's type, the name of its public [REEL_VIEW_GROUP] field,
- * and the name of the story item's public field holding the Media the binders read.
+ * and the name of the story item's public field holding the Media its own getters answer.
  */
 internal class StoryPages(
     val binds: List<StoryBind>,
@@ -183,8 +182,8 @@ internal class StoryPages(
 /**
  * Finds every method that loads [BIND_MEDIA] and, after it, puts a story item into a field of
  * exactly one type, the viewer's page. The page keeps its media view in one public field, and the
- * binders, or from 458 the story item's own getters, read the story's Media out of one public field
- * of the story item. Fails naming [patch] before anything changes when any of it isn't there exactly once.
+ * story item's own getters read the story's Media out of one public field of the story item. Fails
+ * naming [patch] before anything changes when any of it isn't there exactly once.
  */
 internal fun findStoryPages(patch: String = PATCH): StoryPages {
     fun stop(detail: String): Nothing = throw PatchException("$patch: $detail")
@@ -216,19 +215,17 @@ internal fun findStoryPages(patch: String = PATCH): StoryPages {
         stop("$page or its field ${view.name} isn't public")
     }
 
-    fun mediaRead(methods: List<Method>) = methods.flatMap { method ->
+    // The binder reads no Media of the story's itself, and the story item keeps a second Media of
+    // another kind (A08 beside A1D on 386614099), so the field is the one its own getters of its
+    // Media answer (ReelItem->A0F and CXb there, both reading A1D).
+    val reads = classDefBy(STORY_ITEM).methods.filter {
+        it.parameterTypes.isEmpty() && it.returnType == MEDIA && !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null
+    }.flatMap { method ->
         method.code().filter { it.opcode == Opcode.IGET_OBJECT }.mapNotNull { it.fieldReference() }
             .filter { it.definingClass == STORY_ITEM && it.type == MEDIA }.map { it.name }
     }.distinct()
-    // 458's one binder leaves the story's Media to the calls it makes. The story item keeps a second
-    // Media of another kind, so there the field is the one its own getters of its Media answer.
-    val reads = mediaRead(binders.map { it.second }).ifEmpty {
-        mediaRead(classDefBy(STORY_ITEM).methods.filter {
-            it.parameterTypes.isEmpty() && it.returnType == MEDIA && !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null
-        })
-    }
     val media = reads.singleOrNull()
-        ?: stop("expected the binders, or the story item's own getters, to read one Media field of $STORY_ITEM, found ${reads.size}")
+        ?: stop("expected the story item's own getters to read one Media field of $STORY_ITEM, found ${reads.size}")
     if (classDefBy(STORY_ITEM).fields.none { it.name == media && it.type == MEDIA && AccessFlags.PUBLIC.isSet(it.accessFlags) }) {
         stop("$STORY_ITEM->$media isn't a public field")
     }
@@ -236,26 +233,26 @@ internal fun findStoryPages(patch: String = PATCH): StoryPages {
 }
 
 /**
- * Finds the viewer's binders and page with [findStoryPages]. Media's getter of [REEL_MENTIONS] names
- * the type of each mention with a const-class, and that type implements one public interface with
- * one abstract getter answering the account. Fails before anything changes when any of it isn't
- * there exactly once, since that's an Instagram this patch hasn't seen.
+ * Finds the viewer's binders and page with [findStoryPages]. Media keeps [REEL_MENTIONS] in its
+ * holder with no getter, so the patch writes one ([heldGetter]), and the case of Media's refresh
+ * asking the tree for the list names the type of each mention with a const-class (LX/09p6; in
+ * LX/06xt;->A09 on 386614099). That type implements one public interface with one abstract getter
+ * answering the account. The account keeps [FULL_NAME] in its holder too. Fails before anything
+ * changes when any of it isn't there exactly once, since that's an Instagram this patch hasn't seen.
  */
 internal fun findStoryMentions(): StoryMentionSites {
     val pages = findStoryPages()
-    val mentions = pandoGetter(PATCH, MEDIA, REEL_MENTIONS, LIST)
-    // 458 keeps the list in Media's holder, so the getter is one the patch wrote, and the type is
-    // named where Media's refresh asks the tree for the list (LX/0NMm; on 386421780).
-    val held = heldField(MEDIA, REEL_MENTIONS)?.takeIf { mentions.name.startsWith(HELD_GETTER_PREFIX) }
-    val naming = held?.let { it.refresh.code().subList(it.keyIndex, it.writeIndex) } ?: mentions.code()
-    val types = naming.filter { it.opcode == Opcode.CONST_CLASS }
+    val held = heldField(MEDIA, REEL_MENTIONS)?.takeIf { it.value.type == LIST } ?: refuse("expected $MEDIA to hold $REEL_MENTIONS as a list")
+    if (heldField(USER, FULL_NAME)?.value?.type != STRING) refuse("expected $USER to hold $FULL_NAME as a String")
+    val types = held.refresh.code().subList(held.keyIndex, held.writeIndex).filter { it.opcode == Opcode.CONST_CLASS }
         .map { ((it as ReferenceInstruction).reference as TypeReference).type }.distinct()
     val mention = types.singleOrNull()
-        ?: refuse("expected $MEDIA->${mentions.name} to name one type of mention, found ${types.size}")
+        ?: refuse("expected $MEDIA's $REEL_MENTIONS to name one type of mention, found ${types.size}")
     val mentionClass = classDefBy(mention)
-    // Media's getter answers its cached list when one is set, and a story Instagram parsed from JSON
-    // fills that list with a different class than the one named here. Both implement the same public
-    // interface, whose one abstract getter answers the account, so the stubs read it through that.
+    // The list Media holds may come through the holder's setter instead (LX/06xt;->A9Y on 386614099),
+    // and a story Instagram parsed from JSON fills it with a different class than the one named here.
+    // Both implement the same public interface, whose one abstract getter answers the account, so the
+    // stubs read it through that.
     val holders = mentionClass.interfaces.mapNotNull { name ->
         val declared = classDefByOrNull(name) ?: return@mapNotNull null
         if (!AccessFlags.INTERFACE.isSet(declared.accessFlags)) return@mapNotNull null
@@ -268,21 +265,21 @@ internal fun findStoryMentions(): StoryMentionSites {
     val (shared, mentionUser) = holders.singleOrNull()
         ?: refuse("expected one interface of $mention with one getter of the account, found ${holders.size}: ${holders.joinToString { it.first.type }}")
     val mentionInterface = shared.type
-    val fullName = pandoGetter(PATCH, USER, FULL_NAME, STRING)
 
     // The stubs cast to these and call these from the extension's package, so a private one would
-    // throw IllegalAccessError on every bind.
+    // throw IllegalAccessError on every bind. The getters the patch writes are public.
     val closed = listOfNotNull(
         STORY_ITEM.takeUnless { AccessFlags.PUBLIC.isSet(classDefBy(STORY_ITEM).accessFlags) },
         MEDIA.takeUnless { AccessFlags.PUBLIC.isSet(classDefBy(MEDIA).accessFlags) },
-        "$MEDIA->${mentions.name}".takeUnless { AccessFlags.PUBLIC.isSet(mentions.accessFlags) },
         mentionInterface.takeUnless { AccessFlags.PUBLIC.isSet(shared.accessFlags) },
         "$mentionInterface->${mentionUser.name}".takeUnless { AccessFlags.PUBLIC.isSet(mentionUser.accessFlags) },
         USER.takeUnless { AccessFlags.PUBLIC.isSet(classDefBy(USER).accessFlags) },
-        "$USER->${fullName.name}".takeUnless { AccessFlags.PUBLIC.isSet(fullName.accessFlags) },
     )
     if (closed.isNotEmpty()) refuse("${closed.joinToString()} isn't public, so the extension can't reach it")
 
+    // Last, since these write the getters onto Media and the account.
+    val mentions = heldGetter(MEDIA, REEL_MENTIONS, LIST) ?: refuse("expected $MEDIA to hold $REEL_MENTIONS as a list")
+    val fullName = heldGetter(USER, FULL_NAME, STRING) ?: refuse("expected $USER to hold $FULL_NAME as a String")
     return StoryMentionSites(
         pages.binds, pages.page, pages.view, pages.media, mentions.name, mentionInterface, mentionUser.name, fullName.name,
     )

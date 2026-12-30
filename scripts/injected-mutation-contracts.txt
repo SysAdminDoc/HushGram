@@ -1285,23 +1285,18 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryTime;->composeRow(I)Z i
 # one literal, a constant only it loads on 460 (-0x1d6c169c), and its setText.
 once-call Lapp/hushgram/extension/instagram/stories/StoryTime;->placeTime(Landroid/view/View;)V in static (L*;L*;)V holding const:0xe293e964 Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
 # See who a story mentions hands each story page and its story to StoryMentions.bind() right after
-# the viewer's item binder puts the story into the page, in both methods holding the binder's trace
-# name: the main viewer's static binder and the catch-up viewer's instance bridge, which asks a
-# string pool for it on 452. Left out, no story gets its mentions pill.
+# the viewer's item binder puts the story into the page, in the one method holding the binder's
+# trace name, the viewer's static binder (0Il2.A02 on 386614099). Left out, no story gets its
+# mentions pill.
 shared-call Lapp/hushgram/extension/instagram/stories/StoryMentions;->bind(Ljava/lang/Object;Ljava/lang/Object;)V in static (*)V holding ReelViewerItemBinder.bindMedia
-# 458 has no catch-up bridge naming the binder: only the static binder (0Hit.A03 on 386421780) holds
-# the trace name, so both binder hooks' bridge rules are left out there. Nor has 459 (0Ifs.A03 on
-# 386513489, 03UW.A03 on 386513438, 0Ikz.A03 on 386513440).
-except 386421780,386614099,386614098,386614100,386614101,386614042,386614055,386614125,386614043,386614084,386614048,386614049,386614050,386614051 shared-call Lapp/hushgram/extension/instagram/stories/StoryMentions;->bind(Ljava/lang/Object;Ljava/lang/Object;)V in instance (L*;L*;)V pooled holding ReelViewerItemBinder.bindMedia
 # The story viewer takes every touch on a story before the header sees it, so a tap on the pill is
 # caught in IgFragmentActivity.dispatchTouchEvent, first or right after Tap to play's TapClock. Left
 # out, the pill shows but tapping it does nothing (#125).
 once-call Lapp/hushgram/extension/instagram/stories/StoryMentions;->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)Z holding dispatchTouchEvent
 # Speed button on stories (#469) hands each story page and its story to StorySpeed.bound() right
-# after the same item binder puts the story into the page, in both binders, so a page showing a new
-# story drops the old story's button. Left out, a photo can keep the last video's button.
+# after the same item binder puts the story into the page, so a page showing a new story drops the
+# old story's button. Left out, a photo can keep the last video's button.
 shared-call Lapp/hushgram/extension/instagram/stories/StorySpeed;->bound(Ljava/lang/Object;Ljava/lang/Object;)V in static (*)V holding ReelViewerItemBinder.bindMedia
-except 386421780,386614099,386614098,386614100,386614101,386614042,386614055,386614125,386614043,386614084,386614048,386614049,386614050,386614051 shared-call Lapp/hushgram/extension/instagram/stories/StorySpeed;->bound(Ljava/lang/Object;Ljava/lang/Object;)V in instance (L*;L*;)V pooled holding ReelViewerItemBinder.bindMedia
 # It also calls StorySpeed.playing() with the viewer, the story and its video holder before the
 # return of the viewer's video start callback, the one method calling the mVideoPlayer field's
 # (float) setter. On 453.0.0.57.79 that's ReelViewerFragment.GZ0, with a single return-void that

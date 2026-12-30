@@ -17,6 +17,8 @@ import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.download.PROFILE_PICTURE_INFO
 import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.misc.extension.NAMED_USER_CACHE
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
+import app.morphe.patches.instagram.misc.extension.LIVE_TREE
 import app.morphe.patches.instagram.misc.extension.heldFieldIn
 import app.morphe.patches.instagram.download.accountBridges
 import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
@@ -57,7 +59,6 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
-import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction31i
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction3rc
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
@@ -69,7 +70,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * See who a story mentions: both story binders hand the page and its story to StoryMentions.bind
+ * See who a story mentions: the story binder hands the page and its story to StoryMentions.bind
  * right after putting the story into the page, and the five stubs read the page's media view, the
  * story's Media, its mentions, each mention's account and the account's full name. A build where
  * any of it isn't there once fails the patch before anything changes.
@@ -79,8 +80,10 @@ class StoryMentionsHookTest {
     private val mention = "Lfixture/MentionSticker;"
     private val shared = "Lfixture/MentionHolder;"
     private val otherShared = "Lfixture/MentionHolderToo;"
-    private val mainBinder = "Lfixture/ReelBinder;"
-    private val catchUpBinder = "Lfixture/CatchUpBinder;"
+    private val reelBinder = "Lfixture/ReelBinder;"
+    private val storyKind = "Lfixture/StoryKind;"
+    private val mediaFields = "Lfixture/MediaFields;"
+    private val userFields = "Lfixture/UserFields;"
     private val string = "Ljava/lang/String;"
     private val public = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 
@@ -104,39 +107,61 @@ class StoryMentionsHookTest {
         flags = flags,
     )
 
-    /** A getter of [owner] answering [returns] that holds the hash of [field], then loads [classes] by const-class. */
-    private fun getter(owner: String, name: String, returns: String, field: String, vararg classes: String, flags: Int = public) =
-        method(
-            owner, name, emptyList(), returns, flags, 2,
-            ImmutableInstruction31i(Opcode.CONST, 0, field.hashCode()),
-            *classes.map { ImmutableInstruction21c(Opcode.CONST_CLASS, 1, ImmutableTypeReference(it)) }.toTypedArray(),
-            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
-        )
+    /** One case of a held model's refresh: the field's [key], the holder's field [name] for it, its [type] and the classes it names. */
+    private class Held(val key: String, val name: String, val type: String, val classes: List<String> = emptyList())
 
     /**
-     * A binder loading the trace name, reading the story's Media and putting the story into the
-     * page, as 450's do. In registers v0 and v1 its locals, then the page and the story.
+     * A model as 460 keeps it, with no getter per field: its [holderField] holds the [holder] object
+     * the fields sit in, and its static [refresh] copies each of [fields] out of the tree in
+     * [treeField] into that object, one case each, a list's case naming the tree class it asks for
+     * (LX/06xt;->A09 names LX/09p6; for reel_mentions and writes LX/09a3;->A8z on 386614099).
      */
-    private fun binder(owner: String, static: Boolean, puts: Int = 1, readsMedia: Boolean = true): ClassDef {
-        val pageRegister = if (static) 2 else 3
-        val itemRegister = pageRegister + 1
-        val code = listOfNotNull(
-            ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(BIND_MEDIA)),
-            ImmutableInstruction22c(Opcode.IGET_OBJECT, 1, itemRegister, ImmutableFieldReference(STORY_ITEM, "A17", MEDIA)).takeIf { readsMedia },
-        ) + List(puts) {
-            ImmutableInstruction22c(Opcode.IPUT_OBJECT, itemRegister, pageRegister, ImmutableFieldReference(page, "A03", STORY_ITEM))
-        } + ImmutableInstruction10x(Opcode.RETURN_VOID)
-        val flags = if (static) public or AccessFlags.STATIC.value else public
+    private fun heldModel(
+        model: String, holder: String, holderField: String, treeField: String, refresh: String, fields: List<Held>, flags: Int,
+    ): ClassDef {
+        val cases = fields.joinToString("\n") { held ->
+            val ask = if (held.type == "Ljava/util/List;") {
+                "invoke-virtual { v1, v2, v3 }, $LIVE_TREE->getOptionalTreeListByHashCode(ILjava/lang/Class;)Ljava/util/List;"
+            } else {
+                "invoke-virtual { v1, v2 }, $LIVE_TREE->getOptionalStringValueByHashCode(I)Ljava/lang/String;"
+            }
+            (
+                listOf("iget-object v0, p0, $model->$holderField:$holder", "iget-object v1, p0, $model->$treeField:$LIVE_TREE", "const v2, ${held.key.hashCode()}") +
+                    held.classes.mapIndexed { index, named -> "const-class v${3 + index}, $named" } +
+                    listOf(ask, "move-result-object v1", "iput-object v1, v0, $holder->${held.name}:${held.type}")
+                ).joinToString("\n")
+        }
         return type(
-            owner,
-            methods = listOf(method(owner, if (static) "A03" else "A0U", listOf(page, STORY_ITEM), "V", flags, itemRegister + 1, *code.toTypedArray())),
+            model, listOf(field(model, holderField, holder), field(model, treeField, LIVE_TREE)),
+            listOf(smali(model, refresh, listOf(model, "[I"), "V", public or AccessFlags.STATIC.value, 7, "$cases\nreturn-void")),
+            flags = flags,
         )
     }
 
     /**
-     * [closed] names the parts made package-private: item, media, mentions, mention, user or fullName.
-     * With [bindersReadMedia] off the binders leave the story's Media alone, as 458's does, and the
-     * story item gets one getter per name in [itemGetters], each answering that Media field.
+     * The story binder as 460 has it, one static method (LX/0Il2;->A02 on 386614099): it loads the
+     * trace name, reads the story's kind but not its Media, and puts the story into the page. Its
+     * locals in v0 and v1, then the page and the story.
+     */
+    private fun binder(puts: Int = 1): ClassDef {
+        val code = listOf(
+            ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(BIND_MEDIA)),
+            ImmutableInstruction22c(Opcode.IGET_OBJECT, 1, 3, ImmutableFieldReference(STORY_ITEM, "A1F", storyKind)),
+        ) + List(puts) {
+            ImmutableInstruction22c(Opcode.IPUT_OBJECT, 3, 2, ImmutableFieldReference(page, "A03", STORY_ITEM))
+        } + ImmutableInstruction10x(Opcode.RETURN_VOID)
+        return type(
+            reelBinder,
+            methods = listOf(method(reelBinder, "A02", listOf(page, STORY_ITEM), "V", public or AccessFlags.STATIC.value, 4, *code.toTypedArray())),
+        )
+    }
+
+    /**
+     * Stand-ins shaped like 386614099's: the one binder, the page, the story item with its two Media
+     * fields and one getter per field in [itemGetters] (A0F and CXb there, both answering A1D),
+     * Media and the account holding their fields, the mention's tree class and its interfaces.
+     * [closed] names the parts made package-private: item, media, holder or user. [leftOut] names
+     * a held field left out of its model: mentions or fullName.
      */
     private fun standIns(
         puts: Int = 1,
@@ -145,8 +170,8 @@ class StoryMentionsHookTest {
         binders: Boolean = true,
         closed: Set<String> = emptySet(),
         interfaces: List<String> = listOf(shared),
-        bindersReadMedia: Boolean = true,
-        itemGetters: List<String> = emptyList(),
+        itemGetters: List<String> = listOf("A1D", "A1D"),
+        leftOut: String? = null,
     ): List<ClassDef> {
         fun flags(part: String, open: Int) = if (part in closed) open and AccessFlags.PUBLIC.value.inv() else open
         val getters = itemGetters.mapIndexed { index, held ->
@@ -156,28 +181,28 @@ class StoryMentionsHookTest {
                 ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
             )
         }
+        val mediaHolds = listOfNotNull(
+            Held(REEL_MENTIONS, "A8z", "Ljava/util/List;", mentionTypes).takeIf { leftOut != "mentions" },
+            Held("carousel_media", "A2p", "Ljava/util/List;", listOf("Lfixture/CarouselItem;")),
+        )
+        val userHolds = listOfNotNull(Held(FULL_NAME, "A6l", string).takeIf { leftOut != "fullName" }, Held("username", "A7R", string))
         return listOfNotNull(
-            binder(mainBinder, static = true, puts = puts, readsMedia = bindersReadMedia).takeIf { binders },
-            binder(catchUpBinder, static = false, readsMedia = bindersReadMedia).takeIf { binders },
+            binder(puts = puts).takeIf { binders },
             type(page, listOf(field(page, "A1Y", REEL_VIEW_GROUP, viewFlags), field(page, "A03", STORY_ITEM)), flags = public),
             type(
-                STORY_ITEM, listOf(field(STORY_ITEM, "A17", MEDIA, public), field(STORY_ITEM, "A08", MEDIA)), getters,
+                STORY_ITEM,
+                listOf(field(STORY_ITEM, "A08", MEDIA), field(STORY_ITEM, "A1D", MEDIA, public), field(STORY_ITEM, "A1F", storyKind, public)),
+                getters,
                 flags = flags("item", public),
             ),
-            type(MEDIA, methods = listOf(
-                getter(MEDIA, "A9U", "Ljava/util/List;", REEL_MENTIONS, *mentionTypes.toTypedArray(), flags = flags("mentions", public)),
-                getter(MEDIA, "A9V", "Ljava/util/List;", "carousel_media"),
-            ), flags = flags("media", public)),
+            heldModel(MEDIA, mediaFields, "A09", "A0A", "A09", mediaHolds, flags("media", public)),
             type(mention, methods = listOf(
                 method(mention, "Dqh", emptyList(), USER, public, 1, ImmutableInstruction21c(Opcode.CONST_CLASS, 0, ImmutableTypeReference(USER)), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)),
                 method(mention, "A00", emptyList(), USER, public or AccessFlags.STATIC.value, 1, ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)),
             ), flags = public, interfaces = interfaces),
             holder(shared, "Dqh", flags("holder", AccessFlags.PUBLIC.value or AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value)),
             holder(otherShared, "Dqi", AccessFlags.PUBLIC.value or AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value),
-            type(USER, methods = listOf(
-                getter(USER, "B0x", "Ljava/lang/String;", FULL_NAME, flags = flags("fullName", public)),
-                getter(USER, "B0y", "Ljava/lang/String;", "username"),
-            ), flags = flags("user", public)),
+            heldModel(USER, userFields, "A08", "A06", "A06", userHolds, flags("user", public)),
             ExtensionDex.classDef(STORY_MENTIONS),
         )
     }
@@ -306,34 +331,46 @@ class StoryMentionsHookTest {
         assertEquals(before, after)
     }
 
-    /** Both binders call bind right after the put, with the page and the story, and each stub reads its part. */
+    /**
+     * The binder calls bind right after the put, with the page and the story, and each stub reads its
+     * part: the story's Media from the field its getters answer, and the mentions and the name
+     * through the getters the patch writes, which read Media's and the account's holders.
+     */
     @Test
-    fun bothBindersHandThePageAndStoryOver() {
+    fun theBinderHandsThePageAndStoryOver() {
         val context = PatchContexts.of(standIns())
 
         val found = findStoryMentions()
         storyMentionStubs().fill(found)
         hookStoryBinds(found)
 
-        assertEquals(2, found.binds.size)
-        for (owner in listOf(mainBinder, catchUpBinder)) {
-            val code = context.mutableClassDefBy(owner).methods.single().instructions()
-            val put = code.indexOfFirst { it.opcode == Opcode.IPUT_OBJECT }
-            val call = code[put + 1]
-            assertEquals("$owner: the call after the put", BIND, ((call as ReferenceInstruction).reference as MethodReference).toString())
-            val registers = code[put] as TwoRegisterInstruction
-            assertEquals("$owner: the page", registers.registerB, (call as FiveRegisterInstruction).registerC)
-            assertEquals("$owner: the story", registers.registerA, call.registerD)
-            assertEquals("$owner: one call", 1, code.count { it.referenceText() == BIND })
-        }
+        assertEquals(1, found.binds.size)
+        val code = context.mutableClassDefBy(reelBinder).methods.single().instructions()
+        val put = code.indexOfFirst { it.opcode == Opcode.IPUT_OBJECT }
+        val call = code[put + 1]
+        assertEquals("the call after the put", BIND, ((call as ReferenceInstruction).reference as MethodReference).toString())
+        val registers = code[put] as TwoRegisterInstruction
+        assertEquals("the page", registers.registerB, (call as FiveRegisterInstruction).registerC)
+        assertEquals("the story", registers.registerA, call.registerD)
+        assertEquals("one call", 1, code.count { it.referenceText() == BIND })
 
+        val mentions = "$HELD_GETTER_PREFIX$REEL_MENTIONS"
+        val fullName = "$HELD_GETTER_PREFIX$FULL_NAME"
         assertEquals("$page->A1Y:$REEL_VIEW_GROUP", context.stub("itemView")[1].referenceText())
-        assertEquals("$STORY_ITEM->A17:$MEDIA", context.stub("media")[1].referenceText())
-        assertEquals("$MEDIA->A9U()Ljava/util/List;", context.stub("mentions")[1].referenceText())
+        assertEquals("$STORY_ITEM->A1D:$MEDIA", context.stub("media")[1].referenceText())
+        assertEquals("$MEDIA->$mentions()Ljava/util/List;", context.stub("mentions")[1].referenceText())
         assertEquals("$shared->Dqh()$USER", context.stub("mentionUser")[1].referenceText())
         assertEquals(Opcode.INVOKE_INTERFACE, context.stub("mentionUser")[1].opcode)
         assertEquals(shared, ((context.stub("mentionUser")[0] as ReferenceInstruction).reference as TypeReference).type)
-        assertEquals("$USER->B0x()Ljava/lang/String;", context.stub("fullName")[1].referenceText())
+        assertEquals("$USER->$fullName()Ljava/lang/String;", context.stub("fullName")[1].referenceText())
+        assertEquals(
+            listOf("$MEDIA->A09:$mediaFields", "$mediaFields->A8z:Ljava/util/List;"),
+            context.mutableClassDefBy(MEDIA).methods.single { it.name == mentions }.instructions().mapNotNull { it.referenceText() },
+        )
+        assertEquals(
+            listOf("$USER->A08:$userFields", "$userFields->A6l:$string"),
+            context.mutableClassDefBy(USER).methods.single { it.name == fullName }.instructions().mapNotNull { it.referenceText() },
+        )
         for (name in STUBS) {
             val code = context.stub(name)
             assertEquals("$name casts first", Opcode.CHECK_CAST, code[0].opcode)
@@ -416,23 +453,24 @@ class StoryMentionsHookTest {
     @Test
     fun aBinderPuttingTheStoryTwiceFailsThePatch() = refuses("found 2") { PatchContexts.of(standIns(puts = 2)).let { _ -> findStoryMentions() } }
 
-    /** 458's binder doesn't read the story's Media itself, so the field is the one the story's own getters answer. */
-    @Test
-    fun aBinderLeavingTheMediaAloneTakesTheFieldTheStorysGettersAnswer() {
-        val context = PatchContexts.of(standIns(bindersReadMedia = false, itemGetters = listOf("A17", "A17")))
-        val found = findStoryMentions()
-        storyMentionStubs().fill(found)
-        assertEquals("$STORY_ITEM->A17:$MEDIA", context.stub("media")[1].referenceText())
-    }
-
     @Test
     fun aStoryWhoseGettersAnswerTwoMediaFailsThePatch() = refuses("to read one Media field of $STORY_ITEM, found 2") {
-        PatchContexts.of(standIns(bindersReadMedia = false, itemGetters = listOf("A17", "A08"))).let { _ -> findStoryMentions() }
+        PatchContexts.of(standIns(itemGetters = listOf("A1D", "A08"))).let { _ -> findStoryMentions() }
     }
 
     @Test
     fun aStoryWhoseMediaNothingReadsFailsThePatch() = refuses("to read one Media field of $STORY_ITEM, found 0") {
-        PatchContexts.of(standIns(bindersReadMedia = false)).let { _ -> findStoryMentions() }
+        PatchContexts.of(standIns(itemGetters = emptyList())).let { _ -> findStoryMentions() }
+    }
+
+    @Test
+    fun aMediaNotHoldingTheMentionsFailsThePatch() = refuses("expected $MEDIA to hold $REEL_MENTIONS as a list") {
+        PatchContexts.of(standIns(leftOut = "mentions")).let { _ -> findStoryMentions() }
+    }
+
+    @Test
+    fun anAccountNotHoldingItsNameFailsThePatch() = refuses("expected $USER to hold $FULL_NAME as a String") {
+        PatchContexts.of(standIns(leftOut = "fullName")).let { _ -> findStoryMentions() }
     }
 
     @Test
@@ -454,10 +492,7 @@ class StoryMentionsHookTest {
     /** Every type a stub casts to and every getter it calls is reached from the extension's package. */
     @Test
     fun whatTheStubsCantReachFailsThePatch() {
-        for ((part, named) in mapOf(
-            "item" to STORY_ITEM, "media" to MEDIA, "mentions" to "$MEDIA->A9U", "holder" to shared,
-            "user" to USER, "fullName" to "$USER->B0x",
-        )) {
+        for ((part, named) in mapOf("item" to STORY_ITEM, "media" to MEDIA, "holder" to shared, "user" to USER)) {
             refuses("$named isn't public") { PatchContexts.of(standIns(closed = setOf(part))).let { _ -> findStoryMentions() } }
         }
     }
@@ -474,12 +509,12 @@ class StoryMentionsHookTest {
     }
 
     /**
-     * In each declared build, the two binders holding the trace name are found and hooked once
-     * each, the stubs are filled, the account's picture bridges are written and the activity hands
-     * each touch to the pill's hook first thing.
+     * In each declared build, the binder holding the trace name is found and hooked once, the
+     * stubs are filled, the account's picture bridges are written and the activity hands each
+     * touch to the pill's hook first thing.
      */
     @Test
-    fun eachDeclaredBuildHooksBothBinders() {
+    fun eachDeclaredBuildHooksItsBinder() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         var checked = 0
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
@@ -489,21 +524,17 @@ class StoryMentionsHookTest {
             for (bundle in bundles) {
                 val MEDIA = FixtureDex.models(bundle).media
                 val USER = FixtureDex.models(bundle).user
-                // 452's catch-up binder asks a string pool for the name, so the pool and its askers come too.
+                // The binder and any string pool holding the name.
                 val binders = FixtureDex.classesLoading(bundle, BIND_MEDIA)
                 val pages = binders.flatMap { it.methods }.flatMap { it.instructions() }
                     .filter { it.opcode == Opcode.IPUT_OBJECT }
                     .mapNotNull { ((it as ReferenceInstruction).reference as FieldReference).takeIf { f -> f.type == STORY_ITEM }?.definingClass }
                     .toSet()
                 val models = FixtureDex.classes(bundle, pages + setOf(STORY_ITEM, MEDIA, USER, PROFILE_PICTURE_INFO, IMAGE_URL, FRAGMENT_ACTIVITY))
-                val key = REEL_MENTIONS.hashCode()
-                // 458 holds the list, and names its type in the refresh's case asking the tree for it.
+                // Media holds the list, and names its type in the refresh's case asking the tree for it.
                 val held = heldFieldIn(models.getValue(MEDIA), REEL_MENTIONS, FixtureDex.holders(bundle))
-                val mentionCode = held?.let { it.refresh.instructions().subList(it.keyIndex, it.writeIndex) }
-                    ?: models.getValue(MEDIA).methods
-                        .filter { method -> method.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == key } }
-                        .flatMap { it.instructions() }
-                val mentionTypes = mentionCode
+                assertTrue("${buildOf(bundle)}: Media holds $REEL_MENTIONS", held != null)
+                val mentionTypes = held!!.refresh.instructions().subList(held.keyIndex, held.writeIndex)
                     .filter { it.opcode == Opcode.CONST_CLASS }
                     .map { ((it as ReferenceInstruction).reference as TypeReference).type }
                     .toSet()
@@ -546,7 +577,6 @@ class StoryMentionsHookTest {
                 assertEquals("${buildOf(bundle)}: the play resumes through it", hold.playback.resume.name,
                     ((context.stub("playStory")[3] as ReferenceInstruction).reference as MethodReference).name)
 
-                // Two up to 457. 458 kept one: the catch-up binder calls it instead of carrying its own copy.
                 val naming = binders.flatMap { owner -> owner.methods.map { owner.type to it } }.filter { (_, method) ->
                     method.instructions().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == BIND_MEDIA } &&
                         method.instructions().any { it.opcode == Opcode.IPUT_OBJECT && (it.referenceText() ?: "").endsWith(":$STORY_ITEM") }
@@ -556,8 +586,8 @@ class StoryMentionsHookTest {
                     "${buildOf(bundle)}: every binder naming the trace is hooked: $naming",
                     found.binds.map { "${it.type}->${it.name}" }.containsAll(naming),
                 )
-                // Every 459 build has one method naming the trace (0Ifs, 03UW and 0Ikz->A03).
-                assertEquals("${buildOf(bundle)}: one of them since 458, two before", 1, found.binds.size)
+                // Every 460 build has one method naming the trace, a static binder (0Il2->A02 on 386614099).
+                assertEquals("${buildOf(bundle)}: one binder", 1, found.binds.size)
                 val touched = touch.implementation!!.instructions.toList()
                 assertEquals("${buildOf(bundle)}: the pill's hook first in dispatchTouchEvent", PILL_TOUCH, touched[0].referenceText())
                 assertEquals("${buildOf(bundle)}: Instagram's own code after it", 4, (touched[2] as BuilderOffsetInstruction).target.location.index)
