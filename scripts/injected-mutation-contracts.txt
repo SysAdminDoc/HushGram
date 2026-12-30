@@ -6424,6 +6424,15 @@ once-call Lapp/hushgram/extension/instagram/misc/GlassTabBar;->cameraNavBarHeigh
 # out, Run Reels behind the tab bar does nothing with Instagram's own floating bar and the black band
 # stays under the reel. GlassTabBarHookTest checks every build.
 once-call Lapp/hushgram/extension/instagram/misc/GlassTabBar;->solidBarForReels(I)Z in static (Landroid/app/Activity;Landroidx/fragment/app/Fragment;Lcom/instagram/common/session/UserSession;IZZZZ)V holding LX/*;->*(Landroid/app/Activity;Lcom/instagram/common/session/UserSession;LX/*;)V
+# The Messages inbox's chats under its glass top bar (#1285), under Glass tab bar: the composable holding
+# the inbox's Compose list (0Z57.A03 on 386614099, the one method loading inbox_thread_list and
+# DirectInbox) hands the PaddingValuesImpl it builds for the list to GlassTopBar.inboxPadding right after
+# building it (a static factory on 386614099 and 386614101, the constructor inlined on the other two), and
+# PaddingValuesImpl's top padding, the ()F reading the field its constructor keeps its second float in
+# (A01 on all four builds), passes it through GlassTopBar.composeTopPadding before its one return. Left
+# out, the inbox's list stays below the bar and the bar has nothing to blur.
+once-call Lapp/hushgram/extension/instagram/feed/GlassTopBar;->inboxPadding(Ljava/lang/Object;)V pooled holding inbox_thread_list DirectInbox
+once-call Lapp/hushgram/extension/instagram/feed/GlassTopBar;->composeTopPadding(Ljava/lang/Object;F)F in instance ()F holding Landroidx/compose/foundation/layout/PaddingValuesImpl;->A01:F
 # Instagram's messages too (#1084), under Glass tab bar's Toasts above the tab bar: once every patch has
 # made its changes, every Toast.makeText call outside the extension goes to BarToast.makeText, which
 # keeps the toast's words, and every show() and cancel() on a toast to BarToast.offer and BarToast.cancel,
