@@ -70,7 +70,6 @@ private const val VIEW = "Landroid/view/View;"
  * puts a Meta AI chats ("hatch") button in Home's top bar when the server's list has no messages
  * button, and the same item in the bar's settings list.
  */
-// 460 moved them from 459's 0x81061000111d2a, 0x8103cc00060fb0, 0x8103ca001b0fa6 and 0x8115340001781b.
 internal val SEARCH_FLAGS = listOf(0x81060500111cd9L, 0x8103c600060f6cL, 0x8103c4001b0f62L, 0x8114ee00017803L)
 
 /** The Search tab's flag, which the search results page reads too (#152). */

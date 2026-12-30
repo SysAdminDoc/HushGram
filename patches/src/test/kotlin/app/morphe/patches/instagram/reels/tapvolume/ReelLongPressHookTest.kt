@@ -182,7 +182,7 @@ class ReelLongPressHookTest {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
             Fixtures.otherBuilds()
-        assertEquals("every 457 build", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 460 build", Fixtures.BUILDS, bundles.size)
         return bundles
     }
 

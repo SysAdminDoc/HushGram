@@ -5042,14 +5042,13 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelAutoScroll;->leadTime(I)I 
 once-call Lapp/hushgram/extension/instagram/reels/ReelAutoScroll;->install(I)Z in static (*)* pooled holding ClipsViewerFragment.onCreate:clipsAutoScroller
 #
 # Stop Reels scrolling hands the Reels pager to ReelScrolling.pager right after the Reels viewer's
-# pager setup stores it (04QD.HRh on 452, the one method holding the setup marker below; 453
-# inlines the setup into the viewer's static view builder, 01WU.A0j),
-# and on a 0 turns the pager's input off. AndroidX's ViewPager2.setUserInputEnabled passes every
+# pager setup stores it, in the viewer's static view builder (0AJE.A19 on 386614099, the one static
+# (BaseBundle, View, ...) method holding the setup marker below), and on a 0 turns the pager's input off. AndroidX's ViewPager2.setUserInputEnabled passes every
 # value through ReelScrolling.userInput first, so Instagram can't turn a Reels pager's input back
 # on. The setter loads no string, so its rules name the field it stores the value in. Both touch
 # handlers of the pull-down layout around the Reels viewer ask ReelScrolling.pull first, each picked
 # by the trace name it loads. Left out, Reels scroll and pull as before; twice or elsewhere, it isn't
-# the hook the patch wrote. StopReelsScrollingHookTest checks on the 449 fixture where each lands.
+# the hook the patch wrote. StopReelsScrollingHookTest checks on the four 460 builds where each lands.
 # On 456 the pager setup holds its viewPagerSetup trace in place of the marker (06ZV.A0R on
 # 386214574), and the handlers' markers are gone: each is the layout's one (MotionEvent) method
 # calling its superclass's handler of the same name, in the class whose constructor keeps its marker.
@@ -5064,13 +5063,13 @@ shared-call Lapp/hushgram/extension/instagram/reels/ReelScrolling;->pull(Ljava/l
 start-call Lapp/hushgram/extension/instagram/reels/ReelScrolling;->pull(Ljava/lang/Object;)I in instance (Landroid/view/MotionEvent;)Z calling instance LX/*;->onTouchEvent(Landroid/view/MotionEvent;)Z class-holding android_purge_26_q3_ClipsSwipeRefreshLayout_init
 shared-call Lapp/hushgram/extension/instagram/reels/ReelScrolling;->pull(Ljava/lang/Object;)I in instance (Landroid/view/MotionEvent;)Z calling instance LX/*;->onTouchEvent(Landroid/view/MotionEvent;)Z class-holding android_purge_26_q3_ClipsSwipeRefreshLayout_init
 # Play only the reel you opened (#656) puts ReelScrolling.autoScroll first in the Reels auto scroller's
-# check of whether to move on (0AMZ.A07 on 456's 386214574, the one method loading the flag below),
+# check of whether to move on (0R36.A06 on 386614099, the one method loading the flag below),
 # with the viewer's source read from the scroller and the scroller, whose viewer config the extension
 # reads off the state it keeps (#804). Every move the scroller makes on its own,
 # Instagram's auto scroll and Move on when a reel ends alike, asks that check first; on a 0 it answers
 # false. Ahead of the call sit only moves and a field read. Left out, those viewers auto scroll as
 # before; twice or elsewhere, it isn't the hook the patch wrote. AutoScrollCheckHookTest checks on the
-# 456 fixtures where it lands.
+# four 460 builds where it lands.
 start-call Lapp/hushgram/extension/instagram/reels/ReelScrolling;->autoScroll(Ljava/lang/Object;Ljava/lang/Object;)I in static (L*;)Z holding const:0x810cf900a24a8a
 once-call Lapp/hushgram/extension/instagram/reels/ReelScrolling;->autoScroll(Ljava/lang/Object;Ljava/lang/Object;)I in static (L*;)Z holding const:0x810cf900a24a8a
 # Swipe left to open the profile hands the answer of the Reels viewer's last swipe gate to
@@ -5114,16 +5113,14 @@ once-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->profileResume
 start-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->profilePaused(Ljava/lang/Object;)V in instance ()V holding UserDetailFragment.onPause
 once-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->profilePaused(Ljava/lang/Object;)V in instance ()V holding UserDetailFragment.onPause
 once-call Lapp/hushgram/extension/instagram/reels/SwipeToProfile;->closesProfile(Landroid/app/Activity;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)Z holding dispatchTouchEvent
-# Find the reel you came from hands the reel's media to ReelOrigin.opening first thing in the Reels
-# viewer's profile opener (0CBz.A02 on 456's 386214574, the one method loading both strings below),
-# reading the media field of its one argument into v0 on the way, and hands a profile's Reels tab to
-# ReelOrigin.reelsTabResumed first thing in the tab's onResume (ClipsProfileTabFragment, 0Hlj on
-# 386214574, the one onResume loading the string below). 456 dropped the purge markers both were found
-# by. Left out, the switch does nothing. Twice or elsewhere, it isn't the hook the patch wrote.
-# NativeFindReelOriginTest checks on every 456 build where each lands.
-# 458's opener takes the reel item, not its media (0EBE.A02 on 386421780), so the patch reads the media
+# Find the reel you came from hands the reel's media to ReelOrigin.opening at the top of the Reels
+# viewer's profile opener (0HbZ.A02 on 386614099, the one method loading both strings below), and
+# hands a profile's Reels tab to ReelOrigin.reelsTabResumed first thing in the tab's onResume
+# (ClipsProfileTabFragment, 091H on 386614099, the one onResume loading the string below). Left out,
+# the switch does nothing. Twice or elsewhere, it isn't the hook the patch wrote.
+# NativeFindReelOriginTest checks on the four 460 builds where each lands.
+# The opener takes the reel's item, not its media (LX/0Maz; on 386614099), so the patch reads the media
 # off the item first, behind a null test, and opening() is asked once right after: not first there.
-# 459's opener takes the item too (0Ggz.A02 on 386513489).
 except 386421780,386614099,386614098,386614100,386614101,386614042,386614055,386614125,386614043,386614084 start-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->opening(Ljava/lang/Object;)V in instance (L*;)Z pooled holding open_profile_page profile_short_drama
 once-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->opening(Ljava/lang/Object;)V in instance (L*;)Z pooled holding open_profile_page profile_short_drama
 start-call Lapp/hushgram/extension/instagram/reels/ReelOrigin;->reelsTabResumed(Ljava/lang/Object;)V in instance ()V pooled holding ClipsProfileTabFragment.onResume
@@ -5831,12 +5828,10 @@ start-call Lapp/hushgram/extension/instagram/direct/NewMessageSuggestions;->sugg
 once-call Lapp/hushgram/extension/instagram/direct/NewMessageSuggestions;->suggested(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in instance (Ljava/util/List;)V pooled class-holding _community_row_
 start-call Lapp/hushgram/extension/instagram/direct/NewMessageSuggestions;->results(Ljava/lang/Object;Ljava/lang/String;Ljava/util/List;)Ljava/util/List; in instance (Ljava/lang/String;Ljava/util/List;)V pooled class-holding _community_row_
 once-call Lapp/hushgram/extension/instagram/direct/NewMessageSuggestions;->results(Ljava/lang/Object;Ljava/lang/String;Ljava/util/List;)Ljava/util/List; in instance (Ljava/lang/String;Ljava/util/List;)V pooled class-holding _community_row_
-# Control taps and volume on Reels asks ReelTapAndVolume.muteInsteadOfPause at the start of the Reels tap's pause path,
-# the method that traces PauseAndMuteNavigator_togglePause, right after it loads clips_pause. Left out, the choice does
-# nothing; twice or elsewhere, it isn't the hook the patch wrote. ReelTapAndVolumeHookTest checks on the four 460
-# builds that it lands once, there.
-# On 456 the path is picked by its events instead (096g.A01 on 386214574).
-# 458's path takes no View (0A3b.A01 on 386421780).
+# Control taps and volume on Reels asks ReelTapAndVolume.muteInsteadOfPause at the start of the Reels tap's pause path
+# (the pause and mute navigator's instance (Object, Object) void method loading single_tap_paused, 0Cly.A01 on
+# 386614099), right after the static read the path starts with. Left out, the choice does nothing; twice or elsewhere,
+# it isn't the hook the patch wrote. ReelTapAndVolumeHookTest checks on the four 460 builds that it lands once, there.
 once-call Lapp/hushgram/extension/instagram/reels/ReelTapAndVolume;->muteInsteadOfPause()Z in instance (LX/*;LX/*;)V holding single_tap_paused
 # When the choice isn't mute or pause, the same path asks ReelTapAndVolume.keepPlaying next, and returns before the
 # pause when it says so (#554). Left out, Keep playing pauses like Instagram's own tap; twice or elsewhere, it isn't
@@ -5851,12 +5846,12 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelTapAndVolume;->touch(Landr
 # over (#943). Left out, Instagram's sheet opens every time; twice or elsewhere, it isn't the hook the patch wrote.
 start-call Lapp/hushgram/extension/instagram/reels/LongPressButtons;->show(Ljava/lang/Object;Landroid/content/Context;)Z in instance (Landroid/content/Context;)V calling instance LX/*;->*(Landroid/content/Context;Landroidx/fragment/app/Fragment;)LX/*; holding LX/*;->*:Ljava/lang/Float; LX/*;->*:Ljava/lang/Integer; LX/*;->*:Ljava/lang/Long;
 once-call Lapp/hushgram/extension/instagram/reels/LongPressButtons;->show(Ljava/lang/Object;Landroid/content/Context;)Z in instance (Landroid/content/Context;)V calling instance LX/*;->*(Landroid/content/Context;Landroidx/fragment/app/Fragment;)LX/*; holding LX/*;->*:Ljava/lang/Float; LX/*;->*:Ljava/lang/Integer; LX/*;->*:Ljava/lang/Long;
-# The reel touch listener's onLongPress (the GestureDetector listener whose touch loads end_scene_dismissal, 0Ijz on
-# 386314341) and each subclass's own (0Ikq's, which opens the sheet through its handlers before it calls the
-# listener's, and 01K8's and 01K9's, which call it and do more) ask ReelLongPress.stale first and return when the
+# The reel touch listener's onLongPress (the GestureDetector listener whose touch loads end_scene_dismissal, 0Jrs on
+# 386614099) and each subclass's own (0JsA's, which opens the sheet through its handlers before it calls the
+# listener's, and 021J's and 021I's, which call it and do more) ask ReelLongPress.stale first and return when the
 # gesture's finger already lifted or moved away (#992). Left out, a long press that lost its gesture's end opens the
 # sheet with no finger down; twice or elsewhere, it isn't the hook the patch wrote. ReelLongPressHookTest checks
-# where it lands on every 457 build.
+# where it lands on every 460 build.
 start-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V calling instance LX/*;->*(Landroid/view/View;LX/*;LX/*;*)V class-holding end_scene_dismissal
 once-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V calling instance LX/*;->*(Landroid/view/View;LX/*;LX/*;*)V class-holding end_scene_dismissal
 start-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V holding Ljava/util/Iterator;->next()Ljava/lang/Object; LX/*;->onLongPress(Landroid/view/MotionEvent;)V
@@ -5894,12 +5889,11 @@ once-call Lapp/hushgram/extension/instagram/reels/MutedCaptions;->captionsOn()Z 
 # where it lands on every declared build.
 start-call Lapp/hushgram/extension/instagram/reels/MutedCaptions;->feedSound(Ljava/lang/Object;I)V in instance (ZI)V class-holding paused_for_music_audio_off
 once-call Lapp/hushgram/extension/instagram/reels/MutedCaptions;->feedSound(Ljava/lang/Object;I)V in instance (ZI)V class-holding paused_for_music_audio_off
-# The volume half asks ReelTapAndVolume.keepMuted in the Reels controller's volume runnable (the run()V that traces
-# ClipsVideoPlayerController_onVolumeAdjustedByUser), right after the marker call and past the stream adjustment, so
+# The volume half asks ReelTapAndVolume.keepMuted in the Reels controller's volume runnable (the run()V loading both
+# log keys below, 0KdX.run on 386614099), right before the controller's unmute and past the stream adjustment, so
 # the key still does its work. Left out, the switch does nothing; twice or elsewhere, it isn't the hook the patch wrote.
 # ReelTapAndVolumeHookTest checks on the four 460 builds that it lands once, there. It also hands over whether Reels sound is on,
 # read the way the audio toggle reads it, so a volume up on a reel that already has sound keeps Instagram's unmute.
-# 456 drops the marker; the runnable is picked by its two log keys (0FKJ.run on 386214574).
 once-call Lapp/hushgram/extension/instagram/reels/ReelTapAndVolume;->keepMuted(II)Z in instance ()V holding isStreamMusicOn=false isSystemAudioEnabled=false
 # Start stories with sound asks StorySound.startWithSound() once, right after the story viewer's
 # onCreate calls its super, and the viewer's own onCreate is the one instance (Bundle)V method of

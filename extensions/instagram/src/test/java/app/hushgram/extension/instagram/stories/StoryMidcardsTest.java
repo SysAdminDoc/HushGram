@@ -21,7 +21,10 @@ import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
 
-/** The midcards the stories viewer builds between stories, by Instagram 451's type names (#154). */
+/**
+ * The midcards the stories viewer builds between stories, by the type names Instagram 460's namer
+ * holds (LX/03N3;->A00 on 386614099, #154).
+ */
 @RunWith(RobolectricTestRunner.class)
 public class StoryMidcardsTest {
     @Rule public final SettingsContextRule settings = new SettingsContextRule();

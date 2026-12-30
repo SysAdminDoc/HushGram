@@ -482,17 +482,12 @@ class HideMetaAiHookTest {
             }.toSet()
             assertTrue("$name: the results request's settings keep Instagram's answer, kept $kept", called.any { it in keptTypes })
         }
-        // 453 reads Home's answer in its top bar setup rather than in MainFeedFragment, for the Meta AI
-        // donut it shows there. 456 dropped that donut (and its ig_meta_ai_donut_imp event), and Home
-        // reads the flag nowhere, so only a build whose bar still logs the donut has a Home answer.
+        // Home's top bar setup shows no Meta AI donut on any 460 build (none loads ig_meta_ai_donut_imp),
+        // so whatever Home or its bar reads keeps Instagram's answer.
         val bars = classes.values.filter { c -> c.methods.any { it.holdsAll(HOME_BAR_SETUP) } }
         val home = listOf("MainFeedFragment") + bars.map { it.originalName() ?: it.type }
-        val donut = bars.any { c -> c.methods.any { it.holdsAll(listOf("ig_meta_ai_donut_imp")) } }
         assertTrue("$name: ExploreFragment doesn't answer through the extension: $answered", answered.any { it.startsWith("ExploreFragment->") })
         assertTrue("$name: Home keeps Instagram's answer: $kept", kept.none { where -> home.any { where.startsWith("$it->") } })
-        if (donut) {
-            assertTrue("$name: MainFeedFragment doesn't answer through the extension: $answered", answered.any { where -> home.any { where.startsWith("$it->") } })
-        }
     }
 
     private fun Method.loads(flag: Long): Boolean = implementation?.instructions?.any {

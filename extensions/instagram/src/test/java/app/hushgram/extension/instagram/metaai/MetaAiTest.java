@@ -36,13 +36,13 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 public class MetaAiTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
-    /** Shaped like Instagram 449's feed item kinds, a few of them. */
+    /** Shaped like Instagram 460's feed item kinds (LX/05ef on 386614099), a few of them. */
     enum Kind {
         MEDIA, AD, CLIPS_NETEGO, EXPLORE_STORY, THREADS_IN_FEED_UNIT, VIBES_IN_FEED_UNIT,
         HATCH_IMMERSIVE_IN_FEED_UNIT, MEMU_IN_FEED_UNIT
     }
 
-    /** The item's other enum on 449: why the feed was fetched. */
+    /** Another enum the item keeps beside its kind, which the kind's reader has to pass over. */
     enum Fetch { COLD_START, PULL_TO_REFRESH }
 
     enum ComposerButton { META_AI_DISCOVERY, META_AI_INVOCATION, META_AI_VOICE, CAMERA, STICKERS, VOICE_MESSAGE, SEND }
@@ -243,7 +243,7 @@ public class MetaAiTest {
         }
     }
 
-    /** Shaped like Instagram 457's kinds of line a story's header shows, a few of them. */
+    /** Shaped like Instagram 460's kinds of line a story's header shows (ReelHeaderAttributionType), a few of them. */
     enum HeaderLine {
         APP_ATTRIBUTION, EFFECT_ATTRIBUTION, GEN_AI_DETECTION_ATTRIBUTION, META_AI_ATTRIBUTION, MUSIC_ATTRIBUTION
     }
