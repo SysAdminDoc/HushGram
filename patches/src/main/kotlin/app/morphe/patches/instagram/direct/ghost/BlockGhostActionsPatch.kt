@@ -14,6 +14,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.feed.confirm.askBeforeLikePatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
@@ -203,8 +204,8 @@ internal class GhostActionTargets(
  * - a comment: each instance method of [COMMENT_VIEW_MODEL] returning nothing that takes an Activity
  *   first and posts, either through a [COMMENT_REPOSITORY] method that starts [COMMENT_POST_JOB] or
  *   by starting [COMMENT_DELAYED_POST_JOB] itself (FPC, FjJ for a GIF and A1P for a delayed post);
- * - a new story: each instance `()V` method, Redex merges left out, that loads [STORY_SINK] with
- *   [STORY_SINK_STORY] or [STORY_SINK_CLOSE_FRIENDS], the story composer's buttons logging where the
+ * - a new story: each instance `()V` method, Redex merges left out, that loads [STORY_SINK] (or calls
+ *   a static `(String)V` log that does) with [STORY_SINK_STORY] or [STORY_SINK_CLOSE_FRIENDS], the story composer's buttons logging where the
  *   story goes before any step runs (0Al5.GqT for Your story, 0AkR.A0C for Close friends and 0AkH.A03,
  *   the camera's own share, which asks a pool for where and loads the story string for its warning),
  *   at least one of each;
@@ -281,10 +282,22 @@ internal fun findGhostActions(): GhostActionTargets {
     if (posts.isEmpty()) refuse("no $COMMENT_VIEW_MODEL method taking an Activity posts a comment")
     val commentPosts = posts.map { startHook("comment post", mutable(COMMENT_VIEW_MODEL, it)) }
 
-    val stories = classesLoadingString(STORY_SINK).flatMap { owner ->
+    // 460's 386614048 to 386614051 outline the buttons' log into one static taking where the story
+    // goes (01Q2.A1G on 386614049, loading the sink itself), so a button there loads its place and calls that.
+    val sinkLogs = classesLoadingString(STORY_SINK).flatMap { owner ->
+        owner.methods.filter { method ->
+            method.isStatic() && method.returnType == "V" && method.parameterTypes.map(Any::toString) == listOf(STRING) &&
+                method.implementation != null && loadsString(method, STORY_SINK)
+        }.map { "${it.definingClass}->${it.name}" }
+    }.toSet()
+    val sinkOwners = classesLoadingString(STORY_SINK) + sinkLogs.flatMap { log ->
+        classesCalling(log.substringBefore("->"), log.substringAfter("->"), listOf(STRING), "V")
+    }
+    val stories = sinkOwners.distinctBy { it.type }.flatMap { owner ->
         owner.methods.filter { method ->
             !method.isStatic() && !method.isMerged() && method.returnType == "V" && method.parameterTypes.isEmpty() &&
-                method.implementation != null && loadsString(method, STORY_SINK) &&
+                method.implementation != null &&
+                (loadsString(method, STORY_SINK) || method.staticCalls().any { "${it.definingClass}->${it.name}" in sinkLogs }) &&
                 (loadsString(method, STORY_SINK_STORY) || loadsString(method, STORY_SINK_CLOSE_FRIENDS))
         }.map { owner to it }
     }
