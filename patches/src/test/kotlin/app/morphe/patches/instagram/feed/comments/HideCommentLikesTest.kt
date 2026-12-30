@@ -103,9 +103,10 @@ class HideCommentLikesTest {
     }
 
     /**
-     * 459's Redex ends the heart's code and another component's in one add (`LX/0YJq;->A0o` on
-     * 386513489). The check goes in front of the store fence on the heart's own path, a yes lands past
-     * the add, and the other component's jump still reaches the add.
+     * 460's Redex ends the heart's code and other code in one add (`LX/0YHU;->A0p` on 386614099 makes
+     * the heart at 540 and adds it at 554, where a branch from elsewhere lands). The check goes in front
+     * of the store fence on the heart's own path, a yes lands past the add, and the other code's jump
+     * still reaches the add.
      */
     @Test
     fun aSharedAddIsCheckedOnTheHeartsOwnPath() {
@@ -184,8 +185,8 @@ class HideCommentLikesTest {
         val plans = findCommentRowLikes()
         val components = plans.map { it.component }.toSet()
         val makers = classes.flatMap { classDef -> classDef.methods.filter { method -> method.code().any { it.madeBy(components) } }.map { classDef.type to it.name } }
-        // 459 also makes a heart in a merged lambda's body (LX/0C58;->A0Z on 386513489, the arm of
-        // LX/0H88;->invoke on 386513438): that body gets no plan, the column handing the lambda to
+        // 460 also makes a heart in a merged lambda's body (LX/0QF1;->A0B on 386614099, the arm of
+        // LX/0RES;->invoke on 386614098): that body gets no plan, the column handing the lambda to
         // the helper that adds its answer, or adding the answer itself, does.
         val lambdaBodies = makers.filter { (type, _) ->
             classes.single { it.type == type }.methods.any { it.name == "invoke" && !AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -235,7 +236,7 @@ class HideCommentLikesTest {
             if (plan.hookAt == plan.addAt) {
                 assertEquals("$label: nothing jumps onto the add", 0, stock.jumpsInto(plan.addAt))
             } else {
-                // 459 shares the add with another component's code: the check goes on the heart's own path.
+                // 460 shares the add with other code: the check goes on the heart's own path.
                 assertEquals("$label: the check goes right before the shared add", plan.addAt - 1, plan.hookAt)
                 assertEquals("$label: nothing jumps onto the store before it", 0, stock.jumpsInto(plan.hookAt))
                 assertTrue("$label: a field store", stock[plan.hookAt].reference() is FieldReference)
@@ -266,7 +267,7 @@ class HideCommentLikesTest {
     }
 
     /**
-     * #850: on every 457 build the Compose row's right column, the one method loading the dislike
+     * #850: on every 460 build the Compose row's right column, the one method loading the dislike
      * button's tag, asks CommentLikes.hidden first thing and returns on a yes, before it opens its
      * group, and its own code follows whole.
      */
@@ -279,8 +280,9 @@ class HideCommentLikesTest {
             val label = bundle.name
             val classes = (FixtureDex.classesLoading(bundle, COMMENT_DISLIKE_TAG) + FixtureDex.classesLoading(bundle, COMMENT_LIKE_COUNT_TAG)).distinctBy { it.type }
             val context = PatchContexts.of(classes)
-            // 459 loads the dislike tag in a component's method too (0YEt.A0o on 386513489), so the
-            // column is the static void one loading the count's tag as well, from a pool on 459.
+            // 460 loads the dislike tag in a lambda's invoke too (LX/0obd;->invoke on 386614099), so the
+            // column is the static void one loading the count's tag as well (LX/0BkU;->A07), from a pool
+            // on every 460 build.
             val holders = classes.flatMap { classDef ->
                 classDef.methods.filter { m ->
                     AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" &&
@@ -316,7 +318,7 @@ class HideCommentLikesTest {
     }
 
     /**
-     * #850: on every 457 build the Compose comment's action row, the one composable loading both the
+     * #850: on every 460 build the Compose comment's action row, the one composable loading both the
      * message button's and the heart's tags, asks CommentLikes.hidden right before it branches on its
      * flag for the heart, and a yes goes where a false flag goes, past the heart.
      */
@@ -389,7 +391,7 @@ class HideCommentLikesTest {
 
     /**
      * The classes loading a heart tag, the pools they ask included, every class making a heart, and
-     * for 459's lambda route every class making those makers (the merged lambdas' other cases among
+     * for the lambda route every class making those makers (the merged lambdas' other cases among
      * them) and the static helpers a column hands a Function1 field's lambda to.
      */
     private fun rowClasses(bundle: File): List<ClassDef> {
@@ -408,10 +410,10 @@ class HideCommentLikesTest {
         return (base + FixtureDex.classes(bundle, helpers).values).distinctBy { it.type }
     }
 
-    /** Whether a plan's add text is a collection add rather than 459's helper call. */
+    /** Whether a plan's add text is a collection add rather than the lambda route's helper call. */
     private fun String.isAdd() = substringAfter("->").startsWith("add(")
 
-    /** Whether the check of a plan goes on a read of a Function1 field: 459's lambda route with the add written out. */
+    /** Whether the check of a plan goes on a read of a Function1 field: the lambda route with the add written out. */
     private fun CommentRowLikesPlan.readsLambda(classes: List<ClassDef>): Boolean {
         val method = classes.single { it.type == type }.methods.single {
             it.name == name && it.returnType == returnType && it.parameterTypes.map(CharSequence::toString) == parameters

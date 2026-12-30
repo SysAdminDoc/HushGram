@@ -66,7 +66,7 @@ private val ADDS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_INTERFACE)
  * The method that builds a comment row's right-hand column, and the one add in it that puts the
  * heart and like count into that column, with a register a check in front of the add may borrow.
  * The check goes in at [hookAt], the add itself or, where other code jumps onto the add too, the
- * field store right before it. On 459's lambda route the "add" is the static helper call that adds
+ * field store right before it. On the lambda route ([lambdaLikesPlans]) the "add" is the static helper call that adds
  * the lambda's heart. Plain text and numbers only, like [CommentRowReplyPlan].
  */
 internal class CommentRowLikesPlan(
@@ -91,9 +91,10 @@ private val FIELD_STORES = setOf(
  * Where [method] adds a new [component] to a list, or null when it doesn't: one new-instance of it,
  * then straight code that fills its fields without writing its register again or branching, up to
  * a collection add that takes it as its one argument and whose answer nothing reads. Answers where
- * a check goes and where the add is. That's the add itself unless other code jumps onto it: 459's
- * Redex ends the heart's code and another component's in one shared add (`LX/0YJq;->A0o` on
- * 386513489 makes LX/0XEJ, then `:goto_9` adds it, where LX/0WK0's code lands too), and there the
+ * a check goes and where the add is. That's the add itself unless other code jumps onto it: every
+ * 460 build's Redex ends the heart's code and other code in one shared add (`LX/0YHU;->A0p` on
+ * 386614099 makes the heart at 540 and adds it at 554, where a branch from elsewhere lands too;
+ * `LX/0Z14;->A0p` on 386614098, `LX/0Rca;->A0p` on 386614100, `LX/0ZuY;->A0p` on 386614101), and there the
  * check goes on the heart's own path, in front of the store right before the add, a field of the
  * heart or Redex's store fence. Skipping that store with the add leaves nothing else changed.
  */
@@ -138,7 +139,7 @@ private const val REDEX_FENCE = "Lredex/"
  * [COMMENT_LIKE_COUNT_TAG]: one the row's own text column adds under its Reply line, and one the
  * row's container, and a second row, add on the right. Every method making one of them has to add
  * it the one way [likesAddAt] reads, or be a lambda body whose answer the column adds through a
- * helper ([lambdaLikesPlans], 459), so the switch takes every heart off or goes in for none. Every
+ * helper ([lambdaLikesPlans]), so the switch takes every heart off or goes in for none. Every
  * refusal happens here, before anything changes.
  */
 internal fun findCommentRowLikes(): List<CommentRowLikesPlan> = discovering(LIKES_PATCH) {
@@ -177,10 +178,12 @@ private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 private const val FUNCTION1_INVOKE = "$FUNCTION1->invoke(Ljava/lang/Object;)Ljava/lang/Object;"
 
 /**
- * 459 makes a heart in a merged Kotlin lambda (Redex): one class whose `invoke` picks the body by an
- * int it was made with. The body [row] either is a static method of that class an arm of the switch
- * calls (`LX/0C58;->A0Z` on 386513489, case 0xf) or is the arm itself (`LX/0H88;->invoke` on
- * 386513438, case 1), and returns the new [component] straight. The component holding the comment's
+ * Every 460 build makes a heart in a merged Kotlin lambda (Redex): one class whose `invoke` picks
+ * the body by an int it was made with. The body [row] either is a static method of that class an arm
+ * of the switch calls (`LX/0QF1;->A0B` on 386614099, `LX/0C24;->A0C` on 386614100, `LX/0Q22;->A0B`
+ * on 386614101; `LX/0C58;->A0Z` on 386513489, case 0xf) or is the arm itself (`LX/0RES;->invoke` on
+ * 386614098; `LX/0H88;->invoke` on 386513438, case 1), and returns the new [component] straight.
+ * The names below were read off 386513489 and 386513438. The component holding the comment's
  * right column makes that lambda with the heart's case and stores it in a Function1 field
  * (`LX/0YEt;->A02`), and the column reads the field and hands it to a static helper that invokes it
  * and adds a non-null answer to the column (`LX/0C33;->A1V`). The check goes in front of that
