@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patches.instagram.feed.topbar.keepHomeTopBarPatch
 import app.morphe.patches.instagram.media.surface.videoSurfacePatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -90,7 +91,10 @@ val glassTabBarPatch = patch(
         "Starts off. Turn it on in HushGram settings > Tab bar, then restart Instagram.",
 ) {
     category("Interface")
-    dependsOn(settingsPatch, instagramExtensionPatch, barHeightsPatch, videoSurfacePatch, sideTabBarPatch)
+    // Keep Home's top bar's slide step is what holds a glazed Explore or profile top bar in place
+    // (GlassTopBar.pinned), so without it those bars slid away (#1285). Its hooks change nothing
+    // unless its own switch is on or a glass top bar holds.
+    dependsOn(settingsPatch, instagramExtensionPatch, barHeightsPatch, videoSurfacePatch, sideTabBarPatch, keepHomeTopBarPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {
