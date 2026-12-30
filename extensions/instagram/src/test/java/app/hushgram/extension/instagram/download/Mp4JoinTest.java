@@ -487,14 +487,27 @@ public class Mp4JoinTest {
 
     // ---------------------------------------------------------------- FFmpeg, where it's installed
 
-    /** The folder holding ffmpeg.exe and ffprobe.exe: HUSHGRAM_FFMPEG_DIR, or where the maintainer keeps them. */
+    /**
+     * The folder holding ffmpeg.exe and ffprobe.exe: HUSHGRAM_FFMPEG_DIR, else the first PATH folder
+     * holding both. A pinned install folder went stale the day FFmpeg was upgraded (9.0.1 to 9.1) and
+     * every FFmpeg test skipped quietly from then on.
+     */
     static final File FFMPEG_BIN = ffmpegBin();
     static final File FFMPEG = new File(FFMPEG_BIN, "ffmpeg.exe");
     static final File FFPROBE = new File(FFMPEG_BIN, "ffprobe.exe");
 
     private static File ffmpegBin() {
         String dir = System.getenv("HUSHGRAM_FFMPEG_DIR");
-        return new File(dir == null || dir.isEmpty() ? "C:\\Users\\--\\tools\\ffmpeg-9.0.1-full_build\\bin" : dir);
+        if (dir != null && !dir.isEmpty()) return new File(dir);
+        String path = System.getenv("PATH");
+        if (path != null) {
+            for (String entry : path.split(File.pathSeparator)) {
+                if (entry.isEmpty()) continue;
+                File folder = new File(entry);
+                if (new File(folder, "ffmpeg.exe").isFile() && new File(folder, "ffprobe.exe").isFile()) return folder;
+            }
+        }
+        return new File("ffmpeg-not-found");
     }
 
     /**
