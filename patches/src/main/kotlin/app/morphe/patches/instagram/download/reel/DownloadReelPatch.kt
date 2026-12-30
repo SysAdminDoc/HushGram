@@ -148,8 +148,9 @@ internal fun reelRowAdder(patch: String): Method {
 /**
  * Instagram's check of whether a reel's owner lets other people download it: the method of the
  * download flow's own class, the flow being the one method asking [ELIGIBILITY_PATH], that the flow
- * calls with a post and the session and that answers a boolean. It's an instance method: 459 moved a
- * static check of the post's tree and the session into the same class, and the check calls it.
+ * calls with a post and the session and that answers a boolean (LX/0V0V;->A0A on 386614099). It's an
+ * instance method: the x86 build also keeps a static check of the post's tree and the session in the
+ * same class, which the check calls (LX/0C5t;->A03 on 386614100).
  */
 internal fun downloadCheck(patch: String): Method {
     val flow = onlyLoaderOf(ELIGIBILITY_PATH, patch, "download flow")
@@ -273,8 +274,8 @@ internal fun offerDownloadOnEveryReel() {
     }
     val handler = reelMenuHandler(PATCH)
     val eligible = downloadCheck(PATCH)
-    // 458 hands the handler one more object after the option (0AF9.A0g(Option, 0nwp)), 459 two
-    // (0BsQ.A0h(Option, 0krE, 0aod) on 386513489); the hooks read only p0 and p1, the option.
+    // 460 hands the handler two more objects after the option (LX/0DUM;->A0h(Option, 0djY, 0bwV) on
+    // 386614099); the hooks read only p0 and p1, the option.
     if (AccessFlags.STATIC.isSet(handler.accessFlags) || handler.parameterTypes.firstOrNull()?.toString() != OPTION ||
         handler.returnType != "V"
     ) {
@@ -559,7 +560,7 @@ private fun handsToRows(builder: Method, adder: Method): Boolean {
  * The register holding the Media the call at [at] hands [eligible], the download check, or null. The
  * check takes no Media. It's handed a wrapper the builder makes in place, as every 460 build does: a
  * new instance whose constructor takes what a method of the Media answered, a part of its tree
- * (`LX/06ym;->AH5` into `LX/0cmC;` on 459's 386513489). The wrapper's Media is used only when nothing
+ * (`LX/06xt;->AK0` into `LX/0dJ6;` on 386614099). The wrapper's Media is used only when nothing
  * writes its register from that call to the check's answer and no jump lands in between, so it still
  * holds the post the check got.
  */
