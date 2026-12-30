@@ -104,17 +104,39 @@ internal fun findVisualSeen(): VisualSeenTargets {
             it.parameterTypes[0].startsWith("L") && it.parameterTypes[1] == STRING
     }.one("native mutation completion method")
 
-    val factories = code.indices.filter { at ->
-        val call = code[at].call()
-        code[at].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) &&
+    val statics = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
+    fun List<Instruction>.factories() = indices.filter { at ->
+        val call = this[at].call()
+        this[at].opcode in statics &&
             call?.parameterTypes?.map(Any::toString) == listOf(USER_SESSION, callbackType) && call.returnType.startsWith("L")
     }
-    val factoryAt = factories.one("native response callback factory")
-    val factoryRef = code[factoryAt].call()!!
-    if (code[factoryAt].namedRegisters().getOrNull(1) != handler.parameterRegisterNumber(1)) {
+    val factories = code.factories()
+    // 460's 386614048 to 386614051 hand the request, the account and the callback to one static that
+    // builds the task, makes the response callback and schedules it (03ds.A03 on 386614049), so the
+    // factory is read there, handed that static's own callback.
+    val scheduler = if (factories.isNotEmpty()) null else code.indices.filter { at ->
+        val call = code[at].call()
+        code[at].opcode in statics && call != null && call.returnType == "V" &&
+            call.parameterTypes.map(Any::toString).let { it.size == 3 && it.drop(1) == listOf(USER_SESSION, callbackType) }
+    }.one("native response callback factory")
+    val factoryAt = scheduler ?: factories.one("native response callback factory")
+    val handedAt = code[factoryAt].call()!!.parameterTypes.size - 1
+    if (code[factoryAt].namedRegisters().getOrNull(handedAt) != handler.parameterRegisterNumber(1)) {
         refuse("response factory is not handed the visual handler's callback")
     }
     handler.requireParameterIntact(PATCH, 1, listOf(factoryAt))
+    val factoryRef = if (scheduler == null) code[factoryAt].call()!! else {
+        val outlined = code[scheduler].call()!!
+        val body = (classDefByOrNull(outlined.definingClass)?.methods ?: emptyList()).filter { it.key() == outlined.key() }
+            .one("request scheduler body")
+        val inner = body.visualCode()
+        val at = inner.factories().one("native response callback factory in ${outlined.name}")
+        if (inner[at].namedRegisters().getOrNull(1) != body.parameterRegisterNumber(2)) {
+            refuse("response factory is not handed ${outlined.name}'s callback")
+        }
+        body.requireParameterIntact(PATCH, 2, listOf(at))
+        inner[at].call()!!
+    }
     val nativeCallback = classDefByOrNull(factoryRef.returnType) ?: refuse("native response callback class is missing")
     val success = nativeCallback.methods.filter { method ->
         method.visualCode().let { code -> code.indices.any { stringLoadedAt(code, it) == SUCCESS_ANCHOR } } &&
