@@ -695,6 +695,16 @@ public class LookProfileSettings extends ExploreLayoutSettings {
             new BooleanSetting("hushgram_hide_heart_badge", FALSE);
 
     /**
+     * A Clear all button on Instagram's Notifications page
+     * ({@link app.hushgram.extension.instagram.profile.ClearedNotifications}, #1291). A tap hides every
+     * notification there now on this phone, for that account, and newer ones still show; a long press brings
+     * the cleared ones back. Nothing goes to Instagram. Read each time the list is built, so off or paused,
+     * everything cleared is back with the next one. Off to start.
+     */
+    public static final BooleanSetting CLEAR_NOTIFICATIONS =
+            new BooleanSetting("hushgram_clear_notifications", FALSE);
+
+    /**
      * The row of story highlights on profiles
      * ({@link app.hushgram.extension.instagram.profile.ProfileHighlights}). Read each time Instagram
      * lays out a profile's header, so a change shows on the next profile opened. Off to start.

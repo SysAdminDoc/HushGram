@@ -4532,3 +4532,13 @@ The top bars on Explore, profiles and the Messages inbox turn to frosted glass l
 Regex	Regex
 Exact name	ชื่อตรงทั้งหมด
 Invalid pattern	รูปแบบไม่ถูกต้อง
+# context: Clear all button in notifications switch (#1291): its row under Notifications, the pill it puts on Instagram's Notifications page that hides every notification there on this phone alone (long press brings them back), the cover after a tap with Undo, and its toasts
+Clear all button in notifications	ปุ่มล้างทั้งหมดในการแจ้งเตือน
+Puts a Clear all button on your notifications. A tap hides every notification there now, on this phone only, and new ones still show up. Hold the button to bring the cleared ones back. Instagram isn't told.	เพิ่มปุ่มล้างทั้งหมดในการแจ้งเตือนของคุณ แตะเพื่อซ่อนการแจ้งเตือนทั้งหมดที่มีอยู่ตอนนี้ เฉพาะในโทรศัพท์เครื่องนี้ และการแจ้งเตือนใหม่ยังแสดงตามปกติ กดปุ่มค้างไว้เพื่อนำรายการที่ล้างกลับมา Instagram จะไม่รู้
+Clear all	ล้างทั้งหมด
+Show cleared notifications	แสดงการแจ้งเตือนที่ล้างแล้ว
+All caught up	ดูครบหมดแล้ว
+New notifications show up here as they come in.	การแจ้งเตือนใหม่จะแสดงที่นี่เมื่อเข้ามา
+Nothing new to clear.	ไม่มีรายการใหม่ให้ล้าง
+They come back when the page reloads.	จะกลับมาเมื่อโหลดหน้านี้ใหม่
+Nothing cleared to bring back.	ไม่มีอะไรให้นำกลับมา

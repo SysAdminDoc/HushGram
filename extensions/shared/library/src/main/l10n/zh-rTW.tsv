@@ -4538,3 +4538,13 @@ The top bars on Explore, profiles and the Messages inbox turn to frosted glass l
 Regex	正規表示式
 Exact name	完整使用者名稱
 Invalid pattern	表示式無效
+# context: Clear all button in notifications switch (#1291): its row under Notifications, the pill it puts on Instagram's Notifications page that hides every notification there on this phone alone (long press brings them back), the cover after a tap with Undo, and its toasts
+Clear all button in notifications	通知中的全部清除按鈕
+Puts a Clear all button on your notifications. A tap hides every notification there now, on this phone only, and new ones still show up. Hold the button to bring the cleared ones back. Instagram isn't told.	在通知頁面加入全部清除按鈕。輕觸一下會隱藏目前所有通知，僅限這支手機，新通知照常顯示。長按按鈕可恢復已清除的通知。不會告知 Instagram。
+Clear all	全部清除
+Show cleared notifications	顯示已清除的通知
+All caught up	已全部看完
+New notifications show up here as they come in.	新通知送達後會顯示在這裡。
+Nothing new to clear.	沒有新的通知可清除。
+They come back when the page reloads.	頁面重新載入後會恢復顯示。
+Nothing cleared to bring back.	沒有可恢復的通知。

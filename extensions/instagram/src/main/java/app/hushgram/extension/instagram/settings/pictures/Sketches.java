@@ -149,6 +149,8 @@ public final class Sketches {
         choice("hushgram_ios_shared_post_name_size_percent", Sketches::sharedPostNameSize,
                 () -> percent(50), () -> percent(150));
         toggle("hushgram_story_highlight_cover", Sketches::storyHighlightCover);
+        // Notifications.
+        toggle("hushgram_clear_notifications", Sketches::clearAllNotifications);
         // Profiles.
         toggle("hushgram_likes_shortcut", Sketches::likesShortcut);
         toggle("hushgram_liked_feed", Sketches::likedFeed);
@@ -1105,6 +1107,28 @@ public final class Sketches {
     private static void eye(Phone p, float centerX, float centerY, int color) {
         p.ring(centerX, centerY, 3, 1, color);
         p.circle(centerX, centerY, 1.1f, color);
+    }
+
+    // Notifications.
+
+    /**
+     * The Notifications page: its title and rows of a picture, two lines and a post, from under the title down to the
+     * tab bar. On, only the newest row is left at the top, and a Clear all pill sits at the bottom end (#1291).
+     */
+    private static void clearAllNotifications(Phone p, boolean on) {
+        p.statusBar(false);
+        p.text(6, STATUS + 5, 22, p.line);
+        float top = STATUS + 11;
+        float last = on ? top + 14 : TABS;
+        for (float row = top + 6; row < last; row += 14) {
+            p.circle(9, row, 5, p.block);
+            p.text(18, row - 2.5f, 34, p.line);
+            p.text(18, row + 2.5f, 22, p.block);
+            p.rect(68, row - 5, 79, row + 5, 1, p.block);
+        }
+        if (on) p.rect(WIDTH - 32, TABS - 15, WIDTH - 5, TABS - 5, 5, p.accent);
+        p.tabBar(TABS, false);
+        p.navigationBar(false);
     }
 
     // Profiles.

@@ -66,6 +66,7 @@ public class FollowListSuggestionsSettingsTest {
         Settings.HIDE_PROFILE_COMPLETION.resetToDefault();
         Settings.HIDE_FOLLOW_BACK_SUGGESTIONS.resetToDefault();
         Settings.HIDE_NOTIFICATION_SUGGESTIONS.resetToDefault();
+        Settings.CLEAR_NOTIFICATIONS.resetToDefault();
         Settings.HIDDEN_NOTIFICATION_KINDS.resetToDefault();
         forgetKinds();
         BaseSettings.PAUSED.save(false);
@@ -148,7 +149,8 @@ public class FollowListSuggestionsSettingsTest {
                 Settings.MUTED_NOTIFICATION_CHANNELS.key, Settings.MUTE_REACTION_PUSHES.key, Settings.HIDE_FOLLOW_BACK_SUGGESTIONS.key,
                 Settings.HIDE_NOTIFICATION_SUGGESTIONS.key, Settings.HIDE_NOTIFICATION_CHANNEL_INVITES.key,
                 Settings.HIDE_NOTIFICATION_FEATURED.key, Settings.HIDDEN_NOTIFICATION_KINDS.key,
-                Settings.HIDE_FEATURED_DOT.key, Settings.HIDE_HEART_BADGE.key), Arrays.asList(keys));
+                Settings.HIDE_FEATURED_DOT.key, Settings.HIDE_HEART_BADGE.key, Settings.CLEAR_NOTIFICATIONS.key),
+                Arrays.asList(keys));
         assertEquals("Group or mute Instagram's notifications, and take suggestions off the Notifications page.",
                 ((HushgramPreferenceFragment.Heading) notifications).intro);
     }
@@ -298,8 +300,28 @@ public class FollowListSuggestionsSettingsTest {
         assertFalse(Settings.HIDE_FOLLOW_LIST_SUGGESTIONS.get());
         assertTrue(Settings.HIDE_FOLLOW_LIST_SUGGESTIONS.savedValue());
     }
+    /** #1291: the Clear all switch comes last under Notifications, starts off, is kept in a backup and answers off while paused. */
+    @Test public void clearAllComesLastUnderNotificationsAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.PROFILE_SUGGESTIONS));
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.CLEAR_NOTIFICATIONS.key);
+        assertNotNull(row);
+        assertEquals("Clear all button in notifications", row.getTitle().toString());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().contains("on this phone only"));
+        PreferenceGroup notifications = row.getParent();
+        assertEquals("Notifications", notifications.getTitle().toString());
+        assertEquals(row, notifications.getPreference(notifications.getPreferenceCount() - 1));
+        assertFalse(Settings.CLEAR_NOTIFICATIONS.get());
+        assertTrue(PatchFamily.PROFILE_SUGGESTIONS.switches.contains(Settings.CLEAR_NOTIFICATIONS));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.CLEAR_NOTIFICATIONS.key));
+        Settings.CLEAR_NOTIFICATIONS.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse(Settings.CLEAR_NOTIFICATIONS.get());
+        assertTrue(Settings.CLEAR_NOTIFICATIONS.savedValue());
+    }
     @Test public void missingPatchHasNoSwitch() throws Exception {
         open(EnumSet.of(PatchFamily.PROFILE_HIGHLIGHTS));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.CLEAR_NOTIFICATIONS.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_FOLLOW_LIST_SUGGESTIONS.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_PROFILE_COMPLETION.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_FOLLOW_BACK_SUGGESTIONS.key));

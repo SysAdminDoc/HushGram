@@ -275,7 +275,7 @@ public enum PatchFamily {
     PROFILE_SUGGESTIONS(FamilyNames.PROFILE_SUGGESTIONS, "profileSuggestions", null, Settings.HIDE_PROFILE_SUGGESTIONS,
             Settings.HIDE_FOLLOW_LIST_SUGGESTIONS, Settings.HIDE_PROFILE_COMPLETION, Settings.HIDE_FOLLOW_BACK_SUGGESTIONS,
             Settings.HIDE_NOTIFICATION_SUGGESTIONS, Settings.HIDE_NOTIFICATION_CHANNEL_INVITES, Settings.HIDE_NOTIFICATION_FEATURED,
-            Settings.HIDE_FEATURED_DOT, Settings.HIDE_HEART_BADGE),
+            Settings.HIDE_FEATURED_DOT, Settings.HIDE_HEART_BADGE, Settings.CLEAR_NOTIFICATIONS),
     PROFILE_HIGHLIGHTS(FamilyNames.PROFILE_HIGHLIGHTS, "profileHighlights", null, Settings.HIDE_HIGHLIGHTS),
     PROFILE_TABS(FamilyNames.PROFILE_TABS, "profileTabs", null),
     THREADS_BUTTON(FamilyNames.THREADS_BUTTON, "threadsButton", null, Settings.HIDE_THREADS_BUTTON,
@@ -769,6 +769,17 @@ public enum PatchFamily {
         Set<PatchFamily> families = inBuildForTests;
         if (families != null) return families.contains(NOTIFICATION_GROUPS);
         return NOTIFICATION_GROUPS.inBuild() && SettingsStatus.reactionPushes();
+    }
+
+    /**
+     * Whether this build has Clear all on the Notifications page (#1291). Hide suggested people on profiles
+     * goes in without it when the list builder, its rows' time or the page has moved, so that switch isn't
+     * offered then.
+     */
+    public static boolean clearNotificationsInBuild() {
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(PROFILE_SUGGESTIONS);
+        return PROFILE_SUGGESTIONS.inBuild() && SettingsStatus.clearNotifications();
     }
 
     /** Whether a test says this build takes the AI label off comments, instead of asking {@link SettingsStatus}. */
@@ -1453,6 +1464,9 @@ public enum PatchFamily {
         }
         if (family == ASK_BEFORE_LIKE && !peekItemsInBuild()) {
             parts.add("Items when you hold a grid post: not in this build (the menu of a post held up from a grid didn't match)");
+        }
+        if (family == PROFILE_SUGGESTIONS && !clearNotificationsInBuild()) {
+            parts.add("Clear all button in notifications: not in this build (the notifications' list builder or page didn't match)");
         }
         if (family == NOTIFICATION_GROUPS && !reactionPushesInBuild()) {
             parts.add("Mute reaction notifications: not in this build (Instagram's check of a push didn't match)");

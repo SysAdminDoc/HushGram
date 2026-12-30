@@ -4535,3 +4535,13 @@ The top bars on Explore, profiles and the Messages inbox turn to frosted glass l
 Regex	Regex
 Exact name	Tam ad
 Invalid pattern	Geçersiz kalıp
+# context: Clear all button in notifications switch (#1291): its row under Notifications, the pill it puts on Instagram's Notifications page that hides every notification there on this phone alone (long press brings them back), the cover after a tap with Undo, and its toasts
+Clear all button in notifications	Bildirimlerde Tümünü temizle düğmesi
+Puts a Clear all button on your notifications. A tap hides every notification there now, on this phone only, and new ones still show up. Hold the button to bring the cleared ones back. Instagram isn't told.	Bildirimlerine bir Tümünü temizle düğmesi ekler. Dokunmak, şu anda orada olan tüm bildirimleri yalnızca bu telefonda gizler, yeniler yine görünür. Temizlenenleri geri getirmek için düğmeye basılı tut. Instagram'a bildirilmez.
+Clear all	Tümünü temizle
+Show cleared notifications	Temizlenen bildirimleri göster
+All caught up	Her şeyi gördün
+New notifications show up here as they come in.	Yeni bildirimler geldikçe burada görünür.
+Nothing new to clear.	Temizlenecek yeni bir şey yok.
+They come back when the page reloads.	Sayfa yenilenince geri gelirler.
+Nothing cleared to bring back.	Geri getirilecek bir şey yok.

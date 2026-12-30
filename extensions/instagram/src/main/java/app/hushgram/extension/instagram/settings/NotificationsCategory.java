@@ -104,6 +104,14 @@ final class NotificationsCategory {
                     L10n.t("Hide the heart's badge"),
                     L10n.t("The red dot and the popup with numbers on the heart don't show, so likes, comments and "
                             + "replies wait until you open it. Messages keep their badge.")));
+            // A local Clear all on the page (#1291), offered once its hooks went in.
+            if (PatchFamily.clearNotificationsInBuild()) {
+                notifications.addPreference(toggle(context, Settings.CLEAR_NOTIFICATIONS,
+                        L10n.t("Clear all button in notifications"),
+                        L10n.t("Puts a Clear all button on your notifications. A tap hides every notification there "
+                                + "now, on this phone only, and new ones still show up. Hold the button to bring the "
+                                + "cleared ones back. Instagram isn't told.")));
+            }
         }
     }
 

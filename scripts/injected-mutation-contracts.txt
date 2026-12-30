@@ -4655,6 +4655,16 @@ except 386614048,386614049,386614050,386614051 once-call Lapp/hushgram/extension
 # to the loop's next row on a yes. Left out, Featured rows the reply hook never sees (saved or paged
 # ones) still draw.
 once-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->skipsFeaturedRow(Ljava/lang/String;)Z in static (Landroid/content/Context;L*;Lcom/instagram/common/session/UserSession;L*;L*;L*;L*;L*;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZ)L*; holding priority_stories new_stories
+# Clear all button in notifications (#1291) asks ClearedNotifications.skipsClearedRow with each row where
+# the same builder tests its section, and goes to the loop's next row on a yes. The builder hands its
+# session to ClearedNotifications.building first thing, so the rows are checked against that account's
+# line, and the Notifications page (NewsfeedYouComposeFragment) hands itself and its view to
+# ClearedNotifications.pageShown before its onViewCreated returns, which puts the button on it. Left out,
+# a clear hides nothing, or the button never shows.
+once-call Lapp/hushgram/extension/instagram/profile/ClearedNotifications;->skipsClearedRow(Ljava/lang/Object;)Z in static (Landroid/content/Context;L*;Lcom/instagram/common/session/UserSession;L*;L*;L*;L*;L*;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZ)L*; holding priority_stories new_stories
+start-call Lapp/hushgram/extension/instagram/profile/ClearedNotifications;->building(Ljava/lang/Object;)V in static (Landroid/content/Context;L*;Lcom/instagram/common/session/UserSession;L*;L*;L*;L*;L*;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZ)L*; holding priority_stories new_stories
+once-call Lapp/hushgram/extension/instagram/profile/ClearedNotifications;->building(Ljava/lang/Object;)V in static (Landroid/content/Context;L*;Lcom/instagram/common/session/UserSession;L*;L*;L*;L*;L*;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZ)L*; holding priority_stories new_stories
+single-call Lapp/hushgram/extension/instagram/profile/ClearedNotifications;->pageShown(Ljava/lang/Object;Ljava/lang/Object;)V in onViewCreated
 # Keep Featured off the heart's dot (#189) hands the map of badge counts by name to
 # ProfileSuggestions.featuredCounts right before LX/07AF.A01 returns it (454). Every route to the heart's
 # badge reads its counts through that method. Its twin LX/07AF.A02 reads the same two fields (name and

@@ -4535,3 +4535,13 @@ The top bars on Explore, profiles and the Messages inbox turn to frosted glass l
 Regex	Regex
 Exact name	Exakter Name
 Invalid pattern	Ungültiges Muster
+# context: Clear all button in notifications switch (#1291): its row under Notifications, the pill it puts on Instagram's Notifications page that hides every notification there on this phone alone (long press brings them back), the cover after a tap with Undo, and its toasts
+Clear all button in notifications	Schaltfläche „Alle ausblenden“ in Benachrichtigungen
+Puts a Clear all button on your notifications. A tap hides every notification there now, on this phone only, and new ones still show up. Hold the button to bring the cleared ones back. Instagram isn't told.	Fügt deinen Benachrichtigungen eine Schaltfläche „Alle ausblenden“ hinzu. Ein Tippen blendet alle Benachrichtigungen aus, die gerade dort sind, nur auf diesem Handy, und neue erscheinen weiter. Halte die Schaltfläche gedrückt, um die ausgeblendeten zurückzuholen. Instagram erfährt davon nichts.
+Clear all	Alle ausblenden
+Show cleared notifications	Ausgeblendete Benachrichtigungen zeigen
+All caught up	Alles erledigt
+New notifications show up here as they come in.	Neue Benachrichtigungen erscheinen hier, sobald sie eintreffen.
+Nothing new to clear.	Nichts Neues zum Ausblenden.
+They come back when the page reloads.	Sie kommen beim Neuladen zurück.
+Nothing cleared to bring back.	Nichts zum Zurückholen.

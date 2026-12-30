@@ -76,7 +76,8 @@ private const val INTEGER = "Ljava/lang/Integer;"
  * suggestions are one of Instagram's features, so leaving them out is the user's pick. Asked for in
  * #15 and #20, its follow list switch in #139 (the Suggested tab and the mutual list's section in #302, Suggested subscriptions and the Discover people button in #539), its Complete your profile switch in #159 and its
  * People you don't follow back switch in #161, its suggestions in notifications switch in #181 and its
- * Featured in notifications switch in #259, and its heart's badge switch in #908.
+ * Featured in notifications switch in #259, its heart's badge switch in #908, and its Clear all button in
+ * notifications switch in #1291.
  */
 @Suppress("unused")
 val hideProfileSuggestionsPatch = patch(
@@ -85,7 +86,8 @@ val hideProfileSuggestionsPatch = patch(
         "More switches take Suggested for you off the follow lists, their Suggested tab and the Follow requests screen, " +
         "Suggested subscriptions and the Discover people button off your own follow lists, the Complete your profile " +
         "cards off your own profile, and People you don't follow back, suggested threads and people, and the " +
-        "Featured section off your notifications. One more hides the heart's badge. Starts off. Turn it on in " +
+        "Featured section off your notifications. One more hides the heart's badge, and another puts a Clear all " +
+        "button on your notifications that hides what's there on this phone alone. Starts off. Turn it on in " +
         "HushGram settings > Profiles.",
 ) {
     category("Profiles")
@@ -94,6 +96,7 @@ val hideProfileSuggestionsPatch = patch(
 
     execute {
         requireStatusMethod("profileSuggestions")
+        requireStatusMethod("clearNotifications")
         val sites = findProfileSuggestions()
         val followList = findFollowListSuggestions()
         val suggestedTab = findSuggestedTabOrWarn()
@@ -110,6 +113,9 @@ val hideProfileSuggestionsPatch = patch(
         val notificationSuggestions = findNotificationSuggestionsOrWarn()
         val featured = notificationSuggestions?.let { (_, lists) -> findFeaturedSectionOrWarn(lists) }
         val featuredRows = findFeaturedRowSkipOrWarn()
+        val clearing = findClearSitesOrWarn(featuredRows)
+        // Clear all reads each account's id the way the chat patches do, writing the bridge if none of them has.
+        val accountId = clearing?.let { findAccountIdOrWarn() }
         val badge = findBadgeCountsOrWarn()
         hideProfileSuggestions(sites)
         hideFollowListSuggestions(followList)
@@ -124,7 +130,15 @@ val hideProfileSuggestionsPatch = patch(
         hideCompletionCards(completion)
         hideFollowBacks(followBacks)
         followBackSection?.let { hideFollowBackSection(it) }
+        // Clear all's skip first: the Featured skip then goes in front of it on the same label, and the
+        // builder's first instruction, which moves every index, last.
+        clearing?.let { skipClearedRows(it) }
         featuredRows?.let { skipFeaturedRows(it) }
+        clearing?.let {
+            noteNotificationsBuilder(it)
+            showClearAllButton(it)
+            accountId?.write()
+        }
         badge?.let { keepFeaturedOffTheDot(it) }
         notificationSuggestions?.let { (rows, lists) ->
             noteNotificationRows(rows)
@@ -132,6 +146,7 @@ val hideProfileSuggestionsPatch = patch(
             if (featured != null) hideFeaturedSection(lists)
         }
         enableStatus("profileSuggestions")
+        if (clearing != null) enableStatus("clearNotifications")
     }
 }
 

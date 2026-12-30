@@ -4452,3 +4452,13 @@ The top bars on Explore, profiles and the Messages inbox turn to frosted glass l
 Regex	Regex
 Exact name	Tên chính xác
 Invalid pattern	Mẫu không hợp lệ
+# context: Clear all button in notifications switch (#1291): its row under Notifications, the pill it puts on Instagram's Notifications page that hides every notification there on this phone alone (long press brings them back), the cover after a tap with Undo, and its toasts
+Clear all button in notifications	Nút Xóa tất cả trong thông báo
+Puts a Clear all button on your notifications. A tap hides every notification there now, on this phone only, and new ones still show up. Hold the button to bring the cleared ones back. Instagram isn't told.	Thêm nút Xóa tất cả vào thông báo của bạn. Chạm một lần sẽ ẩn mọi thông báo đang có, chỉ trên điện thoại này, và thông báo mới vẫn hiện. Nhấn giữ nút để khôi phục những thông báo đã xóa. Instagram không được báo.
+Clear all	Xóa tất cả
+Show cleared notifications	Hiện thông báo đã xóa
+All caught up	Bạn đã xem hết
+New notifications show up here as they come in.	Thông báo mới sẽ hiện ở đây khi có.
+Nothing new to clear.	Không có gì mới để xóa.
+They come back when the page reloads.	Chúng sẽ hiện lại khi tải lại trang.
+Nothing cleared to bring back.	Không có gì để khôi phục.

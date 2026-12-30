@@ -459,6 +459,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Hide suggested people on profiles when the notifications' list builder and page were found too (#1291). */
+    public static boolean clearNotifications() {
+        return false;
+    }
+
     public static boolean profileHighlights() {
         return false;
     }

@@ -4533,3 +4533,13 @@ The top bars on Explore, profiles and the Messages inbox turn to frosted glass l
 Regex	Regex
 Exact name	Nom exact
 Invalid pattern	Motif non valide
+# context: Clear all button in notifications switch (#1291): its row under Notifications, the pill it puts on Instagram's Notifications page that hides every notification there on this phone alone (long press brings them back), the cover after a tap with Undo, and its toasts
+Clear all button in notifications	Bouton Tout effacer dans les notifications
+Puts a Clear all button on your notifications. A tap hides every notification there now, on this phone only, and new ones still show up. Hold the button to bring the cleared ones back. Instagram isn't told.	Ajoute un bouton Tout effacer à vos notifications. Un appui masque toutes les notifications présentes, sur ce téléphone uniquement, et les nouvelles s'affichent toujours. Maintenez le bouton appuyé pour faire revenir celles effacées. Instagram n'en sait rien.
+Clear all	Tout effacer
+Show cleared notifications	Afficher les notifications effacées
+All caught up	Vous êtes à jour
+New notifications show up here as they come in.	Les nouvelles notifications s'afficheront ici dès leur arrivée.
+Nothing new to clear.	Rien de nouveau à effacer.
+They come back when the page reloads.	Elles reviennent au rechargement.
+Nothing cleared to bring back.	Rien à faire revenir.
