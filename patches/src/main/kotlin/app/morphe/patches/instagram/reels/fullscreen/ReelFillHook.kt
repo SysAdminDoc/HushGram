@@ -204,12 +204,16 @@ internal data class ReelVideoBox(val gravity: Int, val views: Int, val width: In
  * 386214574). The width is what its one `LayoutParams.width` store writes, copied there from a
  * register written once, before it, and never again. The views are the array the first
  * filled-new-array of [VIEW_ARRAY] after that store makes, ahead of a `FrameLayout.LayoutParams`
- * gravity store.
+ * gravity store. The store can sit in a static `(View, int)` setter of its own ([setsWidth], 0113.A1G
+ * on 460's 386614051), and then the width is the int the binder hands it.
  */
 internal fun findReelVideoBox(bind: Method): ReelVideoBox {
     val code = bind.implementation?.instructions?.toList().orEmpty()
     fun refers(at: Int, to: String) = (code[at] as? ReferenceInstruction)?.reference?.toString() == to
-    val stores = code.indices.filter { code[it].opcode == Opcode.IPUT && refers(it, LAYOUT_WIDTH) }
+    val stores = code.indices.filter {
+        (code[it].opcode == Opcode.IPUT && refers(it, LAYOUT_WIDTH)) ||
+            (code[it].opcode == Opcode.INVOKE_STATIC && setsWidth((code[it] as ReferenceInstruction).reference as MethodReference))
+    }
     val store = stores.singleOrNull()
         ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: the reel video binder stores ${stores.size} widths, not one")
     val made = (store + 1 until code.size).firstOrNull {
@@ -224,7 +228,7 @@ internal fun findReelVideoBox(bind: Method): ReelVideoBox {
         throw PatchException("$FULL_SCREEN_BARS_PATCH: the reel video binder sets no gravity after it keeps its views")
     }
     val views = (result as OneRegisterInstruction).registerA
-    val value = (code[store] as TwoRegisterInstruction).registerA
+    val value = (code[store] as? TwoRegisterInstruction)?.registerA ?: (code[store] as FiveRegisterInstruction).registerD
     val copy = (store - 1 downTo 0).firstOrNull { (code[it] as? OneRegisterInstruction)?.registerA == value && code[it].opcode.setsRegister() }
         ?.takeIf { code[it].opcode == Opcode.MOVE || code[it].opcode == Opcode.MOVE_FROM16 || code[it].opcode == Opcode.MOVE_16 }
         ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: the reel video binder's width doesn't come from a move")
@@ -250,6 +254,23 @@ internal fun findReelVideoBox(bind: Method): ReelVideoBox {
     val post = posts.singleOrNull()
         ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: the reel video binder reads ${posts.size} posts of its own, not one")
     return ReelVideoBox(gravity, views, width, post)
+}
+
+/**
+ * Whether [call] is a static `(View, int)V` whose one `LayoutParams.width` store writes its int,
+ * left as it came in, so the int it's handed is the view's new width.
+ */
+private fun setsWidth(call: MethodReference): Boolean {
+    if (call.returnType != "V" || call.parameterTypes.map(CharSequence::toString) != listOf("Landroid/view/View;", "I")) return false
+    val method = classDefByOrNull(call.definingClass)?.methods?.firstOrNull {
+        it.name == call.name && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;", "I")
+    }?.takeIf { AccessFlags.STATIC.isSet(it.accessFlags) } ?: return false
+    val body = method.implementation ?: return false
+    val size = body.registerCount - 1
+    val code = body.instructions.toList()
+    val stores = code.filter { it.opcode == Opcode.IPUT && (it as ReferenceInstruction).reference.toString() == LAYOUT_WIDTH }
+    return stores.size == 1 && (stores.single() as TwoRegisterInstruction).registerA == size &&
+        code.none { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == size }
 }
 
 /**
