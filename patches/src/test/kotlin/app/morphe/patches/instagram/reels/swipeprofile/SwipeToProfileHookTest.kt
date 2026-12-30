@@ -20,13 +20,6 @@ import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -42,8 +35,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -74,12 +65,17 @@ class SwipeToProfileHookTest {
 
     @Test
     fun theGateGoesThroughTheExtensionRightAfterItIsRead() {
-        val context = PatchContexts.of(listOf(check()))
+        val stock = check()
+        val context = PatchContexts.of(listOf(stock))
+        val ask = stock.methods.single().implementation!!.instructions.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.parameterTypes?.map(CharSequence::toString) == listOf(SESSION)
+        }
 
         val gate = findSwipeGate()
         hookSwipeGate(gate)
 
-        assertEquals(2, gate.moveResult)
+        assertTrue("the stand-in's gate comes after the Function reads and the name", ask > 10)
+        assertEquals(ask + 1, gate.moveResult)
         assertEquals(0, gate.register)
         assertHooked("stand-in", context.mutableClassDefBy(CHECK).methods.single(), gate)
     }
@@ -958,17 +954,19 @@ class SwipeToProfileHookTest {
         }
 
         /**
-         * Shaped like 452's: the base screen's own touch dispatch, Tap to play's call first when
-         * [tapClock], with [locals] locals, handing the event to its super's and answering what
-         * that answers, or jumping back to its start on no when [loopsBack]; and the profile's
-         * onResume and onPause, each calling its super's with this beyond v15. [activity],
-         * [touch], [profile] and [resume] false leave each out.
+         * Shaped like 460's (the same on every build): the base screen's own touch dispatch, Tap to
+         * play's call first when [tapClock], with [locals] locals (six on 460), handing the screen
+         * and the event to a traced static rather than its super's, unboxing the Boolean that
+         * answers and answering it, or jumping back to its start on no when [loopsBack]; and the
+         * profile's onResume and onPause (29 and 44 registers on 386614099), each copying this from
+         * beyond v15 and calling its super's with the copy. [activity], [touch], [profile] and
+         * [resume] false leave each out.
          */
         fun closeClasses(
             activity: Boolean = true,
             touch: Boolean = true,
             tapClock: Boolean = false,
-            locals: Int = 7,
+            locals: Int = 6,
             loopsBack: Boolean = false,
             profile: Boolean = true,
             resume: Boolean = true,
@@ -981,7 +979,10 @@ class SwipeToProfileHookTest {
                     """
                         ${if (tapClock) "invoke-static/range { p0 .. p1 }, $TAP_CLOCK" else ""}
                         :start
-                        invoke-super { p0, p1 }, $ACTIVITY_SUPER->dispatchTouchEvent($MOTION)Z
+                        invoke-static/range { p0 .. p1 }, Lfixture/TracedTouch;->dispatch(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                        move-result-object p1
+                        check-cast p1, Ljava/lang/Boolean;
+                        invoke-virtual { p1 }, Ljava/lang/Boolean;->booleanValue()Z
                         move-result p1
                         ${if (loopsBack) "if-eqz p1, :start" else ""}
                         return p1
@@ -992,23 +993,27 @@ class SwipeToProfileHookTest {
                 )
             }
             if (profile) {
-                fun lifecycle(name: String) = assembled(
-                    PROFILE_FRAGMENT, name, emptyList(), "V", public, 26,
+                fun lifecycle(name: String, registers: Int) = assembled(
+                    PROFILE_FRAGMENT, name, emptyList(), "V", public, registers,
                     """
-                        invoke-super/range { p0 .. p0 }, $FRAGMENT_SUPER->$name()V
+                        move-object/from16 v0, p0
+                        invoke-super { v0 }, $FRAGMENT_SUPER->$name()V
                         return-void
                     """,
                 )
-                val methods = listOfNotNull(if (resume) lifecycle("onResume") else null, lifecycle("onPause"))
+                val methods = listOfNotNull(if (resume) lifecycle("onResume", 29) else null, lifecycle("onPause", 44))
                 classes += ImmutableClassDef(PROFILE_FRAGMENT, public, FRAGMENT_SUPER, null, null, null, null, methods)
             }
             return classes
         }
 
         /**
-         * Shaped like 456's check: the megaphone name loaded first, then [gates] calls taking the session and
-         * answering a boolean, each followed by a move-result into v[register], an if-nez on the last
-         * answer over a `return false` to a `return true`. [jumpIn] adds a branch that lands on the if-nez.
+         * Shaped like 460's check (LX/0EbE;->A00()Z on 386614099, the same on every build): the reel
+         * read through a Function0 field with a `return false` when there's none, a Function1 field
+         * asked about it, the megaphone name loaded and compared, the session read, then [gates]
+         * calls on a static instance taking the session and answering a boolean, each followed by a
+         * move-result into v[register], and an if-nez on the last answer over a `return false` to a
+         * `return true`. [jumpIn] adds a branch that lands on the if-nez.
          */
         fun check(
             type: String = CHECK,
@@ -1019,31 +1024,62 @@ class SwipeToProfileHookTest {
             static: Boolean = false,
             jumpIn: Boolean = false,
         ): ClassDef {
-            val code = MutableMethodImplementation(24)
-            if (loadsName) {
-                code.addInstruction(BuilderInstruction21c(Opcode.CONST_STRING, 3, ImmutableStringReference(REELS_MEGAPHONE)))
+            // Eleven registers, this in v10, as on 460. A higher answer register takes more, and the
+            // field reads then go through a copy of this, since they can't reach past v15.
+            val registers = maxOf(11, register + 2)
+            val self = if (static || registers > 16) "v6" else "p0"
+            val selfCopy = when {
+                static -> "const/4 v6, 0x0"
+                registers > 16 -> "move-object/from16 v6, p0"
+                else -> ""
             }
-            val jumpAt = code.instructions.size
-            if (jumpIn) code.addInstruction(BuilderInstruction10x(Opcode.NOP))
-            val gate = ImmutableMethodReference("Lfixture/Gate;", "A0U", listOf(SESSION), "Z")
-            repeat(gates) {
-                code.addInstruction(BuilderInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 1, 2, 0, 0, 0, gate))
-                code.addInstruction(BuilderInstruction11x(Opcode.MOVE_RESULT, register))
-            }
-            val ifAt = code.instructions.size
-            code.addInstruction(BuilderInstruction10x(Opcode.NOP))
-            code.addInstruction(BuilderInstruction11n(Opcode.CONST_4, 3, 0))
-            code.addInstruction(BuilderInstruction11x(Opcode.RETURN, 3))
-            val allowed = code.instructions.size
-            code.addInstruction(BuilderInstruction11n(Opcode.CONST_4, 3, 1))
-            code.addInstruction(BuilderInstruction11x(Opcode.RETURN, 3))
-            code.replaceInstruction(ifAt, BuilderInstruction21t(branch, register, code.newLabelForIndex(allowed)))
-            if (jumpIn) code.replaceInstruction(jumpAt, BuilderInstruction21t(Opcode.IF_EQZ, 1, code.newLabelForIndex(ifAt)))
-            val flags = AccessFlags.PUBLIC.value or if (static) AccessFlags.STATIC.value else 0
-            return ImmutableClassDef(
-                type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
-                listOf(ImmutableMethod(type, "A00", emptyList(), "Z", flags, null, null, code)),
+            val gate = "Lfixture/Gate;"
+            val name = if (!loadsName) "" else """
+                iget-object v1, v8, Lfixture/Reel;->A0e:Ljava/lang/String;
+                const-string v0, "$REELS_MEGAPHONE"
+                invoke-virtual { v0, v1 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :gate
+                return v4
+            """
+            val asks = "invoke-virtual { v0, v5 }, $gate->A0V($SESSION)Z\nmove-result v$register\n".repeat(gates)
+            val method = assembled(
+                type, "A00", emptyList(), "Z", AccessFlags.PUBLIC.value or if (static) AccessFlags.STATIC.value else 0, registers,
+                """
+                    $selfCopy
+                    iget-object v0, $self, $type->A05:Lkotlin/jvm/functions/Function0;
+                    invoke-interface { v0 }, Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;
+                    move-result-object v8
+                    const/4 v4, 0x0
+                    if-eqz v8, :deny
+                    iget-object v0, $self, $type->A0C:Lkotlin/jvm/functions/Function1;
+                    invoke-interface { v0, v8 }, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object v0
+                    check-cast v0, Ljava/lang/Boolean;
+                    invoke-virtual { v0 }, Ljava/lang/Boolean;->booleanValue()Z
+                    move-result v0
+                    if-nez v0, :deny
+                    $name
+                    :gate
+                    iget-object v5, $self, $type->A02:$SESSION
+                    sget-object v0, $gate->A00:$gate
+                    ${if (jumpIn) "if-eqz v5, :answer" else ""}
+                    $asks
+                    ${if (jumpIn) ":answer" else ""}
+                    ${branch.name} v$register, :allowed
+                    :deny
+                    return v4
+                    :allowed
+                    const/4 v3, 0x1
+                    return v3
+                """,
             )
+            val fields = listOf(
+                field(type, "A05", "Lkotlin/jvm/functions/Function0;"),
+                field(type, "A0C", "Lkotlin/jvm/functions/Function1;"),
+                field(type, "A02", SESSION),
+            )
+            return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, fields, listOf(method))
         }
     }
 }

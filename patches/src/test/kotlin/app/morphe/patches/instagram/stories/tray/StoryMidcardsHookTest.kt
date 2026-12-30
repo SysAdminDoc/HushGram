@@ -148,19 +148,14 @@ class StoryMidcardsHookTest {
         assertEquals("the constant", 3 to 3, (code[build + 6] as OneRegisterInstruction).registerA to (code[build + 6] as NarrowLiteralInstruction).narrowLiteral)
     }
 
-    /** 453 has a second namer holding the midcard's name; the one the reel constructor asks is taken. */
-    @Test
-    fun theNamerTheReelAsksIsTaken() {
-        val found = PatchContexts.of(classes(twoMappers = true)).let { _ -> findStoryMidcards() }
-        assertEquals("$names->A00", "${found.mapper.definingClass}->${found.mapper.name}")
-    }
-
     /** A build the patch can't read fails at patch time, saying what it found, before anything is written. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
         val cases = listOf(
-            classes(name = "story_interstitial_something_else") to "expected a static (Integer)String holding \"$SUGGESTED_USERS_MIDCARD\", found none",
-            classes(reelNames = false) to "holding \"$SUGGESTED_USERS_MIDCARD\" with one reel constructor (Object, Integer, String, List, List) asking it, found 0",
+            classes(name = "story_interstitial_something_else") to "expected one static (Integer)String holding \"$SUGGESTED_USERS_MIDCARD\", found 0",
+            // Every 460 build has one namer holding the name; a second one is an update this patch hasn't seen.
+            classes(twoMappers = true) to "expected one static (Integer)String holding \"$SUGGESTED_USERS_MIDCARD\", found 2",
+            classes(reelNames = false) to "holding \"$SUGGESTED_USERS_MIDCARD\" to have one reel constructor (Object, Integer, String, List, List) asking it, found 0",
             classes(adders = false) to "nothing taking a list builds a midcard with $reel-><init>",
             classes(repository = "Lfixture/SomeOtherRepository;") to "none of the 3 midcard adder(s) asks $SUGGESTED_USERS_REPOSITORY",
             // A card built inline with no loop to go on with and no branch around it, and one whose way
@@ -192,8 +187,8 @@ class StoryMidcardsHookTest {
         for (bundle in bundles) {
             val holders = linkedMapOf<String, ClassDef>()
             val namers = HashSet<String>()
-            // 457 asks a string pool for the name (LX/078q;->A00 on 386314341), so the classes asking
-            // the pool and the pool come along. A namer has a static (Integer)String; the pool takes an int.
+            // Every 460 build's namer loads the name itself (LX/03N3;->A00 on 386614099), and one other
+            // class loads it in its <clinit>. A namer has a static (Integer)String.
             for (classDef in FixtureDex.classesLoading(bundle, SUGGESTED_USERS_MIDCARD)) {
                 holders[classDef.type] = classDef
                 val names = classDef.methods.any { m ->

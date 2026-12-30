@@ -419,7 +419,8 @@ public final class SwipeToProfile {
     }
 
     /**
-     * Instagram's walk as 452 has it, children first, last child first, except that a sideways pager
+     * Instagram's walk as 460 has it (LX/08sH;->A00 on 386614099, the same on every build), children
+     * first, last child first, except that a sideways pager
      * and the list inside it never count as scrolling. An up-and-down pager, the reels' own, goes to
      * Instagram's walk whole, so a carousel in a reel still takes its swipe.
      */

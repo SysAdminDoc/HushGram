@@ -103,19 +103,17 @@ internal fun findStoryMidcards(): StoryMidcards {
             it.isStatic() && it.parameters() == listOf(INTEGER) && it.returnType == STRING && loadsString(it, SUGGESTED_USERS_MIDCARD)
         }
     }
-    if (mappers.isEmpty()) refuse("expected a static (Integer)String holding \"$SUGGESTED_USERS_MIDCARD\", found none")
-    val built = mappers.mapNotNull { mapper ->
-        val reels = classesCalling(mapper.definingClass, mapper.name).flatMap { classDef ->
-            classDef.methods.filter { method ->
-                val parameters = method.parameters()
-                method.name == "<init>" && parameters.firstOrNull()?.startsWith("L") == true &&
-                    parameters.drop(1) == REEL_TAKES && method.calls().any { it.matches(mapper) }
-            }
+    val mapper = mappers.singleOrNull()
+        ?: refuse("expected one static (Integer)String holding \"$SUGGESTED_USERS_MIDCARD\", found ${mappers.size}")
+    val reels = classesCalling(mapper.definingClass, mapper.name).flatMap { classDef ->
+        classDef.methods.filter { method ->
+            val parameters = method.parameters()
+            method.name == "<init>" && parameters.firstOrNull()?.startsWith("L") == true &&
+                parameters.drop(1) == REEL_TAKES && method.calls().any { it.matches(mapper) }
         }
-        reels.singleOrNull()?.let { mapper to it }
     }
-    val (mapper, reel) = built.singleOrNull()
-        ?: refuse("expected one static (Integer)String holding \"$SUGGESTED_USERS_MIDCARD\" with one reel constructor (Object, Integer, String, List, List) asking it, found ${built.size}")
+    val reel = reels.singleOrNull()
+        ?: refuse("expected the static (Integer)String holding \"$SUGGESTED_USERS_MIDCARD\" to have one reel constructor (Object, Integer, String, List, List) asking it, found ${reels.size}")
     val reelAt = "${reel.definingClass}-><init>(${reel.parameters().joinToString("")})"
 
     val builders = classesCalling(reel.definingClass, "<init>").filterNot { it.type.startsWith(EXTENSION_ROOT) }
