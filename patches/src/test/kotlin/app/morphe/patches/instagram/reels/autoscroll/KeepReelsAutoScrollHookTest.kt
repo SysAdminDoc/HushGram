@@ -178,7 +178,11 @@ class KeepReelsAutoScrollHookTest {
         assertChoiceFirst("copied twice", context.method(plugin, "handle"))
     }
 
-    /** The completed duration choices pass the exact native timestamp after the native save. */
+    /**
+     * The completed duration choices pass the exact native timestamp after the native save. The callback
+     * reads its captures off a copy of its receiver it makes first thing, as every 460 build does
+     * (LX/1Dnl;->invoke on 386614099).
+     */
     @Test
     fun everyDurationChoiceIsRememberedAfterItIsSaved() {
         val context = PatchContexts.of(classes() + ExtensionDex.classDef(SETTINGS_STATUS))
@@ -188,17 +192,6 @@ class KeepReelsAutoScrollHookTest {
         assertEquals("the handler's zero reset is not hooked", 0, context.method(plugin, "handle").code().count { it.referenceText() == timerHook })
         assertEquals("the handler still performs its native zero reset", 1, context.method(plugin, "handle").code().count { it.referenceText() == timerSetter })
         assertEquals("the cancellation callback remains stock", 0, context.method("Lfixture/DurationCancel;", "invoke").code().count { it.referenceText() in hooks })
-    }
-
-    /**
-     * 460's callback reads its captures off a copy of its receiver it makes first thing (LX/1Dnl;->invoke
-     * on 386614099), and is read the same.
-     */
-    @Test
-    fun aDurationCallbackReadingACopyOfItselfIsStillRemembered() {
-        val context = PatchContexts.of(classes(durationCopiesReceiver = true) + ExtensionDex.classDef(SETTINGS_STATUS))
-        keepReelsAutoScrollPatch.execute(context)
-        assertTimerChoices(context.method(duration, "invoke"))
     }
 
     /** A timer role or timestamp with no proof must fail before any of the other hooks are written. */
@@ -213,7 +206,7 @@ class KeepReelsAutoScrollHookTest {
             classes(timerKeepsDeadline = false),
             classes(durationOverwritesPrefs = true),
             classes(durationOverwritesReceiver = true),
-            classes(durationCopiesReceiver = true, durationRewritesCopy = true),
+            classes(durationRewritesCopy = true),
         )
         for (classes in fixtures) {
             val context = PatchContexts.of(classes + ExtensionDex.classDef(SETTINGS_STATUS))
@@ -726,7 +719,6 @@ class KeepReelsAutoScrollHookTest {
         timerKeepsDeadline: Boolean = true,
         durationOverwritesPrefs: Boolean = false,
         durationOverwritesReceiver: Boolean = false,
-        durationCopiesReceiver: Boolean = false,
         durationRewritesCopy: Boolean = false,
         gates: Int = 1,
         gateTakes: List<String> = listOf(session, "Z"),
@@ -755,7 +747,6 @@ class KeepReelsAutoScrollHookTest {
         branchReachesBuild: Boolean = true,
         jumpOntoBranch: Boolean = false,
     ): List<ClassDef> {
-        fun self() = if (durationCopiesReceiver) "v5" else "p0"
         val setter = "$preference->setEnabled($prefs" + "Z)V"
         val read = if (checkReads) "invoke-static { v0 }, $preference->enabled($prefs)Z" else "invoke-static { v0 }, Lfixture/Other;->enabled($prefs)Z"
         val instance = "$memoryClass->instance($session)$memoryClass"
@@ -954,18 +945,18 @@ class KeepReelsAutoScrollHookTest {
                 """),
                 // 460 copies the receiver first (LX/1Dnl;->invoke on 386614099: move-object/from16 v2, v16).
                 method(duration, "invoke", emptyList(), "Ljava/lang/Object;", 8, body = """
-                    ${if (durationCopiesReceiver) "move-object/from16 v5, p0" else ""}
-                    iget v1, ${self()}, $duration->which:I
+                    move-object/from16 v5, p0
+                    iget v1, v5, $duration->which:I
                     if-eqz v1, :hour
                     const/4 v0, 0x1
                     if-eq v1, v0, :day
-                    iget-object v2, ${self()}, $duration->preferences:Ljava/lang/Object;
+                    iget-object v2, v5, $duration->preferences:Ljava/lang/Object;
                     check-cast v2, $prefs
                     const-wide v0, 0x7fffffffffffffffL
                     invoke-static { v2, v0, v1 }, $timerSetter
                     goto :logged
                     :hour
-                    iget-object v4, ${self()}, $duration->preferences:Ljava/lang/Object;
+                    iget-object v4, v5, $duration->preferences:Ljava/lang/Object;
                     check-cast v4, $prefs
                     ${if (jumpIntoDurationSave) "if-eqz v4, :hourSave" else ""}
                     invoke-static { }, Ljava/lang/System;->currentTimeMillis()J
@@ -977,7 +968,7 @@ class KeepReelsAutoScrollHookTest {
                     goto :logged
                     :day
                     ${if (durationRewritesCopy) "const/4 v5, 0x0" else ""}
-                    iget-object v4, ${self()}, $duration->preferences:Ljava/lang/Object;
+                    iget-object v4, v5, $duration->preferences:Ljava/lang/Object;
                     check-cast v4, $prefs
                     invoke-static { }, Ljava/lang/System;->currentTimeMillis()J
                     move-result-wide v2
