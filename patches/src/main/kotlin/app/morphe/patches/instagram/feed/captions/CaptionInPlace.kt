@@ -126,7 +126,8 @@ private fun refuseReelTap(detail: String): Nothing = throw PatchException("$CAPT
 /**
  * Finds where a tap on a reel's caption or its "more" lands (discussion #1168): the one method of
  * [isReelCaptionTap]'s shape that makes the event the feed's caption tap ([feed]) posts to open a caption
- * on the post, and takes the delegate the feed's tap takes. Its first boolean is whether the caption is
+ * on the post, and takes the delegate the feed's tap takes. The events are the classes the feed's tap makes
+ * that the app defines, which leaves out the framework types it makes. Its first boolean is whether the caption is
  * open already, and picks that event, which opens it, or its sibling, which closes it. Either event takes
  * the delegate, which Instagram's caption controller asks to open the caption, and a reel's delegate opens
  * the caption and comments sheet instead. With no delegate the controller opens and closes the caption in
@@ -138,7 +139,7 @@ internal fun findReelCaptionTap(feed: CaptionInPlaceSite): ReelCaptionTapSite {
     val delegateType = tap.parameterTypes[2].toString()
     val events = tap.implementation!!.instructions.filter { it.opcode == Opcode.NEW_INSTANCE }
         .map { ((it as ReferenceInstruction).reference as TypeReference).type }
-        .filter { it.startsWith("LX/") }.distinct()
+        .filter { classDefByOrNull(it) != null }.distinct()
     val found = events.flatMap { event ->
         classesCreating(event).flatMap { classDef ->
             classDef.methods.filter { method ->

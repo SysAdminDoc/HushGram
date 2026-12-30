@@ -24,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -107,10 +108,11 @@ class CaptionInPlaceHookTest {
      * The reel caption tap the way 460 has it, cut down: found by the event the feed's tap makes and the
      * delegate it takes, and hooked first thing with its surface (p2) and its delegate (p3), the answer
      * cast back into the delegate. One taking another delegate isn't it, and the feed's half still goes in.
+     * Nor is an event the app doesn't define: the events are the app's own classes the feed's tap makes.
      */
     @Test
     fun theReelStandInIsFoundAndHookedAtItsStart() {
-        val context = PatchContexts.of(listOf(tap(event = EVENT), reelTap()))
+        val context = PatchContexts.of(listOf(tap(event = EVENT), reelTap(), event()))
         val site = findReelCaptionTap(findCaptionInPlace())
         assertEquals(REEL_TYPE, site.type)
         assertEquals("A04", site.name)
@@ -120,7 +122,10 @@ class CaptionInPlaceHookTest {
         writeReelCaptionTap(site)
         assertReelHooked("stand-in", context.mutableClassDefBy(REEL_TYPE).methods.single { it.name == "A04" }.code(), stock, site)
 
-        PatchContexts.of(listOf(tap(event = EVENT), reelTap(delegate = "Lfixture/Other;")))
+        PatchContexts.of(listOf(tap(event = EVENT), reelTap(delegate = "Lfixture/Other;"), event()))
+        assertNull(findReelCaptionTapOrWarn(findCaptionInPlace()))
+
+        PatchContexts.of(listOf(tap(event = EVENT), reelTap()))
         assertNull(findReelCaptionTapOrWarn(findCaptionInPlace()))
     }
 
@@ -275,7 +280,9 @@ class CaptionInPlaceHookTest {
         val label = "${bundle.name} reels"
         assertEquals("$label: the rules pick one method: ${shaped.map { "${it.definingClass}->${it.name}" }}", 1, shaped.size)
         val reel = shaped.single()
-        val types = setOf(tap.definingClass, reel.definingClass)
+        // The events the feed's tap makes come along, since the finder follows only the ones the app defines.
+        val events = tap.code().filter { it.opcode == Opcode.NEW_INSTANCE }.map { ((it as ReferenceInstruction).reference as TypeReference).type }
+        val types = setOf(tap.definingClass, reel.definingClass) + events
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classes(bundle, types).values))
         val site = findReelCaptionTap(findCaptionInPlace())
         assertEquals(label, reel.definingClass, site.type)
@@ -445,6 +452,11 @@ class CaptionInPlaceHookTest {
                 listOf(own), listOf(ImmutableMethod.of(method)),
             )
         }
+
+        /** The event that opens a caption on the post, as the app defines it: only that it's there matters. */
+        fun event(): ClassDef = ImmutableClassDef(
+            EVENT, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null, null, null,
+        )
 
         /** The screen's own delegate: only its interface matters. */
         fun ownDelegate(): ClassDef = ImmutableClassDef(
