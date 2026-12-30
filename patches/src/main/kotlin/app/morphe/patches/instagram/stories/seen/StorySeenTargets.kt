@@ -619,7 +619,12 @@ private fun requireRequestSendsOnlyItsBatch(request: Method, batch: String, add:
                 val serializer = called.definingClass == batch && called.parameterTypes.map(Any::toString) == listOf(MAP) &&
                     called.returnType == STRING
                 val pooled = stringLoadedAt(code, index) != null
-                if (!serializer && !pooled && called.toString() != VALUE_OF) refuse("$where calls $called, which may send what its batch doesn't hold")
+                // 460's 386614048 to 386614051 start the builder with a static taking only the account
+                // (0006.A0J on 386614049).
+                val startsFromAccount = index == start && called.parameterTypes.map(Any::toString) == listOf(USER_SESSION)
+                if (!serializer && !pooled && !startsFromAccount && called.toString() != VALUE_OF) {
+                    refuse("$where calls $called, which may send what its batch doesn't hold")
+                }
             }
             called != null -> {
                 if (index != start && index !in onBuilder && !(opcode in VIRTUAL_INVOKES && called.query())) {
