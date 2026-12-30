@@ -381,6 +381,18 @@ class MarkReadHookTest {
         changed(THREAD_KEY, "toString", "chat key's toString never uses its thread id label") {
             it[4] = call(Opcode.INVOKE_DIRECT, listOf(1), M.BUILDER, "<init>", emptyList(), "V")
         }
+    /** The newer 460 builds hand the label and the thread id to one outlined builder helper (LX/0002;->A0n on 386614048). */
+    @Test fun aKeyWhoseLabelAndIdGoToAnOutlinedBuilderStillGivesItsThreadId() {
+        val input = M.edit(M.classes(), THREAD_KEY, "toString") {
+            it[3] = call(Opcode.INVOKE_STATIC, listOf(2, 4), "LX/0002;", "A0n", listOf(STRING, STRING), M.BUILDER)
+            it[4] = ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1)
+            it.removeAt(5)
+        }
+        val context = PatchContexts.of(input)
+        readWithoutSeenReceipt()
+        val bridges = context.mutableClassDefBy(INSTAGRAM_CHATS).methods.associateBy { it.name }
+        assertBridge(bridges, "threadId", listOf(Opcode.CHECK_CAST to THREAD_KEY, Opcode.IGET_OBJECT to M.THREAD_ID.toString(), Opcode.RETURN_OBJECT to null))
+    }
     @Test fun aReceiptWithoutItsChatKeyIsRefused() =
         refuses(M.classes().map { if (it.type == F.MUTATION) M.mutation(withKey = false) else it }, "expected one receipt's chat key, found 0")
 

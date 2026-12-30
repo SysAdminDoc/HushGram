@@ -701,8 +701,10 @@ private fun threadIdField(key: ClassDef): FieldReference {
     val labelAt = code.indices.filter { code[it].visualString() == THREAD_KEY_TEXT }.one("chat key's thread id label")
     val label = (code[labelAt] as OneRegisterInstruction).registerA
     // 460 starts a new StringBuilder with the label and appends the id next, so the id is the append
-    // right after that builder's <init>.
-    val joined = builderAppendAfter(code, labelAt, label) ?: refuse("chat key's toString never uses its thread id label")
+    // right after that builder's <init>. The newer 460 builds outline those two steps into one static
+    // helper handed the label and the id.
+    val joined = builderAppendAfter(code, labelAt, label) ?: outlinedBuilderAfter(code, labelAt, label)
+        ?: refuse("chat key's toString never uses its thread id label")
     val id = code[joined].namedRegisters().getOrNull(1) ?: refuse("chat key's toString writes nothing after its thread id label")
     val read = (joined - 1 downTo 0).firstOrNull { code[it].writes(id) }?.takeIf { at ->
         code[at].opcode == Opcode.IGET_OBJECT && (code[at] as TwoRegisterInstruction).registerB == toString.localRegisterCount() &&
@@ -733,6 +735,21 @@ private fun builderAppendAfter(code: List<Instruction>, labelAt: Int, label: Int
         append.namedRegisters()[0] != builder
     ) return null
     return labelAt + 3
+}
+
+/**
+ * The newer 460 builds' toString (DirectThreadKey->toString on 386614048 and 386614051): right after
+ * the label, a static (String, String) helper answering a StringBuilder, handed the label first and the
+ * id second (LX/0002;->A0n on 386614048). Answers that call's index, or null for any other shape.
+ */
+private fun outlinedBuilderAfter(code: List<Instruction>, labelAt: Int, label: Int): Int? {
+    val call = code.getOrNull(labelAt + 1) ?: return null
+    val helper = call.call() ?: return null
+    if (call.opcode != Opcode.INVOKE_STATIC || helper.returnType != STRING_BUILDER_TYPE ||
+        helper.parameterTypes.map(CharSequence::toString) != listOf(STRING_TYPE, STRING_TYPE) ||
+        call.namedRegisters().size != 2 || call.namedRegisters()[0] != label
+    ) return null
+    return labelAt + 1
 }
 
 /** Refuses unless [type] is a public class and [member], when given, is public too, so the extension can reach it. */
