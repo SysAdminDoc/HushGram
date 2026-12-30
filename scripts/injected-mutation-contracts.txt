@@ -3058,6 +3058,13 @@ once-call Lapp/hushgram/extension/instagram/media/ReelsPipStills;->skip(Landroid
 # pause stub the patch fills is the extension's own, so it gets no rule.
 once-call Lapp/hushgram/extension/instagram/media/StoriesPip;->pausing(Ljava/lang/Object;Ljava/lang/String;)Z in static (Linstagram/features/stories/fragment/ReelViewerFragment;Ljava/lang/String;)V pooled holding pause_story
 once-call Lapp/hushgram/extension/instagram/media/StoriesPip;->resumed(Ljava/lang/Object;)V in instance (Ljava/lang/String;Z)V pooled holding resume_story_request_skipped
+# The same switch asks StoriesPip.ownsWindow first in Instagram's window owner check (LX/0i8l.A02 on
+# 386614099), the static (Activity, String) boolean the reels window handler calls with clips_viewer,
+# the one method of that shape on every 460 build that reads a static WeakHashMap, its record of each
+# screen's owners (#1129). Left out, the reels viewer lays its last reel over a story in the window;
+# twice or elsewhere, it isn't the hook the patch wrote.
+start-call Lapp/hushgram/extension/instagram/media/StoriesPip;->ownsWindow(Landroid/app/Activity;)Z in static (Landroid/app/Activity;Ljava/lang/String;)Z holding LX/*;->*:Ljava/util/WeakHashMap;
+once-call Lapp/hushgram/extension/instagram/media/StoriesPip;->ownsWindow(Landroid/app/Activity;)Z in static (Landroid/app/Activity;Ljava/lang/String;)Z holding LX/*;->*:Ljava/util/WeakHashMap;
 # After either window (#909) the constructor of each account's holder of the feed's caption
 # builders (LX/02oK on 386314341), the instance (Context, UserSession, three) one making LruCaches
 # and a WeakHashMap and calling the builders' static (Context, builders, int) maker, hands itself to
