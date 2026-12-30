@@ -20,7 +20,6 @@ import app.morphe.util.readsAfter
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -47,11 +46,7 @@ internal const val FALLBACK_SECTION = "FRIENDING_UNIT_FALLBACK"
 
 private const val STRING = "Ljava/lang/String;"
 private const val IS_EMPTY = "Ljava/util/List;->isEmpty()Z"
-private const val HASH_CODE = "Ljava/lang/String;->hashCode()I"
 private const val EQUALS = "Ljava/lang/String;->equals(Ljava/lang/Object;)Z"
-
-/** How far past the type's hashCode its switch may compare it with FOLLOW_BACK's hash. */
-private const val SWITCH_REACH = 12
 
 /**
  * The key of the People you don't follow back accounts in the reply your notifications load. Instagram
@@ -164,17 +159,16 @@ internal class FollowBackSectionSite(
 )
 
 /**
- * Finds the notifications' list builder (`LX/0BYR.A00` on 385611438), the one method loading
+ * Finds the notifications' list builder (`LX/0BUg;->A00` on 386614099), the one method loading
  * [FALLBACK_SECTION], and in it the one load of [FOLLOW_BACK_TYPE]. Right before that load the builder
  * has checked the section has rows: List.isEmpty, its answer, and an if-nez past the section when
  * there are none. Nothing else jumps to the load, so it runs only for a section with rows. After it
- * the builder switches on the section's type, a String.hashCode compared with FOLLOW_BACK's hash, to
- * pick the header, and that hashCode's register is the one the hook hands over. 454 has a chain of
- * String.equals instead, and the type is what the loaded FOLLOW_BACK is first compared with.
+ * every 460 build picks the header with a chain of String.equals on the section's type, and the
+ * register the loaded FOLLOW_BACK is first compared with is the type, the one the hook hands over.
  *
  * The hook reads that register at the load, so it has to hold a String there on every path, or ART
  * rejects the whole builder class and the notifications screen crashes. A straight line from the load
- * to hashCode proves nothing once a branch in between can loop back and write it, so [holdsStringOnEveryPath]
+ * to the compare proves nothing once a branch in between can loop back and write it, so [holdsStringOnEveryPath]
  * walks every path into the load instead. Fails before anything changes when any of that isn't so.
  */
 internal fun findFollowBackSection(): FollowBackSectionSite {
@@ -203,24 +197,13 @@ internal fun findFollowBackSection(): FollowBackSectionSite {
     val flow = ControlFlow.of(builder)
     val skip = flow.normal[at - 1].first()
 
-    val hash = (at + 1 until code.size).firstOrNull { code[it].methodText() == HASH_CODE }
-    val section = if (hash != null) {
-        val literal = FOLLOW_BACK_TYPE.hashCode()
-        if ((hash + 1 until minOf(code.size, hash + SWITCH_REACH)).none { (code[it] as? NarrowLiteralInstruction)?.narrowLiteral == literal }) {
-            refuse("$where's switch on the section's type doesn't compare it with \"$FOLLOW_BACK_TYPE\"")
-        }
-        code[hash].namedRegisters().single()
-    } else {
-        // 454 has no switch, just a chain of equals, and the one asking the loaded FOLLOW_BACK names the type.
-        val loaded = loadedRegister(code, at)
-        val compare = (at + 1 until code.size).firstOrNull {
-            code[it].methodText() == EQUALS && code[it].namedRegisters().firstOrNull() == loaded
-        } ?: refuse("$where doesn't switch on the section's type after loading \"$FOLLOW_BACK_TYPE\"")
-        val type = code[compare].namedRegisters()[1]
-        if ((at + 1 until compare).any { code[it].writes(loaded!!) || code[it].writes(type) }) {
-            refuse("$where writes over \"$FOLLOW_BACK_TYPE\" or the section's type before comparing them")
-        }
-        type
+    val loaded = loadedRegister(code, at)
+    val compare = (at + 1 until code.size).firstOrNull {
+        code[it].methodText() == EQUALS && code[it].namedRegisters().firstOrNull() == loaded
+    } ?: refuse("$where doesn't compare the section's type with \"$FOLLOW_BACK_TYPE\" after loading it")
+    val section = code[compare].namedRegisters()[1]
+    if ((at + 1 until compare).any { code[it].writes(loaded!!) || code[it].writes(section) }) {
+        refuse("$where writes over \"$FOLLOW_BACK_TYPE\" or the section's type before comparing them")
     }
     if (!builder.holdsStringOnEveryPath(flow, at, section)) {
         refuse("$where's v$section doesn't hold a String on every path into its \"$FOLLOW_BACK_TYPE\" load")

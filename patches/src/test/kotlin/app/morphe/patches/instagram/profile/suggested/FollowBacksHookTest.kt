@@ -60,14 +60,14 @@ class FollowBacksHookTest {
      * In each declared build the notifications' list builder is the one method loading
      * FRIENDING_UNIT_FALLBACK, and the section hook goes right after its rows check for a server
      * section, before FOLLOW_BACK loads and the header goes in: the section's type in, the answer in the
-     * rows check's register, and a yes taking the rows check's own way past the section. On 450's
-     * 385611438 that's LX/0BYR.A00, the type in v15 and the answer in v2.
+     * rows check's register, and a yes taking the rows check's own way past the section. On 386614099
+     * that's LX/0BUg;->A00, the type in v10 and the answer in v2.
      */
     @Test
     fun eachDeclaredBuildSkipsTheFollowBackSection() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
-        assertEquals("every 452 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 460 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val holders = mutableListOf<ClassDef>()
             FixtureDex.forEach(bundle) { dex ->
@@ -100,18 +100,12 @@ class FollowBacksHookTest {
             assertTrue("${bundle.name}: the way past the section is before it", patched.targetOf(call + 2) < call)
             val targets = patched.jumpTargets()
             assertFalse("${bundle.name}: a jump lands in or skips the call", call in targets || call + 1 in targets || call + 2 in targets)
-            val hash = (call + 3 until code.size).firstOrNull { code[it].referenceText() == "Ljava/lang/String;->hashCode()I" }
-            val switched = if (hash != null) {
-                (code[hash] as? RegisterRangeInstruction)?.startRegister ?: (code[hash] as FiveRegisterInstruction).registerC
-            } else {
-                // 454 compares with equals instead, FOLLOW_BACK's register asking the type.
-                val loaded = (code[call + 3] as OneRegisterInstruction).registerA
-                val compare = (call + 4 until code.size).first {
-                    code[it].referenceText() == "Ljava/lang/String;->equals(Ljava/lang/Object;)Z" && code[it].registers().first() == loaded
-                }
-                code[compare].registers()[1]
+            // Every 460 build picks the header with a chain of equals, FOLLOW_BACK's register asking the type.
+            val loaded = (code[call + 3] as OneRegisterInstruction).registerA
+            val compare = (call + 4 until code.size).first {
+                code[it].referenceText() == "Ljava/lang/String;->equals(Ljava/lang/Object;)Z" && code[it].registers().first() == loaded
             }
-            assertEquals("${bundle.name}: the type the header switch reads", site.section, switched)
+            assertEquals("${bundle.name}: the type the header's compare reads", site.section, code[compare].registers()[1])
         }
     }
 
@@ -162,15 +156,15 @@ class FollowBacksHookTest {
 
     /**
      * In each declared build the one load of the key is the notifications' parser's, and its list is
-     * answered right before the write, where the loop over the accounts lands. On 450's 385611438
-     * that's LX/081e.unsafeParseFromJson writing LX/028N.A0Q.
+     * answered right before the write, where the loop over the accounts lands. On 386614099 that's
+     * LX/0Ilw;->unsafeParseFromJson writing LX/0AYf;->A0Q.
      */
     @Test
     fun eachDeclaredBuildHidesTheSection() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         // The declared build and the other builds of the version, each compiled on its own.
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
-        assertEquals("every 452 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 460 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val holders = mutableListOf<ClassDef>()
             FixtureDex.forEach(bundle) { dex ->
@@ -202,9 +196,9 @@ class FollowBacksHookTest {
     /**
      * The section hook reads the type's register at FOLLOW_BACK's load, so it has to hold a String on
      * every path there, branches included. A build where the load can see something else is refused,
-     * even with no write on the straight line from the load to hashCode, and the patch goes on without
+     * even with no write on the straight line from the load to the compare, and the patch goes on without
      * the hook, writing nothing. The same shape with the String copied in before the rows check, and a
-     * branch between the load and hashCode as 450 has, is hooked.
+     * branch between the load and the compare, is hooked.
      */
     @Test
     fun aSectionTypeThatMightNotBeAStringIsRefused() {
@@ -219,16 +213,6 @@ class FollowBacksHookTest {
         assertTrue(failure.message, failure.message!!.contains("v15 doesn't hold a String on every path"))
         assertNull("the patch goes on without the hook", findFollowBackSectionOrWarn())
         assertTrue("nothing written", bad.mutableClassDefBy(builder).methods.single().code().none { it.referenceText() == SUGGESTION_SECTION })
-    }
-
-    /** 454 compares the type with a chain of equals instead of switching on its hash, so the type is what FOLLOW_BACK is asked about. */
-    @Test
-    fun anEqualsChainNamesTheSectionsType() {
-        val context = PatchContexts.of(builderClasses(retyped = false, equalsChain = true))
-        val site = findFollowBackSection()
-        hideFollowBackSection(site)
-        assertEquals("the type's register", 15, site.section)
-        assertEquals("hooked", 1, context.mutableClassDefBy(builder).methods.single().code().count { it.referenceText() == SUGGESTION_SECTION })
     }
 
     private fun Instruction.registers(): List<Int> = (this as? RegisterRangeInstruction)?.let { range -> List(range.registerCount) { range.startRegister + it } }
@@ -252,7 +236,8 @@ class FollowBacksHookTest {
     }
 
     /**
-     * Shaped like 450's: the parser loops over the reply's keys, makes a new list for each list key,
+     * Shaped like 460's (LX/0Ilw;->unsafeParseFromJson on 386614099): the parser loops over the reply's
+     * keys, makes a new list for each list key,
      * fills the follow back one in a loop that branches to the write when it runs out, writes each
      * list into a field of its model, and returns the model when the keys run out.
      */
@@ -308,23 +293,13 @@ class FollowBacksHookTest {
     }
 
     /**
-     * Shaped like 450's builder around FOLLOW_BACK: the section's type copied from a String parameter,
-     * its rows checked, FOLLOW_BACK loaded, a branch, then the header's switch on the type. [retyped]
-     * puts an int in the type's register instead and writes the String only on a path the load jumps
-     * to, so hashCode still reads a String while the load sees the int.
+     * Shaped like 460's builder around FOLLOW_BACK: the section's type copied from a String parameter,
+     * its rows checked, FOLLOW_BACK loaded, a branch, then the header's chain of equals asking FOLLOW_BACK
+     * about the type. [retyped] puts an int in the type's register instead and writes the String only on
+     * a path the load jumps to, so the compare still reads a String while the load sees the int.
      */
-    private fun builderClasses(retyped: Boolean, equalsChain: Boolean = false): List<ClassDef> {
-        val switch = if (equalsChain) {
-            listOf("invoke-virtual {v11, v15}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z", "move-result v4", "if-eqz v4, :done")
-        } else {
-            listOf(
-                "invoke-virtual {v15}, Ljava/lang/String;->hashCode()I",
-                "move-result v4",
-                "const v2, ${FOLLOW_BACK_TYPE.hashCode()}",
-                "if-ne v4, v2, :done",
-                "invoke-virtual {v15, v11}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z",
-            )
-        }
+    private fun builderClasses(retyped: Boolean): List<ClassDef> {
+        val switch = listOf("invoke-virtual {v11, v15}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z", "move-result v4", "if-eqz v4, :done")
         val body = (listOfNotNull(
             "const-string v0, \"$FALLBACK_SECTION\"",
             if (retyped) "const/16 v15, 0x7" else "move-object/from16 v15, p0",
