@@ -7140,11 +7140,15 @@ once-call Lapp/hushgram/extension/instagram/reels/LikedReels;->opened(Ljava/lang
 # section builder (0I2f.A01, loading Meta View and Meta AI) asks sheetEmpty, sheetHasEntry, sheetLabel
 # and sheetIcon for the Google Photos row (id -11), and the menu class's album pick (0EXe.F5l, the
 # (item, int) method that reads its lazy view model, beside a synthetic twin with no code but a return)
-# asks sheetPick with the picked row's id first thing after reading it. The camera's own gallery
-# (0EYD, + on Home) opens the same sheet on its post tab from a case of a merged lambda (0D8c.invoke,
-# the one instance (Object)Object holding draftsTabView on every declared and newer 460 build), which
-# hands that gallery to cameraSheet right before its sheet call. Left out, Photo picker never shows in
-# the album menu or on the sheet, or a pick of it goes nowhere.
+# asks sheetPick with the picked row's id first thing after reading it. The camera's own gallery tray
+# (0EYD, + on Home) opens the same sheet from a case of a merged lambda (0D8c.invoke, the one instance
+# (Object)Object holding draftsTabView on every declared and newer 460 build), which hands that gallery
+# to cameraSheet right before its sheet call. The camera's POST tab (0AlG, a child of the camera's
+# fragment, its class holding galleryPickerView and _cameraSession) and the older capture screen
+# (MediaCaptureFragment, holding tabbed_gallery_camera and captureSession) open the sheet from their
+# album name's tap handler, the one instance (View, touch)V of each class, which hands itself and the
+# camera's request code to postTabSheet first thing. Left out, Photo picker never shows in the album
+# menu or on the sheet, or a pick of it goes nowhere.
 start-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->getPickerIntent()Landroid/content/Intent; in static (Landroid/content/pm/PackageManager;)LX/*; pooled holding com.google.android.apps.photos
 once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->getPickerIntent()Landroid/content/Intent; in static (Landroid/content/pm/PackageManager;)LX/*; pooled holding com.google.android.apps.photos
 once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->pickerIcon()Landroid/graphics/drawable/Drawable; in static (Landroid/content/pm/PackageManager;)LX/*; pooled holding com.google.android.apps.photos
@@ -7165,3 +7169,7 @@ once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->sheetLabel(
 once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->sheetIcon(Ljava/lang/Integer;Ljava/lang/Object;)Ljava/lang/Integer; in static (LX/*;)V pooled holding Meta\sView Meta\sAI
 once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->sheetPick(II)Z in instance (LX/*;I)V calling instance L*;->getValue()Ljava/lang/Object; pooled class-holding album_picker_dropdown
 once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->cameraSheet(Ljava/lang/Object;)V in instance (Ljava/lang/Object;)Ljava/lang/Object; pooled holding draftsTabView
+start-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->postTabSheet(Ljava/lang/Object;I)V in instance (Landroid/view/View;LX/*;)V pooled class-holding galleryPickerView _cameraSession
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->postTabSheet(Ljava/lang/Object;I)V in instance (Landroid/view/View;LX/*;)V pooled class-holding galleryPickerView _cameraSession
+start-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->postTabSheet(Ljava/lang/Object;I)V in instance (Landroid/view/View;LX/*;)V pooled class-holding tabbed_gallery_camera captureSession
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->postTabSheet(Ljava/lang/Object;I)V in instance (Landroid/view/View;LX/*;)V pooled class-holding tabbed_gallery_camera captureSession

@@ -56,14 +56,17 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *
  * <p>That menu opens only on the story and reels tabs. On the post tab the album name opens Instagram's
  * album sheet, which has a Google Photos row of its own behind a config argument. There the patch
- * calls in at nine more places:
+ * calls in at ten more places:
  * <ul>
  *   <li>{@link #armSheet}: first thing when the post gallery's album name is tapped, with the
  *       gallery's fragment and the request code its menu action starts with. The sheet is built
  *       inside that call (its transaction runs at once), so the arm has to come before it.</li>
- *   <li>{@link #cameraSheet}: right before the camera's own gallery opens the same sheet on its post
- *       tab, with that gallery. The patch fills it in to hand {@link #armCameraSheet} the gallery's
- *       fragment and request code, which arms the sheet the same way.</li>
+ *   <li>{@link #cameraSheet}: right before the camera's own gallery tray opens the same sheet, with
+ *       that gallery. The patch fills it in to hand {@link #armCameraSheet} the gallery's fragment and
+ *       request code, which arms the sheet the same way.</li>
+ *   <li>{@link #postTabSheet}: first thing when the album name on the camera's POST tab is tapped,
+ *       with the tab's fragment and the camera's request code. It arms the sheet with the camera's
+ *       fragment, the tab's parent, whose result handler imports the pick.</li>
  *   <li>{@link #sheetConfig}: the sheet's config writer, with the arguments it fills in. Armed just
  *       now on this thread, it claims them for the gallery.</li>
  *   <li>{@link #sheetEntry}: the sheet's view model reading its Google Photos argument. Claimed
@@ -137,7 +140,8 @@ public final class SystemPhotoPicker {
 
     /** Which gallery armed a sheet, for the log. */
     static final String POST_GALLERY = "the post gallery";
-    static final String CAMERA_GALLERY = "the camera's post tab";
+    static final String CAMERA_GALLERY = "the camera's gallery";
+    static final String POST_TAB = "the camera's POST tab";
 
     /** Album sheets the post gallery opened, by their arguments. */
     private static final Map<Bundle, Gallery> galleries = Collections.synchronizedMap(new WeakHashMap<>());
@@ -303,11 +307,10 @@ public final class SystemPhotoPicker {
     }
 
     /**
-     * Right before the camera's gallery opens the album sheet, which it does on its post tab (+ on
-     * Home, then POST under the shutter), with the [gallery]. The patch fills this in: it hands the
-     * gallery's fragment and the request code its own outside gallery launch starts with to
-     * {@link #armCameraSheet}. That fragment's result handler imports such a pick, so the sheet's
-     * row starts the picker from it.
+     * Right before the camera's gallery tray opens the album sheet, with the [gallery]. The patch
+     * fills this in: it hands the gallery's fragment and the request code its own outside gallery
+     * launch starts with to {@link #armCameraSheet}. That fragment's result handler imports such a
+     * pick, so the sheet's row starts the picker from it.
      */
     public static void cameraSheet(@Nullable Object gallery) {
     }
@@ -318,6 +321,28 @@ public final class SystemPhotoPicker {
      */
     public static void armCameraSheet(@Nullable Object fragment, int request) {
         arm(fragment, request, CAMERA_GALLERY);
+    }
+
+    /**
+     * First thing when the album name on the camera's POST tab (+ on Home, then POST under the
+     * shutter) is tapped, with the tab's own fragment, [tab], and the [request] code the camera's
+     * outside gallery launch starts with. The tab is a child of the camera's fragment, whose result
+     * handler imports a pick under that code, so the sheet the tap opens is armed with the parent.
+     * The tab's own import needs a file made first and is left alone. With no parent fragment, as in
+     * the older capture screen, nothing is armed and the sheet keeps Instagram's rows.
+     */
+    public static void postTabSheet(@Nullable Object tab, int request) {
+        try {
+            boolean wanted = tab != null && pickerIntent() != null;
+            Object parent = wanted ? tab.getClass().getMethod("getParentFragment").invoke(tab) : null;
+            if (wanted && parent == null) {
+                Logger.printDebug(() -> "System photo picker: a POST tab with no camera behind it keeps Instagram's rows");
+            }
+            arm(parent, request, POST_TAB);
+        } catch (Throwable failure) {
+            armedSheet = null;
+            HookStatus.threw(FamilyNames.SYSTEM_PHOTO_PICKER, "post tab sheet", failure);
+        }
     }
 
     private static void arm(@Nullable Object fragment, int request, String from) {

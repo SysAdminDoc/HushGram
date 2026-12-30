@@ -45,22 +45,63 @@ class SystemPhotoPickerPatchTest {
             val name = bundle.parentFile.name + "/" + bundle.name
             val anchors = setOf(PHOTOS_COMPONENT, DRAFTS_TAB_VIEW, STAGED_PROXY, GOOGLE_PHOTOS_ARGUMENT)
             val loading = FixtureDex.classesLoadingAny(bundle, anchors) { sliceKeeps(it) }
-            val context = PatchContexts.of(FixtureDex.withStringPools(bundle, loading) + ExtensionDex.classDef(SYSTEM_PHOTO_PICKER))
+            // The capture screens' album name taps open the sheet with nothing the slice is cut by,
+            // so every class calling the sheet the post gallery opens goes in too.
+            PatchContexts.of(FixtureDex.withStringPools(bundle, loading) + ExtensionDex.classDef(SYSTEM_PHOTO_PICKER))
+            val sheetCall = try {
+                findPickerSites().let { it.opener.implementation!!.instructions.toList()[it.sheetCallAt].referenceText()!! }
+            } catch (e: PatchException) {
+                throw AssertionError("$name: ${e.message}", e)
+            }
+            val sliced = loading.mapTo(HashSet()) { it.type }
+            val openers = FixtureDex.methodsWhere(bundle, { dex -> dex.methodSection.any { it.toString() == sheetCall } }) { method ->
+                method.definingClass !in sliced && method.implementation?.instructions?.any { it.referenceText() == sheetCall } == true
+            }.mapTo(HashSet()) { it.definingClass }
+            val context = PatchContexts.of(
+                FixtureDex.withStringPools(bundle, loading + FixtureDex.classes(bundle, openers).values) +
+                    ExtensionDex.classDef(SYSTEM_PHOTO_PICKER),
+            )
             val (sites, sheet) = try {
                 findPickerSites().let { it to findSheetSites(it) }
             } catch (e: PatchException) {
                 throw AssertionError("$name: ${e.message}", e)
             }
             val camera = try { findCameraSheetSites(sites) } catch (e: PatchException) { throw AssertionError("$name: ${e.message}", e) }
+            val postTab = try { findPostTabSheetSites(sites, camera) } catch (e: PatchException) { throw AssertionError("$name: ${e.message}", e) }
             val stock = context.code(sites.opener)
             val stockPick = context.code(sheet.pick)
             val stockCamera = context.code(camera.method)
+            val stockTaps = postTab.methods.map { context.code(it) }
             hookPickerSites(sites)
             hookSheetSites(sheet)
             hookCameraSheetSites(camera)
+            hookPostTabSheetSites(postTab)
 
-            // The camera's post tab opens the same sheet from a case of a lambda: its gallery goes to
-            // the extension right before that call, and the filled stub arms the sheet with the
+            // Pass 7: the album name on the camera's POST tab opens the sheet from the tab's own tap
+            // handler, the same handler as the older capture screen's. First thing in each, the
+            // handler goes to the extension with the camera's request code, before the sheet is built.
+            assertEquals("$name: the camera's POST tab and the older capture screen", 2, postTab.methods.size)
+            assertTrue("$name: the older capture screen's is MediaCaptureFragment's",
+                postTab.methods.any { it.definingClass.endsWith("/MediaCaptureFragment;") })
+            assertEquals("$name: armed with the camera's request code", 0x1339, postTab.request)
+            for ((method, stockTap) in postTab.methods.zip(stockTaps)) {
+                val tap = context.code(method)
+                val where = "$name: ${method.definingClass}"
+                assertEquals("$where: the request code first", 0x1339, (tap[0] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals("$where: into a local", 0, (tap[0] as OneRegisterInstruction).registerA)
+                assertEquals("$where: then the handover", POST_TAB_SHEET, tap[1].referenceText())
+                assertEquals("$where: handed the tap handler and the code",
+                    listOf(method.implementation!!.registerCount - 1 - method.parameterTypes.size, 0), tap[1].registers())
+                assertEquals("$where: then the tap goes on as it was", stockTap[0].opcode, tap[2].opcode)
+                assertEquals("$where: with what it held", stockTap[0].referenceText(), tap[2].referenceText())
+                assertEquals("$where: two instructions added", stockTap.count { it.opcode != Opcode.NOP } + 2,
+                    tap.count { it.opcode != Opcode.NOP })
+                assertEquals("$where: once", 1, tap.count { it.referenceText() == POST_TAB_SHEET })
+                assertTrue("$where: and it still opens the sheet", tap.drop(2).any { it.referenceText() == sheetCall })
+            }
+
+            // The camera's gallery tray opens the same sheet from a case of a lambda: its gallery goes
+            // to the extension right before that call, and the filled stub arms the sheet with the
             // fragment and request code the camera's own outside gallery launch uses.
             val cameraCode = context.code(camera.method)
             val handed = cameraCode.indexOfFirst { it.referenceText() == CAMERA_SHEET }
@@ -194,7 +235,7 @@ class SystemPhotoPickerPatchTest {
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         for (hook in listOf(SHOW_ENTRY, POST_MENU, GET_PICKER_INTENT, PICKER_ICON, PICKER_LABEL, ENTRY_ICON, LAUNCH, RESULT_TYPE,
                 ARM_SHEET, SHEET_CONFIG, SHEET_ENTRY, SHEET_EMPTY, SHEET_HAS_ENTRY, SHEET_LABEL, SHEET_ICON, SHEET_PICK,
-                CAMERA_SHEET, ARM_CAMERA_SHEET)) {
+                CAMERA_SHEET, ARM_CAMERA_SHEET, POST_TAB_SHEET)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         }
     }

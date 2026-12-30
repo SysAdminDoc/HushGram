@@ -67,6 +67,7 @@ internal const val SHEET_ICON = "$SYSTEM_PHOTO_PICKER->sheetIcon(Ljava/lang/Inte
 internal const val SHEET_PICK = "$SYSTEM_PHOTO_PICKER->sheetPick(II)Z"
 internal const val CAMERA_SHEET = "$SYSTEM_PHOTO_PICKER->cameraSheet(Ljava/lang/Object;)V"
 internal const val ARM_CAMERA_SHEET = "$SYSTEM_PHOTO_PICKER->armCameraSheet(Ljava/lang/Object;I)V"
+internal const val POST_TAB_SHEET = "$SYSTEM_PHOTO_PICKER->postTabSheet(Ljava/lang/Object;I)V"
 internal const val SYSTEM_PHOTO_PICKER_STATUS = "systemPhotoPicker"
 
 /** The package Instagram's outside gallery entry looks for, loaded by the factory that builds the entry. */
@@ -129,11 +130,17 @@ private const val CASE_REACH = 40
  * the picker from the gallery's fragment under that request code (so the same result handler imports
  * the pick) and closes the sheet without switching albums.
  *
- * The camera (+ on Home) has a gallery of its own that follows the tab picked under the shutter, and
- * on its post tab the album name opens the same sheet from a case of a lambda. Right before that
- * sheet call the camera's gallery is handed to a stub the patch fills in, which arms the sheet with
- * the fragment and request code the camera's own outside gallery launch starts from (its result
- * handler imports such a pick too), so the sheet lists the picker there as well.
+ * The camera (+ on Home) has a gallery tray of its own, which opens the same sheet from a case of a
+ * lambda. Right before that sheet call the camera's gallery is handed to a stub the patch fills in,
+ * which arms the sheet with the fragment and request code the camera's own outside gallery launch
+ * starts from (its result handler imports such a pick too), so the sheet lists the picker there as well.
+ *
+ * The camera's POST tab under the shutter is another fragment, a child of the camera's, and a tap on
+ * its album name opens the sheet from that fragment's own tap handler (the same handler as in the old
+ * MediaCaptureActivity). Its own import of an outside pick needs a file it made first and an activity
+ * the camera isn't, so first thing in that handler it's handed to the extension with the camera's
+ * request code, and the sheet is armed with its parent fragment, the camera's, whose result handler
+ * imports a pick under that code. Without a parent fragment, the sheet keeps Instagram's rows.
  */
 @Suppress("unused")
 val systemPhotoPickerPatch = patch(
@@ -151,9 +158,11 @@ val systemPhotoPickerPatch = patch(
         val sites = findPickerSites()
         val sheet = findSheetSites(sites)
         val camera = findCameraSheetSites(sites)
+        val postTab = findPostTabSheetSites(sites, camera)
         hookPickerSites(sites)
         hookSheetSites(sheet)
         hookCameraSheetSites(camera)
+        hookPostTabSheetSites(postTab)
         enableStatus(SYSTEM_PHOTO_PICKER_STATUS)
     }
 }
@@ -732,6 +741,65 @@ internal fun hookCameraSheetSites(sites: CameraSheetSites) {
             return-void
         """,
     )
+}
+
+/**
+ * Where the album name's tap on a capture screen's POST tab opens the album sheet: [methods], each an
+ * instance tap handler taking the tapped view, which opens the sheet itself. The sheet is armed with
+ * the camera's [request] code, the one its own outside gallery launch starts with.
+ */
+internal class PostTabSheetSites(
+    val methods: List<Method>,
+    val request: Int,
+)
+
+internal fun findPostTabSheetSites(sites: PickerSites, camera: CameraSheetSites): PostTabSheetSites {
+    val sheetCall = sites.opener.code()[sites.sheetCallAt].methodRef()
+        ?: refuse("${sites.opener.text()} opens the album sheet with no call")
+
+    // The album name's tap handler on the camera's POST tab (0AlG on 386614099) and on the older
+    // MediaCaptureActivity's (MediaCaptureFragment): the two implementations of one tap interface,
+    // each handed the tapped view and the touch, opening the album menu or the sheet itself. The
+    // post gallery's opener and the camera's gallery tray have hooks of their own.
+    val methods = classesCalling(
+        sheetCall.definingClass, sheetCall.name, sheetCall.parameterTypes.map(Any::toString), sheetCall.returnType,
+    ).flatMap { it.methods }.filter { method ->
+        val parameters = method.parameterTypes.map(Any::toString)
+        method != sites.opener && method != camera.method &&
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && parameters.size == 2 &&
+            parameters[0] == VIEW && parameters[1].startsWith("L") &&
+            method.code().any { it.methodRef()?.toString() == sheetCall.toString() }
+    }
+    if (methods.isEmpty()) refuse("found no album name tap on a capture screen opening the album sheet")
+    for (method in methods) {
+        // The hook goes in first thing: the sheet is built inside the tap, and nothing may jump over it.
+        if (0 in method.jumpTargets()) refuse("something in ${method.text()} jumps to its start")
+        if (method.localRegisterCount() < 1) refuse("${method.text()} has no local for the request code")
+        if (method.firstParameterRegister() > 15) refuse("${method.text()} keeps its fragment past v15")
+    }
+    // The extension reads the tap handler's parent fragment by name.
+    val fragment = classDefByOrNull(FRAGMENT) ?: refuse("this build has no $FRAGMENT")
+    if (fragment.methods.none { it.name == "getParentFragment" && it.parameterTypes.isEmpty() && it.returnType == FRAGMENT &&
+            AccessFlags.PUBLIC.isSet(it.accessFlags) }) {
+        refuse("$FRAGMENT has no public getParentFragment()")
+    }
+    return PostTabSheetSites(methods, camera.request)
+}
+
+/**
+ * Hands each POST tab's tap handler, first thing, to the extension with the camera's request code,
+ * so the album sheet the tap opens is armed with the handler's parent fragment, the camera's.
+ */
+internal fun hookPostTabSheetSites(sites: PostTabSheetSites) {
+    for (method in sites.methods) {
+        mutable(method).addInstructions(
+            0,
+            """
+                const v0, ${sites.request}
+                invoke-static { p0, v0 }, $POST_TAB_SHEET
+            """,
+        )
+    }
 }
 
 /** Whether this instruction writes [register], either half of a wide value included. */

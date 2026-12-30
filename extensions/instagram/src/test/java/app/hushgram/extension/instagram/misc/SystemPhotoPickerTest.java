@@ -301,6 +301,45 @@ public class SystemPhotoPickerTest {
         assertFalse("a camera gallery with no fragment arms nothing", SystemPhotoPicker.sheetEntry(detached, 0, new Object()));
     }
 
+    /**
+     * Pass 7's POST tab: + on Home, POST under the shutter, then the album name, which showed only
+     * From Meta apps. The tab's tap handler hands over its own fragment first thing, and the sheet the
+     * tap opens is armed with the tab's parent, the camera's fragment, whose row starts the picker from
+     * there under the camera's request code. A tab with no parent, as on the older capture screen,
+     * leaves the sheet as Instagram's, and so does the switch off.
+     */
+    @Test
+    public void theCamerasPostTabArmsItsSheetWithTheCamerasFragment() {
+        Host camera = new Host();
+        Tab tab = new Tab(camera);
+        Bundle off = new Bundle();
+        SystemPhotoPicker.postTabSheet(tab, 0x1339);
+        SystemPhotoPicker.sheetConfig(off);
+        assertFalse("off, the sheet is Instagram's", SystemPhotoPicker.sheetEntry(off, 0, new Object()));
+
+        Settings.SYSTEM_PHOTO_PICKER.save(true);
+        Bundle arguments = new Bundle();
+        Object model = new Object();
+        SystemPhotoPicker.postTabSheet(tab, 0x1339);
+        SystemPhotoPicker.sheetConfig(arguments);
+        assertTrue("the POST tab's sheet lists the picker", SystemPhotoPicker.sheetEntry(arguments, 0, model));
+        assertFalse("with no albums it goes on", SystemPhotoPicker.sheetEmpty(1, model));
+        assertEquals("Photo picker", SystemPhotoPicker.sheetLabel("Google Photos", model));
+        assertTrue("the row opens the picker and closes the sheet", SystemPhotoPicker.sheetPick(-11, -11));
+        assertNull("not from the tab, whose own import needs a file first", tab.started);
+        assertEquals("from the camera under its request code", 0x1339, camera.request);
+        assertTrue(camera.started.getBooleanExtra(SystemPhotoPicker.MARKER, false));
+
+        Bundle older = new Bundle();
+        SystemPhotoPicker.postTabSheet(new Tab(null), 0x1339);
+        SystemPhotoPicker.sheetConfig(older);
+        assertFalse("a tab with no camera behind it keeps Instagram's rows", SystemPhotoPicker.sheetEntry(older, 0, new Object()));
+        Bundle nothing = new Bundle();
+        SystemPhotoPicker.postTabSheet(new Object(), 0x1339);
+        SystemPhotoPicker.sheetConfig(nothing);
+        assertFalse("nor does something that isn't a fragment", SystemPhotoPicker.sheetEntry(nothing, 0, new Object()));
+    }
+
     /** Stands in for the gallery fragment: its startActivityForResult, by the name the extension calls. */
     public static final class Host {
         Intent started;
@@ -309,6 +348,24 @@ public class SystemPhotoPickerTest {
         public void startActivityForResult(Intent intent, int request) {
             started = intent;
             this.request = request;
+        }
+    }
+
+    /** Stands in for the POST tab's fragment, a child of [parent]: getParentFragment, by the name the extension asks for. */
+    public static final class Tab {
+        final Object parent;
+        Intent started;
+
+        Tab(Object parent) {
+            this.parent = parent;
+        }
+
+        public Object getParentFragment() {
+            return parent;
+        }
+
+        public void startActivityForResult(Intent intent, int request) {
+            started = intent;
         }
     }
 
