@@ -325,7 +325,8 @@ class FriendshipStatusHookTest {
                     .implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
                 assertTrue("${bundle.name}: $asked", "$RELATIONSHIP->$following()Ljava/lang/Boolean;" in asked)
                 // The flag list's keys (#698), each told by the status's dump on every declared build,
-                // save the supervision pair, which the user's status doesn't carry on 454.
+                // save the supervision pair, which no 460 build's status carries (only another dict's
+                // parser reads those keys, 02fi on 386614099).
                 val unknown = LISTED_FLAGS.filter { it !in SCREEN_ONLY_FLAGS && it !in found.relationshipFlags }
                 assertTrue("${bundle.name}: no getter for $unknown in ${found.relationshipFlags}", unknown.isEmpty())
                 val method = context.mutableClassDefBy(found.type).methods.single {
@@ -428,29 +429,24 @@ class FriendshipStatusHookTest {
     /**
      * The classes the screen answer's finder reads in [bundle]: the profile fragment and its view
      * model, every class with a method asking the fragment for something and loading the friendship
-     * status's or followed_by's key (the options sheet among them), then in rounds what those name:
-     * the classes those methods make (458's sheet wraps the fragment in a model), the answers the
-     * fragment's getters cast to and the classes they extend, the view model's fields and the trees
-     * the answers keep, with the string pools they ask.
+     * status's or followed_by's key (the options sheet among them, which loads both on every 460
+     * build), then in rounds what those name: the answers the fragment's getters cast to and the
+     * classes they extend, the view model's fields and the trees the answers keep, with the string
+     * pools they ask.
      */
     private fun screenClasses(bundle: File): List<ClassDef> {
         val found = mutableMapOf<String, ClassDef>()
         val callers = mutableSetOf<String>()
         val keys = setOf(FRIENDSHIP_STATUS_KEY.hashCode(), FOLLOWED_BY.hashCode())
-        // 458's sheet asks a model it wraps the fragment in for the status, so only followed_by's key is in it.
-        val made = mutableSetOf<String>()
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
-                val asks = classDef.methods.filter { method ->
-                    val code = method.implementation?.instructions ?: return@filter false
+                val asks = classDef.methods.any { method ->
+                    val code = method.implementation?.instructions ?: return@any false
                     code.any { instruction ->
                         instruction.opcode == Opcode.CONST && (instruction as NarrowLiteralInstruction).narrowLiteral in keys
                     } &&
                         code.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == PROFILE_FRAGMENT }
-                }.onEach { method ->
-                    method.implementation!!.instructions.filter { it.opcode == Opcode.NEW_INSTANCE }
-                        .mapTo(made) { (it as ReferenceInstruction).reference.toString() }
-                }.isNotEmpty()
+                }
                 if (asks) callers += classDef.type
                 if (asks || classDef.type == PROFILE_FRAGMENT || classDef.type == VIEW_MODEL) {
                     found.putIfAbsent(classDef.type, ImmutableClassDef.of(classDef))
@@ -464,7 +460,7 @@ class FriendshipStatusHookTest {
                         method.parameterTypes.isEmpty() && method.implementation?.instructions?.firstOrNull()
                             ?.let { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.type == VIEW_MODEL } == true
                     }.map { it.returnType }
-                    classDef.type in callers -> made.toList()
+                    classDef.type in callers -> emptyList()
                     else -> listOfNotNull(classDef.superclass) + classDef.fields.map { it.type }
                 }
             }.filter { it.startsWith("L") && it !in found }.toSet()
@@ -547,8 +543,8 @@ class FriendshipStatusHookTest {
         )
 
         /**
-         * Listed keys the user's status has no getter for on 454's builds, so the list takes them from the
-         * profile screen's answer alone and names them as not sent when it lacks them.
+         * Listed keys the user's status has no getter for on any 460 build, so the list takes them from
+         * the profile screen's answer alone and names them as not sent when it lacks them.
          */
         val SCREEN_ONLY_FLAGS = setOf("is_supervised_by_viewer", "is_guardian_of_viewer")
 

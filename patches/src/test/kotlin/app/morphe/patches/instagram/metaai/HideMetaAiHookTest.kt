@@ -377,10 +377,10 @@ class HideMetaAiHookTest {
 
     /**
      * In each declared build every flag is read, every read is a boolean whose answer is kept, and
-     * after the patch each answer goes through the extension. On 449 that's seven reads; 459's arm64
-     * build loads the four flags six times: the Search tab's once (0FrY.A00), the second twice
-     * (06UD.invoke and DirectSearchInboxFragment.onCreateView), the third once (009O.A07) and the
-     * Meta AI chats flag twice (05cH's constructor and Home's bar setup, 0Gen.A00).
+     * after the patch each answer goes through the extension. Every 460 build loads the four flags
+     * six times, on 386614099 the Search tab's once (0FNY.A00), the second twice (07DD.invoke and
+     * DirectSearchInboxFragment.onCreateView), the third once (00DK.A06) and the Meta AI chats flag
+     * twice (05cR's constructor and 0A5p.A00).
      */
     @Test
     fun eachDeclaredBuildAnswersEveryReadOfEveryFlag() {
@@ -550,9 +550,10 @@ class HideMetaAiHookTest {
         const val SERP_FETCH = "Lcom/instagram/search/surface/repository/SerpRepository\$fetchFeedPageInternal\$fetchPage\$1;"
 
         /**
-         * Shaped like 450's #152 setup: the Search tab's flag read in a wrapper, called by the two
-         * results page fragments, the row builder, a class opening the tabbed page, Explore and Home,
-         * with the other three flags read where 449 reads them.
+         * Shaped like 460's #152 setup: the Search tab's flag read in a wrapper (0FNY.A00 on
+         * 386614099), called by the two results page fragments, the row builder, a class opening the
+         * tabbed page, Explore and Home, with the other three flags read once each, in the two
+         * shapes 460 reads them in.
          */
         fun resultsPage(): List<ClassDef> = listOf(
             gate(WRAPPER, RESULTS_FLAG), wrapped(INBOX, SEARCH_FLAGS[1]), gate(RING, SEARCH_FLAGS[2]), gate(HOME, SEARCH_FLAGS[3]),
@@ -613,7 +614,7 @@ class HideMetaAiHookTest {
             return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, fields, methods)
         }
 
-        /** Shaped like 449's search gate: the id, a cast of the config, and the interface's boolean read. */
+        /** Shaped like 460's search gate (0FNY.A00 on 386614099): the id, a cast of the config, and the interface's boolean read. */
         fun gate(type: String, flag: Long, returns: String = "Z", result: Opcode? = Opcode.MOVE_RESULT) = holder(
             type,
             listOfNotNull(
@@ -627,7 +628,7 @@ class HideMetaAiHookTest {
             ),
         )
 
-        /** Shaped like 449's inbox: the id passed to a static wrapper after the config. */
+        /** Shaped like 460's inbox (DirectSearchInboxFragment.onCreateView on 386614099): the id passed to a static wrapper (000H.A1L) after the config. */
         fun wrapped(type: String, flag: Long) = holder(
             type,
             listOf(
