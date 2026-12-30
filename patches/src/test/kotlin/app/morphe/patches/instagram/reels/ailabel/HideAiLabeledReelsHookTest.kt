@@ -14,6 +14,7 @@ import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.feed.FeedItemStandIns
 import app.morphe.patches.instagram.feed.FeedItemStandIns.assertFilteredBeforeReturn
 import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
+import app.morphe.patches.instagram.misc.extension.LIVE_TREE
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.misc.extension.heldFieldIn
 import app.morphe.patches.instagram.reels.partnership.ReelsPageSites
@@ -34,6 +35,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -67,17 +69,23 @@ class HideAiLabeledReelsHookTest {
     }
 
     /**
-     * Media's label getter is the one loading the hash of ai_label_info, and the label's two getters
-     * are the tree-backed class's, called through the interface. The class holding the same type
-     * name with no hashes, Instagram's own copy of a label, isn't taken for the tree. The stubs read
-     * the item's post, the post's label and the label's two fields.
+     * Media's label getter is the one the patch writes on the holder field Media's refresh copies
+     * ai_label_info into, and the label's two getters are the tree-backed class's, called through the
+     * interface. The class holding the same type name with no hashes, Instagram's own copy of a label,
+     * isn't taken for the tree. The stubs read the item's post, the post's label and the label's two fields.
      */
     @Test
     fun theLabelIsReadThroughItsInterface() {
         val context = PatchContexts.of(standIns())
         val sites = findAiLabel()
 
-        assertEquals("label", sites.getter.name)
+        assertEquals("$HELD_GETTER_PREFIX$AI_LABEL_FIELD", sites.getter.name)
+        val getter = context.mutableClassDefBy(MEDIA).methods.single { it.name == sites.getter.name }.code()
+        assertEquals(
+            "the getter reads the holder",
+            listOf("const", "iget-object $MEDIA->A00:$HOLDER", "iget-object $HOLDER->A0B:$LABEL", "return-object"),
+            getter.map { listOfNotNull(it.opcode.name, it.referenceText()).joinToString(" ") }, // opcode-name-ok: the mnemonic is the text compared
+        )
         assertEquals(LABEL, sites.labelType)
         assertEquals("reads", sites.reads)
         assertEquals("text", sites.text)
@@ -273,10 +281,10 @@ class HideAiLabeledReelsHookTest {
     @Test
     fun anythingItCantFindExactlyFailsThePatch() {
         val cases = listOf(
-            standIns(getters = 0) to "expected one getter on $MEDIA for $AI_LABEL_FIELD, found []",
-            standIns(getters = 2) to "expected one getter on $MEDIA for $AI_LABEL_FIELD, found [label, label2]",
-            standIns(getterPublic = false) to "$MEDIA->label isn't public, so the extension can't reach it",
-            standIns(labelInterface = false) to "$LABEL, which $MEDIA->label answers, isn't a public interface",
+            standIns(cases = 0) to "expected one case of $MEDIA's refresh holding $AI_LABEL_FIELD",
+            standIns(cases = 2) to "expected one case of $MEDIA's refresh holding $AI_LABEL_FIELD",
+            standIns(mediaPublic = false) to "$MEDIA isn't public, so the extension can't reach its label",
+            standIns(labelInterface = false) to "$LABEL, which $MEDIA holds $AI_LABEL_FIELD as, isn't a public interface",
             standIns(typeName = "XDTAIGMAccountLabelInfo") to "expected one $AI_LABEL_TYPE_NAME class implementing $LABEL to read $READS_LABEL_FIELD, found []",
             standIns(treeImplements = false) to "expected one $AI_LABEL_TYPE_NAME class implementing $LABEL to read $READS_LABEL_FIELD, found []",
             standIns(twoTrees = true) to "expected one $AI_LABEL_TYPE_NAME class implementing $LABEL to read $READS_LABEL_FIELD, found [$TREE, Lfixture/LabelTree2;]",
@@ -288,6 +296,7 @@ class HideAiLabeledReelsHookTest {
             val context = PatchContexts.of(classes)
             val failure = assertThrows(expected, PatchException::class.java) { findAiLabel() }
             assertTrue("$expected: ${failure.message}", failure.message == "Hide AI-labeled reels: $expected")
+            assertTrue("$expected: a getter was written", context.mutableClassDefBy(MEDIA).methods.none { it.name.startsWith(HELD_GETTER_PREFIX) })
         }
     }
 
@@ -474,6 +483,7 @@ class HideAiLabeledReelsHookTest {
     private companion object {
         const val LABEL = "Lfixture/Label;"
         const val TREE = "Lfixture/LabelTree;"
+        const val HOLDER = "Lfixture/MediaFields;"
         const val ITEM = "Lfixture/ClipsItem;"
         const val SESSION = "Lcom/instagram/common/session/UserSession;"
         const val OBJECT = "Ljava/lang/Object;"
@@ -494,13 +504,15 @@ class HideAiLabeledReelsHookTest {
         fun page() = ReelsPageSites("Lfixture/Callback;", "success", "Lfixture/Source;", 0, 0, 0, "module", ITEM, "post")
 
         /**
-         * Stand-ins shaped like 451's: Media with one getter loading ai_label_info's hash, the label
-         * interface it answers, the tree-backed class answering XDTAILabelInfo with a getter per
-         * field, and Instagram's own copy of a label, which holds the type name and no hashes.
+         * Stand-ins shaped like 460's: Media with no getter for ai_label_info, its static refresh
+         * copying the label out of its tree into its holder object, [cases] times (LX/06xt;->A09
+         * writes LX/09a3;->A0B on 386614099), the label interface the holder's field is typed as, the
+         * tree-backed class answering XDTAILabelInfo with a getter per field, and Instagram's own copy
+         * of a label, which holds the type name and no hashes.
          */
         fun standIns(
-            getters: Int = 1,
-            getterPublic: Boolean = true,
+            cases: Int = 1,
+            mediaPublic: Boolean = true,
             labelInterface: Boolean = true,
             typeName: String = AI_LABEL_TYPE_NAME,
             treeImplements: Boolean = true,
@@ -509,18 +521,24 @@ class HideAiLabeledReelsHookTest {
             textReturns: String = STRING,
             extension: Boolean = true,
         ): List<ClassDef> {
-            val labelGetters = (1..getters).map { i ->
-                method(
-                    MEDIA, if (i == 1) "label" else "label$i", emptyList(), LABEL,
-                    if (getterPublic) PUBLIC or AccessFlags.FINAL.value else AccessFlags.PRIVATE.value, 2,
-                    """
-                        const v0, ${AI_LABEL_FIELD.hashCode()}
-                        const/4 v0, 0x0
-                        return-object v0
-                    """,
-                )
-            }
-            val media = ImmutableClassDef(MEDIA, PUBLIC, OBJECT, null, null, null, null, labelGetters)
+            val case = """
+                iget-object v0, p0, $MEDIA->A00:$HOLDER
+                iget-object v1, p0, $MEDIA->A01:$LIVE_TREE
+                const v2, ${AI_LABEL_FIELD.hashCode()}
+                const-class v3, $TREE
+                invoke-virtual { v1, v2, v3 }, $LIVE_TREE->getOptionalTreeValueByHashCode(ILjava/lang/Class;)Ljava/lang/Object;
+                move-result-object v1
+                check-cast v1, $LABEL
+                iput-object v1, v0, $HOLDER->A0B:$LABEL
+            """.trimIndent()
+            val refresh = method(
+                MEDIA, "A09", listOf(MEDIA, "[I"), "V", PUBLIC or AccessFlags.STATIC.value, 6,
+                (List(cases) { case } + "return-void").joinToString("\n"),
+            )
+            val media = ImmutableClassDef(
+                MEDIA, if (mediaPublic) PUBLIC else 0, OBJECT, null, null, null,
+                listOf(field(MEDIA, "A00", HOLDER), field(MEDIA, "A01", LIVE_TREE)), listOf(refresh),
+            )
             val interfaceMethods = listOfNotNull(
                 if (declaresReads) abstract(LABEL, "reads", BOOLEAN) else null,
                 abstract(LABEL, "text", STRING),
@@ -621,6 +639,8 @@ class HideAiLabeledReelsHookTest {
                 body.lines().joinToString("\n") { it.trim() })
             return listOf(ImmutableClassDef(REEL, PUBLIC, OBJECT, null, null, null, null, listOf(build)))
         }
+
+        fun field(owner: String, name: String, type: String) = ImmutableField(owner, name, type, PUBLIC, null, null, null)
 
         fun abstract(type: String, name: String, returns: String): Method =
             ImmutableMethod(type, name, emptyList(), returns, ABSTRACT, null, null, null)

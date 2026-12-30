@@ -24,6 +24,7 @@ import app.morphe.patches.instagram.misc.extension.classesCreating
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
+import app.morphe.patches.instagram.misc.extension.heldField
 import app.morphe.patches.instagram.misc.extension.heldGetter
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -124,40 +125,34 @@ val hideAiLabeledReelsPatch = patch(
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /**
- * The post's AI label as the extension reads it: Media's [getter] for [AI_LABEL_FIELD], answering
- * the label interface [labelType], and the names [reads] and [text] that interface gives the
- * getters for [READS_LABEL_FIELD] and [LABEL_TEXT_FIELD].
+ * The post's AI label as the extension reads it: the [getter] the patch writes on Media for
+ * [AI_LABEL_FIELD], answering the label interface [labelType], and the names [reads] and [text]
+ * that interface gives the getters for [READS_LABEL_FIELD] and [LABEL_TEXT_FIELD].
  */
 internal class AiLabelSites(val getter: Method, val labelType: String, val reads: String, val text: String)
 
 /**
- * Finds how a post's AI label is read. Media keeps it in one getter, the one method taking nothing
- * that loads the Java hash of [AI_LABEL_FIELD], as Instagram's models read a field from the tree
- * the server sent. That getter answers an interface. Of the classes implementing it, the one whose
- * type name is [AI_LABEL_TYPE_NAME] reads the tree, and its getters for [READS_LABEL_FIELD] and
+ * Finds how a post's AI label is read. Media has no getter for [AI_LABEL_FIELD]: one case of its
+ * refresh copies the label out of the tree the server sent into Media's holder object, and
+ * Instagram reads the holder's field straight (LX/06xt;->A09 writes LX/09a3;->A0B on 386614099).
+ * That field is typed as an interface. Of the classes implementing it, the one whose type name is
+ * [AI_LABEL_TYPE_NAME] reads the tree, and its getters for [READS_LABEL_FIELD] and
  * [LABEL_TEXT_FIELD] hold those fields' hashes. The interface declares both, so the extension
- * calls them through it and reads the label whichever class holds it.
+ * calls them through it and reads the label whichever class holds it. Once all of that is there,
+ * the patch writes Media a getter for the held label ([heldGetter]).
  *
  * Fails before anything changes when any of it isn't there exactly once or isn't public.
  */
 internal fun findAiLabel(): AiLabelSites {
     val media = classDefBy(MEDIA)
-    val key = AI_LABEL_FIELD.hashCode()
-    val getters = media.methods.filter { method ->
-        method.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(method.accessFlags) && method.loads(key)
-    }
-    // 460 keeps the label in Media's holder object with no getter loading its hash (LX/09a3;->A0B on
-    // 386614099), so heldGetter writes one there.
-    val getter = getters.singleOrNull() ?: heldGetter(MEDIA, AI_LABEL_FIELD).takeIf { getters.isEmpty() }
-        ?: refuse("expected one getter on $MEDIA for $AI_LABEL_FIELD, found ${getters.map { it.name }}")
-    if (!AccessFlags.PUBLIC.isSet(media.accessFlags) || !AccessFlags.PUBLIC.isSet(getter.accessFlags)) {
-        refuse("$MEDIA->${getter.name} isn't public, so the extension can't reach it")
-    }
-    val labelType = getter.returnType
+    if (!AccessFlags.PUBLIC.isSet(media.accessFlags)) refuse("$MEDIA isn't public, so the extension can't reach its label")
+    val held = heldField(MEDIA, AI_LABEL_FIELD)
+        ?: refuse("expected one case of $MEDIA's refresh holding $AI_LABEL_FIELD")
+    val labelType = held.value.type
     val label = classDefByOrNull(labelType)
-        ?: refuse("$MEDIA->${getter.name} answers $labelType, which isn't a class of the app")
+        ?: refuse("$MEDIA holds $AI_LABEL_FIELD as $labelType, which isn't a class of the app")
     if (!AccessFlags.INTERFACE.isSet(label.accessFlags) || !AccessFlags.PUBLIC.isSet(label.accessFlags)) {
-        refuse("$labelType, which $MEDIA->${getter.name} answers, isn't a public interface")
+        refuse("$labelType, which $MEDIA holds $AI_LABEL_FIELD as, isn't a public interface")
     }
 
     val named = classesLoadingString(AI_LABEL_TYPE_NAME).mapTo(HashSet()) { it.type }
@@ -176,6 +171,7 @@ internal fun findAiLabel(): AiLabelSites {
         .filter { (stub, returns) -> extension.methods.none { it.isStaticStub(stub, listOf(OBJECT), returns) } }
         .forEach { (stub, returns) -> refuse("the extension has no static $stub(Object)$returns to fill") }
 
+    val getter = heldGetter(MEDIA, AI_LABEL_FIELD) ?: refuse("$MEDIA holds $AI_LABEL_FIELD as $labelType, which no getter can answer")
     return AiLabelSites(getter, labelType, reads, text)
 }
 
