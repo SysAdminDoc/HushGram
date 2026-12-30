@@ -140,9 +140,9 @@ class HideSearchRecommendationsHookTest {
     }
 
     /**
-     * 459's 32-bit builds move the builders' question into a helper of the check's class, called on
-     * its singleton (`LX/0J1a;->A04` on 386513438). The lambda and the builder calling it still ask,
-     * so both are found and filtered, and the helper itself is left alone.
+     * Every 460 build's lambda asks through a helper of the check's class (`LX/0XVg;->A03` on
+     * 386614099); here the builder hands its list to one too. Both still ask, so both are found and
+     * filtered, and the helper itself is left alone.
      */
     @Test
     fun buildersAskingThroughAHelperOfTheCheckAreFound() {
@@ -429,8 +429,8 @@ class HideSearchRecommendationsHookTest {
             invoke-static {v1}, $predicate
             move-result v1
         """
-        // 459's 32-bit builds: the builders hand the list to a helper of the check's class, called on
-        // its singleton, which asks.
+        // Every 460 build's lambda asks through a helper of the check's class (`LX/0XVg;->A03` on
+        // 386614099); here the builders hand the list to one, called on its singleton, which asks.
         val helper = method(
             check, "A04", listOf("Ljava/util/List;"), "Z", 2, instance,
             """
@@ -550,7 +550,7 @@ class HideSearchRecommendationsHookTest {
         val checks = loading.flatMap { holder ->
             holder.methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" && it.parameterTypes.size == 1 }
         }
-        // 459's 32-bit builds ask through helpers of the check's class, so their callers count too.
+        // Every 460 build's lambda asks through a helper of the check's class, so its callers count too.
         val asking = checks + loading.flatMap { holder ->
             holder.methods.filter { method ->
                 method !in checks &&

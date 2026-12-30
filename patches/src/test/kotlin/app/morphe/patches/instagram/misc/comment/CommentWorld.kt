@@ -422,7 +422,7 @@ internal object CommentWorld {
                     invoke-interface { v0 }, $FUNCTION->invoke()$OBJECT
                     return-void
                 """), if (mergedTagKept == null) method(wrapper, "dismiss", emptyList(), "Z", 2, public, "const/4 v0, $dismiss\nreturn v0")
-                // Redex's merged callback (LX/0pxN;->BmI on 386513438): only one tag keeps the popup open.
+                // Redex's merged callback (LX/0gfX; on 386614099): only one tag keeps the popup open.
                 else method(wrapper, "dismiss", emptyList(), "Z", 3, public, """
                     iget v1, p0, $wrapper->tag:I
                     const/4 v0, $mergedTagKept

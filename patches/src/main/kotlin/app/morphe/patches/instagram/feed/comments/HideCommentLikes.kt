@@ -180,16 +180,15 @@ private const val FUNCTION1_INVOKE = "$FUNCTION1->invoke(Ljava/lang/Object;)Ljav
 /**
  * Every 460 build makes a heart in a merged Kotlin lambda (Redex): one class whose `invoke` picks
  * the body by an int it was made with. The body [row] either is a static method of that class an arm
- * of the switch calls (`LX/0QF1;->A0B` on 386614099, `LX/0C24;->A0C` on 386614100, `LX/0Q22;->A0B`
- * on 386614101; `LX/0C58;->A0Z` on 386513489, case 0xf) or is the arm itself (`LX/0RES;->invoke` on
- * 386614098; `LX/0H88;->invoke` on 386513438, case 1), and returns the new [component] straight.
- * The names below were read off 386513489 and 386513438. The component holding the comment's
- * right column makes that lambda with the heart's case and stores it in a Function1 field
- * (`LX/0YEt;->A02`), and the column reads the field and hands it to a static helper that invokes it
- * and adds a non-null answer to the column (`LX/0C33;->A1V`). The check goes in front of that
- * helper call, so a yes leaves the heart out. A column may also invoke the lambda and add its answer
- * itself ([inlinedLambdaAdd], `LX/0dst;->A0o` on 386513438); then the check goes in front of the
- * field read and a yes lands past the add. Null when [row] isn't such a body; refuses when the
+ * of the switch calls (`LX/0QF1;->A0B` on 386614099, case 0xa; `LX/0C24;->A0C` on 386614100, case
+ * 0xb; `LX/0Q22;->A0B` on 386614101, case 0xc) or is the arm itself (`LX/0RES;->invoke` on
+ * 386614098), and returns the new [component] straight. The component holding the comment's right
+ * column makes that lambda with the heart's case and stores it in a Function1 field
+ * (`LX/0RYo;->A02` on 386614100), and the column reads the field and hands it to a static helper that
+ * invokes it and adds a non-null answer to the column (`LX/0BTc;->A1Y`). The check goes in front of
+ * that helper call, so a yes leaves the heart out. A column may also invoke the lambda and add its
+ * answer itself ([inlinedLambdaAdd], `LX/0TVJ;->A0p` reading `A02` on 386614099); then the check
+ * goes in front of the field read and a yes lands past the add. Null when [row] isn't such a body; refuses when the
  * lambda is made or read some other way, or the field holds anything else.
  */
 private fun lambdaLikesPlans(row: Method, component: String): List<CommentRowLikesPlan>? {

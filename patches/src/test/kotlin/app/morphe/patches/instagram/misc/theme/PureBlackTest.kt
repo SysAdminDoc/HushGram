@@ -1300,7 +1300,7 @@ class PureBlackTest {
     }
 
     /**
-     * A card can read each color straight into its fill below v16 (v11 on some 460 builds), with no
+     * A card can read each color straight into its fill below v16 (v11 on every 460 build), with no
      * move, and read other colors over the register it took their object from on their way
      * elsewhere. Those scratch reads land nowhere, so the fill is still the one register, and the
      * hook goes where the paths meet after its last read.

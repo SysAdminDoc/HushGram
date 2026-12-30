@@ -136,13 +136,11 @@ class BlockedPostsHookTest {
         assertEquals("$label: handed the account", (read as TwoRegisterInstruction).registerA, answered[first + 1].registers().single())
         assertTrue("$label: the answer's stock kept in order", kept(stockAnswered, answered))
         assertTrue("$label: the callback reads the account itself", stockAnswered.any { (it.reference() as? FieldReference)?.toString() == site.account })
-        // The store takes the session and the account, or, on 459's v7a build (`LX/02UY;->A0N` on 386513438),
-        // is got from the session first and takes the server's answer, cast first thing, with the account.
+        // The store takes the session and the account (`LX/01X3;->A1b` on 386614099).
         val user = FixtureDex.models(bundle).user
-        val answer = stockAnswered.firstOrNull { it.opcode == Opcode.CHECK_CAST }?.let { (it.reference() as TypeReference).type }
         assertTrue("$label: the answer is the block going through, which stores the account's new friendship", stockAnswered.any {
             val takes = it.method()?.parameterTypes?.map(Any::toString) ?: return@any false
-            takes == listOf("Lcom/instagram/common/session/UserSession;", user) || (answer != null && user in takes && answer in takes)
+            takes == listOf("Lcom/instagram/common/session/UserSession;", user)
         })
 
         // The id bridge reads an account's id exactly as the removal reads each owner's.

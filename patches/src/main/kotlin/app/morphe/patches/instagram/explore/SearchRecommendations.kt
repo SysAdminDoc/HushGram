@@ -100,11 +100,10 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * Finds the one static check taking one unit and answering a boolean that loads
  * [END_OF_SERP_RECOMMENDATION], then every method outside its class asking it. Two of them build
  * the results page out of the list of units: the merged lambda whose `invoke` casts its second
- * argument to a list before it asks the check, and the static method with one list parameter. 458 merges two more bodies into the class
- * behind a `$t` test (`LX/0Vtj;->invoke` on 386421780), two of the three taking the units, so
- * every such cast is a site and no path may reach the check around them all. 459's 32-bit builds
- * ask through helpers of the check's own class, called on its singleton (`LX/0J1a;->A03` and `A04`
- * on 386513438), so calling one of those counts as asking. Other
+ * argument to a list before it asks the check (every such cast is a site, and no path may reach the
+ * check around them all), and the static method with one list parameter. Every 460 build's lambda
+ * asks through a helper of the check's own class (`LX/0XVg;->A03`, which asks `A02`, on
+ * 386614099), so calling one of those counts as asking. Other
  * askers (a timing logger) take no list and are left alone. One more, the static reducer
  * that hands back the results state it's given, reads a fetched page's units from one list field
  * and asks the page whether more pages come after it, in a final `()Z` method of the page's class.

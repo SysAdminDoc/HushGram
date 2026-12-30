@@ -27,7 +27,7 @@ internal const val NOTE_CARD = "$EXTENSION_PACKAGE/misc/NoteBubble;->card(J)J"
  * The key the Compose trace of the card a note sits in on the notes row over the inbox starts with.
  * Every 460 build logs the key without its label (in `A0E` of `LX/0F2V;`, `LX/0EWI;`, `LX/0E85;` and
  * `LX/0D2C;` across the four). The key moves with the card's source, so it holds for one version
- * only: 457's and 458's was 0x4191fbaa, 456's 0xb2ebae6f.
+ * only.
  */
 internal const val NOTE_CARD_TRACE_KEY = 0x58ad4862
 
@@ -91,9 +91,9 @@ private fun Instruction.writesWide(register: Int) =
  * before its first read, where the paths meet.
  *
  * A read lands in the register the wide move right after it copies it to, or else in its own
- * register. 459's 32-bit ARM build (386513438) reads the fill straight into v11 where the others
- * move it into v50. A read over the register it took its object from, with no move after it, is a
- * scratch read on its way somewhere else, and lands nowhere.
+ * register. Every 460 build reads the fill straight into v11 (`LX/0EWI;->A0E` on 386614099), and
+ * the one or two reads it moves on go to other registers. A read over the register it took its
+ * object from, with no move after it, is a scratch read on its way somewhere else, and lands nowhere.
  */
 internal fun noteCardFill(code: List<Instruction>): NoteCardFill? {
     val landed = code.indices.mapNotNull { at ->

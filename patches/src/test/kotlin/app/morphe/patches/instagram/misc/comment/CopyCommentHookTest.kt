@@ -52,7 +52,7 @@ class CopyCommentHookTest {
         }
     }
 
-    /** 459's v7a build merges the stock callback with others; it dismisses for every tag but the one it compares. */
+    /** Every 460 build merges the stock callback with others (LX/0gfX; on 386614099); this one dismisses for every tag but the one it compares. */
     @Test fun aMergedCallbackThatDismissesForTheStockRowsTagIsAccepted() {
         val native = CommentWorld.nativeClasses("First", mergedTagKept = 2)
         val patch = PatchContexts.of(native + extension())

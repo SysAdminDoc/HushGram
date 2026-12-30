@@ -214,7 +214,7 @@ class HideCommentLikesTest {
                 continue
             }
             if (plan.readsLambda(classes)) {
-                // The column invokes the lambda and adds its answer itself (LX/0dst;->A0o on 386513438):
+                // The column invokes the lambda and adds its answer itself (LX/0TVJ;->A0p on 386614099):
                 // the check goes on the field read and a yes goes past the add.
                 assertEquals("$label: the read, the invoke, its answer and the null check before the add",
                     listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ),

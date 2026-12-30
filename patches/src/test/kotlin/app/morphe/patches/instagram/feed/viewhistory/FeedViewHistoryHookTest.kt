@@ -280,10 +280,9 @@ class FeedViewHistoryHookTest {
         const val POOLED = 7
 
         /**
-         * Where 459 adds feed_view_info, in each of its builds: one place, the Home request's builder
-         * (arm64 386513489 `03cb.A02`, armeabi-v7a 386513438 `03iu.A02`, x86 386513440 `03dh.A02`),
-         * and no string pool holds the name. 458 also added it in the Threads text-post feed's
-         * request (`0Kju.A00`, called by `0iLY.A02` for feed/text_post_app_timeline/), which 459 dropped.
+         * Where 460 adds feed_view_info, in each of its builds: one place, the Home request's builder
+         * (arm64 386614099 `03ch.A02`, armeabi-v7a 386614098 `03iz.A02`, x86 386614100 `03dn.A02`,
+         * x86_64 386614101 `03ch.A02`), and no string pool holds the name.
          */
         const val SITES = 1
         val PUBLIC_FINAL = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
