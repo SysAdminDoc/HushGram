@@ -29,6 +29,7 @@ import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireLocals
@@ -468,9 +469,10 @@ private fun List<Instruction>.indexOfFirstBouncyReadAfter(start: Int, skipped: F
 private fun Method.repostReads(type: String, outlined: (MethodReference) -> String?): List<RepostRead> {
     val code = implementation?.instructions?.toList() ?: return emptyList()
     val reads = mutableListOf<RepostRead>()
+    val landings by lazy { jumpTargets() }
     for ((at, instruction) in code.withIndex()) {
         if (instruction.opcode == Opcode.INVOKE_STATIC) {
-            val compared = comparedRead(code, at)
+            val compared = comparedRead(code, at) { landings }
             if (compared != null) {
                 reads += RepostRead(type, name, parameterTypes.map(CharSequence::toString), at + 1, compared.first, compared.second)
                 continue
@@ -501,8 +503,11 @@ private fun Method.repostReads(type: String, outlined: (MethodReference) -> Stri
  * A compare of a tree value in place: a static call handing a tree, the Boolean to compare with and
  * [REPOSTS_HASH] to a helper answering whether they match, the answer kept by the next instruction.
  * Answers the register the answer is in and the one holding the Boolean, or null for any other call.
+ * Where the answer lands on the Boolean's own register (0IOn.handleMessage on 386614051), the
+ * Boolean is read from the register it was copied out of right before the call, which still holds
+ * it; any other way of reaching the call fails the patch.
  */
-private fun comparedRead(code: List<Instruction>, at: Int): Pair<Int, Int>? {
+private fun comparedRead(code: List<Instruction>, at: Int, landings: () -> Set<Int>): Pair<Int, Int>? {
     val call = code[at] as? FiveRegisterInstruction ?: return null
     val called = (call as ReferenceInstruction).reference as MethodReference
     val parameters = called.parameterTypes.map(CharSequence::toString)
@@ -510,8 +515,23 @@ private fun comparedRead(code: List<Instruction>, at: Int): Pair<Int, Int>? {
     if (call.registerCount != 3 || !code.hashLoadedInto(call.registerE, at)) return null
     val result = code.getOrNull(at + 1)
     if (result?.opcode != Opcode.MOVE_RESULT) return null
-    return (result as OneRegisterInstruction).registerA to call.registerD
+    val answer = (result as OneRegisterInstruction).registerA
+    if (answer != call.registerD) return answer to call.registerD
+    val copy = (at - 1 downTo maxOf(0, at - HASH_REACH - 1)).firstOrNull { back ->
+        code[back].opcode.setsRegister() && (code[back] as? OneRegisterInstruction)?.registerA == answer
+    }?.takeIf { code[it].opcode in MOVE_OBJECTS }
+        ?: refuse("a compare of $REPOSTS_FIELD keeps its answer over the Boolean it compared with, which isn't a copy")
+    val source = (code[copy] as TwoRegisterInstruction).registerB
+    val between = (copy + 1 until at).map(code::get)
+    if (between.any { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA in setOf(source, answer) } ||
+        (copy + 1..at).any { it in landings() }
+    ) {
+        refuse("a compare of $REPOSTS_FIELD keeps its answer over the Boolean it compared with, and its copy can change on the way")
+    }
+    return answer to source
 }
+
+private val MOVE_OBJECTS = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
 /**
  * 458's outlined compare of a tree value: a static call handing a tree, [REPOSTS_HASH] and, for one
@@ -632,13 +652,22 @@ internal fun filterRepostReads(reads: List<RepostRead>) {
             continue
         }
         if (read.expected >= 0) {
-            if (read.register > 15 || read.expected > 15) {
-                refuse("${first.type}->${first.name} compares the tree read in v${read.expected} and v${read.register}, past what a plain invoke can name")
+            if (read.register > 15) {
+                refuse("${first.type}->${first.name} compares the tree read into v${read.register}, past what a plain invoke can name")
             }
+            // A Boolean past v15 (v29 on 386614051) is copied into a register nothing reads before writing it again.
+            val copy = if (read.expected > 15) {
+                runCatching { method.getFreeRegisterProvider(read.at + 1, 1, read.register, read.expected).getFreeRegister4Bit() }
+                    .getOrElse { refuse("${first.type}->${first.name} compares the tree read with v${read.expected}, and no register up to v15 is free to copy it into") }
+            } else {
+                -1
+            }
+            val expected = if (copy >= 0) copy else read.expected
+            val moved = if (copy >= 0) "move-object/from16 v$copy, v${read.expected}\n" else ""
             method.addInstructions(
                 read.at + 1,
                 """
-                    invoke-static { v${read.register}, v${read.expected} }, $REPOSTS_ELIGIBLE_MATCH
+                    ${moved}invoke-static { v${read.register}, v$expected }, $REPOSTS_ELIGIBLE_MATCH
                     move-result v${read.register}
                 """,
             )
