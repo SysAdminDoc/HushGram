@@ -254,14 +254,6 @@ class UploadStoriesAtFullQualityHookTest {
         assertPhotoHooked("stand-in", context.mutableClassDefBy(encoder).methods.single { it.name == "A02" })
     }
 
-    /** Some builds move Bitmap.compress into a helper, and a class handing that helper the format is still the setup. */
-    @Test
-    fun aSetupCompressingThroughAHelperIsStillFound() {
-        val context = PatchContexts.of(photoClasses(throughHelper = true))
-        val setup = findPhotoSetup()
-        assertEquals("the setup", encoder to "A02", setup.method.definingClass to setup.method.name)
-    }
-
     /** A photo setup with nothing compressing a bitmap beside it isn't the one, and the patch says so. */
     @Test
     fun aPhotoSetupThePatchCantReadFails() {
@@ -844,23 +836,26 @@ class UploadStoriesAtFullQualityHookTest {
         )
     }
 
-    /** Shaped like 460's (`0G3W.A02` on 386614099): the renderer naming both picture types and calling the setup, whose class calls Bitmap.compress. */
-    private fun photoClasses(compress: Boolean = true, throughHelper: Boolean = false): List<ClassDef> {
+    /**
+     * Shaped like 460's (`0G3W.A02` on 386614099): the renderer naming both picture types and calling the setup, whose
+     * class hands a compress format to the helper calling Bitmap.compress (`0G3U.A05` to `0AtB.A1V` on 386614099).
+     */
+    private fun photoClasses(compress: Boolean = true): List<ClassDef> {
         val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
         val instance = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
         val bitmap = "Landroid/graphics/Bitmap;"
         val parameters = listOf(bitmap, store, "I", "I")
         val format = "Landroid/graphics/Bitmap\$CompressFormat;"
-        val compressCall = when {
-            throughHelper -> "invoke-static {v0}, LX/compressHelper;->A02($format)Z"
-            compress -> "invoke-virtual {v0, v0}, $bitmap->compress(Ljava/lang/Object;)Z"
-            else -> "invoke-virtual {v0, v0}, $bitmap->sameAs(Ljava/lang/Object;)Z"
+        val compressCall = if (compress) {
+            "sget-object v0, $format->JPEG:$format\n invoke-static {v0, v1, v1, v1}, LX/0AtB;->A1V(${format}${bitmap}Ljava/io/OutputStream;I)Z"
+        } else {
+            "invoke-virtual {v1, v1}, $bitmap->sameAs(Ljava/lang/Object;)Z"
         }
         val setup = method(encoder, "A02", parameters, encoder, 1, static, "const/4 v0, 0x0\n return-object v0")
         val compressing = method(
             encoder, "A05", emptyList(), "Z", 2, instance,
             """
-                const/4 v0, 0x0
+                const/4 v1, 0x0
                 $compressCall
                 move-result v1
                 return v1

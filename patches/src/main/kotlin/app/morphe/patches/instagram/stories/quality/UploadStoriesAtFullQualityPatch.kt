@@ -111,20 +111,21 @@ private const val GET_INT = "getInt"
  * type, and every server gate read after the check, keeps Instagram's own answer, so the 1440
  * experiment and the server's own caps still decide where they apply.
  *
- * Measured on 452 (2026-10-23, #37): with the switch on a 10 s story goes up at 1080x1920 and
- * 9.2 Mbps (7.1 Mbps off on a 1080 wide screen), but the server keeps one 720x1280 rendition near
- * 1.2 Mbps either way, as it does for @instagram's own stories, while reels get a ladder to 1080p.
- * Story photos already go up at 1440x2560 (quality 84) and are served at 1080x1920.
+ * Measured on a build before 460 (2026-10-23, #37): with the switch on a 10 s story goes up at
+ * 1080x1920 and 9.2 Mbps (7.1 Mbps off on a 1080 wide screen), but the server keeps one 720x1280
+ * rendition near 1.2 Mbps either way, as it does for @instagram's own stories, while reels get a
+ * ladder to 1080p. Story photos already go up at 1440x2560 (quality 84) and are served at 1080x1920.
  *
  * The photo size step (`0G4X.A01` on 386614099) has larger sizes the server can turn on, 2048
  * to 8192 on the longest side, each keeping a photo at least nine tenths that big at its own size up
  * to it. The photo renderer passes them all off. Photo size turns on the 3072, 4096 and 8192 ones up
  * to its choice, through [PHOTO_TIER_HOOK] at the start of the step.
  *
- * Traced on 454 (2026-11-11, #37): the video that goes up is encoded from the server's upload settings
- * reply (`0cva.A01` on 386614099), at its [TRANSCODE_DIMENSION] on the short side (1080) and the 30 fps default, not
- * from the width step's answer. Video resolution and Video frame rate reach that encode through
- * [UPLOAD_SIZE_HOOK] and [FRAME_RATE_HOOK] right before it's built.
+ * Traced 2026-11-11 (#37), and the same on 386614042 to 386614101: the video that goes up is
+ * encoded from the server's upload settings reply (`0cva.A01` on 386614099), at its
+ * [TRANSCODE_DIMENSION] on the short side (1080 then) and the 30 fps default, not from the width
+ * step's answer. Video resolution and Video frame rate reach that encode through [UPLOAD_SIZE_HOOK]
+ * and [FRAME_RATE_HOOK] right before it's built.
  */
 @Suppress("unused")
 val uploadStoriesAtFullQualityPatch = patch(
@@ -463,8 +464,9 @@ internal fun raiseWidth(step: WidthStep) {
 /**
  * Where a photo's JPEG is set up: the one static factory called from the method that names both
  * [IMAGE_WEBP] and [IMAGE_JPEG], building its own class from a bitmap, an object and two ints (the
- * quality first), in a class that compresses the bitmap itself or through a helper (`0G3U.A02` on
- * 386614099).
+ * quality first), in a class that hands a compress format to the helper calling Bitmap.compress
+ * (`0G3U.A02` on 386614099, whose class's `A05` hands it to `0AtB.A1V`; no 460 build's setup class
+ * calls Bitmap.compress itself, 386614042 to 386614101).
  */
 internal fun findPhotoSetup(): PhotoSetup {
     val naming = classesLoadingString(IMAGE_WEBP).flatMap { classDef ->
@@ -485,11 +487,10 @@ internal fun findPhotoSetup(): PhotoSetup {
 /** Where the photo's quality is swapped: the static setup, handed it as its third parameter. */
 internal class PhotoSetup(val method: MethodReference)
 
-/** Calls Bitmap.compress, or hands a compress format to the helper some builds moved that call into. */
+/** Reads a compress format or hands one to a call, as the helper holding Bitmap.compress takes it. */
 private fun Method.compressesBitmap(): Boolean = readOnly().implementation?.instructions?.any { instruction ->
     when (val reference = (instruction as? ReferenceInstruction)?.reference) {
-        is MethodReference -> reference.definingClass == BITMAP && reference.name == "compress" ||
-            reference.parameterTypes.any { it.toString() == COMPRESS_FORMAT }
+        is MethodReference -> reference.parameterTypes.any { it.toString() == COMPRESS_FORMAT }
         is FieldReference -> reference.type == COMPRESS_FORMAT
         else -> false
     }
