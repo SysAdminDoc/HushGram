@@ -374,6 +374,7 @@ Every HushGram release, newest first.
 * **Tooling:** The release walk stops at once with the reason when its emulator dies, instead of waiting about 50 minutes on a dead ADB call. Every ADB call it makes now has a time limit.
 * **Tooling:** The translation tables are generated as one class per language, split further past 1 MB, instead of one 12.8 MB file. Lint reads every file at its default size limit again.
 * **Tooling:** the extension's unit tests start a fresh test process every 50 test classes, so their memory stays level on long runs instead of running out.
+* **Tooling:** The injected-register check's `sites returns` rule counts a primitive's `return` and `return-wide` too, so the chat padding getters are held to one return each. The check's own stand-in run builds empty zips again, since the ABI comparison opens both APKs.
 * **Tooling:** The injected-register check stops with a clear message when the clean APK is another ABI's build than the patched one. A device build carries a raised version code, so before this an armeabi-v7a or x86 build was quietly compared with the arm64 fixture and failed on thousands of "removed" methods. It and the split merge now ask for 3 GB of memory instead of 8 and 6, which is enough for every declared build.
 * HushGram's background threads close after ten idle seconds and start again for the next task, instead of staying for the life of the app.
 * Hide shopping now also hides the product labels a tap on a post shows, the View shop bar under the photo and the Shop button on profiles, without leaving a gap.
