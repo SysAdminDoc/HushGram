@@ -98,7 +98,7 @@ class StartFeedVideosWithSoundHookTest {
         assertEquals("the hook sets the register the call hands over", flag, (code[ask + 3] as OneRegisterInstruction).registerA)
         assertEquals("to true", 1, (code[ask + 3] as NarrowLiteralInstruction).narrowLiteral)
         assertEquals("the hook tests that register", flag, (code[ask - 1] as OneRegisterInstruction).registerA)
-        val p0 = context.start().implementation!!.registerCount - 11
+        val p0 = context.start().implementation!!.registerCount - 12
         assertEquals("the controller is read from its own register", listOf(p0), code[ask].arguments())
         assertEquals("the session is the controller's own field", "$controller->session:$userSession", code[ask + 5].referenceText())
         val session = (code[ask + 5] as TwoRegisterInstruction).registerA
@@ -165,8 +165,9 @@ class StartFeedVideosWithSoundHookTest {
 
     @Test
     fun aVideoStartThatDoesNotSetTheFlagOnceFails() {
+        // A flag copied into the call's register from another isn't a constant there; every 460 build loads it in place.
         for (shape in listOf(StartShape.NO_CALL, StartShape.TWO_STATES, StartShape.FLAG_FROM_A_CALL, StartShape.STATE_REWRITTEN,
-                StartShape.COPIED_FROM_A_CALL)) {
+                StartShape.COPIED_DOWN, StartShape.NO_INTEGER)) {
             val context = PatchContexts.of(classes(shape = shape))
             val failure = assertThrows(shape.name, PatchException::class.java) { findFeedSoundSite() }
             assertTrue("$shape: ${failure.message}", failure.message!!.contains("found 0") || failure.message!!.contains("found 2"))
@@ -175,8 +176,9 @@ class StartFeedVideosWithSoundHookTest {
     }
 
     /**
-     * 457 branches onto the flag call from after the state is made (06mS.A0D on 386314341): the branch lands on the
-     * hook, the flag call still follows it, and nothing outside the hook goes straight to the call.
+     * 460 branches onto the flag call from after the state is made (five branches in LX/03kF;->A03 on 386614099, the
+     * same on every build): the branch lands on the hook, the flag call still follows it, and nothing outside the hook
+     * goes straight to the call.
      */
     @Test
     fun aJumpOntoTheCallLandsOnTheHook() {
@@ -192,29 +194,6 @@ class StartFeedVideosWithSoundHookTest {
         assertEquals("the branch lands on the hook", 1, code.take(ask - 1).count { it.jumpTarget() == ask - 1 })
         assertTrue("nothing outside the hook goes straight to the call", code.take(ask - 1).none { it.jumpTarget() == call })
         assertEquals("what's left of the method", original + hookLength, code.size)
-    }
-
-    /**
-     * 459's v7a build works the flag out in a high register and copies it down for the call (const/16 v21, then
-     * move/from16 v0, v21 in LX/04hT;->A0T on 386513438): the copy's source is read as the flag, and the hook goes
-     * between the copy and the call, on the register the call hands over.
-     */
-    @Test
-    fun aFlagCopiedDownForTheCallIsReadThroughTheCopy() {
-        val context = PatchContexts.of(classes(shape = StartShape.COPIED_DOWN))
-        val original = context.start().code().map { it.describe() }
-
-        context.apply { applyFeedSound(findFeedSoundSite()) }
-
-        val code = context.start().code()
-        val ask = code.indexOfFirst { it.referenceText() == FEED_START_WITH_SOUND }
-        val call = ask - 1 + hookLength
-        assertEquals("the flag call follows the hook", "$item->setSound(Z)V", code[call].referenceText())
-        assertEquals("the copy comes right before the hook", Opcode.MOVE, code[ask - 2].opcode)
-        val flag = (code[call] as FiveRegisterInstruction).registerD
-        assertEquals("the hook tests the register the call hands over", flag, (code[ask - 1] as OneRegisterInstruction).registerA)
-        assertEquals("and sets it", flag, (code[ask + 3] as OneRegisterInstruction).registerA)
-        assertEquals("the original instructions keep their order", original, code.take(ask - 1).map { it.describe() } + code.drop(call).map { it.describe() })
     }
 
     /** A branch onto the call from before the state is made can't be told which state it hands the flag to. */
@@ -311,13 +290,15 @@ class StartFeedVideosWithSoundHookTest {
 
     private enum class StartShape {
         PLAIN, NO_CALL, TWO_STATES, FLAG_FROM_A_CALL, STATE_REWRITTEN, JUMP_TO_CALL, JUMP_AFTER_STATE, THIS_OVERWRITTEN,
-        COPIED_DOWN, COPIED_FROM_A_CALL,
+        COPIED_DOWN, NO_INTEGER,
     }
 
     /**
-     * A small app: a controller holding the user session, whose video start makes a state object, hands it a flag that
-     * is a 0 or a 1 on every path, and holds it; a state class with its two boolean setter; and a Reels controller whose
-     * audio toggle flips the account's audio state. The controller's key handler loads the string the finder looks for.
+     * A small app: a controller holding the user session, whose video start takes 460's eleven parameters (an Integer
+     * before the three ints, as LX/03kF;->A03 on 386614099 does; [StartShape.NO_INTEGER] leaves it out), makes a state
+     * object, hands it a flag that is a 0 or a 1 on every path, and holds it; a state class with its two boolean setter;
+     * and a Reels controller whose audio toggle flips the account's audio state. The controller's key handler loads the
+     * string the finder looks for.
      */
     private fun classes(
         controllers: Int = 1,
@@ -325,11 +306,12 @@ class StartFeedVideosWithSoundHookTest {
         sessions: Int = 1,
         statePublic: Boolean = true,
     ): List<ClassDef> {
+        // The first and second booleans, past the Integer when the start takes one.
+        val (firstFlag, secondFlag) = if (shape == StartShape.NO_INTEGER) "p8" to "p9" else "p9" to "p10"
         val flagInit = when (shape) {
             StartShape.FLAG_FROM_A_CALL -> "invoke-virtual { p0 }, $controller->soundSetting()Z\nmove-result v0"
-            StartShape.COPIED_DOWN -> "const/16 v1, 0x0\nif-eqz p8, :off\nconst/16 v1, 0x1\n:off"
-            StartShape.COPIED_FROM_A_CALL -> "invoke-virtual { p0 }, $controller->soundSetting()Z\nmove-result v1"
-            else -> "const/4 v0, 0x0\nif-eqz p8, :off\nconst/4 v0, 0x1\n:off"
+            StartShape.COPIED_DOWN -> "const/16 v1, 0x0\nif-eqz $firstFlag, :off\nconst/16 v1, 0x1\n:off"
+            else -> "const/4 v0, 0x0\nif-eqz $firstFlag, :off\nconst/4 v0, 0x1\n:off"
         }
         val make = """
             new-instance v2, $item
@@ -346,14 +328,16 @@ class StartFeedVideosWithSoundHookTest {
             StartShape.NO_CALL -> ""
             StartShape.TWO_STATES -> "invoke-virtual { v2, v0 }, $item->setSound(Z)V\nnew-instance v2, $item\ninvoke-virtual { v2, v0 }, $item->setSound(Z)V"
             StartShape.JUMP_TO_CALL, StartShape.JUMP_AFTER_STATE -> ":call\ninvoke-virtual { v2, v0 }, $item->setSound(Z)V"
-            StartShape.COPIED_DOWN, StartShape.COPIED_FROM_A_CALL -> "move v0, v1\ninvoke-virtual { v2, v0 }, $item->setSound(Z)V"
+            StartShape.COPIED_DOWN -> "move v0, v1\ninvoke-virtual { v2, v0 }, $item->setSound(Z)V"
             else -> "invoke-virtual { v2, v0 }, $item->setSound(Z)V"
         }
         val rewritten = if (shape == StartShape.STATE_REWRITTEN) "const/4 v2, 0x0" else ""
-        val jumpIn = if (shape == StartShape.JUMP_TO_CALL) "if-eqz p9, :call" else ""
-        val jumpAfter = if (shape == StartShape.JUMP_AFTER_STATE) "if-eqz p9, :call" else ""
+        val jumpIn = if (shape == StartShape.JUMP_TO_CALL) "if-eqz $secondFlag, :call" else ""
+        val jumpAfter = if (shape == StartShape.JUMP_AFTER_STATE) "if-eqz $secondFlag, :call" else ""
         val thisBefore = if (shape == StartShape.THIS_OVERWRITTEN) "const/4 p0, 0x0" else ""
-        val parameters = listOf(media, "Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;", "I", "I", "I", "Z", "Z", "Z")
+        val integer = if (shape == StartShape.NO_INTEGER) emptyList() else listOf("Ljava/lang/Integer;")
+        val parameters = listOf(media, "Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;") + integer +
+            listOf("I", "I", "I", "Z", "Z", "Z")
         val start = method(controller, "start", parameters, "V", 10, body = """
             $thisBefore
             $flagInit

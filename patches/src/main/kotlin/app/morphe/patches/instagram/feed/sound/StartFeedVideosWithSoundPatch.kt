@@ -35,7 +35,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
@@ -120,7 +119,7 @@ val startFeedVideosWithSoundPatch = patch(
  * The video start method, the index of the call that gives the video's state object its sound flag,
  * the register holding that flag, the controller's user session field, the account audio state's
  * static factory and its boolean setter, and the three locals the hook may borrow there: the
- * extension's answer, the audio state, and the setter's second boolean where it takes one.
+ * extension's answer, the audio state, and the setter's second boolean.
  */
 internal class FeedSoundSite(
     val start: Method,
@@ -134,9 +133,9 @@ internal class FeedSoundSite(
 
 /**
  * The feed controller is the one class loading [FEED_CONTROLLER_STRING]. Its video start is the one
- * instance method returning void with the parameters (Media, x, y, z, int, int, int, boolean,
- * boolean, boolean), and in 460 an Integer before the ints (LX/03kF;->A03 on arm64, which the old
- * method of ten hands a null and a start at a given place hands that place), that makes one new state object, by a constructor taking (Media, x, int, int,
+ * instance method returning void with the parameters (Media, x, y, z, Integer, int, int, int,
+ * boolean, boolean, boolean) (LX/03kF;->A03 on arm64, which the method of ten without the Integer
+ * hands a null and a start at a given place hands that place), that makes one new state object, by a constructor taking (Media, x, int, int,
  * int, boolean, boolean), and then calls a method of that object taking one boolean, on the
  * register the object was made in. The register that call hands over is the flag, and every write
  * to it before the call must be a 0 or a 1.
@@ -151,9 +150,8 @@ internal fun findFeedSoundSite(): FeedSoundSite {
         ?: refuse("expected one class loading \"$FEED_CONTROLLER_STRING\", found ${holders.size}")
     val starts = controller.methods.filter { method ->
         val p = method.parameterTypes.map(Any::toString)
-        val numbers = p.drop(4).let { if (it.firstOrNull() == "Ljava/lang/Integer;") it.drop(1) else it }
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.implementation != null &&
-            p.firstOrNull() == MEDIA && numbers == listOf("I", "I", "I", "Z", "Z", "Z")
+            p.firstOrNull() == MEDIA && p.drop(4) == listOf("Ljava/lang/Integer;", "I", "I", "I", "Z", "Z", "Z")
     }
     val found = starts.mapNotNull { method -> flagCall(method)?.let { method to it } }
     val (start, call) = found.singleOrNull()
@@ -221,7 +219,8 @@ private fun flagCall(method: Method): FlagCall? {
             call.registerC == register
     }
     val at = calls.singleOrNull() ?: return null
-    // Every way to the call makes the object first (a build may branch onto the call from after it's made).
+    // Every way to the call makes the object first. 460 branches onto the call from after it's made
+    // (five branches in LX/03kF;->A03 on 386614099), and those go through the hook too.
     if (!passesFirst(method, at, newAt)) return null
     val flag = (code[at] as FiveRegisterInstruction).registerD
     // Nothing rewrites the made object's register between making it and the call.
@@ -229,25 +228,18 @@ private fun flagCall(method: Method): FlagCall? {
         val written = (code[k] as? OneRegisterInstruction)?.registerA ?: continue
         if (code[k].opcode.setsRegister() && written == register) return null
     }
-    // Every write that reaches the call is a plain 0 or 1, so the flag is a real boolean there. 459's v7a
-    // build keeps it high and copies it down for the call (const/16 v21, then move/from16 v0, v21 in
-    // 386513438's LX/04hT;->A0T), so a copy's own source is read the same way.
-    fun booleanAt(at: Int, register: Int, depth: Int): Boolean {
-        val writes = writesReaching(method, at, register)
-        return writes.isNotEmpty() && writes.all { k ->
-            when (code[k].opcode) {
-                in FLAG_CONSTANTS -> (code[k] as NarrowLiteralInstruction).narrowLiteral in 0..1
-                in FLAG_COPIES -> depth < 2 && booleanAt(k, (code[k] as TwoRegisterInstruction).registerB, depth + 1)
-                else -> false
-            }
-        }
+    // Every write that reaches the call is a plain 0 or 1, so the flag is a real boolean there. Every
+    // 460 build loads it straight into the register the call hands over (const/4 v3 in LX/03kF;->A03
+    // on 386614099).
+    val writes = writesReaching(method, at, flag)
+    val boolean = writes.isNotEmpty() && writes.all { k ->
+        code[k].opcode in FLAG_CONSTANTS && (code[k] as NarrowLiteralInstruction).narrowLiteral in 0..1
     }
-    if (!booleanAt(at, flag, 0)) return null
+    if (!boolean) return null
     return FlagCall(at, flag)
 }
 
 private val FLAG_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16)
-private val FLAG_COPIES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
 
 /** Whether every way into instruction [at] from the method's start, exception edges included, passes instruction [through]. */
 private fun passesFirst(method: Method, at: Int, through: Int): Boolean {

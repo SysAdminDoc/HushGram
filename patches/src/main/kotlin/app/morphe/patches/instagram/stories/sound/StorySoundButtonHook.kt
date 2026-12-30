@@ -78,7 +78,7 @@ internal fun findStorySoundButtonOrSkip(factory: MethodReference): StorySoundBut
  *   creates the same object its own `onKey` creates, the posted work a volume key hands on to set
  *   the sound from the media volume (Ao5 on 460);
  * - the mute: the one no-argument void method whose every implementation takes the account's audio
- *   state through [factory] and sets it (AkF on 460);
+ *   state through [factory] and sets it with one boolean (AkF on 460, calling A03(Z)V on all four builds);
  * - the sound on: the one no-argument boolean method whose every implementation asks the story
  *   sound check, the viewer's own `(Integer, boolean, boolean)` question (Ecv on 460);
  * - the extension's hook and its four stubs.
@@ -140,8 +140,7 @@ internal fun findStorySoundButton(factory: MethodReference): StorySoundButtonSit
         name != unmute && everyPlayer(name, "V") { _, code ->
             val calls = code.mapNotNull { it.called() }
             calls.any { it.toString() == factory.toString() } && calls.any {
-                it.definingClass == state && it.returnType == "V" &&
-                    it.parameterTypes.map(Any::toString).let { types -> types == listOf("Z") || types == listOf("Z", "Z") }
+                it.definingClass == state && it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("Z")
             }
         }
     })

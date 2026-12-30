@@ -31,6 +31,8 @@ private const val GALLERY_MEDIUM = "Lcom/instagram/common/gallery/Medium;"
 /** The name the comment box gives the still it makes of a picked picture. */
 private const val COMMENT_IMAGE = "comment_image_"
 private const val BITMAP = "Landroid/graphics/Bitmap;"
+/** The Unit every case of the pick returns. Every 460 build keeps Kotlin's own name for it. */
+private const val KOTLIN_UNIT = "Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;"
 private val pickGotos = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
 /**
@@ -100,13 +102,13 @@ private fun findGifPick(reply: GifReplyPlan, classes: Map<String, ClassDef>): Gi
     if (entersAround) refuse("gallery pick can reach its path read without casting its screen")
 
     // Right after the attach, the pick goes to the Unit return every one of its cases shares
-    // (kotlin.Unit's INSTANCE on every 460 build). The Unit is known by its shape: a static field
-    // holding its own class, returned as it's read.
+    // (LX/0OCg;->invoke on 386614099; 098 and 100 keep the pick as one case of a merged lambda),
+    // kotlin.Unit's INSTANCE read and returned from the same register.
     if (code.getOrNull(pickAt + 1)?.opcode !in pickGotos) refuse("gallery pick doesn't leave right after it attaches")
     val exit = flow.normal[pickAt + 1].single()
     val unit = code[exit]
     val back = code.getOrNull(exit + 1)
-    if (unit.opcode != Opcode.SGET_OBJECT || unit.field()?.let { it.type == it.definingClass } != true ||
+    if (unit.opcode != Opcode.SGET_OBJECT || unit.field()?.toString() != KOTLIN_UNIT ||
         back?.opcode != Opcode.RETURN_OBJECT || (back as OneRegisterInstruction).registerA != (unit as OneRegisterInstruction).registerA) {
         refuse("gallery pick leaves somewhere other than its Unit return")
     }

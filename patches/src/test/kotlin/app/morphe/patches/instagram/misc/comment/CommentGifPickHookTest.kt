@@ -27,7 +27,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 /**
- * #402: the comment box's gallery pick, shaped as 454's lambda case is. It reads the picked file's
+ * #402: the comment box's gallery pick, shaped as 460's is (LX/0OCg;->invoke on 386614099, its
+ * kotlin.Unit return up front). It reads the picked file's
  * path out of its Medium inside a try, scales the file, saves the still as comment_image_ and attaches
  * it to the screen, and the handler attaches whatever the still register holds. The hook goes right
  * after the path read and, on a 1, leaves through the shared Unit return with nothing attached.
@@ -151,23 +152,6 @@ class CommentGifPickHookTest {
         assertEquals(before, CommentWorld.snapshot(patch, untouched))
     }
 
-    /** 454's armeabi-v7a build reads its Unit as LX/00h7;->A00, a static holding its own class. */
-    @Test fun aUnitRedexRenamedIsStillThePicksReturn() {
-        val renamed = "sget-object v4, LX/00h7;->A00:LX/00h7;"
-        val patch = PatchContexts.of(world(pick.replace(unitExit, renamed)))
-        var plan: GifPickPlan? = null
-        val warnings = PatchLogCapture.notes { plan = discovering(PHOTO_PATCH) { gifPickOrNull(reply(), classPool()) } }
-        assertEquals(emptyList<String>(), warnings)
-        val found = plan ?: error("the gallery pick wasn't found")
-        assertEquals(1, found.exit)
-        discovering(PHOTO_PATCH) { applyGifPick(found) }
-        val code = invoke(patch).code()
-        val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
-        assertEquals("a sent GIF leaves through the renamed Unit", addresses[found.exit],
-            addresses[found.hookAt + 4] + (code[found.hookAt + 4] as OffsetInstruction).codeOffset)
-        assertEquals("LX/00h7;->A00:LX/00h7;", code[found.exit].field().toString())
-    }
-
     /** Any shape the hook can't prove leaves the pick and both bridges as they were, and says why. */
     @Test fun aPickItCantProveIsLeftAloneAndTheLogSaysWhy() {
         val cases = listOf(
@@ -191,6 +175,9 @@ class CommentGifPickHookTest {
             Triple("a null exit", world(pick.replace(unitExit, "const/4 v4, 0x0")),
                 "gallery pick leaves somewhere other than its Unit return"),
             Triple("a static of another type", world(pick.replace(unitExit, "sget-object v4, Ltest/PickHolder;->A00:$OBJECT")),
+                "gallery pick leaves somewhere other than its Unit return"),
+            // A static holding its own class that isn't kotlin.Unit: no 460 build renames the pick's Unit.
+            Triple("a static of its own class", world(pick.replace(unitExit, "sget-object v4, Ltest/PickHolder;->A00:Ltest/PickHolder;")),
                 "gallery pick leaves somewhere other than its Unit return"),
             Triple("the Unit read but another register returned", world(pick.replace("return-object v4", "return-object v5")),
                 "gallery pick leaves somewhere other than its Unit return"),
