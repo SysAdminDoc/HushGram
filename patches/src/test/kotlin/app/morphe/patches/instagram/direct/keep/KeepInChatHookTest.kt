@@ -94,17 +94,6 @@ class KeepInChatHookTest {
         assertStubs("stand-in", context, sent)
     }
 
-    /** 459 reuses the message's register only on its way to throwing, where no store or return follows. */
-    @Test
-    fun aMessageRegisterReusedOnlyToThrowIsAccepted() {
-        val context = PatchContexts.of(standIns(messages = listOf(messageParser(throwsOverMissing = true))))
-        val (parse, store) = findViewModeStore()
-        val sent = findSentMessage(parse, store)
-        keepViewModeInChat(parse, store)
-        keepSentMediaAsSent(sent)
-        assertMessageHooked("throwing stand-in", context, MESSAGE_PARSER, sent)
-    }
-
     @Test
     fun aMessageItCantTellApartFailsThePatch() {
         refusesSent("found none", standIns(messages = emptyList()))
@@ -740,10 +729,11 @@ class KeepInChatHookTest {
     )
 
     /**
-     * Shaped like 457's: a media parser storing the link's end after "url_expire_at_secs" and the
-     * picture after "media" into the media it builds, whose class checks the link's end against the
-     * clock, and a message parser reading a reply's quote with a static call between
-     * "replied_to_message" and its store. The quote's reader branches onto its one return.
+     * Shaped like 460's (02Ls and 02Hb on 386614099): a media parser storing the picture after
+     * "media" and then the link's end after "url_expire_at_secs" into the media it builds, whose
+     * class checks the link's end against the clock, and a message parser reading a reply's quote
+     * with a static call between "replied_to_message" and its store (02e1.A00, a static of the
+     * quote's own class). The quote's reader branches onto its one return.
      */
     private fun quoteStandIns(
         pictureType: String = "Lcom/instagram/feed/media/Media;",
@@ -757,10 +747,10 @@ class KeepInChatHookTest {
         val expiry = ImmutableFieldReference(PICTURE_MEDIA, "expires", expiryType)
         val parse = listOf<Instruction>(
             ImmutableInstruction21c(Opcode.NEW_INSTANCE, 2, ImmutableTypeReference(PICTURE_MEDIA)),
-            ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(EXPIRY_KEY)),
-            ImmutableInstruction22c(Opcode.IPUT_OBJECT, 1, 2, expiry),
             ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(PICTURE_KEY)),
             ImmutableInstruction22c(Opcode.IPUT_OBJECT, 1, 2, ImmutableFieldReference(PICTURE_MEDIA, "picture", pictureType)),
+            ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(EXPIRY_KEY)),
+            ImmutableInstruction22c(Opcode.IPUT_OBJECT, 1, 2, expiry),
             ImmutableInstruction11x(Opcode.RETURN_OBJECT, 2),
         )
         val check = mutableListOf<Instruction>(ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, 1, expiry))
@@ -843,7 +833,6 @@ class KeepInChatHookTest {
             writeReader: Boolean = false,
             sessions: Int = 1,
             sessionOwner: String = READER,
-            throwsOverMissing: Boolean = false,
         ): ClassDef {
             val reader = 3
             val visual = ImmutableFieldReference(MESSAGE, "visual", visualType)
@@ -874,11 +863,6 @@ class KeepInChatHookTest {
             if (senderStore) code += ImmutableInstruction22c(Opcode.IPUT_OBJECT, 1, message, sender)
             code += ImmutableInstruction10t(Opcode.GOTO, 1)
             code += ImmutableInstruction11x(Opcode.RETURN_OBJECT, message)
-            // 459 throws over a missing field with the exception's text in the message's register.
-            if (throwsOverMissing) {
-                code += ImmutableInstruction21c(Opcode.CONST_STRING, message, ImmutableStringReference("JSON field value was null for non-nullable type"))
-                code += ImmutableInstruction11x(Opcode.THROW, 0)
-            }
             val parse = ImmutableMethod(
                 type, "parseMessage", listOf(ImmutableMethodParameter("Lfixture/Reader;", null, null)), "Ljava/lang/Object;",
                 AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(reader + 1, code, null, null),

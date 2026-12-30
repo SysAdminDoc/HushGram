@@ -15,19 +15,13 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
-import app.morphe.util.ControlFlow
-import app.morphe.util.reachingWrites
 import app.morphe.util.returnEarlyClass
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 /** The extension's bridges to an Explore section's content and items, whose bodies [exploreItemBridges] writes. */
@@ -64,9 +58,9 @@ internal class ExploreItems(
  * is the item its ad replaces (the grid builder swaps the ad in at that index). Fails when any of it
  * isn't there exactly once.
  *
- * 458's 386421780 reads the content's keys in a static method beside the parser, LX/097J->A00, which
- * is handed the LX/097K the parser made, and stores each list where its loop ends, at the method's
- * foot: [GRID_ITEMS] into A0D, each item through LX/097L, which makes LX/097Y.
+ * Every 460 build's content parser reads the keys in its unsafeParseFromJson itself: on 386614099
+ * LX/0A7E makes LX/0A7G and stores [GRID_ITEMS] into A0D before it loads the next key, each item
+ * through LX/0A7H, which makes LX/0A84.
  */
 internal fun findExploreItems(): ExploreItems {
     val contentParser = parsersReading(TALL_REEL_ITEMS, GRID_ITEMS, "Ljava/util/List;").let { found ->
@@ -74,8 +68,8 @@ internal fun findExploreItems(): ExploreItems {
             ?: refuseItems("expected one parser loading $TALL_REEL_ITEMS and reading $GRID_ITEMS into a List, found ${found.size}")
     }
 
-    // More than one parser reads an ad's post and a post into a Media of a type it makes (two on
-    // 386314341). The grid's is the one whose instance the content parser's loop asks for each item.
+    // More than one parser reads an ad's post and a post into a Media of a type it makes (LX/0Dl0 and
+    // LX/0nAw on 386614098). The grid's is the one whose instance the content parser's loop asks for each item.
     val itemParsers = parsersReading(ITEM_AD, ITEM_MEDIA, MEDIA)
     if (itemParsers.isEmpty()) refuseItems("no parser loads $ITEM_AD and reads $ITEM_MEDIA into a $MEDIA")
     val asked = (contentParser.keyAt until contentParser.keyEnd).mapNotNullTo(HashSet()) { at ->
@@ -111,68 +105,30 @@ internal fun findExploreItems(): ExploreItems {
 
 /**
  * A parser method, where it loads its key, where the code reading that key's value ends (its field
- * write, or the next key when the write sits elsewhere), and the field the value goes into.
+ * write), and the field the value goes into.
  */
 private class ParsedKey(val method: Method, val code: List<Instruction>, val keyAt: Int, val keyEnd: Int, val field: FieldReference)
 
 /**
  * Each parser method loading both [only] and [key] that writes [key]'s value into a [fieldType]
  * field of a type it makes: the first such field write after the key, before the next key is
- * loaded, or the one such write that code branches out to with a value made there. A method
- * loading the keys without making what it writes into, as a model's writer would, isn't a parser.
+ * loaded. A method loading the keys without making what it writes into, as a model's writer
+ * would, isn't a parser.
  */
 private fun parsersReading(only: String, key: String, fieldType: String): List<ParsedKey> =
     classesLoadingString(only).flatMap { classDef ->
-        classDef.methods.filter { loadsString(it, only) && loadsString(it, key) }.map { classDef to it }
-    }.mapNotNull { (owner, method) ->
+        classDef.methods.filter { loadsString(it, only) && loadsString(it, key) }
+    }.mapNotNull { method ->
         val code = method.implementation?.instructions?.toList() ?: return@mapNotNull null
         val at = code.indices.firstOrNull { stringLoadedAt(code, it) == key } ?: return@mapNotNull null
         val next = code.indices.firstOrNull { it > at && stringLoadedAt(code, it) != null } ?: code.size
-        val own = at + 1 until next
-        fun writes(index: Int) = code[index].opcode == Opcode.IPUT_OBJECT &&
-            ((code[index] as ReferenceInstruction).reference as FieldReference).type == fieldType
-        val write = own.firstOrNull(::writes) ?: writeBranchedTo(method, code, own, ::writes) ?: return@mapNotNull null
+        val write = (at + 1 until next).firstOrNull { index ->
+            code[index].opcode == Opcode.IPUT_OBJECT && ((code[index] as ReferenceInstruction).reference as FieldReference).type == fieldType
+        } ?: return@mapNotNull null
         val field = (code[write] as ReferenceInstruction).reference as FieldReference
-        if (makes(owner, method, code, field.definingClass)) ParsedKey(method, code, at, minOf(write, next), field) else null
+        val makes = code.any { it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == field.definingClass }
+        if (makes) ParsedKey(method, code, at, write, field) else null
     }
-
-/**
- * The one field write that the key's code in [own] branches out to and that stores a value made in
- * [own]. 458's content reader builds a key's list in a loop and stores it where the loop ends,
- * after every other key's code.
- */
-private fun writeBranchedTo(method: Method, code: List<Instruction>, own: IntRange, writes: (Int) -> Boolean): Int? {
-    val flow = ControlFlow.of(method)
-    val landings = own.filter {
-        code[it] is OffsetInstruction && code[it].opcode !in setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.FILL_ARRAY_DATA)
-    }.mapNotNull { flow.normal[it].firstOrNull() }.filter { it !in own && it < code.size && writes(it) }.distinct()
-    return landings.singleOrNull()?.takeIf { write ->
-        val made = reachingWrites(method, code, (code[write] as TwoRegisterInstruction).registerA, write)
-        made.isNotEmpty() && made.all { it in own }
-    }
-}
-
-/**
- * Whether [method] makes a [type] itself, or is a static method of [owner] filling a [type] that
- * another of [owner]'s methods makes and hands it.
- */
-private fun makes(owner: ClassDef, method: Method, code: List<Instruction>, type: String): Boolean {
-    fun news(body: List<Instruction>) = body.any {
-        it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == type
-    }
-    if (news(code)) return true
-    val parameters = method.parameterTypes.map(Any::toString)
-    if (!AccessFlags.STATIC.isSet(method.accessFlags) || type !in parameters) return false
-    return owner.methods.any { parser ->
-        val body = parser.implementation?.instructions?.toList().orEmpty()
-        news(body) && body.any { call ->
-            val called = (call as? ReferenceInstruction)?.reference as? MethodReference
-            (call.opcode == Opcode.INVOKE_STATIC || call.opcode == Opcode.INVOKE_STATIC_RANGE) && called != null &&
-                called.definingClass == method.definingClass && called.name == method.name &&
-                called.returnType == method.returnType && called.parameterTypes.map(Any::toString) == parameters
-        }
-    }
-}
 
 private fun accessFlagsOf(field: FieldReference): Int =
     classDefBy(field.definingClass).fields.single { it.name == field.name && it.type == field.type }.accessFlags
