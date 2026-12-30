@@ -70,9 +70,10 @@ private fun Instruction.writes(register: Int): Boolean {
  * interface Instagram's handler for marking a chat read picks its message from, and it declares one
  * abstract question taking the account and answering whether the chat shows unread. Its one
  * implementation outside the extension, through the interfaces extending it, is the chat summary the
- * inbox draws its rows from. That summary's answer first asks itself a few no-argument booleans, each
- * of which shows the chat unread on its own on 451: Instagram's own Mark as unread flag is the one
- * the chat interface doesn't declare. Then it reads the chat's newest item through a chain of fields
+ * inbox draws its rows from (LX/04sE on 386614099, the chat interface LX/0JgL). That summary's answer
+ * first checks a few no-argument booleans of its own, each of which shows the chat unread on its own,
+ * asking some and reading the rest in place ([inlinedFlags]): Instagram's own Mark as unread flag is
+ * the one the chat interface doesn't declare. Then it reads the chat's newest item through a chain of fields
  * and checks that item's id against the last one the account has seen. The bridges read the
  * summary's chat key, and the newest item's id through the same fields, so the extension can tell
  * when a newer message comes in.
@@ -107,8 +108,9 @@ internal fun findReadHere(chat: String): ReadHereTargets {
             it.definingClass == summary.type && it.parameterTypes.map(Any::toString) == List(3) { TEXT_TYPE } && it.returnType == "Z"
         } == true
     }.one("check of the chat's newest item against the last one seen")
-    // A chat kept read waits for each of these, not just Mark as unread: on 451 the other two show
-    // the chat unread for an item the newest one doesn't cover, such as a pending or unseen one (#186).
+    // A chat kept read waits for each of these, not just Mark as unread: the other two, which the chat
+    // interface declares (ECt and ECs on 386614099), show the chat unread for an item the newest one
+    // doesn't cover, such as a pending or unseen one (#186).
     // The hook asks each one with invoke-virtual on the summary, so only those asked that way of this count.
     val self = answer.localRegisterCount()
     val asks = code.indices.take(compare).filter { at ->
@@ -173,8 +175,9 @@ private val FIELD_READS = setOf(
 )
 
 /**
- * The summary's flags [answer] runs inlined instead of asking: 454 inlines two of the three (03rs.Eiq on
- * 386014758 tests EJT's field and reads Ea5's Mark as unread value in place, and still asks EJS). Each
+ * The summary's flags [answer] runs inlined instead of asking: every 460 build inlines two of the three
+ * (04sE.EeT on 386614099 tests ECt's field A0Z and reads EUt's Mark as unread value A2x in place, and
+ * still asks ECs; 05kY.Emp, 04sZ.Ef1 and 04rV.EeW on 386614098, 386614100 and 386614101 do the same). Each
  * of those getters locks the summary's holder, the object the answer locks too, and answers from what
  * it reads off it. So every read off that holder before the answer turns to the newest item has to
  * start a stretch, up to the next holder read or call on the summary, that makes exactly one getter's

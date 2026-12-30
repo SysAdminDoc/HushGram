@@ -775,12 +775,13 @@ class MarkReadHookTest {
 }
 
 /**
- * Stand-ins for a chat's long press menu in the shapes 450 has: the enum naming both read actions,
- * the builder that offers Mark as unread on one chat once its capabilities allow it, the handler a
- * tap on the menu runs once Instagram hasn't blocked the action, Instagram's Mark as read for chats
- * picked together, Instagram's own handler for marking a chat read, the account, and the
- * extension's hooks and bridges. The chat receipt's fixture comes along, with its live sender the
- * static one 450 has, which fills in the receipt's details.
+ * Stand-ins for a chat's long press menu: the enum naming both read actions, the builder that offers
+ * Mark as unread on one chat once its capabilities allow it, the handler a tap on the menu runs once
+ * Instagram hasn't blocked the action, Instagram's Mark as read for chats picked together, Instagram's
+ * own handler for marking a chat read, the account, and the extension's hooks and bridges. Some keep a
+ * plainer shape than 460's, which the finders still take; the tests give the builder's late branch on
+ * an inlined check and the static handler their 460 forms. The chat receipt's fixture comes along,
+ * with its live sender static as 460's is (LX/069X;->A0A on 386614099), which fills in the receipt's details.
  */
 internal object MarkReadFixture {
     const val MENU = "Lfixture/ChatMenuAction;"
@@ -850,11 +851,12 @@ internal object MarkReadFixture {
     )
 
     /**
-     * The chat summary the inbox draws its rows from, shaped like 451's: its answer whether the chat
-     * shows unread asks a flag the chat declares, then Instagram's own Mark as unread flag, either of
-     * which answers unread, then reads the chat's newest item through its own fields and checks that
-     * item's id, after the account's, against the last one seen. v0 to v4 are locals, this is v5 and
-     * the account v6.
+     * The chat summary the inbox draws its rows from, a plainer form of 460's (LX/04sE;->EeT on
+     * 386614099): its answer whether the chat shows unread asks a flag the chat declares, then
+     * Instagram's own Mark as unread flag, either of which answers unread, then reads the chat's newest
+     * item through its own fields and checks that item's id, after the account's, against the last one
+     * seen. 460 holds its holder locked through all that and reads two of its three flags in place. v0
+     * to v4 are locals, this is v5 and the account v6, as on every 460 build.
      */
     fun summary(type: String = SUMMARY, keyFlags: Int = AccessFlags.PUBLIC.value): ClassDef {
         fun own(reference: ImmutableMethodReference) = ImmutableMethodReference(type, reference.name, reference.parameterTypes, reference.returnType)
@@ -896,9 +898,10 @@ internal object MarkReadFixture {
         listOf(NEWEST_ID, NEWEST_SENDER).map { ImmutableField(NEWEST, it.name, STRING, AccessFlags.PUBLIC.value, null, null, null) }, null)
 
     /**
-     * Where the queue reports a receipt's state, static as 451's is: the chat store hears the
-     * receipt's chat key once it's sent, and again once it's given up on. The two locals are v0 and
-     * v1, and the receipt, the store and the state are v2 to v4.
+     * Where the queue reports a receipt's state, static as 460's is (LX/0661;->A01 on 386614099): the
+     * chat store hears the receipt's chat key once it's sent, and again once it's given up on (460
+     * hands it the receipt's details beside the key). The two locals are v0 and v1, and the receipt,
+     * the store and the state are v2 to v4.
      */
     fun states(type: String = STATES, receipt: String = F.MUTATION, store: String = STORE): ClassDef {
         val equals = ImmutableMethodReference(STRING, "equals", listOf(OBJECT), "Z")
@@ -933,9 +936,9 @@ internal object MarkReadFixture {
             })
 
     /**
-     * The receipt's live sender, static as 450's is, which fills in the receipt's details from the
-     * thread and message ids it's handed, and the call that takes a chat's unread mark off beside
-     * it. The account, the detail and the three ids are v4 to v8.
+     * The receipt's live sender, static as 460's is (LX/069X;->A0A on 386614099), which fills in the
+     * receipt's details from the thread and message ids it's handed, and the call that takes a chat's
+     * unread mark off beside it (A0G there). The account, the detail and the three ids are v4 to v8.
      */
     fun sender(withSend: Boolean = true, fillsDetails: Boolean = true, unreadFlags: Int = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value): ClassDef =
         clazz(SENDER, listOfNotNull(
@@ -1012,7 +1015,8 @@ internal object MarkReadFixture {
 
     /**
      * The kinds of capability a chat has: an enum whose constructor takes a number ahead of the
-     * name, and whose [unreadName] constant is built on a copy, as 450 builds it.
+     * name, and whose [unreadName] constant is built on a copy, as 460 builds it (LX/02Bt;-><clinit>
+     * on 386614099, MARK_THREAD_AS_UNREAD there with bit 31).
      */
     fun capability(unreadName: String = MARK_UNREAD_CAPABILITY): ClassDef {
         val constant = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value or AccessFlags.ENUM.value
@@ -1033,7 +1037,8 @@ internal object MarkReadFixture {
     /**
      * v0 is the one local; the account, the chat's capabilities, the rows and the flag are v1 to v4.
      * Mark as unread is offered only to a chat with the capability for it, and then only without the
-     * flag, as 450 offers it after more checks.
+     * flag. This asks the capabilities and branches on the answer at once; 460 inlines the ask and
+     * branches past the flag's test (laterBranch, LX/06U6;->A03 on 386614099).
      */
     fun rows(type: String = ROWS, parameters: List<String> = listOf(USER_SESSION, CAPABILITIES, LIST, "Z")): ClassDef {
         val code = mutableListOf<Instruction>(
