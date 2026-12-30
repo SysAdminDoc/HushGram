@@ -783,6 +783,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Expand captions when the reel caption tap's method was found too (discussion #1168). */
+    public static boolean reelCaptionInPlace() {
+        return false;
+    }
+
     public static boolean feedAudioIcon() {
         return false;
     }

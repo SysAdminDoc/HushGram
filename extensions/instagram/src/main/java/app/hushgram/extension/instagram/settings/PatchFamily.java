@@ -334,7 +334,8 @@ public enum PatchFamily {
     HIDE_CAPTIONS(FamilyNames.HIDE_CAPTIONS, "hideCaptions", null, Settings.HIDE_CAPTIONS, Settings.HIDE_REEL_CAPTIONS,
             Settings.REEL_CAPTION_IN_COMMENTS),
     EXPAND_CAPTIONS(FamilyNames.EXPAND_CAPTIONS, "expandCaptions", null, Settings.EXPAND_CAPTIONS, Settings.EXPAND_REEL_CAPTIONS,
-            Settings.HIDE_FEED_HASHTAGS, Settings.HIDE_REEL_HASHTAGS, Settings.FEED_CAPTION_IN_PLACE),
+            Settings.HIDE_FEED_HASHTAGS, Settings.HIDE_REEL_HASHTAGS, Settings.FEED_CAPTION_IN_PLACE,
+            Settings.REEL_CAPTION_IN_PLACE),
     FEED_AUDIO_ICON(FamilyNames.FEED_AUDIO_ICON, "feedAudioIcon", null, Settings.HIDE_FEED_AUDIO_ICON,
             Settings.HIDE_FEED_TAG_ICON),
     FEED_AUTO_SCROLL(FamilyNames.FEED_AUTO_SCROLL, "feedAutoScroll", null, Settings.FEED_AUTO_SCROLL),
@@ -693,6 +694,23 @@ public enum PatchFamily {
         Set<PatchFamily> families = inBuildForTests;
         if (families != null) return families.contains(EXPAND_CAPTIONS);
         return EXPAND_CAPTIONS.inBuild() && SettingsStatus.captionInPlace();
+    }
+
+    /** Whether a test says this build opens captions on the reel, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean reelCaptionInPlaceForTests;
+
+    /**
+     * Whether this build can open a reel's caption on the reel when you tap "more" (discussion #1168).
+     * Expand captions goes in without it when the reel caption tap's method has moved, so that switch
+     * isn't offered then.
+     */
+    public static boolean reelCaptionInPlaceInBuild() {
+        Boolean forced = reelCaptionInPlaceForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(EXPAND_CAPTIONS);
+        return EXPAND_CAPTIONS.inBuild() && SettingsStatus.reelCaptionInPlace();
     }
 
     /** Whether a test says this build takes Reply off comments, instead of asking {@link SettingsStatus}. */
@@ -1450,6 +1468,9 @@ public enum PatchFamily {
         }
         if (family == EXPAND_CAPTIONS && !captionInPlaceInBuild()) {
             parts.add("Open captions on the post: not in this build (the caption tap didn't match)");
+        }
+        if (family == EXPAND_CAPTIONS && !reelCaptionInPlaceInBuild()) {
+            parts.add("Open captions on the reel: not in this build (the reel caption tap didn't match)");
         }
         if (family == HIDE_CAPTIONS && !reelCaptionInCommentsInBuild()) {
             parts.add("Caption at the top of reel comments: not in this build (the comments sheet's arguments didn't match)");

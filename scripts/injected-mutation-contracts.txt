@@ -7029,6 +7029,15 @@ once-call Lapp/hushgram/extension/instagram/feed/CaptionHashtags;->caption(Ljava
 # opens the comments as before; twice or elsewhere, it isn't the hook the patch wrote.
 start-call Lapp/hushgram/extension/instagram/feed/CaptionInPlace;->inPlace(Ljava/lang/Object;I)Z in static (LX/*;LX/*;LX/*;LX/*;Lcom/instagram/search/common/analytics/SearchContext;LX/*;LX/*;Ljava/util/HashMap;ZZZ)V pooled holding itas-android const:0x898
 once-call Lapp/hushgram/extension/instagram/feed/CaptionInPlace;->inPlace(Ljava/lang/Object;I)Z in static (LX/*;LX/*;LX/*;LX/*;Lcom/instagram/search/common/analytics/SearchContext;LX/*;LX/*;Ljava/util/HashMap;ZZZ)V pooled holding itas-android const:0x898
+# Open captions on the reel (discussion #1168). A tap on a reel's caption or its "more" posts the same
+# event, or its sibling that shortens a whole caption, from one static method taking the session, the
+# post, the surface, the delegate, two more objects, a SearchContext, a HashMap and three booleans, and
+# writing the SearchContext and the HashMap into the event (0Jf2.A04 on 386614099, the only method of
+# that shape on every 460 build). Expand captions hands its surface and its delegate to
+# CaptionInPlace.reelDelegate first thing there, the answer going back into the delegate. Left out, a
+# reel caption's tap opens the caption sheet as before; twice or elsewhere, it isn't the hook the patch wrote.
+start-call Lapp/hushgram/extension/instagram/feed/CaptionInPlace;->reelDelegate(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in static (Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;LX/*;LX/*;Lcom/instagram/search/common/analytics/SearchContext;Ljava/util/HashMap;ZZZ)V holding LX/*;->*:Lcom/instagram/search/common/analytics/SearchContext; LX/*;->*:Ljava/util/HashMap;
+once-call Lapp/hushgram/extension/instagram/feed/CaptionInPlace;->reelDelegate(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in static (Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;LX/*;LX/*;Lcom/instagram/search/common/analytics/SearchContext;Ljava/util/HashMap;ZZZ)V holding LX/*;->*:Lcom/instagram/search/common/analytics/SearchContext; LX/*;->*:Ljava/util/HashMap;
 # Each of the reel caption's two renders, the same two Hide captions asks in, also asks
 # CaptionLength.reelLines for its line count where the open caption's count and the closed one's
 # meet (#821). Left out, a reel caption stays at Instagram's count with the switch on; twice or

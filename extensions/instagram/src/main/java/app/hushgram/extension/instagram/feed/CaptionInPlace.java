@@ -16,7 +16,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
- * Helper for Open captions on the post (discussion #1168), a part of the Expand captions patch.
+ * Helper for Open captions on the post and Open captions on the reel (discussion #1168), a part of
+ * the Expand captions patch.
  * Tapping "more" on a cut caption, or the caption's text, lands in one static method of Instagram's
  * that picks what the tap does from its first boolean: true posts the event that opens the caption on
  * the post, where the caption's own screen hears it and lays the whole caption out in place, and
@@ -30,10 +31,19 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * Instagram sends it to the sheet even when the server says in place still goes there. A tap on a
  * caption that's already whole then opens nothing, as on the captions Instagram itself opens in
  * place, and the comment button still opens the comments.
+ *
+ * <p>Reels go by a switch of their own, Open captions on the reel. A tap on a reel's caption or its
+ * "more" lands in another static method, which posts the same event, or its sibling that shortens the
+ * caption when it's whole already, with a delegate the caption's controller asks to open it. A reel's
+ * delegate opens the caption and comments sheet. With no delegate the controller opens and shortens
+ * the caption in place with its own, as it does on the feeds, so the patch hands the delegate to
+ * {@link #reelDelegate} first thing in that method and the reels ({@link CaptionLength#REELS}) get none.
  */
 public final class CaptionInPlace {
     static final String HOOK = "caption in place";
+    static final String REEL_HOOK = "caption in place on reels";
     static final String COUNT_OPENED = "captions opened on the post";
+    static final String COUNT_REEL = "reel caption taps kept on the reel";
 
     private CaptionInPlace() {
     }
@@ -67,5 +77,38 @@ public final class CaptionInPlace {
 
     static boolean wanted() {
         return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.FEED_CAPTION_IN_PLACE.get();
+    }
+
+    /**
+     * Called by the patch first thing in the reel caption tap's method with the caption's [surface] and
+     * the [delegate] Instagram hands the caption's controller. Answers null for a reel's caption with
+     * Open captions on the reel on, so the controller opens or shortens it in place, and [delegate]
+     * otherwise: with the switch off, HushGram paused, another surface or anything thrown. Never throws.
+     */
+    @Nullable
+    public static Object reelDelegate(@Nullable Object surface, @Nullable Object delegate) {
+        return reelDelegateWith(surface, delegate, CaptionInPlace::reelsWanted);
+    }
+
+    /** {@link #reelDelegate} with the switch read from [on]; its own name, since the patch finds the hook by name. */
+    @Nullable
+    static Object reelDelegateWith(@Nullable Object surface, @Nullable Object delegate, BooleanSupplier on) {
+        if (delegate == null) return null;
+        try {
+            HookStatus.invoked(FamilyNames.EXPAND_CAPTIONS);
+            if (!(surface instanceof Enum)) return delegate;
+            String name = ((Enum<?>) surface).name();
+            if (!CaptionLength.REELS.contains(name) || !on.getAsBoolean()) return delegate;
+            HookStatus.counted(FamilyNames.EXPAND_CAPTIONS, COUNT_REEL);
+            Logger.printDebug(() -> "Caption tap on " + name + " stays on the reel instead of opening the comments");
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.EXPAND_CAPTIONS, REEL_HOOK, failure);
+            return delegate;
+        }
+    }
+
+    static boolean reelsWanted() {
+        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.REEL_CAPTION_IN_PLACE.get();
     }
 }

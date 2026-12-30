@@ -165,6 +165,7 @@ public final class Sketches {
         choice("hushgram_reel_caption_lines", ReelSketches::reelCaptionLines,
                 () -> L10n.t("1 line"), () -> L10n.t("Whole caption"));
         toggle("hushgram_hide_reel_hashtags", ReelSketches::hideReelHashtags);
+        toggle("hushgram_reel_caption_in_place", ReelSketches::reelCaptionInPlace);
         toggle("hushgram_hide_reel_header_line", ReelSketches::hideReelHeaderLine);
         BY_KEY.put("hushgram_reel_header_line_hidden", new Sketch(ReelSketches::whatToHideUnderNames, null,
                 Sketches::songAndPlace));
@@ -660,6 +661,11 @@ public final class Sketches {
             return;
         }
         captionedPost(p, 2, false);
+        captionSheet(p);
+    }
+
+    /** The comments sheet risen over the screen after "more", the caption's row at its top, then comments. */
+    static void captionSheet(Phone p) {
         float sheet = STATUS + 52;
         p.rect(0, sheet, WIDTH, HEIGHT + 6, 6, p.bar);
         p.rect(WIDTH / 2 - 6, sheet + 3, WIDTH / 2 + 6, sheet + 4.2f, 0.6f, p.line);

@@ -60,6 +60,7 @@ public class ReelCaptionsSettingsTest {
         Settings.HIDE_FEED_HASHTAGS.resetToDefault();
         Settings.HIDE_REEL_HASHTAGS.resetToDefault();
         Settings.FEED_CAPTION_IN_PLACE.resetToDefault();
+        Settings.REEL_CAPTION_IN_PLACE.resetToDefault();
         HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
@@ -86,10 +87,11 @@ public class ReelCaptionsSettingsTest {
         assertEquals("Reels", reels.getTitle().toString());
         int nameLine = indexOf(reels, Settings.HIDE_REEL_HEADER_LINE.key);
         assertTrue("Hide the line under names on reels is on Reels", nameLine >= 0);
-        assertEquals("then its line count and the hashtags (#771), right before the name line switch", nameLine - 3,
-                indexOf(reels, Settings.EXPAND_REEL_CAPTIONS.key));
-        assertEquals(nameLine - 2, indexOf(reels, Settings.REEL_CAPTION_LINES.key));
-        assertEquals(nameLine - 1, indexOf(reels, Settings.HIDE_REEL_HASHTAGS.key));
+        assertEquals("then its line count, the hashtags (#771) and the caption tap (#1168), right before the name line switch",
+                nameLine - 4, indexOf(reels, Settings.EXPAND_REEL_CAPTIONS.key));
+        assertEquals(nameLine - 3, indexOf(reels, Settings.REEL_CAPTION_LINES.key));
+        assertEquals(nameLine - 2, indexOf(reels, Settings.HIDE_REEL_HASHTAGS.key));
+        assertEquals(nameLine - 1, indexOf(reels, Settings.REEL_CAPTION_IN_PLACE.key));
         assertEquals("the name line's pick sits under it (#771)", nameLine + 1, indexOf(reels, Settings.REEL_HEADER_LINE_HIDDEN.key));
         int interest = indexOf(reels, Settings.HIDE_REEL_INTEREST.key);
         assertEquals("the #769 pair stays together", nameLine + 2, interest);
@@ -164,6 +166,7 @@ public class ReelCaptionsSettingsTest {
         open(EnumSet.of(PatchFamily.FEED_HEADER_LINE));
         assertNull(page.getPreferenceScreen().findPreference(Settings.EXPAND_REEL_CAPTIONS.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.FEED_CAPTION_IN_PLACE.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_CAPTION_IN_PLACE.key));
     }
     /**
      * Discussion #1168: Open captions on the post sits under Feed right after Hide hashtags in captions,
@@ -196,6 +199,38 @@ public class ReelCaptionsSettingsTest {
             assertNotNull(page.getPreferenceScreen().findPreference(Settings.HIDE_FEED_HASHTAGS.key));
         } finally {
             PatchFamily.captionInPlaceForTests = null;
+        }
+    }
+    /**
+     * Discussion #1168: Open captions on the reel sits under Reels right after its hashtags, starts off,
+     * needs no restart and is kept in a backup.
+     */
+    @Test public void theReelInPlaceSwitchFollowsTheReelHashtagsAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.EXPAND_CAPTIONS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.REEL_CAPTION_IN_PLACE.key);
+        assertNotNull(row);
+        assertEquals("Open captions on the reel", row.getTitle().toString());
+        assertEquals("Tapping \"more\" or the caption on a reel shows the whole caption right there instead of opening "
+                + "the comments. The comment button still opens them.", row.getSummary().toString());
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        assertEquals("right after the reels' hashtags", indexOf(reels, Settings.HIDE_REEL_HASHTAGS.key) + 1,
+                indexOf(reels, Settings.REEL_CAPTION_IN_PLACE.key));
+        assertFalse(row.isChecked());
+        assertTrue("usable without Expand captions on reels", row.isEnabled());
+        assertFalse("read at each tap", Settings.REEL_CAPTION_IN_PLACE.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_CAPTION_IN_PLACE.key));
+        assertTrue(PatchFamily.EXPAND_CAPTIONS.switches.contains(Settings.REEL_CAPTION_IN_PLACE));
+    }
+    /** A build where Expand captions went in without the reel caption tap offers the feed's switch and not this one. */
+    @Test public void withoutTheReelCaptionTapThereIsNoReelInPlaceSwitch() throws Exception {
+        PatchFamily.reelCaptionInPlaceForTests = false;
+        try {
+            open(EnumSet.of(PatchFamily.EXPAND_CAPTIONS));
+            assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_CAPTION_IN_PLACE.key));
+            assertNotNull("the feed's switch stays", page.getPreferenceScreen().findPreference(Settings.FEED_CAPTION_IN_PLACE.key));
+        } finally {
+            PatchFamily.reelCaptionInPlaceForTests = null;
         }
     }
 }

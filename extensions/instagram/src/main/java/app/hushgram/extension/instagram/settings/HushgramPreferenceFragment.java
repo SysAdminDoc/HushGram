@@ -528,7 +528,9 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                 if (Settings.REEL_CAPTION_LINES.key.equals(key)) aliases.append(" caption captions lines more expand");
                 if (Settings.REEL_HOLD_TO_PAUSE.key.equals(key)) aliases.append(" press long press hold stop freeze still");
                 // Discussion #1168: "more" on a caption, opened in place or in the comments.
-                if (Settings.FEED_CAPTION_IN_PLACE.key.equals(key)) aliases.append(" caption captions more expand inline comments");
+                if (Settings.FEED_CAPTION_IN_PLACE.key.equals(key) || Settings.REEL_CAPTION_IN_PLACE.key.equals(key)) {
+                    aliases.append(" caption captions more expand inline comments");
+                }
                 if (Settings.SWIPE_SAVED_REELS.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Saved")).append(" saved collection collections bookmark");
                 }

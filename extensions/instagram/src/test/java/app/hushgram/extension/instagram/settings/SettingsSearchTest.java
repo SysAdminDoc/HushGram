@@ -326,12 +326,13 @@ public class SettingsSearchTest {
         }
     }
 
-    /** Discussion #1168: Open captions on the post is found by "more" and by "inline". */
+    /** Discussion #1168: Open captions on the post and on the reel are found by "more" and by "inline". */
     @Test public void moreFindsTheInPlaceSwitch() throws Exception {
         open(PatchFamily.EXPAND_CAPTIONS, PatchFamily.SPOOF_LOCATION);
         for (String query : new String[]{"more", "inline"}) {
             page.searchSettings(query);
             assertNotNull(query, visible(Settings.FEED_CAPTION_IN_PLACE.key));
+            assertNotNull(query, visible(Settings.REEL_CAPTION_IN_PLACE.key));
             assertNull(query, visible(Settings.SPOOF_LOCATION.key));
         }
     }

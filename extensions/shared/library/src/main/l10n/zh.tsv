@@ -3504,7 +3504,7 @@ Photo posts that play a song don't get the seek bar, its button or the time. Vid
 # context: Reels settings, under Hide captions on reels; a reel's comments sheet starts with the reel's caption (#893)
 Caption at the top of reel comments	Reels 评论顶部显示说明文字
 # context: Reels settings > summary of Caption at the top of reel comments; a post's comments already start with its caption (#893)
-A reel's comments open with its caption at the top, the way a post's comments do.	Reels 的评论会像帖子评论一样，在顶部显示说明文字.
+A reel's comments open with its caption at the top, the way a post's comments do.	Reels 的评论会像帖子评论一样，在顶部显示说明文字。
 # context: Comments settings, under Search comments; reopening the same post's or reel's comments scrolls back to where you were (#895)
 Keep your place in comments	记住评论的阅读位置
 # context: Comments settings > summary of Keep your place in comments (#895)
@@ -4361,6 +4361,10 @@ Saved %s	保存于 %s
 Open captions on the post	在帖子上展开说明文字
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	在动态中点按帖子的“更多”或说明文字，会直接在原处显示完整说明文字，而不是打开评论。评论按钮仍可打开评论。
+# context: Reels settings: title of a switch that makes tapping "more" on a reel's cut caption open the whole caption on the reel instead of the caption and comments sheet (discussion #1168). The same words as Open captions on the post in Feed settings, for a reel
+Open captions on the reel	在 Reels 上展开说明文字
+# context: Reels settings: help text for Open captions on the reel (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text over a reel
+Tapping "more" or the caption on a reel shows the whole caption right there instead of opening the comments. The comment button still opens them.	点按 Reels 的“更多”或说明文字，会直接在原处显示完整说明文字，而不是打开评论。评论按钮仍可打开评论。
 # context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
 Zoom view once photos	缩放仅限查看一次的照片
 # context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo

@@ -4357,6 +4357,10 @@ Saved %s	%s에 저장함
 Open captions on the post	게시물에서 캡션 펼치기
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	피드 게시물에서 ‘더 보기’나 캡션을 누르면 댓글을 여는 대신 그 자리에서 캡션 전체를 보여 줍니다. 댓글 버튼은 계속 댓글을 엽니다.
+# context: Reels settings: title of a switch that makes tapping "more" on a reel's cut caption open the whole caption on the reel instead of the caption and comments sheet (discussion #1168). The same words as Open captions on the post in Feed settings, for a reel
+Open captions on the reel	릴스에서 캡션 펼치기
+# context: Reels settings: help text for Open captions on the reel (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text over a reel
+Tapping "more" or the caption on a reel shows the whole caption right there instead of opening the comments. The comment button still opens them.	릴스에서 ‘더 보기’나 캡션을 누르면 댓글을 여는 대신 그 자리에서 캡션 전체를 보여 줍니다. 댓글 버튼은 계속 댓글을 엽니다.
 # context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
 Zoom view once photos	한 번만 볼 수 있는 사진 확대
 # context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo

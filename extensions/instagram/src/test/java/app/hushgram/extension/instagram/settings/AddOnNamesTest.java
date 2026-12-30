@@ -111,7 +111,7 @@ public class AddOnNamesTest {
             "commentPhotoBack", "commentTapReply", "commentGifFullScreen", "commentPhotoZoom", "autoTranslateComments", "feedFollow",
             "editsLabel", "feedHeaderLine", "homeReelsBelowName", "feedSave", "menuItems", "interestedEverywhere",
             "watchAgain", "activityBubbles", "hideCaptions", "reelCaptionInComments", "expandCaptions",
-            "captionInPlace", "feedAudioIcon", "feedAutoScroll", "blockedPosts", "homeTopBar", "keepReelsTopBar",
+            "captionInPlace", "reelCaptionInPlace", "feedAudioIcon", "feedAutoScroll", "blockedPosts", "homeTopBar", "keepReelsTopBar",
             "followingFeed", "followingMix", "favoritesFeed", "storiesTray", "trayMuted", "trayPages",
             "reelDeclutter", "reelDownload", "vp9Video", "onlineHistory", "storyViewers", "doubleTapLike",
             "likeAnimation", "reelsTab", "glassTabBar", "fullScreenBars", "reelsLightBars", "savedOnProfile",

@@ -38,7 +38,9 @@ import org.junit.Test
  * Open captions on the post (discussion #1168): in each build the one method both caption spans call
  * when tapped hands its surface and its first boolean to the extension first thing, and the answer goes
  * back into that boolean, which picks the caption opened on the post over the comments sheet. The rest
- * of the method stays as it was, and a build without it gets Expand captions without the switch.
+ * of the method stays as it was, and a build without it gets Expand captions without the switch. Open
+ * captions on the reel: the reel caption tap's method hands its surface and its delegate over the same
+ * way, the answer going back into the delegate.
  */
 class CaptionInPlaceHookTest {
     /** The hook is in the CaptionInPlace the bundle ships, public and static, and the status is there to rewrite. */
@@ -48,9 +50,12 @@ class CaptionInPlaceHookTest {
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         assertTrue("$CAPTION_IN_PLACE is not in the extension: $declared", CAPTION_IN_PLACE.substringAfter("->") in declared)
-        val status = ExtensionDex.classDef(SETTINGS_STATUS).methods.single { it.name == CAPTION_IN_PLACE_STATUS }
-        assertEquals("Z", status.returnType)
-        assertTrue(status.parameterTypes.isEmpty())
+        assertTrue("$REEL_CAPTION_IN_PLACE is not in the extension: $declared", REEL_CAPTION_IN_PLACE.substringAfter("->") in declared)
+        for (name in listOf(CAPTION_IN_PLACE_STATUS, REEL_CAPTION_IN_PLACE_STATUS)) {
+            val status = ExtensionDex.classDef(SETTINGS_STATUS).methods.single { it.name == name }
+            assertEquals("Z", status.returnType)
+            assertTrue(status.parameterTypes.isEmpty())
+        }
     }
 
     /** Every declared build: the one caption tap, its surface in p1 and its first boolean in p8, both low enough, hooked at its start. */
@@ -94,6 +99,27 @@ class CaptionInPlaceHookTest {
         assertNull(PatchContexts.of(listOf(tap(limit = 0x899))).let { _ -> findCaptionInPlaceOrWarn() })
     }
 
+    /**
+     * The reel caption tap the way 460 has it, cut down: found by the event the feed's tap makes and the
+     * delegate it takes, and hooked first thing with its surface (p2) and its delegate (p3), the answer
+     * cast back into the delegate. One taking another delegate isn't it, and the feed's half still goes in.
+     */
+    @Test
+    fun theReelStandInIsFoundAndHookedAtItsStart() {
+        val context = PatchContexts.of(listOf(tap(event = EVENT), reelTap()))
+        val site = findReelCaptionTap(findCaptionInPlace())
+        assertEquals(REEL_TYPE, site.type)
+        assertEquals("A04", site.name)
+        assertEquals("p2 of two locals", 4, site.surface)
+        assertEquals("p3 of two locals", 5, site.delegate)
+        val stock = context.classDefBy(REEL_TYPE).methods.single { it.name == "A04" }.code()
+        writeReelCaptionTap(site)
+        assertReelHooked("stand-in", context.mutableClassDefBy(REEL_TYPE).methods.single { it.name == "A04" }.code(), stock, site)
+
+        PatchContexts.of(listOf(tap(event = EVENT), reelTap(delegate = "Lfixture/Other;")))
+        assertNull(findReelCaptionTapOrWarn(findCaptionInPlace()))
+    }
+
     private fun refused(why: String, classDef: ClassDef) {
         val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(classDef)).let { _ -> findCaptionInPlace() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
@@ -103,7 +129,9 @@ class CaptionInPlaceHookTest {
         val label = bundle.name
         // What scripts/injected-mutation-contracts.txt picks the hooked method by: a static void method of
         // the rules' shape holding itas-android and the length limit, alone in the whole build.
-        val shaped = FixtureDex.methodsWhere(bundle, { true }) { method -> method.hasRuleShape() }
+        // The reel caption tap's rules pick it by its shape alone (see checkReel), so one walk finds both.
+        val found = FixtureDex.methodsWhere(bundle, { true }) { method -> method.hasRuleShape() || method.hasReelRuleShape() }
+        val shaped = found.filter { it.hasRuleShape() }
         val poolTypes = shaped.flatMap { it.code() }.mapNotNull { it.method() }
             .filter { it.returnType == STRING && it.parameterTypes.map(Any::toString) == listOf("I") }
             .mapTo(HashSet()) { it.definingClass }
@@ -140,6 +168,59 @@ class CaptionInPlaceHookTest {
         assertHooked(label, patched, stock, site.surface, site.inPlace)
         val asking = context.mutableClassDefBy(type).methods.filter { method -> method.code().any { it.method()?.toString() == CAPTION_IN_PLACE } }
         assertEquals("$label: only the tap asks", listOf(site.name), asking.map { it.name })
+
+        checkReel(bundle, tap, found.filter { it.hasReelRuleShape() }, surface)
+    }
+
+    /**
+     * The reel caption tap in [bundle]: the one method of the reel rules' shape, found from the feed's
+     * [tap], taking the same surface enum, which names both reel surfaces, and hooked at its start.
+     */
+    private fun checkReel(bundle: File, tap: Method, shaped: List<Method>, surface: ClassDef) {
+        val label = "${bundle.name} reels"
+        assertEquals("$label: the rules pick one method: ${shaped.map { "${it.definingClass}->${it.name}" }}", 1, shaped.size)
+        val reel = shaped.single()
+        val types = setOf(tap.definingClass, reel.definingClass)
+        val context = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classes(bundle, types).values))
+        val site = findReelCaptionTap(findCaptionInPlace())
+        assertEquals(label, reel.definingClass, site.type)
+        assertEquals(label, reel.name, site.name)
+        val registers = reel.implementation!!.registerCount
+        assertEquals("$label: the surface is p2", registers - 9, site.surface)
+        assertEquals("$label: the delegate is p3", registers - 8, site.delegate)
+        assertEquals("$label: the feed's surface enum", surface.type, reel.parameterTypes[2].toString())
+        val surfaceClasses = FixtureDex.withStringPools(bundle, listOf(surface)).associateBy { it.type }
+        for (name in REELS) {
+            assertTrue("$label: $name is one of the surfaces", surface.methods.any { FixtureDex.loads(it, name, surfaceClasses) })
+        }
+        val stock = reel.code()
+        writeReelCaptionTap(site)
+        val patched = context.mutableClassDefBy(site.type).methods.single {
+            it.name == site.name && it.parameterTypes.map(Any::toString) == site.parameters
+        }.code()
+        assertReelHooked(label, patched, stock, site)
+    }
+
+    /** The reel hook, its answer and the cast back to the delegate's type in front, then the method's own code. */
+    private fun assertReelHooked(what: String, code: List<Instruction>, stock: List<Instruction>, site: ReelCaptionTapSite) {
+        assertEquals("$what: three instructions more", stock.size + 3, code.size)
+        assertEquals("$what: a static call first", Opcode.INVOKE_STATIC, code[0].opcode)
+        assertEquals("$what: to the hook", REEL_CAPTION_IN_PLACE, code[0].method().toString())
+        val call = code[0] as FiveRegisterInstruction
+        assertEquals("$what: with the surface and the delegate", listOf(site.surface, site.delegate), listOf(call.registerC, call.registerD).take(call.registerCount))
+        assertEquals("$what: its answer", Opcode.MOVE_RESULT_OBJECT, code[1].opcode)
+        assertEquals("$what: into the delegate", site.delegate, (code[1] as OneRegisterInstruction).registerA)
+        assertEquals("$what: cast back", Opcode.CHECK_CAST, code[2].opcode)
+        assertEquals("$what: to the delegate's type", site.parameters[3], (code[2] as ReferenceInstruction).reference.toString())
+        assertEquals("$what: in its register", site.delegate, (code[2] as OneRegisterInstruction).registerA)
+        for (at in stock.indices) assertEquals("$what: $at as it was", stock[at].text(), code[at + 3].text())
+    }
+
+    private fun Method.hasReelRuleShape(): Boolean {
+        if (!AccessFlags.STATIC.isSet(accessFlags) || returnType != "V" || implementation == null) return false
+        val parameters = parameterTypes.map(Any::toString)
+        return parameters.size == 11 && parameters[0] == SIGNED_IN && parameters.subList(1, 6).all { it.startsWith("LX/") } &&
+            parameters[6] == SEARCH_CONTEXT && parameters[7] == HASH_MAP && parameters.subList(8, 11) == listOf("Z", "Z", "Z")
     }
 
     /** The hook and its answer in front, then the method's own code as it was. */
@@ -181,6 +262,12 @@ class CaptionInPlaceHookTest {
         const val SEARCH_CONTEXT = "Lcom/instagram/search/common/analytics/SearchContext;"
         const val HASH_MAP = "Ljava/util/HashMap;"
         const val STRING = "Ljava/lang/String;"
+        const val SIGNED_IN = "Lcom/instagram/common/session/UserSession;"
+        const val REEL_TYPE = "Lfixture/ReelCaptionTap;"
+        const val EVENT = "LX/OpenCaption;"
+
+        /** CaptionLength.REELS in the extension: the surfaces Open captions on the reel answers for. */
+        val REELS = listOf("CLIPS_VIEWER", "CLIPS_REMIX_ATTRIBUTION_FEED")
 
         /** CaptionLength.FEEDS in the extension: the surfaces Open captions on the post answers for. */
         val FEEDS = listOf(
@@ -190,9 +277,10 @@ class CaptionInPlaceHookTest {
 
         /**
          * The tap the way 460 has it, cut down: five locals and eleven parameters, the schema name, the
-         * length limit, and a first branch on [branchOn], p8 unless a variant says otherwise.
+         * length limit, and a first branch on [branchOn], p8 unless a variant says otherwise, making
+         * [event] where it opens the caption on the post when one is given.
          */
-        fun tap(limit: Int = LONGEST_IN_PLACE, own: String = TAP_TYPE, branchOn: String = "v13"): ClassDef {
+        fun tap(limit: Int = LONGEST_IN_PLACE, own: String = TAP_TYPE, branchOn: String = "v13", event: String? = null): ClassDef {
             val parameters = listOf(
                 "Lfixture/Media;", "Lfixture/Surface;", "Lfixture/Delegate;", "Lfixture/Extras;", SEARCH_CONTEXT, own,
                 "Lfixture/Caption;", HASH_MAP, "Z", "Z", "Z",
@@ -212,6 +300,7 @@ class CaptionInPlaceHookTest {
                     if-eqz $branchOn, :sheet
                     const-string v2, "$CAPTION_TAP_SCHEMA"
                     const/16 v0, $limit
+                    ${if (event == null) "" else "new-instance v4, $event"}
                     return-void
                     :sheet
                     return-void
@@ -219,6 +308,41 @@ class CaptionInPlaceHookTest {
             )
             return ImmutableClassDef(
                 TAP_TYPE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null, null,
+                listOf(ImmutableMethod.of(method)),
+            )
+        }
+
+        /**
+         * The reel caption tap the way 460 has it (0Jf2.A04 on 386614099), cut down: two locals and eleven
+         * parameters taking [delegate] fourth, a null check on the session, then the closing event when the
+         * caption is open and [EVENT] when it isn't.
+         */
+        fun reelTap(delegate: String = "Lfixture/Delegate;"): ClassDef {
+            val parameters = listOf(
+                SIGNED_IN, "Lfixture/Media;", "Lfixture/Surface;", delegate, "Lfixture/Extras;", "Lfixture/Cursor;",
+                SEARCH_CONTEXT, HASH_MAP, "Z", "Z", "Z",
+            )
+            val method = MutableMethod(
+                ImmutableMethod(
+                    REEL_TYPE, "A04", parameters.map { ImmutableMethodParameter(it, null, null) }, "V",
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, null, null,
+                    ImmutableMethodImplementation(13, emptyList(), null, null),
+                ),
+            )
+            method.addInstructions(
+                0,
+                """
+                    invoke-static { v2 }, Lfixture/Checks;->A0X(Ljava/lang/Object;)V
+                    if-eqz v10, :open
+                    new-instance v1, LX/CloseCaption;
+                    return-void
+                    :open
+                    new-instance v1, $EVENT
+                    return-void
+                """.trimIndent(),
+            )
+            return ImmutableClassDef(
+                REEL_TYPE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null, null,
                 listOf(ImmutableMethod.of(method)),
             )
         }

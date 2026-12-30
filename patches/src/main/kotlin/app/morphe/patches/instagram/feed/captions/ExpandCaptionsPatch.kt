@@ -32,7 +32,9 @@ internal const val EXPAND_CAPTIONS_STATUS = "expandCaptions"
  * Where both caption spans' taps land, the method picking between opening the caption on the post and
  * the comments sheet asks the extension first, which picks the post for the feeds with Open captions
  * on the post on (discussion #1168, see [findCaptionInPlace]); a build where it can't be found goes in
- * without that switch.
+ * without that switch. A reel caption's tap goes through a method of its own that posts the same event,
+ * and with Open captions on the reel on it goes without the delegate that opens the caption sheet, so the
+ * caption opens and closes on the reel ([findReelCaptionTap]); it needs the feed's tap found first.
  * The patch switches the status method on, and the settings screen then offers the switch. In the
  * default selection with its switch off.
  */
@@ -50,11 +52,13 @@ val expandCaptionsPatch = patch(
     execute {
         requireStatusMethod(EXPAND_CAPTIONS_STATUS)
         requireStatusMethod(CAPTION_IN_PLACE_STATUS)
+        requireStatusMethod(REEL_CAPTION_IN_PLACE_STATUS)
         val reels = findReelCaptionLines()
         val opens = findReelCaptionOpens()
         val trim = findCaptionTrim()
         val text = findCaptionText(trim)
         val inPlace = findCaptionInPlaceOrWarn()
+        val reelInPlace = inPlace?.let { findReelCaptionTapOrWarn(it) }
         trim.write()
         text.write()
         reels.forEach { it.write() }
@@ -63,6 +67,10 @@ val expandCaptionsPatch = patch(
         inPlace?.let {
             writeCaptionInPlace(it)
             enableStatus(CAPTION_IN_PLACE_STATUS)
+        }
+        reelInPlace?.let {
+            writeReelCaptionTap(it)
+            enableStatus(REEL_CAPTION_IN_PLACE_STATUS)
         }
         enableStatus(EXPAND_CAPTIONS_STATUS)
     }

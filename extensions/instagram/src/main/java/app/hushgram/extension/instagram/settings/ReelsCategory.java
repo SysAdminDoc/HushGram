@@ -200,6 +200,12 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.HIDE_REEL_HASHTAGS, L10n.t("Hide hashtags in captions"),
                     L10n.t("Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing "
                             + "a reel gives its whole caption.")));
+            // The reel caption tap the patch can go in without (discussion #1168).
+            if (PatchFamily.reelCaptionInPlaceInBuild()) {
+                reels.add(toggle(context, Settings.REEL_CAPTION_IN_PLACE, L10n.t("Open captions on the reel"),
+                        L10n.t("Tapping \"more\" or the caption on a reel shows the whole caption right there instead of "
+                                + "opening the comments. The comment button still opens them.")));
+            }
         }
         if (build.contains(PatchFamily.FEED_HEADER_LINE)) {
             reels.add(toggle(context, Settings.HIDE_REEL_HEADER_LINE, L10n.t("Hide the line under names on reels"),

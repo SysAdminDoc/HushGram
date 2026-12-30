@@ -95,6 +95,15 @@ final class ReelSketches {
         captioned(p, on);
     }
 
+    /**
+     * A reel's caption cut at "more" with the comments sheet risen over the reel, its caption row at the
+     * top, then the whole caption opened on the reel (discussion #1168).
+     */
+    static void reelCaptionInPlace(Phone p, boolean on) {
+        captioned(p, on);
+        if (!on) Sketches.captionSheet(p);
+    }
+
     /** A reel's caption as one line and "more", or [whole] in the accent. */
     private static void captioned(Phone p, boolean whole) {
         video(p);

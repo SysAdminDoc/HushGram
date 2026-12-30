@@ -4361,6 +4361,10 @@ Saved %s	儲存於 %s
 Open captions on the post	在貼文上展開說明文字
 # context: Feed settings: help text for Open captions on the post (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text under a post
 Tapping "more" or the caption on a post in your feed shows the whole caption right there instead of opening the comments. The comment button still opens them.	在動態中點一下貼文的「更多」或說明文字，會直接在原處顯示完整說明文字，而不是開啟留言。留言按鈕仍可開啟留言。
+# context: Reels settings: title of a switch that makes tapping "more" on a reel's cut caption open the whole caption on the reel instead of the caption and comments sheet (discussion #1168). The same words as Open captions on the post in Feed settings, for a reel
+Open captions on the reel	在 Reels 上展開說明文字
+# context: Reels settings: help text for Open captions on the reel (discussion #1168). "more" is Instagram's own word at the end of a cut caption, the caption is the text over a reel
+Tapping "more" or the caption on a reel shows the whole caption right there instead of opening the comments. The comment button still opens them.	點一下 Reels 的「更多」或說明文字，會直接在原處顯示完整說明文字，而不是開啟留言。留言按鈕仍可開啟留言。
 # context: Messages page > title of a switch under Mark one-time photos and videos: two fingers zoom into a view once photo you opened (#1132)
 Zoom view once photos	縮放僅限檢視一次的相片
 # context: Messages page > summary of Zoom view once photos (#1132). Replayable is Instagram's "allow replay" photo

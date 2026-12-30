@@ -6,6 +6,8 @@ package app.hushgram.extension.instagram.feed;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
@@ -45,12 +47,14 @@ public class CaptionInPlaceTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.FEED_CAPTION_IN_PLACE.resetToDefault();
+        Settings.REEL_CAPTION_IN_PLACE.resetToDefault();
         HookStatus.clear();
     }
 
     @After
     public void restore() {
         Settings.FEED_CAPTION_IN_PLACE.resetToDefault();
+        Settings.REEL_CAPTION_IN_PLACE.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -113,5 +117,40 @@ public class CaptionInPlaceTest {
         }));
         String missing = HookStatus.missing(FamilyNames.EXPAND_CAPTIONS).toString();
         assertTrue(missing, missing.contains(CaptionInPlace.HOOK));
+    }
+
+    /**
+     * Open captions on the reel: the reel caption tap's delegate, which opens the caption sheet, goes
+     * away for the reels' captions with the switch on, so Instagram opens and shortens the caption in
+     * place. Off to start, and everywhere else, paused or thrown, Instagram's delegate stays.
+     */
+    @Test
+    public void onReelsTheCaptionTapLosesTheSheetsDelegate() {
+        Object delegate = new Object();
+        assertEquals(Boolean.FALSE, Settings.REEL_CAPTION_IN_PLACE.defaultValue);
+        assertFalse("needs no restart", Settings.REEL_CAPTION_IN_PLACE.rebootApp);
+        assertSame("off to start", delegate, CaptionInPlace.reelDelegate(Surface.CLIPS_VIEWER, delegate));
+
+        Settings.REEL_CAPTION_IN_PLACE.save(true);
+        assertNull(CaptionInPlace.reelDelegate(Surface.CLIPS_VIEWER, delegate));
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(CaptionInPlace.COUNT_REEL));
+        for (Surface surface : new Surface[]{Surface.MAIN_FEED, Surface.STORY_VIEWER, Surface.COMMENTS_VIEW, Surface.AD_PREVIEW}) {
+            assertSame(surface.name(), delegate, CaptionInPlace.reelDelegate(surface, delegate));
+        }
+        assertSame("no surface to read", delegate, CaptionInPlace.reelDelegate(null, delegate));
+        assertNull("none stays none", CaptionInPlace.reelDelegate(Surface.MAIN_FEED, null));
+        assertFalse("the feed's switch is apart", CaptionInPlace.inPlace(Surface.MAIN_FEED, 0));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertSame("paused", delegate, CaptionInPlace.reelDelegate(Surface.CLIPS_VIEWER, delegate));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+
+        assertSame("thrown", delegate, CaptionInPlace.reelDelegateWith(Surface.CLIPS_VIEWER, delegate, () -> {
+            throw new IllegalStateException("boom");
+        }));
+        String missing = HookStatus.missing(FamilyNames.EXPAND_CAPTIONS).toString();
+        assertTrue(missing, missing.contains(CaptionInPlace.REEL_HOOK));
     }
 }
