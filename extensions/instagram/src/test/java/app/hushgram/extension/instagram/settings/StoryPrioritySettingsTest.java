@@ -101,6 +101,27 @@ public class StoryPrioritySettingsTest {
         assertTrue(ConfigurationBackup.textAllowed(Settings.STORY_PRIORITY_ACCOUNTS, "ann" + (char) 10 + "bob"));
         assertFalse(ConfigurationBackup.textAllowed(Settings.STORY_PRIORITY_ACCOUNTS, "ann" + (char) 7));
     }
+    /**
+     * #1271: five names saved on one line read "1 account". The summary counts the names the sorter splits the list
+     * into, one to a line, on one line with spaces, between commas or all of those, a rank number not counted as a name.
+     */
+    @Test public void theSummaryCountsTheNamesTheSorterSplitsTheListInto() throws Exception {
+        open(true);
+        HushgramPreferenceFragment.AccountsRow row =
+                (HushgramPreferenceFragment.AccountsRow) page.getPreferenceScreen().findPreference(Settings.STORY_PRIORITY_ACCOUNTS.key);
+        String line = String.valueOf((char) 10);
+        String[] lists = {
+                "ann" + line + "bob" + line + "carl" + line + "dee" + line + "eve",
+                "ann bob  carl dee eve",
+                "ann,bob, carl ,dee,eve",
+                "@Ann 2 bob" + line + "carl, dee 1" + line + "eve ann",
+        };
+        for (String list : lists) {
+            row.setText(list);
+            assertEquals(list, 5, app.hushgram.extension.instagram.stories.StoryPriority.ranked(list).size());
+            assertEquals(list, "5 accounts", row.getSummary().toString());
+        }
+    }
     @Test public void theEditDialogResizesAboveTheKeyboard() throws Exception {
         open(true);
         HushgramPreferenceFragment.AccountsRow min =

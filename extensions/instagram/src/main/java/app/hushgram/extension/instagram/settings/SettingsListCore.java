@@ -1630,6 +1630,7 @@ abstract class SettingsListCore extends SettingsRowBasics {
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         field.setMaxLines(8);
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ConfigurationBackup.MAX_WORDS_TEXT)});
+        row.names = StoryPriority::ranked;
         row.setText(Settings.STORY_PRIORITY_ACCOUNTS.savedValue());
         return row;
     }
@@ -1649,6 +1650,7 @@ abstract class SettingsListCore extends SettingsRowBasics {
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         field.setMaxLines(8);
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ConfigurationBackup.MAX_WORDS_TEXT)});
+        row.names = StoryPriority::ranked;
         row.setText(Settings.POST_PRIORITY_ACCOUNTS.savedValue());
         return row;
     }
@@ -1732,9 +1734,9 @@ abstract class SettingsListCore extends SettingsRowBasics {
         return row;
     }
 
-    /** What the priority accounts row says under its title: how many accounts it holds, or that it has none. */
-    static String priorityAccountsSummary(String stored) {
-        int count = StoryPriority.accounts(stored).size();
+    /** What an accounts row says under its title: how many accounts [listed] holds, or that it has none. */
+    static String accountsSummary(List<String> listed) {
+        int count = listed.size();
         return count == 0 ? L10n.t("No accounts yet")
                 : L10n.quantity(count, "%1$d account", "%1$d accounts", count);
     }
@@ -1749,6 +1751,12 @@ abstract class SettingsListCore extends SettingsRowBasics {
 
         /** Handed what opens the list, for a list that asks before it shows the names it holds; null opens it at once. */
         @Nullable java.util.function.Consumer<Runnable> askFirst;
+
+        /**
+         * How the summary splits the list into names: the way the feature reading the list does, so the count is the
+         * names it acts on. The priority lists split as their sorter does, at spaces too (#1271); null for one to a line.
+         */
+        @Nullable java.util.function.Function<String, List<String>> names;
 
         AccountsRow(Context context) {
             super(context);
@@ -1770,7 +1778,9 @@ abstract class SettingsListCore extends SettingsRowBasics {
         @Override
         public void setText(String text) {
             super.setText(text);
-            setSummary(whenEmpty != null && StoryPriority.accounts(text).isEmpty() ? whenEmpty : priorityAccountsSummary(text));
+            java.util.function.Function<String, List<String>> split = names;
+            List<String> listed = split != null ? split.apply(text) : StoryPriority.accounts(text);
+            setSummary(whenEmpty != null && listed.isEmpty() ? whenEmpty : accountsSummary(listed));
         }
 
         @Override
