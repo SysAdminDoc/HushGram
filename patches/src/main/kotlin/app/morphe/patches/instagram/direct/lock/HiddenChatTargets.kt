@@ -448,8 +448,9 @@ internal object InboxRowsFingerprint : Fingerprint(
 
 /**
  * The unread counts on the inbox's folder tabs. The badge snapshot counts them in a method of its
- * own class it calls with the folders to count (00b3.A01 on 450, taking the account, the store and
- * a set of folders): for each folder it asks a part of the store (00CN, a field of the store) for
+ * own class it calls with the folders to count, a set it takes last (LX/01nX;->A06 calls
+ * LX/01nX;->A03 on 386614099, which takes the account first and two lists before the set): for
+ * each folder it asks a part of the store (LX/00JY;->A0H, read off a field of the store) for
  * that folder's chats with the same filter type the store's sorted reader takes, and counts the
  * unread ones. The folder pills say "1 unread message" from those counts, and All is the chats of
  * the others put together. The folder's chats go through the extension right after they're read,
