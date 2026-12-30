@@ -32,7 +32,7 @@ import org.junit.Test
  * The bridges every switch keyed on a chat's Reels viewer reads it through (#804): where the viewer
  * was opened, and the chat's data its config holds. Also the chat reels bridge telling whether that
  * chat has disappearing messages on, which the data's toString appends right after ", isCutoverOrDm="
- * (457's ClipsViewerDirectData->A08, #979).
+ * (ClipsViewerDirectData->A0A on 386614099, filled from the chat's disappearing messages mode, #979).
  */
 class ViewerChatPatchTest {
     private val text = "Ljava/lang/String;"
@@ -41,8 +41,22 @@ class ViewerChatPatchTest {
     private val flagRead = "iget-boolean v2, p0, $DIRECT_DATA->dm:Z"
     private val flagLabel = "const-string v1, \"$DISAPPEARING_LABEL\""
 
-    /** The chat data's toString appending whether the chat has disappearing messages on, read before its label as 457 has it. */
-    private val disappearingText = "$flagRead\n$flagLabel\ninvoke-virtual {v0, v1}, $append\ninvoke-virtual {v0, v2}, $appendFlag"
+    /**
+     * The chat data's toString as 460 has it (386614099): every field read up front, whether the chat
+     * has disappearing messages on among them, then each appended after its label.
+     */
+    private val disappearingText = listOf(
+        flagRead,
+        "iget-object v3, p0, $DIRECT_DATA->other:$text",
+        "new-instance v0, Ljava/lang/StringBuilder;",
+        "invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V",
+        "const-string v1, \"ClipsViewerDirectData(otherId=\"",
+        "invoke-virtual {v0, v1}, $append",
+        "invoke-virtual {v0, v3}, $append",
+        flagLabel,
+        "invoke-virtual {v0, v1}, $append",
+        "invoke-virtual {v0, v2}, $appendFlag",
+    ).joinToString("\n")
 
     @Test
     fun theBridgesAreInTheExtension() {
@@ -143,10 +157,10 @@ class ViewerChatPatchTest {
     }
 
     /**
-     * Shaped like 457's ClipsViewerDirectData.toString: each field appended after its label. The
-     * config holds [sources] viewer sources and [directs] chat data fields. Whether the chat has
-     * disappearing messages on is appended as [disappearing] has it, whose pooled label is asked of a
-     * Redex string pool by number, as 386314286 has its labels.
+     * Shaped like 460's ClipsViewerDirectData.toString: the fields read first, then each appended after
+     * its label. The config holds [sources] viewer sources and [directs] chat data fields. The toString
+     * up to its result is [disappearing], whose pooled label is asked of a Redex string pool by number,
+     * as 386314286 has its labels.
      */
     private fun context(
         sources: Int = 1,
@@ -154,19 +168,13 @@ class ViewerChatPatchTest {
         disappearing: String = disappearingText,
     ): BytecodePatchContext {
         val body = """
-            new-instance v0, Ljava/lang/StringBuilder;
-            invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
-            const-string v1, "ClipsViewerDirectData(otherId="
-            invoke-virtual {v0, v1}, $append
-            iget-object v1, p0, $DIRECT_DATA->other:$text
-            invoke-virtual {v0, v1}, $append
             $disappearing
             invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
             move-result-object v0
             return-object v0
         """
         val flags = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
-        val toString = method(DIRECT_DATA, "toString", text, 3, flags, body)
+        val toString = method(DIRECT_DATA, "toString", text, 4, flags, body)
         val poolFlags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
         val ask = method(POOL, "A00", text, 1, poolFlags, POOL_CASES, listOf("I"))
         val configFields = List(sources) { ImmutableField(VIEWER_CONFIG, if (it == 0) "source" else "source$it", VIEWER_SOURCE, flags, null, null, null) } +

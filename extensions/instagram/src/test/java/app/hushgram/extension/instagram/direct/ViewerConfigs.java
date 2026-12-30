@@ -55,7 +55,8 @@ public final class ViewerConfigs {
 
     /**
      * A viewer config opened from [source], holding the chat with the id [thread], or none, which has
-     * disappearing messages on when [disappearing] is (457's isCutoverOrDm).
+     * disappearing messages on when [disappearing] is (460's isCutoverOrDm field, filled from the chat's
+     * disappearing messages mode).
      */
     public static final class Config {
         final Object source;

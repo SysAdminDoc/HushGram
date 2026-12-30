@@ -83,8 +83,12 @@ internal const val VIEWER_SYNC = "ClipsViewerFragmentController.syncWithSourceMe
 
 /**
  * What the chat data's toString names whether the chat has disappearing messages on by, right before
- * appending it (ClipsViewerDirectData->A0A on 386614099). Instagram's build keeps the generated toString,
- * field names included.
+ * appending it (ClipsViewerDirectData->A0A on all four 460 builds). Instagram's build keeps the generated
+ * toString, field names included. The name is older than what the field holds: the opener fills it from
+ * the "mode" of the chat's disappearing messages settings, kept beside their ttl_sec (LX/04sE;->Bkd on
+ * 386614099, LX/05kY;->Bsg on 386614098, LX/04sZ;->Bkr on 386614100, LX/04rV;->Bkh on 386614101), and
+ * the viewer's sync asks for the chat's chain only while it's false. The field labelled
+ * ", isDisappearingMessage=" (A0B) is the tapped message's own timer, not the chat's setting.
  */
 internal const val DISAPPEARING_LABEL = ", isCutoverOrDm="
 
@@ -965,8 +969,10 @@ internal fun findViewerChainAsksOrWarn(found: ChainLookup): List<MutableMethod>?
 /**
  * Has each of the Reels viewer's asks for the chat's chain [asks] hand its answer to [VIEWER_ASKED]
  * right before it returns, so the report counts each ask and the viewer's first page says whether it
- * came after one and how many reels the chain handed the viewer (#979). On 457 the viewer opened from
- * a chat with disappearing messages on never asks, and holds the tapped reel alone.
+ * came after one and how many reels the chain handed the viewer (#979). The viewer opened from a chat
+ * with disappearing messages on never asks, and holds the tapped reel alone: its sync asks only when the
+ * controller's lazy chain test (LX/0Acy;->A1v on 386614099) is true, and that test answers false for a
+ * chat viewer whose chat data has [DISAPPEARING_LABEL]'s field set.
  */
 internal fun tellViewerChainAsks(asks: List<MutableMethod>) {
     for (ask in asks) {

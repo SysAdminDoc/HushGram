@@ -574,7 +574,7 @@ public final class ChatReels {
      * {@link #GIVEN_CHAIN} when it holds more than one reel, {@link #GIVEN_ALONE} when it holds one, as
      * when Instagram's opener couldn't find the tapped reel in the chain and opened it alone. A page that
      * came without the viewer asking for the chain ({@link #viewerAsked(List)}), from [config], a chat
-     * with disappearing messages on, is also counted as {@link #SHUT_DISAPPEARING}: on 457 Instagram's
+     * with disappearing messages on, is also counted as {@link #SHUT_DISAPPEARING}: on 460 Instagram's
      * viewer doesn't ask there, so it holds the tapped reel alone whatever the chat reels test says. With
      * debug logging on, says so ({@link #firstPageLine(List, Tapped, boolean, Function)}).
      */
@@ -615,7 +615,7 @@ public final class ChatReels {
      * Notes, with "Swipe through a chat's reels" on, how many reels [chain] holds, the ones the Reels
      * viewer was handed when it asked for the chat's chain, right as the ask answers, on the last tap
      * ({@link Tapped#asked}), counts it as {@link #ASKED} and, with debug logging on, says how many. Off,
-     * paused or before the settings are read it does nothing. On 457 the viewer's sync
+     * paused or before the settings are read it does nothing. On 460 the viewer's sync
      * with the reel it was opened on asks only when Instagram's chat reels test says yes and the chat
      * has no disappearing messages on, and goes on with the tapped reel alone when the chain hands it
      * none. The viewer's first page then says which way it came (#979). Never throws.
@@ -648,7 +648,9 @@ public final class ChatReels {
 
     /**
      * Stub: the patch writes this, answering whether the chat a Reels viewer's config [config] holds has
-     * disappearing messages on (457's ClipsViewerDirectData isCutoverOrDm), false when it holds none.
+     * disappearing messages on, false when it holds none. On 460 that's the ClipsViewerDirectData field
+     * its toString still labels isCutoverOrDm, which the opener fills from the chat's disappearing
+     * messages mode; the one labelled isDisappearingMessage is the tapped message's own timer.
      */
     public static boolean disappearingChat(Object config) {
         return false;
