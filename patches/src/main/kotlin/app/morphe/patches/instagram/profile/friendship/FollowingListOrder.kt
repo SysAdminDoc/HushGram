@@ -100,7 +100,7 @@ internal fun findFollowOrder(row: FollowRow): FollowOrder {
     if (at in builder.jumpTargets()) refuse("$where has no place right after reading its accounts that only that read leads to")
 
     val self = builder.localRegisterCount()
-    // 459 keeps `this` past v15 (v18 on 386513489's LX/0TvF;->A0L), where a plain call can't name it, so
+    // Every 460 build keeps `this` past v15 (v18 in 386614099's LX/0V5n;->A0K), where a plain call can't name it, so
     // the hook copies the accounts and `this` into two locals side by side that nothing reads from there on.
     val scratch = if (maxOf(users, self) <= 15) null else builder.freePairAt(at)
     builder.requireThisIntact(PATCH, listOf(at))

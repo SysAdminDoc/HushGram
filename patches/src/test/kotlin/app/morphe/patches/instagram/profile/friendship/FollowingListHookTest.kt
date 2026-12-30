@@ -86,7 +86,8 @@ class FollowingListHookTest {
 
     /**
      * A filler that writes no line itself is followed into the static of its class it hands the
-     * holder and the user, with the row state too as on 458 (`LX/0bmQ;->A01` to `A02`) or without it.
+     * holder and the user, with the row state too (as 460's hands it on beside the user's tree,
+     * `LX/0dl1;->A01` to `A02` on 386614099) or without it.
      */
     @Test
     fun aFillerHandingTheRowOnIsFollowed() {
@@ -100,8 +101,8 @@ class FollowingListHookTest {
     }
 
     /**
-     * 459's filler hands on the tree it asks the user for, not the user (`LX/0fzy;->A01` to `A02`
-     * on 386513489), and the static it hands it to reads the name off the tree by its key's hash.
+     * 460's filler hands on the tree it asks the user for, not the user (`LX/0dl1;->A01` to `A02`
+     * on 386614099), and the static it hands it to reads the name off the tree by its key's hash.
      */
     @Test
     fun aFillerHandingOnTheUsersTreeIsFollowed() {
@@ -113,8 +114,8 @@ class FollowingListHookTest {
     }
 
     /**
-     * 459's binder fills the checkbox row in straight through the static the plain row's filler
-     * hands the user's tree to (`LX/0Zwh;->bindView` calling `LX/0fzy;->A02` on 386513489), which
+     * 460's binder fills the checkbox row in straight through the static the plain row's filler
+     * hands the user's tree to (`LX/0ZeN;->bindView` calling `LX/0dl1;->A02` on 386614099), which
      * takes the tree and no user, so a hook goes after that call too.
      */
     @Test
@@ -252,7 +253,7 @@ class FollowingListHookTest {
     fun aBuilderWithoutTheBinderFailsTheOrder() = assertOrderRefused(standIns(orderBinderField = false), "to keep one public")
 
     /**
-     * 459's arm64 386513489 keeps the builder's `this` past v15, where a plain call can't name it: the
+     * Every 460 build keeps the builder's `this` past v15 (v18), where a plain call can't name it: the
      * hook copies the accounts and `this` into the first two locals side by side that nothing reads
      * from there on (v1 and v2 here, with v0 holding the accounts), and a range call takes them.
      */
@@ -499,7 +500,7 @@ class FollowingListHookTest {
         }
         val first = FixtureDex.classes(bundle, wanted)
         // The list's data holds the list kind, and the config's methods call Instagram's check of whose list it is.
-        // A row filler can ask another class's static for the name, as 459's LX/0fzy;->A02 asks LX/0222;->A0q.
+        // A row filler can ask another class's static for the name (460's ask the tree straight).
         val callees = binders.flatMap { it.methods }.flatMap { it.staticCalls() }.map { it.definingClass }.toSet()
         val nameHelpers = first.values.filter { it.type in callees }.flatMap { it.methods }.flatMap { it.staticCalls() }
             .filter { it.returnType == "Ljava/lang/String;" }.map { it.definingClass }
@@ -580,7 +581,7 @@ class FollowingListHookTest {
      */
     /**
      * [count] hooks in [method], each right after a static call filling a row in with a [user], or
-     * with what such a call hands the row on to (459's checkbox row, `LX/0fzy;->A02` on 386513489),
+     * with what such a call hands the row on to (460's checkbox row, `LX/0dl1;->A02` on 386614099),
      * which [context] has the bodies of.
      */
     private fun assertHooked(what: String, method: Method, count: Int = 1, user: String = USER, context: BytecodePatchContext? = null) {
@@ -731,7 +732,7 @@ class FollowingListHookTest {
         const val CACHE = "Lcom/instagram/user/model/UserCache;"
         const val CACHE_ENTRY = "Lfixture/CacheEntry;"
 
-        /** The binder fills a checkbox row in through [FILLER]'s `named` on a way of its own, as on 459. */
+        /** The binder fills a checkbox row in through [FILLER]'s `named` on a way of its own, as on 460. */
         const val CHECKBOX_APART = "apart"
 
         /** The same call, falling on to the plain row's filler after it. */
@@ -767,7 +768,7 @@ class FollowingListHookTest {
             orderJump: Boolean = false,
             orderListAgain: String = "",
             orderBinderField: Boolean = true,
-            /** The builder's locals; from 16 on, `this` is past v15 as on 459's arm64 386513489. */
+            /** The builder's locals; from 16 on, `this` is past v15 as on every 460 build (18 there). */
             orderLocals: Int = 5,
             pagerParts: Boolean = true,
             listAsObject: Boolean = false,
@@ -776,7 +777,7 @@ class FollowingListHookTest {
             /** [CHECKBOX_APART], [CHECKBOX_THROUGH] or [CHECKBOX_ELSEWHERE], with [treeFrom]. */
             checkbox: String? = null,
         ): List<ClassDef> {
-            // As on 459 (LX/0fzy;->A02 on 386513489), the static the filler hands the tree to takes the
+            // As on 460 (LX/0dl1;->A02 on 386614099), the static the filler hands the tree to takes the
             // row state too, and the binder fills a checkbox row in through it straight, with a tree
             // it asks the user for, on a way of its own unless [CHECKBOX_THROUGH].
             val namedTakes = if (checkbox != null) listOf(TREE, ROW_STATE, HOLDER) else listOf(TREE, HOLDER)
@@ -848,7 +849,7 @@ class FollowingListHookTest {
             )
             // As on 458 (LX/0bmQ;->A01 handing its row to A02 on 386421780): the filler hands the row
             // on to another static of its class, which fills the lines in. Handed no user, it reads
-            // one from nowhere. With [treeFrom], as on 459 (LX/0fzy;->A01 to A02 on 386513489), it
+            // one from nowhere. With [treeFrom], as on 460 (LX/0dl1;->A01 to A02 on 386614099), it
             // hands on a tree asked of the user (or of the row state), and the static reads the name
             // off the tree by the Java hash of its key.
             val named = when {

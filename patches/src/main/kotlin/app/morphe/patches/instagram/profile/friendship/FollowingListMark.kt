@@ -73,8 +73,8 @@ internal class FollowRow(
     val name: String,
     val parameters: List<String>,
     /**
-     * The instruction right after each call that fills a row in, where a hook goes. 458 and 459 fill
-     * a row with a checkbox and a plain one on two ways through the binder, so there's one for each.
+     * The instruction right after each call that fills a row in, where a hook goes. Every 460 build
+     * fills a row with a checkbox and a plain one on two ways through the binder, so there's one for each.
      */
     val at: List<Int>,
     /** The row's view holder, which the binder takes from the row's tag, and its name line. */
@@ -95,11 +95,11 @@ internal class FollowRow(
  * - the row state's class, the one class its last parameter is cast to;
  * - the view holder's class, the one class each `getTag()` of the row's view is cast to;
  * - the calls that fill a row in, every static call taking a [USER], the row state and the holder.
- *   Up to 457 there's one. 458's binder (`LX/0Ytu;` on 386421780) fills a row with a checkbox and a
- *   plain one on two ways through, each with a call of its own. 459's checkbox row takes the user's
- *   tree instead of the user, so a static call taking the row state and the holder also fills a row
- *   in when it calls the method one of those hands the user on to ([handedOn]): `LX/0fzy;->A02`,
- *   which the binder `LX/0Zwh;` calls straight and `A01` hands the user's tree, on 386513489. A hook
+ *   460's binder (`LX/0ZeN;` on 386614099) fills a row with a checkbox and a plain one on two ways
+ *   through, each with a call of its own. Its checkbox row takes the user's tree instead of the
+ *   user, so a static call taking the row state and the holder also fills a row in when it calls the
+ *   method one of those hands the user on to ([handedOn]): `LX/0dl1;->A02`, which the binder calls
+ *   straight and `A01` hands the user's tree, on 386614099 (and the like on the other three). A hook
  *   goes right after each, where no jump lands, and no way through the binder passes two of them;
  * - one cast of the third parameter to [USER], so the hook's account is a user.
  *
@@ -243,10 +243,10 @@ internal fun findFollowRow(): FollowRow {
 
 /**
  * The holder's name line in [called], a static call filling a row in: the one TextView field of
- * [holder] it reads and straight away gives a user's name ([nameLines]). 458's plain row is filled
- * by a call that hands the row on to the checkbox row's, which writes the name line (`LX/0bmQ;->A01`
- * to `A02` on 386421780), so a filler writing none itself is followed into the calls it hands the
- * row on to ([handedOn]).
+ * [holder] it reads and straight away gives a user's name ([nameLines]). 460's plain row is filled
+ * by a call that hands the row on to the checkbox row's, which writes the name line (`LX/0dl1;->A01`
+ * to `A02` on 386614099; A01 itself writes only a separator), so a filler writing none itself is
+ * followed into the calls it hands the row on to ([handedOn]).
  */
 private fun nameLine(called: MethodReference, holder: String): FieldReference {
     val where = "${called.definingClass}->${called.name}"
@@ -261,10 +261,9 @@ private fun nameLine(called: MethodReference, holder: String): FieldReference {
 
 /**
  * The static calls of its own class that [called], a filler taking a [USER], hands [holder] and
- * that user, or what a call on that user answered: 458's plain row filler hands the user on to the
- * checkbox row's (`LX/0bmQ;->A01` to `A02` on 386421780), and 459's hands on the tree it asks the
- * user for (`LX/0fzy;->A01` to `A02` on 386513489). Empty when [called] isn't in this build or
- * takes no single user.
+ * that user, or what a call on that user answered: 460's plain row filler hands on to the checkbox
+ * row's the tree it asks the user for (`LX/0dl1;->A01` to `A02` on 386614099). Empty when [called]
+ * isn't in this build or takes no single user.
  */
 private fun handedOn(called: MethodReference, holder: String): List<MethodReference> {
     val method = builtMethod(called) ?: return emptyList()
@@ -282,7 +281,7 @@ private fun handedOn(called: MethodReference, holder: String): List<MethodRefere
 
 /**
  * Whether [register] holds, at [at], the user parameter in register [user], or what a call on that
- * user answered (459's `LX/02gr;->AH5` tree on 386513489).
+ * user answered (460's `LX/02ha;->AK0` tree on 386614099).
  */
 private fun Method.handsUser(code: List<Instruction>, at: Int, register: Int, user: Int): Boolean {
     if (holdsParameter(code, at, register, user)) return true
@@ -323,9 +322,9 @@ private fun nameLines(method: Method, holder: String): List<FieldReference> {
 
 /**
  * Whether the write at [write] keeps a user's name: the answer of a [USER] getter loading one of
- * [NAME_KEYS], as up to 457, or from 458 of a tree's `(I)String` handed the Java hash of one of
- * them, asked straight or through a static helper that takes the tree and only does that
- * (`LX/0222;->A0l` on 386421780).
+ * [NAME_KEYS], as up to 457, or of a tree's `(I)String` handed the Java hash of one of them, asked
+ * straight as every 460 build does (`LX/0dl1;->A02` asking `LX/08mW;->CnG` on 386614099) or through
+ * a static helper that takes the tree and only does that (`LX/0222;->A0l` on 386421780).
  */
 private fun readsName(method: Method, code: List<Instruction>, write: Int, nameGetters: Set<String>): Boolean {
     if (code[write].opcode != Opcode.MOVE_RESULT_OBJECT || write == 0) return false
