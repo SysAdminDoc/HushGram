@@ -274,9 +274,9 @@ private fun setsWidth(call: MethodReference): Boolean {
 /**
  * A post's own getter for one of its sizes: the one instance method on the post taking nothing and
  * answering an Integer that opens with the size's name, or where the post has none, as on every 460
- * build, the getter [heldGetter] gives it for the size its holder keeps. Instagram's binder reads the post's shape through its clips model instead, which a
- * post doesn't implement itself, so the hook asks the post for both sizes and divides them. Fails
- * naming [patch] when there isn't one.
+ * build, the getter [heldGetter] gives it for the size its holder keeps. Instagram's binder reads the
+ * post's shape through its clips model instead, which a post doesn't implement itself, so the hook
+ * asks the post for both sizes and divides them. Fails naming [patch] when there isn't one.
  */
 internal fun findPostSize(size: String, patch: String = FULL_SCREEN_BARS_PATCH): MethodReference {
     val post = classDefByOrNull(POST) ?: throw PatchException("$patch: no $POST")
