@@ -45,16 +45,42 @@ class SystemPhotoPickerPatchTest {
             val name = bundle.parentFile.name + "/" + bundle.name
             val anchors = setOf(PHOTOS_COMPONENT, DRAFTS_TAB_VIEW, STAGED_PROXY, GOOGLE_PHOTOS_ARGUMENT)
             val loading = FixtureDex.classesLoadingAny(bundle, anchors) { sliceKeeps(it) }
-            val context = PatchContexts.of(FixtureDex.withStringPools(bundle, loading))
+            val context = PatchContexts.of(FixtureDex.withStringPools(bundle, loading) + ExtensionDex.classDef(SYSTEM_PHOTO_PICKER))
             val (sites, sheet) = try {
                 findPickerSites().let { it to findSheetSites(it) }
             } catch (e: PatchException) {
                 throw AssertionError("$name: ${e.message}", e)
             }
+            val camera = try { findCameraSheetSites(sites) } catch (e: PatchException) { throw AssertionError("$name: ${e.message}", e) }
             val stock = context.code(sites.opener)
             val stockPick = context.code(sheet.pick)
+            val stockCamera = context.code(camera.method)
             hookPickerSites(sites)
             hookSheetSites(sheet)
+            hookCameraSheetSites(camera)
+
+            // The camera's post tab opens the same sheet from a case of a lambda: its gallery goes to
+            // the extension right before that call, and the filled stub arms the sheet with the
+            // fragment and request code the camera's own outside gallery launch uses.
+            val cameraCode = context.code(camera.method)
+            val handed = cameraCode.indexOfFirst { it.referenceText() == CAMERA_SHEET }
+            assertEquals("$name: the camera's gallery goes over right before its sheet call", camera.sheetCallAt, handed)
+            assertEquals("$name: handed the gallery", listOf(camera.galleryRegister), cameraCode[handed].registers())
+            assertEquals("$name: then the sheet opens as before", stockCamera[camera.sheetCallAt].referenceText(), cameraCode[handed + 1].referenceText())
+            assertEquals("$name: once", 1, cameraCode.count { it.referenceText() == CAMERA_SHEET })
+            assertEquals("$name: one instruction added to the camera's lambda",
+                stockCamera.count { it.opcode != Opcode.NOP } + 1, cameraCode.count { it.opcode != Opcode.NOP })
+            assertEquals("$name: the sheet's controller is read off the camera's gallery", camera.gallery,
+                cameraCode.take(handed).last { (it as? TwoRegisterInstruction)?.registerB == camera.galleryRegister && it.opcode == Opcode.IGET_OBJECT }
+                    .referenceText()!!.substringBefore("->"))
+            assertEquals("$name: Instagram's outside gallery request code", 0x1339, camera.request)
+            val stub = context.mutableClassDefBy(SYSTEM_PHOTO_PICKER).methods.single { it.name == "cameraSheet" }
+                .implementation!!.instructions.toList()
+            assertEquals("$name: the stub checks it's the camera's gallery", camera.gallery, stub[0].referenceText())
+            assertEquals("$name: reads its fragment", camera.fragmentField.toString(), stub[3].referenceText())
+            assertEquals("$name: with the request code", 0x1339, (stub[4] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals("$name: and arms the sheet", ARM_CAMERA_SHEET, stub[5].referenceText())
+            assertEquals("$name: anything else returns", stub.size - 1, stub.target(1))
 
             val factory = context.code(sites.factory)
             assertEquals("$name: the factory asks first", GET_PICKER_INTENT, factory[0].referenceText())
@@ -167,7 +193,8 @@ class SystemPhotoPickerPatchTest {
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         for (hook in listOf(SHOW_ENTRY, POST_MENU, GET_PICKER_INTENT, PICKER_ICON, PICKER_LABEL, ENTRY_ICON, LAUNCH, RESULT_TYPE,
-                ARM_SHEET, SHEET_CONFIG, SHEET_ENTRY, SHEET_EMPTY, SHEET_HAS_ENTRY, SHEET_LABEL, SHEET_ICON, SHEET_PICK)) {
+                ARM_SHEET, SHEET_CONFIG, SHEET_ENTRY, SHEET_EMPTY, SHEET_HAS_ENTRY, SHEET_LABEL, SHEET_ICON, SHEET_PICK,
+                CAMERA_SHEET, ARM_CAMERA_SHEET)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         }
     }

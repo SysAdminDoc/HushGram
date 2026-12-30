@@ -56,11 +56,14 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *
  * <p>That menu opens only on the story and reels tabs. On the post tab the album name opens Instagram's
  * album sheet, which has a Google Photos row of its own behind a config argument. There the patch
- * calls in at eight more places:
+ * calls in at nine more places:
  * <ul>
  *   <li>{@link #armSheet}: first thing when the post gallery's album name is tapped, with the
  *       gallery's fragment and the request code its menu action starts with. The sheet is built
  *       inside that call (its transaction runs at once), so the arm has to come before it.</li>
+ *   <li>{@link #cameraSheet}: right before the camera's own gallery opens the same sheet on its post
+ *       tab, with that gallery. The patch fills it in to hand {@link #armCameraSheet} the gallery's
+ *       fragment and request code, which arms the sheet the same way.</li>
  *   <li>{@link #sheetConfig}: the sheet's config writer, with the arguments it fills in. Armed just
  *       now on this thread, it claims them for the gallery.</li>
  *   <li>{@link #sheetEntry}: the sheet's view model reading its Google Photos argument. Claimed
@@ -123,12 +126,18 @@ public final class SystemPhotoPicker {
     private static final class Gallery {
         final WeakReference<Object> fragment;
         final int request;
+        final String from;
 
-        Gallery(Object fragment, int request) {
+        Gallery(Object fragment, int request, String from) {
             this.fragment = new WeakReference<>(fragment);
             this.request = request;
+            this.from = from;
         }
     }
+
+    /** Which gallery armed a sheet, for the log. */
+    static final String POST_GALLERY = "the post gallery";
+    static final String CAMERA_GALLERY = "the camera's post tab";
 
     /** Album sheets the post gallery opened, by their arguments. */
     private static final Map<Bundle, Gallery> galleries = Collections.synchronizedMap(new WeakHashMap<>());
@@ -290,6 +299,28 @@ public final class SystemPhotoPicker {
      * the arguments. The story and reels tabs open the album menu instead, which drops the arm.
      */
     public static void armSheet(@Nullable Object fragment, int request) {
+        arm(fragment, request, POST_GALLERY);
+    }
+
+    /**
+     * Right before the camera's gallery opens the album sheet, which it does on its post tab (+ on
+     * Home, then POST under the shutter), with the [gallery]. The patch fills this in: it hands the
+     * gallery's fragment and the request code its own outside gallery launch starts with to
+     * {@link #armCameraSheet}. That fragment's result handler imports such a pick, so the sheet's
+     * row starts the picker from it.
+     */
+    public static void cameraSheet(@Nullable Object gallery) {
+    }
+
+    /**
+     * The camera gallery's [fragment] and [request] code, handed over by {@link #cameraSheet} right
+     * before its album sheet opens inside the same call, as {@link #armSheet} is for the post gallery.
+     */
+    public static void armCameraSheet(@Nullable Object fragment, int request) {
+        arm(fragment, request, CAMERA_GALLERY);
+    }
+
+    private static void arm(@Nullable Object fragment, int request, String from) {
         try {
             if (fragment == null || pickerIntent() == null) {
                 armedSheet = null;
@@ -297,7 +328,7 @@ public final class SystemPhotoPicker {
             }
             armedSheetBy = Thread.currentThread();
             armedSheetAt = clock.now();
-            armedSheet = new Gallery(fragment, request);
+            armedSheet = new Gallery(fragment, request, from);
         } catch (Throwable failure) {
             armedSheet = null;
             HookStatus.threw(FamilyNames.SYSTEM_PHOTO_PICKER, "album sheet", failure);
@@ -333,12 +364,12 @@ public final class SystemPhotoPicker {
             Gallery gallery = arguments == null ? null : galleries.get(arguments);
             if (gallery == null || pickerIntent() == null) {
                 pickerSheets.remove(sheet);
-                if (on()) Logger.printDebug(() -> "System photo picker: an album sheet the post gallery didn't arm keeps Instagram's rows");
+                if (on()) Logger.printDebug(() -> "System photo picker: an album sheet no post gallery armed keeps Instagram's rows");
                 return original != 0;
             }
             pickerSheets.put(sheet, gallery);
             lastPickerSheet = new WeakReference<>(sheet);
-            Logger.printInfo(() -> "System photo picker: the album sheet lists the photo picker");
+            Logger.printInfo(() -> "System photo picker: the album sheet lists the photo picker for " + gallery.from);
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SYSTEM_PHOTO_PICKER, "sheet entry", failure);
@@ -404,7 +435,7 @@ public final class SystemPhotoPicker {
             Object fragment = gallery == null ? null : gallery.fragment.get();
             Intent intent = fragment == null ? null : pickerIntent();
             if (intent == null) return false;
-            Logger.printInfo(() -> "System photo picker: the album sheet opens the photo picker");
+            Logger.printInfo(() -> "System photo picker: the album sheet opens the photo picker from " + gallery.from);
             launch(intent, fragment, gallery.request);
             return true;
         } catch (Throwable failure) {

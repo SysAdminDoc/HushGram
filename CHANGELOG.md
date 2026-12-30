@@ -146,7 +146,7 @@ Every HushGram release, newest first.
 * `Show progress on the Download icon` is new under Downloads. A green ring fills around a post's, reel's or story's Download icon as its save runs, then goes. Starts off. Asked for in #792.
 * The Download log under Downloads has a Saving now tab, a download queue listing only the saves running or waiting, each named by its account or file. Tap one to cancel it. Asked for in #792.
 * HushGram now patches the x86_64 build of Instagram 460.0.0.45.74 (build 386614101), the one emulators and x86 Chromebooks install. It's on APKMirror beside the other builds.
-* `Use the system photo picker` is new under Ads and privacy. It adds Photo picker to the new post gallery's album list, even without photo access, so Instagram sees only your pick. Needs Android 13. Starts off. Idea from Dreaming-Codes.
+* `Use the system photo picker` is new under Ads and privacy. It adds Photo picker to the post gallery's album list, the camera's POST tab included, so Instagram sees only your pick. Needs Android 13. Starts off. Idea from Dreaming-Codes.
 * `Name size` is new under `iOS look for shared posts` in Stories. It sets the username's size on a post you share to your story, from half to one and a half times the iPhone size. Asked for in #1284.
 * `Glass top bars on Explore, profiles and Messages` is new under Liquid glass. Those top bars turn to frosted glass like Home's and stay put while chats or posts scroll up under them blurred. Starts off. Asked for in #1285.
 

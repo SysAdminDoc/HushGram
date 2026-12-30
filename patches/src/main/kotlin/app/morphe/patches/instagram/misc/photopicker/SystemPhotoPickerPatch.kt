@@ -26,6 +26,7 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.reels.partnership.fillStub
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -64,6 +65,8 @@ internal const val SHEET_HAS_ENTRY = "$SYSTEM_PHOTO_PICKER->sheetHasEntry(ILjava
 internal const val SHEET_LABEL = "$SYSTEM_PHOTO_PICKER->sheetLabel(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;"
 internal const val SHEET_ICON = "$SYSTEM_PHOTO_PICKER->sheetIcon(Ljava/lang/Integer;Ljava/lang/Object;)Ljava/lang/Integer;"
 internal const val SHEET_PICK = "$SYSTEM_PHOTO_PICKER->sheetPick(II)Z"
+internal const val CAMERA_SHEET = "$SYSTEM_PHOTO_PICKER->cameraSheet(Ljava/lang/Object;)V"
+internal const val ARM_CAMERA_SHEET = "$SYSTEM_PHOTO_PICKER->armCameraSheet(Ljava/lang/Object;I)V"
 internal const val SYSTEM_PHOTO_PICKER_STATUS = "systemPhotoPicker"
 
 /** The package Instagram's outside gallery entry looks for, loaded by the factory that builds the entry. */
@@ -125,6 +128,12 @@ private const val CASE_REACH = 40
  * the row with the picker's label and icon, and the controller's album pick, handed that row, starts
  * the picker from the gallery's fragment under that request code (so the same result handler imports
  * the pick) and closes the sheet without switching albums.
+ *
+ * The camera (+ on Home) has a gallery of its own that follows the tab picked under the shutter, and
+ * on its post tab the album name opens the same sheet from a case of a lambda. Right before that
+ * sheet call the camera's gallery is handed to a stub the patch fills in, which arms the sheet with
+ * the fragment and request code the camera's own outside gallery launch starts from (its result
+ * handler imports such a pick too), so the sheet lists the picker there as well.
  */
 @Suppress("unused")
 val systemPhotoPickerPatch = patch(
@@ -141,8 +150,10 @@ val systemPhotoPickerPatch = patch(
         requireStatusMethod(SYSTEM_PHOTO_PICKER_STATUS)
         val sites = findPickerSites()
         val sheet = findSheetSites(sites)
+        val camera = findCameraSheetSites(sites)
         hookPickerSites(sites)
         hookSheetSites(sheet)
+        hookCameraSheetSites(camera)
         enableStatus(SYSTEM_PHOTO_PICKER_STATUS)
     }
 }
@@ -639,6 +650,94 @@ internal fun hookSheetSites(sites: SheetSites) {
             ExternalLabel("dismiss", getInstruction(sites.dismissAt)),
         )
     }
+}
+
+/**
+ * Where the camera's gallery opens the album sheet: [method], a case of a lambda loading
+ * "draftsTabView", calls the sheet at [sheetCallAt] on the controller it read off the [gallery] in
+ * [galleryRegister]. The gallery starts an outside gallery from its [fragmentField] with [request].
+ */
+internal class CameraSheetSites(
+    val method: Method,
+    val sheetCallAt: Int,
+    val galleryRegister: Int,
+    val gallery: String,
+    val fragmentField: FieldReference,
+    val request: Int,
+)
+
+internal fun findCameraSheetSites(sites: PickerSites): CameraSheetSites {
+    val sheetCall = sites.opener.code()[sites.sheetCallAt].methodRef()
+        ?: refuse("${sites.opener.text()} opens the album sheet with no call")
+    fun Instruction.opensSheet() = methodRef()?.toString() == sheetCall.toString()
+
+    // The camera's gallery (0EYD on 386614099) opens the album menu or the sheet from one case of a
+    // merged lambda (0D8c), which loads "draftsTabView" for its own null check. It's the one method
+    // besides the post gallery's opener that loads it and calls the sheet.
+    val methods = classesLoadingString(DRAFTS_TAB_VIEW).flatMap { it.methods }.filter { method ->
+        method != sites.opener && loadsString(method, DRAFTS_TAB_VIEW) && method.code().any { it.opensSheet() }
+    }
+    val method = methods.singleOrNull() ?: refuse("expected one camera gallery opening the album sheet, found ${methods.size}")
+    val code = method.code()
+    val calls = code.indices.filter { code[it].opensSheet() }
+    val sheetCallAt = calls.singleOrNull() ?: refuse("expected ${method.text()} to open the album sheet once, found ${calls.size}")
+    if (sheetCallAt in method.jumpTargets()) refuse("something in ${method.text()} jumps to its album sheet call")
+
+    // The controller is read off the gallery's field, and neither register changes before the call.
+    val controller = code[sheetCallAt].argumentRegisters().firstOrNull() ?: refuse("${method.text()} opens the sheet on no controller")
+    val read = (sheetCallAt - 1 downTo 0).firstOrNull { code[it].writesRegister(controller) }
+        ?: refuse("${method.text()} never reads the sheet's controller")
+    val controllerField = code[read].takeIf { it.opcode == Opcode.IGET_OBJECT }?.fieldRef()
+        ?: refuse("${method.text()} doesn't read the sheet's controller off its gallery")
+    val galleryRegister = (code[read] as TwoRegisterInstruction).registerB
+    if ((read + 1 until sheetCallAt).any { code[it].writesRegister(galleryRegister) || code[it].writesRegister(controller) }) {
+        refuse("${method.text()} writes over its gallery or the controller before opening the sheet")
+    }
+    val gallery = controllerField.definingClass
+
+    // The gallery's own launch of an outside gallery (0EYD.A05): Instagram's launcher handed a
+    // fragment read off the gallery and a constant request code.
+    val handed = (classDefByOrNull(gallery) ?: refuse("this build has no $gallery")).methods.flatMap { owner ->
+        val body = owner.code()
+        body.indices.filter { body[it].methodRef()?.isLauncher() == true }.mapNotNull { at ->
+            val (fragmentRegister, requestRegister) = body[at].argumentRegisters().let { it.getOrNull(1) to it.getOrNull(2) }
+            fun lastWrite(register: Int?) = (at - 1 downTo 0).firstOrNull { register != null && body[it].writesRegister(register) }?.let { body[it] }
+            val field = lastWrite(fragmentRegister)?.takeIf { it.opcode == Opcode.IGET_OBJECT }?.fieldRef()?.takeIf { it.definingClass == gallery }
+            val request = (lastWrite(requestRegister) as? NarrowLiteralInstruction)?.narrowLiteral
+            if (field == null || request == null) null else field.text() to (field to request)
+        }
+    }.distinctBy { "${it.first}:${it.second.second}" }.map { it.second }
+    val (fragmentField, request) = handed.singleOrNull()
+        ?: refuse("expected $gallery to start one outside gallery from a fragment of its own, found ${handed.size}")
+    return CameraSheetSites(method, sheetCallAt, galleryRegister, gallery, fragmentField, request)
+}
+
+/**
+ * Hands the camera's gallery to the extension right before it opens the album sheet, and fills in
+ * the extension's stub that arms the sheet with the gallery's fragment and request code.
+ */
+internal fun hookCameraSheetSites(sites: CameraSheetSites) {
+    val gallery = sites.galleryRegister
+    mutable(sites.method).addInstructions(sites.sheetCallAt, "invoke-static/range { v$gallery .. v$gallery }, $CAMERA_SHEET")
+    fillStub(
+        SYSTEM_PHOTO_PICKER, "cameraSheet", "V", 3,
+        """
+            instance-of v0, p0, ${sites.gallery}
+            if-eqz v0, :other
+            check-cast p0, ${sites.gallery}
+            iget-object v0, p0, ${sites.fragmentField.text()}
+            const v1, ${sites.request}
+            invoke-static { v0, v1 }, $ARM_CAMERA_SHEET
+            :other
+            return-void
+        """,
+    )
+}
+
+/** Whether this instruction writes [register], either half of a wide value included. */
+private fun Instruction.writesRegister(register: Int): Boolean {
+    val written = (this as? OneRegisterInstruction)?.registerA ?: return false
+    return opcode.setsRegister() && written == register || opcode.setsWideRegister() && written + 1 == register
 }
 
 private val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)

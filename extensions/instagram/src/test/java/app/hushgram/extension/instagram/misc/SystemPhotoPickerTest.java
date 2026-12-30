@@ -254,6 +254,53 @@ public class SystemPhotoPickerTest {
         assertTrue(gallery.started.getBooleanExtra(SystemPhotoPicker.MARKER, false));
     }
 
+    /**
+     * The order from the phone check: + on Home opens the camera, the story tab's gallery opens its
+     * album menu, then POST under the shutter, whose album name opens the sheet from the camera's own
+     * gallery, then the story tab again. The story menu lists the picker each time and never leaves
+     * an arm behind for a sheet, and the camera's sheet, armed by that second opener right before it
+     * opens, lists the picker and starts it from the camera's fragment.
+     */
+    @Test
+    public void storyThenCameraPostThenStoryKeepsEachTabsMenu() {
+        Settings.SYSTEM_PHOTO_PICKER.save(true);
+        Host story = new Host();
+        Host camera = new Host();
+
+        SystemPhotoPicker.armSheet(story, 0x1339);
+        SystemPhotoPicker.postMenu(new Object());
+        assertNotNull("the story menu lists the picker", SystemPhotoPicker.getPickerIntent());
+        Bundle leftover = new Bundle();
+        SystemPhotoPicker.sheetConfig(leftover);
+        assertFalse("and leaves no arm for a sheet", SystemPhotoPicker.sheetEntry(leftover, 0, new Object()));
+
+        Bundle arguments = new Bundle();
+        Object model = new Object();
+        SystemPhotoPicker.armCameraSheet(camera, 0x1339);
+        SystemPhotoPicker.sheetConfig(arguments);
+        assertTrue("the camera's post sheet lists the picker", SystemPhotoPicker.sheetEntry(arguments, 0, model));
+        assertFalse(SystemPhotoPicker.sheetEmpty(1, model));
+        assertEquals("Photo picker", SystemPhotoPicker.sheetLabel("Google Photos", model));
+        assertNull("its sheet isn't a menu", SystemPhotoPicker.getPickerIntent());
+
+        SystemPhotoPicker.armSheet(story, 0x1339);
+        SystemPhotoPicker.postMenu(new Object());
+        assertNotNull("back on the story tab the menu lists it again", SystemPhotoPicker.getPickerIntent());
+        Bundle storySheet = new Bundle();
+        SystemPhotoPicker.sheetConfig(storySheet);
+        assertFalse(SystemPhotoPicker.sheetEntry(storySheet, 0, new Object()));
+
+        assertTrue("the camera's row opens the picker", SystemPhotoPicker.sheetPick(-11, -11));
+        assertNull("not from the story gallery", story.started);
+        assertEquals(0x1339, camera.request);
+        assertTrue(camera.started.getBooleanExtra(SystemPhotoPicker.MARKER, false));
+
+        SystemPhotoPicker.armCameraSheet(null, 0x1339);
+        Bundle detached = new Bundle();
+        SystemPhotoPicker.sheetConfig(detached);
+        assertFalse("a camera gallery with no fragment arms nothing", SystemPhotoPicker.sheetEntry(detached, 0, new Object()));
+    }
+
     /** Stands in for the gallery fragment: its startActivityForResult, by the name the extension calls. */
     public static final class Host {
         Intent started;
