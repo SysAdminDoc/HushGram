@@ -191,7 +191,7 @@ Every HushGram release, newest first.
 * `Glass in chats` covers chats with the floating header too, its top bar and its message bar. Reported in #1249 and #1205.
 * `Glass in chats` blurs messages behind the whole message bar in chats Instagram 460 draws with its newer message list, where only the bar's top half had any. The newest message still sits above the bar. Reported in #1283.
 * The Seen eye, the check mark and the history button show in the newer centered chat header, left of its three-dot button. Reported in #1214.
-* A chat opened from a chat bubble stays inside the bubble instead of opening in the app. Reported in #1072.
+* A chat opened from a chat bubble stays inside the bubble instead of opening in the app. Reported in #1072 and discussion #1253.
 * A pinned message's bar no longer shows blurred inside a chat's glass top bar. Reported in discussion #900.
 * A locked chat's top bar no longer lets its messages show through the glass.
 * Holding Share fills its row of people on accounts where it came up empty, and letting go on a face sends to that person with the status bar hidden too. Reported in #889.
