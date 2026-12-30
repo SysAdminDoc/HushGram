@@ -205,7 +205,9 @@ internal fun findHoldSlideSites(): HoldSlideSites {
         ?: refuse("expected one compare of a held finger's distance toward the lock in ${edge.definingClass}, found ${compares.size}")
 
     // The start's height comes out of the pair the hold keeps, as a float of the pair's second through
-    // a cast and Number.floatValue(), on every 460 build (in `LX/0RsF;` on 386614099).
+    // a cast and Number.floatValue() (in `LX/0RsF;` on 386614099). 460's newer builds unbox it in a
+    // static (Object)F ([unboxesNumber], `LX/0033;->A00` on 386614049) or read it in a static handed
+    // the pair itself ([pairFloatField], `LX/0996;->A02(LX/01l5;)F` on 386614048).
     val code = compare.method.code()
     val written = (compare.at - 2 downTo 0).firstOrNull { code[it].writes(compare.start) }
         ?: refuse("the hold's move never sets its start")
@@ -213,15 +215,18 @@ internal fun findHoldSlideSites(): HoldSlideSites {
     val unboxed = unbox?.methodReference()
     val viaNumber = unboxed != null && unboxed.definingClass == "Ljava/lang/Number;" && unboxed.name == "floatValue" &&
         code.getOrNull(written - 2)?.opcode == Opcode.CHECK_CAST
-    val secondAt = written - 3
-    val second = code.getOrNull(secondAt)
-    val secondField = (second as? ReferenceInstruction)?.reference as? FieldReference
-    val fromPair = code[written].opcode == Opcode.MOVE_RESULT && viaNumber && second != null && secondField != null &&
-        second.opcode == Opcode.IGET_OBJECT && secondField.type == "Ljava/lang/Object;" &&
-        unbox?.registers()?.firstOrNull() == (second as TwoRegisterInstruction).registerA
-    if (!fromPair || second == null || secondField == null) refuse("the hold's move takes its start from something other than a pair's float")
-    val pairRegister = (second as TwoRegisterInstruction).registerB
-    val pairAt = (secondAt - 1 downTo 0).firstOrNull { code[it].writes(pairRegister) }
+    val outlined = unbox != null && unboxed != null && unboxesNumber(unbox, unboxed)
+    val wholeRead = if (unbox == null || unboxed == null || viaNumber || outlined) null else pairFloatField(unbox, unboxed)
+    val secondAt = if (viaNumber) written - 3 else written - 2
+    val second = if (wholeRead != null) null else code.getOrNull(secondAt)
+    val secondField = wholeRead ?: (second as? ReferenceInstruction)?.reference as? FieldReference
+    val fromPair = code[written].opcode == Opcode.MOVE_RESULT && secondField != null && (
+        wholeRead != null || secondAt >= 0 && (viaNumber || outlined) && second != null && second.opcode == Opcode.IGET_OBJECT &&
+            secondField.type == "Ljava/lang/Object;" && unbox?.registers()?.firstOrNull() == (second as TwoRegisterInstruction).registerA
+        )
+    if (!fromPair || secondField == null) refuse("the hold's move takes its start from something other than a pair's float")
+    val pairRegister = if (wholeRead != null) unbox!!.registers().first() else (second as TwoRegisterInstruction).registerB
+    val pairAt = ((if (wholeRead != null) written - 2 else secondAt - 1) downTo 0).firstOrNull { code[it].writes(pairRegister) }
         ?: refuse("the hold's move never reads its pair")
     val pairField = (code[pairAt] as? ReferenceInstruction)?.reference as? FieldReference
     if (code[pairAt].opcode != Opcode.IGET_OBJECT || pairField == null || pairField.type != secondField.definingClass) {
@@ -286,6 +291,56 @@ private fun holdCompareAt(code: List<Instruction>, flow: ControlFlow, at: Int): 
     if (up.opcode != Opcode.SUB_FLOAT || up.registerA != distance || up.registerB != start || up.registerC != distance) return null
     if (code.getOrNull(other + 1)?.opcode !in GOTOS || flow.normal[other + 1].singleOrNull() != at) return null
     return distance to start
+}
+
+/**
+ * Whether [call] calls a static (Object)F whose whole body casts its parameter to Number and answers
+ * its floatValue() (`LX/0033;->A00` on 386614049).
+ */
+private fun unboxesNumber(call: Instruction, called: MethodReference): Boolean {
+    if (call.opcode != Opcode.INVOKE_STATIC && call.opcode != Opcode.INVOKE_STATIC_RANGE) return false
+    if (called.returnType != "F" || called.parameterTypes.map(Any::toString) != listOf(OBJECT)) return false
+    val helper = classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
+        it.name == called.name && it.returnType == "F" && it.parameterTypes.map(Any::toString) == listOf(OBJECT) &&
+            AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: return false
+    val body = helper.code().filter { it.opcode != Opcode.NOP }
+    val value = helper.parameterRegisterNumber(0)
+    return body.size == 4 && body[0].opcode == Opcode.CHECK_CAST && (body[0] as OneRegisterInstruction).registerA == value &&
+        body[1].methodReference()?.let { it.definingClass == "Ljava/lang/Number;" && it.name == "floatValue" } == true &&
+        body[1].registers().singleOrNull() == value && body[2].opcode == Opcode.MOVE_RESULT && body[3].opcode == Opcode.RETURN &&
+        (body[3] as OneRegisterInstruction).registerA == (body[2] as OneRegisterInstruction).registerA
+}
+
+/**
+ * The pair's field [call] reads and answers as a float, when it calls a static of one parameter, a
+ * class, whose whole body reads that parameter's `Object` field, casts it and answers its
+ * Number.floatValue(). Null for any other call. 460's newer builds read the hold's start through
+ * `LX/0996;->A02(LX/01l5;)F` (386614048).
+ */
+private fun pairFloatField(call: Instruction, called: MethodReference): FieldReference? {
+    if (call.opcode != Opcode.INVOKE_STATIC && call.opcode != Opcode.INVOKE_STATIC_RANGE) return null
+    val parameters = called.parameterTypes.map(Any::toString)
+    val pair = parameters.singleOrNull() ?: return null
+    if (called.returnType != "F" || !pair.startsWith("L") || pair == OBJECT) return null
+    val helper = classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
+        it.name == called.name && it.returnType == "F" && it.parameterTypes.map(Any::toString) == parameters &&
+            AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: return null
+    val body = helper.code().filter { it.opcode != Opcode.NOP }
+    val read = body.firstOrNull() as? TwoRegisterInstruction ?: return null
+    val field = (read as? ReferenceInstruction)?.reference as? FieldReference ?: return null
+    if (body.size != 5 || body[0].opcode != Opcode.IGET_OBJECT || read.registerB != helper.parameterRegisterNumber(0) ||
+        field.definingClass != pair || field.type != OBJECT
+    ) {
+        return null
+    }
+    val value = read.registerA
+    val unboxes = body[1].opcode == Opcode.CHECK_CAST && (body[1] as OneRegisterInstruction).registerA == value &&
+        body[2].methodReference()?.let { it.definingClass == "Ljava/lang/Number;" && it.name == "floatValue" } == true &&
+        body[2].registers().singleOrNull() == value && body[3].opcode == Opcode.MOVE_RESULT && body[4].opcode == Opcode.RETURN &&
+        (body[4] as OneRegisterInstruction).registerA == (body[3] as OneRegisterInstruction).registerA
+    return field.takeIf { unboxes }
 }
 
 /** Whether the field write at [at] writes null: the register it writes was set to zero right before. */
