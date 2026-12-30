@@ -290,8 +290,8 @@ class HideSuggestedStoriesHookTest {
 
     /**
      * In each declared build the tray's row build, its floating show and its item read are found,
-     * and after the patch all three go through the extension. On 449 that's LX/01gX, LX/01wK and
-     * LX/03vx.
+     * and after the patch all three go through the extension. On 386614099 that's LX/03zZ, LX/04pE
+     * and LX/04sd.
      */
     @Test
     fun eachDeclaredBuildGuardsTheTrayAndFiltersItsItems() {
@@ -325,7 +325,7 @@ class HideSuggestedStoriesHookTest {
                 if (keep) holders += ImmutableClassDef.of(classDef)
             }
         }
-        // Some 454 builds pool the floating tray's strings: the show asks the pool for them by number.
+        // A show may ask a Redex string pool for the floating tray's strings by number (LX/0005;->A00 holds them on 386614099).
         val kept = holders.mapTo(HashSet()) { it.type }
         holders += FixtureDex.classesLoading(bundle, FLOATING_TRAY).filter { kept.add(it.type) }
         val context = PatchContexts.of(holders + ExtensionDex.classDef(STORIES_TRAY))
@@ -360,7 +360,7 @@ class HideSuggestedStoriesHookTest {
     }
 
     /**
-     * On 457.0.0.55.73 the tray Instagram stores on the phone is read back in ReelResponseCache.A00,
+     * On every 460 build the tray Instagram stores on the phone is read back in ReelResponseCache.A00,
      * which casts what the store answers to a List both when it answers at once and when the read
      * resumes after waiting. On every declared build that list goes through StoriesTray.stored()
      * right after the cast, so a cold start that shows the stored tray, the one a paused start kept,
@@ -402,12 +402,12 @@ class HideSuggestedStoriesHookTest {
         val entries = storedEntryTypes(all.single { it.type == TRAY_CACHE })
         assertEquals("the store's one kind of entry", 1, entries.size)
         val entry = all.single { it.type == entries.single() }
-        // The extension reads the item from the entry's one field typed as an item or as what items answer to.
+        // The extension reads the item from the entry's one field typed as what items answer to.
         assertEquals("the entry's item fields", 1, entry.fields.count {
-            !AccessFlags.STATIC.isSet(it.accessFlags) && it.type in setOf(TRAY_ITEM, TRAY_ITEM_INTF)
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == TRAY_ITEM_INTF
         })
         val cases = listOf(
-            all.filter { it.type !in entries } to "holds no fields of $TRAY_ITEM or $TRAY_ITEM_INTF",
+            all.filter { it.type !in entries } to "holds no fields of $TRAY_ITEM_INTF",
             all.filter { it.type != TRAY_CACHE } to "there's no $TRAY_CACHE",
         )
         for ((classes, expected) in cases) {
@@ -450,13 +450,11 @@ class HideSuggestedStoriesHookTest {
 
     /**
      * The classes [cache] builds from a tray item and a time, the way the patch finds them. The item
-     * is typed as the class up to 457 and as the interface items answer to on 458.
+     * is typed as the interface items answer to (LX/07Ab; on 386614099).
      */
     private fun storedEntryTypes(cache: ClassDef): Set<String> = cache.methods.flatMap { method ->
         method.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-            .filter { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString).let { taken ->
-                taken == listOf(TRAY_ITEM, "J") || taken == listOf(TRAY_ITEM_INTF, "J")
-            } }
+            .filter { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(TRAY_ITEM_INTF, "J") }
             .map { it.definingClass }
     }.toSet()
 
@@ -498,8 +496,7 @@ class HideSuggestedStoriesHookTest {
     /**
      * On 460.0.0.45.74 (386614099) the story viewer's next-page step is ReelViewerFragment.F0y: it
      * reads the next reel from its list (A2C's D7z) and, when that's missing or a suggested account's
-     * with no stories (03h0.A0b's A1R), closes with next_reel_suggested_user_forward. 459 named them
-     * EuF, A2G, D2k and 03s4.A0b's A1P. The ask lands where both checks
+     * with no stories (03h0.A0b's A1R), closes with next_reel_suggested_user_forward. The ask lands where both checks
      * jump, and an index back goes on through Instagram's own step to that reel (#991).
      */
     @Test
@@ -791,7 +788,7 @@ class HideSuggestedStoriesHookTest {
             return listOf(items, classOf(USER, listOfNotNull(hash, id, badge.takeIf { verified })))
         }
 
-        /** Shaped like 449's MainFeedStoryTrayBinderGroup.buildRowViewTypes: its trace name, then a row type added through the builder. */
+        /** Shaped like 460's MainFeedStoryTrayBinderGroup.buildRowViewTypes (LX/03zZ on 386614099): its trace name, then a row type added through the builder. */
         fun trayRows(type: String = ROWS, adds: Boolean = true): ClassDef {
             val code = listOfNotNull<Instruction>(
                 string(0, TRAY_ROWS),
@@ -811,7 +808,7 @@ class HideSuggestedStoriesHookTest {
         }
 
         /**
-         * Shaped like 450's floating tray show: why it's shown, the overlay's tag and the reason it
+         * Shaped like 460's floating tray show (LX/04pE;->A0W on 386614099): why it's shown, the overlay's tag and the reason it
          * logs when there's no overlay, in an instance method taking the screen, the tray, a reason
          * and a number.
          */
@@ -837,7 +834,7 @@ class HideSuggestedStoriesHookTest {
         }
 
         /**
-         * Shaped like 449's tray response parser and what it reads with: its keys, a tray item read
+         * Shaped like 460's tray response parser (LX/04sd on 386614099) and what it reads with: its keys, a tray item read
          * through the item parser's singleton, a null test skipping it, and the next key. The item
          * parser casts to the item, which keeps its reel type in an enum field.
          */
@@ -850,7 +847,7 @@ class HideSuggestedStoriesHookTest {
             broadcastTested: Boolean = true,
             broadcastInterface: String = TRAY_BROADCAST_INTF,
         ): List<ClassDef> {
-            // 457's live broadcasts: their key, a read through the broadcast parser's singleton and a null test skipping it.
+            // 460's live broadcasts: their key, a read through the broadcast parser's singleton and a null test skipping it.
             val lives = if (!broadcasts) {
                 emptyList()
             } else {

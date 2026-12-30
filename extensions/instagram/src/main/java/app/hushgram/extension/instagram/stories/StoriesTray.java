@@ -185,7 +185,7 @@ public final class StoriesTray {
     /** The class of a tray item, which the stored tray keeps one of in each entry. */
     static final String STORED_ITEM = "com.instagram.model.reels.ReelResponseItem";
 
-    /** What every tray item answers to, which Instagram 458's stored tray types its entry's item by. */
+    /** What every tray item answers to, which Instagram 460's stored tray types its entry's item by. */
     static final String STORED_ITEM_INTF = "com.instagram.model.reels.ReelResponseItemIntf";
 
     /** The stored tray's entry class, and its field holding the item (null when it has none). */
@@ -353,8 +353,8 @@ public final class StoriesTray {
     }
 
     /**
-     * [type]'s one instance field typed as the item's class (up to 457) or as the interface items
-     * answer to (458), made readable, or null when it has none or more than one.
+     * [type]'s one instance field typed as the item's class or as the interface items answer to
+     * (460's entry), made readable, or null when it has none or more than one.
      */
     private static Field itemField(Class<?> type) {
         List<Field> found = new ArrayList<>();

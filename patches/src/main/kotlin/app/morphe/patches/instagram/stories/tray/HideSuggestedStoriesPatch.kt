@@ -70,17 +70,10 @@ internal const val MUSIC_CARD = "$EXTENSION_PACKAGE/stories/StoriesTray;->musicC
 
 /**
  * The server flag that lets Instagram's Music for you card into the stories viewer: the
- * `is_enabled` parameter of the `ig_stories_music_midcard` config. On 451's 385713073 it's read
- * once, by a static check of the session, and the check is asked by the code that adds the card to
- * the viewer's list, which casts to the music midcard repository first. 452 renumbered it from
- * 451's 0x810cc0000146f1; its one static session check there is still asked by the code that
- * casts to the repository right after. 453 renumbered it again to 0x810c9b0001461a, still the one
- * static session check asked by the path that casts to the repository. 454 moved it to
- * 0x810c6600014620, read by 01hH.A00, which the same six places ask. 455 moved it to
- * 0x810c56000145f8, read by 00bM.A00 on 386113969, and 456 to 0x810c3e000145aa, read by 018d.A00
- * on 386214574.
+ * `is_enabled` parameter of the `ig_stories_music_midcard` config. Every 460 build reads it in a
+ * static check of the session (LX/07AC;->A00 on 386614099), asked by code that casts to the music
+ * midcard repository, and in the stories viewer's copy of that check (ReelViewerFragment.A1q there).
  */
-// 460 moved it from 459's 0x810bec0001440a.
 internal const val MUSIC_CARD_FLAG = 0x810bc90001439dL
 
 /** The name only the music midcard repository's constructor holds, which it gives its base class. */
@@ -107,9 +100,6 @@ internal const val TRAY_REMAINING = "remaining_reel_ids_to_fetch"
 
 /** The kept interface every stories tray item implements. */
 internal const val TRAY_ITEM_INTF = "Lcom/instagram/model/reels/ReelResponseItemIntf;"
-
-/** The kept class of a stories tray item, which the stored tray keeps one of in each entry. */
-internal const val TRAY_ITEM = "Lcom/instagram/model/reels/ReelResponseItem;"
 
 /**
  * Instagram's store of the last stories tray it showed, kept on the phone item by item, which a
@@ -207,12 +197,11 @@ internal fun findMusicCard(): FlagLoad = findMusicCardReads().first()
  * Finds the reads of [MUSIC_CARD_FLAG], the card's own check first. The check has to be the flag's
  * own read, in a check taking the session and answering a boolean, and something calling that
  * check has to cast to the class built with the name [MUSIC_CARD_REPOSITORY]
- * ([musicCardRepositories]), since that's the card's own data. Up to 455 that check was the flag's
- * one read. 456 also copies the check into the two places the stories viewer filters its list of
- * items (ReelViewerFragment.A1g and 0MbB.A04 on 386214574), each reading the flag itself, so when
- * there's more than one read, exactly one has to be the session check and every other one has to
- * be handed that list first and nothing after it but flags (459 keeps one copy, ReelViewerFragment.A1W
- * on 386513489, handed a boolean too). Fails before anything changes when any of it isn't so, since that's an
+ * ([musicCardRepositories]), since that's the card's own data. 460 also copies the check into the
+ * stories viewer's filter of its list of items (ReelViewerFragment.A1q on 386614099, handed the list
+ * and two booleans), which reads the flag itself, so when there's more than one read, exactly one
+ * has to be the session check and every other one has to be handed that list first and nothing
+ * after it but flags. Fails before anything changes when any of it isn't so, since that's an
  * update this patch hasn't seen.
  */
 internal fun findMusicCardReads(): List<FlagLoad> {
@@ -239,30 +228,18 @@ internal fun findMusicCardReads(): List<FlagLoad> {
     return listOf(read) + reads.filter { it !== read }
 }
 
-/** A copy of the check in the stories viewer's filter: handed its list of items first, then flags only (459 adds one). */
+/** A copy of the check in the stories viewer's filter: handed its list of items first, then flags only (460's takes two). */
 private fun FlagLoad.handedTheViewersList(): Boolean =
     parameters.firstOrNull() == "Ljava/util/List;" && parameters.drop(1).all { it.length == 1 }
 
 /**
- * The classes built with the name [MUSIC_CARD_REPOSITORY], which the repository hands its base
- * class: the class whose constructor holds it, as on 450, or the one class a static factory
- * holding it makes and answers, as 451's 385713073 builds `08KQ` in `0QbN.A00`. 452's 385810270
- * inlines the repository's constructor into its factory (`08PT.A00` builds `08PV`), which then
- * also makes the repository's own java.util lists and set, so those don't count.
+ * The classes whose constructor holds the name [MUSIC_CARD_REPOSITORY], which the repository hands
+ * its base class (LX/0Iqs;-><init> on 386614099, a constructor on every 460 build).
  */
 private fun musicCardRepositories(): Set<String> =
-    classesHolding(MUSIC_CARD_REPOSITORY).filterNot { it.type.startsWith(EXTENSION_ROOT) }.flatMapTo(HashSet()) { holder ->
-        holder.methods.filter { MUSIC_CARD_REPOSITORY in it.strings() }.mapNotNull { method ->
-            val made = method.implementation?.instructions?.toList().orEmpty().mapNotNull { instruction ->
-                ((instruction as? ReferenceInstruction)?.reference as? TypeReference)?.type?.takeIf { instruction.opcode == Opcode.NEW_INSTANCE }
-            }.filterNot { it.startsWith("Ljava/util/") }.toSet()
-            when {
-                method.name == "<init>" -> holder.type
-                AccessFlags.STATIC.isSet(method.accessFlags) && made == setOf(method.returnType) -> method.returnType
-                else -> null
-            }
-        }
-    }
+    classesHolding(MUSIC_CARD_REPOSITORY).filterNot { it.type.startsWith(EXTENSION_ROOT) }.filter { holder ->
+        holder.methods.any { it.name == "<init>" && MUSIC_CARD_REPOSITORY in it.strings() }
+    }.mapTo(HashSet()) { it.type }
 
 /** A method by its class, name and parameter types. */
 internal class MethodSite(val type: String, val name: String, val parameters: List<String>)
@@ -303,11 +280,11 @@ internal fun findTrayRowBuild(): MethodSite {
  */
 internal fun findFloatingTrayShow(): MethodSite {
     val found = mutableListOf<Pair<String, Method>>()
-    // Some 454 builds pool both strings, so the show asks a pool for them by number.
+    // A show may ask a Redex string pool for both strings by number, so they're found loaded either way.
     val failing = classesLoadingString(FLOATING_TRAY_FAILED).mapTo(HashSet()) { it.type }
     classesLoadingString(FLOATING_TRAY).filter { it.type in failing && !it.type.startsWith(EXTENSION_ROOT) }.forEach { classDef ->
         classDef.methods.forEach { method ->
-            // 454's Redex string pools, static (int)String methods, hold both too.
+            // Redex's string pools, static (int)String methods, hold both too (LX/0005;->A00 on 386614099).
             val pool = AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Ljava/lang/String;" &&
                 method.parameterTypes.map(CharSequence::toString) == listOf("I")
             if (!pool && loadsString(method, FLOATING_TRAY) && loadsString(method, FLOATING_TRAY_FAILED)) found += classDef.type to method
@@ -523,8 +500,7 @@ internal class TrayCacheRead(val site: MethodSite, val cast: Int, val register: 
  * reaches both when the store answers at once and when it resumes after waiting. Checks nothing
  * jumps in right after the cast, where the hook goes, and that the store keeps each item in an
  * entry built from the item and a time, with one field the extension reads it from. That field and
- * the entry's constructor are typed [TRAY_ITEM] up to 457 and [TRAY_ITEM_INTF] on 458 (LX/02r8;
- * there), and the extension's StoriesTray reads either.
+ * the entry's constructor are typed [TRAY_ITEM_INTF] (LX/07Ab; on 386614099).
  */
 internal fun findTrayCacheRead(): TrayCacheRead {
     val cache = classDefByOrNull(TRAY_CACHE) ?: refuse("there's no $TRAY_CACHE")
@@ -542,18 +518,16 @@ internal fun findTrayCacheRead(): TrayCacheRead {
         refuse("$where jumps in right after its cast to a List")
     }
 
-    val kept = setOf(TRAY_ITEM, TRAY_ITEM_INTF)
     val entries = cache.methods.flatMap { m ->
         m.implementation?.instructions?.mapNotNull { instruction ->
             instruction.methodReference()?.takeIf {
-                val taken = it.parameterTypes.map(CharSequence::toString)
-                it.name == "<init>" && taken.size == 2 && taken[0] in kept && taken[1] == "J"
+                it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(TRAY_ITEM_INTF, "J")
             }?.definingClass
         } ?: emptyList()
     }.distinct()
     val entry = entries.singleOrNull() ?: refuse("$TRAY_CACHE stores its items in ${entries.size} kinds of entry, expected one")
-    val items = classDefByOrNull(entry)?.fields?.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type in kept }
-    if (items != 1) refuse("$entry holds ${items ?: "no"} fields of $TRAY_ITEM or $TRAY_ITEM_INTF, expected one")
+    val items = classDefByOrNull(entry)?.fields?.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == TRAY_ITEM_INTF }
+    if (items != 1) refuse("$entry holds ${items ?: "no"} fields of $TRAY_ITEM_INTF, expected one")
     return TrayCacheRead(MethodSite(TRAY_CACHE, method.name, method.parameterTypes.map(CharSequence::toString)), cast, (code[cast] as OneRegisterInstruction).registerA)
 }
 
@@ -588,8 +562,8 @@ private const val STORIES_TRAY = "$EXTENSION_PACKAGE/stories/StoriesTray;"
 internal class TrayOwner(val owner: Method, val verified: Method, val id: Method)
 
 /**
- * Finds [TrayOwner]: the one no-argument User getter [TRAY_ITEM_INTF] declares (452.1's Dy7, which
- * both tray item classes answer), User's Boolean getter of `is_verified`, and its id getter.
+ * Finds [TrayOwner]: the one no-argument User getter [TRAY_ITEM_INTF] declares (Dtu on 386614099),
+ * User's Boolean getter of `is_verified`, and its id getter.
  */
 internal fun findTrayOwner(): TrayOwner {
     val items = classDefByOrNull(TRAY_ITEM_INTF) ?: refuse("$TRAY_ITEM_INTF isn't present")
@@ -679,10 +653,11 @@ internal class ViewerNextReel(
 
 /**
  * Finds [ViewerNextReel] in the one instance (boolean)void method holding [VIEWER_SUGGESTED_STOP]:
- * ReelViewerFragment.F6Z, its nextPage, on 457. There it reads the reel after the one showing from
- * its list (A2G's DFR), and when that's null or a suggested account's reel with no stories
- * (01bQ.A0b's A1K), logs the mark and closes the viewer, reels after it or not. Fails when the
- * checks, the close or the registers aren't as on 457, or the extension can't reach what it reads.
+ * ReelViewerFragment.F0y, its nextPage, on 386614099 (F9P, F1b and F13 on the other 460 builds).
+ * There it reads the reel after the one showing from its list (A2C's D7z), and when that's null or
+ * a suggested account's reel with no stories (03h0.A0b's A1R), logs the mark and closes the viewer,
+ * reels after it or not. Fails when the checks, the close or the registers aren't as on 460, or the
+ * extension can't reach what it reads.
  */
 internal fun findViewerNextReel(): ViewerNextReel {
     val steps = classesLoadingString(VIEWER_SUGGESTED_STOP).filterNot { it.type.startsWith(EXTENSION_ROOT) }.flatMap { classDef ->
