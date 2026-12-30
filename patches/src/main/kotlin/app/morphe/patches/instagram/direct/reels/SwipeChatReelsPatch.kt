@@ -228,7 +228,7 @@ val swipeChatReelsPatch = patch(
         "any suggested reels, can stop after them and can leave out the ones you sent. Reels shared in chats can also " +
         "stay closed when tapped. All start off. Turn them on in HushGram settings > Messages.",
 ) {
-    category("Messages")
+    category("Interaction")
     dependsOn(settingsPatch, instagramExtensionPatch, viewerChatPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
