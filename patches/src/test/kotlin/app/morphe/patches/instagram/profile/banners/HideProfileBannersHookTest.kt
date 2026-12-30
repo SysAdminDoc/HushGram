@@ -685,10 +685,10 @@ class HideProfileBannersHookTest {
             listOf(ImmutableField(headerData, "links", linksState, instance, null, null, null)), emptyList(),
         )
         val viewModelClasses = FriendshipStatusHookTest.viewModelClasses(emptyList())
+        // Every 460 build's hashCode() runs the ID getter's code itself (A0D's on all four).
         val hashCode = if (hashed) {
             """
-                invoke-virtual { p0 }, $USER->getId()$string
-                move-result-object v0
+                iget-object v0, p0, $USER->id:$string
                 invoke-virtual { v0 }, $string->hashCode()I
                 move-result v0
                 return v0

@@ -161,8 +161,8 @@ private fun trayIdentity(reelType: String): TrayIdentity {
 }
 
 /**
- * The User model's public id getter: the one String getter of its own its hashCode asks, since a
- * User hashes by its id. [refuse] says why when that isn't so.
+ * The User model's public id getter: the one String getter of its own whose code its hashCode runs
+ * ([hashedIdGetters]), since a User hashes by its id. [refuse] says why when that isn't so.
  */
 internal fun userIdGetter(refuse: (String) -> Nothing): Method {
     fun Method.reader(result: String) = AccessFlags.PUBLIC.isSet(accessFlags) && !AccessFlags.STATIC.isSet(accessFlags) &&
@@ -177,18 +177,15 @@ internal fun userIdGetter(refuse: (String) -> Nothing): Method {
 
 /**
  * The names of the User model's String getters its [hash] reads the id through, out of [methods],
- * the model's own. That's the ones it calls, or when it calls none, since 454's Redex pass inlines
- * the getter into hashCode, the getter whose code is the reads hashCode runs before it hashes the
- * String, opcode for opcode and field for field.
+ * the model's own. Redex inlines the getter into hashCode, so it calls none: it's the getter whose
+ * code is the reads hashCode runs before it hashes the String, opcode for opcode and field for
+ * field. On every 460 build hashCode reads the holder's strong_id__, or another id field when that's
+ * null, and A0D answers the same (LX/02ha.A0D reading LX/02fv's A7D and A7x on 386614099, LX/02mr's
+ * on 386614098, LX/02ig's on 386614100).
  */
 internal fun hashedIdGetters(methods: Iterable<Method>, hash: Method): List<String> {
     fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
     val code = hash.implementation?.instructions?.filter { it.opcode != Opcode.NOP } ?: emptyList()
-    val owners = methods.mapTo(HashSet()) { it.definingClass }
-    val called = code.mapNotNull { it.reference() as? MethodReference }
-        .filter { it.definingClass in owners && it.parameterTypes.isEmpty() && it.returnType == TRAY_STRING }
-        .map { it.name }.distinct()
-    if (called.isNotEmpty()) return called
     val hashed = code.indexOfFirst {
         (it.reference() as? MethodReference)?.let { called -> called.definingClass == TRAY_STRING && called.name == "hashCode" } == true
     }

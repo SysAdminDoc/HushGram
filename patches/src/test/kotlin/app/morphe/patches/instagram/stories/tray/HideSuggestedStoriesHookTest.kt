@@ -10,6 +10,8 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
+import app.morphe.patches.instagram.misc.extension.LIVE_TREE
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
@@ -37,6 +39,7 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21t
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction31i
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
@@ -236,23 +239,29 @@ class HideSuggestedStoriesHookTest {
     /**
      * Filter the Stories tray by verified accounts reads the tray item's owner through the item
      * interface's one User getter, and that User's is_verified and id getters (#340): each of
-     * StoriesTray's three stubs casts its argument and answers the getter's result.
+     * StoriesTray's three stubs casts its argument and answers the getter's result. User has no
+     * is_verified getter on 460, so the patch writes one reading the holder.
      */
     @Test
     fun theTrayOwnerStubsReadTheOwnersBadgeAndId() {
         val context = PatchContexts.of(ownerClasses() + ExtensionDex.classDef(STORIES_TRAY))
 
         val found = findTrayOwner()
-        assertEquals("Dy7", found.owner.name)
-        assertEquals("A62", found.verified.name)
-        assertEquals("A7J", found.id.name)
+        val verified = "${HELD_GETTER_PREFIX}is_verified"
+        assertEquals("Dtu", found.owner.name)
+        assertEquals(verified, found.verified.name)
+        assertEquals("A0D", found.id.name)
         fillTrayOwnerStubs(found)
 
+        val user = context.mutableClassDefBy(USER).methods.single { it.name == verified }
+        assertEquals("the written getter reads the holder's is_verified",
+            listOf("$USER->A08:$USER_FIELDS", "$USER_FIELDS->A4e:Ljava/lang/Boolean;"),
+            user.implementation!!.instructions.mapNotNull { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.toString() })
         val tray = context.mutableClassDefBy(STORIES_TRAY)
         for ((stub, call) in listOf(
-            "trayOwner" to "$TRAY_ITEM_INTF->Dy7()$USER",
-            "userVerified" to "$USER->A62()Ljava/lang/Boolean;",
-            "userId" to "$USER->A7J()Ljava/lang/String;",
+            "trayOwner" to "$TRAY_ITEM_INTF->Dtu()$USER",
+            "userVerified" to "$USER->$verified()Ljava/lang/Boolean;",
+            "userId" to "$USER->A0D()Ljava/lang/String;",
         )) {
             val code = tray.methods.single { it.name == stub }.implementation!!.instructions.toList()
             assertEquals("$stub: the cast", Opcode.CHECK_CAST, code[0].opcode)
@@ -266,16 +275,16 @@ class HideSuggestedStoriesHookTest {
     /** An item interface with no User getter, or two, leaves the filter out and the rest of the patch in. */
     @Test
     fun aTrayItemWithoutOneOwnerLeavesTheBadgeFilterOut() {
-        for (owners in listOf(emptyList(), listOf("Dy7", "Dy8"))) {
+        for (owners in listOf(emptyList(), listOf("Dtu", "Dtv"))) {
             val context = PatchContexts.of(ownerClasses(owners) + ExtensionDex.classDef(STORIES_TRAY))
             assertThrows("$owners", PatchException::class.java) { findTrayOwner() }
             assertNull("$owners", findTrayOwnerOrWarn())
         }
     }
 
-    /** A User without an is_verified getter leaves the filter out too. */
+    /** A User whose refresh doesn't copy is_verified into its holder leaves the filter out too. */
     @Test
-    fun aUserWithoutTheVerifiedGetterLeavesTheBadgeFilterOut() {
+    fun aUserNotHoldingIsVerifiedLeavesTheBadgeFilterOut() {
         val context = PatchContexts.of(ownerClasses(verified = false) + ExtensionDex.classDef(STORIES_TRAY))
         assertNull(findTrayOwnerOrWarn())
     }
@@ -345,6 +354,9 @@ class HideSuggestedStoriesHookTest {
         hookTrayParser(parse, remaining, live)
         fillTrayOwnerStubs(owner)
         assertEquals("$label: the owner's is_verified getter", "Ljava/lang/Boolean;", owner.verified.returnType)
+        // 460's User holds is_verified with no getter of its own and hashes the id getter A0D's reads inline.
+        assertEquals("$label: the owner's is_verified getter is written", "${HELD_GETTER_PREFIX}is_verified", owner.verified.name)
+        assertEquals("$label: the owner's id getter", "A0D", owner.id.name)
 
         for ((site, original) in listOf(rows, floating).zip(stock)) {
             val what = "${label} ${site.type}->${site.name}"
@@ -747,6 +759,7 @@ class HideSuggestedStoriesHookTest {
         const val REEL_TYPE = "Lfixture/ReelType;"
         const val JSON = "Lfixture/Json;"
         const val USER = "Lcom/instagram/user/model/User;"
+        const val USER_FIELDS = "Lfixture/UserFields;"
         const val STORIES_TRAY = "Lapp/hushgram/extension/instagram/stories/StoriesTray;"
         const val REEL_VIEWER = "Linstagram/features/stories/fragment/ReelViewerFragment;"
         val TABLES = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.FILL_ARRAY_DATA)
@@ -759,33 +772,50 @@ class HideSuggestedStoriesHookTest {
             ImmutableClassDef(type, INSTANCE, superclass, interfaces, null, null, fields, methods)
 
         /**
-         * Shaped like 452.1's tray item interface and User: the interface's User getters [owners],
-         * User's hashCode asking its id getter A7J, and (when [verified]) A62 reading is_verified by
-         * its hash, as Pando getters do.
+         * Shaped like 460's tray item interface and User (LX/02ha on 386614099): the interface's User getters
+         * [owners]; User keeping its fields in a holder, its hashCode running its id getter A0D's code inline
+         * (the holder's strong_id__, or its other id field when that's null), and its refresh copying a field
+         * out of the tree into the holder, is_verified when [verified] and another field when not. No getter
+         * of User's own loads is_verified's hash, so the patch writes one.
          */
-        fun ownerClasses(owners: List<String> = listOf("Dy7"), verified: Boolean = true): List<ClassDef> {
+        fun ownerClasses(owners: List<String> = listOf("Dtu"), verified: Boolean = true): List<ClassDef> {
             val abstract = AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value
             val items = ImmutableClassDef(
                 TRAY_ITEM_INTF, abstract or AccessFlags.INTERFACE.value, "Ljava/lang/Object;", null, null, null, null,
                 owners.map { ImmutableMethod(TRAY_ITEM_INTF, it, null, USER, abstract, null, null, null) },
             )
-            fun getter(name: String, returns: String, code: List<Instruction>, registers: Int = 2) =
-                ImmutableMethod(USER, name, null, returns, INSTANCE, null, null, ImmutableMethodImplementation(registers, code, null, null))
-            val hash = getter("hashCode", "I", listOf(
-                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(USER, "A7J", null, "Ljava/lang/String;")),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+            fun userMethod(name: String, returns: String, code: List<Instruction>, registers: Int, parameters: List<String> = emptyList(), flags: Int = INSTANCE) =
+                ImmutableMethod(USER, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags, null, null,
+                    ImmutableMethodImplementation(registers, code, null, null))
+            fun field(opcode: Opcode, value: Int, holder: Int, owner: String, name: String, type: String) =
+                ImmutableInstruction22c(opcode, value, holder, ImmutableFieldReference(owner, name, type))
+            val idReads = listOf(
+                field(Opcode.IGET_OBJECT, 1, 2, USER, "A08", USER_FIELDS),
+                field(Opcode.IGET_OBJECT, 0, 1, USER_FIELDS, "A7D", "Ljava/lang/String;"),
+                ImmutableInstruction21t(Opcode.IF_NEZ, 0, 4),
+                field(Opcode.IGET_OBJECT, 0, 1, USER_FIELDS, "A7x", "Ljava/lang/String;"),
+            )
+            val hash = userMethod("hashCode", "I", idReads + listOf(
                 ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 0, 0, 0, 0, 0, ImmutableMethodReference("Ljava/lang/String;", "hashCode", null, "I")),
                 ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
                 ImmutableInstruction11x(Opcode.RETURN, 0),
-            ))
-            val id = getter("A7J", "Ljava/lang/String;", listOf(string(0, "pk"), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)))
-            val badge = getter("A62", "Ljava/lang/Boolean;", listOf(
-                string(1, "is_verified"),
-                ImmutableInstruction31i(Opcode.CONST, 0, "is_verified".hashCode()),
-                ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
-                ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
             ), registers = 3)
-            return listOf(items, classOf(USER, listOfNotNull(hash, id, badge.takeIf { verified })))
+            val id = userMethod("A0D", "Ljava/lang/String;", idReads + ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0), registers = 3)
+            val refresh = userMethod("A06", "V", listOf(
+                field(Opcode.IGET_OBJECT, 0, 3, USER, "A08", USER_FIELDS),
+                field(Opcode.IGET_OBJECT, 1, 3, USER, "A06", LIVE_TREE),
+                ImmutableInstruction31i(Opcode.CONST, 2, (if (verified) "is_verified" else "is_private").hashCode()),
+                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 1, 2, 0, 0, 0,
+                    ImmutableMethodReference(LIVE_TREE, "getOptionalBooleanValueByHashCode", listOf("I"), "Ljava/lang/Boolean;")),
+                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
+                field(Opcode.IPUT_OBJECT, 1, 0, USER_FIELDS, "A4e", "Ljava/lang/Boolean;"),
+                ImmutableInstruction10x(Opcode.RETURN_VOID),
+            ), registers = 5, parameters = listOf(USER, "[I"), flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
+            val fields = listOf(
+                ImmutableField(USER, "A08", USER_FIELDS, INSTANCE, null, null, null),
+                ImmutableField(USER, "A06", LIVE_TREE, INSTANCE, null, null, null),
+            )
+            return listOf(items, classOf(USER, listOf(hash, id, refresh), fields = fields))
         }
 
         /** Shaped like 460's MainFeedStoryTrayBinderGroup.buildRowViewTypes (LX/03zZ on 386614099): its trace name, then a row type added through the builder. */

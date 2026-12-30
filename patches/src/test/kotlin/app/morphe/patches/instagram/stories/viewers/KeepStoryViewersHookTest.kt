@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.misc.extension.LIVE_TREE
 import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.download.mediaIdGetter
@@ -142,7 +143,7 @@ class KeepStoryViewersHookTest {
      * The success method's first instruction hands its own two parameter registers to
      * [STORY_VIEWERS_LISTED], the rest following unchanged, and each bridge casts to the class it
      * reads and reads the field or asks the getter. [media] and [user] are the post and account
-     * classes: the stand-ins' Media and User, or the build's own (LX/05uN; and LX/05lX; on 458).
+     * classes: the stand-ins' Media and User, or the build's own (LX/06xt; and LX/02ha; on 386614099).
      */
     private fun assertHooked(context: BytecodePatchContext, what: String, site: StoryViewersSite, media: String = MEDIA, user: String = USER) {
         val stock = site.success.code().kept()
@@ -219,6 +220,7 @@ class KeepStoryViewersHookTest {
         const val PARSER = "Lfixture/ViewersParser;"
         const val VIEWER_PARSER = "Lfixture/ViewerParser;"
         const val VIEWER = "Lfixture/Viewer;"
+        const val USER_HOLDER = "Lfixture/UserFields;"
         val PUBLIC = AccessFlags.PUBLIC.value
         val PUBLIC_FINAL = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 
@@ -299,18 +301,35 @@ class KeepStoryViewersHookTest {
                 callbackClasses + viewerClasses
         }
 
-        /** The account: hashed by its id getter, and a username getter holding its key's hash. */
-        fun user(): ClassDef = ImmutableClassDef(USER, PUBLIC_FINAL, OBJECT, null, null, null, null, listOf(
-            method(USER, "hashCode", "I", 2, listOf(
-                virtual(USER, "A0X", TEXT, 1),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
-                virtual(TEXT, "hashCode", "I", 0),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
-                ImmutableInstruction11x(Opcode.RETURN, 0),
-            )),
-            method(USER, "A0X", TEXT, 2, returnNull),
-            method(USER, "A0Y", TEXT, 2, listOf(ImmutableInstruction31i(Opcode.CONST, 0, "username".hashCode())) + returnNull),
-        ))
+        /**
+         * The account, shaped like 460's User (LX/02ha on 386614099): its fields sit in a holder, hashCode runs its id
+         * getter A0D's code inline, and its refresh copies the username out of the tree into the holder, with no getter.
+         */
+        fun user(): ClassDef {
+            val idReads = listOf(read(Opcode.IGET_OBJECT, 0, 1, USER, "A08", USER_HOLDER), read(Opcode.IGET_OBJECT, 0, 0, USER_HOLDER, "A7D", TEXT))
+            val refresh = listOf(
+                read(Opcode.IGET_OBJECT, 0, 3, USER, "A08", USER_HOLDER),
+                read(Opcode.IGET_OBJECT, 1, 3, USER, "A06", LIVE_TREE),
+                ImmutableInstruction31i(Opcode.CONST, 2, "username".hashCode()),
+                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 1, 2, 0, 0, 0,
+                    ImmutableMethodReference(LIVE_TREE, "getOptionalStringValueByHashCode", listOf("I"), TEXT)),
+                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
+                read(Opcode.IPUT_OBJECT, 1, 0, USER_HOLDER, "A7R", TEXT),
+                ImmutableInstruction10x(Opcode.RETURN_VOID),
+            )
+            return ImmutableClassDef(USER, PUBLIC_FINAL, OBJECT, null, null, null,
+                listOf(field(USER, "A08", USER_HOLDER), field(USER, "A06", LIVE_TREE)),
+                listOf(
+                    method(USER, "hashCode", "I", 2, idReads + listOf(
+                        virtual(TEXT, "hashCode", "I", 0),
+                        ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                        ImmutableInstruction11x(Opcode.RETURN, 0),
+                    )),
+                    method(USER, "A0D", TEXT, 2, idReads + ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)),
+                    method(USER, "A06", "V", 5, refresh, listOf(USER, "[I"), PUBLIC or AccessFlags.STATIC.value),
+                ),
+            )
+        }
 
         /** The story: its kept id getter and a posted-time getter holding its key's hash. */
         fun media(): ClassDef = ImmutableClassDef(MEDIA, PUBLIC_FINAL, OBJECT, null, null, null, null, listOf(

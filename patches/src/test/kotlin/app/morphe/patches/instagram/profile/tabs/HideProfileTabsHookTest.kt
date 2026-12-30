@@ -173,10 +173,13 @@ class HideProfileTabsHookTest {
         assertEquals("everything else stays as it was", before, after.filterIndexed { i, _ -> i !in at - 2..at + 1 }.map { it.shape() })
     }
 
-    /** 454 inlines the ID getter into hashCode(), so the getter is the one whose code hashCode runs before hashing. */
+    /**
+     * Every 460 build inlines the ID getter into hashCode() (A0D's on all four), so the getter is the one whose code
+     * hashCode runs before hashing, not another String getter reading the same holder.
+     */
     @Test
     fun anInlinedIdGetterIsFoundByItsCode() {
-        val context = PatchContexts.of(models(inlinesId = true) + builder())
+        val context = PatchContexts.of(models() + builder())
 
         assertEquals("$user->getId()$string", findTabList().userId)
     }
@@ -356,9 +359,13 @@ class HideProfileTabsHookTest {
         assertEquals(Opcode.MOVE_RESULT_OBJECT, viewer[returns[1] - 1].opcode)
     }
 
-    /** The user model, hashing its ID, and the session, which names its ID getter. */
-    private fun models(sessionId: Boolean = true, hashesId: Boolean = true, inlinesId: Boolean = false): List<ClassDef> {
-        val hashCode = if (inlinesId) {
+    /**
+     * The user model, hashing its ID, and the session, which names its ID getter. Shaped like 460's User
+     * (LX/02ha on 386614099): hashCode runs the ID getter's code inline, the holder's strong_id__ or, when
+     * that's null, its other ID field, and hashes that.
+     */
+    private fun models(sessionId: Boolean = true, hashesId: Boolean = true): List<ClassDef> {
+        val hashCode = if (hashesId) {
             """
                 iget-object v1, p0, $user->info:Lfixture/Info;
                 iget-object v0, v1, Lfixture/Info;->id:$string
@@ -369,32 +376,20 @@ class HideProfileTabsHookTest {
                 move-result v0
                 return v0
             """
-        } else if (hashesId) {
-            """
-                invoke-virtual { p0 }, $user->getId()$string
-                move-result-object v0
-                invoke-virtual { v0 }, $string->hashCode()I
-                move-result v0
-                return v0
-            """
         } else {
             """
                 const/4 v0, 0x0
                 return v0
             """
         }
-        val getId = if (inlinesId) {
-            """
-                iget-object v1, p0, $user->info:Lfixture/Info;
-                iget-object v0, v1, Lfixture/Info;->id:$string
-                if-nez v0, :done
-                iget-object v0, v1, Lfixture/Info;->pk:$string
-                :done
-                return-object v0
-            """
-        } else {
-            "const/4 v0, 0x0\nreturn-object v0"
-        }
+        val getId = """
+            iget-object v1, p0, $user->info:Lfixture/Info;
+            iget-object v0, v1, Lfixture/Info;->id:$string
+            if-nez v0, :done
+            iget-object v0, v1, Lfixture/Info;->pk:$string
+            :done
+            return-object v0
+        """
         // Another String getter of the same holder, which hashCode doesn't run.
         val getName = """
             iget-object v1, p0, $user->info:Lfixture/Info;

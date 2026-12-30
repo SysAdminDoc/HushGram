@@ -174,7 +174,7 @@ internal fun findTabList(): TabListSite {
     } ?: refuse("$SIGNED_IN has no public $SIGNED_IN_ID()")
     if (!AccessFlags.PUBLIC.isSet(signedIn.accessFlags)) refuse("$SIGNED_IN isn't public, so the extension can't reach it")
 
-    // The user model hashes its ID, so hashCode() asks its one getter of it (or runs its code, on 454).
+    // The user model hashes its ID: every 460 build's hashCode() runs its one getter's code inline (A0D's on all four).
     val userClass = classDefByOrNull(USER) ?: refuse("$USER isn't in this build")
     val hashCode = userClass.methods.singleOrNull {
         it.name == "hashCode" && it.parameterTypes.isEmpty() && it.returnType == "I" && !AccessFlags.STATIC.isSet(it.accessFlags)
