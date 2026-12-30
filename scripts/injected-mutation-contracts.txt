@@ -7040,3 +7040,42 @@ once-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opened(Ljava/lang
 # rule goes by the call handing a builder its source and session, made in place or in that static.
 once-call Lapp/hushgram/extension/instagram/reels/LikedReels;->opened(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (*)Ljava/lang/Object; calling LX/*;->*(Lcom/instagram/clips/intf/ClipsViewerSource;Lcom/instagram/common/session/UserSession;)* pooled holding clips photo_thumbnail video_thumbnail
 once-call Lapp/hushgram/extension/instagram/reels/LikedReels;->opened(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Object;)V calling instance LX/*;->*()Lcom/instagram/clips/intf/ClipsViewerConfig; pooled holding openActivityCenterMediaReel\sgot\sempty\sitems\sfor\smediaId=
+# Use the system photo picker takes over Instagram's hidden Google Photos entry for the new post gallery.
+# Two guards go first and return early: the outside gallery entry's factory (0SKc.A00 on 386614099, the
+# static (PackageManager) one loading Google Photos' package) asks SystemPhotoPicker.getPickerIntent and,
+# armed, builds the entry from pickerIcon and pickerLabel; Instagram's (Intent, Fragment, int) launcher
+# (07ua.A0K, of its three such launchers the one taking its scope from A08 on every 460 build) asks
+# launch and returns its yes. The post gallery's opener of its album menu (0D4e.A08, static, loading
+# draftsTabView, which 386614098 pools) passes the server flag through showEntry, hands the menu's action
+# to postMenu right before the menu call, and hands the album sheet it opens instead the gallery's
+# fragment and request code through postSheet before that branch's return. The menu (0EXe.A01, loading
+# album_picker_dropdown) swaps the entry's icon through entryIcon, and the gallery fragment's
+# onActivityResult (0D4c) fills in the picked item's MIME type through resultType. That rule is
+# class-holding: 386614048 to 051 move onActivityResult's stagedProxy throw into a static ()V, but
+# the class still loads stagedProxy in onViewCreated, and it's the only class loading it with an
+# instance (IILandroid/content/Intent;)V on every declared and newer 460 build.
+# On the album sheet ("Select album") the config writer (0TBf.A00) hands its Bundle to sheetConfig, the
+# view model's reader (0I2f.A1b) asks sheetEntry right after reading the Google Photos argument, the
+# section builder (0I2f.A01, loading Meta View and Meta AI) asks sheetEmpty, sheetHasEntry, sheetLabel
+# and sheetIcon for the Google Photos row (id -11), and the menu class's album pick (0EXe.F5l, the
+# (item, int) method that reads its lazy view model, beside a synthetic twin with no code but a return)
+# asks sheetPick with the picked row's id first thing after reading it. Left out, Photo picker never
+# shows in the album menu or on the sheet, or a pick of it goes nowhere.
+start-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->getPickerIntent()Landroid/content/Intent; in static (Landroid/content/pm/PackageManager;)LX/*; pooled holding com.google.android.apps.photos
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->getPickerIntent()Landroid/content/Intent; in static (Landroid/content/pm/PackageManager;)LX/*; pooled holding com.google.android.apps.photos
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->pickerIcon()Landroid/graphics/drawable/Drawable; in static (Landroid/content/pm/PackageManager;)LX/*; pooled holding com.google.android.apps.photos
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->pickerLabel()Ljava/lang/String; in static (Landroid/content/pm/PackageManager;)LX/*; pooled holding com.google.android.apps.photos
+start-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->launch(Landroid/content/Intent;Ljava/lang/Object;I)Z in static (Landroid/content/Intent;Landroidx/fragment/app/Fragment;I)Z holding LX/*;->A08()LX/*; LX/*;->*(Landroid/content/Intent;Landroidx/fragment/app/Fragment;I)Z
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->launch(Landroid/content/Intent;Ljava/lang/Object;I)Z in static (Landroid/content/Intent;Landroidx/fragment/app/Fragment;I)Z holding LX/*;->A08()LX/*; LX/*;->*(Landroid/content/Intent;Landroidx/fragment/app/Fragment;I)Z
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->showEntry(I)Z in static (Landroid/view/View;LX/*;)V pooled holding draftsTabView
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->postMenu(Ljava/lang/Object;)V in static (Landroid/view/View;LX/*;)V pooled holding draftsTabView
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->postSheet(Ljava/lang/Object;I)V in static (Landroid/view/View;LX/*;)V pooled holding draftsTabView
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->entryIcon(Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable; in instance (Landroid/view/View;LX/*;LX/*;Lkotlin/jvm/functions/Function1;Z)V pooled holding album_picker_dropdown
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->resultType(Landroid/content/Intent;Ljava/lang/String;)Ljava/lang/String; in instance (IILandroid/content/Intent;)V pooled class-holding stagedProxy
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->sheetConfig(Landroid/os/Bundle;)V in instance (Landroid/os/Bundle;)V pooled holding args_can_show_google_photos_entry_point
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->sheetEntry(Landroid/os/Bundle;ILjava/lang/Object;)Z in instance (Landroid/os/Bundle;Z)V pooled holding args_can_show_google_photos_entry_point
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->sheetEmpty(ILjava/lang/Object;)Z in static (LX/*;)V pooled holding Meta\sView Meta\sAI
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->sheetHasEntry(ILjava/lang/Object;)Z in static (LX/*;)V pooled holding Meta\sView Meta\sAI
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->sheetLabel(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String; in static (LX/*;)V pooled holding Meta\sView Meta\sAI
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->sheetIcon(Ljava/lang/Integer;Ljava/lang/Object;)Ljava/lang/Integer; in static (LX/*;)V pooled holding Meta\sView Meta\sAI
+once-call Lapp/hushgram/extension/instagram/misc/SystemPhotoPicker;->sheetPick(II)Z in instance (LX/*;I)V calling instance L*;->getValue()Ljava/lang/Object; pooled class-holding album_picker_dropdown
