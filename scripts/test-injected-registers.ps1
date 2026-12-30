@@ -558,9 +558,13 @@ $delete
 echo Signer #1 certificate SHA-256 digest: $($metaSigner[0])
 exit /b 0
 "@
-    foreach ($file in 'clean.apk', 'patched.apk', 'desktop.jar') {
-        [System.IO.File]::WriteAllText((Join-Path $case $file), 'stand-in')
+    # The APKs are empty archives: the verifier opens both to tell one ABI's build from another's by
+    # their native libraries, and two with none are the same build.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    foreach ($file in 'clean.apk', 'patched.apk') {
+        [System.IO.Compression.ZipFile]::Open((Join-Path $case $file), [System.IO.Compression.ZipArchiveMode]::Create).Dispose()
     }
+    [System.IO.File]::WriteAllText((Join-Path $case 'desktop.jar'), 'stand-in')
     $ErrorActionPreference = 'Continue'
     $global:LASTEXITCODE = 0
     $output = @(& (Get-Process -Id $PID).Path -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $verifier `
