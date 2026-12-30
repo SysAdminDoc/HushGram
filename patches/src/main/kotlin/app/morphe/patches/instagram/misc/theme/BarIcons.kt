@@ -60,7 +60,7 @@ internal const val SEARCH_SAVED = "$ACCENT_THEME->searchSaved($IMAGE)V"
 
 /**
  * What only the class behind every screen's top bar throws, the one class holding its back arrow,
- * title and buttons (`LX/01pF` on 386314341). Instagram keeps the message as it is through its builds.
+ * title and buttons (`LX/00us` on 386614099). Instagram keeps the message as it is through its builds.
  */
 internal const val ACTION_BAR_MESSAGE = "Custom action-bar views require action Done-to-checkmark Wave 2"
 
@@ -73,9 +73,10 @@ internal class ActionBarIcons(val filters: List<Pair<MutableMethod, Int>>, val t
 /**
  * Finds [ActionBarIcons] in the one class loading [ACTION_BAR_MESSAGE]: each call to a static
  * `(int)ColorFilter` that makes a PorterDuffColorFilter in SRC_ATOP mode, the one the bar lays on its
- * back arrow and buttons with Instagram's text and icon color, and each ImageView.setColorFilter(int).
- * Answers null with a note when there isn't one such class or it makes no icon's color, so the top
- * bars keep Instagram's colors. Refuses when the extension lacks a hook.
+ * back arrow and buttons with Instagram's text and icon color, and each ImageView.setColorFilter(int),
+ * both in the plain form, the only one every 460 build's bar calls them in. Answers null with a note
+ * when there isn't one such class or it makes no icon's color, so the top bars keep Instagram's colors.
+ * Refuses when the extension lacks a hook.
  */
 internal fun findActionBarIcons(): ActionBarIcons? {
     fun skip(why: String): ActionBarIcons? {
@@ -93,9 +94,9 @@ internal fun findActionBarIcons(): ActionBarIcons? {
         for (at in code.indices) {
             val called = code[at].called() ?: continue
             when {
-                code[at].opcode in STATIC_CALLS && called.returnType == FILTER && called.parameterTypes.map(Any::toString) == listOf("I") &&
+                code[at].opcode == Opcode.INVOKE_STATIC && called.returnType == FILTER && called.parameterTypes.map(Any::toString) == listOf("I") &&
                     makesFilter(called) -> filters += method.key() to at
-                code[at].opcode in VIRTUAL_CALLS && called.definingClass == IMAGE && called.name == "setColorFilter" &&
+                code[at].opcode == Opcode.INVOKE_VIRTUAL && called.definingClass == IMAGE && called.name == "setColorFilter" &&
                     called.parameterTypes.map(Any::toString) == listOf("I") -> tints += method.key() to at
             }
         }
@@ -120,25 +121,19 @@ internal fun tintActionBarIcons() {
     val found = findActionBarIcons() ?: return
     for ((method, at) in found.filters) method.callBarIconFilter(at)
     for ((method, at) in found.tints) {
-        val call = method.getInstruction<Instruction>(at)
-        val registers = when (call) {
-            is RegisterRangeInstruction -> "v${call.startRegister} .. v${call.startRegister + 1}"
-            else -> (call as FiveRegisterInstruction).let { "v${it.registerC}, v${it.registerD}" }
-        }
-        method.replaceInstruction(at, if (call is RegisterRangeInstruction) "invoke-static/range { $registers }, $SET_BAR_ICON_COLOR" else "invoke-static { $registers }, $SET_BAR_ICON_COLOR")
+        val call = method.getInstruction<FiveRegisterInstruction>(at)
+        method.replaceInstruction(at, "invoke-static { v${call.registerC}, v${call.registerD} }, $SET_BAR_ICON_COLOR")
     }
 }
 
-/** Puts a call of the extension's [BAR_ICON_FILTER] in place of the filter maker's call at [at], with the same color register and form. */
+/** Puts a call of the extension's [BAR_ICON_FILTER] in place of the filter maker's plain call at [at], with the same color register. */
 private fun MutableMethod.callBarIconFilter(at: Int) {
-    val call = getInstruction<Instruction>(at)
-    val color = if (call is RegisterRangeInstruction) call.startRegister else (call as FiveRegisterInstruction).registerC
-    replaceInstruction(at, if (call is RegisterRangeInstruction) "invoke-static/range { v$color .. v$color }, $BAR_ICON_FILTER" else "invoke-static { v$color }, $BAR_ICON_FILTER")
+    replaceInstruction(at, "invoke-static { v${getInstruction<FiveRegisterInstruction>(at).registerC} }, $BAR_ICON_FILTER")
 }
 
 /**
- * Finds where an opened chat's header lays a filter on its back arrow and its buttons (`LX/08Cr;->A0A`
- * and `->A05` on 386314286): in the one class [chatHeaderClasses] answers, each call to a static
+ * Finds where an opened chat's header lays a filter on its back arrow and its buttons (`LX/04Wa;->A0B`
+ * and `->A05` on 386614099): in the one class [chatHeaderClasses] answers, each plain call to a static
  * `(int)ColorFilter` making a PorterDuffColorFilter in SRC_ATOP mode whose filter goes straight to
  * ImageView.setColorFilter(ColorFilter). The header colors them with the icon colors of the chat's theme,
  * white or black for the default one, which no icon style reaches. Answers null with a note when
@@ -163,12 +158,12 @@ internal fun findChatHeaderIcons(): List<Pair<MutableMethod, Int>>? {
 }
 
 /**
- * Whether [at] calls a static `(int)ColorFilter` whose filter, taken right after, goes straight to
- * ImageView.setColorFilter(ColorFilter).
+ * Whether [at] calls a static `(int)ColorFilter` in the plain form whose filter, taken right after,
+ * goes straight to ImageView.setColorFilter(ColorFilter).
  */
 private fun List<Instruction>.filtersImageView(at: Int): Boolean {
     val called = this[at].called() ?: return false
-    if (this[at].opcode !in STATIC_CALLS || called.returnType != FILTER || called.parameterTypes.map(Any::toString) != listOf("I")) return false
+    if (this[at].opcode != Opcode.INVOKE_STATIC || called.returnType != FILTER || called.parameterTypes.map(Any::toString) != listOf("I")) return false
     val taken = getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction ?: return false
     val laid = getOrNull(at + 2)?.takeIf { it.opcode in VIRTUAL_CALLS } as? FiveRegisterInstruction ?: return false
     val set = laid.called() ?: return false
@@ -193,8 +188,8 @@ private val COLOR_SETTERS = listOf("setNormalColor", "setActiveColor")
 
 /**
  * Finds [TAB_ICON_VIEW]'s setNormalColor(int) and setActiveColor(int). A chat's composer hands its
- * voice, gallery, sticker and + buttons the icon colors of the chat's theme through them (`LX/08Mo;->A00`
- * on 386314286 for the default composer), white or black for the default theme, which no icon style
+ * voice, gallery, sticker and + buttons the icon colors of the chat's theme through them (ten callers of
+ * setNormalColor on 386614099), white or black for the default theme, which no icon style
  * reaches. Answers null with a note when either is missing, so those buttons keep Instagram's colors.
  * Refuses when the extension lacks [COMPOSER_ICON].
  */
@@ -316,7 +311,7 @@ internal fun tintSearchSaved() {
 
 /**
  * What a profile's tab maker and the Home top bar throw when the badge they inflate isn't a
- * ToastingBadge, the view Tagged's tab is (`LX/0Bux;->Apx` on 386314286). The message keeps its words
+ * ToastingBadge, the view Tagged's tab is (`LX/0Akf;->AgQ` on 386614099). The message keeps its words
  * through the builds, and only those classes and a pool of shared strings hold it.
  */
 internal const val TOASTING_BADGE_CAST = "null cannot be cast to non-null type com.instagram.notifications.badging.ui.component.ToastingBadge"
@@ -391,28 +386,30 @@ internal const val SEARCH_ICON = "$ACCENT_THEME->searchIcon(J)J"
 
 /**
  * Instagram 460's attr/inlineSearchBarSearchIconResource, the search icon a search bar's theme names, the same in
- * all three of its builds (aapt2; 0x7f0408f9 on 459, 0x7f0408f8 on 458, 0x7f04091a on 457).
+ * every 460 build (aapt2 on base.apk of 386614098 to 386614101, 386614042, 386614048 and 386614049).
  */
 internal const val INLINE_SEARCH_ICON = 0x7f0408eb
 
 /**
  * Instagram 460's search outline icon, a search bar's own: SearchEditText and SearchController load it
  * too. It's drawable/instagram_search_gen_ai_outline_16, a name only the density split's table carries
- * (aapt2 on each build's split_config.xxhdpi.apk; base.apk names neither it nor the ids beside it);
- * 0x7f0813f0 on 459, 0x7f0813ee on 458, 0x7f0812f2 on 457.
+ * (aapt2 on split_config.xxhdpi.apk; base.apk names neither it nor the ids beside it), the same on
+ * 386614098 to 386614101, 386614048 and 386614049, whose bundles carry that split.
  */
 internal const val SEARCH_OUTLINE_ICON = 0x7f081451
 
 /**
- * Where Compose search bars draw their search icon, your messages' among them (`LX/0O2s;->A07` and its
- * twin `LX/0BUR;->A07` on 386314286): [named], each call of the icon wrapper that draws the bar's own
- * icon in the default color, [given], each call drawing the theme's icon in the color in the two
- * registers before the call's last, and in [wrappers], each icon wrapper (`LX/0833;->A1O`) with the
- * read of that default color.
+ * Where Compose search bars draw their search icon, your messages' among them (`LX/0c84;->A07` and its
+ * twin `LX/0tho;->A07` on 386614099): [named], each call of the icon wrapper that draws an icon in the
+ * default color, [given], each call drawing an icon in the color in the two registers before the
+ * call's last, and in [wrappers], each icon wrapper (`LX/0Z66;->A1S` on 386614098) with the read of
+ * that default color.
  *
  * 460 inlines the wrapper in some builds and outlines it in others, so either icon can come either
- * way: 386614099 hands both a color (03y4.A0G), 386614098 draws both through a wrapper (0Z66.A1S the
- * bar's own, 0Z59.A1F the theme's), and 386614100 draws them as 459 did.
+ * way: 386614099, 386614101, 386614042 and 386614049 hand both a color (03y4.A0G on 386614099),
+ * 386614098 and 386614048 draw both through a wrapper (0Z66.A1S the bar's own, 0Z59.A1F the theme's
+ * on 386614098), and 386614100 draws its own through a wrapper (0BYC.A1E) and hands the theme's a
+ * color (047z.A0G).
  */
 internal class SearchBarIcons(
     val named: List<Pair<MutableMethod, Int>>,

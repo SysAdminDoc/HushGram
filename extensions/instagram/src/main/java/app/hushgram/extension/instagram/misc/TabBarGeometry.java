@@ -19,9 +19,9 @@ import app.hushgram.extension.shared.Logger;
  * everything that sizes or places the pill, the bar's own height and padding, and the Reels viewer's slot.
  *
  * <p>Instagram serves two bars since 2026-12-03. Its older one is 48 dp with the tabs filling it. Its newer one is
- * 64 dp (79 dp on 459) round 48 dp tabs set at its bottom: it pads itself for the navigation bar straight from the
- * window's insets, and grows by the navigation bar's height once it knows it. Which one a bar is comes from the style
- * tag Instagram keeps on it ({@link #STYLE_TAG}), and only without one from that layout.
+ * 64 dp or more (79 dp in #1256) round 48 dp tabs set at its bottom: it pads itself for the navigation bar straight
+ * from the window's insets, and grows by the navigation bar's height once it knows it. Which one a bar is comes from
+ * the style tag Instagram keeps on it ({@link #STYLE_TAG}), and only without one from that layout.
  *
  * <p>The navigation bar's answer is the app's, not one bar's: what Instagram's insets listener was last told for it
  * ({@link GlassTabBar#navBarHeight}), which every bar, sheet and Reels viewer reads here. Main thread only.
@@ -244,8 +244,8 @@ public final class TabBarGeometry {
 
     /**
      * The bar a style of Instagram's names ([name], {@link #styleOf}): its floating bar, and the same bar made solid
-     * where it stays in place (FIXED_IN_FLOATING_POSITION, as on Reels from 459), are its newer one; FIXED is its older
-     * one. Null for no style or one this doesn't know.
+     * where it stays in place (FIXED_IN_FLOATING_POSITION, a style every 460 build's enum holds), are its newer one;
+     * FIXED is its older one. Null for no style or one this doesn't know.
      */
     @Nullable
     static Kind kindOfStyle(@Nullable String name) {
@@ -407,7 +407,7 @@ public final class TabBarGeometry {
      * The bar's height for the Tall and Extra tall picks: Instagram's own, with the extra on the part that isn't the
      * navigation bar ({@link #navCounted}), so the cap on a tall bar doesn't eat it (#1062). The part the pill keeps
      * room for under itself ({@link #navTwice}) is in that room, not here. Nor is the room Instagram's newer bar keeps
-     * above its tabs ({@link #emptyAbove}): 459's bar is 79 dp round 48 dp tabs, past the cap by itself, so Tall and
+     * above its tabs ({@link #emptyAbove}): a bar of 79 dp round 48 dp tabs is past the cap by itself, so Tall and
      * Extra tall came out Standard (#1256). The cap holds the tabs' part.
      */
     int tallBarPx() {

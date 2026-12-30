@@ -59,19 +59,20 @@ class BarIconsTest {
         tintActionBarIcons()
         val methods = context.mutableClassDefBy(ACTION_BAR).methods.associateBy { it.name }
 
-        val setter = methods.getValue("A1P").code()
+        val setter = methods.getValue("A1O").code()
         val made = setter.single { it.calls(BAR_ICON_FILTER) }
         assertEquals("the plain form", Opcode.INVOKE_STATIC, made.opcode)
         assertEquals("the color's register", 4, (made as FiveRegisterInstruction).registerC)
         assertEquals("its filter taken as before", Opcode.MOVE_RESULT_OBJECT, setter[setter.indexOf(made) + 1].opcode)
         assertTrue("the filter laid on as before", setter.any { it.callsMethod(IMAGE, "setColorFilter", FILTER) })
 
-        val button = methods.getValue("A04").code()
-        val ranged = button.single { it.calls(BAR_ICON_FILTER) }
-        assertEquals("the range form", Opcode.INVOKE_STATIC_RANGE, ranged.opcode)
-        assertEquals("the range's register", 17, (ranged as RegisterRangeInstruction).startRegister)
+        val button = methods.getValue("A1Q").code()
+        val plain = button.single { it.calls(BAR_ICON_FILTER) }
+        assertEquals("the button's too", Opcode.INVOKE_STATIC, plain.opcode)
+        assertEquals("its color's register", 3, (plain as FiveRegisterInstruction).registerC)
+        assertTrue("the title's color kept", button.any { it.callsMethod("Landroid/widget/TextView;", "setTextColor", "I") })
 
-        val back = methods.getValue("A1d").code()
+        val back = methods.getValue("A0t").code()
         val tint = back.single { it.calls(SET_BAR_ICON_COLOR) } as FiveRegisterInstruction
         assertEquals(Opcode.INVOKE_STATIC, tint.opcode)
         assertEquals("the view", 1, tint.registerC)
@@ -79,7 +80,6 @@ class BarIconsTest {
         assertTrue("no setColorFilter(int) left", back.none { it.callsMethod(IMAGE, "setColorFilter", "I") })
 
         assertTrue("another maker kept", methods.getValue("A1h").code().any { it.callsMethod(OTHER_MAKER, "A00", "I") })
-        assertTrue("the text color kept", methods.getValue("A0m").code().any { it.callsMethod("Landroid/widget/TextView;", "setTextColor", "I") })
         assertTrue("no call to the bar's own maker left", methods.values.none { method -> method.code().any { it.callsMethod(FILTER_MAKER, "A00", "I") } })
         for ((name, stock) in actionBar().methods.associate { it.name to it.code() }) {
             assertEquals("$name: as many instructions", stock.size, methods.getValue(name).code().size)
@@ -136,7 +136,7 @@ class BarIconsTest {
     fun aProfilesTaggedTabColorsGoThroughTheExtension() {
         val context = PatchContexts.of(listOf(taggedTab(), extension()))
         tintTaggedTab()
-        val code = context.mutableClassDefBy(TAGGED_TABS).methods.single { it.name == "Apx" }.code()
+        val code = context.mutableClassDefBy(TAGGED_TABS).methods.single { it.name == "AgQ" }.code()
         val hooks = code.indices.filter { code[it].calls(BAR_ICONS) }
         assertEquals("the gray and the color", 2, hooks.size)
         assertEquals("the gray's register", 5, (code[hooks[0]] as RegisterRangeInstruction).startRegister)
@@ -175,7 +175,7 @@ class BarIconsTest {
         for (type in listOf(SEARCH_ROW, SEARCH_TWIN)) {
             val code = context.mutableClassDefBy(type).methods.single { it.name == "A07" }.code()
             val named = code.indices.single { code[it].calls(SEARCH_ICON_NEXT) }
-            assertTrue("$type: right before its own icon's drawn", code[named + 1].callsMethod(ICONS, "A1O", COMPOSER, MODIFIER, PAINTER, STRING))
+            assertTrue("$type: right before its own icon's drawn", code[named + 1].callsMethod(ICONS, "A1S", COMPOSER, MODIFIER, PAINTER, STRING))
             val skip = code.single { it.opcode == Opcode.IF_EQZ } as BuilderOffsetInstruction
             assertEquals("$type: the branch onto that draw names it too", named, skip.target.location.index)
             val given = code.indices.single { code[it].calls(SEARCH_ICON) }
@@ -189,7 +189,7 @@ class BarIconsTest {
             assertEquals("$type: Instagram's code kept", searchRow(type).methods.single().code().map { it.opcode },
                 code.filterIndexed { at, _ -> at !in hooks }.map { it.opcode })
         }
-        val wrapper = context.mutableClassDefBy(ICONS).methods.single { it.name == "A1O" }.code()
+        val wrapper = context.mutableClassDefBy(ICONS).methods.single { it.name == "A1S" }.code()
         val read = wrapper.indexOfFirst { it.opcode == Opcode.IGET_WIDE }
         assertEquals("the wrapper hooked once", 1, wrapper.count { it.calls(DEFAULT_ICON) })
         assertTrue("right after its read", wrapper[read + 1].calls(DEFAULT_ICON))
@@ -240,7 +240,7 @@ class BarIconsTest {
         tintSearchBarIcons()
         val bar = wrapped.mutableClassDefBy(SEARCH_ROW).methods.single { it.name == "A07" }.code()
         val named = bar.indices.filter { bar[it].calls(SEARCH_ICON_NEXT) }
-        assertEquals("each right before its own wrapper", listOf(ICONS to "A1O", THEME_ICONS to "A1F"), named.map { at -> bar[at + 1].called()!!.let { it.definingClass to it.name } })
+        assertEquals("each right before its own wrapper", listOf(ICONS to "A1S", THEME_ICONS to "A1F"), named.map { at -> bar[at + 1].called()!!.let { it.definingClass to it.name } })
         assertTrue("no color handed over by the bar", bar.none { it.calls(SEARCH_ICON) })
         for (type in listOf(ICONS, THEME_ICONS)) {
             assertEquals("$type hooked once", 1, wrapped.mutableClassDefBy(type).methods.sumOf { method -> method.code().count { it.calls(DEFAULT_ICON) } })
@@ -255,7 +255,7 @@ class BarIconsTest {
     fun theSearchTabsSavedBookmarkGoesThroughTheExtension() {
         val context = PatchContexts.of(listOf(exploreBar(), igImageView(), extension()))
         tintSearchSaved()
-        val code = context.mutableClassDefBy(EXPLORE_ACTION_BAR).methods.single { it.name == "A0B" }.code()
+        val code = context.mutableClassDefBy(EXPLORE_ACTION_BAR).methods.single { it.name == "A0C" }.code()
         val store = code.indexOfFirst { it.opcode == Opcode.IPUT_OBJECT }
         assertTrue("right after the store", code[store + 1].calls(SEARCH_SAVED))
         assertEquals("the bookmark's register", 1, (code[store + 1] as RegisterRangeInstruction).startRegister)
@@ -451,7 +451,7 @@ class BarIconsTest {
         tintChatHeaderIcons()
         val methods = context.mutableClassDefBy(CHAT_HEADER_VIEW).methods.associateBy { it.name }
 
-        val back = methods.getValue("A0A").code()
+        val back = methods.getValue("A0B").code()
         val made = back.single { it.calls(BAR_ICON_FILTER) }
         assertEquals("the plain form", Opcode.INVOKE_STATIC, made.opcode)
         assertEquals("the color's register", 4, (made as FiveRegisterInstruction).registerC)
@@ -462,10 +462,10 @@ class BarIconsTest {
         assertTrue("that drawable's filter right before it", back[back.indexOfFirst { it.callsMethod(FILTER_MAKER, "A00", "I") } + 2].callsMethod(DRAWABLE, "setColorFilter", FILTER))
 
         val button = methods.getValue("A05").code()
-        val ranged = button.single { it.calls(BAR_ICON_FILTER) }
-        assertEquals("the range form", Opcode.INVOKE_STATIC_RANGE, ranged.opcode)
-        assertEquals("the range's register", 16, (ranged as RegisterRangeInstruction).startRegister)
-        assertEquals("one register", 1, ranged.registerCount)
+        val plain = button.single { it.calls(BAR_ICON_FILTER) }
+        assertEquals("the plain form there too", Opcode.INVOKE_STATIC, plain.opcode)
+        assertEquals("the color's register past the locals", 14, (plain as FiveRegisterInstruction).registerC)
+        assertEquals("one register", 1, plain.registerCount)
         for ((name, stock) in chatHeader().methods.associate { it.name to it.code() }) {
             assertEquals("$name: Instagram's code kept", stock.map { it.opcode }, methods.getValue(name).code().map { it.opcode })
         }
@@ -617,17 +617,18 @@ class BarIconsTest {
         const val CHAT_THEME = "Lfixture/ChatTheme;"
 
         /**
-         * An opened chat's header as 386314286's `LX/08Cr` has it: A0A loads the header's trace key
+         * An opened chat's header as 386614099's `LX/04Wa` has it: A0B loads the header's trace key
          * (unless not [trace]) into a static (View, int, int) call coloring the header, lays a filter
-         * from the SRC_ATOP maker on its back arrow, another maker's on it too and the SRC_ATOP maker's
-         * on a drawable; A05 lays one on a button with the color in v16 through the range form. Without
-         * [icons], both lay theirs on drawables only.
+         * from the SRC_ATOP maker on its back arrow and the SRC_ATOP maker's on a drawable, and here
+         * another maker's on the arrow too, which no 460 header lays; A05 lays one on a button with the
+         * color in v14, its last parameter, through the plain form. Without [icons], both lay theirs on
+         * drawables only.
          */
         fun chatHeader(type: String = CHAT_HEADER_VIEW, trace: Boolean = true, icons: Boolean = true): ClassDef {
             val lay = if (icons) IMAGE else DRAWABLE
             return classOf(
                 type,
-                method(type, "A0A", listOf(CHAT_THEME), 6, """
+                method(type, "A0B", listOf(CHAT_THEME), 6, """
                     const v0, ${if (trace) "0x14d400c4" else "0x14d400c5"}
                     iget-object v1, p0, $type->A06:Landroid/view/View;
                     const/4 v2, 0x0
@@ -646,11 +647,9 @@ class BarIconsTest {
                     invoke-virtual { v2, v5 }, $DRAWABLE->setColorFilter($FILTER)V
                     return-void
                 """, static = false),
-                method(type, "A05", listOf("Landroid/view/View;", "Lfixture/Row;", "I"), 17, """
-                    move/from16 v16, p3
-                    move-object/from16 v1, p0
-                    iget-object v0, v1, $type->A0C:$lay
-                    invoke-static/range { v16 .. v16 }, $FILTER_MAKER->A00(I)$FILTER
+                method(type, "A05", listOf("Landroid/view/View;", "Lfixture/Row;", "I", "I"), 10, """
+                    iget-object v0, p0, $type->A0C:$lay
+                    invoke-static { p4 }, $FILTER_MAKER->A00(I)$FILTER
                     move-result-object v2
                     invoke-virtual { v0, v2 }, $lay->setColorFilter($FILTER)V
                     return-void
@@ -659,14 +658,21 @@ class BarIconsTest {
         }
 
         /**
-         * Instagram's tab icon view as 457 has it: setNormalColor(int) and setActiveColor(int) keep the
-         * color boxed, and A03 hands both on. Without [active], no setActiveColor.
+         * Instagram's tab icon view as every 460 build has it: setNormalColor(int) and setActiveColor(int)
+         * keep the color boxed (null for 0) and redraw with A01, and A03 hands both on and redraws. Without
+         * [active], no setActiveColor.
          */
         fun colorView(active: Boolean = true): ClassDef {
             fun setter(name: String, field: String) = method(TAB_ICON_VIEW, name, listOf("I"), 2, """
                 invoke-static { p1 }, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
                 move-result-object v1
+                invoke-virtual { v1 }, Ljava/lang/Number;->intValue()I
+                move-result v0
+                if-nez v0, :keep
+                const/4 v1, 0x0
+                :keep
                 iput-object v1, p0, $TAB_ICON_VIEW->$field:Ljava/lang/Integer;
+                invoke-direct { p0 }, $TAB_ICON_VIEW->A01()V
                 return-void
             """, static = false)
             val methods = listOfNotNull(
@@ -675,6 +681,8 @@ class BarIconsTest {
                 method(TAB_ICON_VIEW, "A03", listOf("I", "I"), 0, """
                     invoke-virtual { p0, p1 }, $TAB_ICON_VIEW->setNormalColor(I)V
                     invoke-virtual { p0, p2 }, $TAB_ICON_VIEW->setActiveColor(I)V
+                    invoke-direct { p0 }, $TAB_ICON_VIEW->A00()V
+                    invoke-direct { p0 }, $TAB_ICON_VIEW->A01()V
                     return-void
                 """, static = false),
             )
@@ -682,30 +690,31 @@ class BarIconsTest {
         }
 
         /**
-         * The top bar as 457's `LX/01pF` has it: the message only it throws, A1P making a filter of the
-         * color it's given and laying it on its back arrow, A04 making one for a button with the range
-         * form, A1d tinting its back arrow with its color, A1h making one with another maker and A0m
-         * coloring its title. Without [message], no message; without [tints], no A1d.
+         * The top bar as 386614099's `LX/00us` has it, every call in the plain form as on every 460
+         * build: A03 throwing the message only it throws, A1O making a filter of the color it's given and
+         * laying it on its back arrow, A1Q coloring its title and making a button's filter of that color,
+         * and A0t tinting its back arrow with its color. A1h, making one with another maker, is no 460
+         * bar's: it shows only the SRC_ATOP maker's calls are taken. Without [message], no message;
+         * without [tints], no A0t.
          */
         fun actionBar(message: Boolean = true, tints: Boolean = true): ClassDef {
             val methods = listOfNotNull(
-                if (message) method(ACTION_BAR, "A00", emptyList(), 1, "const-string v0, \"$ACTION_BAR_MESSAGE\"\nreturn-void", static = false) else null,
-                method(ACTION_BAR, "A1P", listOf("I"), 3, """
+                if (message) method(ACTION_BAR, "A03", emptyList(), 1, "const-string v0, \"$ACTION_BAR_MESSAGE\"\nreturn-void", static = false) else null,
+                method(ACTION_BAR, "A1O", listOf("I"), 3, """
                     invoke-static { p1 }, $FILTER_MAKER->A00(I)$FILTER
                     move-result-object v1
                     iget-object v0, p0, $ACTION_BAR->A0A:$IMAGE
                     invoke-virtual { v0, v1 }, $IMAGE->setColorFilter($FILTER)V
                     return-void
                 """, static = false),
-                method(ACTION_BAR, "A04", emptyList(), 18, """
-                    move-object/from16 v1, p0
-                    iget v0, v1, $ACTION_BAR->A01:I
-                    move/from16 v17, v0
-                    invoke-static/range { v17 .. v17 }, $FILTER_MAKER->A00(I)$FILTER
-                    move-result-object v0
+                method(ACTION_BAR, "A1Q", listOf("I"), 2, """
+                    iget-object v0, p0, $ACTION_BAR->A0L:Landroid/widget/TextView;
+                    invoke-virtual { v0, p1 }, Landroid/widget/TextView;->setTextColor(I)V
+                    invoke-static { p1 }, $FILTER_MAKER->A00(I)$FILTER
+                    move-result-object v1
                     return-void
                 """, static = false),
-                if (tints) method(ACTION_BAR, "A1d", emptyList(), 2, """
+                if (tints) method(ACTION_BAR, "A0t", listOf("Z"), 2, """
                     iget-object v1, p0, $ACTION_BAR->A0A:$IMAGE
                     iget v0, p0, $ACTION_BAR->A01:I
                     invoke-virtual { v1, v0 }, $IMAGE->setColorFilter(I)V
@@ -716,15 +725,11 @@ class BarIconsTest {
                     move-result-object v0
                     return-void
                 """, static = false),
-                method(ACTION_BAR, "A0m", listOf("Landroid/widget/TextView;", "I"), 0, """
-                    invoke-virtual { p1, p2 }, Landroid/widget/TextView;->setTextColor(I)V
-                    return-void
-                """, static = false),
             )
             return classOf(ACTION_BAR, *methods.toTypedArray())
         }
 
-        /** The top bar's filter maker as `LX/03fF;->A00` has it, one PorterDuffColorFilter in SRC_ATOP mode per color. */
+        /** The top bar's filter maker (`LX/07eN;->A00` on 386614099), a PorterDuffColorFilter in SRC_ATOP mode for a color. */
         fun filterMaker(): ClassDef = classOf(FILTER_MAKER, method(FILTER_MAKER, "A00", listOf("I"), 2, """
             sget-object v1, Landroid/graphics/PorterDuff${'$'}Mode;->SRC_ATOP:Landroid/graphics/PorterDuff${'$'}Mode;
             new-instance v0, Landroid/graphics/PorterDuffColorFilter;
@@ -740,12 +745,22 @@ class BarIconsTest {
             return-object v0
         """, static = true, returns = FILTER))
 
-        /** A profile tab's setActiveColor(int) as 457 has it: the told color kept and the secondary icon gray read for the idle state. */
+        /**
+         * A profile tab's setActiveColor(int) as every 460 build has it: the told color kept, and the gray
+         * for the idle state read from the theme's secondary text and icon color, resolved to its color.
+         */
         fun profileTab(): ClassDef = classOf(PROFILE_TAB, method(PROFILE_TAB, "setActiveColor", listOf("I"), 5, """
             iput p1, p0, $PROFILE_TAB->A00:I
+            new-instance v4, Landroid/util/TypedValue;
+            invoke-direct { v4 }, Landroid/util/TypedValue;-><init>()V
             invoke-virtual { p0 }, Landroid/view/View;->getContext()$CONTEXT
             move-result-object v3
-            const v0, 0x7f040897
+            invoke-virtual { v3 }, $CONTEXT->getTheme()Landroid/content/res/Resources${'$'}Theme;
+            move-result-object v2
+            const v1, 0x7f0408a3
+            const/4 v0, 0x1
+            invoke-virtual { v2, v1, v4, v0 }, Landroid/content/res/Resources${'$'}Theme;->resolveAttribute(ILandroid/util/TypedValue;Z)Z
+            iget v0, v4, Landroid/util/TypedValue;->resourceId:I
             invoke-virtual { v3, v0 }, $CONTEXT->getColor(I)I
             move-result v3
             filled-new-array { p1, v3 }, [I
@@ -754,18 +769,24 @@ class BarIconsTest {
         """, static = false))
 
         /**
-         * The Search tab's top bar as 457 has it: it reads its bookmark's field, and when that's null finds
-         * the stub, inflates it and keeps it. Without [stub], it loads another id.
+         * The Search tab's top bar as 386614099's A0C has it: it reads its bookmark's field, and when
+         * that's null finds the stub, inflates it while it's still a ViewStub and keeps it. Without
+         * [stub], it loads another id.
          */
-        fun exploreBar(stub: Boolean = true): ClassDef = classOf(EXPLORE_ACTION_BAR, method(EXPLORE_ACTION_BAR, "A0B", emptyList(), 3, """
+        fun exploreBar(stub: Boolean = true): ClassDef = classOf(EXPLORE_ACTION_BAR, method(EXPLORE_ACTION_BAR, "A0C", emptyList(), 3, """
             iget-object v2, p0, $EXPLORE_ACTION_BAR->A06:$IG_IMAGE
             if-nez v2, :done
             const v2, ${if (stub) EXPLORE_SAVED_STUB else 0x7f0b0001}
             invoke-virtual { p0, v2 }, Landroid/view/View;->findViewById(I)Landroid/view/View;
             move-result-object v1
+            instance-of v2, v1, Landroid/view/ViewStub;
+            if-eqz v2, :made
+            check-cast v1, Landroid/view/ViewStub;
+            invoke-virtual { v1 }, Landroid/view/ViewStub;->inflate()Landroid/view/View;
+            move-result-object v1
+            :made
             check-cast v1, $IG_IMAGE
             iput-object v1, p0, $EXPLORE_ACTION_BAR->A06:$IG_IMAGE
-            const v0, 0x7f0812d7
             :done
             return-void
         """, static = false), superclass = "Landroid/widget/FrameLayout;")
@@ -773,15 +794,19 @@ class BarIconsTest {
         fun igImageView(): ClassDef = classOf(IG_IMAGE, superclass = IMAGE)
 
         /**
-         * A profile's tab maker as 386314286's `LX/0Bux;->Apx` has it: it throws [TOASTING_BADGE_CAST]
-         * and casts the badge it inflates unless not [casts], then makes the tint from the gray in v5 and
-         * the color handed in as p3 in v6, [tints] times, a branch landing on the first, and lays it on.
+         * A profile's tab maker as 386614099's `LX/0Akf;->AgQ` has it: it throws [TOASTING_BADGE_CAST]
+         * and casts the badge it inflates unless not [casts], then makes the tint from the gray it reads
+         * off the theme's secondary text and icon color into v5 and the color handed in as p3 in v6,
+         * [tints] times, and lays it on. A branch lands on the first, which 460's own skips past, to show
+         * the hooks go in at the call's label.
          */
-        fun taggedTab(casts: Boolean = true, tints: Int = 1): ClassDef = classOf(TAGGED_TABS, method(TAGGED_TABS, "Apx", listOf("Landroid/view/ViewGroup;", "Ljava/lang/String;", "I"), 11, (listOf(
+        fun taggedTab(casts: Boolean = true, tints: Int = 1): ClassDef = classOf(TAGGED_TABS, method(TAGGED_TABS, "AgQ", listOf("Landroid/view/ViewGroup;", "Ljava/lang/String;", "I"), 11, (listOf(
             "const-string v0, \"$TOASTING_BADGE_CAST\"",
             "const/4 v1, 0x0",
             if (casts) "check-cast v1, $TOASTING_BADGE" else "nop",
-            "const v5, 0x7f040897",
+            "const v0, 0x7f0408a3",
+            "invoke-static { v4, v0 }, Lfixture/ThemeColors;->A0U(${CONTEXT}I)I",
+            "move-result v5",
             "move v6, p3",
             "const/4 v7, 0x0",
             "const/4 v8, 0x0",
@@ -800,11 +825,12 @@ class BarIconsTest {
         } + listOf("return-object v1")).joinToString("\n"), static = false, returns = "Landroid/view/View;"))
 
         /**
-         * A Compose search bar as 386314286's `LX/0O2s;->A07` has it: it loads its own search outline,
+         * A Compose search bar as 386614100's `LX/0UCI;->A07` has it: it loads its own search outline,
          * makes a painter of it and draws it with the icon wrapper (a branch landing on that draw), or
          * unless [own] hands the painter elsewhere; then loads the icon its theme names and draws it with
          * the color it reads, taken right before the range call. A [colored] bar draws its own icon in a
-         * color it reads too, and a [wrapped] one draws its theme's with a wrapper of its own, as 460 does.
+         * color it reads too, as 386614099's do, and a [wrapped] one draws its theme's with a wrapper of
+         * its own, as 386614098's do.
          */
         fun searchRow(type: String = SEARCH_ROW, own: Boolean = true, colored: Boolean = false, wrapped: Boolean = false): ClassDef = classOf(type, method(type, "A07", listOf(COMPOSER, MODIFIER), 20, listOf(
             "move-object/from16 v6, p0",
@@ -817,7 +843,7 @@ class BarIconsTest {
             "nop",
             ":named",
             if (colored) coloredDraw("v2")
-            else if (own) "invoke-static { v6, v7, v2, v3 }, $ICONS->A1O($COMPOSER$MODIFIER$PAINTER$STRING)V" else "invoke-virtual { v6, v2 }, $COMPOSER->A00($PAINTER)V",
+            else if (own) "invoke-static { v6, v7, v2, v3 }, $ICONS->A1S($COMPOSER$MODIFIER$PAINTER$STRING)V" else "invoke-virtual { v6, v2 }, $COMPOSER->A00($PAINTER)V",
             "const v4, $INLINE_SEARCH_ICON",
             "invoke-static { v4, v6 }, $PAINTERS->A00(I$COMPOSER)$PAINTER",
             "move-result-object v5",
@@ -837,10 +863,10 @@ class BarIconsTest {
         """.trimIndent()
 
         /**
-         * Compose's icon wrapper as 386314286's `LX/0833;->A1O` has it: it reads the default color off
+         * Compose's icon wrapper as 386614098's `LX/0Z66;->A1S` has it: it reads the default color off
          * the composer's palette and draws the painter in it, with [branch] a branch before the read.
          */
-        fun icons(branch: Boolean = false, type: String = ICONS, name: String = "A1O"): ClassDef = classOf(type, method(type, name, listOf(COMPOSER, MODIFIER, PAINTER, STRING), 6, (listOf(
+        fun icons(branch: Boolean = false, type: String = ICONS, name: String = "A1S"): ClassDef = classOf(type, method(type, name, listOf(COMPOSER, MODIFIER, PAINTER, STRING), 6, (listOf(
             "move-object v1, p0",
             "invoke-static { p0 }, $PALETTE->A00($COMPOSER)$PALETTE_COLORS",
             "move-result-object v0",
