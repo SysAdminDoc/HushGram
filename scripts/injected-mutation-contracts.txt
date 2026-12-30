@@ -7045,6 +7045,16 @@ once-call Lapp/hushgram/extension/instagram/feed/CaptionInPlace;->inPlace(Ljava/
 # reel caption's tap opens the caption sheet as before; twice or elsewhere, it isn't the hook the patch wrote.
 start-call Lapp/hushgram/extension/instagram/feed/CaptionInPlace;->reelDelegate(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in static (Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;LX/*;LX/*;Lcom/instagram/search/common/analytics/SearchContext;Ljava/util/HashMap;ZZZ)V holding LX/*;->*:Lcom/instagram/search/common/analytics/SearchContext; LX/*;->*:Ljava/util/HashMap;
 once-call Lapp/hushgram/extension/instagram/feed/CaptionInPlace;->reelDelegate(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in static (Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;LX/*;LX/*;Lcom/instagram/search/common/analytics/SearchContext;Ljava/util/HashMap;ZZZ)V holding LX/*;->*:Lcom/instagram/search/common/analytics/SearchContext; LX/*;->*:Ljava/util/HashMap;
+# Open captions on the reel, the caption events (discussion #1168, S22 pass 8). The Reels viewer also draws
+# its caption with the feed's spans, whose "more" posts the event from the feed's caption tap above with the
+# reel's delegate. The caption's screen hears both events in one static method taking the post, the surface,
+# the delegate, the fourth object, one more, a SearchContext, its own class, an Integer, a HashMap and two
+# booleans, holding the itas-android schema name and see_more (04gB.A00 on 386614099). Expand captions hands
+# its surface, its delegate and the screen's own delegate to CaptionInPlace.reelEventDelegate first thing
+# there, the answer going back into the delegate. Left out, "more" on a reel opens the caption sheet as
+# before; twice or elsewhere, it isn't the hook the patch wrote.
+start-call Lapp/hushgram/extension/instagram/feed/CaptionInPlace;->reelEventDelegate(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in static (LX/*;LX/*;LX/*;LX/*;LX/*;Lcom/instagram/search/common/analytics/SearchContext;LX/*;Ljava/lang/Integer;Ljava/util/HashMap;ZZ)V pooled holding itas-android see_more
+once-call Lapp/hushgram/extension/instagram/feed/CaptionInPlace;->reelEventDelegate(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; in static (LX/*;LX/*;LX/*;LX/*;LX/*;Lcom/instagram/search/common/analytics/SearchContext;LX/*;Ljava/lang/Integer;Ljava/util/HashMap;ZZ)V pooled holding itas-android see_more
 # Each of the reel caption's two renders, the same two Hide captions asks in, also asks
 # CaptionLength.reelLines for its line count where the open caption's count and the closed one's
 # meet (#821). Left out, a reel caption stays at Instagram's count with the switch on; twice or

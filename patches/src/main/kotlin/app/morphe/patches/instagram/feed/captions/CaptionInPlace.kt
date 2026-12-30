@@ -7,6 +7,7 @@ package app.morphe.patches.instagram.feed.captions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCreating
@@ -20,6 +21,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val CAPTION_IN_PLACE_PATCH = "Expand captions"
@@ -181,6 +183,117 @@ internal fun writeReelCaptionTap(site: ReelCaptionTapSite) {
             invoke-static { v${site.surface}, v${site.delegate} }, $REEL_CAPTION_IN_PLACE
             move-result-object v${site.delegate}
             check-cast v${site.delegate}, ${site.parameters[3]}
+        """,
+    )
+}
+
+internal const val REEL_CAPTION_EVENT =
+    "$EXTENSION_PACKAGE/feed/CaptionInPlace;->reelEventDelegate(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+
+/** The tap area the caption's screen logs when it opens a reel's caption in place, which it loads itself. */
+internal const val CAPTION_SEE_MORE = "see_more"
+
+private const val INTEGER = "Ljava/lang/Integer;"
+
+/**
+ * The method the caption's screen hears both caption events in: its class and name, the registers holding
+ * its surface, its delegate and its own instance, and the field holding the screen's own delegate.
+ */
+internal class ReelCaptionEventSite(
+    val type: String,
+    val name: String,
+    val parameters: List<String>,
+    val surface: Int,
+    val delegate: Int,
+    val owner: Int,
+    val own: String,
+    val ownType: String,
+)
+
+/**
+ * Whether [method] of [type] has the caption events' shape: static and void, taking the feed tap's first four
+ * ([shared]: the post, the surface, the delegate and the fourth object), one more object, a SearchContext, an
+ * instance of its own class, an Integer, a HashMap and two booleans, in that order (04gB.A00 on 386614099).
+ */
+internal fun isCaptionEvents(type: String, method: Method, shared: List<String>): Boolean {
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "V") return false
+    val parameters = method.parameterTypes.map(CharSequence::toString)
+    if (parameters.size != 11) return false
+    return parameters.subList(0, 4) == shared && parameters[4].startsWith("L") && parameters[5] == SEARCH_CONTEXT &&
+        parameters[6] == type && parameters[7] == INTEGER && parameters[8] == HASH_MAP && parameters.subList(9, 11) == listOf("Z", "Z")
+}
+
+private fun refuseEvents(detail: String): Nothing = throw PatchException("$CAPTION_IN_PLACE_PATCH: the caption events: $detail")
+
+/**
+ * Finds where the caption's screen hears the events both caption taps post (discussion #1168): the one method
+ * of [isCaptionEvents]'s shape holding [CAPTION_TAP_SCHEMA] and [CAPTION_SEE_MORE]. It asks the event's delegate, or
+ * the screen's own when the event has none, to open or close the caption, once. A reel's delegate opens the
+ * caption sheet, and the screen's own opens and closes the caption in place. Every caption piece on a reel
+ * posts these events, the feed's caption spans the Reels viewer draws too, which never reach the reel caption
+ * tap ([findReelCaptionTap]), so the delegate is swapped here as well. The hook goes in front of the first
+ * instruction, which nothing jumps to, using the three registers below the parameters. Fails before anything
+ * changes otherwise.
+ */
+internal fun findReelCaptionEvents(feed: CaptionInPlaceSite): ReelCaptionEventSite {
+    val tap = classDefBy(feed.type).methods.single { it.name == feed.name && isCaptionTap(feed.type, it) }
+    val shared = tap.parameterTypes.take(4).map(CharSequence::toString)
+    val delegateType = shared[2]
+    val found = classesLoadingString(CAPTION_TAP_SCHEMA).flatMap { classDef ->
+        classDef.methods.filter { isCaptionEvents(classDef.type, it, shared) && loadsString(it, CAPTION_SEE_MORE) }
+    }
+    val method = found.singleOrNull() ?: refuseEvents("expected one method of its shape holding $CAPTION_TAP_SCHEMA and $CAPTION_SEE_MORE, found ${found.size}")
+    val where = "${method.definingClass}->${method.name}"
+    val asks = method.implementation!!.instructions.count {
+        (it.opcode == Opcode.INVOKE_INTERFACE || it.opcode == Opcode.INVOKE_INTERFACE_RANGE) &&
+            ((it as ReferenceInstruction).reference as MethodReference).definingClass == delegateType
+    }
+    if (asks != 1) refuseEvents("$where asks the delegate $asks times")
+    val own = classDefBy(method.definingClass).fields.filter { field ->
+        !AccessFlags.STATIC.isSet(field.accessFlags) && classDefByOrNull(field.type)?.interfaces?.contains(delegateType) == true
+    }
+    val field = own.singleOrNull() ?: refuseEvents("${method.definingClass} keeps ${own.size} delegates of its own")
+    // Every parameter is one register wide, so they're the method's last eleven.
+    val first = method.implementation!!.registerCount - 11
+    if (first < 3) refuseEvents("$where has only $first registers below its parameters")
+    if (0 in method.jumpTargets()) refuseEvents("something in $where jumps to its first instruction")
+    return ReelCaptionEventSite(
+        method.definingClass, method.name, method.parameterTypes.map(CharSequence::toString),
+        surface = first + 1, delegate = first + 2, owner = first + 6,
+        own = "${field.definingClass}->${field.name}:${field.type}", ownType = delegateType,
+    )
+}
+
+/** [findReelCaptionEvents], or null with a note, so the rest still goes in. */
+internal fun findReelCaptionEventsOrWarn(feed: CaptionInPlaceSite): ReelCaptionEventSite? = try {
+    findReelCaptionEvents(feed)
+} catch (refusal: PatchException) {
+    patchLog.info("${refusal.message}. $CAPTION_IN_PLACE_PATCH goes in without keeping the feed's caption spans on a reel.")
+    null
+}
+
+/**
+ * First thing where the caption's screen hears a caption event, hands the event's surface, its delegate and
+ * the screen's own delegate to [REEL_CAPTION_EVENT] and puts the answer back as the delegate: the event's, or
+ * the screen's own for a reel's caption with Open captions on the reel on, which opens or closes it in place.
+ * Its parameters sit above v15, so they're copied down into v0 to v2 first, which the method sets before
+ * reading.
+ */
+internal fun writeReelCaptionEvents(site: ReelCaptionEventSite) {
+    val method = mutableClassDefBy(site.type).methods.single {
+        it.name == site.name && it.parameterTypes.map(CharSequence::toString) == site.parameters
+    }
+    method.addInstructions(
+        0,
+        """
+            move-object/from16 v0, v${site.surface}
+            move-object/from16 v1, v${site.delegate}
+            move-object/from16 v2, v${site.owner}
+            iget-object v2, v2, ${site.own}
+            invoke-static { v0, v1, v2 }, $REEL_CAPTION_EVENT
+            move-result-object v1
+            check-cast v1, ${site.ownType}
+            move-object/from16 v${site.delegate}, v1
         """,
     )
 }

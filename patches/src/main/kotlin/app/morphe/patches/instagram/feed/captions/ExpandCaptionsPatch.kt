@@ -34,7 +34,10 @@ internal const val EXPAND_CAPTIONS_STATUS = "expandCaptions"
  * on the post on (discussion #1168, see [findCaptionInPlace]); a build where it can't be found goes in
  * without that switch. A reel caption's tap goes through a method of its own that posts the same event,
  * and with Open captions on the reel on it goes without the delegate that opens the caption sheet, so the
- * caption opens and closes on the reel ([findReelCaptionTap]); it needs the feed's tap found first.
+ * caption opens and closes on the reel ([findReelCaptionTap]). The feed's caption spans the Reels viewer
+ * draws post those events from the feed's tap instead, so the reels answer yes there too and the screen
+ * hearing the events swaps a reel's delegate for its own ([findReelCaptionEvents]). Both need the feed's
+ * tap found first.
  * The patch switches the status method on, and the settings screen then offers the switch. In the
  * default selection with its switch off.
  */
@@ -59,6 +62,7 @@ val expandCaptionsPatch = patch(
         val text = findCaptionText(trim)
         val inPlace = findCaptionInPlaceOrWarn()
         val reelInPlace = inPlace?.let { findReelCaptionTapOrWarn(it) }
+        val reelEvents = inPlace?.let { findReelCaptionEventsOrWarn(it) }
         trim.write()
         text.write()
         reels.forEach { it.write() }
@@ -68,10 +72,9 @@ val expandCaptionsPatch = patch(
             writeCaptionInPlace(it)
             enableStatus(CAPTION_IN_PLACE_STATUS)
         }
-        reelInPlace?.let {
-            writeReelCaptionTap(it)
-            enableStatus(REEL_CAPTION_IN_PLACE_STATUS)
-        }
+        reelInPlace?.let { writeReelCaptionTap(it) }
+        reelEvents?.let { writeReelCaptionEvents(it) }
+        if (reelInPlace != null || reelEvents != null) enableStatus(REEL_CAPTION_IN_PLACE_STATUS)
         enableStatus(EXPAND_CAPTIONS_STATUS)
     }
 }

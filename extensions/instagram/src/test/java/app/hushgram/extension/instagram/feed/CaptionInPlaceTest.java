@@ -29,8 +29,9 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 /**
  * Open captions on the post (discussion #1168): the caption tap's first boolean, which picks the caption
  * opened on the post over the comments sheet, becomes true for the feeds' captions while the switch is
- * on. Reels, stories and the comments sheet keep Instagram's answer, and so does everything with the
- * switch off or HushGram paused. Everything here goes through the hook the patch calls.
+ * on, and for the reels' captions while Open captions on the reel is. Stories and the comments sheet keep
+ * Instagram's answer, and so does everything with the switches off or HushGram paused. Everything here goes
+ * through the hook the patch calls.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 37)
@@ -84,7 +85,10 @@ public class CaptionInPlaceTest {
                 HookStatus.missing(FamilyNames.EXPAND_CAPTIONS).isEmpty());
     }
 
-    /** Reels, stories, the comments sheet and the ads have no feed's caption listener up, so a forced yes could go unheard. */
+    /**
+     * Stories, the comments sheet and the ads have no feed's caption listener up, so a forced yes could go
+     * unheard, and the reels go by their own switch, off here.
+     */
     @Test
     public void everywhereElseKeepsInstagramsAnswer() {
         Settings.FEED_CAPTION_IN_PLACE.save(true);
@@ -114,7 +118,7 @@ public class CaptionInPlaceTest {
     public void aSwitchThatThrowsKeepsInstagramsAnswer() {
         assertFalse(CaptionInPlace.inPlaceWith(Surface.MAIN_FEED, 0, () -> {
             throw new IllegalStateException("boom");
-        }));
+        }, () -> true));
         String missing = HookStatus.missing(FamilyNames.EXPAND_CAPTIONS).toString();
         assertTrue(missing, missing.contains(CaptionInPlace.HOOK));
     }
@@ -173,5 +177,45 @@ public class CaptionInPlaceTest {
         assertSame("paused", delegate, CaptionInPlace.reelDelegate(null, delegate));
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
+    }
+
+    /**
+     * Discussion #1168, S22 pass 8: the Reels viewer also draws its caption with the feed's spans, whose
+     * "more" goes through the feed's caption tap and then the event the caption's screen hears, never the
+     * reel caption tap, so it still opened the caption sheet. With Open captions on the reel on, the reels
+     * answer yes at the feed's tap and the screen's own delegate takes the reel's where the event is heard.
+     */
+    @Test
+    public void theFeedsSpansOnAReelStayOnTheReel() {
+        Object delegate = new Object();
+        Object own = new Object();
+        assertFalse("off to start", CaptionInPlace.inPlace(Surface.CLIPS_VIEWER, 0));
+        assertSame("off to start", delegate, CaptionInPlace.reelEventDelegate(Surface.CLIPS_VIEWER, delegate, own));
+
+        Settings.REEL_CAPTION_IN_PLACE.save(true);
+        assertTrue(CaptionInPlace.inPlace(Surface.CLIPS_VIEWER, 0));
+        assertFalse("the feed's switch is apart", CaptionInPlace.inPlace(Surface.MAIN_FEED, 0));
+        assertSame(own, CaptionInPlace.reelEventDelegate(Surface.CLIPS_VIEWER, delegate, own));
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains(CaptionInPlace.COUNT_REEL));
+        for (Surface surface : new Surface[]{Surface.MAIN_FEED, Surface.STORY_VIEWER, Surface.COMMENTS_VIEW, Surface.AD_PREVIEW}) {
+            assertFalse(surface.name(), CaptionInPlace.inPlace(surface, 0));
+            assertSame(surface.name(), delegate, CaptionInPlace.reelEventDelegate(surface, delegate, own));
+        }
+        assertSame("no surface stays Instagram's", delegate, CaptionInPlace.reelEventDelegate(null, delegate, own));
+        assertSame("the screen's own stays", own, CaptionInPlace.reelEventDelegate(Surface.CLIPS_VIEWER, own, own));
+        assertSame("nothing to swap in", delegate, CaptionInPlace.reelEventDelegate(Surface.CLIPS_VIEWER, delegate, null));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse("paused", CaptionInPlace.inPlace(Surface.CLIPS_VIEWER, 0));
+        assertSame("paused", delegate, CaptionInPlace.reelEventDelegate(Surface.CLIPS_VIEWER, delegate, own));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+
+        assertSame("thrown", delegate, CaptionInPlace.reelEventDelegateWith(Surface.CLIPS_VIEWER, delegate, own, () -> {
+            throw new IllegalStateException("boom");
+        }));
+        String missing = HookStatus.missing(FamilyNames.EXPAND_CAPTIONS).toString();
+        assertTrue(missing, missing.contains(CaptionInPlace.EVENT_HOOK));
     }
 }

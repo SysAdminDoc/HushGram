@@ -22,8 +22,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -40,7 +42,8 @@ import org.junit.Test
  * back into that boolean, which picks the caption opened on the post over the comments sheet. The rest
  * of the method stays as it was, and a build without it gets Expand captions without the switch. Open
  * captions on the reel: the reel caption tap's method hands its surface and its delegate over the same
- * way, the answer going back into the delegate.
+ * way, the answer going back into the delegate, and so does the method where the caption's screen hears
+ * both caption events, which the feed's caption spans on a reel reach without that tap.
  */
 class CaptionInPlaceHookTest {
     /** The hook is in the CaptionInPlace the bundle ships, public and static, and the status is there to rewrite. */
@@ -51,6 +54,7 @@ class CaptionInPlaceHookTest {
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         assertTrue("$CAPTION_IN_PLACE is not in the extension: $declared", CAPTION_IN_PLACE.substringAfter("->") in declared)
         assertTrue("$REEL_CAPTION_IN_PLACE is not in the extension: $declared", REEL_CAPTION_IN_PLACE.substringAfter("->") in declared)
+        assertTrue("$REEL_CAPTION_EVENT is not in the extension: $declared", REEL_CAPTION_EVENT.substringAfter("->") in declared)
         for (name in listOf(CAPTION_IN_PLACE_STATUS, REEL_CAPTION_IN_PLACE_STATUS)) {
             val status = ExtensionDex.classDef(SETTINGS_STATUS).methods.single { it.name == name }
             assertEquals("Z", status.returnType)
@@ -120,6 +124,32 @@ class CaptionInPlaceHookTest {
         assertNull(findReelCaptionTapOrWarn(findCaptionInPlace()))
     }
 
+    /**
+     * Discussion #1168, S22 pass 8: the caption's screen hearing both caption events, the way 460 has it
+     * (04gB.A00 on 386614099), cut down: found from the feed's tap by its first four parameters, the two
+     * strings and the screen's own delegate, and hooked first thing with its surface (p1), its delegate (p2)
+     * and that own delegate read off p6, the answer going back into p2. Without see_more it isn't taken, and
+     * the rest still goes in.
+     */
+    @Test
+    fun theEventsStandInIsFoundAndHookedAtItsStart() {
+        val context = PatchContexts.of(listOf(tap(), screen(), ownDelegate()))
+        val site = findReelCaptionEvents(findCaptionInPlace())
+        assertEquals(SCREEN_TYPE, site.type)
+        assertEquals("A00", site.name)
+        assertEquals("p1 of twenty-one locals", 22, site.surface)
+        assertEquals("p2 of twenty-one locals", 23, site.delegate)
+        assertEquals("p6 of twenty-one locals", 27, site.owner)
+        assertEquals("$SCREEN_TYPE->A07:$OWN_TYPE", site.own)
+        assertEquals("Lfixture/Delegate;", site.ownType)
+        val stock = context.classDefBy(SCREEN_TYPE).methods.single { it.name == "A00" }.code()
+        writeReelCaptionEvents(site)
+        assertEventsHooked("stand-in", context.mutableClassDefBy(SCREEN_TYPE).methods.single { it.name == "A00" }.code(), stock, site)
+
+        PatchContexts.of(listOf(tap(), screen(seeMore = "see_less"), ownDelegate()))
+        assertNull(findReelCaptionEventsOrWarn(findCaptionInPlace()))
+    }
+
     private fun refused(why: String, classDef: ClassDef) {
         val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(classDef)).let { _ -> findCaptionInPlace() } }
         assertTrue(failure.message!!, failure.message!!.contains(why))
@@ -130,7 +160,9 @@ class CaptionInPlaceHookTest {
         // What scripts/injected-mutation-contracts.txt picks the hooked method by: a static void method of
         // the rules' shape holding itas-android and the length limit, alone in the whole build.
         // The reel caption tap's rules pick it by its shape alone (see checkReel), so one walk finds both.
-        val found = FixtureDex.methodsWhere(bundle, { true }) { method -> method.hasRuleShape() || method.hasReelRuleShape() }
+        val found = FixtureDex.methodsWhere(bundle, { true }) { method ->
+            method.hasRuleShape() || method.hasReelRuleShape() || method.hasEventsRuleShape()
+        }
         val shaped = found.filter { it.hasRuleShape() }
         val poolTypes = shaped.flatMap { it.code() }.mapNotNull { it.method() }
             .filter { it.returnType == STRING && it.parameterTypes.map(Any::toString) == listOf("I") }
@@ -170,6 +202,69 @@ class CaptionInPlaceHookTest {
         assertEquals("$label: only the tap asks", listOf(site.name), asking.map { it.name })
 
         checkReel(bundle, tap, found.filter { it.hasReelRuleShape() }, surface)
+        checkEvents(bundle, tap, found.filter { it.hasEventsRuleShape() })
+    }
+
+    /**
+     * The caption events' method in [bundle]: the one method of the events rules' shape holding itas-android
+     * and see_more, taking the feed's [tap]'s first four parameters, with one field holding a delegate of its
+     * own, hooked at its start.
+     */
+    private fun checkEvents(bundle: File, tap: Method, shaped: List<Method>) {
+        val label = "${bundle.name} events"
+        val poolTypes = shaped.flatMap { it.code() }.mapNotNull { it.method() }
+            .filter { it.returnType == STRING && it.parameterTypes.map(Any::toString) == listOf("I") }
+            .mapTo(HashSet()) { it.definingClass }
+        val pools = FixtureDex.classes(bundle, poolTypes)
+        val picked = shaped.filter { FixtureDex.loads(it, CAPTION_TAP_SCHEMA, pools) && FixtureDex.loads(it, CAPTION_SEE_MORE, pools) }
+        assertEquals("$label: the rules pick one method: ${picked.map { "${it.definingClass}->${it.name}" }}", 1, picked.size)
+        val events = picked.single()
+        assertEquals("$label: the feed tap's first four", tap.parameterTypes.take(4).map(Any::toString), events.parameterTypes.take(4).map(Any::toString))
+        val owner = FixtureDex.classes(bundle, setOf(events.definingClass)).getValue(events.definingClass)
+        val types = setOf(tap.definingClass, events.definingClass) + owner.fields.map { it.type }.filter { it.startsWith("LX/") }
+        val context = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classes(bundle, types).values))
+        val site = findReelCaptionEvents(findCaptionInPlace())
+        assertEquals(label, events.definingClass, site.type)
+        assertEquals(label, events.name, site.name)
+        val registers = events.implementation!!.registerCount
+        assertEquals("$label: the surface is p1", registers - 10, site.surface)
+        assertEquals("$label: the delegate is p2", registers - 9, site.delegate)
+        assertEquals("$label: the screen is p6", registers - 5, site.owner)
+        val stock = events.code()
+        writeReelCaptionEvents(site)
+        val patched = context.mutableClassDefBy(site.type).methods.single {
+            it.name == site.name && it.parameterTypes.map(Any::toString) == site.parameters
+        }.code()
+        assertEventsHooked(label, patched, stock, site)
+    }
+
+    /** The surface, the delegate and the screen copied down, the own delegate read, the hook, its answer cast and copied back, then the method's own code. */
+    private fun assertEventsHooked(what: String, code: List<Instruction>, stock: List<Instruction>, site: ReelCaptionEventSite) {
+        assertEquals("$what: eight instructions more", stock.size + 8, code.size)
+        for ((at, register) in listOf(site.surface, site.delegate, site.owner).withIndex()) {
+            assertEquals("$what: $at copies down", Opcode.MOVE_OBJECT_FROM16, code[at].opcode)
+            assertEquals("$what: $at into v$at", at, (code[at] as TwoRegisterInstruction).registerA)
+            assertEquals("$what: $at from v$register", register, (code[at] as TwoRegisterInstruction).registerB)
+        }
+        assertEquals("$what: the own delegate read", Opcode.IGET_OBJECT, code[3].opcode)
+        assertEquals("$what: off the screen", site.own, (code[3] as ReferenceInstruction).reference.toString())
+        assertEquals("$what: then the hook", REEL_CAPTION_EVENT, code[4].method().toString())
+        val call = code[4] as FiveRegisterInstruction
+        assertEquals("$what: with all three", listOf(0, 1, 2), listOf(call.registerC, call.registerD, call.registerE).take(call.registerCount))
+        assertEquals("$what: its answer", Opcode.MOVE_RESULT_OBJECT, code[5].opcode)
+        assertEquals("$what: cast back", site.ownType, (code[6] as ReferenceInstruction).reference.toString())
+        assertEquals("$what: copied back", Opcode.MOVE_OBJECT_FROM16, code[7].opcode)
+        assertEquals("$what: into the delegate", site.delegate, (code[7] as TwoRegisterInstruction).registerA)
+        assertEquals("$what: from the answer", 1, (code[7] as TwoRegisterInstruction).registerB)
+        for (at in stock.indices) assertEquals("$what: $at as it was", stock[at].text(), code[at + 8].text())
+    }
+
+    private fun Method.hasEventsRuleShape(): Boolean {
+        if (!AccessFlags.STATIC.isSet(accessFlags) || returnType != "V" || implementation == null) return false
+        val parameters = parameterTypes.map(Any::toString)
+        return parameters.size == 11 && parameters.subList(0, 5).all { it.startsWith("LX/") } && parameters[5] == SEARCH_CONTEXT &&
+            parameters[6] == definingClass && parameters[7] == "Ljava/lang/Integer;" && parameters[8] == HASH_MAP &&
+            parameters.subList(9, 11) == listOf("Z", "Z")
     }
 
     /**
@@ -265,6 +360,8 @@ class CaptionInPlaceHookTest {
         const val SIGNED_IN = "Lcom/instagram/common/session/UserSession;"
         const val REEL_TYPE = "Lfixture/ReelCaptionTap;"
         const val EVENT = "LX/OpenCaption;"
+        const val SCREEN_TYPE = "Lfixture/CaptionScreen;"
+        const val OWN_TYPE = "Lfixture/OwnDelegate;"
 
         /** CaptionLength.REELS in the extension: the surfaces Open captions on the reel answers for. */
         val REELS = listOf("CLIPS_VIEWER", "CLIPS_REMIX_ATTRIBUTION_FEED")
@@ -311,6 +408,49 @@ class CaptionInPlaceHookTest {
                 listOf(ImmutableMethod.of(method)),
             )
         }
+
+        /**
+         * The caption's screen the way 460 has it (04gB.A00 on 386614099), cut down: a field holding its own
+         * delegate, and the events' method with twenty-one locals and eleven parameters, the schema name and
+         * [seeMore], then one ask of the delegate.
+         */
+        fun screen(seeMore: String = CAPTION_SEE_MORE): ClassDef {
+            val parameters = listOf(
+                "Lfixture/Media;", "Lfixture/Surface;", "Lfixture/Delegate;", "Lfixture/Extras;", "Lfixture/Cursor;",
+                SEARCH_CONTEXT, SCREEN_TYPE, "Ljava/lang/Integer;", HASH_MAP, "Z", "Z",
+            )
+            val method = MutableMethod(
+                ImmutableMethod(
+                    SCREEN_TYPE, "A00", parameters.map { ImmutableMethodParameter(it, null, null) }, "V",
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, null, null,
+                    ImmutableMethodImplementation(32, emptyList(), null, null),
+                ),
+            )
+            method.addInstructions(
+                0,
+                """
+                    const/4 v5, 0x0
+                    move-object/from16 v2, v21
+                    move-object/from16 v21, v26
+                    const-string v3, "$CAPTION_TAP_SCHEMA"
+                    const-string v4, "$seeMore"
+                    move-object/from16 v6, v23
+                    invoke-interface { v6, v2, v5 }, Lfixture/Delegate;->FED(Lfixture/Media;Z)V
+                    return-void
+                """.trimIndent(),
+            )
+            val own = ImmutableField(SCREEN_TYPE, "A07", OWN_TYPE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null)
+            return ImmutableClassDef(
+                SCREEN_TYPE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null,
+                listOf(own), listOf(ImmutableMethod.of(method)),
+            )
+        }
+
+        /** The screen's own delegate: only its interface matters. */
+        fun ownDelegate(): ClassDef = ImmutableClassDef(
+            OWN_TYPE, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", listOf("Lfixture/Delegate;"),
+            null, null, null, null,
+        )
 
         /**
          * The reel caption tap the way 460 has it (0Jf2.A04 on 386614099), cut down: two locals and eleven
