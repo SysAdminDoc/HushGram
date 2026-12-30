@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import app.hushgram.extension.instagram.direct.InstagramChats;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -33,7 +34,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>
  * Each account's line is the newest row time cleared, in the server's own units (seconds), kept in {@link #STORE}
  * under the account's id. The list builder hands its session in as it starts ({@link #building}), so the rows of
- * that pass are checked against that account's line ({@link #skipsClearedRow}). The page hands itself in once its
+ * that pass are checked against that account's line ({@link #skipsClearedRow}). A pass whose last row was cleared
+ * asks Instagram for no more pages ({@link #morePages}), as each older one is cleared too. The page hands itself in once its
  * view is made ({@link #pageShown}), which puts the button on it ({@link ClearAllButton}).
  */
 public final class ClearedNotifications {
@@ -42,6 +44,9 @@ public final class ClearedNotifications {
 
     /** What's counted for each row left out, and named when anything here goes wrong. */
     static final String CLEARED = "cleared notifications";
+
+    /** What's counted for each pass that ends on a cleared row and so asks for no more pages. */
+    static final String NO_MORE_PAGES = "notification pages held back past cleared rows";
 
     /** What a key in {@link #STORE} starts with, before the account's id (empty when Instagram's id couldn't be read). */
     static final String ACCOUNT = "account_";
@@ -56,6 +61,15 @@ public final class ClearedNotifications {
 
     /** The account whose list this thread is building, from the builder's first instruction. */
     private static final ThreadLocal<String> building = new ThreadLocal<>();
+
+    /**
+     * Whether the last row with a time this thread's pass checked was cleared. The rows come newest first, so
+     * every page past it is older and cleared too.
+     */
+    private static final ThreadLocal<Boolean> endsCleared = new ThreadLocal<>();
+
+    /** Whether the last pass that asked held Instagram back from more pages, so the log notes each change once. */
+    private static volatile boolean heldPages;
 
     /** Each account's newest row time its list has been built with since Instagram started. */
     private static final Map<String, Double> newest = new HashMap<>();
@@ -95,6 +109,7 @@ public final class ClearedNotifications {
     /** A pass of the list for [account] starts on this thread. */
     static void buildingFor(String account) {
         building.set(account);
+        endsCleared.remove();
         passes.incrementAndGet();
         Runnable after = afterPass;
         if (after != null) Utils.runOnMainThread(after);
@@ -118,13 +133,45 @@ public final class ClearedNotifications {
                 if (seen == null || time > seen) newest.put(account, time);
                 Context context = Utils.getContext();
                 Double line = context == null ? null : lines(context).get(account);
-                if (line == null || time > line) return false;
+                if (line == null || time > line) {
+                    endsCleared.set(Boolean.FALSE);
+                    return false;
+                }
             }
+            endsCleared.set(Boolean.TRUE);
             HookStatus.counted(FamilyNames.PROFILE_SUGGESTIONS, CLEARED);
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.PROFILE_SUGGESTIONS, CLEARED, failure);
             return false;
+        }
+    }
+
+    /**
+     * Injected right where the list builder reads whether Instagram has more pages to load, after the rows, with
+     * that answer (non-zero for yes). Answers no when the last row of this pass was cleared: every older page is
+     * cleared too, and with more pages the builder puts the loading row at the end, whose spinner asks for the next
+     * page and never stops on a list of cleared rows (#1291). The list then ends as Instagram ends a list with
+     * nothing more to load. Answers Instagram's own value otherwise: a newer row last, the switch off or paused,
+     * or anything going wrong. Never throws.
+     */
+    public static boolean morePages(int instagram) {
+        boolean more = instagram != 0;
+        if (!more || !on()) return more;
+        try {
+            boolean hold = Boolean.TRUE.equals(endsCleared.get());
+            if (hold != heldPages) {
+                heldPages = hold;
+                Logger.printDebug(() -> hold
+                        ? "Notifications: the rest of the list is cleared, so it asks Instagram for no more pages"
+                        : "Notifications: a newer row ends the list, so it loads Instagram's next page as usual");
+            }
+            if (!hold) return true;
+            HookStatus.counted(FamilyNames.PROFILE_SUGGESTIONS, NO_MORE_PAGES);
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_SUGGESTIONS, CLEARED, failure);
+            return more;
         }
     }
 
@@ -303,6 +350,8 @@ public final class ClearedNotifications {
             timeless.clear();
         }
         building.remove();
+        endsCleared.remove();
+        heldPages = false;
         afterPass = null;
     }
 }

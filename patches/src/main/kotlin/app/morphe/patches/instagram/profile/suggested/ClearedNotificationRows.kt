@@ -24,6 +24,14 @@ import app.morphe.patches.instagram.misc.theme.isViewCreated
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val CLEARING_PATCH = "Hide suggested people on profiles"
 
@@ -32,6 +40,7 @@ internal const val CLEARED_NOTIFICATIONS = "$EXTENSION_PACKAGE/profile/ClearedNo
 internal const val SKIPS_CLEARED_ROW = "$CLEARED_NOTIFICATIONS->skipsClearedRow(Ljava/lang/Object;)Z"
 internal const val BUILDING_NOTIFICATIONS = "$CLEARED_NOTIFICATIONS->building(Ljava/lang/Object;)V"
 internal const val NOTIFICATIONS_PAGE_SHOWN = "$CLEARED_NOTIFICATIONS->pageShown(Ljava/lang/Object;Ljava/lang/Object;)V"
+internal const val MORE_NOTIFICATION_PAGES = "$CLEARED_NOTIFICATIONS->morePages(I)Z"
 
 /** The Notifications page, a Compose screen in a fragment. Instagram keeps its name. */
 internal const val NOTIFICATIONS_PAGE = "Lcom/instagram/newsfeed/fragment/NewsfeedYouComposeFragment;"
@@ -41,9 +50,13 @@ private const val SESSION = "Lcom/instagram/common/session/UserSession;"
 
 /**
  * Where Clear all goes: the list builder's Featured test ([rows], which [findFeaturedRowSkip] found), the
- * builder's session parameter, and the Notifications page's onViewCreated.
+ * builder's session parameter, its read of whether Instagram has more pages ([pages]), and the Notifications
+ * page's onViewCreated.
  */
-internal class ClearSites(val rows: FeaturedRowSite, val session: Int, val page: Method)
+internal class ClearSites(val rows: FeaturedRowSite, val session: Int, val page: Method, val pages: PagesRead)
+
+/** The list builder's read of whether Instagram has more pages: its index and the register it reads into. */
+internal class PagesRead(val at: Int, val register: Int)
 
 /**
  * Finds what Clear all on the Notifications page needs (#1291), before anything changes:
@@ -51,15 +64,22 @@ internal class ClearSites(val rows: FeaturedRowSite, val session: Int, val page:
  *   skip's own index stays where it is after this one goes in;
  * - the builder's one [SESSION] parameter, read first thing, where nothing jumps (LX/0BUg.A00's p2 on 386614099,
  *   and on every other 460 build);
+ * - the builder's read of whether Instagram has more pages, after the rows ([findPagesRead]), where nothing jumps
+ *   right after it;
  * - [NOTIFICATIONS_PAGE]'s onViewCreated(View, Bundle), with the page and its view still in their registers at
  *   each return-void.
+ * Without the more-pages read Clear all stays out: a cleared list would end on a spinner asking for more pages.
  */
 internal fun findClearSites(rows: FeaturedRowSite): ClearSites {
     fun refuse(why: String): Nothing = throw PatchException("$CLEARING_PATCH: $why")
     if (rows.next >= rows.at) refuse("the list builder's next row comes after its Featured test")
     val sessions = rows.method.parameterTypes.withIndex().filter { it.value.toString() == SESSION }.map { it.index }
     val session = sessions.singleOrNull() ?: refuse("expected one session the list builder takes, found ${sessions.size}")
-    if (0 in rows.method.jumpTargets()) refuse("something in the list builder jumps to its first instruction")
+    val jumps = rows.method.jumpTargets()
+    if (0 in jumps) refuse("something in the list builder jumps to its first instruction")
+    val pages = findPagesRead(rows.method, ::refuse)
+    if (pages.at <= rows.at) refuse("the list builder reads whether there are more pages before its Featured test")
+    if (pages.at + 1 in jumps) refuse("something in the list builder jumps right after its read of whether there are more pages")
     val page = classDefByOrNull(NOTIFICATIONS_PAGE) ?: refuse("can't find $NOTIFICATIONS_PAGE")
     val shown = page.methods.singleOrNull { it.isViewCreated() } ?: refuse("$NOTIFICATIONS_PAGE has no onViewCreated(View, Bundle)")
     val returns = shown.implementation?.instructions?.withIndex()?.filter { it.value.opcode == Opcode.RETURN_VOID }?.map { it.index }
@@ -67,8 +87,51 @@ internal fun findClearSites(rows: FeaturedRowSite): ClearSites {
     if (returns.isEmpty()) refuse("$NOTIFICATIONS_PAGE.onViewCreated returns nowhere")
     shown.requireThisIntact(CLEARING_PATCH, returns)
     shown.requireParameterIntact(CLEARING_PATCH, 0, returns)
-    return ClearSites(rows, session, shown)
+    return ClearSites(rows, session, shown, pages)
 }
+
+/**
+ * Where the list builder reads whether Instagram has more pages (#1291). After the rows, the builder adds its
+ * loading row (LX/0BYg(ZI) on 386614099, the one class it builds from a boolean and an int) only while its paging
+ * parameter (LX/0BT3) says there are more pages. The loading row's boolean is another flag of that parameter
+ * (A06), and the more-pages flag (A03) is the last boolean the builder reads off it before that, tested right
+ * after (index 891 on 386614099). That read is the one answered.
+ */
+internal fun findPagesRead(method: Method, refuse: (String) -> Nothing): PagesRead {
+    val code = method.implementation?.instructions?.toList() ?: refuse("the list builder has no code")
+    val loading = code.indices.filter { at ->
+        val made = code[at].loadingReference() as? MethodReference
+        code[at].opcode in LOADING_ROW_CALLS && made != null && made.name == "<init>" &&
+            made.parameterTypes.map { it.toString() } == listOf("Z", "I") &&
+            code.getOrNull(at - 1)?.opcode == Opcode.NEW_INSTANCE && (code[at - 1].loadingReference() as TypeReference).type == made.definingClass
+    }
+    val row = loading.singleOrNull() ?: refuse("expected one loading row the list builder makes from a boolean and an int, found ${loading.size}")
+    val flag = when (val call = code[row]) {
+        is FiveRegisterInstruction -> call.registerD
+        is RegisterRangeInstruction -> call.startRegister + 1
+        else -> refuse("the loading row's constructor names no registers")
+    }
+    val flagRead = (row - 1 downTo 0).firstOrNull { (code[it] as? OneRegisterInstruction)?.registerA == flag && code[it].opcode.setsRegister() }
+        ?.takeIf { code[it].opcode == Opcode.IGET_BOOLEAN }
+        ?: refuse("the loading row's boolean isn't read off a field right before it")
+    val flagField = code[flagRead].loadingReference() as FieldReference
+    val paging = flagField.definingClass
+    if (method.parameterTypes.none { it.toString() == paging }) refuse("the loading row's flag isn't read off a parameter of the list builder")
+    val read = (flagRead - 1 downTo 0).firstOrNull { at ->
+        val field = code[at].loadingReference() as? FieldReference
+        code[at].opcode == Opcode.IGET_BOOLEAN && field != null && field.definingClass == paging && field.name != flagField.name
+    } ?: refuse("the list builder reads no other flag off its paging parameter before the loading row")
+    val register = (code[read] as OneRegisterInstruction).registerA
+    val test = code.getOrNull(read + 1)
+    if ((test?.opcode != Opcode.IF_EQZ && test?.opcode != Opcode.IF_NEZ) || (test as OneRegisterInstruction).registerA != register) {
+        refuse("the list builder doesn't test whether there are more pages right after reading it")
+    }
+    return PagesRead(read, register)
+}
+
+private val LOADING_ROW_CALLS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
+
+private fun Instruction.loadingReference() = (this as? ReferenceInstruction)?.reference
 
 /** The sites, or null with a note, so the rest of the patch still goes in without Clear all. */
 internal fun findClearSitesOrWarn(rows: FeaturedRowSite?): ClearSites? {
@@ -115,6 +178,24 @@ internal fun skipClearedRows(sites: ClearSites) {
             if-nez v${rows.tag}, :next
         """,
         ExternalLabel("next", method.getInstruction(rows.next)),
+    )
+}
+
+/**
+ * Right after the list builder reads whether Instagram has more pages, hands that answer to
+ * [MORE_NOTIFICATION_PAGES] and leaves its answer in the same register for the builder's own test, so a list
+ * whose last row was cleared gets no loading row and asks for no page past it (#1291). Goes in before the two
+ * skips: it sits after the rows, so their indexes stay where they are.
+ */
+internal fun holdClearedPages(sites: ClearSites) {
+    val method = sites.rows.builder()
+    val read = sites.pages.register
+    method.addInstructions(
+        sites.pages.at + 1,
+        """
+            invoke-static/range { v$read .. v$read }, $MORE_NOTIFICATION_PAGES
+            move-result v$read
+        """,
     )
 }
 

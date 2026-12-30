@@ -31,8 +31,10 @@ import org.robolectric.shadows.ShadowLooper;
 
 import java.util.concurrent.TimeUnit;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
@@ -168,6 +170,41 @@ public class ClearedNotificationsTest {
         assertFalse(ClearedNotifications.skipsClearedRow(new TwoTimes()));
         assertFalse(ClearedNotifications.skipsClearedRow(new Object()));
         assertFalse(ClearedNotifications.skipsClearedRow(null));
+    }
+
+    /**
+     * S22 pass 7: after a clear the list ended on Instagram's loading row, whose spinner asked for page after page
+     * of cleared rows and never stopped. A pass whose last row was cleared now answers no more pages; a newer row
+     * last, a new pass, the switch off or paused, and Instagram's own no all keep Instagram's answer.
+     */
+    @Test
+    public void aListEndingOnClearedRowsAsksForNoMorePages() {
+        HookStatus.clear();
+        assertEquals("300 200", drawn("111", 300, 200));
+        assertTrue("nothing cleared, Instagram's answer", ClearedNotifications.morePages(1));
+        ClearedNotifications.clear(context, "111");
+
+        assertEquals("", drawn("111", 300, 200));
+        assertFalse("every older page is cleared too", ClearedNotifications.morePages(1));
+        assertFalse("Instagram's own no stays", ClearedNotifications.morePages(0));
+        assertEquals(1, HookStatus.count(FamilyNames.PROFILE_SUGGESTIONS, ClearedNotifications.NO_MORE_PAGES));
+
+        assertEquals("a newer row first, the cleared ones last", "301", drawn("111", 301, 300));
+        assertFalse(ClearedNotifications.morePages(1));
+        assertEquals("only newer rows so far", "303 302", drawn("111", 303, 302));
+        assertTrue("the next page may hold newer rows", ClearedNotifications.morePages(1));
+        ClearedNotifications.buildingFor("111");
+        assertTrue("a new pass starts with nothing cleared seen", ClearedNotifications.morePages(1));
+
+        drawn("111", 300);
+        Settings.CLEAR_NOTIFICATIONS.save(false);
+        assertTrue("off", ClearedNotifications.morePages(1));
+        Settings.CLEAR_NOTIFICATIONS.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertTrue("paused", ClearedNotifications.morePages(1));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
     }
 
     /** On the page: the button sits over it, a tap covers it until the list is built again, and Undo on the cover puts the line back. */

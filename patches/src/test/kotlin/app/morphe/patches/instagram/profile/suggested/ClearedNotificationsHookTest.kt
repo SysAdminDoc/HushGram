@@ -20,6 +20,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -35,7 +36,7 @@ class ClearedNotificationsHookTest {
         val declared = ExtensionDex.classDef(CLEARED_NOTIFICATIONS).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(SKIPS_CLEARED_ROW, BUILDING_NOTIFICATIONS, NOTIFICATIONS_PAGE_SHOWN)) {
+        for (hook in listOf(SKIPS_CLEARED_ROW, BUILDING_NOTIFICATIONS, NOTIFICATIONS_PAGE_SHOWN, MORE_NOTIFICATION_PAGES)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         }
     }
@@ -43,8 +44,10 @@ class ClearedNotificationsHookTest {
     /**
      * In each declared build the list builder (LX/0BUg.A00 on 386614099) hands its session to the extension first
      * thing, then for each row runs the Featured skip and the clear skip, both going to the loop's Iterator.hasNext()
-     * on a yes, ahead of its own Featured test. The Notifications page hands itself and its view over right before
-     * its onViewCreated returns, on the return's own label.
+     * on a yes, ahead of its own Featured test. After the rows, its read of whether there are more pages (LX/0BT3.A03,
+     * index 891) goes through the extension before its own test, ahead of the loading row (S22 pass 7: a cleared list
+     * ended on a spinner). The Notifications page hands itself and its view over right before its onViewCreated
+     * returns, on the return's own label.
      */
     @Test
     fun eachDeclaredBuildTakesTheSkipTheSessionAndThePage() {
@@ -61,6 +64,14 @@ class ClearedNotificationsHookTest {
             val sites = findClearSites(rows)
             val before = rows.method.code()
             val shownBefore = sites.page.code()
+            val paging = before[sites.pages.at].fieldReference()
+            assertTrue("$label: the more-pages flag is read off a parameter: $paging",
+                rows.method.parameterTypes.any { it.toString() == paging?.definingClass })
+            val loading = before.indexOfFirst { made ->
+                ((made as? ReferenceInstruction)?.reference as? MethodReference)?.let { it.name == "<init>" && it.parameterTypes.joinToString("") == "ZI" } == true
+            }
+            assertTrue("$label: the loading row comes after the read", loading > sites.pages.at)
+            holdClearedPages(sites)
             skipClearedRows(sites)
             skipFeaturedRows(rows)
             noteNotificationsBuilder(sites)
@@ -70,8 +81,23 @@ class ClearedNotificationsHookTest {
                 it.name == rows.method.name && it.parameterTypes == rows.method.parameterTypes
             }
             val code = built.code()
-            assertEquals("$label: one entry call, the four-instruction Featured skip and the three-instruction clear skip",
-                before.size + 1 + 4 + 3, code.size)
+            assertEquals("$label: one entry call, the four-instruction Featured skip, the three-instruction clear skip and the two-instruction pages answer",
+                before.size + 1 + 4 + 3 + 2, code.size)
+
+            val pages = code.indexOfFirst { it.referenceText() == MORE_NOTIFICATION_PAGES }
+            assertEquals("$label: one pages answer", 1, code.count { it.referenceText() == MORE_NOTIFICATION_PAGES })
+            assertEquals("$label: right after the more-pages read, past the three earlier inserts", sites.pages.at + 1 + 1 + 4 + 3, pages)
+            assertEquals("$label: the read is the builder's own", Opcode.IGET_BOOLEAN, code[pages - 1].opcode)
+            assertEquals(paging, code[pages - 1].fieldReference())
+            val asked = code[pages] as RegisterRangeInstruction
+            assertEquals("$label: the read's own register goes in", sites.pages.register, asked.startRegister)
+            assertEquals(1, asked.registerCount)
+            assertEquals(Opcode.MOVE_RESULT, code[pages + 1].opcode)
+            assertEquals("$label: and the answer comes back to it", sites.pages.register, (code[pages + 1] as OneRegisterInstruction).registerA)
+            assertTrue("$label: the builder's own test reads the answer", code[pages + 2].opcode == Opcode.IF_EQZ || code[pages + 2].opcode == Opcode.IF_NEZ)
+            assertEquals(sites.pages.register, (code[pages + 2] as OneRegisterInstruction).registerA)
+            val pageBranches = built.implementation!!.instructions.filterIsInstance<BuilderOffsetInstruction>().map { it.target.location.index }
+            assertTrue("$label: nothing jumps into the pages answer: $pageBranches", pages !in pageBranches && pages + 1 !in pageBranches)
             val entry = code[0] as RegisterRangeInstruction
             assertEquals("$label: the session goes in first", BUILDING_NOTIFICATIONS, code[0].referenceText())
             assertEquals("$label: the session's own register", built.parameterRegisterNumber(sites.session), entry.startRegister)
@@ -116,4 +142,6 @@ class ClearedNotificationsHookTest {
     private fun Instruction.referenceText(): String? = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
 
     private fun Instruction.string(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
+
+    private fun Instruction.fieldReference(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
 }

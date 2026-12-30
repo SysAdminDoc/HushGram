@@ -130,9 +130,13 @@ val hideProfileSuggestionsPatch = patch(
         hideCompletionCards(completion)
         hideFollowBacks(followBacks)
         followBackSection?.let { hideFollowBackSection(it) }
-        // Clear all's skip first: the Featured skip then goes in front of it on the same label, and the
-        // builder's first instruction, which moves every index, last.
-        clearing?.let { skipClearedRows(it) }
+        // Clear all's more-pages answer first, as it sits after the rows, then its skip: the Featured skip
+        // then goes in front of it on the same label, and the builder's first instruction, which moves
+        // every index, last.
+        clearing?.let {
+            holdClearedPages(it)
+            skipClearedRows(it)
+        }
         featuredRows?.let { skipFeaturedRows(it) }
         clearing?.let {
             noteNotificationsBuilder(it)

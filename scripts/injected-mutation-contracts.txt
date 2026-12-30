@@ -4650,7 +4650,10 @@ once-call Lapp/hushgram/extension/instagram/profile/ProfileSuggestions;->skipsFe
 # session to ClearedNotifications.building first thing, so the rows are checked against that account's
 # line, and the Notifications page (NewsfeedYouComposeFragment) hands itself and its view to
 # ClearedNotifications.pageShown before its onViewCreated returns, which puts the button on it. Left out,
-# a clear hides nothing, or the button never shows.
+# a clear hides nothing, or the button never shows. Right after the builder reads whether Instagram has
+# more pages (LX/0BT3.A03 on 386614099), it asks ClearedNotifications.morePages, so a list ending on a
+# cleared row gets no loading row. Left out, the cleared list ends on a spinner that never stops.
+once-call Lapp/hushgram/extension/instagram/profile/ClearedNotifications;->morePages(I)Z in static (Landroid/content/Context;L*;Lcom/instagram/common/session/UserSession;L*;L*;L*;L*;L*;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZ)L*; holding priority_stories new_stories
 once-call Lapp/hushgram/extension/instagram/profile/ClearedNotifications;->skipsClearedRow(Ljava/lang/Object;)Z in static (Landroid/content/Context;L*;Lcom/instagram/common/session/UserSession;L*;L*;L*;L*;L*;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZ)L*; holding priority_stories new_stories
 start-call Lapp/hushgram/extension/instagram/profile/ClearedNotifications;->building(Ljava/lang/Object;)V in static (Landroid/content/Context;L*;Lcom/instagram/common/session/UserSession;L*;L*;L*;L*;L*;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZ)L*; holding priority_stories new_stories
 once-call Lapp/hushgram/extension/instagram/profile/ClearedNotifications;->building(Ljava/lang/Object;)V in static (Landroid/content/Context;L*;Lcom/instagram/common/session/UserSession;L*;L*;L*;L*;L*;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZ)L*; holding priority_stories new_stories
