@@ -62,7 +62,7 @@ class HidePaidPartnershipReelsHookTest {
     private val session = "Lcom/instagram/common/session/UserSession;"
     private val list = "Ljava/util/List;"
     private val string = "Ljava/lang/String;"
-    private val convert = "$converter->convert(Lfixture/ServerItem;$session)$item"
+    private val convert = "$converter->convert(Lfixture/ServerItem;${session}Lfixture/ConvertOptions;)$item"
     private val fill = "$helpers->fill(${session}Ljava/util/AbstractCollection;Ljava/util/Iterator;)V"
     private val wrap = "$helpers->wrap(Lfixture/ServerItem;$session)$item"
 
@@ -84,10 +84,11 @@ class HidePaidPartnershipReelsHookTest {
     }
 
     /**
-     * The viewer's callback hands the list to the filter, with the module name its fetcher gave it
-     * from getModuleName, where the page and its fallback meet, the branch from the page's check
-     * included. The sources answering a page, the converter and everything else stay as they were,
-     * and the stubs read the item's post and the post's two fields.
+     * The viewer's callback hands the list to the filter, with the module name its fetcher's
+     * provider gave it from getModuleName, where the page and its fallback meet, the branch from the
+     * page's check included. The sources answering a page behind the converter's static wrapper, the
+     * converter, the wrapper, the provider and everything else stay as they were, and the stubs read
+     * the item's post and the post's two fields.
      */
     @Test
     fun theCallbackFiltersEachPageWithItsModuleAndTheStubsAreFilled() {
@@ -98,59 +99,21 @@ class HidePaidPartnershipReelsHookTest {
 
         assertEquals(source, sites.pageInterface)
         assertEquals(callback, sites.callback)
+        assertEquals(item, sites.itemType)
         assertEquals("module", sites.moduleField)
         assertEquals("the page's register", 2, sites.list)
         assertEquals("the first local nothing reads after the join", 0, sites.scratch)
         assertHookAtJoin("the stand-in", context.mutableClassDefBy(callback).methods.single { it.name == "success" }, sites, "page")
 
         val unhooked = listOf(
-            direct to "page", direct to "older", helped to "page", converter to "convert", helpers to "fill",
-            other to "list", callback to "<init>", fetcher to "fetch",
+            direct to "page", direct to "older", helped to "page", converter to "convert", helpers to "wrap", helpers to "fill",
+            other to "list", callback to "<init>", fetcher to "fetch", provider to "make",
         )
         for ((type, name) in unhooked) {
             val method = context.mutableClassDefBy(type).methods.single { it.name == name }
             assertTrue("$type->$name was hooked", method.code().none { it.referenceText() == PARTNERSHIP_PAGE_FILTER })
         }
         assertStubsFilled("the stand-in", context, item, "post", "partnership", "boost")
-    }
-
-    /**
-     * 454 has its pages and the static helper call the converter through a static wrapper answering
-     * the item (08Cx.A02 on 386014758), so the pages behind the wrapper are still the pages and the
-     * hook goes in the same callback.
-     */
-    @Test
-    fun pagesCallingTheConverterThroughAWrapperAreStillPages() {
-        val context = PatchContexts.of(classes(pageWrapped = true))
-
-        val sites = findPaidPartnershipReels()
-        hidePaidPartnershipReels(sites)
-
-        assertEquals(source, sites.pageInterface)
-        assertEquals(item, sites.itemType)
-        assertHookAtJoin("the wrapped stand-in", context.mutableClassDefBy(callback).methods.single { it.name == "success" }, sites, "page")
-        for ((type, name) in listOf(direct to "page", helped to "page", helpers to "wrap", helpers to "fill", converter to "convert")) {
-            val method = context.mutableClassDefBy(type).methods.single { it.name == name }
-            assertTrue("$type->$name was hooked", method.code().none { it.referenceText() == PARTNERSHIP_PAGE_FILTER })
-        }
-    }
-
-    /**
-     * 455's fetcher asks a provider for the callback, handing it the module name, and the provider
-     * makes the callback with it (07Yr.A00 and A01 on 386113969), so the module field is still the
-     * one that name goes in, and the provider stays as it was.
-     */
-    @Test
-    fun aFetcherAskingAProviderForTheCallbackStillFindsTheModule() {
-        val context = PatchContexts.of(classes(fetchThroughProvider = true))
-
-        val sites = findPaidPartnershipReels()
-        hidePaidPartnershipReels(sites)
-
-        assertEquals("module", sites.moduleField)
-        assertHookAtJoin("the provided stand-in", context.mutableClassDefBy(callback).methods.single { it.name == "success" }, sites, "page")
-        val make = context.mutableClassDefBy(provider).methods.single { it.name == "make" }
-        assertTrue("the provider was hooked", make.code().none { it.referenceText() == PARTNERSHIP_PAGE_FILTER })
     }
 
     /**
@@ -224,7 +187,8 @@ class HidePaidPartnershipReelsHookTest {
             classes(mediaFields = listOf("cover", "post")) to "expected $item to keep its post in one Media field, found [cover, post]",
             classes(mediaFields = emptyList()) to "expected $item to keep its post in one Media field, found []",
             classes(mediaFieldPublic = false) to "$item's post field post isn't public",
-            classes(pageAnswers = "Ljava/util/Collection;") to "nothing answering a page of Reels items from a UserSession calls the Reels item converter",
+            classes(pageAnswers = "Ljava/util/Collection;") to
+                "nothing answering a page of Reels items from a UserSession calls the Reels item converter through a static wrapper",
             classes(helpedName = "items") to "expected every page of Reels items to share one name, found [page, items]",
             classes(helpedInterface = otherSource) to "expected every page of Reels items to be one interface's page, found",
             classes(helpedInterface = null) to "expected every page of Reels items to be one interface's page, found",
@@ -238,11 +202,9 @@ class HidePaidPartnershipReelsHookTest {
             classes(thisReused = true) to "the Reels page's callback: $callback->success writes over this",
             classes(listRegister = 16) to "$success keeps the page in v16, past what the hook's call can name",
             classes(fetchMarked = false) to "expected one method loading \"$REELS_FETCH\", found []",
-            classes(fetchMakes = false) to "$fetcher->fetch()V doesn't make $callback",
-            classes(fetchNamed = false) to "expected $fetcher->fetch()V to make $callback with one module name at instruction",
-            classes(fetchThroughProvider = true, fetchNamed = false) to
-                "expected $fetcher->fetch()V to hand $provider->make one module name at instruction",
-            classes(fetchThroughProvider = true, providerKeepsName = false) to
+            classes(fetchMakes = false) to "$fetcher->fetch()V doesn't ask a provider for $callback",
+            classes(fetchNamed = false) to "expected $fetcher->fetch()V to hand $provider->make one module name at instruction",
+            classes(providerKeepsName = false) to
                 "expected $provider->make($session$string)$callback to make $callback with the module name it takes in one place at instruction 3, found []",
             classes(moduleKeptTwice = true) to "expected $callback's constructor to keep its module name in one field, found 2",
             classes(moduleWrittenElsewhere = true) to "$callback->module is written by [",
@@ -263,7 +225,7 @@ class HidePaidPartnershipReelsHookTest {
     }
 
     /**
-     * On the declared build and each other build of 451, the one method hooked is the Reels viewer's
+     * On the declared build and each other build of 460, the one method hooked is the Reels viewer's
      * network callback, where its page and fallback meet, with the field its fetcher fills from the
      * viewer's getModuleName. The twelve sources answering a page, found here by scanning the whole
      * build for callers of the converter and its helpers, are left as they are, the one holding a
@@ -311,7 +273,7 @@ class HidePaidPartnershipReelsHookTest {
                 }
                 return found
             }
-            // 454 wraps the converter in a static helper answering the item (08Cx.A02 on 386014758).
+            // The static wrapper answering the converter's item, which the pages call (070Y.A02 on 386614099).
             val wrapperMethods = callers.flatMap { it.methods }.filter { method ->
                 AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == itemType && method.callsAny(listOf(converterMethod))
             }
@@ -344,7 +306,7 @@ class HidePaidPartnershipReelsHookTest {
             val success = loadedBy(REELS_PAGE_ARRIVED)
             val fetch = loadedBy(REELS_FETCH)
             val callbackClass = traced.getValue(success.definingClass)
-            // From 455 the fetcher asks a provider for the callback (07Yr.A00 and A01 on 386113969).
+            // The fetcher asks a provider for the callback (06YV.A00 and A01 on 386614099).
             val providerTypes = fetch.code().mapNotNull { instruction ->
                 (instruction.reference() as? MethodReference)?.takeIf { it.returnType == callbackClass.type && it.name != "<init>" }?.definingClass
             }.toSet()
@@ -395,7 +357,7 @@ class HidePaidPartnershipReelsHookTest {
                     ?.let { "clips_viewer_" + values[it.name] }
             }.toSet()
             // The tab container's name: the viewer's one getter of no arguments answering a String that can answer the connected tab's name.
-            // 457 moved it onto the viewer's source, taking the account (ClipsViewerSource.A04), and pools some of its names.
+            // It's the viewer's source's, taking the account (ClipsViewerSource.A05 on 386614099), and pools some of its names.
             val containerName = loadersOf(CONNECTED_MODULE).single { method ->
                 method.returnType == "Ljava/lang/String;" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
                     method.parameterTypes.map(Any::toString).let { it.isEmpty() || it == listOf(USER_SESSION) }
@@ -404,11 +366,12 @@ class HidePaidPartnershipReelsHookTest {
             val container = (containerName.code().mapNotNull { it.string() }.filter { it.startsWith("clips_viewer_") } +
                 tabModules.filter { FixtureDex.loads(containerName, it, namePools) }).distinct()
             assertTrue("${bundle.name}: the tab container answers no name", container.isNotEmpty())
-            // 453's builds don't all offer the same lanes (some have no blend lane), so the list may name
-            // a lane this build doesn't offer, as long as it's one of the viewer's sources here.
+            // One version's builds needn't all offer the same lanes, so the list may name a lane this
+            // build doesn't offer, as long as it's one of the viewer's sources here.
             assertEquals("${bundle.name}: the Reels tab's module names", lanes + container, tabModules.intersect(lanes + container))
-            // An extra is a viewer's source, or on 458, which renamed the social debug lane's source to
-            // reserved_social_debug, a module name the build still tests a viewer's name against (0Jk4.A00).
+            // An extra is a viewer's source, or a module name the build still tests a viewer's name
+            // against: 386614099 calls the social debug lane's source reserved_social_debug and tests
+            // for clips_viewer_social_debug in 015S.A00.
             for (extra in tabModules - lanes - container) {
                 assertTrue("${bundle.name}: $extra is a viewer's source",
                     extra.removePrefix("clips_viewer_") in values.values || loadersOf(extra).isNotEmpty())
@@ -422,7 +385,7 @@ class HidePaidPartnershipReelsHookTest {
             }
             checked++
         }
-        assertEquals("every build of 452 is read", Fixtures.BUILDS, checked)
+        assertEquals("every build of 460 is read", Fixtures.BUILDS, checked)
     }
 
     /**
@@ -462,8 +425,8 @@ class HidePaidPartnershipReelsHookTest {
 
     /**
      * The field of [callback]'s constructor parameter that [fetch] fills straight from the
-     * viewer's getModuleName, itself or, from 455, through the one of [providers] it asks for the
-     * callback, read off the code here rather than the patch's finder.
+     * viewer's getModuleName, through the one of [providers] it asks for the callback (or by making
+     * the callback itself), read off the code here rather than the patch's finder.
      */
     private fun moduleFieldOf(fetch: Method, callback: ClassDef, providers: Collection<ClassDef>): String {
         val code = fetch.code()
@@ -561,7 +524,7 @@ class HidePaidPartnershipReelsHookTest {
 
     /**
      * The media stub answers the item's post for an item, null otherwise, and the two getter stubs read the post's fields.
-     * [mediaType] is the post's class: the stand-ins' Media, or the build's own (LX/05uN; on 458).
+     * [mediaType] is the post's class: the stand-ins' Media, or the build's own (LX/06xt; on 386614099).
      */
     private fun assertStubsFilled(
         what: String, context: BytecodePatchContext, itemType: String, field: String, partnership: String, boosted: String,
@@ -592,14 +555,15 @@ class HidePaidPartnershipReelsHookTest {
         }
     }
 
-    // ---- stand-ins shaped like Instagram 450's -------------------------------------------------
+    // ---- stand-ins shaped like Instagram 460's -------------------------------------------------
 
     /**
-     * The converter; the item with its post; Media with its getters; the source interface; a source
-     * whose page calls the converter, and one whose page calls the static helper that does; a static
-     * method answering a List that isn't a page; the viewer's network callback, asking its source
-     * for the page and, when that's empty, for the fallback; the fetcher making the callback with the
-     * viewer's module name; and the extension.
+     * The converter and the static wrapper answering its item; the item with its post; Media with
+     * its getters; the source interface; a source whose page calls the wrapper, and one whose page
+     * calls the static helper that does; a static method answering a List that isn't a page and
+     * calls the converter itself; the viewer's network callback, asking its source for the page and,
+     * when that's empty, for the fallback; the fetcher handing the viewer's module name to the
+     * provider that makes the callback with it; and the extension.
      */
     private fun classes(
         converters: Int = 1,
@@ -609,7 +573,6 @@ class HidePaidPartnershipReelsHookTest {
         pageAnswers: String = list,
         helpedName: String = "page",
         helpedInterface: String? = source,
-        pageWrapped: Boolean = false,
         successMarks: Int = 1,
         successTakes: String = source,
         fallback: Boolean = true,
@@ -621,7 +584,6 @@ class HidePaidPartnershipReelsHookTest {
         fetchMarked: Boolean = true,
         fetchMakes: Boolean = true,
         fetchNamed: Boolean = true,
-        fetchThroughProvider: Boolean = false,
         providerKeepsName: Boolean = true,
         moduleKeptTwice: Boolean = false,
         moduleWrittenElsewhere: Boolean = false,
@@ -631,7 +593,7 @@ class HidePaidPartnershipReelsHookTest {
     ): List<ClassDef> {
         val converterClasses = (0 until converters).map { copy ->
             val type = if (copy == 0) converter else "Lfixture/OtherConverter;"
-            classDef(type, listOf(method(type, "convert", listOf("Lfixture/ServerItem;", session), item, 1, static = true, body = """
+            classDef(type, listOf(method(type, "convert", listOf("Lfixture/ServerItem;", session, "Lfixture/ConvertOptions;"), item, 1, static = true, body = """
                 const-string v0, "$TO_CLIPS_ITEM"
                 new-instance v0, $item
                 invoke-direct { v0 }, $item-><init>()V
@@ -650,13 +612,12 @@ class HidePaidPartnershipReelsHookTest {
         val interfaces = listOf(source, otherSource).map { type ->
             interfaceDef(type, listOf("page", "older", "items").map { abstractMethod(type, it, listOf(session), pageAnswers) })
         }
-        val pageConverts = if (pageWrapped) wrap else convert
         val directSource = classDef(direct, listOf(
             method(direct, "page", listOf(session), pageAnswers, 2, body = """
                 iget-object v0, p0, $direct->items:$pageAnswers
                 if-nez v0, :done
                 const/4 v1, 0x0
-                invoke-static { v1, p1 }, $pageConverts
+                invoke-static { v1, p1 }, $wrap
                 move-result-object v1
                 new-instance v0, Ljava/util/ArrayList;
                 invoke-direct { v0 }, Ljava/util/ArrayList;-><init>()V
@@ -668,17 +629,18 @@ class HidePaidPartnershipReelsHookTest {
                 return-object v0
             """),
         ), fields = listOf("items" to pageAnswers), interfaces = listOf(source))
-        val helperClass = classDef(helpers, listOfNotNull(
+        val helperClass = classDef(helpers, listOf(
             method(helpers, "fill", listOf(session, "Ljava/util/AbstractCollection;", "Ljava/util/Iterator;"), "V", 1, static = true, body = """
                 const/4 v0, 0x0
-                invoke-static { v0, p0 }, $pageConverts
+                invoke-static { v0, p0 }, $wrap
                 return-void
             """),
-            if (pageWrapped) method(helpers, "wrap", listOf("Lfixture/ServerItem;", session), item, 0, static = true, body = """
-                invoke-static { p0, p1 }, $convert
+            method(helpers, "wrap", listOf("Lfixture/ServerItem;", session), item, 1, static = true, body = """
+                const/4 v0, 0x0
+                invoke-static { p0, p1, v0 }, $convert
                 move-result-object p0
                 return-object p0
-            """) else null,
+            """),
         ))
         val helpedSource = classDef(helped, listOf(
             method(helped, helpedName, listOf(session), pageAnswers, 2, body = """
@@ -692,7 +654,7 @@ class HidePaidPartnershipReelsHookTest {
         val otherClass = classDef(other, listOf(
             method(other, "list", listOf(session), list, 2, static = true, body = """
                 const/4 v0, 0x0
-                invoke-static { v0, p0 }, $convert
+                invoke-static { v0, p0, v0 }, $convert
                 new-instance v1, Ljava/util/ArrayList;
                 invoke-direct { v1 }, Ljava/util/ArrayList;-><init>()V
                 return-object v1
@@ -758,13 +720,10 @@ class HidePaidPartnershipReelsHookTest {
             }
             appendLine("const-string v3, \"clips/discover/\"")
             appendLine("iget-object v4, p0, $fetcher->session:$session")
-            if (fetchMakes && fetchThroughProvider) {
+            if (fetchMakes) {
                 appendLine("iget-object v0, p0, $fetcher->provider:$provider")
                 appendLine("invoke-virtual { v0, v4, v2 }, $provider->make($session$string)$callback")
                 appendLine("move-result-object v0")
-            } else if (fetchMakes) {
-                appendLine("new-instance v0, $callback")
-                appendLine("invoke-direct { v0, v4, v3, v2 }, $callback-><init>($session$string$string)V")
             }
             appendLine("return-void")
         }
@@ -772,8 +731,9 @@ class HidePaidPartnershipReelsHookTest {
             fetcher, listOf(method(fetcher, "fetch", emptyList(), "V", 5, body = fetchBody)),
             fields = listOf("viewer" to viewer, "session" to session, "provider" to provider),
         )
-        // 455's provider makes the callback with the module name the fetcher hands it.
-        val providerClasses = if (!fetchThroughProvider) emptyList() else listOf(
+        // The provider makes the callback with the module name the fetcher hands it, moved into the
+        // constructor's arguments (06YV.A00 and A01 on 386614099).
+        val providerClasses = listOf(
             classDef(provider, listOf(method(provider, "make", listOf(session, string), callback, 3, body = """
                 new-instance v0, $callback
                 const-string v1, "clips/discover/"
@@ -787,7 +747,7 @@ class HidePaidPartnershipReelsHookTest {
             if (extension) listOf(ExtensionDex.classDef(PAID_PARTNERSHIP_REELS)) else emptyList()
     }
 
-    /** A Media getter reading [field] the way 450's do: by the hash of its name, loaded as a literal. */
+    /** A Media getter reading [field] the way 460's do: by the hash of its name, loaded as a literal. */
     private fun getter(name: String, field: String, returns: String, public: Boolean = true): Method =
         method(MEDIA, name, emptyList(), returns, 1, public = public, body = """
             const v0, ${field.hashCode()}
@@ -886,10 +846,7 @@ class HidePaidPartnershipReelsHookTest {
     private fun Method.loads(value: Int): Boolean = code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == value }
 
     private companion object {
-        /**
-         * A lane's name, which only the lane enum's static setup loads exactly. 458 dropped the
-         * FRIENDLY_COMMENTS lane this used to name; the closed captions lane is in 457 and 458 (088m on 386421780).
-         */
+        /** A lane's name, which only the lane enum's static setup loads exactly (0Abs on 386614099). */
         const val LANE_NAME = "TRANSLATED_CLOSED_CAPTIONS"
 
         /** The connected tab's module name, which the Reels tab's container getter answers among For you's. */

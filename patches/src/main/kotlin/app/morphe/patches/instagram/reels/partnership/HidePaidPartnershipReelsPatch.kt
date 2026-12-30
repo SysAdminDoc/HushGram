@@ -156,8 +156,10 @@ internal fun findPaidPartnershipReels(): PaidPartnershipSites {
  * patch named [patch].
  *
  * Every source of Reels answers a page through one interface's method: the instance methods taking
- * the UserSession and answering a List that call the Reels item converter, by [TO_CLIPS_ITEM], or
- * a static helper that does, or (on 454) a static wrapper answering the converter's item. The response a source hands back doesn't say which screen asked for
+ * the UserSession and answering a List that call the static wrapper answering the Reels item
+ * converter's item (the converter by [TO_CLIPS_ITEM]), or a static helper that calls the wrapper.
+ * On 386614099 that's 070Y.A02 around the converter 070Y.A03, and five pages call it while seven
+ * go through the helper 0W59.A1P. The response a source hands back doesn't say which screen asked for
  * it: one response class serves the Reels tab, a hashtag, an audio page, Saved and shared reels
  * alike. The viewer's network callback ([REELS_PAGE_ARRIVED]) does. It asks the source for its page,
  * and for a fallback list when the page is empty, and holds the module name its fetcher
@@ -180,19 +182,14 @@ internal fun findReelsPage(patch: String): ReelsPageSites {
     if (!AccessFlags.PUBLIC.isSet(mediaField.accessFlags)) refuse("$itemType's post field ${mediaField.name} isn't public")
 
     val pages = linkedSetOf<Method>()
-    fun pagesCalling(called: Method, wrapped: Boolean) {
-        callersOf(called).forEach { caller ->
-            val static = AccessFlags.STATIC.isSet(caller.accessFlags)
-            when {
-                caller.isPage() -> pages += caller
-                static && caller.returnType == "V" -> callersOf(caller).filter { it.isPage() }.forEach { pages += it }
-                // 454 wraps the converter in a static (item, UserSession) helper answering the item.
-                static && !wrapped && caller.returnType == itemType -> pagesCalling(caller, true)
-            }
+    val wrappers = callersOf(converter).filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == itemType }
+    for (wrapper in wrappers) callersOf(wrapper).forEach { caller ->
+        when {
+            caller.isPage() -> pages += caller
+            AccessFlags.STATIC.isSet(caller.accessFlags) && caller.returnType == "V" -> callersOf(caller).filter { it.isPage() }.forEach { pages += it }
         }
     }
-    pagesCalling(converter, false)
-    if (pages.isEmpty()) refuse("nothing answering a page of Reels items from a UserSession calls the Reels item converter")
+    if (pages.isEmpty()) refuse("nothing answering a page of Reels items from a UserSession calls the Reels item converter through a static wrapper")
     val names = pages.map { it.name }.distinct()
     val pageName = names.singleOrNull() ?: refuse("expected every page of Reels items to share one name, found $names")
     val declared = pages.map { declaringInterfaces(it) }.distinct()
@@ -266,11 +263,11 @@ private fun pageJoin(patch: String, success: Method, pageInterface: String, page
 }
 
 /**
- * The [callback]'s String field holding the viewer's module name. The fetcher ([REELS_FETCH]) makes
- * the callback with what the viewer's getModuleName answered, read straight before; the callback's
- * one constructor keeps that parameter in one field, and nothing else writes it. From 455 the
- * fetcher asks a provider for the callback instead (`LX/07Yr;->A00` and `A01` on 386113969),
- * handing it that answer, and the provider makes the callback with it ([providedSlots]).
+ * The [callback]'s String field holding the viewer's module name. The fetcher ([REELS_FETCH]) asks
+ * a provider for the callback (`LX/06YV;->A00` and `A01` on 386614099), handing it what the
+ * viewer's getModuleName answered, read straight before; the provider makes the callback with it
+ * ([providedSlots]), the callback's one constructor keeps that parameter in one field, and nothing
+ * else writes it.
  */
 private fun moduleField(patch: String, callback: String): String {
     fun refuse(detail: String): Nothing = refuseFor(patch, detail)
@@ -278,36 +275,24 @@ private fun moduleField(patch: String, callback: String): String {
         ?: refuse("expected one method loading \"$REELS_FETCH\", found ${methodsLoading(REELS_FETCH).map { it.describe() }}")
     val code = fetch.implementation?.instructions?.toList().orEmpty()
     val targets = fetch.jumpTargets()
-    val made = code.indices.filter { at -> code[at].makes(callback) }
     val provided = code.indices.filter { at ->
         code[at].methodReference()?.let { it.returnType == callback && it.name != "<init>" } == true
     }
-    if (made.isEmpty() && provided.isEmpty()) refuse("${fetch.describe()} doesn't make $callback")
-    fun named(at: Int): List<Int> {
-        val called = code[at].methodReference()!!
+    if (provided.isEmpty()) refuse("${fetch.describe()} doesn't ask a provider for $callback")
+    val slots = provided.flatMap { at ->
+        val provider = code[at].methodReference()!!
         val registers = code[at].registers()
-        val parameters = called.parameterTypes.map(Any::toString)
+        val parameters = provider.parameterTypes.map(Any::toString)
         val first = if (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) 0 else 1
-        return parameters.indices.filter { index ->
+        val named = parameters.indices.filter { index ->
             parameters[index] == STRING &&
                 answeredBy(code, targets, at, registers[first + parameters.take(index).sumOf { it.width() }]) == GET_MODULE_NAME
         }
-    }
-    val direct = made.map { at ->
-        val named = named(at)
-        val slot = named.singleOrNull()
-            ?: refuse("expected ${fetch.describe()} to make $callback with one module name at instruction $at, found $named")
-        code[at].methodReference()!!.parameterTypes.map(Any::toString) to slot
-    }
-    val throughProvider = provided.flatMap { at ->
-        val provider = code[at].methodReference()!!
-        val named = named(at)
         val slot = named.singleOrNull() ?: refuse(
             "expected ${fetch.describe()} to hand ${provider.definingClass}->${provider.name} one module name at instruction $at, found $named",
         )
         providedSlots(patch, provider, slot, callback)
-    }
-    val slots = (direct + throughProvider).distinct()
+    }.distinct()
     val (parameters, slot) = slots.singleOrNull()
         ?: refuse("${fetch.describe()} makes $callback in more than one way: $slots")
 
@@ -358,7 +343,7 @@ private fun answeredBy(code: List<Instruction>, targets: Set<Int>, at: Int, regi
 /**
  * How [provider], which the fetcher hands the module name as its parameter [slot], makes [callback]:
  * for each constructor call, the constructor's parameters and the one String it takes that
- * parameter in, moved there along straight code (455's `LX/07Yr;->A00` and `A01` on 386113969).
+ * parameter in, moved there along straight code (`LX/06YV;->A00` and `A01` on 386614099).
  */
 private fun providedSlots(
     patch: String,
