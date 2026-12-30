@@ -262,16 +262,30 @@ internal fun userFields(type: String): List<Field> {
     return fields
 }
 
-/** The (int) string getters [method] calls on an interface right after loading "username".hashCode(). */
-internal fun usernameReads(method: Method): List<MethodReference> {
+/**
+ * The (int) string getters [method] calls on an interface right after loading "username".hashCode(),
+ * directly or through a static `(tree)String` that does only that (001B.A0s on 460's 386614048).
+ */
+internal fun usernameReads(method: Method, outlined: Boolean = true): List<MethodReference> {
     val code = method.implementation?.instructions?.toList() ?: return emptyList()
     val username = "username".hashCode()
-    return code.zipWithNext().mapNotNull { (load, call) ->
+    val direct = code.zipWithNext().mapNotNull { (load, call) ->
         if (load !is NarrowLiteralInstruction || load.narrowLiteral != username) return@mapNotNull null
         if (call.opcode != Opcode.INVOKE_INTERFACE && call.opcode != Opcode.INVOKE_INTERFACE_RANGE) return@mapNotNull null
         val reference = (call as ReferenceInstruction).reference as? MethodReference ?: return@mapNotNull null
         reference.takeIf { it.returnType == STRING && it.parameterTypes.map(Any::toString) == listOf("I") }
     }
+    if (!outlined) return direct
+    val helpers = code.mapNotNull { call ->
+        if (call.opcode != Opcode.INVOKE_STATIC) return@mapNotNull null
+        val reference = (call as ReferenceInstruction).reference as? MethodReference ?: return@mapNotNull null
+        if (reference.returnType != STRING || reference.parameterTypes.size != 1) return@mapNotNull null
+        val types = reference.parameterTypes.map(Any::toString)
+        classDefByOrNull(reference.definingClass)?.methods?.firstOrNull {
+            it.name == reference.name && it.returnType == STRING && it.parameterTypes.map(Any::toString) == types
+        }?.takeIf { (it.implementation?.instructions?.count() ?: 0) == 4 }
+    }
+    return direct + helpers.flatMap { usernameReads(it, outlined = false) }
 }
 
 /**
