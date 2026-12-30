@@ -19,6 +19,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -65,6 +66,25 @@ class StorySongSaveHookTest {
             val sites = findStorySongSites()
             assertEquals("$label: the render takes the story's Bitmap first", "Landroid/graphics/Bitmap;", sites.save.parameterTypes.first().toString())
             assertEquals("$label: the saved file's path", listOf("Ljava/lang/String;"), sites.saved.parameterTypes.map(Any::toString))
+
+            // What scripts/injected-mutation-contracts.txt picks each method by: the one instance void method
+            // taking a Bitmap first that loads the screenshot string, and the one instance (String)V method of
+            // the one class loading the conversion failure string and the save marker between its methods.
+            val byType = editors.associateBy { it.type }
+            val renders = editors.flatMap { it.methods }.filter { m ->
+                !AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" &&
+                    m.parameterTypes.firstOrNull()?.toString() == "Landroid/graphics/Bitmap;" && FixtureDex.loads(m, PHOTO_EDITOR_STRING, byType)
+            }
+            assertEquals("$label: the render's rule", listOf("${sites.save.definingClass}->${sites.save.name}"), renders.map { "${it.definingClass}->${it.name}" })
+            val marked = FixtureDex.classesHolding(bundle, CONVERSION_FAILED).filter { holder ->
+                holder.methods.any { m -> m.code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == SAVE_MARKER } }
+            }
+            assertEquals("$label: the callback's rule", listOf(sites.saved.definingClass), marked.map { it.type })
+            val shaped = marked.single().methods.filter { m ->
+                !AccessFlags.STATIC.isSet(m.accessFlags) && m.implementation != null && m.returnType == "V" &&
+                    m.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;")
+            }
+            assertEquals("$label: the callback's one (String)V method", listOf(sites.saved.name), shaped.map { it.name })
             val renderBefore = sites.save.code()
             val savedBefore = sites.saved.code()
             val writeBridges = stickerMusicBridges("test")
@@ -113,4 +133,12 @@ class StorySongSaveHookTest {
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
     private fun Instruction.referenceText(): String? = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
+
+    private companion object {
+        /** What the gallery save's callback reports when the photo can't become a video, in its failure callback. */
+        const val CONVERSION_FAILED = "photo_to_video_conversion_failed"
+
+        /** The marker the gallery save's callback ends in both its success and its failure callback. */
+        const val SAVE_MARKER = 0x1212289
+    }
 }

@@ -2612,6 +2612,19 @@ start-call Lapp/hushgram/extension/instagram/feed/MenuItems;->storyMenu(Ljava/la
 shared-call Lapp/hushgram/extension/instagram/feed/MenuItems;->storyMenu(Ljava/lang/Object;)V in static (*)[Ljava/lang/CharSequence; holding ReelOptionsOverflowHelper location_story_action_sheet
 next-call Lapp/hushgram/extension/instagram/download/StoryDownload;->building(Ljava/lang/Object;)V after Lapp/hushgram/extension/instagram/feed/MenuItems;->storyMenu(Ljava/lang/Object;)V in static (*)[Ljava/lang/CharSequence; holding ReelOptionsOverflowHelper location_story_action_sheet
 shared-call Lapp/hushgram/extension/instagram/download/StoryDownload;->building(Ljava/lang/Object;)V in static (*)[Ljava/lang/CharSequence; holding ReelOptionsOverflowHelper location_story_action_sheet
+# Save stories with their song (#1112): the story editor's render, the one instance void method
+# taking the story's Bitmap first that loads the photo screen's screenshot string (LX/042P;->A07 on
+# 386614099; the other method loading it answers the Bitmap), hands its composition to saving first
+# thing, and the gallery save's callback hands the saved file's path to saved first thing in its
+# onSuccess(String). That callback is the one class loading photo_to_video_conversion_failed and the
+# 0x1212289 marker between them (LX/0NNq; on 386614099, both in its failure callback); the other
+# classes loading the string don't load the marker, and the video editor's callback loads the marker
+# but not the string. Each once in its method. Left out, a saved story has no song; twice or
+# elsewhere, it isn't the hook the patch wrote.
+start-call Lapp/hushgram/extension/instagram/download/StorySongSave;->saving(Ljava/lang/Object;)V in instance (Landroid/graphics/Bitmap;*)V pooled holding PhotoViewController#getMediaScreenshot_mediaScreen_is_null
+once-call Lapp/hushgram/extension/instagram/download/StorySongSave;->saving(Ljava/lang/Object;)V in instance (Landroid/graphics/Bitmap;*)V pooled holding PhotoViewController#getMediaScreenshot_mediaScreen_is_null
+start-call Lapp/hushgram/extension/instagram/download/StorySongSave;->saved(Ljava/lang/String;)V in instance (Ljava/lang/String;)V class-holding photo_to_video_conversion_failed const:0x1212289
+once-call Lapp/hushgram/extension/instagram/download/StorySongSave;->saved(Ljava/lang/String;)V in instance (Ljava/lang/String;)V class-holding photo_to_video_conversion_failed const:0x1212289
 # Your own highlights' menus are built as a list (#339): the builder holding story_highlight_action_sheet
 # and itas-android, and the class's one static taking the menu alone and answering a list, picked by
 # the label key only the menu's class loads. Each tells the extension which menu it's building first
