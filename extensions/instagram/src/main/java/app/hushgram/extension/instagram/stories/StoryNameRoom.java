@@ -49,12 +49,13 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * forth. Instagram's own buttons and the Speed button's text keep their size. Nothing here hides a
  * button. Never throws.
  *
- * <p>Since 453 Instagram can draw the name and the time as one Compose row ({@link #COMPOSE_ROW}),
- * as 457 and 458 do on the S22, with no name view to measure. That row is as wide as what it says
- * until the box holds it to the box's own width, and then Compose cuts the name, so a row filling
- * its box asks for more than the box has, and any other row for its own width. Reading only the
- * name view, the room asked for was 0, and on the S22 the pill kept "@1 mention" while the name
- * went to "..." on each video story, where the Speed button's 1x takes its place in the row.
+ * <p>Instagram can draw the name and the time as one Compose row ({@link #COMPOSE_ROW}, an id every
+ * 460 build holds and looks up), as it did on the S22 in #1052, with no name view to measure. That
+ * row is as wide as what it says until the box holds it to the box's own width, and then Compose
+ * cuts the name, so a row filling its box asks for more than the box has, and any other row for its
+ * own width. Reading only the name view, the room asked for was 0, and on the S22 the pill kept
+ * "@1 mention" while the name went to "..." on each video story, where the Speed button's 1x takes
+ * its place in the row.
  */
 final class StoryNameRoom {
     /** The header's box holding the name and the time, under the name Instagram's resources give it. */

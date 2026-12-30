@@ -51,7 +51,7 @@ import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.PauseForTests;
 
 /**
- * Instagram 457's newer tab bar, 64 dp tall, pads itself for the navigation bar and sets its 48 dp tabs at its
+ * Instagram's newer tab bar, 64 dp tall, pads itself for the navigation bar and sets its 48 dp tabs at its
  * own bottom (#997, #1015, #1019), and the icons on it under the glass (#987). The glass pill wraps the tabs, as
  * on the older bar, and leaves the empty room above them out. The numbers are the reporters' own: a 1080x2340
  * screen at 450 dpi, where that bar is 181 px with padding 135 under it over three-button navigation and 68 + 11
@@ -67,8 +67,8 @@ public class GlassPaddedTabBarTest {
     /** Instagram's newer bar at 450 dpi, 64 dp, and its older one, 48 dp. */
     private static final int NEW_BAR = 181;
     private static final int OLD_BAR = 135;
-    /** Instagram's newer bar on 459 at 450 dpi, 79 dp (#1256). */
-    private static final int BAR_459 = 222;
+    /** Instagram's taller newer bar at 450 dpi, 79 dp, as #1256 reported it. */
+    private static final int TALL_BAR = 222;
     /** The reporters' navigation bars at 450 dpi, and what Instagram's newer bar adds under its tabs over gestures. */
     private static final int THREE_BUTTON = 135;
     private static final int GESTURE = 68;
@@ -359,7 +359,7 @@ public class GlassPaddedTabBarTest {
     }
 
     /**
-     * #1062 again (459): back on Home a floating pill has Instagram answered 0 for the navigation bar, while
+     * #1062 again: back on Home a floating pill has Instagram answered 0 for the navigation bar, while
      * Instagram's newer bar keeps the height it took with the real one, and takes it again. Read from the 0, the
      * bar counted no navigation bar, so the cap took a Tall or Extra tall pill's extra away and only the standard
      * height ever showed.
@@ -389,7 +389,7 @@ public class GlassPaddedTabBarTest {
     }
 
     /**
-     * #1256: 459's newer bar is 79 dp round its 48 dp tabs, past the 72 dp cap on a tall bar by itself, so a Tall
+     * #1256: a newer bar of 79 dp round its 48 dp tabs is past the 72 dp cap on a tall bar by itself, so a Tall
      * or Extra tall pill came out Standard. The cap holds the tabs' part now, so each height adds its extra.
      */
     @Test
@@ -397,10 +397,10 @@ public class GlassPaddedTabBarTest {
         for (GlassHeight height : new GlassHeight[]{GlassHeight.STANDARD, GlassHeight.TALL, GlassHeight.EXTRA_TALL}) {
             glass(true, false);
             Settings.GLASS_TAB_BAR_HEIGHT.save(height);
-            try (Bar host = new Bar(1080, BAR_459, true, GESTURE, GESTURE_EXTRA, 24, TABS)) {
+            try (Bar host = new Bar(1080, TALL_BAR, true, GESTURE, GESTURE_EXTRA, 24, TABS)) {
                 host.apply();
                 assertEquals(height + ": the pill", TAB + extraPx(height, host.density), host.pill().height(), 1f);
-                assertEquals(height + ": the bar", BAR_459 + extraPx(height, host.density) + GESTURE, host.bar.getHeight());
+                assertEquals(height + ": the bar", TALL_BAR + extraPx(height, host.density) + GESTURE, host.bar.getHeight());
             }
             GlassTabBar.resetForTests();
         }
@@ -572,7 +572,7 @@ public class GlassPaddedTabBarTest {
     }
 
     /**
-     * A tab bar built the way Instagram 457 builds its newer one ([padded]): its tabs as tall as their content,
+     * A tab bar built the way Instagram builds its newer one (#997, [padded]): its tabs as tall as their content,
      * at least 48 dp, at the bottom of what its padding leaves, the padding covering the window's navigation bar
      * [nav] and [extra] more, and its height 64 dp plus the navigation bar it was answered. Or its older one: tabs
      * 48 dp tall in the middle of a bar of that height, no padding. Icons [iconDp] tall, Profile's picture a little

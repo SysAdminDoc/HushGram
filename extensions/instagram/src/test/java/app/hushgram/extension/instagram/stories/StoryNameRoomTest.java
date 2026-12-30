@@ -48,8 +48,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * own buttons and the Speed button's text keep their size. When that isn't enough, as on the S22 with
  * "@1 mention" in the top bar, the pill says "@1".
  *
- * <p>The header here is 457's scaled down at mdpi: the text box takes what's left (weight 1) beside
- * the button row, which starts with Instagram's 48 px three-dot menu.
+ * <p>The header here is the one Instagram lays out from views, scaled down at mdpi: the text box
+ * takes what's left (weight 1) beside the button row, which starts with Instagram's 48 px three-dot
+ * menu.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37}, qualifiers = "w800dp-h1000dp-mdpi")
@@ -374,8 +375,9 @@ public class StoryNameRoomTest {
     }
 
     /**
-     * 458's name row: a Compose view with no name view in it, as wide as the name and the time it
-     * draws until its box holds it to the box's own width, when Compose cuts the name.
+     * Instagram's Compose name row (reel_viewer_title_row_compose, an id every 460 build holds and
+     * looks up): a Compose view with no name view in it, as wide as the name and the time it draws
+     * until its box holds it to the box's own width, when Compose cuts the name.
      */
     private static final class ComposeRow extends View {
         private final int natural;
@@ -404,7 +406,7 @@ public class StoryNameRoomTest {
     private ComposeRow composeRow;
 
     /**
-     * A story's header as p13e showed it on the S22 (#1052), with 458's Compose name row: the
+     * A story's header as p13e showed it on the S22 (#1052), with the Compose name row: the
      * picture, the name and the time drawn by Compose, then "@1 mention" in the top bar, Mark as
      * seen, Download and Instagram's menu. The Speed button's 1x comes in later, once a video plays.
      */
@@ -471,7 +473,7 @@ public class StoryNameRoomTest {
     }
 
     /**
-     * p13e (#1052): on the S22's video stories, with 458's Compose name row, the 1x came into the row
+     * p13e (#1052): on the S22's video stories, with the Compose name row, the 1x came into the row
      * after the header was first fitted and the name went to "..." beside "@1 mention", which never
      * gave way. The pill now says "@1" there and the name shows whole, and when the next story has no
      * 1x the whole label comes back.
