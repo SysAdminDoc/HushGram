@@ -133,7 +133,7 @@ internal val backgroundPlayServicePatch = patch {
  * going to another reel: see [addReelsPipTurns]. Keep reels playing out of the window (#1089) needs no
  * hook of its own: the release, pause and start hooks hand the extension's ReelsPipExpand the
  * window's release as it goes. Picture in picture for stories makes a window Instagram has none of for stories: see
- * [keepStoriesInPip]. A screen back from either window has Instagram's map of the window's width
+ * [keepStoriesInPip], and keeps the reels viewer's last reel out of it: see [keepReelsOutOfStoryWindow]. A screen back from either window has Instagram's map of the window's width
  * emptied, so captions aren't laid out at the window's width afterwards: see [forgetWindowWidths].
  * Each account's feed caption builders, which break the text at the width they were made at, are
  * made again then at the screen's width: see [keepCaptionBuilders].
@@ -161,6 +161,7 @@ val backgroundPlayPatch = patch(
         val pipTurns = findReelsPipTurns(PATCH)
         val stillBridges = listOf(mediaTypeBridge(PATCH), carouselBridge(PATCH), imageBridges(PATCH))
         val stories = findStoriesPip(PATCH)
+        val storyWindowOwner = findWindowOwnerCheck(PATCH)
         val springs = findSpringActivate(PATCH)
         val widths = findWindowWidths(PATCH)
         val captions = findCaptionBuilders(PATCH)
@@ -174,6 +175,7 @@ val backgroundPlayPatch = patch(
         addReelsPipTurns(PATCH, pipTurns)
         stillBridges.forEach { it() }
         keepStoriesInPip(PATCH, stories)
+        keepReelsOutOfStoryWindow(PATCH, storyWindowOwner)
         forgetWindowWidths(widths)
         keepCaptionBuilders(captions)
         enableStatus("backgroundPlay")

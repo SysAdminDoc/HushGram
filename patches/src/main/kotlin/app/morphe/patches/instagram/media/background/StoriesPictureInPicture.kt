@@ -4,13 +4,17 @@
  */
 package app.morphe.patches.instagram.media.background
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.requireLocals
+import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.reels.partnership.fillStub
 import app.morphe.patches.instagram.stories.autoadvance.STORY_VIEWER
 import app.morphe.patches.instagram.stories.zoom.ViewerPlayback
@@ -21,6 +25,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -38,6 +43,14 @@ internal const val STORY_STARTS_VIDEO = "$STORIES_PIP->startsVideo(Ljava/lang/Ob
 
 /** The log line of the story viewer's video start, as it unbinds a player still bound. */
 internal const val VIDEO_START_MARK = "Force unbinding player"
+
+/** The name the reels viewer registers its window under, in Instagram's record of each screen's window owners. */
+internal const val REELS_WINDOW_OWNER = "clips_viewer"
+
+/** Asked first in Instagram's owner check with the screen; yes while a story is in that screen's window (#1129). */
+internal const val STORY_OWNS_WINDOW = "$STORIES_PIP->ownsWindow(Landroid/app/Activity;)Z"
+
+private val OWNER_CHECK_PARAMETERS = listOf("Landroid/app/Activity;", "Ljava/lang/String;")
 
 /**
  * Where Picture in picture for stories goes: the viewer's pause and resume, and its video start with
@@ -79,6 +92,71 @@ private fun Instruction.callsIsResumed(): Boolean {
     if (opcode != Opcode.INVOKE_VIRTUAL && opcode != Opcode.INVOKE_VIRTUAL_RANGE) return false
     val call = (this as ReferenceInstruction).reference as? MethodReference ?: return false
     return call.name == "isResumed" && call.parameterTypes.isEmpty() && call.returnType == "Z"
+}
+
+/**
+ * Instagram's check of whether the window on a screen is an owner's: the static (Activity, String)
+ * boolean the reels viewer's window handler calls right after loading [REELS_WINDOW_OWNER], before it
+ * lays the viewer's last reel in the window. It answers yes for a screen no owner registered a window
+ * on, a screen with a story in the window among them. Fails naming [patch] unless every such call
+ * goes to one method with code.
+ */
+internal fun findWindowOwnerCheck(patch: String): Method {
+    val calls = classesLoadingString(REELS_WINDOW_OWNER).flatMap { it.methods }.flatMap { method ->
+        val code = method.implementation?.instructions?.toList() ?: emptyList()
+        code.indices.filter { stringLoadedAt(code, it) == REELS_WINDOW_OWNER }.mapNotNull { ownerCheckAfter(code, it) }
+    }.distinct()
+    val (type, name) = calls.singleOrNull()
+        ?: throw PatchException("$patch: expected one owner check called with \"$REELS_WINDOW_OWNER\", found ${calls.size}: $calls")
+    return classDefBy(type).methods.singleOrNull {
+        it.name == name && it.returnType == "Z" && it.parameterTypes.map(Any::toString) == OWNER_CHECK_PARAMETERS &&
+            AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null
+    } ?: throw PatchException("$patch: $type->$name, the window owner check, isn't one static method with code")
+}
+
+/**
+ * The class and name of the static (Activity, String) boolean called right after the load of
+ * [REELS_WINDOW_OWNER] at [at] in [code], with that string as its second argument, or null.
+ */
+private fun ownerCheckAfter(code: List<Instruction>, at: Int): Pair<String, String>? {
+    val load = code[at]
+    val pooled = load.opcode != Opcode.CONST_STRING && load.opcode != Opcode.CONST_STRING_JUMBO
+    // A pooled string comes back from its pool call into the register the move after it names.
+    val holder = (if (pooled) code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } else load) ?: return null
+    val string = (holder as OneRegisterInstruction).registerA
+    val call = code.getOrNull(if (pooled) at + 2 else at + 1) ?: return null
+    if (call.opcode != Opcode.INVOKE_STATIC && call.opcode != Opcode.INVOKE_STATIC_RANGE) return null
+    val target = (call as ReferenceInstruction).reference as? MethodReference ?: return null
+    if (target.returnType != "Z" || target.parameterTypes.map(Any::toString) != OWNER_CHECK_PARAMETERS) return null
+    val second = when (call) {
+        is RegisterRangeInstruction -> call.startRegister + 1
+        is FiveRegisterInstruction -> call.registerD
+        else -> return null
+    }
+    return if (second == string) target.definingClass to target.name else null
+}
+
+/**
+ * Makes Instagram's window owner check ([findWindowOwnerCheck]) ask [STORY_OWNS_WINDOW] with the
+ * screen first and answer no on a yes, so a screen with a story in the window gets no reel laid over
+ * the story (#1129). Off, Pause and every other screen leave the check to Instagram. Nothing holds a
+ * local before the method's first instruction, so v0 is free.
+ */
+internal fun keepReelsOutOfStoryWindow(patch: String, check: Method) {
+    mutable(check).apply {
+        requireLocals(patch, 1)
+        addInstructions(
+            0,
+            """
+                invoke-static/range { p0 .. p0 }, $STORY_OWNS_WINDOW
+                move-result v0
+                if-eqz v0, :stock
+                const/4 v0, 0x0
+                return v0
+            """,
+            ExternalLabel("stock", getInstruction(0)),
+        )
+    }
 }
 
 /** The register an instance call's receiver is in. */

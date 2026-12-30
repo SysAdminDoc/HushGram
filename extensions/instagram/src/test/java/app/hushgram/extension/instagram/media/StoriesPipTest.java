@@ -207,6 +207,8 @@ public class StoriesPipTest {
         window.resumedViewers.clear();
 
         open();
+        // Its screen is paused in the window.
+        window.resumedViewers.clear();
 
         assertTrue(StoriesPip.startsVideo(viewer));
         assertFalse("another viewer doesn't", StoriesPip.startsVideo(other));
@@ -214,6 +216,41 @@ public class StoriesPipTest {
         StoriesPip.screenStopped(screen);
 
         assertFalse("not once the window closed", StoriesPip.startsVideo(viewer));
+    }
+
+    /**
+     * Instagram's owner check hears no for the screen holding a story in the window from the moment
+     * the window is asked for, so the reels viewer lays no reel over the story, and every other
+     * screen, or the same one once the window closed, is left to Instagram (#1129).
+     */
+    @Test
+    public void aReelStaysOutOfTheStoryWindow() {
+        assertFalse("no story in a window", StoriesPip.ownsWindow(screen));
+
+        open();
+
+        assertTrue("held as Android was asked", window.ownedOnEnter);
+        assertTrue(StoriesPip.ownsWindow(screen));
+        assertFalse("another screen isn't", StoriesPip.ownsWindow(Robolectric.buildActivity(Screen.class).setup().get()));
+        String report = String.join(" | ", HookStatus.report());
+        assertTrue(report, report.contains("reels kept out of the story window"));
+
+        StoriesPip.screenStopped(screen);
+
+        assertFalse("not once the window closed", StoriesPip.ownsWindow(screen));
+    }
+
+    /** A viewer that never said it paused but isn't resumed shows nothing, so nothing is held for it. */
+    @Test
+    public void aViewerNotResumedOpensNothing() {
+        StoriesPip.screenResumed(screen);
+        StoriesPip.resumed(viewer);
+
+        assertFalse(StoriesPip.leaving(screen));
+
+        assertTrue(window.entered.isEmpty());
+        assertFalse(StoriesPip.active());
+        assertFalse(StoriesPip.ownsWindow(screen));
     }
 
     /** Keep playing in the background's leave hint asks first, and a story in the window keeps nothing else. */
@@ -233,6 +270,7 @@ public class StoriesPipTest {
         BackgroundPlay.watch(RuntimeEnvironment.getApplication());
         ActivityController<Screen> live = Robolectric.buildActivity(Screen.class).setup();
         StoriesPip.resumed(viewer);
+        window.resumedViewers.add(viewer);
 
         assertTrue(StoriesPip.leaving(live.get()));
         live.pause();
@@ -252,6 +290,7 @@ public class StoriesPipTest {
         assertFalse(StoriesPip.leaving(null));
         assertFalse(StoriesPip.pausing(null, null));
         assertFalse(StoriesPip.startsVideo(null));
+        assertFalse(StoriesPip.ownsWindow(null));
         StoriesPip.resumed(null);
         assertFalse(StoriesPip.active());
     }
@@ -259,6 +298,7 @@ public class StoriesPipTest {
     private void playing(Object story) {
         StoriesPip.screenResumed(screen);
         StoriesPip.resumed(story);
+        window.resumedViewers.add(story);
     }
 
     private void open() {
@@ -277,10 +317,13 @@ public class StoriesPipTest {
         final List<Activity> entered = new ArrayList<>();
         final List<Object> paused = new ArrayList<>();
         final List<Object> resumedViewers = new ArrayList<>();
+        /** Whether the screen already held the story's window as Android was asked for it. */
+        boolean ownedOnEnter;
 
         @Override
         public boolean enter(Activity screen) {
             entered.add(screen);
+            ownedOnEnter = StoriesPip.ownsWindow(screen);
             showing = allow && showOnEnter;
             return allow;
         }

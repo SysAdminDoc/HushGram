@@ -12,6 +12,7 @@ import android.util.Rational;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.util.Collections;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -37,6 +38,10 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * back ends the session with the story still playing. Closing the window stops the screen, and the
  * session ends by pausing the story through the viewer's own pause ({@link #pause}), since the
  * fragment won't pause it again as it stops.
+ *
+ * <p>Instagram lays the reels viewer's last reel in any window of a screen no other owner registered
+ * a window on, and a story's window is one of those, so {@link #ownsWindow} answers its owner check no
+ * for the screen holding a story, and the story's window drops the reels window's buttons (#1129).
  *
  * <p>The patch writes the bodies of {@link #pause} and {@link #isResumed}. Every hook runs on the
  * main thread, and none of them ever throws into Instagram.
@@ -105,6 +110,7 @@ public final class StoriesPip {
      * picture in picture with the story playing on it, so nothing else is held.
      */
     public static boolean leaving(Activity screen) {
+        Object claimed = null;
         try {
             HookStatus.invoked(FamilyNames.BACKGROUND_PLAY);
             if (screen == null || !on()) return false;
@@ -113,20 +119,56 @@ public final class StoriesPip {
             synchronized (LOCK) {
                 if (heldViewer != null) return false;
                 playing = viewer != null && !viewerPaused && viewerScreen != null && viewerScreen.get() == screen ? viewer.get() : null;
+                // Held before the window is asked for, so Instagram's own window handling, which runs as
+                // the screen goes, already finds the story's window in it (ownsWindow).
+                if (playing != null) {
+                    heldViewer = new WeakReference<>(playing);
+                    heldScreen = new WeakReference<>(screen);
+                }
             }
             if (playing == null) return false;
-            if (!enter(screen)) return false;
-            synchronized (LOCK) {
-                heldViewer = new WeakReference<>(playing);
-                heldScreen = new WeakReference<>(screen);
+            claimed = playing;
+            // A viewer that never reported its pause but isn't resumed shows nothing to put in a window.
+            if (!resumedThrough(playing) || !enter(screen)) {
+                unclaim(playing);
+                return false;
             }
+            claimed = null;
             HookStatus.counted(FamilyNames.BACKGROUND_PLAY, "story windows");
             log(() -> "you left Instagram with a story playing, so it went to picture in picture");
             Utils.runOnMainThreadDelayed(() -> watchdog(screen), WATCHDOG_MS);
             return true;
         } catch (Throwable t) {
+            if (claimed != null) unclaim(claimed);
             HookStatus.threw(FamilyNames.BACKGROUND_PLAY, HOOK, t);
             return false;
+        }
+    }
+
+    /**
+     * First in Instagram's question of whether the window on [screen] is a given owner's, which the
+     * reels viewer asks before laying its last reel in a screen's window, and which answers yes for a
+     * screen nobody registered a window on. True, and Instagram hears no, while [screen] holds a story
+     * in the window, so no reel goes over the story (#1129).
+     */
+    public static boolean ownsWindow(Activity screen) {
+        try {
+            if (!holdsWindow(screen)) return false;
+            HookStatus.counted(FamilyNames.BACKGROUND_PLAY, "reels kept out of the story window");
+            return true;
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.BACKGROUND_PLAY, "story window owner", t);
+            return false;
+        }
+    }
+
+    /** True while [screen] holds a story in the window. */
+    static boolean holdsWindow(@Nullable Activity screen) {
+        if (screen == null) return false;
+        synchronized (LOCK) {
+            Object held = heldViewer != null ? heldViewer.get() : null;
+            Activity holding = heldScreen != null ? heldScreen.get() : null;
+            return held != null && holding == screen;
         }
     }
 
@@ -259,6 +301,16 @@ public final class StoriesPip {
 
     // ---- Helpers ----
 
+    /** Drops the session [leaving] held for [playing] before a window that never came. */
+    private static void unclaim(Object playing) {
+        synchronized (LOCK) {
+            if (heldViewer != null && heldViewer.get() == playing) {
+                heldViewer = null;
+                heldScreen = null;
+            }
+        }
+    }
+
     private static void pauseThrough(Object held) {
         try {
             Window window = windowForTests;
@@ -283,7 +335,13 @@ public final class StoriesPip {
             return false;
         }
         try {
-            return screen.enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio(ASPECT).build());
+            // Android keeps every setting a window was given and these leave unset, so the reels
+            // window's Previous, Next and Pause would stay on the story's window, where they do nothing.
+            PictureInPictureParams params = new PictureInPictureParams.Builder()
+                    .setAspectRatio(ASPECT)
+                    .setActions(Collections.emptyList())
+                    .build();
+            return screen.enterPictureInPictureMode(params);
         } catch (IllegalStateException | IllegalArgumentException e) {
             // A screen that doesn't declare picture in picture, or Android saying no.
             Logger.printInfo(() -> "Android wouldn't put " + screen.getClass().getSimpleName() + " in picture in picture", e);

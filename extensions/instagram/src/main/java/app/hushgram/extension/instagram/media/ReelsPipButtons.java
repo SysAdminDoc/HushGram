@@ -233,6 +233,8 @@ public final class ReelsPipButtons {
                 activity = screen != null ? screen.get() : null;
             }
             if (activity == null || !playButtonOn() || !showing(activity)) return;
+            // A story in the window, where the reels window's buttons do nothing (#1129).
+            if (StoriesPip.holdsWindow(activity)) return;
             List<RemoteAction> buttons = buttons(activity);
             Window window = windowForTests;
             if (window != null) window.setActions(activity, buttons);

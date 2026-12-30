@@ -28,8 +28,10 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -48,7 +50,7 @@ class StoriesPictureInPictureTest {
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "$STORIES_PIP->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         val hooks = listOf(
-            STORY_PAUSING, STORY_RESUMED, STORY_STARTS_VIDEO,
+            STORY_PAUSING, STORY_RESUMED, STORY_STARTS_VIDEO, STORY_OWNS_WINDOW,
             "$STORIES_PIP->pause(Ljava/lang/Object;Ljava/lang/String;)V", "$STORIES_PIP->isResumed(Ljava/lang/Object;)Z",
         )
         for (hook in hooks) {
@@ -103,6 +105,47 @@ class StoriesPictureInPictureTest {
             val resumed = context.mutableClassDefBy(STORIES_PIP).methods.single { it.name == "isResumed" }.code()
             assertEquals("$label: the isResumed stub casts the viewer", Opcode.CHECK_CAST, resumed[0].opcode)
             assertEquals("$label: and makes the start's own call", reference(stockCheck), reference(resumed[1]))
+            checked++
+        }
+        assertEquals("every build is read", Fixtures.BUILDS, checked)
+    }
+
+    /**
+     * In every build the reels viewer's window handler hands "clips_viewer" straight to one static
+     * (Activity, String) owner check, and the check then asks the extension with the screen first,
+     * answers no on a yes, and otherwise goes on to Instagram's own first instruction (#1129).
+     */
+    @Test
+    fun eachBuildKeepsReelsOutOfTheStoryWindow() {
+        var checked = 0
+        for (bundle in bundles() + Fixtures.otherBuilds()) {
+            val callers = FixtureDex.classesLoading(bundle, REELS_WINDOW_OWNER)
+            val owners = callers.flatMap { it.methods }.flatMap { it.implementation?.instructions?.toList() ?: emptyList() }
+                .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
+                .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
+                .filter { it.returnType == "Z" && it.parameterTypes.map(Any::toString) == listOf("Landroid/app/Activity;", "Ljava/lang/String;") }
+                .map { it.definingClass }.toSet()
+            val classes = (FixtureDex.withStringPools(bundle, callers) + FixtureDex.classes(bundle, owners).values).distinctBy { it.type }
+            val context = PatchContexts.of(classes + ExtensionDex.classDef(STORIES_PIP))
+            val check = findWindowOwnerCheck("test")
+            val stock = check.code()
+
+            keepReelsOutOfStoryWindow("test", check)
+
+            val label = bundle.name
+            val hooked = context.raw(check)
+            val asks = hooked[0] as RegisterRangeInstruction
+            assertEquals("$label: the check asks the extension first", STORY_OWNS_WINDOW, reference(asks))
+            assertEquals("$label: with the screen", parameterStart(context, check), asks.startRegister)
+            assertEquals("$label: alone", 1, asks.registerCount)
+            assertEquals("$label: the answer", Opcode.MOVE_RESULT, hooked[1].opcode)
+            assertEquals("$label: is tested", Opcode.IF_EQZ, hooked[2].opcode)
+            assertEquals("$label: a no goes on to Instagram's check", 5, (hooked[2] as BuilderInstruction21t).target.location.index)
+            assertEquals("$label: a yes", Opcode.CONST_4, hooked[3].opcode)
+            assertEquals("$label: answers no", 0, (hooked[3] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals("$label: at once", Opcode.RETURN, hooked[4].opcode)
+            assertEquals("$label: the stock check follows", stock.map { it.kind() },
+                hooked.drop(5).filter { it.opcode != Opcode.NOP }.map { it.kind() })
             checked++
         }
         assertEquals("every build is read", Fixtures.BUILDS, checked)
