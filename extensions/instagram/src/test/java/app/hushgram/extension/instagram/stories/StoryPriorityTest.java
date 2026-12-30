@@ -59,7 +59,7 @@ public class StoryPriorityTest {
 
         @Override
         public String username(Object reel) {
-            return ((Reel) reel).name;
+            return reel instanceof Reel ? ((Reel) reel).name : null;
         }
     };
 
@@ -134,7 +134,7 @@ public class StoryPriorityTest {
 
         List<Object> shown = order(firstPage, accounts);
         assertEquals(Arrays.asList(own, ann, bob), shown.subList(0, 3));
-        assertEquals("; of the rest of the list, 0 watched and 2 not in the row yet",
+        assertEquals("; of the rest of the list, 0 watched, 0 only on tiles that keep their place and 2 not in the row yet",
                 StoryPriority.listedElsewhere(firstPage, Arrays.asList(accounts), READER));
 
         Reel zed = reel("zed", 0);
@@ -146,7 +146,47 @@ public class StoryPriorityTest {
         assertEquals("a watched listed account keeps Instagram's place", 14, ordered.indexOf(carl));
         List<Object> rest = new ArrayList<>(shown.subList(3, shown.size()));
         assertEquals("everything else keeps the order it was shown in", rest, ordered.subList(4, 4 + rest.size()));
-        assertEquals("; of the rest of the list, 1 watched and 0 not in the row yet",
+        assertEquals("; of the rest of the list, 1 watched, 0 only on tiles that keep their place and 0 not in the row yet",
+                StoryPriority.listedElsewhere(row, Arrays.asList(accounts), READER));
+    }
+
+    /**
+     * #1271, the row from the report: two listed accounts past the eighth reel of the first page and
+     * two in the next page go first in the list's order. The far-down tiles with a heart are
+     * highlight rewinds, reels of their own the seen check pins; they keep their slots, and an
+     * account that's in the row only as one is counted apart from one that isn't in the row at all.
+     */
+    @Test
+    public void listedAccountsDeepInTheFirstPageOrInTheNextGoFirstAndRewindTilesStay() {
+        String[] accounts = {"google", "theeconomist", "spotify", "nasa", "nba"};
+        Reel own = reel("me", StoryTrayOrder.OWN);
+        Reel nasa = reel("nasa", 0);
+        Reel nba = reel("nba", 0);
+        List<Object> firstPage = new ArrayList<>(Collections.<Object>singletonList(own));
+        for (int index = 1; index <= 11; index++) {
+            firstPage.add(index == 9 ? nasa : index == 11 ? nba : reel("r" + index, 0));
+        }
+        Reel economistRewind = reel("theeconomist", StoryTrayOrder.PINNED);
+        Reel nbaRewind = reel("nba", StoryTrayOrder.PINNED);
+        Reel googleRewind = reel("google", StoryTrayOrder.PINNED);
+
+        List<Object> reported = new ArrayList<>(firstPage);
+        reported.addAll(Arrays.asList(reel("r12", 0), economistRewind, nbaRewind, googleRewind));
+        List<Object> shown = order(reported, accounts);
+        assertEquals(Arrays.asList(own, nasa, nba), shown.subList(0, 3));
+        assertEquals(Arrays.asList(economistRewind, nbaRewind, googleRewind), shown.subList(13, 16));
+        assertEquals("; of the rest of the list, 0 watched, 2 only on tiles that keep their place and 1 not in the row yet",
+                StoryPriority.listedElsewhere(reported, Arrays.asList(accounts), READER));
+
+        Reel economist = reel("theeconomist", 0);
+        Reel google = reel("google", 0);
+        List<Object> row = new ArrayList<>(firstPage);
+        row.addAll(Arrays.asList(reel("r12", 0), economist, reel("r14", 0), google, economistRewind, nbaRewind, googleRewind));
+        List<Object> ordered = order(row, accounts);
+        assertEquals(Arrays.asList(own, google, economist, nasa, nba), ordered.subList(0, 5));
+        assertEquals("the rewind tiles keep their slots", Arrays.asList(economistRewind, nbaRewind, googleRewind),
+                ordered.subList(16, 19));
+        assertEquals("; of the rest of the list, 0 watched, 0 only on tiles that keep their place and 1 not in the row yet",
                 StoryPriority.listedElsewhere(row, Arrays.asList(accounts), READER));
     }
 

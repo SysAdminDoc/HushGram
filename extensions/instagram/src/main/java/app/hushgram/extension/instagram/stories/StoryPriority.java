@@ -42,7 +42,10 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * the rest only as the row is scrolled near the end of what's loaded. A listed account further
  * along isn't in any list until its page comes in. Then the store hands the whole row back through
  * the same hooks, so the account goes first as soon as its page arrives (#1271). The log line says
- * how many listed accounts were left watched or not in the row yet ({@link #listedElsewhere}).
+ * how many listed accounts were left watched, only on tiles that keep their slot, or not in the row
+ * yet ({@link #listedElsewhere}). A highlight rewind tile, the far-down one with a heart badge, is a
+ * reel of its own that replays old highlights, not a new story; it keeps its slot like the other
+ * special entries.
  *
  * <p>The patch hands the lists the reel store gives out for the tray to {@link #order}, the same
  * lists {@link StoryTrayOrder} sorts, after it. Off, paused, an empty list, settings that aren't
@@ -154,23 +157,28 @@ public final class StoryPriority {
 
     /**
      * What became of the listed accounts not put first, for the log line (#1271): how many have only
-     * watched stories in [reels], and how many aren't in it yet, such as an account past the pages of
-     * the row Instagram has loaded. Read only while debug logging is on.
+     * watched stories in [reels], how many are in it only as a tile that keeps its slot (a highlight
+     * rewind tile, the one with a heart, is its own reel that never moves), and how many aren't in it
+     * yet, such as an account past the pages of the row Instagram has loaded. Read only while debug
+     * logging is on.
      */
     static String listedElsewhere(List<Object> reels, List<String> wanted, Reader reader) {
         Set<String> unseen = new HashSet<>();
         Set<String> watched = new HashSet<>();
+        Set<String> kept = new HashSet<>();
         for (Object reel : reels) {
             if (reel == null) continue;
             int state = reader.seen(reel);
-            if (state != 0 && state != 1) continue;
             String name = normalize(reader.username(reel));
             if (name == null || !wanted.contains(name)) continue;
-            (state == 0 ? unseen : watched).add(name);
+            (state == 0 ? unseen : state == 1 ? watched : kept).add(name);
         }
         watched.removeAll(unseen);
-        int missing = wanted.size() - unseen.size() - watched.size();
-        return "; of the rest of the list, " + watched.size() + " watched and " + missing + " not in the row yet";
+        kept.removeAll(unseen);
+        kept.removeAll(watched);
+        int missing = wanted.size() - unseen.size() - watched.size() - kept.size();
+        return "; of the rest of the list, " + watched.size() + " watched, " + kept.size()
+                + " only on tiles that keep their place and " + missing + " not in the row yet";
     }
 
     /** The list while the switch is on, read only once the settings are; empty while off or paused. */
