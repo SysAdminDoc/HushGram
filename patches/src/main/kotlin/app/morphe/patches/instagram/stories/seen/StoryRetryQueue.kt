@@ -90,10 +90,12 @@ private const val MAP = "Ljava/util/Map;"
 private const val HASH_MAP = "Ljava/util/HashMap;"
 private const val LINKED_MAP = "Ljava/util/LinkedHashMap;"
 private const val ARRAY_LIST = "Ljava/util/ArrayList;"
+private const val ITERATOR = "Ljava/util/Iterator;"
 private const val CLAIM_TAG = "null cannot be cast to non-null type T of com.instagram.store.PendingActionStore"
 private const val DISK_PREFIX = "pending_reel_seen_states_"
 private const val UNSUPPORTED = "Ljava/lang/UnsupportedOperationException;"
 private val THROWS_ITS_REASON = listOf(Opcode.CONST_STRING, Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.THROW)
+private val THROWS_FROM_A_STATIC = listOf(Opcode.CONST_STRING, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.THROW)
 
 private fun refuseQueue(detail: String): Nothing = throw PatchException("$PATCH: story retry queue $detail")
 
@@ -327,20 +329,33 @@ private class KeyCopyLoop(val count: MethodReference, val lookup: MethodReferenc
  * The loop (01HM.A0U on 386614099) counts, copies the pending keys under the owner's lock itself,
  * asserts its iterator inline with the key check's own calls and marker, and guards the copy with a
  * second catch-all that releases that lock, inside the outer one. Then each key is looked up and
- * handed to the step.
+ * handed to the step. 460's newer builds take each key and assert it in a static of their own
+ * ([outlinedNext], 0002.A0c on 386614049), so the loop runs one instruction shorter from there.
  */
 private fun loopCopyingItsKeys(run: Method, stepAt: Int): KeyCopyLoop {
-    val loop = Shape(run,
+    val outlined = run.code().getOrNull(21)?.let { take ->
+        take.opcode == Opcode.INVOKE_STATIC && take.call()?.parameterTypes?.map(Any::toString) == listOf(ITERATOR)
+    } == true
+    // Where the stock loop's instruction [index] sits; the outlined loop has no separate key check (23).
+    fun at(index: Int) = if (outlined && index > 22) index - 1 else index
+    val taking = if (outlined) {
+        listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT)
+    } else {
+        listOf(Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC)
+    }
+    val loop = Shape(run, *(listOf(
         Opcode.MONITOR_ENTER, Opcode.INVOKE_VIRTUAL, Opcode.IGET_OBJECT, Opcode.MONITOR_ENTER, Opcode.IGET_OBJECT,
         Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.MONITOR_EXIT,
         Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.IF_NEZ, Opcode.CONST_STRING, Opcode.INVOKE_STATIC,
         Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.GOTO, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT,
-        Opcode.IF_EQZ, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.CHECK_CAST,
+        Opcode.IF_EQZ,
+    ) + taking + listOf(
+        Opcode.CHECK_CAST,
         Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ, Opcode.INVOKE_VIRTUAL, Opcode.GOTO,
         Opcode.MONITOR_EXIT, Opcode.RETURN_VOID, Opcode.MOVE_EXCEPTION, Opcode.MONITOR_EXIT, Opcode.THROW,
         Opcode.MOVE_EXCEPTION, Opcode.MONITOR_EXIT, Opcode.THROW,
-    )
-    if (stepAt != 28) refuseQueue("request step moved within the loop")
+    )).toTypedArray())
+    if (stepAt != at(28)) refuseQueue("request step moved within the loop")
     val owner = run.localRegisterCount()
     val lock = loop.reg(2)
     val map = loop.reg(4)
@@ -348,7 +363,7 @@ private fun loopCopyingItsKeys(run: Method, stepAt: Int): KeyCopyLoop {
     val copy = loop.reg(7)
     val iterator = loop.reg(11)
     val loopKey = loop.reg(22)
-    val loopItem = loop.reg(26)
+    val loopItem = loop.reg(at(26))
     if (setOf(owner, iterator, loopKey, loopItem).size != 4 || loop.reg(19) == iterator) refuseQueue("loop aliases its live ownership registers")
     if (lock == owner || lock in setOf(map, keys, copy) || keys == copy) refuseQueue("snapshot aliases its lock or the collection it copies")
     val lockField = loop.field(2, OBJECT, run.definingClass)
@@ -373,7 +388,7 @@ private fun loopCopyingItsKeys(run: Method, stepAt: Int): KeyCopyLoop {
     // The iterator's assertion, inlined: the key check's own calls and marker, then a throw.
     loop.registers(12, iterator)
     loop.branch(12, 18)
-    val keyCheck = loop.call(23)
+    val keyCheck = if (outlined) outlinedNext(loop.call(21)) else loop.call(23)
     requireIteratorCheck(keyCheck)
     val assertion = (classDefByOrNull(keyCheck.definingClass) ?: refuseQueue("has no native non-null assertion")).method(keyCheck).code()
     if ((loop.reference(13) as? StringReference)?.string != "INVOKE_RETURN" ||
@@ -381,29 +396,29 @@ private fun loopCopyingItsKeys(run: Method, stepAt: Int): KeyCopyLoop {
         refuseQueue("iterator check isn't the key's native assertion")
     }
     loop.registers(14, iterator, loop.reg(13))
-    loop.registers(16, loop.reg(32))
-    loop.branch(17, 34)
+    loop.registers(16, loop.reg(at(32)))
+    loop.branch(17, at(34))
     loop.registers(18, iterator)
     loop.javaCall(18, "hasNext", emptyList(), "Z")
     loop.registers(20, loop.reg(19))
-    loop.branch(20, 30)
+    loop.branch(20, at(30))
     loop.registers(21, iterator)
-    loop.javaCall(21, "next", emptyList(), OBJECT)
+    if (!outlined) loop.javaCall(21, "next", emptyList(), OBJECT)
     loop.registers(22, loopKey)
-    loop.registers(23, loopKey)
-    loop.registers(24, loopKey)
-    if (loop.reference(24)?.toString() != STRING) refuseQueue("key isn't a String")
-    loop.registers(25, owner, loopKey)
-    loop.registers(26, loopItem)
-    loop.registers(27, loopItem)
-    loop.branch(27, 18)
-    loop.registers(28, owner, loopKey, loopItem)
-    loop.branch(29, 18)
-    loop.registers(30, owner)
-    loop.registers(33, lock)
-    loop.registers(34, loop.reg(32))
-    loop.registers(36, owner)
-    loop.registers(37, loop.reg(35))
+    if (!outlined) loop.registers(23, loopKey)
+    loop.registers(at(24), loopKey)
+    if (loop.reference(at(24))?.toString() != STRING) refuseQueue("key isn't a String")
+    loop.registers(at(25), owner, loopKey)
+    loop.registers(at(26), loopItem)
+    loop.registers(at(27), loopItem)
+    loop.branch(at(27), 18)
+    loop.registers(at(28), owner, loopKey, loopItem)
+    loop.branch(at(29), 18)
+    loop.registers(at(30), owner)
+    loop.registers(at(33), lock)
+    loop.registers(at(34), loop.reg(at(32)))
+    loop.registers(at(36), owner)
+    loop.registers(at(37), loop.reg(at(35)))
 
     // Neither lock's register changes while it's held, and each catch-all releases its own lock:
     // the copy's releases the inner one, and the outer one covers the loop and that release.
@@ -416,20 +431,21 @@ private fun loopCopyingItsKeys(run: Method, stepAt: Int): KeyCopyLoop {
     val blocks = run.implementation!!.tryBlocks
     if (blocks.isEmpty() || blocks.any { block ->
             block.exceptionHandlers.size != 1 || block.exceptionHandlers.single().exceptionType != null ||
-                block.exceptionHandlers.single().handlerCodeAddress !in setOf(addresses[32], addresses[35])
+                block.exceptionHandlers.single().handlerCodeAddress !in setOf(addresses[at(32)], addresses[at(35)])
         }) refuseQueue("${run.name} lacks its native catch-all lock cleanup")
     fun covered(index: Int, handler: Int) = blocks.any { block ->
         addresses[index] >= block.startCodeAddress && addresses[index] < block.startCodeAddress + block.codeUnitCount &&
             block.exceptionHandlers.single().handlerCodeAddress == addresses[handler]
     }
     if (blocks.any { block ->
-            block.exceptionHandlers.single().handlerCodeAddress == addresses[32] &&
+            block.exceptionHandlers.single().handlerCodeAddress == addresses[at(32)] &&
                 (block.startCodeAddress < addresses[4] || block.startCodeAddress + block.codeUnitCount > addresses[10])
-        } || listOf(4, 5, 8).any { !covered(it, 32) } || listOf(1, 2, 9, 10, 14, 18, 21, 23, 25, 28, 33, 34).any { !covered(it, 35) }) {
+        } || listOf(4, 5, 8).any { !covered(it, at(32)) } ||
+        listOf(1, 2, 9, 10, 14, 18, 21, 23, 25, 28, 33, 34).filter { !outlined || it != 23 }.any { !covered(at(it), at(35)) }) {
         refuseQueue("${run.name} lacks its native catch-all lock cleanup")
     }
-    run.requireThisIntact(PATCH, listOf(0, 1, 2, 4, 25, 28))
-    return KeyCopyLoop(loop.call(1), loop.call(25), lockField, pendingField)
+    run.requireThisIntact(PATCH, listOf(0, 1, 2, 4, at(25), at(28)))
+    return KeyCopyLoop(loop.call(1), loop.call(at(25)), lockField, pendingField)
 }
 
 /** Selection happens before the native builder, so a stock null request is never a cancellation signal. */
@@ -525,6 +541,24 @@ private fun requireIteratorCheck(reference: MethodReference) {
     code.registers(0, method.parameterRegisterNumber(0))
     code.branch(0, 6)
     if ((code.reference(1) as? StringReference)?.string != "INVOKE_RETURN") refuseQueue("iterator changed its native assertion marker")
+}
+
+/**
+ * The key check inside the static a newer loop takes each key through (0002.A0c on 386614049): it
+ * asks the iterator for its next key, hands that to the key check and answers it, and nothing else.
+ */
+private fun outlinedNext(take: MethodReference): MethodReference {
+    val method = (classDefByOrNull(take.definingClass) ?: refuseQueue("has no native key iterator")).method(take)
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != OBJECT || method.parameterTypes.map(Any::toString) != listOf(ITERATOR)) {
+        refuseQueue("key iterator isn't a native static")
+    }
+    val code = Shape(method, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.RETURN_OBJECT)
+    code.registers(0, method.parameterRegisterNumber(0))
+    code.javaCall(0, "next", emptyList(), OBJECT)
+    val key = code.reg(1)
+    code.registers(2, key)
+    code.registers(3, key)
+    return code.call(2)
 }
 
 /** The queue tests the batch before claim, so only this assertion's non-null branch can run. */
@@ -689,6 +723,9 @@ private val OUTLINED_PRESENT_CHECK = listOf(Opcode.IF_NEZ, Opcode.INVOKE_STATIC,
 /** The outlined thrower's body. */
 private val PRESENT_THROW = listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.INVOKE_STATIC, Opcode.THROW)
 
+/** The outlined thrower's body on 460's newer builds, which make the exception in a static of its own. */
+private val OUTLINED_PRESENT_THROW = listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.THROW)
+
 /**
  * Resolve the assertion helpers by the declared native bodies, never an obfuscated name. A build
  * may load the parameter message with const-string/jumbo where another has const-string, so the
@@ -738,7 +775,11 @@ private fun requireClaimAssertions(parameter: MethodReference, present: MethodRe
     val raise = owner.methods.singleOrNull { it.same(code.call(1)) && AccessFlags.STATIC.isSet(it.accessFlags) &&
         it.parameterTypes.map(Any::toString) == listOf(STRING) && it.returnType == "V" &&
         it.implementation?.tryBlocks?.isEmpty() == true } ?: refuseQueue("claim changed its native null assertion")
-    val trim = requireNullThrow(owner, Shape(raise, *PRESENT_THROW.toTypedArray()), 0, raise.parameterRegisterNumber(0))
+    val trim = if (raise.code().map { it.opcode } == OUTLINED_PRESENT_THROW) {
+        requireOutlinedNullThrow(owner, Shape(raise, *OUTLINED_PRESENT_THROW.toTypedArray()), raise.parameterRegisterNumber(0))
+    } else {
+        requireNullThrow(owner, Shape(raise, *PRESENT_THROW.toTypedArray()), 0, raise.parameterRegisterNumber(0))
+    }
     // The thrower above ends in its throw with no branch or handler, so nothing past its call runs:
     // the marker only has to look like Redex's no-argument createAndThrow, answering its own type.
     val unreachable = code.call(2)
@@ -748,6 +789,33 @@ private fun requireClaimAssertions(parameter: MethodReference, present: MethodRe
     code.registers(2)
     code.registers(4, code.reg(3))
     if (!parameterCode.call(14).same(trim)) refuseQueue("claim changed its native assertion stack helper")
+}
+
+/**
+ * The null throw on 460's newer builds: a static (String)NullPointerException whose whole body is the
+ * exception and its (String) constructor (0001.A0e on 386614049) handed [message], then the stack
+ * trim on its answer and the throw of it.
+ */
+private fun requireOutlinedNullThrow(owner: ClassDef, code: Shape, message: Int): Method {
+    val npe = "Ljava/lang/NullPointerException;"
+    val make = code.call(0)
+    if (make.parameterTypes.map(Any::toString) != listOf(STRING) || make.returnType != npe) refuseQueue("claim changed its native null assertion")
+    val maker = (classDefByOrNull(make.definingClass) ?: refuseQueue("claim has no native null exception")).method(make)
+    if (!AccessFlags.STATIC.isSet(maker.accessFlags) || maker.implementation?.tryBlocks?.isEmpty() != true) {
+        refuseQueue("claim changed its native null exception")
+    }
+    val made = Shape(maker, Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.RETURN_OBJECT)
+    if (made.reference(0).toString() != npe || made.call(1).toString() != "$npe-><init>($STRING)V") refuseQueue("claim changed its native null exception")
+    made.registers(1, made.reg(0), maker.parameterRegisterNumber(0))
+    made.registers(2, made.reg(0))
+    code.registers(0, message)
+    val exception = code.reg(1)
+    val trim = owner.methods.singleOrNull { it.same(code.call(2)) && AccessFlags.STATIC.isSet(it.accessFlags) &&
+        it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Throwable;") && it.returnType == "V" }
+        ?: refuseQueue("claim changed its native assertion stack helper")
+    code.registers(2, exception)
+    code.registers(3, exception)
+    return trim
 }
 
 /** The null throw the outlined thrower ends in: the exception, its (String) constructor on [message], the stack trim, then the throw. */
@@ -961,12 +1029,19 @@ private fun Method.code(): List<Instruction> = executableBody()?.instructions?.t
  * one store's class into the owner, that store's own refusal. 460's owner LX/01HM; took in
  * PendingRepostStore, whose request builder (A0P on 386614099) only throws an
  * UnsupportedOperationException saying reposts are sent another way, so the owner still builds
- * nothing itself.
+ * nothing itself. 460's newer builds (386614048 to 386614051) have a static make that exception from
+ * the reason (0001.A12 on 386614049, in A0P of LX/01HZ;).
  */
 internal fun Method.leftToEachStore(): Boolean {
     if (AccessFlags.ABSTRACT.isSet(accessFlags)) return true
     val body = implementation ?: return false
     val code = body.instructions.toList()
+    if (body.tryBlocks.isEmpty() && code.map { it.opcode } == THROWS_FROM_A_STATIC) {
+        val (reason, make, made, thrown) = code
+        val maker = (make as ReferenceInstruction).reference as? MethodReference ?: return false
+        return maker.returnType == UNSUPPORTED && maker.parameterTypes.map(CharSequence::toString) == listOf(STRING) &&
+            make.namedRegisters() == reason.namedRegisters() && thrown.namedRegisters() == made.namedRegisters()
+    }
     if (body.tryBlocks.isNotEmpty() || code.map { it.opcode } != THROWS_ITS_REASON) return false
     val (reason, made, built, thrown) = code
     val constructor = (built as ReferenceInstruction).reference as? MethodReference ?: return false
