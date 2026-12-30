@@ -48,8 +48,8 @@ private const val ENUM = "Ljava/lang/Enum;"
 /**
  * Where a feed post's caption is cut (#771): in [type]->[name], the call at [call] to Instagram's
  * trim helper, whose line count sits in register [lines]. The caption's props come in as declared
- * parameter 1 and are still in register [props] at the call (459 copies them to a local first thing
- * and reuses the parameter's register), and [surface] is their field naming the surface the post
+ * parameter 1 and are still in register [props] at the call (every 460 build copies them to v3 first
+ * thing and reuses the parameter's register), and [surface] is their field naming the surface the post
  * shows on.
  *
  * Where the builder also reads the count on the way to the cut (#1138), [settle] is the instruction

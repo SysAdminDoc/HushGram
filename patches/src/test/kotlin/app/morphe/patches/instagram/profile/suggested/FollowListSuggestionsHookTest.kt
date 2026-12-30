@@ -123,7 +123,7 @@ class FollowListSuggestionsHookTest {
 
     /**
      * In each declared build the key is read by the follow list fragment, in its onCreate, and that's
-     * answered. On 450's 385611438 that's LX/0E6X (FollowListFragment).onCreate. From 460 the list
+     * answered. On 386614099 that's LX/0V5b (FollowListFragment).onCreate. From 460 the list
      * Followed by opens reads it too (0ZLO.onCreate on 386614099), and that's answered as well.
      */
     @Test
@@ -131,7 +131,7 @@ class FollowListSuggestionsHookTest {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         // The declared build and the other builds of the version, each compiled on its own.
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
-        assertEquals("every 452 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 460 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             // 460 keeps the key in one of Redex's string pools.
             val holders = FixtureDex.classesLoading(bundle, FETCH_SUGGESTED)
@@ -160,14 +160,14 @@ class FollowListSuggestionsHookTest {
     /**
      * #302: in each declared build the one read of the Suggested tab's key is the follow list pager's,
      * in its onCreate, and it's answered. The places opening the pager put the key or ask whether
-     * it's there, and stay as they were. On 452.1 that's UnifiedFollowFragment.onCreate, which reads
+     * it's there, and stay as they were. On every 460 build that's UnifiedFollowFragment.onCreate, which reads
      * the key without a default.
      */
     @Test
     fun eachDeclaredBuildHidesTheSuggestedTab() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
-        assertEquals("every 452 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 460 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val holders = mutableListOf<ClassDef>()
             FixtureDex.forEach(bundle) { dex ->
@@ -344,8 +344,9 @@ class FollowListSuggestionsHookTest {
 
     /**
      * #539: in each declared build the Subscriptions tab's two suggestion requests are each read
-     * once, the paged one's next page too, and each is answered. On 454 those are the creator list
-     * repository's A00 (followed creators, paged) and A02 (creators you don't follow).
+     * once, the paged one's next page too, and each is answered. On every 460 build those are
+     * SubscribedAndRecommendedCreatorListRepository's A00 (followed creators, paged) and A02
+     * (creators you don't follow).
      */
     @Test
     fun eachDeclaredBuildHidesSuggestedSubscriptions() {
@@ -375,13 +376,13 @@ class FollowListSuggestionsHookTest {
 
     /**
      * #539: in each declared build the follow lists pager's action bar checks the lists are yours
-     * once before its Discover people button, and that check is answered. On 454 that's
-     * UnifiedFollowFragment's Aez; the button's click handler, which loads the same strings, stays.
+     * once before its Discover people button, and that check is answered. On 386614099 that's
+     * UnifiedFollowFragment's AYE; the button's click handler, which loads the same strings, stays.
      */
     @Test
     fun eachDeclaredBuildHidesTheDiscoverButton() {
         for (bundle in declaredBundles()) {
-            // 456.1 asks Redex's string pool for self_follow_lists, so the pool comes along.
+            // Redex can keep self_follow_lists in a string pool, so the pool comes along.
             val holders = FixtureDex.withStringPools(
                 bundle,
                 (FixtureDex.classesLoading(bundle, FRIENDING_LOGGER) + FixtureDex.classesLoading(bundle, HAS_SIMILAR_ACCOUNTS)).distinctBy { it.type },
@@ -430,7 +431,7 @@ class FollowListSuggestionsHookTest {
     private val reply = "Lfixture/CreatorReply;"
 
     /**
-     * Shaped like 454's creator list repository: one request for followed creators that pages, read
+     * Shaped like 460's creator list repository (SubscribedAndRecommendedCreatorListRepository): one request for followed creators that pages, read
      * after another call on its reply, and one for creators you don't follow, handed to a flow.
      */
     private fun subscriptionClasses(
@@ -489,7 +490,7 @@ class FollowListSuggestionsHookTest {
     private val bar = "Lfixture/ActionBar;"
 
     /**
-     * Shaped like 454's UnifiedFollowFragment: onCreate reads whether to add the Suggested tab, and
+     * Shaped like 460's UnifiedFollowFragment: onCreate reads whether to add the Suggested tab, and
      * the action bar reads whether to show itself, sets its title, checks the lists are yours (ending
      * there when they aren't), adds the button and says it was seen. The click handler, a class of
      * its own, loads the same two strings.
@@ -578,7 +579,7 @@ class FollowListSuggestionsHookTest {
     }
 
     /**
-     * Shaped like 450's: the follow list's onCreate reads another argument and then the key out of
+     * Cut down from the follow list's onCreate (0V5b on 386614099): it reads another argument and then the key out of
      * its arguments, keeping each in a field, and an opener puts the key into the arguments.
      */
     private fun classes(

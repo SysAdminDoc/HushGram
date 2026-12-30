@@ -123,10 +123,10 @@ class ShowPostTimeHookTest {
         .single { it.name == INSTAGRAM_TIME && it.parameterTypes.size == 5 }.code()
         .filter { it.opcode == Opcode.CHECK_CAST }.map { (it.reference() as TypeReference).type }
 
-    /** How a header caller's static helper makes the lambda: as 454's LX/0AxE;->A19 does, or not quite. */
+    /** How a header caller's static helper makes the lambda: as 386614101's LX/0cKB;->A1D does, or not quite. */
     enum class Outlined { MAKES, MAKES_ANOTHER, DOES_MORE, NOT_STATIC }
 
-    /** 454's 386014759 has LX/0AxE;->A19 make the lambda LX/0Wtj;->A00 hands the header, and that lambda's time is replaced. */
+    /** 460's x86_64 build 386614101 has LX/0cKB;->A1D make the lambda LX/0ma6 hands the header, and that lambda's time is replaced. */
     @Test
     fun aLambdaMadeByAStaticHelperIsReplaced() {
         val context = PatchContexts.of(standIns(outlined = Outlined.MAKES) + ExtensionDex.classDef(POST_TIME))
@@ -174,7 +174,7 @@ class ShowPostTimeHookTest {
         PatchContexts.of(standIns(rowTime = false) + ExtensionDex.classDef(POST_TIME)).let { _ -> findPostTimes() }
     }
 
-    /** 450's 385611395 and 385611400 ask a pool of shared strings for the row's tag (#77). */
+    /** Every 460 build asks a pool of shared strings for the row's tag (#77). */
     @Test
     fun aRowAskingAPoolForItsTagIsFound() {
         val context = PatchContexts.of(standIns(pooledRow = true) + ExtensionDex.classDef(POST_TIME))
@@ -226,7 +226,7 @@ class ShowPostTimeHookTest {
         assertTrue("no fixture of a declared build", checked > 0)
     }
 
-    /** The same in the declared version's other builds, compiled on their own, like 452's two for armeabi-v7a (#77). */
+    /** The same in the declared version's other builds, each compiled on its own (#77). */
     @Test
     fun eachOtherBuildWritesExactTimes() {
         for (bundle in Fixtures.otherBuilds()) writesExactTimes(bundle, bundle.parentFile.name)
@@ -241,8 +241,8 @@ class ShowPostTimeHookTest {
                 ) kept += ImmutableClassDef.of(classDef)
             }
         }
-        // From 450's 385611395 the row asks a pool of shared strings for its tag (#77), so the
-        // classes keeping one time that call a pool holding it come too.
+        // Every 460 build's row asks a pool of shared strings for its tag (LX/0000;->A00 on 386614099,
+        // #77), so the classes keeping one time that call a pool holding it come too.
         val pools = kept.flatMap { it.methods }.filter { it.isPool() && it.holds { string -> string == COMMENT_ROW_TIME } }
             .mapTo(HashSet()) { "${it.definingClass}->${it.name}" }
         if (pools.isNotEmpty()) FixtureDex.forEach(bundle) { dex ->
@@ -266,8 +266,8 @@ class ShowPostTimeHookTest {
             for (classDef in dex.classes) {
                 val callers = classDef.methods.filter { method -> method.code().any { it.called()?.let { call -> call.definingClass == header.definingClass && call.name == header.name } == true } }
                 callers.flatMapTo(made) { method -> method.code().filter { it.opcode == Opcode.NEW_INSTANCE }.mapNotNull { (it.reference() as? TypeReference)?.type } }
-                // 454's 386014759 has a static method make one caller's lambda (LX/0AxE;->A19 for
-                // LX/0Wtj;->A00), so the classes of the static calls come, and what they answer.
+                // 386614101 has a static method make one caller's lambda (LX/0cKB;->A1D for
+                // LX/0ma6), so the classes of the static calls come, and what they answer.
                 callers.flatMapTo(made) { method ->
                     method.code().filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
                         .mapNotNull { it.called() }.filter { it.returnType.startsWith("L") }.flatMap { listOf(it.definingClass, it.returnType) }
@@ -413,7 +413,7 @@ class ShowPostTimeHookTest {
             ))))
 
         /**
-         * A Compose lambda writing the comment's time the way 459's do: the boxed time unboxed and made
+         * A Compose lambda writing the comment's time the way 460's do (0dY4 and 0V4v on 386614099): the boxed time unboxed and made
          * a double, then the formatter's static resources overload on v0 to v5. this is v7, p1 v8.
          */
         fun headerTime(owner: String, asked: ImmutableMethodReference = FROM_RESOURCES): ClassDef {
@@ -436,7 +436,7 @@ class ShowPostTimeHookTest {
         /**
          * The formatter, taking its enum [STYLE] before itself, the footer and the label under the
          * comments, the Compose header and the lambda its caller hands it, the row and the row's time
-         * lambda. With [pooledRow] the row asks [pool] for its tag, as 450's 385611395 and 385611400 do.
+         * lambda. With [pooledRow] the row asks [pool] for its tag, as every 460 build's does.
          */
         fun standIns(
             secondFormatting: Boolean = false,
@@ -464,7 +464,7 @@ class ShowPostTimeHookTest {
                 ImmutableInstruction10x(Opcode.RETURN_VOID),
             ))))
             // Makes a class that isn't in the app and the time lambda, and hands the header the lambda.
-            // With [outlined], a static method of [MAKER] makes the lambda, as 454's 386014759 does.
+            // With [outlined], a static method of [MAKER] makes the lambda, as 386614101 does.
             val lambdaMade = if (outlined == null) {
                 listOf(ImmutableInstruction21c(Opcode.NEW_INSTANCE, 0, ImmutableTypeReference(HEADER_TIME)))
             } else {
@@ -541,7 +541,7 @@ class ShowPostTimeHookTest {
         }
 
         /**
-         * A pool of shared strings as 450's Redex writes it: a static (int)String switch that
+         * A pool of shared strings as Redex writes it (LX/0000;->A00 on 386614099): a static (int)String switch that
          * answers [COMMENT_ROW_TIME] for [number]. p0 is v1.
          */
         fun pool(number: Int = POOLED): ClassDef = type(POOL, listOf(method(POOL, POOL_CALL.name, listOf("I"), STRING, PUBLIC_STATIC, 2, listOf(

@@ -354,8 +354,9 @@ class ExpandCaptionsPatchTest {
         refused("keeps parameter 1 (v31) in no register sure to hold it", classes(variant = "spoiled"))
 
     /**
-     * 459's builder (LX/01fH->A03 on 386513489) copies the props to a local first thing and later
-     * reuses parameter 1's register for something else: the hook reads the copy, v6 here.
+     * 460's builder (LX/01hP->A03 on 386614099) copies the props to a local first thing (v3 on every
+     * 460 build) and later reuses parameter 1's register for something else: the hook reads the copy,
+     * v6 here.
      */
     @Test
     fun aBuilderReusingThePropsRegisterAfterCopyingThemReadsTheCopy() {
@@ -790,7 +791,7 @@ class ExpandCaptionsPatchTest {
         const val MEASURER = "Lfixture/Measurer;"
         const val TREE = "Lfixture/Tree;"
 
-        /** The call handing over the comment the props hold, shaped like 457's LX/05i2->A00. */
+        /** The call handing over the comment the props hold (#771). */
         const val COMMENT_OF = "Lfixture/Comments;->of($PROPS)$TREE"
         const val NO_COMMENT = "Lfixture/Comments;->none()$TREE"
 
@@ -844,8 +845,8 @@ class ExpandCaptionsPatchTest {
          * String), 30 locals, the props read once at the start, and the cut an instance range call over
          * v23..v29, the helper's single instance loaded into v23 right before, with the count in v28. "twice"
          * cuts again after, "jump" branches straight onto the cut, "reused" reuses the props'
-         * register before the cut (the copy in v6 still holds them, as on 459), "spoiled" writes over
-         * that copy too. Past the cut it reads the caption the way 457's LX/02oM->A03 does (#771):
+         * register before the cut (the copy in v6 still holds them, as on 460), "spoiled" writes over
+         * that copy too. Past the cut it reads the caption the way that builder does (#771):
          * the translation, tested once for being empty and then looked up again, falls through to the
          * merge, and the comment's text field, read at the method's end, jumps back onto it. Then it
          * hands the caption to [captionText]'s A01 unless [text] is "uncalled". [text] also shapes
@@ -941,7 +942,7 @@ class ExpandCaptionsPatchTest {
         }
 
         /**
-         * Shaped like 457's LX/02oM->A0F, the open caption's builder (#771): instance (Context, props,
+         * Shaped like 460's LX/01hP->A0J on 386614099, the open caption's builder (#771): instance (Context, props,
          * String, String), the props in v6, the translation looked up twice the way the builder does,
          * the second answer into v7, or else the comment's text field read into v7 at the end, jumping
          * back past the translation's test. Then the caption goes in a SpannableStringBuilder to A01.
@@ -994,7 +995,7 @@ class ExpandCaptionsPatchTest {
             """.trimIndent())
 
         /**
-         * Shaped like 457's LX/02oM->A01 (#771): private instance (Context, caption, props,
+         * Shaped like 460's LX/01hP->A01 on 386614099 (#771): private instance (Context, caption, props,
          * SearchContext, String) putting the props' own String after the caption, which is empty on
          * the feeds and Reels. "static" makes the method static.
          */
@@ -1035,12 +1036,13 @@ class ExpandCaptionsPatchTest {
         const val COMPONENT = "Lfixture/Component;"
 
         /**
-         * A Reels caption render like 456's LX/0aex->A0p ("goto": the open count's const goes on to a goto
-         * back to the merge) or LX/0Ee1->A0p ("fallthrough": the const falls into it), as an instance
-         * (scope) -> component method with this in v8. Its open flag goes to String.valueOf before the key.
-         * "never" opens at 5 lines instead of MAX_VALUE, "twice" settles a count twice, "unkeyed" doesn't
-         * hand the flag to String.valueOf, "landing" reads the flag again right before the merge, where
-         * branches land. Its static A0A reads the flag too, as 456's render helpers do.
+         * A Reels caption render, one of the two looks (LX/01D2->A0p and LX/0LzN->A0p on 386614099), with
+         * the open count's const going on to a goto back to the merge ("goto") or falling into it
+         * ("fallthrough"), as an instance (scope) -> component method with this in v8. Its open flag goes
+         * to String.valueOf before the key. "never" opens at 5 lines instead of MAX_VALUE, "twice" settles
+         * a count twice, "unkeyed" doesn't hand the flag to String.valueOf, "landing" reads the flag again
+         * right before the merge, where branches land. Its static A0A reads the flag too, as a helper of
+         * each look's class does on every 460 build.
          */
         fun reelRender(owner: String, shape: String): ClassDef {
             val flag = "$owner->open:Z"
@@ -1100,7 +1102,7 @@ class ExpandCaptionsPatchTest {
                 """
             }
             val render = method(owner, "A0p", listOf(SCOPE), COMPONENT, PUBLIC_FINAL, 10, body.trimIndent())
-            // Like 456's LX/0Egs->A0A: a static helper of the render's class drawing the date under an open caption.
+            // A static helper of the render's class drawing the date under an open caption (#821).
             val date = method(owner, "A0A", listOf(SCOPE, owner), COMPONENT, PUBLIC_STATIC, 3, """
                 iget-boolean v0, v2, $flag
                 if-eqz v0, :closed
@@ -1143,7 +1145,7 @@ class ExpandCaptionsPatchTest {
                 ImmutableClassDef(type, PUBLIC_FINAL, OBJECT, null, null, null, null,
                     listOf(builder(type, variant, text), openBuilder(type), captionText(type, text)))
             }
-            // Calls the helper too, static with a Context first, but hands back plain text, like 456's LX/0AIr->A00.
+            // Calls the helper too, static with a Context first, but hands back plain text, which the finder passes over.
             val measurer = method(MEASURER, "A00", listOf(CONTEXT, PROPS), CHAR_SEQUENCE, PUBLIC_STATIC, 9, """
                 sget-object v0, $TRIM_INSTANCE
                 const/4 v1, 0x0

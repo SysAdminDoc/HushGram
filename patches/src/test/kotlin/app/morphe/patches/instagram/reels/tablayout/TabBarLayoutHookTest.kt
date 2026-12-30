@@ -128,7 +128,7 @@ class TabBarLayoutHookTest {
     }
 
     /**
-     * On every 454 build: one loader, its state is what the wrapper saves with the app, attached
+     * On every 460 build: one loader, its state is what the wrapper saves with the app, attached
      * is a different value from loaded, and its onResume asks the extension first, with
      * Instagram's own code left after the check.
      */
@@ -136,7 +136,7 @@ class TabBarLayoutHookTest {
     fun eachBuildReloadsAnEmptyTab() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
-        assertEquals("every 454 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 460 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val label = if (bundle.extension == "apks") bundle.name else bundle.parentFile.name
             val context = PatchContexts.of(FixtureDex.classesLoading(bundle, TAB_LOAD_MARK))
@@ -213,12 +213,12 @@ class TabBarLayoutHookTest {
         }
     }
 
-    /** On every 453 build: one read, of a tab list on the class the tab host hands its pager through. */
+    /** On every 460 build: one read, of a tab list on the class the tab host hands its pager through. */
     @Test
     fun eachBuildHandsTheClassicBarsPageCountToTheExtension() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
-        assertEquals("every 453 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 460 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val readers = mutableListOf<ClassDef>()
             val hostReturns = mutableSetOf<String>()
@@ -270,15 +270,15 @@ class TabBarLayoutHookTest {
     }
 
     /**
-     * On every 453 build: one gate, the tab host asks it, every return answered, and every branch that
-     * reached a return now reaches the call. A same-shaped gate the tab host never asks (the first 453
-     * flag was one) would hook cleanly and change nothing on the phone.
+     * On every 460 build: one gate, the tab host asks it, every return answered, and every branch that
+     * reached a return now reaches the call. A same-shaped gate the tab host never asks (every 460
+     * build has a second class loading the flag) would hook cleanly and change nothing on the phone.
      */
     @Test
     fun eachBuildAnswersEveryReturnOfTheGate() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
-        assertEquals("every 453 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 460 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val holders = mutableListOf<ClassDef>()
             val hostCalls = mutableSetOf<String>()
@@ -339,7 +339,7 @@ class TabBarLayoutHookTest {
         error("no instruction at $units code units")
     }
 
-    /** Shaped like 453's 00SK.A04 (452's 07xk.A05): an override first, then the config, then a second gate, with a branch straight to a return. */
+    /** Shaped like the gate (08xy.A05 on 386614099): an override first, then the config, then a second gate, with a branch straight to a return. */
     private fun gateBody(flag: Long = NEW_TAB_BAR_FLAG, boolean: Boolean = true) = """
         const/4 v4, 0x0
         invoke-static {v5}, Lfixture/Override;->of($session)Ljava/lang/Object;
@@ -395,7 +395,7 @@ class TabBarLayoutHookTest {
     private val pagerHost = "Lfixture/PagerHost;"
 
     /**
-     * Shaped like 453's 0BG3 case 0x19: the pager's adapter count, or with no pager the host's tab
+     * Shaped like the quick search wait (0U2O.invokeSuspend on 386614099, 0C47.A0N on 386614098): the pager's adapter count, or with no pager the host's tab
      * list size, then the wait. [twoReads] adds a second class with the same read.
      */
     private fun quickSearchClasses(twoReads: Boolean = false, pageCount: String = "getItemCount"): List<ClassDef> {
@@ -448,7 +448,7 @@ class TabBarLayoutHookTest {
     private val CHECK = 12
 
     /**
-     * Shaped like 454's IgTabHostFragment (03ja on 386014758): a private loader that traces
+     * Shaped like 460's IgTabHostFragment (03o4 on 386614099): a private loader that traces
      * [TAB_LOAD_MARK], marks the wrapper loaded and builds the page when its finder finds none, the
      * finder, an onAttachFragment that marks it attached, and an onResume that loads a wrapper held
      * back until then.

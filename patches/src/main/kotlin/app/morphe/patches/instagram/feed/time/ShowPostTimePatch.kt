@@ -172,7 +172,8 @@ internal class PostTimes(
  * Finds every call this patch replaces and checks all of it before anything changes:
  *  - the relative formatter, the class of the one core method [RelativeTimeFingerprint] finds;
  *  - the feed: the one method loading [FEED_FOOTER] that calls the formatter, and the one loading
- *    [FEED_LABEL] that does, the same method on 453, whose calls are taken once;
+ *    [FEED_LABEL] that does, the same method on every 460 build (`LX/06rC;->A03` on 386614099),
+ *    whose calls are taken once;
  *  - the comment header: the one method loading [COMMENT_HEADER_KEY]. Its callers hand it the
  *    time's formatting as a lambda, so the calls are the formatter's static resources overload in
  *    the classes those callers create, themselves or through a static method that only makes one
@@ -217,7 +218,7 @@ internal fun findPostTimes(): PostTimes {
         return method.formatterCalls()
     }
 
-    // 453 builds the label inside the footer builder, so both strings find one method and its calls once.
+    // 460 builds the label inside the footer builder, so both strings find one method and its calls once.
     val feed = (
         one("feed footer builder loading \"$FEED_FOOTER\"", FEED_FOOTER) +
             one("feed label builder loading \"$FEED_LABEL\"", FEED_LABEL)
@@ -240,8 +241,8 @@ internal fun findPostTimes(): PostTimes {
     val header = created.mapNotNull { classDefByOrNull(it) }.flatMap { it.methods }.flatMap { it.resourcesCalls() }
     if (header.isEmpty()) refuse("nothing asks $formatter for the time in ${headerMethod.definingClass}->${headerMethod.name} or the lambdas its callers make")
 
-    // 450's 385611395 and 385611400 ask a string pool for the row's tag, so the class holding it
-    // there is the pool and a static helper, neither of which keeps a time (#77).
+    // Every 460 build asks a string pool for the row's tag (`LX/0000;->A00` on 386614099), so a class
+    // holding it can be the pool or a static helper, neither of which keeps a time (#77).
     val rows = classesLoadingString(COMMENT_ROW_TIME).filter { row -> row.longFields().size == 1 }
     val row = rows.singleOrNull()
         ?: refuse("expected one comment row loading \"$COMMENT_ROW_TIME\" with one Long, found ${rows.size}")
