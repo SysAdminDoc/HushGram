@@ -12,6 +12,7 @@ import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -39,7 +40,7 @@ class ReelsPipButtonsTest {
         val declared = ExtensionDex.classDef(REELS_PIP_BUTTONS).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "$REELS_PIP_BUTTONS->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(PIP_WITH_ACTIONS, PIP_ACTIONS, PIP_SKIP_BUTTONS)) {
+        for (hook in listOf(PIP_WITH_ACTIONS, PIP_ACTIONS, PIP_SKIP_BUTTONS, PIP_SKIPS_WARM_ROUND)) {
             assertTrue("ReelsPipButtons declares no $hook: $declared", hook in declared)
         }
     }
@@ -121,6 +122,38 @@ class ReelsPipButtonsTest {
 
             val rest = code.take(hook) + code.drop(hook + 2)
             assertEquals("$label: the rest is stock", stock.kinds(), rest.kinds())
+            checked++
+        }
+        assertEquals("every build is read", Fixtures.BUILDS, checked)
+    }
+
+    /**
+     * KeepWarmReceiver's onReceive asks the extension first with its broadcast, returns at once on
+     * yes, and runs as it came on no; the rest of it is stock.
+     */
+    @Test
+    fun eachBuildAsksTheExtensionBeforeAKeepWarmRound() {
+        var checked = 0
+        for (bundle in bundles() + Fixtures.otherBuilds()) {
+            val classes = FixtureDex.classes(bundle, setOf(KEEP_WARM_RECEIVER)).values
+            val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes) + ExtensionDex.classDef(REELS_PIP_BUTTONS))
+            val receive = findKeepWarmRound("test")
+            val stock = receive.implementation!!.instructions.toList()
+            val broadcast = receive.parameterRegisterNumber(1)
+
+            skipWarmRoundsInWindow("test", receive)
+
+            val label = bundle.name
+            val code = mutable(receive).implementation!!.instructions.toList()
+            assertEquals("$label: the extension is asked first", PIP_SKIPS_WARM_ROUND, code[0].reference())
+            assertEquals("$label: with the broadcast", broadcast, (code[0] as RegisterRangeInstruction).startRegister)
+            assertEquals("$label: alone", 1, (code[0] as RegisterRangeInstruction).registerCount)
+            assertEquals("$label: its answer goes to a local", Opcode.MOVE_RESULT, code[1].opcode)
+            assertEquals("$label: v0", 0, (code[1] as OneRegisterInstruction).registerA)
+            assertEquals("$label: no", Opcode.IF_EQZ, code[2].opcode)
+            assertEquals("$label: goes on to Instagram's code", 4, (code[2] as BuilderOffsetInstruction).target.location.index)
+            assertEquals("$label: yes returns first", Opcode.RETURN_VOID, code[3].opcode)
+            assertEquals("$label: the rest is stock", stock.kinds(), code.drop(4).kinds())
             checked++
         }
         assertEquals("every build is read", Fixtures.BUILDS, checked)

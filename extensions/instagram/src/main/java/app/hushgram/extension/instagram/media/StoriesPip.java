@@ -134,6 +134,7 @@ public final class StoriesPip {
                 return false;
             }
             claimed = null;
+            ReelsPipButtons.windowOpened();
             HookStatus.counted(FamilyNames.BACKGROUND_PLAY, "story windows");
             log(() -> "you left Instagram with a story playing, so it went to picture in picture");
             Utils.runOnMainThreadDelayed(() -> watchdog(screen), WATCHDOG_MS);

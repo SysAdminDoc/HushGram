@@ -7,6 +7,7 @@ package app.morphe.patches.instagram.media.background
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -50,6 +51,15 @@ internal const val PIP_SKIP_FLAG = 0x8109e600093920L
 
 /** The tag ClipsPiPFragment goes into the window under, which its onCreate loads. */
 internal const val PIP_FRAGMENT_TAG = "clips_pip_fragment"
+
+/** Asked first in Instagram's KeepWarmReceiver with the broadcast; yes returns before Instagram's code. */
+internal const val PIP_SKIPS_WARM_ROUND = "$REELS_PIP_BUTTONS->skipsWarmRound(Landroid/content/Intent;)Z"
+
+/** Instagram's receiver for its keep-warm rounds. A manifest component, so its name stays. */
+internal const val KEEP_WARM_RECEIVER = "Lcom/instagram/util/startup/appwarmer/KeepWarmReceiver;"
+
+/** The extra each keep-warm round carries, how long to hold it, which the receiver reads before its hold. */
+internal const val KEEP_WARM_TIME = "EXTRA_KEEP_WARM_TIME_MS"
 
 private const val PIP_ACTIVITY = "Landroid/app/Activity;"
 private const val PIP_PARAMS = "Landroid/app/PictureInPictureParams;"
@@ -166,6 +176,50 @@ internal fun addReelsPipSkips(patch: String, sites: ReelsPipSkipSites) {
             move-result v$answer
         """,
     )
+}
+
+/**
+ * Finds KeepWarmReceiver's onReceive(Context, Intent) before anything changes: the one that reads
+ * [KEEP_WARM_TIME] and holds its broadcast open with goAsync, where each keep-warm round is held for
+ * about a second while the window shows and a tap on a window button waits behind it. Fails naming
+ * [patch] when it isn't that, or when its first instruction can be jumped onto.
+ */
+internal fun findKeepWarmRound(patch: String): Method {
+    val receiver = classDefByOrNull(KEEP_WARM_RECEIVER) ?: throw PatchException("$patch: this Instagram has no $KEEP_WARM_RECEIVER")
+    val receive = receiver.methods.singleOrNull { method ->
+        method.name == "onReceive" && method.returnType == "V" &&
+            method.parameterTypes.map(Any::toString) == listOf("Landroid/content/Context;", "Landroid/content/Intent;")
+    } ?: throw PatchException("$patch: KeepWarmReceiver has no onReceive(Context, Intent)")
+    val holds = receive.pipCode().any { instruction ->
+        val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        instruction.opcode == Opcode.INVOKE_VIRTUAL && call?.name == "goAsync" && call.parameterTypes.isEmpty()
+    }
+    if (!holds || !loadsString(receive, KEEP_WARM_TIME)) {
+        throw PatchException("$patch: KeepWarmReceiver's onReceive no longer holds a round open for $KEEP_WARM_TIME")
+    }
+    if (0 in receive.jumpTargets()) throw PatchException("$patch: KeepWarmReceiver's onReceive can jump onto its start")
+    return receive
+}
+
+/**
+ * Makes KeepWarmReceiver's onReceive ask [PIP_SKIPS_WARM_ROUND] first with its broadcast and return
+ * at once when it says yes, before Instagram's trace marker, so a round arriving while the window is
+ * up neither holds the app's broadcasts nor sends the next round.
+ */
+internal fun skipWarmRoundsInWindow(patch: String, receive: Method) {
+    val broadcast = receive.parameterRegister(1)
+    mutable(receive).apply {
+        requireLocals(patch, 1)
+        addAfterLeadingHooks(
+            """
+                invoke-static/range { $broadcast .. $broadcast }, $PIP_SKIPS_WARM_ROUND
+                move-result v0
+                if-eqz v0, :start
+                return-void
+            """,
+            guard = true,
+        )
+    }
 }
 
 private fun Instruction.loadsSkipFlag(): Boolean =

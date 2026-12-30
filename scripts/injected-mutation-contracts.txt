@@ -3061,6 +3061,13 @@ once-call Lapp/hushgram/extension/instagram/media/StoriesPip;->resumed(Ljava/lan
 # twice or elsewhere, it isn't the hook the patch wrote.
 start-call Lapp/hushgram/extension/instagram/media/StoriesPip;->ownsWindow(Landroid/app/Activity;)Z in static (Landroid/app/Activity;Ljava/lang/String;)Z holding LX/*;->*:Ljava/util/WeakHashMap;
 once-call Lapp/hushgram/extension/instagram/media/StoriesPip;->ownsWindow(Landroid/app/Activity;)Z in static (Landroid/app/Activity;Ljava/lang/String;)Z holding LX/*;->*:Ljava/util/WeakHashMap;
+# Pause button in the reels window (#873) asks ReelsPipButtons.skipsWarmRound first in Instagram's
+# KeepWarmReceiver.onReceive, the one instance (Context, Intent) method loading both the round's time
+# extra and the warm heartbeat action, and returns there on yes. Left out, a tap on a window button
+# waits up to a second behind each keep-warm round Instagram holds open while the window shows;
+# twice or elsewhere, it isn't the hook the patch wrote.
+start-call Lapp/hushgram/extension/instagram/media/ReelsPipButtons;->skipsWarmRound(Landroid/content/Intent;)Z in instance (Landroid/content/Context;Landroid/content/Intent;)V pooled holding EXTRA_KEEP_WARM_TIME_MS com.instagram.warm_heartbeat
+once-call Lapp/hushgram/extension/instagram/media/ReelsPipButtons;->skipsWarmRound(Landroid/content/Intent;)Z in instance (Landroid/content/Context;Landroid/content/Intent;)V pooled holding EXTRA_KEEP_WARM_TIME_MS com.instagram.warm_heartbeat
 # After either window (#909) the constructor of each account's holder of the feed's caption
 # builders (LX/02oK on 386314341), the instance (Context, UserSession, three) one making LruCaches
 # and a WeakHashMap and calling the builders' static (Context, builders, int) maker, hands itself to

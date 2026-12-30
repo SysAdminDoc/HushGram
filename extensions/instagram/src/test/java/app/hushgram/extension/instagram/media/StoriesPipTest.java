@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Looper;
 
 import org.junit.After;
@@ -238,6 +239,23 @@ public class StoriesPipTest {
         StoriesPip.screenStopped(screen);
 
         assertFalse("not once the window closed", StoriesPip.ownsWindow(screen));
+    }
+
+    /** With Pause button in the reels window on, a story in the window skips Instagram's keep-warm rounds too. */
+    @Test
+    public void aStoryWindowSkipsKeepWarmRounds() {
+        Intent round = new Intent().putExtra(ReelsPipButtons.KEEP_WARM_TIME, 1_000L);
+        Settings.REELS_PIP_PLAY_BUTTON.save(true);
+        try {
+            assertFalse("no story in a window", ReelsPipButtons.skipsWarmRound(round));
+            open();
+            assertTrue(ReelsPipButtons.skipsWarmRound(round));
+            StoriesPip.screenStopped(screen);
+            assertFalse("not once the window closed", ReelsPipButtons.skipsWarmRound(round));
+        } finally {
+            Settings.REELS_PIP_PLAY_BUTTON.resetToDefault();
+            ReelsPipButtons.resetForTests();
+        }
     }
 
     /** A viewer that never said it paused but isn't resumed shows nothing, so nothing is held for it. */

@@ -24,6 +24,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowLooper;
 
 import java.util.ArrayList;
@@ -31,6 +32,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -79,6 +81,39 @@ public class ReelsPipButtonsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
+    }
+
+    /**
+     * Instagram's KeepWarmReceiver holds each keep-warm round open about a second, and a tap in the
+     * window waited behind it. While the window is up with Pause on, a round returns at once, counted
+     * each time and logged once a window. The heartbeat alarm, which holds nothing, goes through.
+     */
+    @Test
+    public void keepWarmRoundsAreSkippedOnlyWhileTheWindowIsUp() {
+        Intent round = new Intent().putExtra(ReelsPipButtons.KEEP_WARM_TIME, 1_000L);
+        ReelsPipButtons.withActions(screen, 0);
+        ReelsPipButtons.actions(new ArrayList<>());
+        assertFalse("no window yet", ReelsPipButtons.skipsWarmRound(round));
+
+        window.showing = true;
+        assertTrue("the window is up", ReelsPipButtons.skipsWarmRound(round));
+        assertTrue(ReelsPipButtons.skipsWarmRound(round));
+        assertFalse("the heartbeat alarm goes through", ReelsPipButtons.skipsWarmRound(
+                new Intent(ReelsPipButtons.WARM_HEARTBEAT).putExtra(ReelsPipButtons.KEEP_WARM_TIME, 1_000L)));
+        assertFalse("a round holding nothing goes through", ReelsPipButtons.skipsWarmRound(new Intent()));
+        assertEquals(2, HookStatus.count(FamilyNames.BACKGROUND_PLAY, ReelsPipButtons.WARM_SKIPPED));
+        assertEquals("logged once for the window", 1, skipLines());
+
+        Settings.REELS_PIP_PLAY_BUTTON.save(false);
+        assertFalse("Pause off leaves the rounds to Instagram", ReelsPipButtons.skipsWarmRound(round));
+        Settings.REELS_PIP_PLAY_BUTTON.save(true);
+        window.showing = false;
+        assertFalse("the window closed", ReelsPipButtons.skipsWarmRound(round));
+
+        ReelsPipButtons.actions(new ArrayList<>());
+        window.showing = true;
+        assertTrue(ReelsPipButtons.skipsWarmRound(round));
+        assertEquals("logged again for a new window", 2, skipLines());
     }
 
     /** Off to start: Instagram's flag decides, and its list goes in as it made it. */
@@ -256,6 +291,14 @@ public class ReelsPipButtonsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         SettingsContextRule.withoutContext(() -> assertFalse(ReelsPipButtons.skipButtons(0)));
+    }
+
+    private static int skipLines() {
+        int count = 0;
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.contains("keep-warm rounds while the window is up")) count++;
+        }
+        return count;
     }
 
     private static void tap(RemoteAction button) throws PendingIntent.CanceledException {
