@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.classesTouching
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
@@ -17,6 +18,7 @@ import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.patchLog
+import app.morphe.patches.instagram.misc.extension.requireLocals
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -36,6 +38,14 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 internal const val HIDE_ATTRIBUTION = "$DECLUTTER->hideAttribution(Ljava/lang/Object;)Z"
 internal const val LEAVE_OUT_PROMOTED_ATTRIBUTIONS = "$DECLUTTER->leaveOutPromotedAttributions(Ljava/lang/Object;)V"
 internal const val SHOW_COMMENT_BAR_CTA = "$DECLUTTER->showCommentBarCta(I)Z"
+internal const val HIDE_GLASSES_SUBTITLE = "$DECLUTTER->hideGlassesSubtitle()Z"
+
+/**
+ * The keys 460 reads a reel's wearables attribution by, and that attribution's label text, which the
+ * glasses line under a reel's author is built from.
+ */
+internal const val WEARABLES_ATTRIBUTION = 0x9ca14694.toInt()
+internal const val WEARABLES_LABEL = 0xd4837a98.toInt()
 
 /** What the render of the row of attributions under a reel's caption names itself with, on 460. */
 internal const val ORGANIC_ATTRIBUTION = "OrganicAttributionComponent"
@@ -44,8 +54,9 @@ internal const val ORGANIC_ATTRIBUTION = "OrganicAttributionComponent"
 internal val ATTRIBUTION_TYPES = listOf("RAY_BAN_STORIES", "STICKER_ANYTHING")
 
 private const val ATTRIBUTIONS_PART = "Clean up Reels, the labels under a reel's caption"
-private const val TYPES_PART = "Clean up Reels, the label under a reel's author"
+private const val TYPES_PART = "Clean up Reels, the labels taking turns under a reel's author"
 private const val CTA_PART = "Clean up Reels, the comment bar's Try it button"
+private const val GLASSES_PART = "Clean up Reels, the glasses line under a reel's author"
 private const val ITERATOR_HAS_NEXT = "Ljava/util/Iterator;->hasNext()Z"
 private const val ITERATOR_NEXT = "Ljava/util/Iterator;->next()Ljava/lang/Object;"
 private const val AS_LIST = "Ljava/util/Arrays;->asList([Ljava/lang/Object;)Ljava/util/List;"
@@ -66,6 +77,12 @@ internal class AttributionTypes(val method: Method, val at: Int, val list: Int)
 internal class CommentBarCta(val method: Method, val at: Int, val shown: Int)
 
 /**
+ * The method that builds the glasses line under a reel's author, [method], whose instruction [none]
+ * loads Instagram's own no line, the value it answers when the reel has no label to show.
+ */
+internal class GlassesSubtitle(val method: Method, val none: Int)
+
+/**
  * Where the row's render goes over its attributions, in [method]: at instruction [at], right after it
  * casts the one in v[entry] to its attribution class, whose field [type] holds the attribution's enum.
  * The hook reads that into v[free], asks [HIDE_ATTRIBUTION], and on a yes goes back to the loop's
@@ -78,8 +95,9 @@ internal class AttributionSkip(val method: Method, val at: Int, val entry: Int, 
  * the patch log says why, so the patch goes in without it (#1046).
  *
  * The row, which also holds a reel's music, location and effect, shows the Ray-Ban Meta glasses and
- * Cutouts labels in a reel's opened caption. The line under the author takes its label from the list
- * [findAttributionTypesWhereItFits] finds instead. The render naming itself [ORGANIC_ATTRIBUTION]
+ * Cutouts labels in a reel's opened caption. The labels under the author come from the list
+ * [findAttributionTypesWhereItFits] finds and the method [findGlassesSubtitleWhereItFits] finds
+ * instead. The render naming itself [ORGANIC_ATTRIBUTION]
  * (`LX/0Ywi;->A0p` on 386614099) walks a list with an iterator, and for each entry tests it against
  * the attribution class, casts it, and builds the attribution's component from it. That class keeps
  * the attribution's type in one field, an enum naming [ATTRIBUTION_TYPES] (`LX/0iba;->A09:LX/0B9M;`).
@@ -154,17 +172,18 @@ private fun namesAttributionTypes(type: String): Boolean {
  * Finds where the attributions a reel can show are lined up, or null after the patch log says why,
  * so the patch goes in without it (#1046).
  *
- * On 460 the line under a reel's author shows the first attribution the reel has, which for a reel
- * filmed on Ray-Ban Meta glasses is the glasses label, ahead of the reel's music. One method
- * (`LX/0B5M;->A02` on 386614099) lines up the attributions for that line, for the row under the
- * caption and for the glasses label beside a reel's music: it adds every type of the enum naming
- * [ATTRIBUTION_TYPES] to a list it made (`filled-new-array`, `Arrays.asList`, `addAll`), then goes
- * over the list and keeps each type the reel has. A type taken off the list there is shown nowhere,
- * and the rest of the line stays as it was.
+ * On 460 the labels that take turns with a reel's music under its author come from the attributions
+ * the reel has. One method (`LX/0B5M;->A02` on 386614099) lines up the attributions for those
+ * labels, for the row under the caption and for the glasses label beside a reel's music: it adds
+ * every type of the enum naming [ATTRIBUTION_TYPES] to a list it made (`filled-new-array`,
+ * `Arrays.asList`, `addAll`), then goes over the list and keeps each type the reel has. A type taken
+ * off the list there is shown in none of them, and the rest stays as it was. A reel whose line under
+ * the author is the glasses line alone, its icon and its label, gets it from another method that
+ * never reads this list, which [findGlassesSubtitleWhereItFits] finds (#1046, S22 2026-12-29).
  */
 internal fun findAttributionTypesWhereItFits(): AttributionTypes? {
     fun skip(why: String): AttributionTypes? {
-        patchLog.info("$TYPES_PART: $why. Hide promotion buttons on reels goes in without the glasses label under a reel's author.")
+        patchLog.info("$TYPES_PART: $why. Hide promotion buttons on reels goes in without leaving the glasses and Cutouts labels out of the labels taking turns under a reel's author.")
         return null
     }
     val named = ATTRIBUTION_TYPES.first()
@@ -302,6 +321,78 @@ private fun ctaShown(method: Method, holders: Set<String>): List<CommentBarCta> 
     }
 }
 
+/**
+ * Finds the method that builds the glasses line under a reel's author, or null after the patch log
+ * says why, so the patch goes in without it (#1046).
+ *
+ * Where a reel's line under its author is the glasses line, 460's subtitle switch (`LX/0BDN;->A00`
+ * on 386614099) hands it to one static method (`LX/0BDN;->A03(LX/0Fhx;)LX/0Ptd;`) that reads the
+ * reel's wearables attribution ([WEARABLES_ATTRIBUTION]) and its label ([WEARABLES_LABEL]) and builds
+ * the glasses icon and the label from them. When either is missing it answers a singleton instead
+ * (`sget-object LX/0Ivi;->A00`, its last return), Instagram's own no line. The list
+ * [findAttributionTypesWhereItFits] finds never reaches it. Only one other method loads both keys, and
+ * it answers a String.
+ */
+internal fun findGlassesSubtitleWhereItFits(): GlassesSubtitle? {
+    fun skip(why: String): GlassesSubtitle? {
+        patchLog.info("$GLASSES_PART: $why. Hide promotion buttons on reels goes in without it.")
+        return null
+    }
+    val sites = try {
+        classesLoading(WEARABLES_LABEL.toLong()).flatMap { owner ->
+            owner.methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.size == 1 && it.implementation != null }
+                .mapNotNull { glassesSubtitle(it) }
+        }
+    } catch (failure: PatchException) {
+        return skip(failure.message ?: "the line's builder doesn't fit")
+    }
+    return sites.singleOrNull()
+        ?: skip("expected one static method loading the wearables keys that builds a line or answers Instagram's own none, found ${sites.size}")
+}
+
+/**
+ * [method] when it builds the glasses line: it loads both wearables keys, answers an interface, never
+ * switches or tests a type (a method Redex merged from several would), and its last return hands back
+ * a singleton of a class that answers to that interface, reached only by a branch, while an earlier
+ * one hands back a new instance of another such class. Otherwise null.
+ */
+private fun glassesSubtitle(method: Method): GlassesSubtitle? {
+    val code = method.implementation!!.instructions.toList()
+    if (code.none { it.isLiteral(Opcode.CONST, WEARABLES_ATTRIBUTION) } || code.none { it.isLiteral(Opcode.CONST, WEARABLES_LABEL) }) return null
+    val line = method.returnType
+    if (classDefByOrNull(line)?.let { AccessFlags.INTERFACE.isSet(it.accessFlags) } != true) return null
+    if (code.any { it.opcode in DISPATCH }) return null
+    val last = code.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
+    if (last < 1) return null
+    val none = last - 1
+    val load = code[none]
+    if (load.opcode != Opcode.SGET_OBJECT || (load as OneRegisterInstruction).registerA != (code[last] as OneRegisterInstruction).registerA) return null
+    val singleton = (load as ReferenceInstruction).reference as FieldReference
+    if (singleton.definingClass != singleton.type || !answersTo(singleton.type, line)) return null
+    val built = (0 until none).any { at ->
+        val made = if (code[at].opcode == Opcode.RETURN_OBJECT) code.lastWriteBefore(at, (code[at] as OneRegisterInstruction).registerA) else null
+        made?.opcode == Opcode.NEW_INSTANCE && answersTo(((made as ReferenceInstruction).reference as TypeReference).type, line)
+    }
+    if (!built) return null
+    val jumps = method.jumpTargets()
+    if (none !in jumps || ControlFlow.of(method).normal[none - 1].contains(none)) return null
+    if (0 in jumps) throw PatchException("$GLASSES_PART: ${method.definingClass}->${method.name} jumps to its first instruction")
+    return GlassesSubtitle(method, none)
+}
+
+private val DISPATCH = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.INSTANCE_OF)
+
+/** Whether the class [type], or a class it extends, names [line] among its interfaces. */
+private fun answersTo(type: String, line: String): Boolean {
+    var owner = classDefByOrNull(type)
+    repeat(4) {
+        val found = owner ?: return false
+        if (found.interfaces.any { it.toString() == line }) return true
+        owner = found.superclass?.let { classDefByOrNull(it) }
+    }
+    return false
+}
+
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
 private fun Instruction.resultRegister(): Int? =
@@ -407,6 +498,31 @@ internal fun hideCommentBarCta(site: CommentBarCta) {
             invoke-static/range { v${site.shown} .. v${site.shown} }, $SHOW_COMMENT_BAR_CTA
             move-result v${site.shown}
         """,
+    )
+}
+
+/**
+ * Only called with what [findGlassesSubtitleWhereItFits] found: first in the method that builds the
+ * glasses line, it asks [HIDE_GLASSES_SUBTITLE], and on a yes goes to the method's own load of
+ * Instagram's no line, so the method answers what it answers for a reel with no label. Nothing is
+ * read before the ask, so v0, a local nothing holds yet, takes the answer.
+ */
+internal fun hideGlassesSubtitle(site: GlassesSubtitle) {
+    val found = site.method
+    val method = mutableTwin(found)
+    val none = method.getInstruction(site.none)
+    if (none.opcode != Opcode.SGET_OBJECT || method.getInstruction(site.none + 1).opcode != Opcode.RETURN_OBJECT) {
+        throw PatchException("$GLASSES_PART: ${found.definingClass}->${found.name} changed after its none was found")
+    }
+    method.requireLocals(GLASSES_PART, 1)
+    method.addInstructions(
+        0,
+        """
+            invoke-static { }, $HIDE_GLASSES_SUBTITLE
+            move-result v0
+            if-nez v0, :none
+        """,
+        ExternalLabel("none", none),
     )
 }
 

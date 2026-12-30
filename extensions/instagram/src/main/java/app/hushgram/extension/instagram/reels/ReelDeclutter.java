@@ -156,6 +156,7 @@ public final class ReelDeclutter {
     static final String COUNT_FRIENDS_LINE_HIDDEN = "reel friends' activity lines hidden";
     static final String COUNT_ATTRIBUTION_HIDDEN = "reel glasses and Cutouts labels hidden";
     static final String COUNT_COMMENT_BAR_CTA_HIDDEN = "reel comment bar Try it buttons hidden";
+    static final String COUNT_GLASSES_LINE_HIDDEN = "reel glasses lines under the author hidden";
 
     /** The line types the debug log has named, each once a run. */
     private static final Set<String> LOGGED = Collections.synchronizedSet(new HashSet<>());
@@ -429,9 +430,11 @@ public final class ReelDeclutter {
     /**
      * Takes the attributions of {@link #PROMOTED_ATTRIBUTIONS} off [types], the list of every
      * attribution type Instagram lines up before keeping the ones a reel has, when the promotion
-     * pills are hidden. The line under a reel's author then shows the reel's music, or nothing, in
-     * place of the Ray-Ban Meta glasses label, and no label beside the music names the glasses
-     * (#1046). Never throws, and leaves the list as it was on any failure before a removal.
+     * pills are hidden. The labels that take turns under a reel's author and the row under its
+     * caption then leave the glasses and Cutouts out, and no label beside the music names the
+     * glasses (#1046). The glasses line 460 builds on its own under the author goes through
+     * {@link #hideGlassesSubtitle}. Never throws, and leaves the list as it was on any failure
+     * before a removal.
      */
     public static void leaveOutPromotedAttributions(Object types) {
         if (!hide(Settings.HIDE_REEL_CHIPS, "attribution types")) return;
@@ -450,6 +453,27 @@ public final class ReelDeclutter {
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, "attribution types", failure);
+        }
+    }
+
+    /**
+     * True leaves the Ray-Ban Meta glasses line out from under a reel's author when the promotion
+     * pills are hidden. 460 builds that line, the glasses icon and its label, in a method of its
+     * own from the reel's wearables attribution; the patch asks first there, and on a yes the method
+     * answers Instagram's own no line, as for a reel with no label to show (#1046). The author's name
+     * and Follow stay. Never throws.
+     */
+    public static boolean hideGlassesSubtitle() {
+        if (!hide(Settings.HIDE_REEL_CHIPS, "glasses line")) return false;
+        try {
+            HookStatus.counted(FamilyNames.REEL_DECLUTTER, COUNT_GLASSES_LINE_HIDDEN);
+            if (LOGGED.add("glasses line")) {
+                Logger.printDebug(() -> "Clean up Reels: leaves the Ray-Ban Meta glasses line out from under a reel's author");
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "glasses line", failure);
+            return false;
         }
     }
 

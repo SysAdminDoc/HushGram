@@ -6,6 +6,7 @@ package app.morphe.patches.instagram.reels.cleanup
 
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patches.instagram.ContractRules
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -20,8 +21,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -46,6 +49,9 @@ class ReelAttributionsFixtureTest {
 
     @Test
     fun eachDeclaredBuildAsksTheExtensionBeforeShowingTheCommentBarsTryItButton() = forEachBuild(::hidesTryIt)
+
+    @Test
+    fun eachDeclaredBuildAsksTheExtensionBeforeBuildingTheGlassesLineUnderTheAuthor() = forEachBuild(::hidesGlassesLine)
 
     private fun forEachBuild(check: (File, String) -> Unit) {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
@@ -123,6 +129,82 @@ class ReelAttributionsFixtureTest {
         assertEquals("$label: anything but 1 goes to Instagram's gone", Opcode.CONST_16, gone.opcode)
         assertEquals("$label: of 8", 8, (gone as NarrowLiteralInstruction).narrowLiteral)
         assertEquals("$label: the rest as it was", before.map(::kind), (after.take(at) + after.drop(at + 2)).map(::kind))
+    }
+
+    /**
+     * The builder of the glasses line under a reel's author (#1046, S22 2026-12-29), found among every
+     * class loading the wearables label's key as the patcher's literal index picks them, asks the
+     * extension first, and a yes goes to its own load of Instagram's no line; the rest stays as it was.
+     */
+    private fun hidesGlassesLine(bundle: File, label: String) {
+        val classes = glassesClasses(bundle)
+        val context = PatchContexts.of(classes)
+        val site = findGlassesSubtitleWhereItFits()
+        assertNotNull("$label: the glasses line's builder", site)
+        site!!
+        val before = site.method.implementation!!.instructions.toList()
+        assertTrue("$label: a static method", AccessFlags.STATIC.isSet(site.method.accessFlags))
+        assertTrue("$label: reads the wearables attribution", before.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == WEARABLES_ATTRIBUTION })
+        assertEquals("$label: Instagram's none, a singleton", Opcode.SGET_OBJECT, before[site.none].opcode)
+        assertEquals("$label: answered right after", Opcode.RETURN_OBJECT, before[site.none + 1].opcode)
+
+        // The contract rules pick it by its shape and both keys, and no other method of the app.
+        val picked = classes.flatMap { it.methods }.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("LX/") &&
+                method.parameterTypes.map(CharSequence::toString).let { it.size == 1 && it[0].startsWith("LX/") } &&
+                method.implementation?.instructions?.toList().let { code ->
+                    code != null && listOf(WEARABLES_ATTRIBUTION, WEARABLES_LABEL).all { key ->
+                        code.any { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == key }
+                    }
+                }
+        }.map { "${it.definingClass}->${it.name}" }
+        assertEquals("$label: the rules pick the builder alone", listOf("${site.method.definingClass}->${site.method.name}"), picked)
+        val rules = ContractRules.readLines().map { it.trim() }
+        for (kind in listOf("start-call", "once-call")) {
+            val rule = "$kind $HIDE_GLASSES_SUBTITLE in static (LX/*;)LX/*; holding const:0x9ca14694 const:0xd4837a98"
+            assertTrue("no rule: $rule", rule in rules)
+        }
+
+        hideGlassesSubtitle(site)
+        val after = context.mutableClassDefBy(site.method.definingClass).methods.single {
+            it.name == site.method.name && it.parameterTypes.map(CharSequence::toString) == site.method.parameterTypes.map(CharSequence::toString)
+        }.implementation!!.instructions.toList()
+
+        assertEquals("$label: three instructions added", before.size + 3, after.size)
+        assertEquals("$label: the call first", HIDE_GLASSES_SUBTITLE, after[0].method())
+        assertEquals("$label: takes the answer", Opcode.MOVE_RESULT, after[1].opcode)
+        assertEquals("$label: into v0", 0, (after[1] as OneRegisterInstruction).registerA)
+        assertEquals("$label: a yes", Opcode.IF_NEZ, after[2].opcode)
+        assertEquals("$label: goes to Instagram's none", site.none + 3, (after[2] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("$label: the rest as it was", before.map(::kind), after.drop(3).map(::kind))
+    }
+
+    /**
+     * Every class with code loading the wearables label's key, the way the patcher's literal index
+     * picks them, and the classes their static one-object methods answer, load and make, which the
+     * finder reads the interfaces of.
+     */
+    private fun glassesClasses(bundle: File): List<ClassDef> {
+        val loading = mutableListOf<ClassDef>()
+        FixtureDex.forEach(bundle) { dex ->
+            for (classDef in dex.classes) {
+                val loads = classDef.methods.any { method ->
+                    method.implementation?.instructions?.any { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == WEARABLES_LABEL } == true
+                }
+                if (loads) loading += ImmutableClassDef.of(classDef)
+            }
+        }
+        val named = loading.flatMap { it.methods }.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.size == 1 }.flatMap { method ->
+            val code = method.implementation?.instructions?.toList() ?: emptyList()
+            listOf(method.returnType) + code.mapNotNull { instruction ->
+                when (val reference = (instruction as? ReferenceInstruction)?.reference) {
+                    is TypeReference -> reference.type
+                    is FieldReference -> reference.type
+                    else -> null
+                }
+            }
+        }.toSet() - loading.map { it.type }.toSet()
+        return loading + FixtureDex.classes(bundle, named).values
     }
 
     private fun skips(bundle: File, label: String) {

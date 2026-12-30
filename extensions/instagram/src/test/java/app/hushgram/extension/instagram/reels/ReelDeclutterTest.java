@@ -23,6 +23,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -148,6 +149,21 @@ public class ReelDeclutterTest {
         assertEquals(Arrays.asList(AttributionType.values()), kept);
         assertTrue(ReelDeclutter.showCommentBarCta(1));
         assertFalse(ReelDeclutter.showCommentBarCta(0));
+    }
+
+    /**
+     * The glasses line 460 builds on its own under a reel's author (#1046) goes with the promotion
+     * pills, counted each time, and stays with the switch off.
+     */
+    @Test
+    public void theGlassesLineUnderTheAuthorGoesWithThePromotionPills() {
+        HookStatus.clear();
+        assertTrue(ReelDeclutter.hideGlassesSubtitle());
+        assertTrue(ReelDeclutter.hideGlassesSubtitle());
+        assertEquals(2, HookStatus.count(FamilyNames.REEL_DECLUTTER, ReelDeclutter.COUNT_GLASSES_LINE_HIDDEN));
+
+        Settings.HIDE_REEL_CHIPS.save(false);
+        assertFalse(ReelDeclutter.hideGlassesSubtitle());
     }
 
     /** Lines about people you know go; a follower count, a rating or what strangers did stays. */

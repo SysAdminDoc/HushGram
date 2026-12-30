@@ -715,9 +715,15 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideAttributio
 # shape on all four 460 builds) hands its list to leaveOutPromotedAttributions(Object) right after it
 # adds the enum's types to it, before it keeps the ones the reel has (#1046). It loads itas-android on
 # every build and calls Arrays.asList for that list; genai_transparency_label_impression, its third
-# string on 386614099, is pooled on the other three. Left out, the Ray-Ban Meta glasses label stays
-# in the line under a reel's author.
+# string on 386614099, is pooled on the other three. Left out, the glasses and Cutouts labels stay
+# among the labels taking turns under a reel's author and beside its music.
 once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->leaveOutPromotedAttributions(Ljava/lang/Object;)V in instance (Landroid/content/Context;LX/*;Lcom/instagram/common/session/UserSession;LX/*;Ljava/util/List;ZZZ)Ljava/util/List; pooled holding itas-android Ljava/util/Arrays;->asList([Ljava/lang/Object;)Ljava/util/List;
+# The static builder of the glasses line under a reel's author (0BDN.A03 on 386614099, the same shape
+# on all four 460 builds), the one (one object)object method loading both wearables keys, asks
+# hideGlassesSubtitle() first and on a yes answers Instagram's own no line (#1046). The other method
+# loading both keys answers a String, so the shape tells them apart. Left out, the glasses line stays.
+start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideGlassesSubtitle()Z in static (LX/*;)LX/*; holding const:0x9ca14694 const:0xd4837a98
+once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideGlassesSubtitle()Z in static (LX/*;)LX/*; holding const:0x9ca14694 const:0xd4837a98
 # The comment bar controller's static show of its Try it button (0Tf8.A03 on 386614099, the class's
 # one static (controller, state, boolean) method) passes the answer it worked out through
 # showCommentBarCta(I) right before it compares it with 1, so a no takes Instagram's own gone (#1046).
