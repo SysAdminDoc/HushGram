@@ -55,6 +55,7 @@ import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 
 import app.hushgram.extension.instagram.media.PlayerSurfaces;
+import app.hushgram.extension.instagram.media.VideoSurface;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.instagram.misc.StoryBands;
 import app.hushgram.extension.instagram.reels.ReelBlurBars;
@@ -106,7 +107,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * under a video view that plays the song and never draws, so that cover is lit in the video's place
  * ({@link ReelCover#stillCoverIn}, #1006). A reel Instagram still plays on a SurfaceView is lit and copied through
  * {@link PlayerSurfaces}. The bar a hidden comment box leaves under a reel, with its room kept, wears
- * the glow like the tab bar ({@link #dressFooter}). Each of those stayed black (#796).
+ * the glow like the tab bar ({@link #dressFooter}). Each of those stayed black (#796). In the Reels viewers
+ * the glow no longer takes a reel off Instagram's SurfaceView (#1201), and once a reel's copies fail or come
+ * back clear {@link #MOST_SURFACE_MISSES} times in a row over {@link #SURFACE_MISSING_MS} or more, it takes
+ * the Reels viewers' reels to a TextureView again ({@link VideoSurface#reelCopiesFailed}).
  *
  * <p>Every {@link AmbientSpeed#sampleMillis} each light on screen takes a small copy of its picture
  * (a video's own frame, or the window's pixels for a photo). A story video Instagram still plays on a
@@ -220,8 +224,17 @@ public final class AmbientLight {
     static final String COUNT_LIT = "pictures lit";
     static final String COUNT_STORIES = "story pictures lit";
     static final String COUNT_SURFACE_STORIES = "story videos read off a SurfaceView";
-    static final String COUNT_SURFACE_REELS = "reel videos read off a SurfaceView";
+    static final String COUNT_SURFACE_REELS = "reels lit from the SurfaceView";
+    static final String COUNT_REELS_MOVED = "reels moved to a TextureView after failed copies";
     static final String NO_COPY = "copies that failed";
+
+    /**
+     * How many copies in a row of a reel's SurfaceView may fail or come back clear before the glow gives up on it
+     * (#1201), and how long at least those misses must have gone on. A reel still loading gives nothing back for
+     * its first few copies (#583), so a few quick misses never count.
+     */
+    static final int MOST_SURFACE_MISSES = 6;
+    static final long SURFACE_MISSING_MS = 3000;
 
     /** Copies [source]'s picture into [into], then answers whether it worked. Tests stand in for the screen. */
     interface Sampler {
@@ -286,6 +299,8 @@ public final class AmbientLight {
     private static final Rect scratch = new Rect(), aim = new Rect();
     private static final RectF mapped = new RectF(), picture = new RectF();
     private static final int[] where = new int[2];
+    /** What {@link #clear} reads a copy into. Main thread only. */
+    private static final int[] clearScratch = new int[SAMPLE * SAMPLE];
     private static boolean ticking;
     /** How many times the tick has run, for tests. */
     private static int ticks;
@@ -1357,19 +1372,63 @@ public final class AmbientLight {
                 aim.offset(where[0], where[1]);
                 if (aim.intersect(scratch)) scratch.set(aim);
             }
+            boolean surfaceReel = light.kind == Kind.REEL && media instanceof SurfaceView;
+            // A copy of a reel's SurfaceView that wrote nothing then reads as clear (#583, #796).
+            if (surfaceReel) light.copy.eraseColor(Color.TRANSPARENT);
             sampler.copy(owner, media, new Rect(scratch), light.copy, copied -> {
                 light.asking = false;
                 if (lights.get(media) != light) return;
-                if (copied) {
+                if (copied && !(surfaceReel && clear(light.copy))) {
+                    if (surfaceReel) surfaceCopied(light);
                     took(light);
                 } else {
                     HookStatus.counted(FamilyNames.AMBIENT_LIGHT, NO_COPY);
+                    if (surfaceReel) surfaceMissed(light, SystemClock.uptimeMillis());
                 }
             });
         } catch (Throwable failure) {
             light.asking = false;
             HookStatus.threw(FamilyNames.AMBIENT_LIGHT, HOOK + " copy", failure);
         }
+    }
+
+    /** Whether every pixel of [copy] is clear. A video's frame is opaque, so a copy that holds one never is. */
+    static boolean clear(Bitmap copy) {
+        int width = copy.getWidth(), height = copy.getHeight();
+        int[] pixels = width * height == clearScratch.length ? clearScratch : new int[width * height];
+        copy.getPixels(pixels, 0, width, 0, 0, width, height);
+        for (int pixel : pixels) {
+            if (Color.alpha(pixel) != 0) return false;
+        }
+        return true;
+    }
+
+    /** A reel's SurfaceView gave [light] a picture: its misses start over, and the first is counted. */
+    private static void surfaceCopied(Light light) {
+        light.surfaceMisses = 0;
+        if (light.litFromSurface) return;
+        light.litFromSurface = true;
+        HookStatus.counted(FamilyNames.AMBIENT_LIGHT, COUNT_SURFACE_REELS);
+    }
+
+    /**
+     * A copy of [light]'s reel's SurfaceView failed or came back clear at [now] (#1201). After
+     * {@link #MOST_SURFACE_MISSES} in a row over {@link #SURFACE_MISSING_MS} or more, the glow gives up on it: the Reels
+     * viewers' reels go back to a TextureView for it, its player's among them the next time it sets up its view
+     * ({@link VideoSurface#reelCopiesFailed}). Counted once for each reel, and logged once.
+     */
+    private static void surfaceMissed(Light light, long now) {
+        if (light.surfaceMisses++ == 0) light.missingSince = now;
+        if (light.movedToTexture || light.surfaceMisses < MOST_SURFACE_MISSES || now - light.missingSince < SURFACE_MISSING_MS) {
+            return;
+        }
+        light.movedToTexture = true;
+        HookStatus.counted(FamilyNames.AMBIENT_LIGHT, COUNT_REELS_MOVED);
+        if (!VideoSurface.reelCopiesFailed()) return;
+        int misses = light.surfaceMisses;
+        long over = now - light.missingSince;
+        Logger.printInfo(() -> "Ambient light: a reel's SurfaceView gave " + misses + " failed or clear copies in a row over "
+                + over + " ms, so the Reels viewers' reels go back to a TextureView for the glow, each as its player sets up its view again");
     }
 
     /** Takes [light]'s fresh copy in: when it changed, the glow starts fading to its colors. */
@@ -1621,6 +1680,7 @@ public final class AmbientLight {
         barRef = null;
         wearsGlass = GlassTabBar::wearsGlass;
         floatingGlass = GlassTabBar::placesReels;
+        VideoSurface.resetForTests();
     }
 
     /** One picture's glow: where it is on its stage, its last copy and the face it fades between. */
@@ -1674,6 +1734,13 @@ public final class AmbientLight {
         /** Takes the fade's next step when no frame came to take it. */
         final Runnable stepper = () -> stepAlone(this);
         int taken;
+        /**
+         * For a reel on a SurfaceView, the copies in a row that failed or came back clear and when the first of them
+         * came, whether one gave it a picture, and whether it gave up on it (#1201).
+         */
+        int surfaceMisses;
+        long missingSince;
+        boolean litFromSurface, movedToTexture;
         private final Rect at = new Rect(), onHost = new Rect(), stageOnHost = new Rect();
         private final int[] footerAt = new int[2], hostAt = new int[2];
         /** For a reel with a host, the black bar with the comment box, as of the last layout. */
@@ -2611,9 +2678,7 @@ public final class AmbientLight {
             } else if (inCarousel(frame)) {
                 stage = reelVideoStageOf(media, stage);
             }
-            if (light(owner, media, Kind.REEL, frame, stage) && media instanceof SurfaceView) {
-                HookStatus.counted(FamilyNames.AMBIENT_LIGHT, COUNT_SURFACE_REELS);
-            }
+            light(owner, media, Kind.REEL, frame, stage);
         }
 
         /** Whether the video [frame] is a carousel page's, sitting in the view round it, and the video's own size. */

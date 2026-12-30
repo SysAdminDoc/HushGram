@@ -173,7 +173,7 @@ Every HushGram release, newest first.
 * `Pinch for clear mode` works on accounts where Instagram zooms reels on its own. Reported in #1234 and #1206.
 * `Reel buttons in a row` stays beside the name instead of lining up with the whole block under it. Reported in #1161 and #955.
 * A reel's seek bar no longer jumps while you swipe between reels. Reported in #1174 and #1156.
-* `Blur the bars around a reel` changes smoothly instead of in jumps. `Ambient light` asks less of a playing reel. Its glow only redraws once a color change would show, less often on Slow than on Fast, and a paused reel isn't read again until it plays. Reported in #1201.
+* `Blur the bars around a reel` changes smoothly instead of in jumps. `Ambient light` asks less of a playing reel. It reads the Reels tab's reels where Instagram plays them, and redraws only once a color change would show. Reported in #1201.
 * `Ambient light` no longer shows green corners on dark reels. Reported in #1148.
 * `Hide reels with few views` lets at most one reel past your numbers when Instagram sends a batch where none pass, instead of the whole batch. Reported in #921.
 * `Hide promotion buttons on reels` also hides the Ray-Ban Meta glasses line under a reel's author and the glasses and Cutouts labels in its caption. The Try it button in the comment bar goes too. Reported in #1046.

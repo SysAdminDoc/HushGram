@@ -50,8 +50,10 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLog;
 import org.robolectric.util.ReflectionHelpers;
 
+import app.hushgram.extension.instagram.media.VideoSurface;
 import app.hushgram.extension.instagram.reels.ReelCover;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -1241,17 +1243,8 @@ public class AmbientLightTest {
      */
     @Test
     public void aReelOnASurfaceViewGlowsInItsBands() {
-        FrameLayout reelRoot = new FrameLayout(activity);
-        FrameLayout frame = new FrameLayout(activity);
-        frame.setId(frameId);
-        FrameLayout container = new FrameLayout(activity);
-        SurfaceView video = new SurfaceView(activity);
-        container.addView(video, new FrameLayout.LayoutParams(WIDTH, REEL / 2, Gravity.CENTER));
-        frame.addView(container, match());
-        reelRoot.addView(frame, new FrameLayout.LayoutParams(WIDTH, REEL));
-        activity.setContentView(reelRoot);
-        root = reelRoot;
-        shadowOf(Looper.getMainLooper()).idle();
+        SurfaceView video = surfaceReel();
+        ViewGroup container = (ViewGroup) video.getParent();
         View[] asked = new View[1];
         AmbientLight.samplerForTests((owner, source, inWindow, into, done) -> {
             asked[0] = source;
@@ -1268,6 +1261,85 @@ public class AmbientLightTest {
         assertGlowsAboveAndBelow(container, video);
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains(AmbientLight.COUNT_SURFACE_REELS + " 1"));
+        assertFalse(report, report.contains(AmbientLight.COUNT_REELS_MOVED));
+    }
+
+    /** A reel playing on a SurfaceView half its frame's height, its frame filling the window. */
+    private SurfaceView surfaceReel() {
+        FrameLayout reelRoot = new FrameLayout(activity);
+        FrameLayout frame = new FrameLayout(activity);
+        frame.setId(frameId);
+        FrameLayout container = new FrameLayout(activity);
+        SurfaceView video = new SurfaceView(activity);
+        container.addView(video, new FrameLayout.LayoutParams(WIDTH, REEL / 2, Gravity.CENTER));
+        frame.addView(container, match());
+        reelRoot.addView(frame, new FrameLayout.LayoutParams(WIDTH, REEL));
+        activity.setContentView(reelRoot);
+        root = reelRoot;
+        shadowOf(Looper.getMainLooper()).idle();
+        return video;
+    }
+
+    /** The lines Ambient light logged since the last {@link ShadowLog#reset()} about giving up on a reel's SurfaceView. */
+    private static List<String> gaveUpLines() {
+        List<String> lines = new ArrayList<>();
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.startsWith("Ambient light: a reel's SurfaceView gave ")) lines.add(item.msg);
+        }
+        return lines;
+    }
+
+    /**
+     * #1201: Ambient light leaves a reel in the Reels viewers on Instagram's SurfaceView and reads it there. Where those
+     * copies fail or come back clear, the shapes #583 and #796 met, the glow gives up on the reel after
+     * {@link AmbientLight#MOST_SURFACE_MISSES} misses in a row over {@link AmbientLight#SURFACE_MISSING_MS} or more:
+     * Ambient light takes the Reels viewers' reels to a TextureView again, its player's the next time it sets up its
+     * view. That's counted once for the reel and logged once, and a clear copy never becomes the glow. Misses that stop
+     * sooner, as a reel still loading gives, start over at the next copy that lands.
+     */
+    @Test
+    public void aReelWhoseSurfaceCopiesKeepFailingGoesBackToATexture() {
+        SurfaceView video = surfaceReel();
+        String tab = new String("clips_viewer_clips_tab");
+        int[] tries = {0};
+        boolean[] lands = {false};
+        AmbientLight.samplerForTests((owner, source, inWindow, into, done) -> {
+            tries[0]++;
+            if (lands[0]) {
+                into.eraseColor(top);
+                done.accept(true);
+                return;
+            }
+            // Every other copy fails outright, and the rest say they worked but leave the copy as they found it.
+            done.accept(tries[0] % 2 == 0);
+        });
+        ShadowLog.reset();
+        on();
+        long sample = AmbientSpeed.MEDIUM.sampleMillis;
+        assertFalse("the glow reads the reel where Instagram put it", VideoSurface.textureOnly(tab));
+
+        advance(AmbientLight.SURFACE_MISSING_MS - sample);
+        lands[0] = true;
+        advance(sample);
+        lands[0] = false;
+        assertEquals("a copy that lands is taken", 1, AmbientLight.copiesTakenForTests(video));
+        advance(AmbientLight.SURFACE_MISSING_MS - sample);
+        assertFalse("misses that a copy broke off start over", VideoSurface.textureOnly(tab));
+        assertTrue(gaveUpLines().toString(), gaveUpLines().isEmpty());
+
+        int before = tries[0];
+        advance(2 * sample);
+        assertTrue("misses since the last copy: " + (tries[0] - before), tries[0] - before >= 1);
+        assertTrue("given up on, the Reels viewers' reels go back to a TextureView", VideoSurface.textureOnly(tab));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(AmbientLight.COUNT_REELS_MOVED + " 1"));
+        assertEquals(gaveUpLines().toString(), 1, gaveUpLines().size());
+
+        advance(10 * sample);
+        report = HookStatus.report().toString();
+        assertTrue("counted once: " + report, report.contains(AmbientLight.COUNT_REELS_MOVED + " 1"));
+        assertEquals("logged once", 1, gaveUpLines().size());
+        assertEquals("no clear copy became the glow", 1, AmbientLight.copiesTakenForTests(video));
     }
 
     /** A video starting over the photo it showed first takes the glow, and the photo's goes out. */

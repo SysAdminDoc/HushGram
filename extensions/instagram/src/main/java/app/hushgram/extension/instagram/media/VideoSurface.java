@@ -40,8 +40,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * is kept on a TextureView only for the switches that act in it: holding HDR back, the reel bars' blur
  * and the reel edges. For the rest the choice stays Instagram's, as it is while paused.
  *
+ * <p>Ambient light doesn't take a reel in the Reels viewers to a TextureView (#1201). A TextureView redraws the window
+ * for each of the video's frames, about 44 times a second with the glow on against 10 with it off, and the glow reads a
+ * reel's SurfaceView through {@link PlayerSurfaces} instead. Once a reel's SurfaceView keeps giving it nothing
+ * ({@link #reelCopiesFailed}), Ambient light takes the Reels viewers' reels to a TextureView again until Instagram starts
+ * over. A feed video and a story still go to one for it.
+ *
  * <p>The Reels viewers keep Instagram's choice for more of them (#1209). With Keep HDR on reels under glass on, only
- * holding HDR back, the reel edges, the reel bars' blur and ambient light take a reel to a TextureView. From Android 17
+ * holding HDR back, the reel edges and the reel bars' blur take a reel to a TextureView. From Android 17
  * Glass tab bar doesn't either: the bar blurs the reel's SurfaceView itself ({@link SurfaceBlur}), so an HDR reel
  * stays bright under the pill. A floating pill does that for any other screen's video too, a feed post's among them,
  * so there Glass tab bar keeps no video off Instagram's choice. A docked bar's glass shows the strip above it upside
@@ -88,6 +94,12 @@ public final class VideoSurface {
      */
     static final String VIDEO_BLURRED_LEFT = "Videos left on Instagram's view for the bar to blur";
 
+    /**
+     * How the report counts a reel in the Reels viewers left on Instagram's view with Ambient light on, the glow reading
+     * its SurfaceView (#1201).
+     */
+    static final String REEL_AMBIENT_LEFT = "Reels left on Instagram's view for Ambient light";
+
     /** How the report counts a reel or feed video Smoother video playback put on a SurfaceView (#868). */
     static final String SURFACE = "Videos put on a SurfaceView";
 
@@ -106,7 +118,30 @@ public final class VideoSurface {
     /** The last line the debug log was given, so a run of the same answer for the same screen logs once. */
     private static volatile String lastLine;
 
+    /** Whether a reel's SurfaceView kept giving Ambient light nothing, so it takes the Reels viewers' reels to a TextureView. */
+    private static volatile boolean reelsBackOnTexture;
+
     private VideoSurface() {
+    }
+
+    /**
+     * Called by Ambient light once a reel's SurfaceView kept giving it no picture (#1201). From then on, until Instagram
+     * starts over, Ambient light takes the Reels viewers' reels to a TextureView as it did before, so a player there
+     * reads its reel that way the next time it sets up its view, the one that failed among them. Instagram's choice
+     * names the screen asking but not the player, so the failed player can't be singled out. Answers whether this call
+     * moved them, false once they were.
+     */
+    public static boolean reelCopiesFailed() {
+        synchronized (VideoSurface.class) {
+            if (reelsBackOnTexture) return false;
+            reelsBackOnTexture = true;
+            return true;
+        }
+    }
+
+    public static void resetForTests() {
+        reelsBackOnTexture = false;
+        lastLine = null;
     }
 
     /**
@@ -117,8 +152,11 @@ public final class VideoSurface {
     public static boolean textureOnly(@Nullable String module) {
         try {
             if (!Utils.settingsReady()) return false;
-            String family = asking();
-            if (family == null) return false;
+            String family = asking(module);
+            if (family == null) {
+                leftForAmbient(module);
+                return false;
+            }
             if (!ViewerChat.fromChat(module) && givenWay(module)) {
                 boolean onReels = onReels(module);
                 boolean keepHdr = onReels && Settings.GLASS_KEEP_REEL_HDR.get();
@@ -171,7 +209,7 @@ public final class VideoSurface {
         try {
             if (!smoothing(module)) return false;
             String needing = ViewerChat.fromChat(module) ? askingInChat()
-                    : givenWay(module) ? askingWhereGivenWay(module) : asking();
+                    : givenWay(module) ? askingWhereGivenWay(module) : asking(module);
             if (needing != null) return false;
             String needs = needsTexture(module);
             if (needs != null) {
@@ -230,12 +268,12 @@ public final class VideoSurface {
     @Nullable
     static String keeping() {
         if (!Utils.settingsReady()) return null;
-        return pillBlursInPlace() ? askingUnderBlurringBar() : asking();
+        return pillBlursInPlace() ? askingUnderBlurringBar(null) : asking(null);
     }
 
-    /** The switch that needs a TextureView, the first one on, or null when none is. */
+    /** The switch that needs [module]'s video on a TextureView, the first one on, or null when none is. */
     @Nullable
-    private static String asking() {
+    private static String asking(@Nullable String module) {
         if (Settings.TURN_OFF_HDR_BOOSTS.get()) return FamilyNames.HDR_BOOST;
         if (barReads() || Settings.GLASS_REEL_EDGES.get() || Settings.GLASS_SHEETS.get()) {
             return FamilyNames.GLASS_TAB_BAR;
@@ -243,8 +281,40 @@ public final class VideoSurface {
         if (Settings.GLASS_CHAT.get() || Settings.GLASS_STORY_REPLY_BOX.get()) return FamilyNames.GLASS_CHAT;
         if (Settings.SEE_THROUGH_HOME_TOP_BAR.get()) return FamilyNames.HOME_TOP_BAR;
         if (Settings.BLUR_REEL_BARS.get()) return FamilyNames.REEL_BLUR_BARS;
-        if (Settings.AMBIENT_LIGHT.get() || Settings.AMBIENT_LIGHT_STORIES.get()) return FamilyNames.AMBIENT_LIGHT;
+        if (ambientAsks(module)) return FamilyNames.AMBIENT_LIGHT;
         return null;
+    }
+
+    /** Whether either Ambient light switch is on. */
+    private static boolean ambientOn() {
+        return Settings.AMBIENT_LIGHT.get() || Settings.AMBIENT_LIGHT_STORIES.get();
+    }
+
+    /**
+     * Whether Ambient light needs [module]'s video on a TextureView. Outside the Reels viewers either switch does. In
+     * them the glow reads a reel's SurfaceView through {@link PlayerSurfaces} and a story's light draws nothing, so
+     * neither does (#1201), until a reel's SurfaceView kept giving the glow nothing ({@link #reelCopiesFailed}): then
+     * Ambient light's own switch does again. A chat's reel viewer is left to {@link #askingInChat}, as before.
+     */
+    private static boolean ambientAsks(@Nullable String module) {
+        if (!inReelsViewer(module)) return ambientOn();
+        return reelsBackOnTexture && Settings.AMBIENT_LIGHT.get();
+    }
+
+    /** Whether [module] is a Reels viewer's, not one opened from a chat. */
+    private static boolean inReelsViewer(@Nullable String module) {
+        return onReels(module) && !ViewerChat.fromChat(module);
+    }
+
+    /**
+     * Counts and logs a reel in the Reels viewers left on Instagram's view with Ambient light on, which took it to a
+     * TextureView before (#1201).
+     */
+    private static void leftForAmbient(@Nullable String module) {
+        if (!inReelsViewer(module) || !ambientOn()) return;
+        HookStatus.invoked(FamilyNames.AMBIENT_LIGHT);
+        HookStatus.counted(FamilyNames.AMBIENT_LIGHT, REEL_AMBIENT_LEFT);
+        log(module, "a reel, left on Instagram's view: Ambient light reads its SurfaceView");
     }
 
     /**
@@ -291,36 +361,37 @@ public final class VideoSurface {
      */
     @Nullable
     private static String askingWhereGivenWay(String module) {
-        return onReels(module) && Settings.GLASS_KEEP_REEL_HDR.get() ? askingOnReels() : askingUnderBlurringBar();
+        return onReels(module) && Settings.GLASS_KEEP_REEL_HDR.get() ? askingOnReels(module) : askingUnderBlurringBar(module);
     }
 
     /**
-     * The switch that needs a video on a TextureView where Glass tab bar's pill blurs it in its own view from Android 17,
-     * or null (#1209): every one {@link #asking} answers for but Glass tab bar's own ({@link SurfaceBlur}). The reel
-     * edges and the glass sheets still read the video's pixels.
+     * The switch that needs [module]'s video on a TextureView where Glass tab bar's pill blurs it in its own view from
+     * Android 17, or null (#1209): every one {@link #asking} answers for but Glass tab bar's own ({@link SurfaceBlur}).
+     * The reel edges and the glass sheets still read the video's pixels.
      */
     @Nullable
-    private static String askingUnderBlurringBar() {
+    private static String askingUnderBlurringBar(@Nullable String module) {
         if (Settings.TURN_OFF_HDR_BOOSTS.get()) return FamilyNames.HDR_BOOST;
         if (Settings.GLASS_REEL_EDGES.get() || Settings.GLASS_SHEETS.get()) return FamilyNames.GLASS_TAB_BAR;
         if (Settings.GLASS_CHAT.get() || Settings.GLASS_STORY_REPLY_BOX.get()) return FamilyNames.GLASS_CHAT;
         if (Settings.SEE_THROUGH_HOME_TOP_BAR.get()) return FamilyNames.HOME_TOP_BAR;
         if (Settings.BLUR_REEL_BARS.get()) return FamilyNames.REEL_BLUR_BARS;
-        if (Settings.AMBIENT_LIGHT.get() || Settings.AMBIENT_LIGHT_STORIES.get()) return FamilyNames.AMBIENT_LIGHT;
+        if (ambientAsks(module)) return FamilyNames.AMBIENT_LIGHT;
         return null;
     }
 
     /**
-     * The switch that needs a reel on a TextureView while Keep HDR on reels under glass is on, or null (#1209):
-     * the ones acting on the reel itself, holding HDR back, the reel edges' and bars' blur and ambient light. The
-     * glass bars, sheets, chats and Home's top bar give way, and below Android 17 the bar takes its frosted tint over Reels.
+     * The switch that needs [module]'s reel on a TextureView while Keep HDR on reels under glass is on, or null (#1209):
+     * the ones acting on the reel itself, holding HDR back and the reel edges' and bars' blur, and Ambient light once a
+     * reel's SurfaceView kept giving it nothing (#1201). The glass bars, sheets, chats and Home's top bar give way, and
+     * below Android 17 the bar takes its frosted tint over Reels.
      */
     @Nullable
-    private static String askingOnReels() {
+    private static String askingOnReels(String module) {
         if (Settings.TURN_OFF_HDR_BOOSTS.get()) return FamilyNames.HDR_BOOST;
         if (Settings.GLASS_REEL_EDGES.get()) return FamilyNames.GLASS_TAB_BAR;
         if (Settings.BLUR_REEL_BARS.get()) return FamilyNames.REEL_BLUR_BARS;
-        if (Settings.AMBIENT_LIGHT.get()) return FamilyNames.AMBIENT_LIGHT;
+        if (Settings.AMBIENT_LIGHT.get() && ambientAsks(module)) return FamilyNames.AMBIENT_LIGHT;
         return null;
     }
 

@@ -71,6 +71,7 @@ public class VideoSurfaceTest {
         Settings.GLASS_TAB_BAR_LIQUID.save(false);
         Built.refreshRate = true;
         ViewerConfigs.install();
+        VideoSurface.resetForTests();
         HookStatus.clear();
     }
 
@@ -89,6 +90,7 @@ public class VideoSurfaceTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         ViewerConfigs.reset();
+        VideoSurface.resetForTests();
         HookStatus.clear();
     }
 
@@ -297,8 +299,8 @@ public class VideoSurfaceTest {
     /**
      * #1209: from Android 17 every other switch {@code asking()} answers for still takes a reel to a TextureView, alone
      * or with Glass tab bar on, and the report names it, not the bar: holding HDR back, the reel edges and the glass
-     * sheets, which read the reel's pixels, the chat glass, the story reply box, Home's top bar, the reel bars' blur and
-     * both ambient lights.
+     * sheets, which read the reel's pixels, the chat glass, the story reply box, Home's top bar and the reel bars' blur.
+     * Ambient light reads the reel's SurfaceView (#1201).
      */
     @Test
     @Config(sdk = 37)
@@ -306,12 +308,10 @@ public class VideoSurfaceTest {
         BooleanSetting[] others = {
                 Settings.TURN_OFF_HDR_BOOSTS, Settings.GLASS_REEL_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_CHAT,
                 Settings.GLASS_STORY_REPLY_BOX, Settings.SEE_THROUGH_HOME_TOP_BAR, Settings.BLUR_REEL_BARS,
-                Settings.AMBIENT_LIGHT, Settings.AMBIENT_LIGHT_STORIES,
         };
         String[] families = {
                 FamilyNames.HDR_BOOST, FamilyNames.GLASS_TAB_BAR, FamilyNames.GLASS_TAB_BAR, FamilyNames.GLASS_CHAT,
-                FamilyNames.GLASS_CHAT, FamilyNames.HOME_TOP_BAR, FamilyNames.REEL_BLUR_BARS, FamilyNames.AMBIENT_LIGHT,
-                FamilyNames.AMBIENT_LIGHT,
+                FamilyNames.GLASS_CHAT, FamilyNames.HOME_TOP_BAR, FamilyNames.REEL_BLUR_BARS,
         };
         for (int at = 0; at < others.length; at++) {
             for (boolean withBar : new boolean[] {false, true}) {
@@ -358,12 +358,69 @@ public class VideoSurfaceTest {
         assertEquals("the glass sheets read the feed video", "texture", hook(new String("feed_timeline")));
     }
 
-    /** The reel bars' blur and ambient light copy pixels from a TextureView and find none on a SurfaceView. */
+    /**
+     * The reel bars' blur copies pixels from a TextureView and finds none on a SurfaceView. Ambient light does too for a
+     * feed video and a story.
+     */
     @Test
     public void whatCopiesAVideosPixelsKeepsItOnATexture() {
         assertKeptFor(Settings.BLUR_REEL_BARS, FamilyNames.REEL_BLUR_BARS);
-        assertKeptFor(Settings.AMBIENT_LIGHT, FamilyNames.AMBIENT_LIGHT);
-        assertKeptFor(Settings.AMBIENT_LIGHT_STORIES, FamilyNames.AMBIENT_LIGHT);
+        for (BooleanSetting ambient : new BooleanSetting[] {Settings.AMBIENT_LIGHT, Settings.AMBIENT_LIGHT_STORIES}) {
+            ambient.save(true);
+            assertTrue(ambient.key + ": Home's feed", VideoSurface.textureOnly(new String("feed_timeline")));
+            assertTrue(ambient.key + ": a story", VideoSurface.textureOnly(new String("reel_feed_timeline")));
+            assertTrue(report(), lineOf(FamilyNames.AMBIENT_LIGHT).contains(VideoSurface.KEPT + " 2"));
+            ambient.save(false);
+            HookStatus.clear();
+        }
+    }
+
+    /**
+     * #1201: a reel on a TextureView redraws the window for each video frame, about 44 times a second with Ambient light
+     * on against 10 with it off. The glow reads a reel's SurfaceView, so in the Reels viewers neither Ambient light
+     * switch takes the reel there any more, and the report counts each reel left on Instagram's view. A feed video
+     * still goes there for it, and so does a reel for a switch with its own reason, holding HDR back among them.
+     * Smoother video playback puts the reel on a SurfaceView with Ambient light on. Once a reel's SurfaceView kept
+     * giving the glow nothing, Ambient light takes the Reels viewers' reels to a TextureView again.
+     */
+    @Test
+    @Config(sdk = 36, shadows = Built.class)
+    public void ambientLightLeavesTheReelsViewersOnInstagramsView() {
+        String feed = new String("feed_timeline");
+        String explore = new String("clips_viewer_explore");
+        Settings.AMBIENT_LIGHT.save(true);
+        assertFalse("the Reels tab", VideoSurface.textureOnly(tab));
+        assertFalse("a reel opened full screen", VideoSurface.textureOnly(explore));
+        assertTrue("Home's feed is unchanged", VideoSurface.textureOnly(feed));
+        String line = lineOf(FamilyNames.AMBIENT_LIGHT);
+        assertTrue(line, line.contains(VideoSurface.REEL_AMBIENT_LEFT + " 2"));
+        assertTrue(line, line.contains(VideoSurface.KEPT + " 1"));
+        Settings.AMBIENT_LIGHT_STORIES.save(true);
+        assertFalse("a story's light draws nothing on Reels", VideoSurface.textureOnly(tab));
+        Settings.AMBIENT_LIGHT.save(false);
+        assertFalse("the stories' light alone", VideoSurface.textureOnly(tab));
+        Settings.AMBIENT_LIGHT.save(true);
+
+        Settings.TURN_OFF_HDR_BOOSTS.save(true);
+        assertTrue("holding HDR back still needs it", VideoSurface.textureOnly(tab));
+        Settings.TURN_OFF_HDR_BOOSTS.save(false);
+        Settings.GLASS_KEEP_REEL_HDR.save(true);
+        assertFalse("with Keep HDR on reels under glass", VideoSurface.textureOnly(tab));
+        Settings.GLASS_KEEP_REEL_HDR.save(false);
+        Settings.SMOOTH_VIDEO_PLAYBACK.save(true);
+        assertEquals("smoother playback", "surface", hook(tab));
+        assertEquals("smoother playback: Home's feed", "texture", hook(feed));
+        Settings.SMOOTH_VIDEO_PLAYBACK.save(false);
+        assertFalse("a chat's reel viewer as before", VideoSurface.textureOnly(chatViewer(ViewerConfigs.CHAT)));
+
+        HookStatus.clear();
+        assertTrue("given up on once", VideoSurface.reelCopiesFailed());
+        assertFalse("and not again", VideoSurface.reelCopiesFailed());
+        assertTrue("then the Reels tab", VideoSurface.textureOnly(tab));
+        assertTrue("then a reel opened full screen", VideoSurface.textureOnly(explore));
+        assertTrue(lineOf(FamilyNames.AMBIENT_LIGHT), lineOf(FamilyNames.AMBIENT_LIGHT).contains(VideoSurface.KEPT + " 2"));
+        Settings.AMBIENT_LIGHT.save(false);
+        assertFalse("the stories' light alone still draws nothing there", VideoSurface.textureOnly(tab));
     }
 
     /**
@@ -404,7 +461,7 @@ public class VideoSurfaceTest {
             reader.save(true);
             assertFalse(reader.key + ": a chat's viewer", VideoSurface.textureOnly(chat));
             assertFalse(reader.key + ": a chat's viewer opened as its Blend's", VideoSurface.textureOnly(chatsBlend));
-            assertTrue(reader.key + ": the Reels tab", VideoSurface.textureOnly(tab));
+            assertTrue(reader.key + ": Home's feed", VideoSurface.textureOnly(new String("feed_timeline")));
             String report = String.join("\n", HookStatus.report());
             assertTrue(report, report.contains(VideoSurface.CHAT_LEFT + " 2"));
             assertTrue(report, report.contains(VideoSurface.KEPT + " 1"));
@@ -517,7 +574,9 @@ public class VideoSurfaceTest {
         };
         for (int at = 0; at < readers.length; at++) {
             readers[at].save(true);
-            assertEquals(readers[at].key, "texture", hook(tab));
+            // Ambient light reads a reel's SurfaceView (#1201), so a feed video is where it still wins.
+            boolean ambient = families[at].equals(FamilyNames.AMBIENT_LIGHT);
+            assertEquals(readers[at].key, "texture", hook(ambient ? new String("feed_timeline") : tab));
             assertEquals(readers[at].key + ": a story isn't the switch's", "texture", hook(new String("reel_feed_timeline")));
             String report = report();
             assertTrue(report, report.contains(VideoSurface.SURFACE_LEFT + families[at] + " 1"));
