@@ -22,7 +22,6 @@ import app.morphe.patches.instagram.direct.reels.THREAD_KEY
 import app.morphe.patches.instagram.download.pandoGetter
 import app.morphe.patches.instagram.feed.carousel.REBOUND_VIEW_PAGER
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
-import app.morphe.patches.instagram.misc.extension.classesCallingInto
 import app.morphe.patches.instagram.misc.extension.classesCreating
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -55,7 +54,6 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
-import app.morphe.patches.instagram.misc.extension.modelMediaCache
 
 private const val PATCH = "Swipe through a chat's photos and posts"
 internal const val MEDIA_WALK = "$EXTENSION_PACKAGE/direct/ChatMediaWalk;"
@@ -79,9 +77,6 @@ internal const val ATTACHMENT_CAST = "null cannot be cast to non-null type com.i
 
 /** Loaded by the store that reads a chat's messages: in the reader itself or in a helper of it, depending on the build. */
 internal const val THREAD_ENTRY = "ThreadEntry not found"
-
-/** What Instagram's converter of a shared post's attachment to media asks for its media. */
-internal val MEDIA_CACHE: String get() = modelMediaCache
 
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
@@ -469,18 +464,14 @@ private fun forwarded(
 }
 
 /**
- * The attachment a current shared post holds, and how a page is made of one: through media made of it
- * where the build has a converter ([preview]), from the attachment's own image where it doesn't ([paged]).
+ * The attachment a current shared post holds, and how a page is made of one ([paged]): from the
+ * attachment's own image, since no 460 build makes media of an attachment.
  */
 private class SharedPost(
     val attachment: MethodReference,
-    val preview: SharedPreview?,
-    val paged: AttachmentPage?,
-    val album: AlbumChildren? = null,
+    val paged: AttachmentPage,
+    val album: AlbumChildren?,
 )
-
-/** Instagram's converter of an attachment to media, and the id and image of the post it previews. */
-private class SharedPreview(val convert: MethodReference, val previewId: FieldReference, val preview: FieldReference)
 
 /**
  * A current shared post's page as Instagram's own pager of a chat's media makes it where the build makes
@@ -517,24 +508,17 @@ private fun sharedPost(page: PageCall): SharedPost {
     }
     val getter = getters.singleOrNull() ?: refuse("no one method reads a message's attachment: ${getters.map { it.text() }}")
     val attachment = getter.returnType
-    fun Method.converts() = isStatic() && returnType == MEDIA && types() == listOf(USER_SESSION, attachment)
-    val converters = classesCallingInto(MEDIA_CACHE).flatMap { it.methods }.filter { it.converts() }
-    if (converters.isEmpty()) {
-        // 458 (386421780) makes no media of an attachment anywhere: its pager of a chat's media pages a
-        // current shared post from the attachment itself (0AMh.A03 there), and the walk makes its page the
-        // same way. Any converter at all, though, is one this lost track of.
-        val anywhere = mutableListOf<String>()
-        classDefForEach { owner -> owner.methods.filter { it.converts() }.mapTo(anywhere) { it.text() } }
-        if (anywhere.isNotEmpty()) refuse("no method making media of an attachment asks the media cache, but $anywhere make it some other way")
-        return SharedPost(getter, null, attachmentPage(page, attachment), albumChildren(attachment))
+    // 460 makes no media of an attachment anywhere (no static (UserSession, attachment) method on any
+    // declared build), as 458 didn't: its pager of a chat's media pages a current shared post from the
+    // attachment itself (0AMh.A03 on 386421780), and the walk makes its page the same way. Any converter
+    // at all is one this hasn't seen.
+    val converters = mutableListOf<String>()
+    classDefForEach { owner ->
+        owner.methods.filter { it.isStatic() && it.returnType == MEDIA && it.types() == listOf(USER_SESSION, attachment) }
+            .mapTo(converters) { it.text() }
     }
-    val converter = converters.singleOrNull() ?: refuse("no one method makes media of an attachment: ${converters.map { it.text() }}")
-    val code = converter.code()
-    val previewId = code.firstOrNull { it.opcode == Opcode.IGET_WIDE && it.field()?.definingClass == attachment }?.field()
-        ?: refuse("${converter.text()} reads no id from the attachment")
-    val preview = code.firstOrNull { it.opcode == Opcode.IGET_OBJECT && it.field()?.definingClass == attachment && it.field()?.type == PREVIEW_IMAGE }?.field()
-        ?: refuse("${converter.text()} reads no image from the attachment")
-    return SharedPost(getter, SharedPreview(converter, previewId, preview), null)
+    if (converters.isNotEmpty()) refuse("$converters make media of an attachment, which this hasn't seen")
+    return SharedPost(getter, attachmentPage(page, attachment), albumChildren(attachment))
 }
 
 /**
@@ -968,13 +952,13 @@ internal fun findMediaWalk(): MediaWalkSite {
     ) + listOfNotNull(shared.album?.held?.definingClass)) requireClassReachable(type)
     for (field in listOf(
         session, activity, page.kind, page.sender, itemMedia, albumMode, tap.session, tap.keyField, tap.messageId,
-    ) + listOfNotNull(shared.preview?.previewId, shared.preview?.preview, shared.paged?.url, shared.paged?.sizes, shared.paged?.kind,
-        shared.paged?.post, shared.paged?.held, shared.album?.list, shared.album?.held)) requireReachable(field)
+    ) + listOfNotNull(shared.paged.url, shared.paged.sizes, shared.paged.kind,
+        shared.paged.post, shared.paged.held, shared.album?.list, shared.album?.held)) requireReachable(field)
     for (method in listOf(
         builderOf, page.read, page.call, page.wrap, page.type, page.time, page.firstText, page.secondText, page.expiring,
         shared.attachment, store.read, store.get, legacy, direction, reverse, mediaType,
         tap.show, tap.rectMaker, tap.keyGet, tap.store, tap.find,
-    ) + listOfNotNull(shared.preview?.convert, shared.paged?.image, shared.paged?.info, shared.paged?.product)) requireReachable(method)
+    ) + listOfNotNull(shared.paged.image, shared.paged.info, shared.paged.product)) requireReachable(method)
 
     val declared = classDefBy(MEDIA_WALK).methods.map { it.name }.toSet()
     val stubs = stubs(page, shared, store, legacy, direction, directionOf, reverse, session, activity, builderOf, itemMedia, mediaIdCall(PATCH)) +
@@ -1155,7 +1139,7 @@ private fun stubs(
             move-result-object v0
             return-object v0
         """),
-    ) + previewStubs(shared.preview, attachment) + shared.paged?.let { listOf(attachmentItem(page, attachment, it)) + postStubs(page, attachment, it) }.orEmpty() +
+    ) + attachmentItem(page, attachment, shared.paged) + postStubs(page, attachment, shared.paged) +
         albumStubs(attachment, shared.album) + listOf(
         sharedItem(page, itemMedia),
         WalkStub("itemMedia", 2, """
@@ -1189,31 +1173,6 @@ private fun stubs(
         """),
     )
 }
-
-/**
- * The bodies reading what an attachment previews and making media of it. With no converter in the
- * build (458), the extension's own bodies stay (no id, no image, no media), and [attachmentItem] makes
- * the post's page instead.
- */
-private fun previewStubs(preview: SharedPreview?, attachment: String): List<WalkStub> = if (preview == null) emptyList() else listOf(
-    WalkStub("previewId", 3, """
-        check-cast p0, $attachment
-        iget-wide v0, p0, ${preview.previewId.text()}
-        return-wide v0
-    """),
-    WalkStub("preview", 2, """
-        check-cast p0, $attachment
-        iget-object v0, p0, ${preview.preview.text()}
-        return-object v0
-    """),
-    WalkStub("previewMedia", 3, """
-        check-cast p0, $USER_SESSION
-        check-cast p1, $attachment
-        invoke-static { p0, p1 }, ${preview.convert.text()}
-        move-result-object v0
-        return-object v0
-    """),
-)
 
 /**
  * The call a tap makes for media that isn't the message's own to read: no expiry, since a walk leaves

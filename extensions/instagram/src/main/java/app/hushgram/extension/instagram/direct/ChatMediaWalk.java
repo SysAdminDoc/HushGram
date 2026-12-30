@@ -159,9 +159,9 @@ public final class ChatMediaWalk {
         }
 
         /**
-         * The old kind of shared post holds its media. The current kind holds an attachment, which a build
-         * either makes media of, or pages from the attachment's own image, as its own pager of a chat's
-         * media does where it makes no media of one (458).
+         * The old kind of shared post holds its media. The current kind holds an attachment, which the
+         * walk pages from the attachment's own image, as Instagram's own pager of a chat's media does:
+         * no 460 build makes media of an attachment.
          */
         @Override @Nullable public Object sharedPage(Object message) {
             Object media = legacyMedia(message);
@@ -171,16 +171,9 @@ public final class ChatMediaWalk {
                     Logger.printDebug(() -> "Chat media walk: a shared post with no attachment");
                     return null;
                 }
-                if (previewId(attachment) <= 0L || preview(attachment) == null) {
-                    Object page = attachmentItem(factory, message, attachment);
-                    if (page == null) Logger.printDebug(() -> "Chat media walk: a shared post with no preview and no page of its attachment");
-                    return page;
-                }
-                media = previewMedia(session, attachment);
-            }
-            if (media == null) {
-                Logger.printDebug(() -> "Chat media walk: no media made from a shared post's attachment");
-                return null;
+                Object page = attachmentItem(factory, message, attachment);
+                if (page == null) Logger.printDebug(() -> "Chat media walk: no page of a shared post's attachment");
+                return page;
             }
             Object page = sharedItem(factory, message, media);
             if (page == null) Logger.printDebug(() -> "Chat media walk: no page for a shared post's media");
@@ -653,21 +646,6 @@ public final class ChatMediaWalk {
 
     /** Rewritten by the patch: what the current kind of shared post holds in place of media. */
     @Nullable public static Object attachment(Object message) {
-        return null;
-    }
-
-    /** Rewritten by the patch: the id of the media an attachment previews, or 0. */
-    public static long previewId(Object attachment) {
-        return 0L;
-    }
-
-    /** Rewritten by the patch: the image an attachment previews, or null. */
-    @Nullable public static Object preview(Object attachment) {
-        return null;
-    }
-
-    /** Rewritten by the patch: the media Instagram makes of an attachment for its chat image prefetch. */
-    @Nullable public static Object previewMedia(Object session, Object attachment) {
         return null;
     }
 
