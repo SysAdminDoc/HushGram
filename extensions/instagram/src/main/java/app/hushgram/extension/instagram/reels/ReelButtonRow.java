@@ -9,11 +9,14 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.WindowManager;
+import android.view.inspector.WindowInspector;
 import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
@@ -23,6 +26,7 @@ import androidx.annotation.VisibleForTesting;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
@@ -189,6 +193,7 @@ public final class ReelButtonRow {
             }
             if (!each.getValue().place()) changed |= drop(page);
         }
+        if (!rows.isEmpty()) repositionSharePopup(owner);
         return changed;
     }
 
@@ -227,6 +232,9 @@ public final class ReelButtonRow {
         if (column == null || author == null || column == page || column.getVisibility() == View.GONE) return drop(page);
         // The column this hid still counts as showing; one Instagram hid itself takes the row away.
         if (column.getVisibility() == View.INVISIBLE && !hidden.containsKey(column)) return drop(page);
+        if (shownIn(column, column, page) > 0.05f && restoreMoreInColumn(column, column)) {
+            column.requestLayout();
+        }
         List<View> buttons = new ArrayList<>();
         buttonsIn(column, buttons, 0);
         if (buttons.isEmpty()) return drop(page);
@@ -270,6 +278,135 @@ public final class ReelButtonRow {
         if (!(view instanceof ViewGroup)) return;
         ViewGroup group = (ViewGroup) view;
         for (int i = 0; i < group.getChildCount(); i++) buttonsIn(group.getChildAt(i), found, depth + 1);
+    }
+
+    /**
+     * Keeps the More/Options button (and any faded clickable button or wrapper inside a visible column)
+     * from staying {@link View#INVISIBLE} or faded after an idle cycle, so {@link #buttonsIn} does not
+     * drop the menu button from the row. {@link View#GONE} views are left untouched so hide switches work.
+     */
+    static boolean restoreMoreInColumn(View view, View column) {
+        boolean restored = false;
+        if (view != column) {
+            int visibility = view.getVisibility();
+            if (visibility == View.GONE) return false;
+            boolean isMore = isMoreButton(view);
+            boolean faded = view.getAlpha() < 0.99f;
+            if (visibility == View.INVISIBLE && (isMore || faded)) {
+                view.setVisibility(View.VISIBLE);
+                restored = true;
+            }
+            if (faded && (isMore || view.isClickable() || visibility == View.VISIBLE)) {
+                view.setAlpha(1f);
+                restored = true;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (restoreMoreInColumn(group.getChildAt(i), column)) restored = true;
+            }
+        }
+        return restored;
+    }
+
+    private static boolean isMoreButton(View view) {
+        CharSequence description = view.getContentDescription();
+        if (description == null) return false;
+        String lower = description.toString().toLowerCase(Locale.ROOT);
+        return lower.contains("more") || lower.contains("option") || lower.contains("menu");
+    }
+
+    /**
+     * Moves Instagram's long-press Share quick-send popup ({@code PopupDecorView}) directly above and
+     * centered over the row's Share stand-in button instead of floating above the hidden vertical column.
+     */
+    private static void repositionSharePopup(Activity owner) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
+        try {
+            List<View> roots = WindowInspector.getGlobalWindowViews();
+            if (roots == null || roots.size() <= 1) return;
+            boolean hasPopup = false;
+            for (int i = 0; i < roots.size(); i++) {
+                View root = roots.get(i);
+                if (root != null && root.isShown() && root.getClass().getName().contains("PopupDecorView")) {
+                    hasPopup = true;
+                    break;
+                }
+            }
+            if (!hasPopup) return;
+            View share = findShareButton(owner);
+            if (share == null || !share.isShown()) return;
+            float density = owner.getResources().getDisplayMetrics().density;
+            int[] location = new int[2];
+            share.getLocationInWindow(location);
+            int shareTop = location[1];
+            int shareCenterX = location[0] + Math.round(share.getWidth() * share.getScaleX() / 2f);
+            int screenWidth = owner.getWindow().getDecorView().getWidth();
+            WindowManager windowManager = (WindowManager) owner.getSystemService(Context.WINDOW_SERVICE);
+            if (windowManager == null) return;
+            for (int i = 0; i < roots.size(); i++) {
+                View root = roots.get(i);
+                if (root == null || !root.isShown() || root.getWidth() <= 0 || root.getHeight() <= 0) continue;
+                if (!root.getClass().getName().contains("PopupDecorView")) continue;
+                if (!(root.getLayoutParams() instanceof WindowManager.LayoutParams)) continue;
+                int popupWidth = root.getWidth();
+                int popupHeight = root.getHeight();
+                root.getLocationInWindow(location);
+                int[] target = sharePopupPosition(
+                        location[1], popupWidth, popupHeight, shareTop, shareCenterX, screenWidth, density);
+                if (target == null) continue;
+                WindowManager.LayoutParams params = (WindowManager.LayoutParams) root.getLayoutParams();
+                if (Math.abs(params.x - target[0]) > 2 || Math.abs(params.y - target[1]) > 2) {
+                    params.gravity = Gravity.TOP | Gravity.START;
+                    params.x = target[0];
+                    params.y = target[1];
+                    windowManager.updateViewLayout(root, params);
+                }
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, HOOK + " share popup", failure);
+        }
+    }
+
+    /**
+     * Target {@code [x, y]} for a quick-send Share popup sized {@code popupWidth}×{@code popupHeight}
+     * currently at {@code popupTop}, anchored {@code 10dp} above {@code shareTop} and centered on
+     * {@code shareCenterX}; or {@code null} when the popup does not match the Share quick-send row.
+     */
+    @Nullable
+    static int[] sharePopupPosition(
+            int popupTop, int popupWidth, int popupHeight,
+            int shareTop, int shareCenterX, int screenWidth, float density) {
+        if (popupHeight < 40f * density || popupHeight > 150f * density || popupWidth < 120f * density) return null;
+        int gapAbove = shareTop - (popupTop + popupHeight);
+        if (gapAbove <= 14f * density || gapAbove >= 280f * density) return null;
+        int margin = Math.round(8f * density);
+        int targetBottom = shareTop - Math.round(10f * density);
+        int newY = Math.max(Math.round(48f * density), targetBottom - popupHeight);
+        int newX = Math.max(margin, Math.min(screenWidth - popupWidth - margin, shareCenterX - popupWidth / 2));
+        return new int[]{newX, newY};
+    }
+
+    @Nullable
+    private static View findShareButton(Activity owner) {
+        for (Map.Entry<FrameLayout, Row> each : rows.entrySet()) {
+            FrameLayout page = each.getKey();
+            Row row = each.getValue();
+            if (page == null || row == null || !page.isAttachedToWindow() || !page.isShown()) continue;
+            if (page.getRootView() != owner.getWindow().getDecorView()) continue;
+            for (int i = 0; i < row.buttons.size(); i++) {
+                Button button = row.buttons.get(i);
+                if (button.getVisibility() != View.VISIBLE || button.getWidth() <= 0 || button.getHeight() <= 0) {
+                    continue;
+                }
+                CharSequence description = button.getContentDescription();
+                if (description == null) continue;
+                String lower = description.toString().toLowerCase(Locale.ROOT);
+                if (lower.contains("share") || lower.contains("send")) return button;
+            }
+        }
+        return null;
     }
 
     /**

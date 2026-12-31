@@ -953,4 +953,40 @@ public class ReelButtonRowTest {
         assertEquals(View.VISIBLE, column.getVisibility());
         assertEquals(1, page.getChildCount());
     }
+
+    @Test
+    public void fadedOrInvisibleMoreButtonStaysInTheRow() {
+        more.setAlpha(0f);
+        more.setVisibility(View.INVISIBLE);
+        comment.setVisibility(View.GONE);
+        on();
+        settle();
+
+        assertEquals("More stays visible", View.VISIBLE, more.getVisibility());
+        assertEquals(1f, more.getAlpha(), EPSILON);
+        assertTrue("More gets a stand-in", originals().contains(more));
+        assertEquals("GONE button stays hidden", View.GONE, comment.getVisibility());
+    }
+
+    @Test
+    public void sharePopupCentersAboveHorizontalShareButtonAndClamps() {
+        int[] centered = ReelButtonRow.sharePopupPosition(
+                300, 200, 80,   // popupTop, popupWidth, popupHeight (gap above = 120px)
+                500, 200, 400,  // shareTop, shareCenterX, screenWidth
+                1f);
+        assertEquals(100, centered[0]);
+        assertEquals(410, centered[1]);
+
+        int[] clampedRight = ReelButtonRow.sharePopupPosition(300, 200, 80, 500, 320, 400, 1f);
+        assertEquals(192, clampedRight[0]);
+        assertEquals(410, clampedRight[1]);
+
+        int[] clampedLeft = ReelButtonRow.sharePopupPosition(300, 200, 80, 500, 40, 400, 1f);
+        assertEquals(8, clampedLeft[0]);
+        assertEquals(410, clampedLeft[1]);
+
+        assertTrue(ReelButtonRow.sharePopupPosition(300, 100, 80, 500, 200, 400, 1f) == null);
+        assertTrue(ReelButtonRow.sharePopupPosition(410, 200, 80, 500, 200, 400, 1f) == null);
+        assertTrue(ReelButtonRow.sharePopupPosition(100, 200, 80, 500, 200, 400, 1f) == null);
+    }
 }
